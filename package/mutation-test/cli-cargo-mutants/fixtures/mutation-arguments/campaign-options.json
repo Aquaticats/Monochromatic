@@ -1,0 +1,1508 @@
+{
+  "sourceCommit": "ce365d5d720bc7de3d96568c809fa2a108bbd734",
+  "module": "src/campaign-options.ts",
+  "cases": [
+    {
+      "group": "examinePatternOf",
+      "id": "\"replace a|b::c (d) \\\\* -x\"",
+      "input": {
+        "value": "replace a|b::c (d) \\* -x"
+      },
+      "expected": {
+        "ok": true,
+        "value": "replace a|b::c (d) \\* -x"
+      }
+    },
+    {
+      "group": "examinePatternOf",
+      "id": "\"a;b\"",
+      "input": {
+        "value": "a;b"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--examine must be a regular expression of plain characters, got a;b."
+      }
+    },
+    {
+      "group": "examinePatternOf",
+      "id": "\"$(id)\"",
+      "input": {
+        "value": "$(id)"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--examine must be a regular expression of plain characters, got $(id)."
+      }
+    },
+    {
+      "group": "examinePatternOf",
+      "id": "\"a`b`\"",
+      "input": {
+        "value": "a`b`"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--examine must be a regular expression of plain characters, got a`b`."
+      }
+    },
+    {
+      "group": "examinePatternOf",
+      "id": "\"a'b\"",
+      "input": {
+        "value": "a'b"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--examine must be a regular expression of plain characters, got a'b."
+      }
+    },
+    {
+      "group": "examinePatternOf",
+      "id": "\"a\\nb\"",
+      "input": {
+        "value": "a\nb"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--examine must be a regular expression of plain characters, got a\nb."
+      }
+    },
+    {
+      "group": "examinePatternOf",
+      "id": "\"a>b\"",
+      "input": {
+        "value": "a>b"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--examine must be a regular expression of plain characters, got a>b."
+      }
+    },
+    {
+      "group": "examinePatternOf",
+      "id": "\"\"",
+      "input": {
+        "value": ""
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--examine must be a regular expression of plain characters, got ."
+      }
+    },
+    {
+      "group": "examinePatternOf",
+      "id": "\"é\"",
+      "input": {
+        "value": "é"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--examine must be a regular expression of plain characters, got é."
+      }
+    },
+    {
+      "group": "examinePatternOf",
+      "id": "undefined",
+      "input": {},
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--examine must be a regular expression of plain characters, got undefined."
+      }
+    },
+    {
+      "group": "passesOf",
+      "id": "\"1\"",
+      "input": {
+        "value": "1"
+      },
+      "expected": {
+        "ok": true,
+        "value": 1
+      }
+    },
+    {
+      "group": "passesOf",
+      "id": "\"2\"",
+      "input": {
+        "value": "2"
+      },
+      "expected": {
+        "ok": true,
+        "value": 2
+      }
+    },
+    {
+      "group": "passesOf",
+      "id": "\"3\"",
+      "input": {
+        "value": "3"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--passes must be 1 or 2, got 3."
+      }
+    },
+    {
+      "group": "passesOf",
+      "id": "\"02\"",
+      "input": {
+        "value": "02"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--passes must be 1 or 2, got 02."
+      }
+    },
+    {
+      "group": "passesOf",
+      "id": "\"two\"",
+      "input": {
+        "value": "two"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--passes must be 1 or 2, got two."
+      }
+    },
+    {
+      "group": "passesOf",
+      "id": "\"\"",
+      "input": {
+        "value": ""
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--passes must be 1 or 2, got ."
+      }
+    },
+    {
+      "group": "passesOf",
+      "id": "\"é\"",
+      "input": {
+        "value": "é"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--passes must be 1 or 2, got é."
+      }
+    },
+    {
+      "group": "passesOf",
+      "id": "undefined",
+      "input": {},
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--passes must be 1 or 2, got undefined."
+      }
+    },
+    {
+      "group": "parseTimeoutAndExamine",
+      "id": "{\"options\":[\"--file\",\"src/native/a.rs\"],\"rules\":{\"defaultTimeoutSeconds\":300,\"maximumTimeoutSeconds\":3600}}",
+      "input": {
+        "options": [
+          "--file",
+          "src/native/a.rs"
+        ],
+        "rules": {
+          "defaultTimeoutSeconds": 300,
+          "maximumTimeoutSeconds": 3600
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "timeoutSeconds": 300,
+          "buildTimeoutSeconds": 300,
+          "examine": [],
+          "scopeOptions": [
+            "--file",
+            "src/native/a.rs"
+          ]
+        }
+      }
+    },
+    {
+      "group": "parseTimeoutAndExamine",
+      "id": "{\"options\":[\"--timeout\",\"10\",\"--examine\",\"a|b\",\"--timeout\",\"60\",\"--examine\",\"c::d\"],\"rules\":{\"defaultTimeoutSeconds\":300,\"maximumTimeoutSeconds\":3600}}",
+      "input": {
+        "options": [
+          "--timeout",
+          "10",
+          "--examine",
+          "a|b",
+          "--timeout",
+          "60",
+          "--examine",
+          "c::d"
+        ],
+        "rules": {
+          "defaultTimeoutSeconds": 300,
+          "maximumTimeoutSeconds": 3600
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "timeoutSeconds": 60,
+          "buildTimeoutSeconds": 300,
+          "examine": [
+            "a|b",
+            "c::d"
+          ],
+          "scopeOptions": []
+        }
+      }
+    },
+    {
+      "group": "parseTimeoutAndExamine",
+      "id": "{\"options\":[\"--file\",\"src/native/a.rs\"],\"rules\":{\"defaultTimeoutSeconds\":300,\"maximumTimeoutSeconds\":3600,\"acceptPasses\":true}}",
+      "input": {
+        "options": [
+          "--file",
+          "src/native/a.rs"
+        ],
+        "rules": {
+          "defaultTimeoutSeconds": 300,
+          "maximumTimeoutSeconds": 3600,
+          "acceptPasses": true
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "timeoutSeconds": 300,
+          "buildTimeoutSeconds": 300,
+          "examine": [],
+          "scopeOptions": [
+            "--file",
+            "src/native/a.rs"
+          ],
+          "passes": 1
+        }
+      }
+    },
+    {
+      "group": "parseTimeoutAndExamine",
+      "id": "{\"options\":[\"--passes\",\"2\",\"--file\",\"src/native/a.rs\"],\"rules\":{\"defaultTimeoutSeconds\":300,\"maximumTimeoutSeconds\":3600,\"acceptPasses\":true}}",
+      "input": {
+        "options": [
+          "--passes",
+          "2",
+          "--file",
+          "src/native/a.rs"
+        ],
+        "rules": {
+          "defaultTimeoutSeconds": 300,
+          "maximumTimeoutSeconds": 3600,
+          "acceptPasses": true
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "timeoutSeconds": 300,
+          "buildTimeoutSeconds": 300,
+          "examine": [],
+          "scopeOptions": [
+            "--file",
+            "src/native/a.rs"
+          ],
+          "passes": 2
+        }
+      }
+    },
+    {
+      "group": "parseTimeoutAndExamine",
+      "id": "{\"options\":[\"--passes\",\"2\",\"--passes\",\"1\"],\"rules\":{\"defaultTimeoutSeconds\":300,\"maximumTimeoutSeconds\":3600,\"acceptPasses\":true}}",
+      "input": {
+        "options": [
+          "--passes",
+          "2",
+          "--passes",
+          "1"
+        ],
+        "rules": {
+          "defaultTimeoutSeconds": 300,
+          "maximumTimeoutSeconds": 3600,
+          "acceptPasses": true
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "timeoutSeconds": 300,
+          "buildTimeoutSeconds": 300,
+          "examine": [],
+          "scopeOptions": [],
+          "passes": 1
+        }
+      }
+    },
+    {
+      "group": "parseTimeoutAndExamine",
+      "id": "{\"options\":[\"--passes\",\"2\"],\"rules\":{\"defaultTimeoutSeconds\":300,\"maximumTimeoutSeconds\":3600}}",
+      "input": {
+        "options": [
+          "--passes",
+          "2"
+        ],
+        "rules": {
+          "defaultTimeoutSeconds": 300,
+          "maximumTimeoutSeconds": 3600
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "timeoutSeconds": 300,
+          "buildTimeoutSeconds": 300,
+          "examine": [],
+          "scopeOptions": [
+            "--passes",
+            "2"
+          ]
+        }
+      }
+    },
+    {
+      "group": "parseTimeoutAndExamine",
+      "id": "{\"options\":[\"--passes\",\"3\"],\"rules\":{\"defaultTimeoutSeconds\":300,\"maximumTimeoutSeconds\":3600,\"acceptPasses\":true}}",
+      "input": {
+        "options": [
+          "--passes",
+          "3"
+        ],
+        "rules": {
+          "defaultTimeoutSeconds": 300,
+          "maximumTimeoutSeconds": 3600,
+          "acceptPasses": true
+        }
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--passes must be 1 or 2, got 3."
+      }
+    },
+    {
+      "group": "parseTimeoutAndExamine",
+      "id": "{\"options\":[\"--passes\",\"02\"],\"rules\":{\"defaultTimeoutSeconds\":300,\"maximumTimeoutSeconds\":3600,\"acceptPasses\":true}}",
+      "input": {
+        "options": [
+          "--passes",
+          "02"
+        ],
+        "rules": {
+          "defaultTimeoutSeconds": 300,
+          "maximumTimeoutSeconds": 3600,
+          "acceptPasses": true
+        }
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--passes must be 1 or 2, got 02."
+      }
+    },
+    {
+      "group": "parseTimeoutAndExamine",
+      "id": "{\"options\":[\"--passes\",\"two\"],\"rules\":{\"defaultTimeoutSeconds\":300,\"maximumTimeoutSeconds\":3600,\"acceptPasses\":true}}",
+      "input": {
+        "options": [
+          "--passes",
+          "two"
+        ],
+        "rules": {
+          "defaultTimeoutSeconds": 300,
+          "maximumTimeoutSeconds": 3600,
+          "acceptPasses": true
+        }
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--passes must be 1 or 2, got two."
+      }
+    },
+    {
+      "group": "parseTimeoutAndExamine",
+      "id": "{\"options\":[\"--passes\"],\"rules\":{\"defaultTimeoutSeconds\":300,\"maximumTimeoutSeconds\":3600,\"acceptPasses\":true}}",
+      "input": {
+        "options": [
+          "--passes"
+        ],
+        "rules": {
+          "defaultTimeoutSeconds": 300,
+          "maximumTimeoutSeconds": 3600,
+          "acceptPasses": true
+        }
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--passes must be 1 or 2, got undefined."
+      }
+    },
+    {
+      "group": "parseTimeoutAndExamine",
+      "id": "{\"options\":[\"--timeout\",\"0\"],\"rules\":{\"defaultTimeoutSeconds\":300,\"maximumTimeoutSeconds\":3600}}",
+      "input": {
+        "options": [
+          "--timeout",
+          "0"
+        ],
+        "rules": {
+          "defaultTimeoutSeconds": 300,
+          "maximumTimeoutSeconds": 3600
+        }
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--timeout must be a whole number of seconds from 1 to 3600, got 0."
+      }
+    },
+    {
+      "group": "parseTimeoutAndExamine",
+      "id": "{\"options\":[\"--timeout\",\"3601\"],\"rules\":{\"defaultTimeoutSeconds\":300,\"maximumTimeoutSeconds\":3600}}",
+      "input": {
+        "options": [
+          "--timeout",
+          "3601"
+        ],
+        "rules": {
+          "defaultTimeoutSeconds": 300,
+          "maximumTimeoutSeconds": 3600
+        }
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--timeout must be a whole number of seconds from 1 to 3600, got 3601."
+      }
+    },
+    {
+      "group": "parseTimeoutAndExamine",
+      "id": "{\"options\":[\"--timeout\",\"1.5\"],\"rules\":{\"defaultTimeoutSeconds\":300,\"maximumTimeoutSeconds\":3600}}",
+      "input": {
+        "options": [
+          "--timeout",
+          "1.5"
+        ],
+        "rules": {
+          "defaultTimeoutSeconds": 300,
+          "maximumTimeoutSeconds": 3600
+        }
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--timeout must be a whole number of seconds from 1 to 3600, got 1.5."
+      }
+    },
+    {
+      "group": "parseTimeoutAndExamine",
+      "id": "{\"options\":[\"--timeout\",\"007\"],\"rules\":{\"defaultTimeoutSeconds\":300,\"maximumTimeoutSeconds\":3600}}",
+      "input": {
+        "options": [
+          "--timeout",
+          "007"
+        ],
+        "rules": {
+          "defaultTimeoutSeconds": 300,
+          "maximumTimeoutSeconds": 3600
+        }
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--timeout must be a whole number of seconds from 1 to 3600, got 007."
+      }
+    },
+    {
+      "group": "parseTimeoutAndExamine",
+      "id": "{\"options\":[\"--timeout\"],\"rules\":{\"defaultTimeoutSeconds\":300,\"maximumTimeoutSeconds\":3600}}",
+      "input": {
+        "options": [
+          "--timeout"
+        ],
+        "rules": {
+          "defaultTimeoutSeconds": 300,
+          "maximumTimeoutSeconds": 3600
+        }
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--timeout must be a whole number of seconds from 1 to 3600, got undefined."
+      }
+    },
+    {
+      "group": "parseTimeoutAndExamine",
+      "id": "{\"options\":[\"--examine\",\"a;b\"],\"rules\":{\"defaultTimeoutSeconds\":300,\"maximumTimeoutSeconds\":3600}}",
+      "input": {
+        "options": [
+          "--examine",
+          "a;b"
+        ],
+        "rules": {
+          "defaultTimeoutSeconds": 300,
+          "maximumTimeoutSeconds": 3600
+        }
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--examine must be a regular expression of plain characters, got a;b."
+      }
+    },
+    {
+      "group": "parseTimeoutAndExamine",
+      "id": "{\"options\":[\"--examine\"],\"rules\":{\"defaultTimeoutSeconds\":300,\"maximumTimeoutSeconds\":3600}}",
+      "input": {
+        "options": [
+          "--examine"
+        ],
+        "rules": {
+          "defaultTimeoutSeconds": 300,
+          "maximumTimeoutSeconds": 3600
+        }
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--examine must be a regular expression of plain characters, got undefined."
+      }
+    },
+    {
+      "group": "parseTimeoutAndExamine",
+      "id": "{\"options\":[],\"rules\":{\"defaultTimeoutSeconds\":300,\"maximumTimeoutSeconds\":3600}}",
+      "input": {
+        "options": [],
+        "rules": {
+          "defaultTimeoutSeconds": 300,
+          "maximumTimeoutSeconds": 3600
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "timeoutSeconds": 300,
+          "buildTimeoutSeconds": 300,
+          "examine": [],
+          "scopeOptions": []
+        }
+      }
+    },
+    {
+      "group": "parseTimeoutAndExamine",
+      "id": "{\"options\":[],\"rules\":{\"defaultTimeoutSeconds\":300,\"maximumTimeoutSeconds\":3600,\"defaultBuildTimeoutSeconds\":301,\"maximumBuildTimeoutSeconds\":302}}",
+      "input": {
+        "options": [],
+        "rules": {
+          "defaultTimeoutSeconds": 300,
+          "maximumTimeoutSeconds": 3600,
+          "defaultBuildTimeoutSeconds": 301,
+          "maximumBuildTimeoutSeconds": 302
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "timeoutSeconds": 300,
+          "buildTimeoutSeconds": 301,
+          "examine": [],
+          "scopeOptions": []
+        }
+      }
+    },
+    {
+      "group": "parseTimeoutAndExamine",
+      "id": "{\"options\":[\"--build-timeout\",\"302\"],\"rules\":{\"defaultTimeoutSeconds\":300,\"maximumTimeoutSeconds\":3600,\"defaultBuildTimeoutSeconds\":301,\"maximumBuildTimeoutSeconds\":302}}",
+      "input": {
+        "options": [
+          "--build-timeout",
+          "302"
+        ],
+        "rules": {
+          "defaultTimeoutSeconds": 300,
+          "maximumTimeoutSeconds": 3600,
+          "defaultBuildTimeoutSeconds": 301,
+          "maximumBuildTimeoutSeconds": 302
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "timeoutSeconds": 300,
+          "buildTimeoutSeconds": 302,
+          "examine": [],
+          "scopeOptions": []
+        }
+      }
+    },
+    {
+      "group": "parseTimeoutAndExamine",
+      "id": "{\"options\":[\"--build-timeout\",\"303\"],\"rules\":{\"defaultTimeoutSeconds\":300,\"maximumTimeoutSeconds\":3600,\"defaultBuildTimeoutSeconds\":301,\"maximumBuildTimeoutSeconds\":302}}",
+      "input": {
+        "options": [
+          "--build-timeout",
+          "303"
+        ],
+        "rules": {
+          "defaultTimeoutSeconds": 300,
+          "maximumTimeoutSeconds": 3600,
+          "defaultBuildTimeoutSeconds": 301,
+          "maximumBuildTimeoutSeconds": 302
+        }
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--build-timeout must be a whole number of seconds from 1 to 302, got 303."
+      }
+    },
+    {
+      "group": "parseTimeoutAndExamine",
+      "id": "{\"options\":[\"--build-timeout\",\"10\",\"--build-timeout\",\"20\"],\"rules\":{\"defaultTimeoutSeconds\":300,\"maximumTimeoutSeconds\":3600}}",
+      "input": {
+        "options": [
+          "--build-timeout",
+          "10",
+          "--build-timeout",
+          "20"
+        ],
+        "rules": {
+          "defaultTimeoutSeconds": 300,
+          "maximumTimeoutSeconds": 3600
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "timeoutSeconds": 300,
+          "buildTimeoutSeconds": 20,
+          "examine": [],
+          "scopeOptions": []
+        }
+      }
+    },
+    {
+      "group": "parseTimeoutAndExamine",
+      "id": "{\"options\":[\"--build-timeout\",\"0\"],\"rules\":{\"defaultTimeoutSeconds\":300,\"maximumTimeoutSeconds\":3600}}",
+      "input": {
+        "options": [
+          "--build-timeout",
+          "0"
+        ],
+        "rules": {
+          "defaultTimeoutSeconds": 300,
+          "maximumTimeoutSeconds": 3600
+        }
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--build-timeout must be a whole number of seconds from 1 to 3600, got 0."
+      }
+    },
+    {
+      "group": "parseTimeoutAndExamine",
+      "id": "{\"options\":[\"--build-timeout\",\"3601\"],\"rules\":{\"defaultTimeoutSeconds\":300,\"maximumTimeoutSeconds\":3600}}",
+      "input": {
+        "options": [
+          "--build-timeout",
+          "3601"
+        ],
+        "rules": {
+          "defaultTimeoutSeconds": 300,
+          "maximumTimeoutSeconds": 3600
+        }
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--build-timeout must be a whole number of seconds from 1 to 3600, got 3601."
+      }
+    },
+    {
+      "group": "parseTimeoutAndExamine",
+      "id": "{\"options\":[\"--build-timeout\",\"1.5\"],\"rules\":{\"defaultTimeoutSeconds\":300,\"maximumTimeoutSeconds\":3600}}",
+      "input": {
+        "options": [
+          "--build-timeout",
+          "1.5"
+        ],
+        "rules": {
+          "defaultTimeoutSeconds": 300,
+          "maximumTimeoutSeconds": 3600
+        }
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--build-timeout must be a whole number of seconds from 1 to 3600, got 1.5."
+      }
+    },
+    {
+      "group": "parseTimeoutAndExamine",
+      "id": "{\"options\":[\"--build-timeout\",\"007\"],\"rules\":{\"defaultTimeoutSeconds\":300,\"maximumTimeoutSeconds\":3600}}",
+      "input": {
+        "options": [
+          "--build-timeout",
+          "007"
+        ],
+        "rules": {
+          "defaultTimeoutSeconds": 300,
+          "maximumTimeoutSeconds": 3600
+        }
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--build-timeout must be a whole number of seconds from 1 to 3600, got 007."
+      }
+    },
+    {
+      "group": "parseTimeoutAndExamine",
+      "id": "{\"options\":[\"--build-timeout\"],\"rules\":{\"defaultTimeoutSeconds\":300,\"maximumTimeoutSeconds\":3600}}",
+      "input": {
+        "options": [
+          "--build-timeout"
+        ],
+        "rules": {
+          "defaultTimeoutSeconds": 300,
+          "maximumTimeoutSeconds": 3600
+        }
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--build-timeout must be a whole number of seconds from 1 to 3600, got undefined."
+      }
+    },
+    {
+      "group": "parseTimeoutAndExamine",
+      "id": "{\"options\":[\"--timeout\",\"90\"],\"rules\":{\"defaultTimeoutSeconds\":10,\"maximumTimeoutSeconds\":60}}",
+      "input": {
+        "options": [
+          "--timeout",
+          "90"
+        ],
+        "rules": {
+          "defaultTimeoutSeconds": 10,
+          "maximumTimeoutSeconds": 60
+        }
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--timeout must be a whole number of seconds from 1 to 60, got 90."
+      }
+    },
+    {
+      "group": "parseTimeoutAndExamine",
+      "id": "{\"options\":[\"--timeout\",\"60\",\"--file\"],\"rules\":{\"defaultTimeoutSeconds\":300,\"maximumTimeoutSeconds\":3600}}",
+      "input": {
+        "options": [
+          "--timeout",
+          "60",
+          "--file"
+        ],
+        "rules": {
+          "defaultTimeoutSeconds": 300,
+          "maximumTimeoutSeconds": 3600
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "timeoutSeconds": 60,
+          "buildTimeoutSeconds": 300,
+          "examine": [],
+          "scopeOptions": [
+            "--file",
+            ""
+          ]
+        }
+      }
+    },
+    {
+      "group": "parseTimeoutAndExamine",
+      "id": "{\"options\":[\"--other\",\"x\"],\"rules\":{\"defaultTimeoutSeconds\":300,\"maximumTimeoutSeconds\":3600}}",
+      "input": {
+        "options": [
+          "--other",
+          "x"
+        ],
+        "rules": {
+          "defaultTimeoutSeconds": 300,
+          "maximumTimeoutSeconds": 3600
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "timeoutSeconds": 300,
+          "buildTimeoutSeconds": 300,
+          "examine": [],
+          "scopeOptions": [
+            "--other",
+            "x"
+          ]
+        }
+      }
+    },
+    {
+      "group": "parseTimeoutAndExamine",
+      "id": "{\"options\":[\"--timeout\",\"10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\"],\"rules\":{\"defaultTimeoutSeconds\":300,\"maximumTimeoutSeconds\":3600}}",
+      "input": {
+        "options": [
+          "--timeout",
+          "10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        ],
+        "rules": {
+          "defaultTimeoutSeconds": 300,
+          "maximumTimeoutSeconds": 3600
+        }
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--timeout must be a whole number of seconds from 1 to 3600, got 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000."
+      }
+    },
+    {
+      "group": "parseFileScopes",
+      "id": "{\"options\":[\"--file\",\"src/native/a.rs\",\"--file\",\"src/native/b_*.rs\"],\"rules\":{\"prefix\":\"src/native/\",\"suffix\":\".rs\"}}",
+      "input": {
+        "options": [
+          "--file",
+          "src/native/a.rs",
+          "--file",
+          "src/native/b_*.rs"
+        ],
+        "rules": {
+          "prefix": "src/native/",
+          "suffix": ".rs"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "src/native/a.rs",
+          "src/native/b_*.rs"
+        ]
+      }
+    },
+    {
+      "group": "parseFileScopes",
+      "id": "{\"options\":[\"--file\",\"src/native/command/command_add.rs\",\"--file\",\"src/native/*/b_*.rs\"],\"rules\":{\"prefix\":\"src/native/\",\"suffix\":\".rs\"}}",
+      "input": {
+        "options": [
+          "--file",
+          "src/native/command/command_add.rs",
+          "--file",
+          "src/native/*/b_*.rs"
+        ],
+        "rules": {
+          "prefix": "src/native/",
+          "suffix": ".rs"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "src/native/command/command_add.rs",
+          "src/native/*/b_*.rs"
+        ]
+      }
+    },
+    {
+      "group": "parseFileScopes",
+      "id": "{\"options\":[],\"rules\":{\"prefix\":\"src/native/\",\"suffix\":\".rs\"}}",
+      "input": {
+        "options": [],
+        "rules": {
+          "prefix": "src/native/",
+          "suffix": ".rs"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "group": "parseFileScopes",
+      "id": "{\"options\":[\"--file\",\"src/other/x.rs\"],\"rules\":{\"prefix\":\"src/native/\",\"suffix\":\".rs\"}}",
+      "input": {
+        "options": [
+          "--file",
+          "src/other/x.rs"
+        ],
+        "rules": {
+          "prefix": "src/native/",
+          "suffix": ".rs"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--file must be a src/native/*.rs glob, got src/other/x.rs."
+      }
+    },
+    {
+      "group": "parseFileScopes",
+      "id": "{\"options\":[\"--file\",\"src/native/a b.rs\"],\"rules\":{\"prefix\":\"src/native/\",\"suffix\":\".rs\"}}",
+      "input": {
+        "options": [
+          "--file",
+          "src/native/a b.rs"
+        ],
+        "rules": {
+          "prefix": "src/native/",
+          "suffix": ".rs"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--file must be a src/native/*.rs glob, got src/native/a b.rs."
+      }
+    },
+    {
+      "group": "parseFileScopes",
+      "id": "{\"options\":[\"--file\",\"src/native/.rs\"],\"rules\":{\"prefix\":\"src/native/\",\"suffix\":\".rs\"}}",
+      "input": {
+        "options": [
+          "--file",
+          "src/native/.rs"
+        ],
+        "rules": {
+          "prefix": "src/native/",
+          "suffix": ".rs"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--file must be a src/native/*.rs glob, got src/native/.rs."
+      }
+    },
+    {
+      "group": "parseFileScopes",
+      "id": "{\"options\":[\"--file\",\"src/native/a.txt\"],\"rules\":{\"prefix\":\"src/native/\",\"suffix\":\".rs\"}}",
+      "input": {
+        "options": [
+          "--file",
+          "src/native/a.txt"
+        ],
+        "rules": {
+          "prefix": "src/native/",
+          "suffix": ".rs"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--file must be a src/native/*.rs glob, got src/native/a.txt."
+      }
+    },
+    {
+      "group": "parseFileScopes",
+      "id": "{\"options\":[\"--file\",\"src/native/../x.rs\"],\"rules\":{\"prefix\":\"src/native/\",\"suffix\":\".rs\"}}",
+      "input": {
+        "options": [
+          "--file",
+          "src/native/../x.rs"
+        ],
+        "rules": {
+          "prefix": "src/native/",
+          "suffix": ".rs"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--file must be a src/native/*.rs glob, got src/native/../x.rs."
+      }
+    },
+    {
+      "group": "parseFileScopes",
+      "id": "{\"options\":[\"--file\",\"src/native/./x.rs\"],\"rules\":{\"prefix\":\"src/native/\",\"suffix\":\".rs\"}}",
+      "input": {
+        "options": [
+          "--file",
+          "src/native/./x.rs"
+        ],
+        "rules": {
+          "prefix": "src/native/",
+          "suffix": ".rs"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--file must be a src/native/*.rs glob, got src/native/./x.rs."
+      }
+    },
+    {
+      "group": "parseFileScopes",
+      "id": "{\"options\":[\"--file\",\"src/native//x.rs\"],\"rules\":{\"prefix\":\"src/native/\",\"suffix\":\".rs\"}}",
+      "input": {
+        "options": [
+          "--file",
+          "src/native//x.rs"
+        ],
+        "rules": {
+          "prefix": "src/native/",
+          "suffix": ".rs"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--file must be a src/native/*.rs glob, got src/native//x.rs."
+      }
+    },
+    {
+      "group": "parseFileScopes",
+      "id": "{\"options\":[\"--file\",\"src/native/a/.rs\"],\"rules\":{\"prefix\":\"src/native/\",\"suffix\":\".rs\"}}",
+      "input": {
+        "options": [
+          "--file",
+          "src/native/a/.rs"
+        ],
+        "rules": {
+          "prefix": "src/native/",
+          "suffix": ".rs"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--file must be a src/native/*.rs glob, got src/native/a/.rs."
+      }
+    },
+    {
+      "group": "parseFileScopes",
+      "id": "{\"options\":[\"--file\",\"src/native/a b/x.rs\"],\"rules\":{\"prefix\":\"src/native/\",\"suffix\":\".rs\"}}",
+      "input": {
+        "options": [
+          "--file",
+          "src/native/a b/x.rs"
+        ],
+        "rules": {
+          "prefix": "src/native/",
+          "suffix": ".rs"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--file must be a src/native/*.rs glob, got src/native/a b/x.rs."
+      }
+    },
+    {
+      "group": "parseFileScopes",
+      "id": "{\"options\":[\"--file\"],\"rules\":{\"prefix\":\"src/native/\",\"suffix\":\".rs\"}}",
+      "input": {
+        "options": [
+          "--file"
+        ],
+        "rules": {
+          "prefix": "src/native/",
+          "suffix": ".rs"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "Only repeated --file <glob> options are accepted, got --file."
+      }
+    },
+    {
+      "group": "parseFileScopes",
+      "id": "{\"options\":[\"--bogus\",\"1\"],\"rules\":{\"prefix\":\"src/native/\",\"suffix\":\".rs\"}}",
+      "input": {
+        "options": [
+          "--bogus",
+          "1"
+        ],
+        "rules": {
+          "prefix": "src/native/",
+          "suffix": ".rs"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "Only repeated --file <glob> options are accepted, got --bogus 1."
+      }
+    },
+    {
+      "group": "parseFileScopes",
+      "id": "{\"options\":[\"--bogus\"],\"rules\":{\"prefix\":\"src/native/\",\"suffix\":\".rs\"}}",
+      "input": {
+        "options": [
+          "--bogus"
+        ],
+        "rules": {
+          "prefix": "src/native/",
+          "suffix": ".rs"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "Only repeated --file <glob> options are accepted, got --bogus."
+      }
+    },
+    {
+      "group": "parseFileScopes",
+      "id": "{\"options\":[\"--file\",\"src/native/a.rs\",\"--bogus\",\"1\"],\"rules\":{\"prefix\":\"src/native/\",\"suffix\":\".rs\"}}",
+      "input": {
+        "options": [
+          "--file",
+          "src/native/a.rs",
+          "--bogus",
+          "1"
+        ],
+        "rules": {
+          "prefix": "src/native/",
+          "suffix": ".rs"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "Only repeated --file <glob> options are accepted, got --bogus 1."
+      }
+    },
+    {
+      "group": "parseFileScopes",
+      "id": "{\"options\":[\"--file\",\"lib/x.txt\"],\"rules\":{\"prefix\":\"src/\",\"suffix\":\".rs\"}}",
+      "input": {
+        "options": [
+          "--file",
+          "lib/x.txt"
+        ],
+        "rules": {
+          "prefix": "src/",
+          "suffix": ".rs"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--file must be a src/*.rs glob, got lib/x.txt."
+      }
+    },
+    {
+      "group": "parseFileScopes",
+      "id": "{\"options\":[\"--file\",\"src/native/é.rs\"],\"rules\":{\"prefix\":\"src/native/\",\"suffix\":\".rs\"}}",
+      "input": {
+        "options": [
+          "--file",
+          "src/native/é.rs"
+        ],
+        "rules": {
+          "prefix": "src/native/",
+          "suffix": ".rs"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--file must be a src/native/*.rs glob, got src/native/é.rs."
+      }
+    },
+    {
+      "group": "parseFileScopes",
+      "id": "{\"options\":[\"--file\",\"src/native/a.rs\",\"--file\"],\"rules\":{\"prefix\":\"src/native/\",\"suffix\":\".rs\"}}",
+      "input": {
+        "options": [
+          "--file",
+          "src/native/a.rs",
+          "--file"
+        ],
+        "rules": {
+          "prefix": "src/native/",
+          "suffix": ".rs"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "Only repeated --file <glob> options are accepted, got --file."
+      }
+    },
+    {
+      "group": "baselineSkipArguments",
+      "id": "{\"variable\":\"V\"}",
+      "input": {
+        "variable": "V"
+      },
+      "expected": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "group": "baselineSkipArguments",
+      "id": "{\"variable\":\"V\",\"value\":\"\"}",
+      "input": {
+        "variable": "V",
+        "value": ""
+      },
+      "expected": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "group": "baselineSkipArguments",
+      "id": "{\"variable\":\"V\",\"value\":\"module::tests::name\"}",
+      "input": {
+        "variable": "V",
+        "value": "module::tests::name"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "--",
+          "--",
+          "--skip",
+          "module::tests::name"
+        ]
+      }
+    },
+    {
+      "group": "baselineSkipArguments",
+      "id": "{\"variable\":\"NATIVE_MUTATION_BASELINE_SKIP\",\"value\":\"Bad\"}",
+      "input": {
+        "variable": "NATIVE_MUTATION_BASELINE_SKIP",
+        "value": "Bad"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "NATIVE_MUTATION_BASELINE_SKIP must be a test path, got Bad."
+      }
+    },
+    {
+      "group": "baselineSkipArguments",
+      "id": "{\"variable\":\"NATIVE_MUTATION_BASELINE_SKIP\",\"value\":\"one\"}",
+      "input": {
+        "variable": "NATIVE_MUTATION_BASELINE_SKIP",
+        "value": "one"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "NATIVE_MUTATION_BASELINE_SKIP must be a test path, got one."
+      }
+    },
+    {
+      "group": "baselineSkipArguments",
+      "id": "{\"variable\":\"NATIVE_MUTATION_BASELINE_SKIP\",\"value\":\"a::B\"}",
+      "input": {
+        "variable": "NATIVE_MUTATION_BASELINE_SKIP",
+        "value": "a::B"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "NATIVE_MUTATION_BASELINE_SKIP must be a test path, got a::B."
+      }
+    },
+    {
+      "group": "baselineSkipArguments",
+      "id": "{\"variable\":\"NATIVE_MUTATION_BASELINE_SKIP\",\"value\":\"a::\"}",
+      "input": {
+        "variable": "NATIVE_MUTATION_BASELINE_SKIP",
+        "value": "a::"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "NATIVE_MUTATION_BASELINE_SKIP must be a test path, got a::."
+      }
+    },
+    {
+      "group": "baselineSkipArguments",
+      "id": "{\"variable\":\"NATIVE_MUTATION_BASELINE_SKIP\",\"value\":\"::a\"}",
+      "input": {
+        "variable": "NATIVE_MUTATION_BASELINE_SKIP",
+        "value": "::a"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "NATIVE_MUTATION_BASELINE_SKIP must be a test path, got ::a."
+      }
+    },
+    {
+      "group": "baselineSkipArguments",
+      "id": "{\"variable\":\"NATIVE_MUTATION_BASELINE_SKIP\",\"value\":\"a::1b\"}",
+      "input": {
+        "variable": "NATIVE_MUTATION_BASELINE_SKIP",
+        "value": "a::1b"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "NATIVE_MUTATION_BASELINE_SKIP must be a test path, got a::1b."
+      }
+    },
+    {
+      "group": "baselineSkipArguments",
+      "id": "{\"variable\":\"NATIVE_MUTATION_BASELINE_SKIP\",\"value\":\"a b::c\"}",
+      "input": {
+        "variable": "NATIVE_MUTATION_BASELINE_SKIP",
+        "value": "a b::c"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "NATIVE_MUTATION_BASELINE_SKIP must be a test path, got a b::c."
+      }
+    },
+    {
+      "group": "baselineSkipArguments",
+      "id": "{\"variable\":\"NATIVE_MUTATION_BASELINE_SKIP\",\"value\":\"a::_b\"}",
+      "input": {
+        "variable": "NATIVE_MUTATION_BASELINE_SKIP",
+        "value": "a::_b"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "--",
+          "--",
+          "--skip",
+          "a::_b"
+        ]
+      }
+    },
+    {
+      "group": "baselineSkipArguments",
+      "id": "{\"variable\":\"NATIVE_MUTATION_BASELINE_SKIP\",\"value\":\"a::b_c9\"}",
+      "input": {
+        "variable": "NATIVE_MUTATION_BASELINE_SKIP",
+        "value": "a::b_c9"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "--",
+          "--",
+          "--skip",
+          "a::b_c9"
+        ]
+      }
+    },
+    {
+      "group": "baselineSkipArguments",
+      "id": "{\"variable\":\"NATIVE_MUTATION_BASELINE_SKIP\",\"value\":\"a::::b\"}",
+      "input": {
+        "variable": "NATIVE_MUTATION_BASELINE_SKIP",
+        "value": "a::::b"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "NATIVE_MUTATION_BASELINE_SKIP must be a test path, got a::::b."
+      }
+    },
+    {
+      "group": "baselineSkipArguments",
+      "id": "{\"variable\":\"NATIVE_MUTATION_BASELINE_SKIP\",\"value\":\"a::é\"}",
+      "input": {
+        "variable": "NATIVE_MUTATION_BASELINE_SKIP",
+        "value": "a::é"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "NATIVE_MUTATION_BASELINE_SKIP must be a test path, got a::é."
+      }
+    }
+  ]
+}

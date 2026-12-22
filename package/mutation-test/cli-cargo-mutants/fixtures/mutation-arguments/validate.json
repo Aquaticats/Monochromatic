@@ -1,0 +1,969 @@
+{
+  "sourceCommit": "ce365d5d720bc7de3d96568c809fa2a108bbd734",
+  "module": "src/validate.ts",
+  "cases": [
+    {
+      "id": "plainName:{\"value\":\"w5\"}",
+      "function": "plainName",
+      "input": {
+        "value": "w5"
+      },
+      "expected": {
+        "ok": true,
+        "value": "w5"
+      }
+    },
+    {
+      "id": "plainName:{\"value\":\"a\"}",
+      "function": "plainName",
+      "input": {
+        "value": "a"
+      },
+      "expected": {
+        "ok": true,
+        "value": "a"
+      }
+    },
+    {
+      "id": "plainName:{\"value\":\"A_b-c9\"}",
+      "function": "plainName",
+      "input": {
+        "value": "A_b-c9"
+      },
+      "expected": {
+        "ok": true,
+        "value": "A_b-c9"
+      }
+    },
+    {
+      "id": "plainName:{\"value\":\"9l\"}",
+      "function": "plainName",
+      "input": {
+        "value": "9l"
+      },
+      "expected": {
+        "ok": true,
+        "value": "9l"
+      }
+    },
+    {
+      "id": "plainName:{\"value\":\"\"}",
+      "function": "plainName",
+      "input": {
+        "value": ""
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "label must start with a letter or digit and use only letters, digits, underscores and hyphens, got \"\"."
+      }
+    },
+    {
+      "id": "plainName:{\"value\":\"-a\"}",
+      "function": "plainName",
+      "input": {
+        "value": "-a"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "label must start with a letter or digit and use only letters, digits, underscores and hyphens, got \"-a\"."
+      }
+    },
+    {
+      "id": "plainName:{\"value\":\"a.b\"}",
+      "function": "plainName",
+      "input": {
+        "value": "a.b"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "label must start with a letter or digit and use only letters, digits, underscores and hyphens, got \"a.b\"."
+      }
+    },
+    {
+      "id": "plainName:{\"value\":\"a b\"}",
+      "function": "plainName",
+      "input": {
+        "value": "a b"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "label must start with a letter or digit and use only letters, digits, underscores and hyphens, got \"a b\"."
+      }
+    },
+    {
+      "id": "plainName:{\"value\":\"é\"}",
+      "function": "plainName",
+      "input": {
+        "value": "é"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "label must start with a letter or digit and use only letters, digits, underscores and hyphens, got \"é\"."
+      }
+    },
+    {
+      "id": "plainName:{\"value\":\"a\\nb\"}",
+      "function": "plainName",
+      "input": {
+        "value": "a\nb"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "label must start with a letter or digit and use only letters, digits, underscores and hyphens, got \"a\\nb\"."
+      }
+    },
+    {
+      "id": "plainName:{\"value\":\"\\\"q\\\"\"}",
+      "function": "plainName",
+      "input": {
+        "value": "\"q\""
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "label must start with a letter or digit and use only letters, digits, underscores and hyphens, got \"\\\"q\\\"\"."
+      }
+    },
+    {
+      "id": "plainName:{\"value\":\"a\\u0000b\"}",
+      "function": "plainName",
+      "input": {
+        "value": "a\u0000b"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "label must start with a letter or digit and use only letters, digits, underscores and hyphens, got \"a\\u0000b\"."
+      }
+    },
+    {
+      "id": "systemdValue:{\"value\":\"12G\"}",
+      "function": "systemdValue",
+      "input": {
+        "value": "12G"
+      },
+      "expected": {
+        "ok": true,
+        "value": "12G"
+      }
+    },
+    {
+      "id": "systemdValue:{\"value\":\"500%\"}",
+      "function": "systemdValue",
+      "input": {
+        "value": "500%"
+      },
+      "expected": {
+        "ok": true,
+        "value": "500%"
+      }
+    },
+    {
+      "id": "systemdValue:{\"value\":\"infinity\"}",
+      "function": "systemdValue",
+      "input": {
+        "value": "infinity"
+      },
+      "expected": {
+        "ok": true,
+        "value": "infinity"
+      }
+    },
+    {
+      "id": "systemdValue:{\"value\":\"1.5\"}",
+      "function": "systemdValue",
+      "input": {
+        "value": "1.5"
+      },
+      "expected": {
+        "ok": true,
+        "value": "1.5"
+      }
+    },
+    {
+      "id": "systemdValue:{\"value\":\"a\"}",
+      "function": "systemdValue",
+      "input": {
+        "value": "a"
+      },
+      "expected": {
+        "ok": true,
+        "value": "a"
+      }
+    },
+    {
+      "id": "systemdValue:{\"value\":\"\"}",
+      "function": "systemdValue",
+      "input": {
+        "value": ""
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--unit-memory-max must be a systemd value such as 12G or 500%, got \"\"."
+      }
+    },
+    {
+      "id": "systemdValue:{\"value\":\"1G;x\"}",
+      "function": "systemdValue",
+      "input": {
+        "value": "1G;x"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--unit-memory-max must be a systemd value such as 12G or 500%, got \"1G;x\"."
+      }
+    },
+    {
+      "id": "systemdValue:{\"value\":\"5 00%\"}",
+      "function": "systemdValue",
+      "input": {
+        "value": "5 00%"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--unit-memory-max must be a systemd value such as 12G or 500%, got \"5 00%\"."
+      }
+    },
+    {
+      "id": "systemdValue:{\"value\":\"é\"}",
+      "function": "systemdValue",
+      "input": {
+        "value": "é"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--unit-memory-max must be a systemd value such as 12G or 500%, got \"é\"."
+      }
+    },
+    {
+      "id": "systemdValue:{\"value\":\"12g\\t\"}",
+      "function": "systemdValue",
+      "input": {
+        "value": "12g\t"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--unit-memory-max must be a systemd value such as 12G or 500%, got \"12g\\t\"."
+      }
+    },
+    {
+      "id": "positiveWholeNumber:{\"value\":\"1\"}",
+      "function": "positiveWholeNumber",
+      "input": {
+        "value": "1"
+      },
+      "expected": {
+        "ok": true,
+        "value": 1
+      }
+    },
+    {
+      "id": "positiveWholeNumber:{\"value\":\"900\"}",
+      "function": "positiveWholeNumber",
+      "input": {
+        "value": "900"
+      },
+      "expected": {
+        "ok": true,
+        "value": 900
+      }
+    },
+    {
+      "id": "positiveWholeNumber:{\"value\":\"9999999999\"}",
+      "function": "positiveWholeNumber",
+      "input": {
+        "value": "9999999999"
+      },
+      "expected": {
+        "ok": true,
+        "value": 9999999999
+      }
+    },
+    {
+      "id": "positiveWholeNumber:{\"value\":\"0\"}",
+      "function": "positiveWholeNumber",
+      "input": {
+        "value": "0"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--timeout must be a positive whole number, got \"0\"."
+      }
+    },
+    {
+      "id": "positiveWholeNumber:{\"value\":\"007\"}",
+      "function": "positiveWholeNumber",
+      "input": {
+        "value": "007"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--timeout must be a positive whole number, got \"007\"."
+      }
+    },
+    {
+      "id": "positiveWholeNumber:{\"value\":\"1.5\"}",
+      "function": "positiveWholeNumber",
+      "input": {
+        "value": "1.5"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--timeout must be a positive whole number, got \"1.5\"."
+      }
+    },
+    {
+      "id": "positiveWholeNumber:{\"value\":\"\"}",
+      "function": "positiveWholeNumber",
+      "input": {
+        "value": ""
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--timeout must be a positive whole number, got \"\"."
+      }
+    },
+    {
+      "id": "positiveWholeNumber:{\"value\":\"12345678901\"}",
+      "function": "positiveWholeNumber",
+      "input": {
+        "value": "12345678901"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--timeout must be a positive whole number, got \"12345678901\"."
+      }
+    },
+    {
+      "id": "positiveWholeNumber:{\"value\":\"-1\"}",
+      "function": "positiveWholeNumber",
+      "input": {
+        "value": "-1"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--timeout must be a positive whole number, got \"-1\"."
+      }
+    },
+    {
+      "id": "positiveWholeNumber:{\"value\":\" 1\"}",
+      "function": "positiveWholeNumber",
+      "input": {
+        "value": " 1"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--timeout must be a positive whole number, got \" 1\"."
+      }
+    },
+    {
+      "id": "positiveWholeNumber:{\"value\":\"1e3\"}",
+      "function": "positiveWholeNumber",
+      "input": {
+        "value": "1e3"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--timeout must be a positive whole number, got \"1e3\"."
+      }
+    },
+    {
+      "id": "positiveWholeNumber:{\"value\":\"٩\"}",
+      "function": "positiveWholeNumber",
+      "input": {
+        "value": "٩"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--timeout must be a positive whole number, got \"٩\"."
+      }
+    },
+    {
+      "id": "nonEmptyText:{\"value\":\"//p:t\"}",
+      "function": "nonEmptyText",
+      "input": {
+        "value": "//p:t"
+      },
+      "expected": {
+        "ok": true,
+        "value": "//p:t"
+      }
+    },
+    {
+      "id": "nonEmptyText:{\"value\":\"a\\\"b\"}",
+      "function": "nonEmptyText",
+      "input": {
+        "value": "a\"b"
+      },
+      "expected": {
+        "ok": true,
+        "value": "a\"b"
+      }
+    },
+    {
+      "id": "nonEmptyText:{\"value\":\"é\"}",
+      "function": "nonEmptyText",
+      "input": {
+        "value": "é"
+      },
+      "expected": {
+        "ok": true,
+        "value": "é"
+      }
+    },
+    {
+      "id": "nonEmptyText:{\"value\":\"a b\"}",
+      "function": "nonEmptyText",
+      "input": {
+        "value": "a b"
+      },
+      "expected": {
+        "ok": true,
+        "value": "a b"
+      }
+    },
+    {
+      "id": "nonEmptyText:{\"value\":\"\"}",
+      "function": "nonEmptyText",
+      "input": {
+        "value": ""
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--task must be non-empty text without NUL, got \"\"."
+      }
+    },
+    {
+      "id": "nonEmptyText:{\"value\":\"a\\u0000b\"}",
+      "function": "nonEmptyText",
+      "input": {
+        "value": "a\u0000b"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--task must be non-empty text without NUL, got \"a\\u0000b\"."
+      }
+    },
+    {
+      "id": "nonEmptyText:{\"value\":\"\\u0000\"}",
+      "function": "nonEmptyText",
+      "input": {
+        "value": "\u0000"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--task must be non-empty text without NUL, got \"\\u0000\"."
+      }
+    },
+    {
+      "id": "nonEmptyText:{\"value\":\"x\\ny\"}",
+      "function": "nonEmptyText",
+      "input": {
+        "value": "x\ny"
+      },
+      "expected": {
+        "ok": true,
+        "value": "x\ny"
+      }
+    },
+    {
+      "id": "imageRepositoryName:{\"value\":\"localhost/product-test\"}",
+      "function": "imageRepositoryName",
+      "input": {
+        "value": "localhost/product-test"
+      },
+      "expected": {
+        "ok": true,
+        "value": "localhost/product-test"
+      }
+    },
+    {
+      "id": "imageRepositoryName:{\"value\":\"a\"}",
+      "function": "imageRepositoryName",
+      "input": {
+        "value": "a"
+      },
+      "expected": {
+        "ok": true,
+        "value": "a"
+      }
+    },
+    {
+      "id": "imageRepositoryName:{\"value\":\"a_b.c-d:e/f\"}",
+      "function": "imageRepositoryName",
+      "input": {
+        "value": "a_b.c-d:e/f"
+      },
+      "expected": {
+        "ok": true,
+        "value": "a_b.c-d:e/f"
+      }
+    },
+    {
+      "id": "imageRepositoryName:{\"value\":\"0\"}",
+      "function": "imageRepositoryName",
+      "input": {
+        "value": "0"
+      },
+      "expected": {
+        "ok": true,
+        "value": "0"
+      }
+    },
+    {
+      "id": "imageRepositoryName:{\"value\":\"a//b\"}",
+      "function": "imageRepositoryName",
+      "input": {
+        "value": "a//b"
+      },
+      "expected": {
+        "ok": true,
+        "value": "a//b"
+      }
+    },
+    {
+      "id": "imageRepositoryName:{\"value\":\"a/\"}",
+      "function": "imageRepositoryName",
+      "input": {
+        "value": "a/"
+      },
+      "expected": {
+        "ok": true,
+        "value": "a/"
+      }
+    },
+    {
+      "id": "imageRepositoryName:{\"value\":\"\"}",
+      "function": "imageRepositoryName",
+      "input": {
+        "value": ""
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--image-repository must start with a letter or digit and use only letters, digits, underscores, dots, hyphens, slashes and colons, got \"\"."
+      }
+    },
+    {
+      "id": "imageRepositoryName:{\"value\":\"-r\"}",
+      "function": "imageRepositoryName",
+      "input": {
+        "value": "-r"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--image-repository must start with a letter or digit and use only letters, digits, underscores, dots, hyphens, slashes and colons, got \"-r\"."
+      }
+    },
+    {
+      "id": "imageRepositoryName:{\"value\":\"a b\"}",
+      "function": "imageRepositoryName",
+      "input": {
+        "value": "a b"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--image-repository must start with a letter or digit and use only letters, digits, underscores, dots, hyphens, slashes and colons, got \"a b\"."
+      }
+    },
+    {
+      "id": "imageRepositoryName:{\"value\":\"a;b\"}",
+      "function": "imageRepositoryName",
+      "input": {
+        "value": "a;b"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--image-repository must start with a letter or digit and use only letters, digits, underscores, dots, hyphens, slashes and colons, got \"a;b\"."
+      }
+    },
+    {
+      "id": "imageRepositoryName:{\"value\":\"a@sha256\"}",
+      "function": "imageRepositoryName",
+      "input": {
+        "value": "a@sha256"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--image-repository must start with a letter or digit and use only letters, digits, underscores, dots, hyphens, slashes and colons, got \"a@sha256\"."
+      }
+    },
+    {
+      "id": "imageRepositoryName:{\"value\":\"é\"}",
+      "function": "imageRepositoryName",
+      "input": {
+        "value": "é"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--image-repository must start with a letter or digit and use only letters, digits, underscores, dots, hyphens, slashes and colons, got \"é\"."
+      }
+    },
+    {
+      "id": "imageRepositoryName:{\"value\":\"a\\tb\"}",
+      "function": "imageRepositoryName",
+      "input": {
+        "value": "a\tb"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--image-repository must start with a letter or digit and use only letters, digits, underscores, dots, hyphens, slashes and colons, got \"a\\tb\"."
+      }
+    },
+    {
+      "id": "imageTagName:{\"value\":\"development\"}",
+      "function": "imageTagName",
+      "input": {
+        "value": "development"
+      },
+      "expected": {
+        "ok": true,
+        "value": "development"
+      }
+    },
+    {
+      "id": "imageTagName:{\"value\":\"_x\"}",
+      "function": "imageTagName",
+      "input": {
+        "value": "_x"
+      },
+      "expected": {
+        "ok": true,
+        "value": "_x"
+      }
+    },
+    {
+      "id": "imageTagName:{\"value\":\"a-b.c\"}",
+      "function": "imageTagName",
+      "input": {
+        "value": "a-b.c"
+      },
+      "expected": {
+        "ok": true,
+        "value": "a-b.c"
+      }
+    },
+    {
+      "id": "imageTagName:{\"value\":\"0\"}",
+      "function": "imageTagName",
+      "input": {
+        "value": "0"
+      },
+      "expected": {
+        "ok": true,
+        "value": "0"
+      }
+    },
+    {
+      "id": "imageTagName:{\"value\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"}",
+      "function": "imageTagName",
+      "input": {
+        "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "ok": true,
+        "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+    },
+    {
+      "id": "imageTagName:{\"value\":\"\"}",
+      "function": "imageTagName",
+      "input": {
+        "value": ""
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--from-tag must be an image tag of up to 128 letters, digits, underscores, dots and hyphens that does not start with a dot or hyphen, got \"\"."
+      }
+    },
+    {
+      "id": "imageTagName:{\"value\":\".x\"}",
+      "function": "imageTagName",
+      "input": {
+        "value": ".x"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--from-tag must be an image tag of up to 128 letters, digits, underscores, dots and hyphens that does not start with a dot or hyphen, got \".x\"."
+      }
+    },
+    {
+      "id": "imageTagName:{\"value\":\"-x\"}",
+      "function": "imageTagName",
+      "input": {
+        "value": "-x"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--from-tag must be an image tag of up to 128 letters, digits, underscores, dots and hyphens that does not start with a dot or hyphen, got \"-x\"."
+      }
+    },
+    {
+      "id": "imageTagName:{\"value\":\"a/b\"}",
+      "function": "imageTagName",
+      "input": {
+        "value": "a/b"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--from-tag must be an image tag of up to 128 letters, digits, underscores, dots and hyphens that does not start with a dot or hyphen, got \"a/b\"."
+      }
+    },
+    {
+      "id": "imageTagName:{\"value\":\"a:b\"}",
+      "function": "imageTagName",
+      "input": {
+        "value": "a:b"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--from-tag must be an image tag of up to 128 letters, digits, underscores, dots and hyphens that does not start with a dot or hyphen, got \"a:b\"."
+      }
+    },
+    {
+      "id": "imageTagName:{\"value\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"}",
+      "function": "imageTagName",
+      "input": {
+        "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--from-tag must be an image tag of up to 128 letters, digits, underscores, dots and hyphens that does not start with a dot or hyphen, got \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"."
+      }
+    },
+    {
+      "id": "imageTagName:{\"value\":\"é\"}",
+      "function": "imageTagName",
+      "input": {
+        "value": "é"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--from-tag must be an image tag of up to 128 letters, digits, underscores, dots and hyphens that does not start with a dot or hyphen, got \"é\"."
+      }
+    },
+    {
+      "id": "imageTagName:{\"value\":\"a b\"}",
+      "function": "imageTagName",
+      "input": {
+        "value": "a b"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--from-tag must be an image tag of up to 128 letters, digits, underscores, dots and hyphens that does not start with a dot or hyphen, got \"a b\"."
+      }
+    },
+    {
+      "id": "environmentEntry:{\"entry\":\"A=1\"}",
+      "function": "environmentEntry",
+      "input": {
+        "entry": "A=1"
+      },
+      "expected": {
+        "ok": true,
+        "value": "A=1"
+      }
+    },
+    {
+      "id": "environmentEntry:{\"entry\":\"A_B=two words\"}",
+      "function": "environmentEntry",
+      "input": {
+        "entry": "A_B=two words"
+      },
+      "expected": {
+        "ok": true,
+        "value": "A_B=two words"
+      }
+    },
+    {
+      "id": "environmentEntry:{\"entry\":\"_X=\"}",
+      "function": "environmentEntry",
+      "input": {
+        "entry": "_X="
+      },
+      "expected": {
+        "ok": true,
+        "value": "_X="
+      }
+    },
+    {
+      "id": "environmentEntry:{\"entry\":\"a=\"}",
+      "function": "environmentEntry",
+      "input": {
+        "entry": "a="
+      },
+      "expected": {
+        "ok": true,
+        "value": "a="
+      }
+    },
+    {
+      "id": "environmentEntry:{\"entry\":\"=x\"}",
+      "function": "environmentEntry",
+      "input": {
+        "entry": "=x"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--setenv must look like NAME=value, got \"=x\"."
+      }
+    },
+    {
+      "id": "environmentEntry:{\"entry\":\"A-B=1\"}",
+      "function": "environmentEntry",
+      "input": {
+        "entry": "A-B=1"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--setenv must look like NAME=value, got \"A-B=1\"."
+      }
+    },
+    {
+      "id": "environmentEntry:{\"entry\":\"A\"}",
+      "function": "environmentEntry",
+      "input": {
+        "entry": "A"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--setenv must look like NAME=value, got \"A\"."
+      }
+    },
+    {
+      "id": "environmentEntry:{\"entry\":\"A=1\\u0000\"}",
+      "function": "environmentEntry",
+      "input": {
+        "entry": "A=1\u0000"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--setenv must look like NAME=value, got \"A=1\\u0000\"."
+      }
+    },
+    {
+      "id": "environmentEntry:{\"entry\":\"1A=1\"}",
+      "function": "environmentEntry",
+      "input": {
+        "entry": "1A=1"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--setenv must look like NAME=value, got \"1A=1\"."
+      }
+    },
+    {
+      "id": "environmentEntry:{\"entry\":\"A B=1\"}",
+      "function": "environmentEntry",
+      "input": {
+        "entry": "A B=1"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--setenv must look like NAME=value, got \"A B=1\"."
+      }
+    },
+    {
+      "id": "environmentEntry:{\"entry\":\"É=1\"}",
+      "function": "environmentEntry",
+      "input": {
+        "entry": "É=1"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--setenv must look like NAME=value, got \"É=1\"."
+      }
+    }
+  ]
+}

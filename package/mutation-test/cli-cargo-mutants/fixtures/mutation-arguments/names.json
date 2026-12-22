@@ -1,0 +1,877 @@
+{
+  "sourceCommit": "ce365d5d720bc7de3d96568c809fa2a108bbd734",
+  "module": "src/names.ts",
+  "cases": [
+    {
+      "id": "stemOf:\"lock.rs\"",
+      "function": "stemOf",
+      "file": "lock.rs",
+      "expected": {
+        "ok": true,
+        "value": "lock"
+      }
+    },
+    {
+      "id": "stemOf:\"lock\"",
+      "function": "stemOf",
+      "file": "lock",
+      "expected": {
+        "ok": true,
+        "value": "lock"
+      }
+    },
+    {
+      "id": "stemOf:\"a.rs.bak\"",
+      "function": "stemOf",
+      "file": "a.rs.bak",
+      "expected": {
+        "ok": true,
+        "value": "a.rs.bak"
+      }
+    },
+    {
+      "id": "stemOf:\".rs\"",
+      "function": "stemOf",
+      "file": ".rs",
+      "expected": {
+        "ok": true,
+        "value": ""
+      }
+    },
+    {
+      "id": "stemOf:\"\"",
+      "function": "stemOf",
+      "file": "",
+      "expected": {
+        "ok": true,
+        "value": ""
+      }
+    },
+    {
+      "id": "stemOf:\"x.RS\"",
+      "function": "stemOf",
+      "file": "x.RS",
+      "expected": {
+        "ok": true,
+        "value": "x.RS"
+      }
+    },
+    {
+      "id": "stemOf:\"a.rs.rs\"",
+      "function": "stemOf",
+      "file": "a.rs.rs",
+      "expected": {
+        "ok": true,
+        "value": "a.rs"
+      }
+    },
+    {
+      "id": "buildUnitName:{\"prefix\":\"cli-git-mutpar\",\"label\":\"w5\",\"file\":\"push_env.rs\"}",
+      "function": "buildUnitName",
+      "input": {
+        "prefix": "cli-git-mutpar",
+        "label": "w5",
+        "file": "push_env.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "cli-git-mutpar-w5-push-env"
+      }
+    },
+    {
+      "id": "buildUnitName:{\"prefix\":\"p\",\"label\":\"l\",\"file\":\"plain.rs\"}",
+      "function": "buildUnitName",
+      "input": {
+        "prefix": "p",
+        "label": "l",
+        "file": "plain.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "p-l-plain"
+      }
+    },
+    {
+      "id": "buildUnitName:{\"prefix\":\"p\",\"label\":\"l\",\"file\":\"with space.rs\"}",
+      "function": "buildUnitName",
+      "input": {
+        "prefix": "p",
+        "label": "l",
+        "file": "with space.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "p-l-with-space"
+      }
+    },
+    {
+      "id": "buildUnitName:{\"prefix\":\"p\",\"label\":\"l\",\"file\":\"single'quote.rs\"}",
+      "function": "buildUnitName",
+      "input": {
+        "prefix": "p",
+        "label": "l",
+        "file": "single'quote.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "p-l-single-quote"
+      }
+    },
+    {
+      "id": "buildUnitName:{\"prefix\":\"p\",\"label\":\"l\",\"file\":\"double\\\"quote.rs\"}",
+      "function": "buildUnitName",
+      "input": {
+        "prefix": "p",
+        "label": "l",
+        "file": "double\"quote.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "p-l-double-quote"
+      }
+    },
+    {
+      "id": "buildUnitName:{\"prefix\":\"p\",\"label\":\"l\",\"file\":\"dollar$HOME.rs\"}",
+      "function": "buildUnitName",
+      "input": {
+        "prefix": "p",
+        "label": "l",
+        "file": "dollar$HOME.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "p-l-dollar-HOME"
+      }
+    },
+    {
+      "id": "buildUnitName:{\"prefix\":\"p\",\"label\":\"l\",\"file\":\"semi;colon.rs\"}",
+      "function": "buildUnitName",
+      "input": {
+        "prefix": "p",
+        "label": "l",
+        "file": "semi;colon.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "p-l-semi-colon"
+      }
+    },
+    {
+      "id": "buildUnitName:{\"prefix\":\"p\",\"label\":\"l\",\"file\":\"amp&&pipe||bar|.rs\"}",
+      "function": "buildUnitName",
+      "input": {
+        "prefix": "p",
+        "label": "l",
+        "file": "amp&&pipe||bar|.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "p-l-amp--pipe--bar-"
+      }
+    },
+    {
+      "id": "buildUnitName:{\"prefix\":\"p\",\"label\":\"l\",\"file\":\"`backtick`.rs\"}",
+      "function": "buildUnitName",
+      "input": {
+        "prefix": "p",
+        "label": "l",
+        "file": "`backtick`.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "p-l--backtick-"
+      }
+    },
+    {
+      "id": "buildUnitName:{\"prefix\":\"p\",\"label\":\"l\",\"file\":\"$(substitution).rs\"}",
+      "function": "buildUnitName",
+      "input": {
+        "prefix": "p",
+        "label": "l",
+        "file": "$(substitution).rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "p-l---substitution-"
+      }
+    },
+    {
+      "id": "buildUnitName:{\"prefix\":\"p\",\"label\":\"l\",\"file\":\"glob*?[x].rs\"}",
+      "function": "buildUnitName",
+      "input": {
+        "prefix": "p",
+        "label": "l",
+        "file": "glob*?[x].rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "p-l-glob---x-"
+      }
+    },
+    {
+      "id": "buildUnitName:{\"prefix\":\"p\",\"label\":\"l\",\"file\":\"back\\\\slash.rs\"}",
+      "function": "buildUnitName",
+      "input": {
+        "prefix": "p",
+        "label": "l",
+        "file": "back\\slash.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "p-l-back-slash"
+      }
+    },
+    {
+      "id": "buildUnitName:{\"prefix\":\"p\",\"label\":\"l\",\"file\":\"-leading-hyphen.rs\"}",
+      "function": "buildUnitName",
+      "input": {
+        "prefix": "p",
+        "label": "l",
+        "file": "-leading-hyphen.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "p-l--leading-hyphen"
+      }
+    },
+    {
+      "id": "buildUnitName:{\"prefix\":\"p\",\"label\":\"l\",\"file\":\"new\\nline.rs\"}",
+      "function": "buildUnitName",
+      "input": {
+        "prefix": "p",
+        "label": "l",
+        "file": "new\nline.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "p-l-new-line"
+      }
+    },
+    {
+      "id": "buildUnitName:{\"prefix\":\"p\",\"label\":\"l\",\"file\":\"carriage\\rreturn.rs\"}",
+      "function": "buildUnitName",
+      "input": {
+        "prefix": "p",
+        "label": "l",
+        "file": "carriage\rreturn.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "p-l-carriage-return"
+      }
+    },
+    {
+      "id": "buildUnitName:{\"prefix\":\"p\",\"label\":\"l\",\"file\":\"'; touch pwned; echo '\"}",
+      "function": "buildUnitName",
+      "input": {
+        "prefix": "p",
+        "label": "l",
+        "file": "'; touch pwned; echo '"
+      },
+      "expected": {
+        "ok": true,
+        "value": "p-l----touch-pwned--echo--"
+      }
+    },
+    {
+      "id": "buildUnitName:{\"prefix\":\"p\",\"label\":\"l\",\"file\":\"tab\\tseparated.rs\"}",
+      "function": "buildUnitName",
+      "input": {
+        "prefix": "p",
+        "label": "l",
+        "file": "tab\tseparated.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "p-l-tab-separated"
+      }
+    },
+    {
+      "id": "buildUnitName:{\"prefix\":\"p\",\"label\":\"l\",\"file\":\"dir/nested/file.rs\"}",
+      "function": "buildUnitName",
+      "input": {
+        "prefix": "p",
+        "label": "l",
+        "file": "dir/nested/file.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "p-l-dir-nested-file"
+      }
+    },
+    {
+      "id": "buildUnitName:{\"prefix\":\"p\",\"label\":\"l\",\"file\":\"unicode-é中.rs\"}",
+      "function": "buildUnitName",
+      "input": {
+        "prefix": "p",
+        "label": "l",
+        "file": "unicode-é中.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "p-l-unicode---"
+      }
+    },
+    {
+      "id": "buildUnitName:{\"prefix\":\"p\",\"label\":\"l\",\"file\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+      "function": "buildUnitName",
+      "input": {
+        "prefix": "p",
+        "label": "l",
+        "file": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "expected": {
+        "ok": true,
+        "value": "p-l-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    {
+      "id": "buildUnitName:{\"prefix\":\"p\",\"label\":\"l\",\"file\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+      "function": "buildUnitName",
+      "input": {
+        "prefix": "p",
+        "label": "l",
+        "file": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "The unit name for \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\" is 201 characters, over the limit of 200; use a shorter label or prefix."
+      }
+    },
+    {
+      "id": "buildUnitName:{\"prefix\":\"p\",\"label\":\"l\",\"file\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+      "function": "buildUnitName",
+      "input": {
+        "prefix": "p",
+        "label": "l",
+        "file": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "The unit name for \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\" is 304 characters, over the limit of 200; use a shorter label or prefix."
+      }
+    },
+    {
+      "id": "buildUnitName:{\"prefix\":\"p\",\"label\":\"l\",\"file\":\"éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\"}",
+      "function": "buildUnitName",
+      "input": {
+        "prefix": "p",
+        "label": "l",
+        "file": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "The unit name for \"éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\" is 304 characters, over the limit of 200; use a shorter label or prefix."
+      }
+    },
+    {
+      "id": "buildLogBase:{\"directory\":\"/logs\",\"prefix\":\"mutpar\",\"label\":\"w5\",\"file\":\"lock.rs\"}",
+      "function": "buildLogBase",
+      "input": {
+        "directory": "/logs",
+        "prefix": "mutpar",
+        "label": "w5",
+        "file": "lock.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "/logs/mutpar-w5-lock.log"
+      }
+    },
+    {
+      "id": "buildLogBase:{\"directory\":\"/logs\",\"prefix\":\"p\",\"label\":\"l\",\"file\":\"../../etc/x.rs\"}",
+      "function": "buildLogBase",
+      "input": {
+        "directory": "/logs",
+        "prefix": "p",
+        "label": "l",
+        "file": "../../etc/x.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "/logs/p-l-..-..-etc-x.log"
+      }
+    },
+    {
+      "id": "buildLogBase:{\"directory\":\"/logs\",\"prefix\":\"p\",\"label\":\"l\",\"file\":\"plain.rs\"}",
+      "function": "buildLogBase",
+      "input": {
+        "directory": "/logs",
+        "prefix": "p",
+        "label": "l",
+        "file": "plain.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "/logs/p-l-plain.log"
+      }
+    },
+    {
+      "id": "buildLogBase:{\"directory\":\"/logs\",\"prefix\":\"p\",\"label\":\"l\",\"file\":\"with space.rs\"}",
+      "function": "buildLogBase",
+      "input": {
+        "directory": "/logs",
+        "prefix": "p",
+        "label": "l",
+        "file": "with space.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "/logs/p-l-with-space.log"
+      }
+    },
+    {
+      "id": "buildLogBase:{\"directory\":\"/logs\",\"prefix\":\"p\",\"label\":\"l\",\"file\":\"single'quote.rs\"}",
+      "function": "buildLogBase",
+      "input": {
+        "directory": "/logs",
+        "prefix": "p",
+        "label": "l",
+        "file": "single'quote.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "/logs/p-l-single-quote.log"
+      }
+    },
+    {
+      "id": "buildLogBase:{\"directory\":\"/logs\",\"prefix\":\"p\",\"label\":\"l\",\"file\":\"double\\\"quote.rs\"}",
+      "function": "buildLogBase",
+      "input": {
+        "directory": "/logs",
+        "prefix": "p",
+        "label": "l",
+        "file": "double\"quote.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "/logs/p-l-double-quote.log"
+      }
+    },
+    {
+      "id": "buildLogBase:{\"directory\":\"/logs\",\"prefix\":\"p\",\"label\":\"l\",\"file\":\"dollar$HOME.rs\"}",
+      "function": "buildLogBase",
+      "input": {
+        "directory": "/logs",
+        "prefix": "p",
+        "label": "l",
+        "file": "dollar$HOME.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "/logs/p-l-dollar-HOME.log"
+      }
+    },
+    {
+      "id": "buildLogBase:{\"directory\":\"/logs\",\"prefix\":\"p\",\"label\":\"l\",\"file\":\"semi;colon.rs\"}",
+      "function": "buildLogBase",
+      "input": {
+        "directory": "/logs",
+        "prefix": "p",
+        "label": "l",
+        "file": "semi;colon.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "/logs/p-l-semi-colon.log"
+      }
+    },
+    {
+      "id": "buildLogBase:{\"directory\":\"/logs\",\"prefix\":\"p\",\"label\":\"l\",\"file\":\"amp&&pipe||bar|.rs\"}",
+      "function": "buildLogBase",
+      "input": {
+        "directory": "/logs",
+        "prefix": "p",
+        "label": "l",
+        "file": "amp&&pipe||bar|.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "/logs/p-l-amp--pipe--bar-.log"
+      }
+    },
+    {
+      "id": "buildLogBase:{\"directory\":\"/logs\",\"prefix\":\"p\",\"label\":\"l\",\"file\":\"`backtick`.rs\"}",
+      "function": "buildLogBase",
+      "input": {
+        "directory": "/logs",
+        "prefix": "p",
+        "label": "l",
+        "file": "`backtick`.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "/logs/p-l--backtick-.log"
+      }
+    },
+    {
+      "id": "buildLogBase:{\"directory\":\"/logs\",\"prefix\":\"p\",\"label\":\"l\",\"file\":\"$(substitution).rs\"}",
+      "function": "buildLogBase",
+      "input": {
+        "directory": "/logs",
+        "prefix": "p",
+        "label": "l",
+        "file": "$(substitution).rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "/logs/p-l---substitution-.log"
+      }
+    },
+    {
+      "id": "buildLogBase:{\"directory\":\"/logs\",\"prefix\":\"p\",\"label\":\"l\",\"file\":\"glob*?[x].rs\"}",
+      "function": "buildLogBase",
+      "input": {
+        "directory": "/logs",
+        "prefix": "p",
+        "label": "l",
+        "file": "glob*?[x].rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "/logs/p-l-glob---x-.log"
+      }
+    },
+    {
+      "id": "buildLogBase:{\"directory\":\"/logs\",\"prefix\":\"p\",\"label\":\"l\",\"file\":\"back\\\\slash.rs\"}",
+      "function": "buildLogBase",
+      "input": {
+        "directory": "/logs",
+        "prefix": "p",
+        "label": "l",
+        "file": "back\\slash.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "/logs/p-l-back-slash.log"
+      }
+    },
+    {
+      "id": "buildLogBase:{\"directory\":\"/logs\",\"prefix\":\"p\",\"label\":\"l\",\"file\":\"-leading-hyphen.rs\"}",
+      "function": "buildLogBase",
+      "input": {
+        "directory": "/logs",
+        "prefix": "p",
+        "label": "l",
+        "file": "-leading-hyphen.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "/logs/p-l--leading-hyphen.log"
+      }
+    },
+    {
+      "id": "buildLogBase:{\"directory\":\"/logs\",\"prefix\":\"p\",\"label\":\"l\",\"file\":\"new\\nline.rs\"}",
+      "function": "buildLogBase",
+      "input": {
+        "directory": "/logs",
+        "prefix": "p",
+        "label": "l",
+        "file": "new\nline.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "/logs/p-l-new-line.log"
+      }
+    },
+    {
+      "id": "buildLogBase:{\"directory\":\"/logs\",\"prefix\":\"p\",\"label\":\"l\",\"file\":\"carriage\\rreturn.rs\"}",
+      "function": "buildLogBase",
+      "input": {
+        "directory": "/logs",
+        "prefix": "p",
+        "label": "l",
+        "file": "carriage\rreturn.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "/logs/p-l-carriage-return.log"
+      }
+    },
+    {
+      "id": "buildLogBase:{\"directory\":\"/logs\",\"prefix\":\"p\",\"label\":\"l\",\"file\":\"'; touch pwned; echo '\"}",
+      "function": "buildLogBase",
+      "input": {
+        "directory": "/logs",
+        "prefix": "p",
+        "label": "l",
+        "file": "'; touch pwned; echo '"
+      },
+      "expected": {
+        "ok": true,
+        "value": "/logs/p-l----touch-pwned--echo--.log"
+      }
+    },
+    {
+      "id": "buildLogBase:{\"directory\":\"/logs\",\"prefix\":\"p\",\"label\":\"l\",\"file\":\"tab\\tseparated.rs\"}",
+      "function": "buildLogBase",
+      "input": {
+        "directory": "/logs",
+        "prefix": "p",
+        "label": "l",
+        "file": "tab\tseparated.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "/logs/p-l-tab-separated.log"
+      }
+    },
+    {
+      "id": "buildLogBase:{\"directory\":\"/logs\",\"prefix\":\"p\",\"label\":\"l\",\"file\":\"dir/nested/file.rs\"}",
+      "function": "buildLogBase",
+      "input": {
+        "directory": "/logs",
+        "prefix": "p",
+        "label": "l",
+        "file": "dir/nested/file.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "/logs/p-l-dir-nested-file.log"
+      }
+    },
+    {
+      "id": "buildLogBase:{\"directory\":\"/logs\",\"prefix\":\"p\",\"label\":\"l\",\"file\":\"unicode-é中.rs\"}",
+      "function": "buildLogBase",
+      "input": {
+        "directory": "/logs",
+        "prefix": "p",
+        "label": "l",
+        "file": "unicode-é中.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "/logs/p-l-unicode---.log"
+      }
+    },
+    {
+      "id": "buildLogBase:{\"directory\":\"\",\"prefix\":\"p\",\"label\":\"l\",\"file\":\"lock.rs\"}",
+      "function": "buildLogBase",
+      "input": {
+        "directory": "",
+        "prefix": "p",
+        "label": "l",
+        "file": "lock.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "p-l-lock.log"
+      }
+    },
+    {
+      "id": "buildLogBase:{\"directory\":\"/\",\"prefix\":\"p\",\"label\":\"l\",\"file\":\"lock.rs\"}",
+      "function": "buildLogBase",
+      "input": {
+        "directory": "/",
+        "prefix": "p",
+        "label": "l",
+        "file": "lock.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "/p-l-lock.log"
+      }
+    },
+    {
+      "id": "buildLogBase:{\"directory\":\"/logs/\",\"prefix\":\"p\",\"label\":\"l\",\"file\":\"lock.rs\"}",
+      "function": "buildLogBase",
+      "input": {
+        "directory": "/logs/",
+        "prefix": "p",
+        "label": "l",
+        "file": "lock.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "/logs/p-l-lock.log"
+      }
+    },
+    {
+      "id": "buildImageTag:{\"template\":\"{label}{index}\",\"label\":\"w5\",\"index\":2}",
+      "function": "buildImageTag",
+      "input": {
+        "template": "{label}{index}",
+        "label": "w5",
+        "index": 2
+      },
+      "expected": {
+        "ok": true,
+        "value": "w52"
+      }
+    },
+    {
+      "id": "buildImageTag:{\"template\":\"run-{label}-{index}-x\",\"label\":\"a\",\"index\":0}",
+      "function": "buildImageTag",
+      "input": {
+        "template": "run-{label}-{index}-x",
+        "label": "a",
+        "index": 0
+      },
+      "expected": {
+        "ok": true,
+        "value": "run-a-0-x"
+      }
+    },
+    {
+      "id": "buildImageTag:{\"template\":\"{label}\",\"label\":\"a\",\"index\":0}",
+      "function": "buildImageTag",
+      "input": {
+        "template": "{label}",
+        "label": "a",
+        "index": 0
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "The tag template \"{label}\" must contain {index}, or concurrent campaigns would share one image tag."
+      }
+    },
+    {
+      "id": "buildImageTag:{\"template\":\"-{index}\",\"label\":\"a\",\"index\":0}",
+      "function": "buildImageTag",
+      "input": {
+        "template": "-{index}",
+        "label": "a",
+        "index": 0
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "The image tag \"-0\" is not valid: use up to 128 letters, digits, underscores, dots and hyphens, not starting with a dot or hyphen."
+      }
+    },
+    {
+      "id": "buildImageTag:{\"template\":\"a/{index}\",\"label\":\"a\",\"index\":0}",
+      "function": "buildImageTag",
+      "input": {
+        "template": "a/{index}",
+        "label": "a",
+        "index": 0
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "The image tag \"a/0\" is not valid: use up to 128 letters, digits, underscores, dots and hyphens, not starting with a dot or hyphen."
+      }
+    },
+    {
+      "id": "buildImageTag:{\"template\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx{index}\",\"label\":\"a\",\"index\":0}",
+      "function": "buildImageTag",
+      "input": {
+        "template": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx{index}",
+        "label": "a",
+        "index": 0
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "The image tag \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx0\" is not valid: use up to 128 letters, digits, underscores, dots and hyphens, not starting with a dot or hyphen."
+      }
+    },
+    {
+      "id": "buildImageTag:{\"template\":\"{label}-{index}\",\"label\":\"{index}\",\"index\":3}",
+      "function": "buildImageTag",
+      "input": {
+        "template": "{label}-{index}",
+        "label": "{index}",
+        "index": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": "3-3"
+      }
+    },
+    {
+      "id": "buildImageTag:{\"template\":\"{label}{index}\",\"label\":\"t\",\"index\":10}",
+      "function": "buildImageTag",
+      "input": {
+        "template": "{label}{index}",
+        "label": "t",
+        "index": 10
+      },
+      "expected": {
+        "ok": true,
+        "value": "t10"
+      }
+    },
+    {
+      "id": "buildImageTag:{\"template\":\"\",\"label\":\"a\",\"index\":0}",
+      "function": "buildImageTag",
+      "input": {
+        "template": "",
+        "label": "a",
+        "index": 0
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "The tag template \"\" must contain {index}, or concurrent campaigns would share one image tag."
+      }
+    },
+    {
+      "id": "buildImageTag:{\"template\":\"{index}\",\"label\":\"\",\"index\":0}",
+      "function": "buildImageTag",
+      "input": {
+        "template": "{index}",
+        "label": "",
+        "index": 0
+      },
+      "expected": {
+        "ok": true,
+        "value": "0"
+      }
+    },
+    {
+      "id": "buildImageTag:{\"template\":\"{label}{index}\",\"label\":\"a_b\",\"index\":0}",
+      "function": "buildImageTag",
+      "input": {
+        "template": "{label}{index}",
+        "label": "a_b",
+        "index": 0
+      },
+      "expected": {
+        "ok": true,
+        "value": "a_b0"
+      }
+    },
+    {
+      "id": "buildImageTag:{\"template\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx{index}\",\"label\":\"a\",\"index\":10}",
+      "function": "buildImageTag",
+      "input": {
+        "template": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx{index}",
+        "label": "a",
+        "index": 10
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "The image tag \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx10\" is not valid: use up to 128 letters, digits, underscores, dots and hyphens, not starting with a dot or hyphen."
+      }
+    },
+    {
+      "id": "buildImageTag:{\"template\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx{index}\",\"label\":\"a\",\"index\":10}",
+      "function": "buildImageTag",
+      "input": {
+        "template": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx{index}",
+        "label": "a",
+        "index": 10
+      },
+      "expected": {
+        "ok": true,
+        "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx10"
+      }
+    }
+  ]
+}
