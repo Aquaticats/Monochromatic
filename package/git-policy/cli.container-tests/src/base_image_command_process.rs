@@ -38,6 +38,7 @@ use std::collections::BTreeMap;
 /// ```ts
 /// spawn(program, args, { stdio: ['ignore', 'pipe', 'pipe'] });
 /// ```
+use std::os::unix::process::CommandExt;
 use std::process::{
     Command,
     Stdio,
@@ -628,6 +629,16 @@ async fn run_command_awaiting(
             // ```
             command.env(name, value);
         }
+    }
+    // What: only a bounded command leads its own process group.
+    // Why:  the TypeScript spawns detached exactly when a deadline is given.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // leadOwnProcessGroup: deadlineMilliseconds !== undefined
+    // ```
+    if request.deadline.is_some() {
+        command.process_group(0);
     }
     // What: `pipes` holds captured stream read ends when capture is requested.
     // Why:  Pipes are attached before the start so a failure leaves no child.

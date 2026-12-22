@@ -770,10 +770,11 @@ fn run_verification_program_command_deadline_names_bound_and_returns_within_ts_b
 }
 
 fn process_group_numbers(scratch_root: &Path, capture: bool, deadline_milliseconds: Option<u64>) -> (u32, u32) {
-    let marker: PathBuf = scratch_root.join(format!(
-        "pgrp-{capture}-{}.txt",
-        deadline_milliseconds.map_or_else(|| String::from("none"), |value| value.to_string())
-    ));
+    let deadline_label: String = match deadline_milliseconds {
+        Some(value) => value.to_string(),
+        None => String::from("none"),
+    };
+    let marker: PathBuf = scratch_root.join(format!("pgrp-{capture}-{deadline_label}.txt"));
     let mut environment: BTreeMap<String, String> = BTreeMap::new();
     environment.insert(
         String::from("PROCESS_GROUP_FILE"),

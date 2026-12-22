@@ -28,7 +28,7 @@ pub fn git_run(
     arguments: &[String],
 ) -> String {
     let options = GitFixtureOptions {
-        program: "git",
+        program: STANDING_GIT_PROGRAM,
         leading_search_directories: &[],
     };
     return git_run_with(root, directory, arguments, &options);

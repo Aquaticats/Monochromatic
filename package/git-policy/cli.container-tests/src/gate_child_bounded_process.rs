@@ -201,8 +201,12 @@ pub(crate) async fn run_bounded_program_options(
     if let Some(directory) = request.working_directory.as_ref() {
         command.current_dir(directory);
     }
-    // A leading group lets the stop reach helpers the program started, as the TypeScript's detached spawn does.
-    command.process_group(0);
+    // A leading group lets the stop reach helpers the program started, as the TypeScript's detached spawn does,
+    // and only a bounded command receives one.
+    let leads_process_group: bool = request.deadline_milliseconds.is_some();
+    if leads_process_group {
+        command.process_group(0);
+    }
     let mut output_receiver: Option<Receiver> = None;
     let mut error_receiver: Option<Receiver> = None;
     if request.capture {
@@ -375,7 +379,11 @@ pub(crate) async fn run_bounded_program_options(
         });
     }
     if overflowed {
-        let _reaped: Option<i32> = stop_process_group(&mut owned).await;
+        if leads_process_group {
+            let _reaped: Option<i32> = stop_process_group(&mut owned).await;
+        } else {
+            let _left_running: bool = owned.end_and_reap();
+        }
         for handle in handles {
             handle.abort();
         }
@@ -387,7 +395,11 @@ pub(crate) async fn run_bounded_program_options(
         });
     }
     if let Some(message) = read_failure {
-        let _reaped: Option<i32> = stop_process_group(&mut owned).await;
+        if leads_process_group {
+            let _reaped: Option<i32> = stop_process_group(&mut owned).await;
+        } else {
+            let _left_running: bool = owned.end_and_reap();
+        }
         for handle in handles {
             handle.abort();
         }
