@@ -181,5 +181,5 @@ Constraint 4 does not apply:
 no upstream pull request is proposed.
 Constraint 5 does not apply:
 there is no upstream issue to track.
-Constraint 6 is met locally by the syntax-checked rule above,
+Constraint 6 is met locally by the syntax-checked rule in "Verified workarounds",
 which is recorded in [the AppArmor tuning record](cachyos-apparmor-enforcement-workload-tuning.md).

@@ -321,7 +321,7 @@ grep --only-matching --extended-regexp '<text[^>]*>[^<]*</text>' reverse.svg
 Real invocation on 2026-12-22 ran that block exactly as written and printed:
 
 ```text
-# output of the reproduction harness above
+# output of the reproduction harness
 termsvg-0.13.0-linux-amd64.tar.gz: OK
 --- rects ---
 <rect width="100%" height="100%" fill="#282D35"/>
@@ -337,7 +337,7 @@ The missing rectangle at `y="0"` and the `dim` class are the failure.
 
 ### Patterns that work and patterns that fail
 
-All rows below came from real invocations of the same 0.13.0 release binary
+Every row in this section came from real invocations of the same 0.13.0 release binary
 on one fixture cast exported with `--no-window --no-cursor`.
 The fixture is this investigation's input,
 not a stand-in for another program's output.
@@ -376,7 +376,7 @@ Patterns that fail:
 A fresh private clone was made from tag `v0.13.0`,
 origin `https://github.com/MrMarble/termsvg.git`,
 checked out at commit `2af3376a5434267e765773311f67085ee44b9322`.
-The diff below changes `internal/terminal/terminal.go`,
+The prototype diff changes `internal/terminal/terminal.go`,
 `internal/color/color.go`
 and `internal/color/catalog.go`.
 It removes the `Dim` mapping from the reverse bit,
@@ -502,7 +502,7 @@ go build -o termsvg-patched ./cmd/termsvg
 Targeted tests printed:
 
 ```text
-# output of the prototype test run above
+# output of the prototype test run
 ok  	github.com/mrmarble/termsvg/internal/terminal	0.002s
 ok  	github.com/mrmarble/termsvg/internal/color	0.002s
 ok  	github.com/mrmarble/termsvg/internal/ir	0.056s
@@ -623,7 +623,7 @@ Tradeoffs:
   and theme defaults.
 - It bakes the theme's colours into the cast,
   so the same rewritten cast no longer follows a different `--theme`.
-- It was verified only on the simple default-theme pair above,
+- It was verified only on the simple default-theme pair this section rewrites,
   not on arbitrary stateful SGR sequences.
 
 ## What does not work
@@ -726,7 +726,7 @@ Searched the upstream repository on 2026-12-22:
    so the fault is in termsvg's terminal adapter and colour catalog.
 2. Can upstream fix it?
    Yes.
-   The prototype diff above changes those termsvg files and passes targeted tests;
+   The diff in "Minimal fix prototype" changes those termsvg files and passes targeted tests;
    no architectural blocker appeared.
 3. Are they supporting this use case?
    Yes.
@@ -747,7 +747,7 @@ Searched the upstream repository on 2026-12-22:
    absence of a signal is not a fail.
 6. Have we prototyped a minimal fix compatible with their architecture?
    Yes.
-   The diff above is the complete targeted fix,
+   The diff in "Minimal fix prototype" is the complete targeted fix,
    verified to fail on the release binary and pass on the patched build with the fixture cast and targeted Go tests.
 
 ### Readiness check
@@ -774,7 +774,7 @@ Searched the upstream repository on 2026-12-22:
    auto-close or trust-list automation.
 5. Day-of duplicate,
    work-in-progress and trust searches:
-   run on 2026-12-22 with the queries listed in the section above;
+   run on 2026-12-22 with the queries listed in "Out-of-scope and duplicate search";
    the cited source still exists on `main` at the release commit.
 6. Draft reproduction:
    the harness in Verification was run exactly as written on 2026-12-22,
@@ -787,7 +787,7 @@ Searched the upstream repository on 2026-12-22:
    all six upstream-filing constraints hold,
    but readiness item 7 is not done because the task forbids the needed repository.
    No recommendation to file is made,
-   and the draft below is marked do not file as-is until item 7 is done
+   and the draft in "Draft issue" is marked do not file as-is until item 7 is done
    and the day-of checks are rerun.
    Filing is the poster's decision.
    It would put the poster's account in front of strangers;
