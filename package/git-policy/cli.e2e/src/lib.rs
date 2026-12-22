@@ -2020,3 +2020,150 @@ mod concurrent_live_workloads;
 
 /// Run the catalog with a real per-scenario service, repository and observations.
 pub mod concurrent_live_catalog;
+
+/// What:
+///  Typed failures of the forced-act guest driver.
+/// Why:
+///  The captured cases compare the JavaScript class name and message.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class GuestDriverError extends Error {}
+/// ```
+pub mod check_guest_forced_act_error;
+
+/// What:
+///  Markers, bounds, guest paths and libtest build constants.
+/// Why:
+///  The driver, arms and captured cases share one declaration per value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const EXPECTED_MARKERS = [...] as const;
+/// ```
+pub mod check_guest_forced_act_constants;
+
+/// What:
+///  The two guest arm scripts that start the pushed libtest binary.
+/// Why:
+///  No guest compiles the crate and every marker and refusal stays in the script.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// armScript({ name, markers });
+/// ```
+pub mod check_guest_forced_act_arm_scripts;
+
+/// What:
+///  The container build log's libtest executable reader.
+/// Why:
+///  `cargo zigbuild` reports its test target through JSON artifact lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// executableOf({ buildLog, logName });
+/// ```
+pub mod check_guest_forced_act_libtest_artifact;
+
+/// What:
+///  Runner adapters for guest scripts, pulls and markers.
+/// Why:
+///  The forced-act steps reuse the shared guest helpers with one runner seam.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await guest({ chosen, script, log, timeoutMilliseconds });
+/// ```
+pub mod check_guest_forced_act_execution;
+
+/// What:
+///  Building, packing and pushing the libtest binary.
+/// Why:
+///  Both arms start the round's own binary instead of compiling in the guest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await buildTheLibtestBinary({ chosen });
+/// await pushTheLibtestBinary({ chosen });
+/// ```
+pub mod check_guest_forced_act_libtest_binary;
+
+/// What:
+///  The `user-manager` measurement step.
+/// Why:
+///  It reads the kernel's answers around a locked holder's manager stop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await measureTheStop(chosen);
+/// ```
+pub mod check_guest_forced_act_measurement;
+
+/// What:
+///  The `stops-report` step for a caller-named machine.
+/// Why:
+///  It runs the stop's arm phase and copies its log as evidence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await runTheStopsReportPhase(chosen);
+/// ```
+pub mod check_guest_forced_act_stops_report;
+
+/// What:
+///  The step parser, shared defaults and extra recipe flags.
+/// Why:
+///  The driver keeps its CLI flags while clap validates their grammar.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const chosen = guestDriverOptions({ argv, defaultName, defaultLogDir });
+/// ```
+pub mod check_guest_forced_act_cli_options;
+
+/// What:
+///  The driver's steps, whole-run lifecycle and marker checks.
+/// Why:
+///  This is the reusable core behind the forced-act guest executable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await steps[chosen.step](chosen);
+/// ```
+pub mod check_guest_forced_act_driver;
+
+/// What:
+///  The whole-run lifecycle and ten-step dispatch of the forced-act driver.
+/// Why:
+///  The build runs beside create, prepare, work and destroy and every step
+///  name reaches its operation through one typed dispatch.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await steps[chosen.step](chosen);
+/// ```
+pub mod check_guest_forced_act_step_dispatch;
+
+/// What:
+///  Source-reading guards for the driver's markers and the arm's phases.
+/// Why:
+///  A phase drift fails without a guest round, in both directions.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// driverMarkers(source);
+/// phasesNoMarkerNames({ phases, markers });
+/// ```
+pub mod check_guest_forced_act_marker_source;
+
+/// What:
+///  Source-reading guards for the arm scripts and libtest helper facts.
+/// Why:
+///  Both scripts keep the pushed binary launch, SKIPPED refusal and marker greps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// scriptOf({ scripts, opens, closes });
+/// declaredPathOf({ helper, name });
+/// ```
+pub mod check_guest_forced_act_script_source;
