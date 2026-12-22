@@ -1,7 +1,9 @@
 //! What:
 //!  Replays every committed TypeScript case of `fixtures/rented-gate-options` against the Rust port.
 //! Why:
-//!  The corpus is the durable oracle for the pure rented gate option, sizing, log and summary behavior.
+//!  The corpus is the durable oracle for the pure rented gate option,
+//!  sizing,
+//!  log and summary behavior.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -20,7 +22,8 @@
 #[path = "rented_options_reference_cases/rented_options_gate_options.rs"]
 mod gate_options;
 /// What:
-///  the log, timeline and summary case replay module.
+///  the log,
+///  timeline and summary case replay module.
 /// Why:
 ///  these operations read timestamped text and print report lines.
 ///
@@ -31,7 +34,8 @@ mod gate_options;
 #[path = "rented_options_reference_cases/rented_options_log_timeline_summary.rs"]
 mod log_timeline_summary;
 /// What:
-///  the machine sizing, flavor and machine image case replay module.
+///  the machine sizing,
+///  flavor and machine image case replay module.
 /// Why:
 ///  these operations compute configuration words and lines for each backend kind.
 ///
@@ -138,7 +142,10 @@ fn replay_group(group: &str) -> usize {
 }
 
 /// What:
-///  `replays_option_and_machine_configuration_cases` covers constants, option lines, size, flavor and image cases.
+///  `replays_option_and_machine_configuration_cases` covers constants,
+///  option lines,
+///  size,
+///  flavor and image cases.
 /// Why:
 ///  accepted and rejected command lines and sizing lines must match TypeScript exactly.
 ///
@@ -155,9 +162,14 @@ fn replays_option_and_machine_configuration_cases() {
 }
 
 /// What:
-///  `replays_log_timeline_step_and_summary_cases` covers timestamp readers, stages, rounding and report lines.
+///  `replays_log_timeline_step_and_summary_cases` covers timestamp readers,
+///  stages,
+///  rounding and report lines.
 /// Why:
-///  every captured stage, peak, status, not-run and tail output must match TypeScript exactly.
+///  every captured stage,
+///  peak,
+///  status,
+///  not-run and tail output must match TypeScript exactly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

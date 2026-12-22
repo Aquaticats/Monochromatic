@@ -53,9 +53,11 @@ const PID_NAMESPACE_NOT_RUN_MARK: &str = "PID NAMESPACE CONTROL NOT RUN";
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct NotRunControl {
     /// What:
-    ///  `marker: String` is the words before `CONTROL NOT RUN`, or `UNNAMED`.
+    ///  `marker: String` is the words before `CONTROL NOT RUN`,
+    ///  or `UNNAMED`.
     /// Why:
-    ///  The marker names the kind of control, such as BTRFS or ZFS.
+    ///  The marker names the kind of control,
+    ///  such as BTRFS or ZFS.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -158,7 +160,8 @@ pub fn not_run_control_lines_from_lines_of(lines: &[String]) -> Vec<String> {
 /// What:
 ///  `not_run_control_lines_of` reads only stamped gate log lines and prints their not-run controls.
 /// Why:
-///  The gate log carries timestamps, and unstamped lines are dropped by the log reader.
+///  The gate log carries timestamps,
+///  and unstamped lines are dropped by the log reader.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

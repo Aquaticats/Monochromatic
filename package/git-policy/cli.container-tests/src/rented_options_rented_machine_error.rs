@@ -110,7 +110,8 @@ impl RentedMachineError {
 /// What:
 ///  `impl Display for RentedMachineError` writes only the refusal sentence.
 /// Why:
-///  `caughtValueText` in TypeScript returns `error.message`, so printing the error matches the fixture.
+///  `caughtValueText` in TypeScript returns `error.message`,
+///  so printing the error matches the fixture.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

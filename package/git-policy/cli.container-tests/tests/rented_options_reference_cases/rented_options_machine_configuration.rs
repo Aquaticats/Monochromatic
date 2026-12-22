@@ -1,7 +1,10 @@
 //! What:
-//!  Replays the machine sizing, flavor and machine image fixture cases.
+//!  Replays the machine sizing,
+//!  flavor and machine image fixture cases.
 //! Why:
-//!  These cases lock sizing floors, flavor inheritance and refusals, image words and printed lines.
+//!  These cases lock sizing floors,
+//!  flavor inheritance and refusals,
+//!  image words and printed lines.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -22,7 +25,8 @@ use serde_json::Value;
 /// What:
 ///  the shared fixture readers and assertion helpers.
 /// Why:
-///  this module compares strings, lists and numbers through one set of rules.
+///  this module compares strings,
+///  lists and numbers through one set of rules.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -49,7 +53,8 @@ use git_policy_cli_container_tests::rented_options_guest_backend_kind::GuestBack
 /// What:
 ///  the machine sizing functions and flavor verdict type.
 /// Why:
-///  the machine-size operations compare floors, flavor choice and flavor refusals.
+///  the machine-size operations compare floors,
+///  flavor choice and flavor refusals.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

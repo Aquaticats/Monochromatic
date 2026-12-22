@@ -1,7 +1,9 @@
 //! What:
 //!  Unit checks for branches of the rented gate port that the recorded corpus does not spell out.
 //! Why:
-//!  JavaScript whitespace, number spelling, negative-zero rounding and empty optional fields
+//!  JavaScript whitespace,
+//!  number spelling,
+//!  negative-zero rounding and empty optional fields
 //!  need direct controls in addition to the fixture replay.
 //!
 //! In TS you'd write (pseudocode):
@@ -35,7 +37,8 @@ use crate::rented_options_command_line::{
 };
 
 /// What:
-///  ECMAScript text, number parsing and number formatting helpers.
+///  ECMAScript text,
+///  number parsing and number formatting helpers.
 /// Why:
 ///  these helpers define the port's exact JavaScript behavior.
 ///
@@ -71,7 +74,9 @@ use crate::rented_options_timeline::{
 };
 
 /// What:
-///  the error keeps its class name, sentence, display text and equality.
+///  the error keeps its class name,
+///  sentence,
+///  display text and equality.
 /// Why:
 ///  fixture rejection checks read the name and display while callers print the message.
 ///
@@ -217,9 +222,11 @@ fn javascript_number_spellings_parse_as_number_does() {
 }
 
 /// What:
-///  number formatting matches JavaScript `String(number)` for short, decimal and exponential values.
+///  number formatting matches JavaScript `String(number)` for short,
+///  decimal and exponential values.
 /// Why:
-///  gate lines print rounded seconds, clocks and memory readings with this function.
+///  gate lines print rounded seconds,
+///  clocks and memory readings with this function.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -255,7 +262,9 @@ fn javascript_number_text_matches_shortest_spelling_and_special_values() {
 }
 
 /// What:
-///  rounded seconds, including negative halves, follow JavaScript Math.round.
+///  rounded seconds,
+///  including negative halves,
+///  follow JavaScript Math.round.
 /// Why:
 ///  the recorded negative-half cases show zero rather than -0.01 and preserve negative zero.
 ///

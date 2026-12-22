@@ -176,7 +176,9 @@ impl RentedGateStep {
 }
 
 /// What:
-///  `RentedGateOptions` is the parsed step, machine name, optional flavor and checks deadline.
+///  `RentedGateOptions` is the parsed step,
+///  machine name,
+///  optional flavor and checks deadline.
 /// Why:
 ///  Every caller reads one typed record instead of indexing a raw argument list.
 ///
@@ -189,7 +191,8 @@ pub struct RentedGateOptions {
     /// What:
     ///  `step` is the step the command line runs.
     /// Why:
-    ///  It decides whether the call makes, checks or destroys a machine.
+    ///  It decides whether the call makes,
+    ///  checks or destroys a machine.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -207,7 +210,8 @@ pub struct RentedGateOptions {
     /// ```
     pub name: String,
     /// What:
-    ///  `flavor: Option<String>` is the catalogue size the line named, if any.
+    ///  `flavor: Option<String>` is the catalogue size the line named,
+    ///  if any.
     /// Why:
     ///  An absent flavor lets the provider default or environment choose the size.
     ///
@@ -507,7 +511,9 @@ fn quoted_words_of(words: &[String]) -> String {
 }
 
 /// What:
-///  `rented_gate_options_of` reads one command line into step, name, optional flavor and deadline.
+///  `rented_gate_options_of` reads one command line into step,
+///  name,
+///  optional flavor and deadline.
 /// Why:
 ///  Every refusal is decided here before any provider or machine is reached.
 ///

@@ -1,4 +1,5 @@
-//! Git wrapper release checks, test images and gate evidence.
+//! Git wrapper release checks,
+//! test images and gate evidence.
 //!
 //! Uses the same process supervisor as the Git wrapper to run verification commands.
 //! See the accepted comparison and removal protocol in
@@ -16,7 +17,8 @@
 pub mod rented_options_rented_machine_error;
 
 /// What:
-///  ECMAScript whitespace, number parsing and number text helpers used by the gate readers.
+///  ECMAScript whitespace,
+///  number parsing and number text helpers used by the gate readers.
 /// Why:
 ///  Captured TypeScript output follows JavaScript text and number rules.
 ///
@@ -71,7 +73,9 @@ pub mod rented_options_step_seconds;
 pub mod rented_options_log_lines;
 
 /// What:
-///  The gate's image-build, compile, suite and Clippy spans and highest memory reading.
+///  The gate's image-build,
+///  compile,
+///  suite and Clippy spans and highest memory reading.
 /// Why:
 ///  The summary prints each stage or says it is not shown.
 ///
@@ -82,7 +86,8 @@ pub mod rented_options_log_lines;
 pub mod rented_options_timeline;
 
 /// What:
-///  The machine size, flavor verdict and size line of a rented gate call.
+///  The machine size,
+///  flavor verdict and size line of a rented gate call.
 /// Why:
 ///  Sizing floors and backend flavor refusals are pure configuration decisions.
 ///
@@ -104,7 +109,8 @@ pub mod rented_options_machine_size;
 pub mod rented_options_machine_image;
 
 /// What:
-///  The rented gate option parser, prefix validation and machine name verdict.
+///  The rented gate option parser,
+///  prefix validation and machine name verdict.
 /// Why:
 ///  Every refusal is decided before a provider or machine is reached.
 ///
@@ -126,7 +132,10 @@ pub mod rented_options_command_line;
 pub mod rented_options_not_run_controls;
 
 /// What:
-///  The gate report lines for stages, wall time, status, controls and log tail.
+///  The gate report lines for stages,
+///  wall time,
+///  status,
+///  controls and log tail.
 /// Why:
 ///  A reader compares these lines across runs and fixtures record their exact text.
 ///
@@ -137,7 +146,8 @@ pub mod rented_options_not_run_controls;
 pub mod rented_options_summary;
 
 /// What:
-///  Unit controls for JavaScript text rules, extra option branches and memory filtering.
+///  Unit controls for JavaScript text rules,
+///  extra option branches and memory filtering.
 /// Why:
 ///  These branches are exercised directly where the recorded corpus has no case.
 ///

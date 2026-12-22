@@ -54,7 +54,8 @@ pub const RENTED_GATE_GCLOUD_GUEST_IMAGE: &str = "ubuntu-2404-lts-amd64";
 /// What:
 ///  `gate_machine_create_words` builds the image and size words for the guest recipe's create step.
 /// Why:
-///  Only OVHcloud takes `--guest-image`; every backend then takes the direct size floors where it has no flavor environment.
+///  Only OVHcloud takes `--guest-image`;
+///  every backend then takes the direct size floors where it has no flavor environment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -113,7 +114,8 @@ pub fn gate_machine_image_line_of(
 /// What:
 ///  `gate_machine_kernel_line_of` returns the line printing the kernel release the machine answered.
 /// Why:
-///  A provider may move a catalogue image, so the call prints the kernel actually booted.
+///  A provider may move a catalogue image,
+///  so the call prints the kernel actually booted.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

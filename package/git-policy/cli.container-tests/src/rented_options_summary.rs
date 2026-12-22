@@ -1,5 +1,6 @@
 //! What:
-//!  The human report lines one rented gate's log, samples and timeline make.
+//!  The human report lines one rented gate's log,
+//!  samples and timeline make.
 //! Why:
 //!  Each stage is shown or reported absent,
 //!  the status and wall time come from the gate's own end line,
@@ -299,7 +300,10 @@ pub fn gate_status_line_of(
 }
 
 /// What:
-///  `stage_lines_of` returns the seven report lines: four stages, wall time, status and highest memory.
+///  `stage_lines_of` returns the seven report lines:
+///  four stages,
+///  wall time,
+///  status and highest memory.
 /// Why:
 ///  The gate call prints these lines for one run's own files.
 ///

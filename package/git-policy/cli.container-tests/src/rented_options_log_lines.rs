@@ -1,7 +1,9 @@
 //! What:
-//!  Readers for the two timestamped files a rented gate writes: its log lines and its machine samples.
+//!  Readers for the two timestamped files a rented gate writes:
+//!  its log lines and its machine samples.
 //! Why:
-//!  The timeline and summary need the machine's clock, memory readings and container names,
+//!  The timeline and summary need the machine's clock,
+//!  memory readings and container names,
 //!  and a line no producer could have stamped must be dropped rather than placed at the start.
 //!
 //! In TS you'd write (pseudocode):
@@ -59,7 +61,8 @@ pub struct TimedLine {
 }
 
 /// What:
-///  `MachineSample` is one sample line's clock, optional memory reading and container names.
+///  `MachineSample` is one sample line's clock,
+///  optional memory reading and container names.
 /// Why:
 ///  The timeline reads container lives and the highest memory reading from these records.
 ///
@@ -183,7 +186,8 @@ pub fn timed_lines_of(text: &str) -> Vec<TimedLine> {
 }
 
 /// What:
-///  `machine_sample_of` parses one samples line into its clock, optional memory and container names.
+///  `machine_sample_of` parses one samples line into its clock,
+///  optional memory and container names.
 /// Why:
 ///  The producer writes three space-separated columns and the reader drops any line whose clock is not digits.
 ///

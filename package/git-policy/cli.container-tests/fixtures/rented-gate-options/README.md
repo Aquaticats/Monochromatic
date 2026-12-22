@@ -42,7 +42,8 @@ the Rust port and its test binding.
   `notRunControlLinesOf`,
   and `gateTailOf`.
 - `package/git-policy/cli/bin/native-rented-gate-step.ts`:
-  only `secondsRounded`, which the timeline and summary read.
+  only `secondsRounded`,
+  which the timeline and summary read.
 - `package/git-policy/cli/bin/native-rented-gate-pid-namespace-controls-the-control-words.ts`:
   `controlsRanCountOf` and the four-control count that summary reads.
 

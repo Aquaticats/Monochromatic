@@ -75,7 +75,9 @@ pub const RENTED_GATE_MEMORY_GIB: u32 = 16;
 /// What:
 ///  `gate_machine_vcpus_of` returns the vCPU floor for a backend kind.
 /// Why:
-///  Beam, Google Cloud and the virtual provider ask four; libvirt and OVHcloud ask eight.
+///  Beam,
+///  Google Cloud and the virtual provider ask four;
+///  libvirt and OVHcloud ask eight.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -96,7 +98,8 @@ pub fn gate_machine_vcpus_of(backend: GuestBackendKind) -> u32 {
 /// What:
 ///  `gate_machine_size_words` returns the size flags the guest recipe forwards to `mvm create`.
 /// Why:
-///  OVHcloud takes its size through the environment, so it receives no words;
+///  OVHcloud takes its size through the environment,
+///  so it receives no words;
 ///  every other backend receives `--vcpus` and `--memory`.
 ///
 /// In TS you'd write (pseudocode):
@@ -125,7 +128,8 @@ pub fn gate_machine_size_words(backend: GuestBackendKind) -> Vec<String> {
 ///  `ovh_flavor_in_effect` chooses the flavor the call sets in `MVM_OVH_FLAVOR`.
 /// Why:
 ///  The call's `--flavor` overrides the inherited environment,
-///  which overrides the default; empty environment text names none.
+///  which overrides the default;
+///  empty environment text names none.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -197,7 +201,9 @@ pub enum GateFlavorVerdict {
 /// What:
 ///  `gate_flavor_verdict` allows an absent flavor or OVHcloud and refuses a named size elsewhere.
 /// Why:
-///  Beam, Google Cloud, the virtual provider and libvirt take vCPU and memory floors directly.
+///  Beam,
+///  Google Cloud,
+///  the virtual provider and libvirt take vCPU and memory floors directly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

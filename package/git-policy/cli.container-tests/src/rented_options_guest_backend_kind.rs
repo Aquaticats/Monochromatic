@@ -12,7 +12,8 @@
 /// What:
 ///  `GuestBackendKind` names every backend a gate call can resolve.
 /// Why:
-///  Sizing, flavor refusal and image lines differ by backend kind and nowhere else.
+///  Sizing,
+///  flavor refusal and image lines differ by backend kind and nowhere else.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -51,7 +52,8 @@ pub enum GuestBackendKind {
     /// ```
     Libvirt,
     /// What:
-    ///  `LocalBeamGcloud` is the virtual provider that lands on libvirt, Beam or Google Cloud.
+    ///  `LocalBeamGcloud` is the virtual provider that lands on libvirt,
+    ///  Beam or Google Cloud.
     /// Why:
     ///  It asks for four vCPUs and prints one line naming all three possible images.
     ///

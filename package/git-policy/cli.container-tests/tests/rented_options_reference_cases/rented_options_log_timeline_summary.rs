@@ -1,7 +1,12 @@
 //! What:
-//!  Replays the log-line, sample, timeline, step-rounding and summary fixture cases.
+//!  Replays the log-line,
+//!  sample,
+//!  timeline,
+//!  step-rounding and summary fixture cases.
 //! Why:
-//!  These cover timestamp parsing, stage spans, memory peaks and every printed summary line.
+//!  These cover timestamp parsing,
+//!  stage spans,
+//!  memory peaks and every printed summary line.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -22,7 +27,9 @@ use serde_json::Value;
 /// What:
 ///  the shared fixture readers and assertion helpers.
 /// Why:
-///  lines, lists, numbers and optional clocks compare through one set of rules.
+///  lines,
+///  lists,
+///  numbers and optional clocks compare through one set of rules.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -83,7 +90,9 @@ use git_policy_cli_container_tests::rented_options_step_seconds::seconds_rounded
 /// What:
 ///  the summary functions and control count type.
 /// Why:
-///  the summary group compares status, stages, controls and tail lines.
+///  the summary group compares status,
+///  stages,
+///  controls and tail lines.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -307,7 +316,8 @@ fn replay_count(
 }
 
 /// What:
-///  `replay_log_timeline_summary` handles one case from the log, timeline and summary groups.
+///  `replay_log_timeline_summary` handles one case from the log,
+///  timeline and summary groups.
 /// Why:
 ///  the main replay loop delegates by operation name and learns whether this module handled it.
 ///

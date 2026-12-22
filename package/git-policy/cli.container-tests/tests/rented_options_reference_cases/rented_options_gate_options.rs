@@ -1,7 +1,8 @@
 //! What:
 //!  Replays the exported configuration constants and gate command-line fixture cases.
 //! Why:
-//!  These cases lock option acceptance, every refusal sentence and the shared configuration values.
+//!  These cases lock option acceptance,
+//!  every refusal sentence and the shared configuration values.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -22,7 +23,8 @@ use serde_json::Value;
 /// What:
 ///  the shared fixture readers and assertion helpers.
 /// Why:
-///  this module compares strings, lists and numbers through one set of rules.
+///  this module compares strings,
+///  lists and numbers through one set of rules.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -35,7 +37,8 @@ use super::support::{
 };
 
 /// What:
-///  the option parser, step type and verdict type.
+///  the option parser,
+///  step type and verdict type.
 /// Why:
 ///  the gate-options operation group runs these functions.
 ///
@@ -132,7 +135,10 @@ fn assert_word_verdict(
 /// What:
 ///  `replay_configuration` checks the exported configuration constants against the captured values.
 /// Why:
-///  the configuration case locks steps, defaults, sizing floors, image names and stage order.
+///  the configuration case locks steps,
+///  defaults,
+///  sizing floors,
+///  image names and stage order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

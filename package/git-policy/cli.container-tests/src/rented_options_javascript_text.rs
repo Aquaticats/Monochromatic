@@ -78,7 +78,8 @@ pub fn trim_javascript_whitespace(text: &str) -> &str {
 /// What:
 ///  `is_ascii_digits` reports whether text holds at least one decimal digit and nothing else.
 /// Why:
-///  The stamp, sample memory and memory-bound readers only accept a non-empty digit run.
+///  The stamp,
+///  sample memory and memory-bound readers only accept a non-empty digit run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -141,7 +142,9 @@ pub(crate) fn parse_digit_run_as_number(digits: &str) -> f64 {
 /// What:
 ///  `parse_javascript_number` parses the JavaScript `Number` spellings used by control-count lines.
 /// Why:
-///  The TypeScript count reader calls `Number(word)` and accepts forms such as `4.0`, `4e0`, `0x4` and empty text.
+///  The TypeScript count reader calls `Number(word)` and accepts forms such as `4.0`,
+///  `4e0`,
+///  `0x4` and empty text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -231,7 +234,8 @@ pub fn parse_javascript_number(word: &str) -> Option<f64> {
 /// What:
 ///  `parse_radix_digits` converts a non-empty run in one radix to an `f64` value.
 /// Why:
-///  JavaScript Number() accepts `0x`, `0b` and `0o` prefixes without a sign.
+///  JavaScript Number() accepts `0x`,
+///  `0b` and `0o` prefixes without a sign.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

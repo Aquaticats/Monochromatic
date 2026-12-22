@@ -1,5 +1,8 @@
 //! What:
-//!  Reads one rented gate's image-build, compile, suite and Clippy spans, and its highest memory.
+//!  Reads one rented gate's image-build,
+//!  compile,
+//!  suite and Clippy spans,
+//!  and its highest memory.
 //! Why:
 //!  The summary prints each stage or says it is not shown,
 //!  and the two container stages overlap so neither may be added to another.
@@ -22,7 +25,8 @@ use crate::rented_options_log_lines::MachineSample;
 /// What:
 ///  `TimedLine` is one stamped gate log line the timeline searches for markers.
 /// Why:
-///  Build steps, commits and the gate end are found by text prefixes.
+///  Build steps,
+///  commits and the gate end are found by text prefixes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -112,7 +116,8 @@ const SUITE_CONTAINER_SUFFIX: &str = "-suite";
 const CLIPPY_CONTAINER_SUFFIX: &str = "-clippy";
 
 /// What:
-///  `StageSpan` is one stage's first clock, last clock and rounded length.
+///  `StageSpan` is one stage's first clock,
+///  last clock and rounded length.
 /// Why:
 ///  The summary prints the length and the wall time reads the gate's first and last clocks.
 ///
@@ -193,7 +198,8 @@ pub struct GateStages {
     /// ```
     pub end_milliseconds: Option<f64>,
     /// What:
-    ///  `image_build: Option<StageSpan>` is the derived base image build, absent when the base already stood.
+    ///  `image_build: Option<StageSpan>` is the derived base image build,
+    ///  absent when the base already stood.
     /// Why:
     ///  The summary reports an absent build rather than a zero.
     ///
