@@ -18,7 +18,7 @@ const PROMPT = 'recorder@recording:~$ ';
 /**
  Prompt of the recorded shell inside the invented checkout.
  */
-const CHECKOUT_PROMPT = 'recorder@recording:~/demo$ ';
+const CHECKOUT_PROMPT = 'recorder@recording:~/Projects/demo$ ';
 
 /**
  Logger fallback notice the launcher writes while its file sink verifies
@@ -31,12 +31,13 @@ const LOGGER_FALLBACK =
  Printed bash assignment whose position relative to the logger notice can vary.
  */
 const PATH_ASSIGNMENT =
-  "export PATH='/home/recorder/demo/.cache/bin:/recording/input/bin:/usr/local/bin:/usr/bin:/bin'";
+  "export PATH='/home/recorder/Projects/demo/.cache/bin:/recording/input/bin:/usr/local/bin:/usr/bin:/bin'";
 
 /**
  Printed bash assignment of the repository root placeholder.
  */
-const CONFIG_ASSIGNMENT = "export EXAMPLE_CONFIG='/home/recorder/demo/config/example.json'";
+const CONFIG_ASSIGNMENT =
+  "export EXAMPLE_CONFIG='/home/recorder/Projects/demo/config/example.json'";
 
 /**
  Printed bash assignment of the repository home placeholder.
@@ -51,7 +52,7 @@ const MODE_ASSIGNMENT = "export EXAMPLE_MODE='from-tool'";
 /**
  Pause, in milliseconds, for a viewer to read a printed input file.
  */
-const FILE_READING_PAUSE_MS = 700;
+const FILE_READING_PAUSE_MS = 600;
 
 /**
  Pause, in milliseconds, for a viewer to read the printed assignments.
@@ -65,26 +66,26 @@ const scenario: Scenario = {
   name: 'shell-assignments-for-checkout',
   title: 'environment-launcher prints shell assignments for the checkout environment',
   columns: 126,
-  rows: 28,
+  rows: 26,
   sampleFiles: [
     {
-      path: 'demo/.git/HEAD',
+      path: 'Projects/demo/.git/HEAD',
       content: 'ref: refs/heads/main\n',
     },
     {
-      path: 'demo/.git/objects/keep',
+      path: 'Projects/demo/.git/objects/keep',
       content: '',
     },
     {
-      path: 'demo/.git/refs/keep',
+      path: 'Projects/demo/.git/refs/keep',
       content: '',
     },
     {
-      path: 'demo/package/environment/launcher/repository-declaration.json',
+      path: 'Projects/demo/package/environment/launcher/repository-declaration.json',
       from: 'files/invented-repository-declaration.json',
     },
     {
-      path: 'demo/.cache/chromapm.env.json',
+      path: 'Projects/demo/.cache/chromapm.env.json',
       from: 'files/invented-chromapm-environment.json',
     },
   ],
@@ -103,28 +104,12 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: 'cd demo',
+      text: 'cd Projects/demo',
     },
     {
       kind: 'waitFor',
       text: CHECKOUT_PROMPT,
       label: 'prompt inside the invented checkout',
-    },
-    {
-      kind: 'type',
-      text: 'cat .git/HEAD',
-    },
-    {
-      kind: 'waitFor',
-      text: 'ref: refs/heads/main',
-      label: 'Git marker of the invented checkout',
-      readingPauseMs: FILE_READING_PAUSE_MS,
-    },
-    {
-      kind: 'waitFor',
-      text: CHECKOUT_PROMPT,
-      label: 'prompt after the Git marker',
-      readingPauseMs: 300,
     },
     {
       kind: 'type',
@@ -134,7 +119,7 @@ const scenario: Scenario = {
       kind: 'waitFor',
       text: '"EXAMPLE_MODE": "{{root}}/config/example.json"',
       label: 'repository declaration variables',
-      readingPauseMs: 600,
+      readingPauseMs: FILE_READING_PAUSE_MS,
     },
     {
       kind: 'waitFor',
@@ -150,7 +135,7 @@ const scenario: Scenario = {
       kind: 'waitFor',
       text: '"EXAMPLE_MODE": "from-tool"',
       label: 'tool environment declaration',
-      readingPauseMs: 600,
+      readingPauseMs: FILE_READING_PAUSE_MS,
     },
     {
       kind: 'waitFor',

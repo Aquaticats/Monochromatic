@@ -1,6 +1,6 @@
 /**
- Records `environment-launcher exec` running a checkout tool with the
- computed environment after showing the input files.
+ Records `environment-launcher exec` running a program with the computed
+ environment after showing the input files.
 
  The recorder checks every field when it loads this file, see
  `package/terminal-recording/recorder/README.md`.
@@ -18,7 +18,7 @@ const PROMPT = 'recorder@recording:~$ ';
 /**
  Prompt of the recorded shell inside the invented checkout.
  */
-const CHECKOUT_PROMPT = 'recorder@recording:~/demo$ ';
+const CHECKOUT_PROMPT = 'recorder@recording:~/Projects/demo$ ';
 
 /**
  Logger fallback notice the launcher writes while its file sink verifies
@@ -28,15 +28,32 @@ const LOGGER_FALLBACK =
   'logger file sink: No ancestor node_modules directory was found; using fallback "/home/recorder/.local/state/monochromatic/log"';
 
 /**
- Line the example tool prints from the computed environment.
+ Value `printenv` prints for the variable the tool environment declaration
+ overrides.
  */
-const TOOL_OUTPUT =
-  'mode=from-tool config=/home/recorder/demo/config/example.json home=/home/recorder/example-data';
+const MODE_VALUE = 'from-tool';
+
+/**
+ Value `printenv` prints for the repository root placeholder.
+ */
+const CONFIG_VALUE = '/home/recorder/Projects/demo/config/example.json';
+
+/**
+ Value `printenv` prints for the repository home placeholder.
+ */
+const HOME_VALUE = '/home/recorder/example-data';
+
+/**
+ Value `printenv` prints for the search path with the declared directory in
+ front.
+ */
+const PATH_VALUE =
+  '/home/recorder/Projects/demo/.cache/bin:/recording/input/bin:/usr/local/bin:/usr/bin:/bin';
 
 /**
  Pause, in milliseconds, for a viewer to read a printed input file.
  */
-const FILE_READING_PAUSE_MS = 700;
+const FILE_READING_PAUSE_MS = 600;
 
 /**
  Pause, in milliseconds, for a viewer to read the command result.
@@ -50,40 +67,35 @@ const scenario: Scenario = {
   name: 'run-with-checkout-environment',
   title: 'environment-launcher runs a program with the checkout environment',
   columns: 126,
-  rows: 23,
+  rows: 22,
   sampleFiles: [
     {
-      path: '.bashrc',
-      from: 'files/invented-bashrc',
-    },
-    {
-      path: 'demo/.git/HEAD',
+      path: 'Projects/demo/.git/HEAD',
       content: 'ref: refs/heads/main\n',
     },
     {
-      path: 'demo/.git/objects/keep',
+      path: 'Projects/demo/.git/objects/keep',
       content: '',
     },
     {
-      path: 'demo/.git/refs/keep',
+      path: 'Projects/demo/.git/refs/keep',
       content: '',
     },
     {
-      path: 'demo/package/environment/launcher/repository-declaration.json',
+      path: 'Projects/demo/package/environment/launcher/repository-declaration.json',
       from: 'files/invented-repository-declaration.json',
     },
     {
-      path: 'demo/.cache/chromapm.env.json',
+      path: 'Projects/demo/.cache/chromapm.env.json',
       from: 'files/invented-chromapm-environment.json',
-    },
-    {
-      path: 'demo/.cache/bin/example-tool',
-      from: 'files/invented-example-tool',
     },
   ],
   unorderedLines: [
     LOGGER_FALLBACK,
-    TOOL_OUTPUT,
+    MODE_VALUE,
+    CONFIG_VALUE,
+    HOME_VALUE,
+    PATH_VALUE,
   ],
   steps: [
     {
@@ -93,28 +105,12 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: 'cd demo',
+      text: 'cd Projects/demo',
     },
     {
       kind: 'waitFor',
       text: CHECKOUT_PROMPT,
       label: 'prompt inside the invented checkout',
-    },
-    {
-      kind: 'type',
-      text: 'cat .git/HEAD',
-    },
-    {
-      kind: 'waitFor',
-      text: 'ref: refs/heads/main',
-      label: 'Git marker of the invented checkout',
-      readingPauseMs: FILE_READING_PAUSE_MS,
-    },
-    {
-      kind: 'waitFor',
-      text: CHECKOUT_PROMPT,
-      label: 'prompt after the Git marker',
-      readingPauseMs: 300,
     },
     {
       kind: 'type',
@@ -124,7 +120,7 @@ const scenario: Scenario = {
       kind: 'waitFor',
       text: '"EXAMPLE_MODE": "{{root}}/config/example.json"',
       label: 'repository declaration variables',
-      readingPauseMs: 600,
+      readingPauseMs: FILE_READING_PAUSE_MS,
     },
     {
       kind: 'waitFor',
@@ -140,7 +136,7 @@ const scenario: Scenario = {
       kind: 'waitFor',
       text: '"EXAMPLE_MODE": "from-tool"',
       label: 'tool environment declaration',
-      readingPauseMs: 600,
+      readingPauseMs: FILE_READING_PAUSE_MS,
     },
     {
       kind: 'waitFor',
@@ -150,34 +146,18 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: 'cat .cache/bin/example-tool',
+      text: 'launcher exec -- printenv EXAMPLE_MODE EXAMPLE_CONFIG EXAMPLE_HOME PATH',
     },
     {
       kind: 'waitFor',
-      text: String.raw`printf 'mode=%s config=%s home=%s\n'`,
-      label: 'the tool the launcher will run',
-      readingPauseMs: 600,
-    },
-    {
-      kind: 'waitFor',
-      text: CHECKOUT_PROMPT,
-      label: 'prompt after the tool source',
-      readingPauseMs: 300,
-    },
-    {
-      kind: 'type',
-      text: 'launcher exec -- example-tool',
-    },
-    {
-      kind: 'waitFor',
-      text: 'mode=from-tool',
-      label: 'tool output from the computed environment',
+      text: PATH_VALUE,
+      label: 'computed environment values from the started program',
       readingPauseMs: RESULT_READING_PAUSE_MS,
     },
     {
       kind: 'waitFor',
       text: CHECKOUT_PROMPT,
-      label: 'prompt after the tool finished',
+      label: 'prompt after the program finished',
       readingPauseMs: 500,
     },
     {
