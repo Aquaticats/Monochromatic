@@ -3,8 +3,8 @@
 
  The comparison applies every mask to both casts before it compares them.
  Each mask states what it covers so a reader can tell which differences a
- match ignores: clocks, generated logger file paths, durations, versions and
- process numbers. The cast
+ match ignores: clocks, generated logger file paths, durations, versions,
+ process numbers and filesystem identities. The cast
  header's wall-clock timestamp is handled beside the header comparison in
  `compare.ts`.
  */
@@ -140,12 +140,39 @@ export const PROCESS_MASK: TextMask = {
 };
 
 /**
+ Filesystem identity text: a mechanism name from `monochromatic-fs-id`, an
+ underscore and the value it read.
+
+ Two replays in throwaway containers see different `f_fsid` and device numbers,
+ while the mechanism name and the rest of the line stay the same. The
+ mechanism stays visible so a recording still shows which answer came from
+ where.
+ */
+// oxlint-disable-next-line no-restricted-syntax/no-regex -- fixed identity syntax with a bounded value length; linear scan.
+const FS_ID_PATTERN = /(?<![a-z0-9-])(?<mechanism>fs-uuid|volume-uuid|volume-serial|zfs-fsid|f-fsid|device-number)_[a-z0-9.-]{1,512}/gu;
+
+/**
+ Declared mask for filesystem identities.
+ */
+export const FS_ID_MASK: TextMask = {
+  name: 'fs-id',
+  description:
+    'filesystem identity values, keeping the mechanism name before the underscore',
+  apply: function applyFsIdMask(text,): string {
+    return text.replaceAll(
+      FS_ID_PATTERN,
+      '$<mechanism>_<fs-id>',
+    );
+  },
+};
+
+/**
  Every declared mask, in the order the comparison applies them.
 
  @example
  ```ts
  COMPARISON_MASKS.map(mask => mask.name);
- // ['clock', 'log-file', 'duration', 'version', 'process']
+ // ['clock', 'log-file', 'duration', 'version', 'process', 'fs-id']
  ```
  */
 export const COMPARISON_MASKS: readonly TextMask[] = [
@@ -154,6 +181,7 @@ export const COMPARISON_MASKS: readonly TextMask[] = [
   DURATION_MASK,
   VERSION_MASK,
   PROCESS_MASK,
+  FS_ID_MASK,
 ];
 
 /**

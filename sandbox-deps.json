@@ -2650,6 +2650,16 @@
         "version": "26.6.12"
       }
     },
+    "package/fs-id/cli": {
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      }
+    },
     "package/fs-id/core": {
       "@monochromatic-dev/async-time-core": {
         "kind": "workspace",

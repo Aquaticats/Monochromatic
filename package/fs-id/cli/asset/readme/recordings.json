@@ -1,0 +1,17 @@
+{
+  "command": "fs-id",
+  "entry": "target/release/fs-id",
+  "build": [
+    {
+      "program": "node",
+      "arguments": [
+        "package/linter/monochromatic-lint-closure/bin/cargo-with-lock-toolchain.ts",
+        "build",
+        "--locked",
+        "--release",
+        "--manifest-path",
+        "package/fs-id/cli/Cargo.toml"
+      ]
+    }
+  ]
+}

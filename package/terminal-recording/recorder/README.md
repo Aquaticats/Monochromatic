@@ -501,6 +501,11 @@ It then applies these declared masks to both sides:
 - `process`:
   `pid`,
   `PID` or `process` followed by a number.
+- `fs-id`:
+  a filesystem identity,
+  a mechanism name from `monochromatic-fs-id` and the value after its
+  underscore replaced by `<fs-id>`,
+  keeping the mechanism name.
 
 A declared change outside those masks is reported.
 `compare` takes two casts and has no scenario,
