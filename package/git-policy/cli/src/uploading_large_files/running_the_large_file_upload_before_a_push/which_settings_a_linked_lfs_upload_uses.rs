@@ -145,3 +145,8 @@ pub(super) async fn pin_upload_awaiting(
     };
     return run_blocking_job_within_the_budget(move || return pin(stable, &bytes)).await.ok()?;
 }
+
+/// Verify both the ordinary and asynchronous upload choices through Git.
+#[cfg(test)]
+#[path = "which_settings_a_linked_lfs_upload_uses_tests.rs"]
+mod tests;
