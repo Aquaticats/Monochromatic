@@ -174,6 +174,18 @@ pub mod git_mutation_pass_one;
 pub mod git_mutation_gate_image_arguments;
 
 /// What:
+///  The gate image repository and tag reader over an injected environment map.
+/// Why:
+///  The launcher and campaign name one tested image from the gate tag variable,
+///  and existing callers keep the gate image record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { gateImageTagOf, launcherImageArguments, gateImageTagVariable } from './native-gate-image-tag.ts';
+/// ```
+pub mod git_campaign_inputs_gate_image_tag;
+
+/// What:
 ///  The campaign command request and the Git wrapper's command tail.
 /// Why:
 ///  The shared command builder is a typed integration point while its Rust port is missing.

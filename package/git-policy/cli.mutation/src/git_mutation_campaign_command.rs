@@ -6,13 +6,19 @@
 //!  examine patterns,
 //!  scopes and baseline skip,
 //!  in that order.
-//!  The shared TypeScript command builder has no Rust port yet,
-//!  so its side is a typed integration point.
+//!  The shared Rust `campaign_files_build::campaign_command` builder
+//!  supplies the fixed prefix and exclusions.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // campaignCommand({ outputDirectory: '/work/mutation-report', timeoutSeconds, buildTimeoutSeconds, additionalExclusions: [], tail });
 //! ```
+
+/// Import the shared campaign command request and builder.
+use monochromatic_mutation_test_cli_cargo_mutants::campaign_files_build::{
+    CampaignCommandInput,
+    campaign_command as shared_campaign_command,
+};
 
 /// Fixed cargo-mutants arguments that enable the test-only switches in every mutant run.
 const FEATURE_ARGUMENTS: &[&str] = &["--cargo-arg=--features", "--cargo-arg=test-only-switches"];
@@ -24,7 +30,7 @@ const SCOPE_FLAG: &str = "--file";
 /// What:
 ///  The inputs `mutate-native-container.ts` passes to the shared campaign command builder.
 /// Why:
-///  The request keeps the shared prefix's inputs typed while the crate has no shared Rust builder.
+///  The request keeps the shared prefix's inputs typed over the shared Rust builder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -47,8 +53,8 @@ pub struct GitMutationCampaignCommandRequest {
 /// What:
 ///  Typed integration point for the shared `campaignCommand` helper.
 /// Why:
-///  The shared TypeScript engine owns the fixed prefix and exclusion arguments,
-///  and the Rust port does not exist yet in this checkout.
+///  The shared Rust engine owns the fixed prefix and exclusion arguments,
+///  and this trait keeps existing typed callers injectable while the shared builder is available below.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -60,6 +66,60 @@ pub trait GitMutationCampaignCommandBuilder {
         &self,
         request: &GitMutationCampaignCommandRequest,
     ) -> Vec<String>;
+}
+
+/// What:
+///  Build the complete cargo-mutants argument array through the shared Rust engine.
+/// Why:
+///  The wrapper passes its request to the shared builder so the fixed prefix,
+///  exclusions and product tail keep one implementation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// campaignCommand(request);
+/// ```
+pub fn campaign_command(request: &GitMutationCampaignCommandRequest) -> Vec<String> {
+    // What: Convert the wrapper request into the shared builder's typed input.
+    // Why:  The native wrapper leaves `useProjectConfig` unset in TypeScript,
+    //       so the shared input asks for `--no-config` as the default does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return campaignCommand({ ...request, useProjectConfig: false });
+    // ```
+    let input: CampaignCommandInput<'_> = CampaignCommandInput {
+        output_directory: request.output_directory.as_str(),
+        timeout_seconds: request.timeout_seconds,
+        build_timeout_seconds: request.build_timeout_seconds,
+        additional_exclusions: request.additional_exclusions.as_slice(),
+        tail: request.tail.as_slice(),
+        use_project_config: false,
+    };
+    return shared_campaign_command(&input);
+}
+
+/// What:
+///  The shared-engine builder for the Git wrapper's campaign command.
+/// Why:
+///  Existing callers keep their trait objects,
+///  and production code can inject this type to reach the shared Rust builder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const builder = (request) => campaignCommand(request);
+/// ```
+#[derive(Debug, Clone, Copy, Default)]
+pub struct GitMutationSharedCampaignCommandBuilder;
+
+/// Implement the campaign command integration point through the shared Rust engine.
+impl GitMutationCampaignCommandBuilder for GitMutationSharedCampaignCommandBuilder {
+    /// Build the complete campaign command through the shared helper.
+    fn campaign_command(
+        &self,
+        request: &GitMutationCampaignCommandRequest,
+    ) -> Vec<String> {
+        return crate::git_mutation_campaign_command::campaign_command(request);
+    }
 }
 
 /// What:

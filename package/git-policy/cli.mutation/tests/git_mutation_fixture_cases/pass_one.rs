@@ -24,42 +24,12 @@ use git_policy_cli_mutation::git_mutation_pass_one::{
     GitMutationSelectTestsArguments,
     SLOW_TEST_TARGETS,
     pass_one_for,
+    pass_one_for_with_shared_selection,
 };
 /// Import the shared mutation tooling error type.
 use monochromatic_mutation_test_cli_cargo_mutants::mutation_arguments_error::CargoMutantsToolingError;
 /// Import the parsed JSON value type.
 use serde_json::Value;
-
-/// Selector that checks the request and returns the captured command.
-struct CheckingSelector<'text> {
-    /// Command the pass-one function must hand to the selector.
-    expected_command: &'text [String],
-    /// Filterset the pass-one function must hand to the selector.
-    expected_filterset: &'text str,
-    /// Command the selector returns as the selected command.
-    command_result: Vec<String>,
-}
-
-/// Check the selector's inputs and return the captured selected command.
-impl GitMutationSelectTestsArguments for CheckingSelector<'_> {
-    /// Check the command and filterset,
-    /// then answer the captured selected command.
-    fn select_tests_arguments(
-        &self,
-        command: &[String],
-        filterset: &str,
-    ) -> Result<Vec<String>, CargoMutantsToolingError> {
-        assert_eq!(
-            command, self.expected_command,
-            "the selector receives the original campaign command"
-        );
-        assert_eq!(
-            filterset, self.expected_filterset,
-            "the selector receives the computed filterset"
-        );
-        return Ok(self.command_result.clone());
-    }
-}
 
 /// Selector that fails a rejected case if pass one calls it.
 struct UncalledSelector;
@@ -124,17 +94,10 @@ fn git_mutation_pass_one_cases_match_the_typescript_capture() {
         let expected: &Value = &test_case["expected"];
         if expected["ok"].as_bool() == Some(true) {
             let expected_value: &Value = &expected["value"];
-            let expected_command: Vec<String> = strings(&expected_value["command"]);
-            let selector: CheckingSelector<'_> = CheckingSelector {
-                expected_command: command.as_slice(),
-                expected_filterset: text(expected_value, "filterset"),
-                command_result: expected_command,
-            };
-            let actual: GitMutationPassOne = pass_one_for(
+            let actual: GitMutationPassOne = pass_one_for_with_shared_selection(
                 crate_directory.as_str(),
                 scopes.as_slice(),
                 command.as_slice(),
-                &selector,
             )
             .expect("an accepted pass-one case succeeds");
             let actual_value: Value =
