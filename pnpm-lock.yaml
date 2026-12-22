@@ -6849,6 +6849,15 @@ importers:
         specifier: 'catalog:'
         version: 26.6.12
 
+  package/wg/cli-quicker-exempt:
+    devDependencies:
+      '@monochromatic-dev/config-typescript':
+        specifier: workspace:*
+        version: link:../../config/typescript
+      '@monochromatic-dev/terminal-recording-recorder':
+        specifier: workspace:*
+        version: link:../../terminal-recording/recorder
+
   package/wg/core-allowedips:
     dependencies:
       '@monochromatic-dev/logger-core':
