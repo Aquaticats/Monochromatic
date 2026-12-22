@@ -248,6 +248,32 @@ function recordedProviderOf(name: string,): string {
 }
 
 /**
+ Whether a machine the virtual provider made is a local one, whose pushed folder is a folder of the host.
+
+ Making the folder there changes the owner of the host's folder, and the host's next push into it is refused.
+
+ @param backend - the backend the machine was made on
+
+ @param name - the machine's name without `mvm`'s prefix
+
+ @returns true when the machine's record names libvirt
+
+ @example
+ ```ts
+ mountsTheHostsFolder({ backend, name: 'wrapper-01' });
+ ```
+ */
+export function mountsTheHostsFolder({
+  backend,
+  name,
+}: {
+  readonly backend: GuestBackend;
+  readonly name: string;
+},): boolean {
+  return (backend.kind === 'local-beam-gcloud') && (recordedProviderOf(name,) === 'libvirt');
+}
+
+/**
  The hostname a guest made by the virtual provider answers on, from the concrete provider its record names.
 
  @param name - the machine's name without `mvm`'s prefix
@@ -360,7 +386,8 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
     pushDestinationOf: (file: string,): string => `${LIBVIRT_SHARED_FOLDER}/${file}`,
     // The same folder a libvirt guest mounts its share at, so every script that names it runs on either backend.
     pushedFolder: LIBVIRT_SHARED_FOLDER,
-    // Owned by the `ubuntu` account every SSH-backed provider of the chain pushes as, and harmless on libvirt.
+    // Owned by the `ubuntu` account every SSH-backed provider of the chain pushes as. A machine that landed on libvirt has
+    // the host's own folder there, so `mountsTheHostsFolder` keeps this command off it.
     makesThePushedFolder: MAKES_THE_PUSHED_FOLDER,
     // Every provider in the chain boots the Ubuntu 24.04 release or its family, which `mvm`'s default names.
     defaultGuestImage: undefined,

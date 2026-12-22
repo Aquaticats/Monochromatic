@@ -1867,28 +1867,6 @@
             "args": [
               "--backend",
               "local-beam-gcloud",
-              "exec",
-              "forced-act",
-              "--",
-              "sudo",
-              "--non-interactive",
-              "--",
-              "install",
-              "--directory",
-              "--owner",
-              "ubuntu",
-              "--group",
-              "ubuntu",
-              "--mode",
-              "0755",
-              "/mnt/shared"
-            ]
-          },
-          {
-            "program": "mvm",
-            "args": [
-              "--backend",
-              "local-beam-gcloud",
               "push",
               "forced-act",
               "<case>/log/guest-forced-act-shell.log.step.sh",
@@ -1964,7 +1942,6 @@
           "guest-forced-act-shell.log.step.sh": "echo \"$$\" > /mnt/shared/guest-forced-act-shell.log.started\nsudo --non-interactive -- timeout 840 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_FORCED_ACT_GUEST=forced-act\nexport CLI_GIT_ZFS_FORCED_ACT_POOL=forcedact\nexport CLI_GIT_ZFS_FORCED_ACT_PREFIX=/opt/openzfs-2.4.4\nexport CLI_GIT_ZFS_FORCED_ACT_ROOT=/var/lib/forced-act-fixture\nexport CLI_GIT_TEST_ONLY_JOURNAL_SOCKET=/run/systemd/journal/socket\nrm --recursive --force /root/forced-act-libtest\nmkdir --parents /root/forced-act-libtest\ntar --extract --gzip --file /mnt/shared/forced-act-libtest.tar.gz --directory /root/forced-act-libtest\nnsenter --target 1 --mount -- umount /var/lib/forced-act-fixture/checkout 2>/dev/null || true\nzpool destroy -f forcedact 2>/dev/null || true\nloginctl enable-linger root\nfor look in $(seq 1 120); do if systemctl is-active --quiet user@0.service; then break; fi; sleep 0.5; done\nsystemctl is-active user@0.service\nif /root/forced-act-libtest/git-policy-cli-libtest the_forced_act_guest_arm_tests --include-ignored --nocapture > /root/forced-act-arm.log 2>&1; then status=0; else status=$?; fi\ntail --lines=60 /root/forced-act-arm.log\ntest \"$status\" = 0\nif grep --quiet '\\''^SKIPPED'\\'' /root/forced-act-arm.log; then echo '\\''the arm returned without running'\\''; exit 1; fi\ngrep --quiet --fixed-strings '\\''FORCEDACT phase=path-holder-asked'\\'' /root/forced-act-arm.log\ngrep --quiet --fixed-strings '\\''FORCEDACT phase=path-holder-killed'\\'' /root/forced-act-arm.log\ngrep --quiet --fixed-strings '\\''FORCEDACT phase=namespace-way8-systemd-shape'\\'' /root/forced-act-arm.log\ngrep --quiet --fixed-strings '\\''FORCEDACT phase=namespace-way8-peer-sent-to-way7'\\'' /root/forced-act-arm.log\ngrep --quiet --fixed-strings '\\''FORCEDACT phase=namespace-way7-repaired'\\'' /root/forced-act-arm.log\ngrep --quiet --fixed-strings '\\''FORCEDACT phase=namespace-way7-shared'\\'' /root/forced-act-arm.log\ngrep --quiet --fixed-strings '\\''FORCEDACT phase=locked-holder-refused'\\'' /root/forced-act-arm.log\ngrep --quiet --fixed-strings '\\''FORCEDACT phase=locked-holder-stopped-through-its-unit'\\'' /root/forced-act-arm.log\ngrep --quiet --fixed-strings '\\''FORCEDACT phase=locked-unit-report-names-the-stop'\\'' /root/forced-act-arm.log\ngrep --quiet --fixed-strings '\\''FORCEDACT phase=taskless-namespace'\\'' /root/forced-act-arm.log\ngrep --quiet --fixed-strings '\\''FORCEDACT phase=locked-unit-fallback'\\'' /root/forced-act-arm.log\ngrep --quiet --fixed-strings '\\''FORCEDACT phase=other-account-task-ended'\\'' /root/forced-act-arm.log\ngrep --quiet --fixed-strings '\\''FORCEDACT phase=system-unit-task-ended'\\'' /root/forced-act-arm.log\ngrep --quiet --fixed-strings '\\''FORCEDACT phase=arm-finished'\\'' /root/forced-act-arm.log\ncp /root/forced-act-arm.log /mnt/shared/forced-act-arm.log\nloginctl disable-linger root\nzpool destroy -f forcedact 2>/dev/null || true\nrm --force /var/lib/forced-act-fixture/pool.img 2>/dev/null || true' > /mnt/shared/guest-forced-act-shell.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/guest-forced-act-shell.log\n",
           "guest-push-guest-forced-act-shell.log.log": "",
           "guest-remove-the-old-log.log": "",
-          "guest-shared-folder.log": "",
           "host-pull-arm.log": "",
           "host-pull-guest-forced-act-shell.log": ""
         },

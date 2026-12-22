@@ -51,7 +51,7 @@ import { closeSync, mkdirSync, openSync, writeFileSync, } from 'node:fs';
 import { join, } from 'node:path';
 
 import {
-  CREATE_BOUNDS,
+  createBoundsOf,
   type CreateBounds,
   createTheMachine,
   refuseANameThatIsNoName,
@@ -388,12 +388,12 @@ function guestNames(options: Options): readonly string[] {
 
  @param options - the run's options
 
- @param bounds - the bounds the create and its removal run under, or {@link CREATE_BOUNDS} for the ones every run of
+ @param bounds - the bounds the create and its removal run under, or {@link createBoundsOf} for the ones every run of
  this recipe takes; a check names shorter ones so a removal on the shipped bounds is not held on this host
 
  @throws Error naming the name a listing already holds, or the create's own failure beside what became of its machine
  */
-function create(options: Options, bounds: CreateBounds = CREATE_BOUNDS,): void {
+function create(options: Options, bounds: CreateBounds = createBoundsOf({ backend: options.backend, },),): void {
   /**
    The image word `mvm create` is given: the run's own catalogue name, then its own template, then the backend's
    default. A libvirt guest's `--image` names a custom template, which `prepare` then only asserts; a cloud

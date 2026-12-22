@@ -1,5 +1,9 @@
 //! Replay one captured ZFS doctor case through the library or the built binary.
 
+/// The machine records a driver called as a library reads.
+#[path = "../machine_records_of_a_case/a_library_call_reads_this_cases_machine_records.rs"]
+mod machine_records;
+
 use super::case_setup::write_provider_record;
 use super::cli_runner::{
     CliOutcome,
@@ -91,6 +95,14 @@ fn prepare_case(test_case: &Value) -> PreparedCase {
             environment_map.insert(key.clone(), materialized);
         }
     }
+    let home: String = environment_map
+        .get("HOME")
+        .cloned()
+        .expect("the case names a home");
+    machine_records::a_library_call_reads_this_cases_machine_records(
+        Path::new(home.as_str()),
+        provider_override.as_deref(),
+    );
     let env_pairs: Vec<(String, String)> = environment_map.into_iter().collect();
     return PreparedCase {
         _scratch: scratch,

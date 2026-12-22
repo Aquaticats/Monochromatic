@@ -96,7 +96,7 @@ const EXPECTED_MARKERS = [
   'REPAIR pruned registration=gone',
   'SLOT-STATE reused-name class=zfs-clone',
   'SLOT-STATE replaced-folder refused record=kept',
-  'SLOT-STATE killed-record-end settled=removed record=stands',
+  'SLOT-STATE killed-record-end settled=removed record=ended',
   'SLOT-STATE replaced-after-end class=mounted path=inside-checkout',
   'SLOT-STATE done',
 ] as const;

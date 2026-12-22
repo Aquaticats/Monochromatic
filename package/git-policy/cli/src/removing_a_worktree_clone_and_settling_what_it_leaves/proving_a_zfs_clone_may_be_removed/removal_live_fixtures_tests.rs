@@ -314,6 +314,29 @@ impl LivePoolFixture {
         return (guid, createtxg);
     }
 
+    /// What:
+    ///  The pool's own GUID,
+    ///  as `zpool` prints it.
+    /// Why:
+    ///  `zfs get guid` with the pool's name answers for the pool's top dataset,
+    ///  which has another number,
+    ///  and the lineage proof compares the pool's.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function poolGuid(): bigint
+    /// ```
+    pub(crate) fn pool_guid(&self) -> u64 {
+        return self
+            .run(
+                "zpool",
+                &["get", "-H", "-p", "-o", "value", "guid", self.pool.as_str()],
+            )
+            .trim()
+            .parse()
+            .expect("the pool's GUID is a number");
+    }
+
     /// The full name of one dataset in this pool.
     pub(crate) fn named(
         &self,
@@ -456,7 +479,7 @@ impl LivePoolFixture {
         let (origin_dataset_guid, _) = self.identity(self.checkout().as_str());
         let (origin_snapshot_guid, origin_snapshot_createtxg) =
             self.identity(self.origin().as_str());
-        let (pool_guid, _) = self.identity(self.pool.as_str());
+        let pool_guid: u64 = self.pool_guid();
         return RecordedBinding {
             slot: String::from(SLOT),
             slot_path: self.slot_path(),

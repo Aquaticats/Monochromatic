@@ -759,7 +759,7 @@ both repaired on `fix/git-policy-cli-remove-a-clone-that-is-not-mounted`:
 Both leave the worktree in place and destroy nothing.
 They reach a person with the next wrapper release and an update of the installed root handler.
 
-Ten of the fifteen guest checks have passed in Rust:
+Ten of the eighteen guest checks have passed in Rust:
 those the section before this one lists,
 and removal lineage,
 the managed Git lock,
@@ -779,4 +779,72 @@ All 27 compared refusals of the test and destroy commands match the TypeScript,
 and 14 of 18 for the other two;
 both versions refuse the remaining four,
 with other words or another exit number.
+This record cites no owner acceptance of these changes.
+
+## Guest checks, the second whole gate and what is left at 2026-12-22T17:07:12-05:00
+
+There are eighteen guest checks;
+an earlier count of fifteen left out the start probe,
+the propagation step and the step 22 measurements,
+which had no task of their own.
+Fifteen have passed in Rust on real guests.
+Adoption,
+the checkout boot and propagation are running again after repairs.
+
+A second whole gate,
+of `8d0ee28f748`,
+ran 14,630 tests and one failed:
+a release file wrote a line with `eprintln!`.
+`339774a5220` repairs it,
+together with the row its new file lacked in the placement data.
+A gate that passes whole with its three side checks is still owed.
+
+Forced removal and slot moves passed after `main` got the repairs of issues 7217 and 7218.
+They also showed [issue 7227](https://github.com/Aquaticats/Monochromatic/issues/7227):
+every removal left an empty staging folder and its claim behind.
+On the last guest nine removals cleared both.
+A removal run again after a kill now ends the slot's record,
+because the handler answers for a clone mounted nowhere.
+`README.md`,
+`SPEC.md` and the removal's own report said it ended none.
+
+The first rented gate through Rust stopped before it prepared its machine.
+A Google Cloud guest called itself by its full internal domain name,
+and the launcher asks for the short one.
+Machines with long names had passed,
+because a domain name over 64 characters is cut to the short one.
+`20a08c7ced1` gives each guest its short name in `/etc/hostname`.
+The same commit keeps a destroy from failing over a listing of another provider,
+once the machine is gone where its record put it.
+
+### The TypeScript that no command starts any more
+
+`package/git-policy/cli` holds 714 TypeScript files.
+No task,
+workflow,
+package script or live file reaches 220 of them,
+65,361 lines:
+the movers of source folders and files,
+the readers of the split's remaining rounds,
+and parts of the gate and the rented commands.
+Their commands run in Rust.
+Before they go,
+each title of their tests is matched with a Rust test that asserts the same,
+and a program checks every quoted line.
+
+These still need work before their TypeScript can go:
+
+- The mutation commands,
+  whose campaign is on hold.
+- `.github/workflows/cargo-publish.yml`,
+  which starts `bin/native-release-smoke.ts`.
+- Files other packages import:
+  the process runner,
+  the test base image,
+  the fuzz base image and the nextest copy.
+  They move to `package/test-container/core`,
+  as rule `XPK` asks.
+- Rust tests that read a TypeScript file by its path,
+  among them the marker guards of the guest checks.
+
 This record cites no owner acceptance of these changes.

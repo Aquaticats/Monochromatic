@@ -14,13 +14,20 @@
 //
 // Usage: node e2e/guest-backend.check.ts
 
-import { readFileSync, } from 'node:fs';
+import {
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 
 import {
   GUEST_BACKENDS,
   GUEST_BACKEND_ENV_VAR,
   isGuestBackendKind,
+  mountsTheHostsFolder,
   POWER_CYCLE_STEPS,
   refuseAStepThatNeedsAPowerCycle,
   resolveGuestBackend,
@@ -401,6 +408,44 @@ for (const [kind, expected,] of Object.entries(EXPECTED_FACTS,)) {
 }
 
 //endregion What each backend answers
+
+//region Whose folder the pushed folder is
+
+{
+  /** Disposable folder of provider records, so no record of a real machine is read. */
+  const records = mkdtempSync(join(homedir(), 'provider-records-',),);
+  /** The records folder this process named before the check. */
+  const before = process.env.MVM_PROVIDER_RECORDS_DIR;
+  process.env.MVM_PROVIDER_RECORDS_DIR = records;
+  try {
+    for (const provider of ['libvirt', 'beam', 'gcloud',] as const) {
+      writeFileSync(join(records, `on-${provider}.json`,), JSON.stringify({ provider, },),);
+      hold(
+        `a machine the virtual provider put on ${provider} ${provider === 'libvirt' ? 'mounts' : 'does not mount'} the host's folder`,
+        mountsTheHostsFolder({
+          backend: GUEST_BACKENDS['local-beam-gcloud'],
+          name: `on-${provider}`,
+        },) === (provider === 'libvirt'),
+      );
+    }
+    hold(
+      'a machine with no record is not taken for a local one',
+      !mountsTheHostsFolder({
+        backend: GUEST_BACKENDS['local-beam-gcloud'],
+        name: 'no-record',
+      },),
+    );
+  }
+  finally {
+    if (before === undefined)
+      delete process.env.MVM_PROVIDER_RECORDS_DIR;
+    else
+      process.env.MVM_PROVIDER_RECORDS_DIR = before;
+    rmSync(records, { recursive: true, force: true, },);
+  }
+}
+
+//endregion Whose folder the pushed folder is
 
 //region Steps refused by name
 
