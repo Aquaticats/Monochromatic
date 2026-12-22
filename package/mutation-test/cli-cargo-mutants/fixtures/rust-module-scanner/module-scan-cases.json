@@ -1,0 +1,543 @@
+{
+  "schemaVersion": 1,
+  "captureCommit": "ce365d5d720bc7de3d96568c809fa2a108bbd734",
+  "module": "package/mutation-test/cli-cargo-mutants/src/rust-module-scan.ts",
+  "normalizedFields": [
+    "referencedNames results and rootReexports maps are sorted; token order is unchanged"
+  ],
+  "referencedNames": [
+    {
+      "name": "names the segment after crate, super and the library root, and after repeated super",
+      "input": {
+        "source": "use crate::a::f; use super::b::g; use super::super::c; let x = lib_name::d::h();",
+        "roots": [
+          "crate",
+          "super",
+          "lib_name"
+        ],
+        "depth": 1
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ]
+      }
+    },
+    {
+      "name": "names the first segment of every item of a use group, and not what is nested inside an item",
+      "input": {
+        "source": "use crate::{a::{x, y}, b, c::d as e, self};",
+        "roots": [
+          "crate",
+          "super",
+          "lib_name"
+        ],
+        "depth": 1
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "a",
+          "b",
+          "c"
+        ]
+      }
+    },
+    {
+      "name": "names all identifiers of a use group of super items and items",
+      "input": {
+        "source": "use super::{Answer, answer_with};",
+        "roots": [
+          "crate",
+          "super",
+          "lib_name"
+        ],
+        "depth": 1
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "Answer",
+          "answer_with"
+        ]
+      }
+    },
+    {
+      "name": "ignores paths that start elsewhere, globs of other crates and the words in comments and strings",
+      "input": {
+        "source": "use std::fs::read; use other::a; use std::collections::*; // crate::hidden\nlet s = \"crate::text\";",
+        "roots": [
+          "crate",
+          "super",
+          "lib_name"
+        ],
+        "depth": 1
+      },
+      "outcome": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "treats a glob of the crate root as naming every identifier of the file",
+      "input": {
+        "source": "use crate::*; fn f() { a::g(); other::h(); }",
+        "roots": [
+          "crate",
+          "super",
+          "lib_name"
+        ],
+        "depth": 1
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "a",
+          "f",
+          "fn",
+          "g",
+          "h",
+          "other",
+          "use"
+        ]
+      }
+    },
+    {
+      "name": "treats a glob of the library root as naming every identifier of the file",
+      "input": {
+        "source": "use lib_name::*; fn f() { b::g(); }",
+        "roots": [
+          "crate",
+          "super",
+          "lib_name"
+        ],
+        "depth": 1
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "b",
+          "f",
+          "fn",
+          "g",
+          "lib_name",
+          "use"
+        ]
+      }
+    },
+    {
+      "name": "treats super glob as the crate root only where super is the root",
+      "input": {
+        "source": "use super::*; fn f() { a::g(); }",
+        "roots": [
+          "crate",
+          "super",
+          "lib_name"
+        ],
+        "depth": 1
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "a",
+          "f",
+          "fn",
+          "g",
+          "use"
+        ]
+      }
+    },
+    {
+      "name": "does not treat super glob as the crate root in a nested module",
+      "input": {
+        "source": "use super::*; fn f() { a::g(); }",
+        "roots": [
+          "crate",
+          "super",
+          "lib_name"
+        ],
+        "depth": 2
+      },
+      "outcome": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "treats repeated super glob as the crate root at matching depth",
+      "input": {
+        "source": "use super::super::*; fn f() { a::g(); }",
+        "roots": [
+          "crate",
+          "super",
+          "lib_name"
+        ],
+        "depth": 2
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "a",
+          "f",
+          "fn",
+          "g",
+          "use"
+        ]
+      }
+    },
+    {
+      "name": "treats include as reaching every module because the included file is not read",
+      "input": {
+        "source": "include!(\"body.rs\");",
+        "roots": [
+          "crate",
+          "super",
+          "lib_name"
+        ],
+        "depth": 1
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "*"
+        ]
+      }
+    },
+    {
+      "name": "does not treat include_str as include",
+      "input": {
+        "source": "include_str!(\"body.rs\");",
+        "roots": [
+          "crate",
+          "super",
+          "lib_name"
+        ],
+        "depth": 1
+      },
+      "outcome": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "finds a path inside a function body and a macro call",
+      "input": {
+        "source": "fn f() { let r = crate::inner::call(); assert!(super::sibling::check()); }",
+        "roots": [
+          "crate",
+          "super",
+          "lib_name"
+        ],
+        "depth": 1
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "inner",
+          "sibling"
+        ]
+      }
+    },
+    {
+      "name": "keeps super steps past the root from hiding the next named segment",
+      "input": {
+        "source": "use super::super::super::x;",
+        "roots": [
+          "crate",
+          "super",
+          "lib_name"
+        ],
+        "depth": 2
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "x"
+        ]
+      }
+    },
+    {
+      "name": "reads a string token whose text is a path separator after a root",
+      "input": {
+        "source": "use crate \"::\" ghost;",
+        "roots": [
+          "crate",
+          "super",
+          "lib_name"
+        ],
+        "depth": 1
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "ghost"
+        ]
+      }
+    },
+    {
+      "name": "does not treat include with a string exclamation as a macro",
+      "input": {
+        "source": "include \"!\";",
+        "roots": [
+          "crate",
+          "super",
+          "lib_name"
+        ],
+        "depth": 1
+      },
+      "outcome": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "finds a root path at end of file without a following name",
+      "input": {
+        "source": "use crate::",
+        "roots": [
+          "crate",
+          "super",
+          "lib_name"
+        ],
+        "depth": 1
+      },
+      "outcome": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "names a path after self when self is a root",
+      "input": {
+        "source": "use self::local::f;",
+        "roots": [
+          "self",
+          "crate"
+        ],
+        "depth": 1
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "local"
+        ]
+      }
+    },
+    {
+      "name": "ignores a root word inside a nested group item",
+      "input": {
+        "source": "use crate::{a, crate::b};",
+        "roots": [
+          "crate",
+          "super",
+          "lib_name"
+        ],
+        "depth": 1
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "a",
+          "b"
+        ]
+      }
+    }
+  ],
+  "rootReexports": [
+    {
+      "name": "lists what a root module re-exports with use, by the module each name may come from",
+      "input": {
+        "source": "pub use a::value;"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "value": [
+            "a"
+          ]
+        }
+      }
+    },
+    {
+      "name": "removes a leading crate or self and keeps every item name",
+      "input": {
+        "source": "use crate::a::x; use self::b::y;"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "x": [
+            "a"
+          ],
+          "y": [
+            "b"
+          ]
+        }
+      }
+    },
+    {
+      "name": "lists a glob re-export under the every-module name",
+      "input": {
+        "source": "pub use a::*;"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "*": [
+            "a"
+          ]
+        }
+      }
+    },
+    {
+      "name": "skips self and as in a brace list while keeping names after as",
+      "input": {
+        "source": "use a::{x, self, y as z};"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "x": [
+            "a"
+          ],
+          "y": [
+            "a"
+          ],
+          "z": [
+            "a"
+          ]
+        }
+      }
+    },
+    {
+      "name": "expands nested use groups flatly",
+      "input": {
+        "source": "use a::{b::{c, d}, e};"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "b": [
+            "a"
+          ],
+          "c": [
+            "a"
+          ],
+          "d": [
+            "a"
+          ],
+          "e": [
+            "a"
+          ]
+        }
+      }
+    },
+    {
+      "name": "reads a use statement with no semicolon to the end of the file",
+      "input": {
+        "source": "use a::b"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "b": [
+            "a"
+          ]
+        }
+      }
+    },
+    {
+      "name": "keeps duplicate module sources in order",
+      "input": {
+        "source": "use a::x; use b::x; use a::x;"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "x": [
+            "a",
+            "b",
+            "a"
+          ]
+        }
+      }
+    },
+    {
+      "name": "skips leading path separators before the first identifier",
+      "input": {
+        "source": "use ::a::b;"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "b": [
+            "a"
+          ]
+        }
+      }
+    },
+    {
+      "name": "lists nothing for a use with no items",
+      "input": {
+        "source": "use a;"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {}
+      }
+    },
+    {
+      "name": "lists nothing for an empty use statement",
+      "input": {
+        "source": "use ;"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {}
+      }
+    },
+    {
+      "name": "keeps each glob source in order",
+      "input": {
+        "source": "use a::*; use b::*;"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "*": [
+            "a",
+            "b"
+          ]
+        }
+      }
+    },
+    {
+      "name": "ignores use words in comments and strings",
+      "input": {
+        "source": "// use a::x;\nlet s = \"pub use b::y;\";"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {}
+      }
+    },
+    {
+      "name": "reads a use inside an inline module as a root re-export",
+      "input": {
+        "source": "mod inner { use a::hidden; }"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "hidden": [
+            "a"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,690 @@
+{
+  "schemaVersion": 1,
+  "captureCommit": "ce365d5d720bc7de3d96568c809fa2a108bbd734",
+  "module": "package/mutation-test/cli-cargo-mutants/src/rust-tokens.ts",
+  "normalizedFields": [],
+  "cases": [
+    {
+      "name": "splits identifiers, the path separator, punctuation and numbers",
+      "input": {
+        "text": "use crate::a::{b, c};"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "kind": "ident",
+            "text": "use"
+          },
+          {
+            "kind": "ident",
+            "text": "crate"
+          },
+          {
+            "kind": "punct",
+            "text": "::"
+          },
+          {
+            "kind": "ident",
+            "text": "a"
+          },
+          {
+            "kind": "punct",
+            "text": "::"
+          },
+          {
+            "kind": "punct",
+            "text": "{"
+          },
+          {
+            "kind": "ident",
+            "text": "b"
+          },
+          {
+            "kind": "punct",
+            "text": ","
+          },
+          {
+            "kind": "ident",
+            "text": "c"
+          },
+          {
+            "kind": "punct",
+            "text": "}"
+          },
+          {
+            "kind": "punct",
+            "text": ";"
+          }
+        ]
+      }
+    },
+    {
+      "name": "number suffix stays in the number token",
+      "input": {
+        "text": "x = 12u8;"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "kind": "ident",
+            "text": "x"
+          },
+          {
+            "kind": "punct",
+            "text": "="
+          },
+          {
+            "kind": "number",
+            "text": "12u8"
+          },
+          {
+            "kind": "punct",
+            "text": ";"
+          }
+        ]
+      }
+    },
+    {
+      "name": "drops line comments, block comments and nested block comments, and the paths inside them",
+      "input": {
+        "text": "a // use crate::x;\nb /* use crate::y; /* nested */ still comment */ c"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "kind": "ident",
+            "text": "a"
+          },
+          {
+            "kind": "ident",
+            "text": "b"
+          },
+          {
+            "kind": "ident",
+            "text": "c"
+          }
+        ]
+      }
+    },
+    {
+      "name": "reads a string literal as one token, so comment markers and paths inside it are not code",
+      "input": {
+        "text": "#[path = \"x//y.rs\"] \"a\\\"b\" mod"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "kind": "punct",
+            "text": "#"
+          },
+          {
+            "kind": "punct",
+            "text": "["
+          },
+          {
+            "kind": "ident",
+            "text": "path"
+          },
+          {
+            "kind": "punct",
+            "text": "="
+          },
+          {
+            "kind": "string",
+            "text": "x//y.rs"
+          },
+          {
+            "kind": "punct",
+            "text": "]"
+          },
+          {
+            "kind": "string",
+            "text": "a\\\"b"
+          },
+          {
+            "kind": "ident",
+            "text": "mod"
+          }
+        ]
+      }
+    },
+    {
+      "name": "reads raw strings with and without hashes, and byte strings, as single tokens",
+      "input": {
+        "text": "r\"a\\\" r#\"b \"quoted\" use crate::z;\"# b\"c\" br##\"d\"##"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "kind": "string",
+            "text": "a\\"
+          },
+          {
+            "kind": "string",
+            "text": "b \"quoted\" use crate::z;"
+          },
+          {
+            "kind": "string",
+            "text": "c"
+          },
+          {
+            "kind": "string",
+            "text": "d"
+          }
+        ]
+      }
+    },
+    {
+      "name": "reads a raw identifier as its name",
+      "input": {
+        "text": "r#type"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "kind": "ident",
+            "text": "type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "drops character literals, byte characters and lifetimes without swallowing the code after them",
+      "input": {
+        "text": "'a' '\\n' '\\u{41}' b'x' '\\'' fn f<'a>(x: &'a str) {}"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "kind": "ident",
+            "text": "fn"
+          },
+          {
+            "kind": "ident",
+            "text": "f"
+          },
+          {
+            "kind": "punct",
+            "text": "<"
+          },
+          {
+            "kind": "punct",
+            "text": ">"
+          },
+          {
+            "kind": "punct",
+            "text": "("
+          },
+          {
+            "kind": "ident",
+            "text": "x"
+          },
+          {
+            "kind": "punct",
+            "text": ":"
+          },
+          {
+            "kind": "punct",
+            "text": "&"
+          },
+          {
+            "kind": "ident",
+            "text": "str"
+          },
+          {
+            "kind": "punct",
+            "text": ")"
+          },
+          {
+            "kind": "punct",
+            "text": "{"
+          },
+          {
+            "kind": "punct",
+            "text": "}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ends at an unterminated string or comment instead of looping",
+      "input": {
+        "text": "a \"never closed"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "kind": "ident",
+            "text": "a"
+          },
+          {
+            "kind": "string",
+            "text": "never closed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ends at an unterminated block comment",
+      "input": {
+        "text": "b /* never closed"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "kind": "ident",
+            "text": "b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "drops a deeper nested block comment wholly",
+      "input": {
+        "text": "/* a /* b /* c */ d */ e */ f"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "kind": "ident",
+            "text": "f"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ends at an unterminated nested block comment",
+      "input": {
+        "text": "/* a /* b */ c"
+      },
+      "outcome": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "keeps an escaped backslash before the closing quote",
+      "input": {
+        "text": "\"a\\\\\" b"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "kind": "string",
+            "text": "a\\\\"
+          },
+          {
+            "kind": "ident",
+            "text": "b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "keeps hashes inside a raw string when fewer hashes do not close it",
+      "input": {
+        "text": "r###\"a\"##b\"### x"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "kind": "string",
+            "text": "a\"##b"
+          },
+          {
+            "kind": "ident",
+            "text": "x"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ends an unterminated raw string at the end of the text",
+      "input": {
+        "text": "r#\"abc"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "kind": "string",
+            "text": "abc"
+          }
+        ]
+      }
+    },
+    {
+      "name": "reads a raw prefix with no name as an empty identifier",
+      "input": {
+        "text": "r#"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "kind": "ident",
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "skips several hashes before a raw identifier name",
+      "input": {
+        "text": "r##type"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "kind": "ident",
+            "text": "type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "reads a byte raw prefix with no name as an empty identifier",
+      "input": {
+        "text": "br#"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "kind": "ident",
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "reads C strings and C raw strings as string tokens",
+      "input": {
+        "text": "c\"str\" cr#\"raw\"# c\"a\\\"b\""
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "kind": "string",
+            "text": "str"
+          },
+          {
+            "kind": "string",
+            "text": "raw"
+          },
+          {
+            "kind": "string",
+            "text": "a\\\"b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "drops a byte character whose quote is unterminated at the end",
+      "input": {
+        "text": "b'"
+      },
+      "outcome": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "drops a lone apostrophe at the end",
+      "input": {
+        "text": "'"
+      },
+      "outcome": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "drops two apostrophes without making a token",
+      "input": {
+        "text": "''"
+      },
+      "outcome": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "keeps non-ASCII identifier characters and emoji in one identifier token",
+      "input": {
+        "text": "let café = 1; let λ::x = \"é\"; a😀b"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "kind": "ident",
+            "text": "let"
+          },
+          {
+            "kind": "ident",
+            "text": "café"
+          },
+          {
+            "kind": "punct",
+            "text": "="
+          },
+          {
+            "kind": "number",
+            "text": "1"
+          },
+          {
+            "kind": "punct",
+            "text": ";"
+          },
+          {
+            "kind": "ident",
+            "text": "let"
+          },
+          {
+            "kind": "ident",
+            "text": "λ"
+          },
+          {
+            "kind": "punct",
+            "text": "::"
+          },
+          {
+            "kind": "ident",
+            "text": "x"
+          },
+          {
+            "kind": "punct",
+            "text": "="
+          },
+          {
+            "kind": "string",
+            "text": "é"
+          },
+          {
+            "kind": "punct",
+            "text": ";"
+          },
+          {
+            "kind": "ident",
+            "text": "a😀b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "reads hexadecimal and letter-suffixed numbers as one number token",
+      "input": {
+        "text": "0xFF_u32 12abc"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "kind": "number",
+            "text": "0xFF_u32"
+          },
+          {
+            "kind": "number",
+            "text": "12abc"
+          }
+        ]
+      }
+    },
+    {
+      "name": "keeps vertical tab as a punctuation token",
+      "input": {
+        "text": "a\u000bb"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "kind": "ident",
+            "text": "a"
+          },
+          {
+            "kind": "punct",
+            "text": "\u000b"
+          },
+          {
+            "kind": "ident",
+            "text": "b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "splits multiple colons into one path separator and the remaining colons",
+      "input": {
+        "text": "a:::b :::"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "kind": "ident",
+            "text": "a"
+          },
+          {
+            "kind": "punct",
+            "text": "::"
+          },
+          {
+            "kind": "punct",
+            "text": ":"
+          },
+          {
+            "kind": "ident",
+            "text": "b"
+          },
+          {
+            "kind": "punct",
+            "text": "::"
+          },
+          {
+            "kind": "punct",
+            "text": ":"
+          }
+        ]
+      }
+    },
+    {
+      "name": "keeps a newline inside a string token",
+      "input": {
+        "text": "\"a\nb\""
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "kind": "string",
+            "text": "a\nb"
+          }
+        ]
+      }
+    },
+    {
+      "name": "drops doc comments at end of file",
+      "input": {
+        "text": "/// doc\n//! inner\na"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "kind": "ident",
+            "text": "a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "keeps a nested comment opener inside a line comment as comment text",
+      "input": {
+        "text": "a // /* not nested\nb"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "kind": "ident",
+            "text": "a"
+          },
+          {
+            "kind": "ident",
+            "text": "b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "reads a string followed directly by an identifier",
+      "input": {
+        "text": "r\"a\"b"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "kind": "string",
+            "text": "a"
+          },
+          {
+            "kind": "ident",
+            "text": "b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "drops a raw string whose closing quotes are only partially present",
+      "input": {
+        "text": "r##\"a\"#"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "kind": "string",
+            "text": "a\"#"
+          }
+        ]
+      }
+    }
+  ]
+}

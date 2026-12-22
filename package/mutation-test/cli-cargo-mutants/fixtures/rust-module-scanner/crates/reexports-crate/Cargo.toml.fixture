@@ -1,0 +1,3 @@
+[package]
+name = "reexports-crate"
+version = "0.1.0"

@@ -1,0 +1,536 @@
+{
+  "schemaVersion": 1,
+  "captureCommit": "ce365d5d720bc7de3d96568c809fa2a108bbd734",
+  "module": "package/mutation-test/cli-cargo-mutants/src/rust-crate-modules.ts",
+  "normalizedFields": [
+    "absolute fixture crate directories are replaced by <crate>, and module and reference file paths are relative to the crate directory",
+    "reference name lists are sorted; module order follows the scan and re-export source lists keep encounter order",
+    "OS error text after the module-scan read prefix becomes <io error>"
+  ],
+  "cases": [
+    {
+      "name": "gives each file the module path that declares it, including a test file loaded through a path attribute",
+      "input": {
+        "crate": "crates/scope-crate",
+        "root": "src/native/lib.rs",
+        "roots": [
+          "crate",
+          "super"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "modules": [
+            {
+              "path": [],
+              "file": "src/native/lib.rs"
+            },
+            {
+              "path": [
+                "target"
+              ],
+              "file": "src/native/target.rs"
+            },
+            {
+              "path": [
+                "target",
+                "tests"
+              ],
+              "file": "src/native/target_tests.rs"
+            },
+            {
+              "path": [
+                "direct"
+              ],
+              "file": "src/native/direct.rs"
+            },
+            {
+              "path": [
+                "direct",
+                "tests"
+              ],
+              "file": "src/native/direct_tests.rs"
+            },
+            {
+              "path": [
+                "indirect"
+              ],
+              "file": "src/native/indirect.rs"
+            },
+            {
+              "path": [
+                "indirect",
+                "tests"
+              ],
+              "file": "src/native/indirect_tests.rs"
+            },
+            {
+              "path": [
+                "grouped"
+              ],
+              "file": "src/native/grouped.rs"
+            },
+            {
+              "path": [
+                "unrelated"
+              ],
+              "file": "src/native/unrelated.rs"
+            },
+            {
+              "path": [
+                "island"
+              ],
+              "file": "src/native/island.rs"
+            },
+            {
+              "path": [
+                "cycle_a"
+              ],
+              "file": "src/native/cycle_a.rs"
+            },
+            {
+              "path": [
+                "cycle_b"
+              ],
+              "file": "src/native/cycle_b.rs"
+            },
+            {
+              "path": [
+                "sibling_tests"
+              ],
+              "file": "src/native/sibling_tests.rs"
+            }
+          ],
+          "references": {
+            "src/native/cycle_a.rs": [
+              "cycle_b",
+              "target"
+            ],
+            "src/native/cycle_b.rs": [
+              "cycle_a"
+            ],
+            "src/native/direct.rs": [
+              "target"
+            ],
+            "src/native/direct_tests.rs": [],
+            "src/native/grouped.rs": [
+              "target",
+              "unrelated"
+            ],
+            "src/native/indirect.rs": [
+              "direct"
+            ],
+            "src/native/indirect_tests.rs": [],
+            "src/native/island.rs": [],
+            "src/native/lib.rs": [],
+            "src/native/sibling_tests.rs": [
+              "indirect"
+            ],
+            "src/native/target.rs": [],
+            "src/native/target_tests.rs": [],
+            "src/native/unrelated.rs": []
+          },
+          "reexports": {}
+        }
+      }
+    },
+    {
+      "name": "follows a nested declaration to the file beside the owner when the owner is not a root",
+      "input": {
+        "crate": "crates/nested-declaration-crate",
+        "root": "src/lib.rs",
+        "roots": [
+          "crate",
+          "super"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "modules": [
+            {
+              "path": [],
+              "file": "src/lib.rs"
+            },
+            {
+              "path": [
+                "outer"
+              ],
+              "file": "src/outer.rs"
+            },
+            {
+              "path": [
+                "outer",
+                "inner"
+              ],
+              "file": "src/outer/inner.rs"
+            }
+          ],
+          "references": {
+            "src/lib.rs": [],
+            "src/outer.rs": [],
+            "src/outer/inner.rs": []
+          },
+          "reexports": {}
+        }
+      }
+    },
+    {
+      "name": "leaves out a declared module whose file does not exist",
+      "input": {
+        "crate": "crates/missing-module-crate",
+        "root": "src/lib.rs",
+        "roots": [
+          "crate",
+          "super"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "modules": [
+            {
+              "path": [],
+              "file": "src/lib.rs"
+            },
+            {
+              "path": [
+                "target"
+              ],
+              "file": "src/target.rs"
+            }
+          ],
+          "references": {
+            "src/lib.rs": [],
+            "src/target.rs": []
+          },
+          "reexports": {}
+        }
+      }
+    },
+    {
+      "name": "follows default and cfg_attr files beside inline module directories and a path attribute test file",
+      "input": {
+        "crate": "crates/inline-cfg-crate",
+        "root": "src/lib.rs",
+        "roots": [
+          "crate",
+          "super"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "modules": [
+            {
+              "path": [],
+              "file": "src/lib.rs"
+            },
+            {
+              "path": [
+                "a"
+              ],
+              "file": "src/a.rs"
+            },
+            {
+              "path": [
+                "a"
+              ],
+              "file": "src/a_unix.rs"
+            },
+            {
+              "path": [
+                "both"
+              ],
+              "file": "src/both.rs"
+            },
+            {
+              "path": [
+                "both"
+              ],
+              "file": "src/both_unix.rs"
+            },
+            {
+              "path": [
+                "outer",
+                "inner"
+              ],
+              "file": "src/outer/inner.rs"
+            },
+            {
+              "path": [
+                "bracket"
+              ],
+              "file": "src/bracket.rs"
+            },
+            {
+              "path": [
+                "sibling_tests"
+              ],
+              "file": "src/sibling_tests.rs"
+            }
+          ],
+          "references": {
+            "src/a.rs": [],
+            "src/a_unix.rs": [],
+            "src/both.rs": [],
+            "src/both_unix.rs": [],
+            "src/bracket.rs": [],
+            "src/lib.rs": [],
+            "src/outer/inner.rs": [],
+            "src/sibling_tests.rs": [
+              "outer"
+            ]
+          },
+          "reexports": {}
+        }
+      }
+    },
+    {
+      "name": "collects root re-exports and references across the crate tree",
+      "input": {
+        "crate": "crates/reexports-crate",
+        "root": "src/lib.rs",
+        "roots": [
+          "crate",
+          "super"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "modules": [
+            {
+              "path": [],
+              "file": "src/lib.rs"
+            },
+            {
+              "path": [
+                "a"
+              ],
+              "file": "src/a.rs"
+            },
+            {
+              "path": [
+                "b"
+              ],
+              "file": "src/b.rs"
+            }
+          ],
+          "references": {
+            "src/a.rs": [],
+            "src/b.rs": [],
+            "src/lib.rs": [
+              "b"
+            ]
+          },
+          "reexports": {
+            "*": [
+              "b"
+            ],
+            "deep": [
+              "a"
+            ],
+            "hidden": [
+              "a"
+            ],
+            "inner": [
+              "a"
+            ],
+            "item": [
+              "b"
+            ],
+            "nested": [
+              "a"
+            ],
+            "other": [
+              "a"
+            ],
+            "value": [
+              "a",
+              "a"
+            ],
+            "x": [
+              "a"
+            ],
+            "y": [
+              "a"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "collects the root re-export that a consumer reaches",
+      "input": {
+        "crate": "crates/reexport-crate",
+        "root": "src/lib.rs",
+        "roots": [
+          "crate",
+          "super"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "modules": [
+            {
+              "path": [],
+              "file": "src/lib.rs"
+            },
+            {
+              "path": [
+                "a"
+              ],
+              "file": "src/a.rs"
+            },
+            {
+              "path": [
+                "consumer"
+              ],
+              "file": "src/consumer.rs"
+            },
+            {
+              "path": [
+                "bystander"
+              ],
+              "file": "src/bystander.rs"
+            }
+          ],
+          "references": {
+            "src/a.rs": [],
+            "src/bystander.rs": [],
+            "src/consumer.rs": [
+              "value"
+            ],
+            "src/lib.rs": []
+          },
+          "reexports": {
+            "value": [
+              "a"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "follows two declarations to one shared file once for each module path",
+      "input": {
+        "crate": "crates/duplicate-file-crate",
+        "root": "src/lib.rs",
+        "roots": [
+          "crate",
+          "super"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "modules": [
+            {
+              "path": [],
+              "file": "src/lib.rs"
+            },
+            {
+              "path": [
+                "other"
+              ],
+              "file": "src/other.rs"
+            },
+            {
+              "path": [
+                "first"
+              ],
+              "file": "src/shared.rs"
+            },
+            {
+              "path": [
+                "second"
+              ],
+              "file": "src/shared.rs"
+            }
+          ],
+          "references": {
+            "src/lib.rs": [],
+            "src/other.rs": [],
+            "src/shared.rs": [
+              "other"
+            ]
+          },
+          "reexports": {}
+        }
+      }
+    },
+    {
+      "name": "stops at a declaration cycle instead of looping",
+      "input": {
+        "crate": "crates/cycle-crate",
+        "root": "src/lib.rs",
+        "roots": [
+          "crate",
+          "super"
+        ]
+      },
+      "outcome": {
+        "rejected": true,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "Module declarations nest deeper than 64 below <crate>/src/lib.rs; the scan stopped at <crate>/src/loop_a.rs."
+        }
+      }
+    },
+    {
+      "name": "refuses a missing root source with a named tooling error",
+      "input": {
+        "crate": "crates/scope-crate",
+        "root": "src/native/absent.rs",
+        "roots": [
+          "crate",
+          "super"
+        ]
+      },
+      "outcome": {
+        "rejected": true,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "Cannot read the Rust source <crate>/src/native/absent.rs for the module scan: <io error>"
+        }
+      }
+    },
+    {
+      "name": "scans one test target root with the library name as reference root",
+      "input": {
+        "crate": "crates/scope-crate",
+        "root": "src/native/consumer_tests.rs",
+        "roots": [
+          "fixture_lib"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "modules": [
+            {
+              "path": [],
+              "file": "src/native/consumer_tests.rs"
+            }
+          ],
+          "references": {
+            "src/native/consumer_tests.rs": [
+              "grouped"
+            ]
+          },
+          "reexports": {
+            "grouped": [
+              "fixture_lib"
+            ],
+            "i": [
+              "fixture_lib"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}
