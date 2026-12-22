@@ -764,7 +764,8 @@ impl Fixture {
         return folder;
     }
 
-    /// The test build can die at an exact step. The release excludes those switches.
+    /// The test build can die at an exact step.
+    /// The release excludes those switches.
     /// Only after that step may the guest use a separately verified release for recovery.
     fn select_recovery_program(&mut self) {
         let Some(program) = std::env::var_os("CLI_GIT_ZFS_ADD_RECOVERY_WRAPPER") else {
