@@ -712,9 +712,20 @@ Within a file,
 findings are emitted in set order (runtime rules before the baseline),
 then by line;
 across files,
-ordering is rayon-scheduler-determined,
-stable on a given input but not alphabetic.
-Callers that need deterministic cross-file reports should pipe the output into `sort`.
+the order can differ from run to run,
+even on unchanged input,
+because several threads list and scan the files.
+Callers that need the same order every time should sort the report,
+sending stderr into the pipe:
+
+```bash
+# bash, from the folder to scan
+set -o pipefail
+forbidden-strings --all 2>&1 | sort
+```
+
+`pipefail` keeps the scanner's exit code,
+which the pipe would otherwise replace with the one from `sort`.
 
 Exit codes:
 
