@@ -2720,3 +2720,18 @@ pub mod remote_branch_options;
 
 /// The branch check orchestration equivalent to `native:rented:branch`.
 pub mod remote_branch;
+
+/// The line, name, path and folding readers the split's syntax scans share.
+pub mod split_syntax_in_code_lines;
+
+/// Literal and comment pieces of one text and the end of a block comment.
+pub mod split_syntax_in_code_pieces;
+
+/// Held comments, line-comment runs and block-comment margins of one text.
+pub mod split_syntax_in_code_comments;
+
+/// Item declarations, declaration positions and declared item names of one code text.
+pub mod split_syntax_in_code_declarations;
+
+/// Line declarations, field and parameter scans, re-export paths and code blanking.
+pub mod split_syntax_in_code_scans;
