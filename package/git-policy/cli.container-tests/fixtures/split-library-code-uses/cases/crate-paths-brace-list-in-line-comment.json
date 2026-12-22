@@ -1,0 +1,27 @@
+{
+  "name": "crate-paths-brace-list-in-line-comment",
+  "request": {
+    "operation": "cratePathsIn",
+    "text": "// use monochromatic_a::x::{One, Two};\nuse monochromatic_a::real::Three;",
+    "crates": [
+      "a"
+    ]
+  },
+  "expected": [
+    {
+      "crate": "a",
+      "written": "monochromatic_a::x::One",
+      "inBraceList": true
+    },
+    {
+      "crate": "a",
+      "written": "monochromatic_a::x::Two",
+      "inBraceList": true
+    },
+    {
+      "crate": "a",
+      "written": "monochromatic_a::real::Three",
+      "inBraceList": false
+    }
+  ]
+}

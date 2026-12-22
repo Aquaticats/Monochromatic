@@ -1,0 +1,27 @@
+{
+  "name": "crate-paths-block-comment-nested-and-margin",
+  "request": {
+    "operation": "cratePathsIn",
+    "text": "/* outer /* inner */ use monochromatic_a::x::{One, Two}\n * Three,\n * Four\n */\nmonochromatic_a::after;",
+    "crates": [
+      "a"
+    ]
+  },
+  "expected": [
+    {
+      "crate": "a",
+      "written": "monochromatic_a::x::One",
+      "inBraceList": true
+    },
+    {
+      "crate": "a",
+      "written": "monochromatic_a::x::Two",
+      "inBraceList": true
+    },
+    {
+      "crate": "a",
+      "written": "monochromatic_a::after",
+      "inBraceList": false
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "name": "crate-paths-duplicate-spelling-other-order",
+  "request": {
+    "operation": "cratePathsIn",
+    "text": "use monochromatic_a_b::x;",
+    "crates": [
+      "a_b",
+      "a-b"
+    ]
+  },
+  "expected": [
+    {
+      "crate": "a_b",
+      "written": "monochromatic_a_b::x",
+      "inBraceList": false
+    }
+  ]
+}

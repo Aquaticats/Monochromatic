@@ -1,0 +1,22 @@
+{
+  "name": "crate-paths-brace-after-separator",
+  "request": {
+    "operation": "cratePathsIn",
+    "text": "use monochromatic_a::Alpha::{Field, Other};",
+    "crates": [
+      "a"
+    ]
+  },
+  "expected": [
+    {
+      "crate": "a",
+      "written": "monochromatic_a::Alpha::Field",
+      "inBraceList": true
+    },
+    {
+      "crate": "a",
+      "written": "monochromatic_a::Alpha::Other",
+      "inBraceList": true
+    }
+  ]
+}

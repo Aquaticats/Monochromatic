@@ -1,0 +1,56 @@
+{
+  "name": "module-self-empty-own-chain-empty-base-placed",
+  "request": {
+    "operation": "moduleNamedByAPath",
+    "path": {
+      "beginning": "self",
+      "upSteps": 0,
+      "segments": [],
+      "inBraceList": false
+    },
+    "ownChain": [],
+    "chainsByName": [
+      [
+        "alpha",
+        [
+          "alpha"
+        ]
+      ],
+      [
+        "bravo",
+        [
+          "alpha",
+          "bravo"
+        ]
+      ],
+      [
+        "charlie",
+        [
+          "alpha",
+          "bravo",
+          "charlie"
+        ]
+      ],
+      [
+        "empty_chain",
+        []
+      ],
+      [
+        "tree_only",
+        [
+          "tree_only"
+        ]
+      ]
+    ],
+    "moduleChains": [
+      [
+        "",
+        "root-library"
+      ]
+    ],
+    "treeChains": []
+  },
+  "expected": {
+    "chain": []
+  }
+}

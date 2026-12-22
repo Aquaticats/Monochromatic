@@ -1,0 +1,22 @@
+{
+  "name": "crate-paths-alias-dropped",
+  "request": {
+    "operation": "cratePathsIn",
+    "text": "use monochromatic_a::x::{One as Uno, Two};",
+    "crates": [
+      "a"
+    ]
+  },
+  "expected": [
+    {
+      "crate": "a",
+      "written": "monochromatic_a::x::One",
+      "inBraceList": true
+    },
+    {
+      "crate": "a",
+      "written": "monochromatic_a::x::Two",
+      "inBraceList": true
+    }
+  ]
+}

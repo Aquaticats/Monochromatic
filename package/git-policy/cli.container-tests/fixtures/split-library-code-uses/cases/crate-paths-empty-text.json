@@ -1,0 +1,12 @@
+{
+  "name": "crate-paths-empty-text",
+  "request": {
+    "operation": "cratePathsIn",
+    "text": "",
+    "crates": [
+      "a",
+      "cli"
+    ]
+  },
+  "expected": []
+}

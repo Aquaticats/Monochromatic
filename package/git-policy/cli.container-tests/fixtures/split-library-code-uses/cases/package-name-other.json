@@ -1,0 +1,8 @@
+{
+  "name": "package-name-other",
+  "request": {
+    "operation": "crateOfPackage",
+    "packageName": "other-package"
+  },
+  "expected": "other-package"
+}

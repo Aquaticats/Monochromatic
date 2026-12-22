@@ -1,0 +1,11 @@
+{
+  "name": "order-empty",
+  "request": {
+    "operation": "orderOf",
+    "lifted": [],
+    "folded": []
+  },
+  "expected": [
+    "cli"
+  ]
+}

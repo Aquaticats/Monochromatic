@@ -1,0 +1,8 @@
+{
+  "name": "beginning-label-self",
+  "request": {
+    "operation": "beginningLabelOf",
+    "beginning": "self"
+  },
+  "expected": "self::"
+}

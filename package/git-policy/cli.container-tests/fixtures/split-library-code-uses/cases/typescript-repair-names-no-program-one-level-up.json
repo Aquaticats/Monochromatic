@@ -1,0 +1,58 @@
+{
+  "name": "typescript-repair-names-no-program-one-level-up",
+  "request": {
+    "operation": "countedPathsOfACrateFile",
+    "text": "//! A library test file that names no module the plan places in the program.\n\nuse crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::a_library_module::AnotherThing;\nuse std::path::PathBuf;\n",
+    "ownChain": [
+      "repair",
+      "a_library_test_file_tests"
+    ],
+    "chainsByName": [
+      [
+        "a_program_module",
+        [
+          "foundation",
+          "a_program_module"
+        ]
+      ],
+      [
+        "a_library_module",
+        [
+          "repair",
+          "a_library_module"
+        ]
+      ]
+    ],
+    "moduleChains": [
+      [
+        "foundation::a_program_module",
+        "cli"
+      ],
+      [
+        "repair::a_library_module",
+        "fix-packages-after-copying-a-folder"
+      ]
+    ],
+    "treeChains": [
+      "repair::a_library_test_file",
+      "repair::a_library_test_file_tests",
+      "repair::a_library_module",
+      "foundation::a_program_module"
+    ],
+    "own": "fix-packages-after-copying-a-folder",
+    "order": [
+      "fix-packages-after-copying-a-folder",
+      "cli"
+    ],
+    "folded": []
+  },
+  "expected": [
+    {
+      "use": "own",
+      "beginning": "crate",
+      "written": "crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::a_library_module::AnotherThing",
+      "inBraceList": false
+    }
+  ],
+  "sourceTest": "package/git-policy/cli/bin/the-repair-librarys-test-files-name-no-program-file.unit.test.ts::reports no path of a library test file that names no program module, in either shape"
+}

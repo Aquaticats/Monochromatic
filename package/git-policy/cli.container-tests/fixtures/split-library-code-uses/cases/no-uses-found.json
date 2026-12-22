@@ -1,0 +1,57 @@
+{
+  "name": "no-uses-found",
+  "request": {
+    "operation": "noUsesFound"
+  },
+  "expected": {
+    "program": {
+      "crate": 0,
+      "crateName": 0,
+      "manifestEntry": 0,
+      "self": 0,
+      "super": 0
+    },
+    "below": {
+      "crate": 0,
+      "crateName": 0,
+      "manifestEntry": 0,
+      "self": 0,
+      "super": 0
+    },
+    "above": {
+      "crate": 0,
+      "crateName": 0,
+      "manifestEntry": 0,
+      "self": 0,
+      "super": 0
+    },
+    "own": {
+      "crate": 0,
+      "crateName": 0,
+      "manifestEntry": 0,
+      "self": 0,
+      "super": 0
+    },
+    "unplaced": {
+      "crate": 0,
+      "crateName": 0,
+      "manifestEntry": 0,
+      "self": 0,
+      "super": 0
+    },
+    "brace": {
+      "crate": 0,
+      "crateName": 0,
+      "manifestEntry": 0,
+      "self": 0,
+      "super": 0
+    },
+    "all": {
+      "crate": 0,
+      "crateName": 0,
+      "manifestEntry": 0,
+      "self": 0,
+      "super": 0
+    }
+  }
+}

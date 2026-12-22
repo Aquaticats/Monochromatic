@@ -3040,3 +3040,37 @@ pub mod split_file_placement_placements;
 
 /// Public facade of the split file placement reading.
 pub mod split_file_placement;
+
+/// What:
+///  The crate order,
+///  crate spelling,
+///  program and order predicates and module path resolution.
+/// Why:
+///  Library use readings share these answers for crate names and module chains.
+pub mod split_library_code_uses_library_uses;
+
+/// What:
+///  The paths one text writes by a split crate's own name.
+/// Why:
+///  A lifted library's file reaches another crate through its written crate name.
+pub mod split_library_code_uses_crate_names_in_a_text;
+
+/// What:
+///  The use categories,
+///  path beginnings,
+///  labels and count readouts of the library code use reading.
+/// Why:
+///  Counted path records and their printed lines share one shape.
+pub mod split_library_code_uses_library_path_counts;
+
+/// What:
+///  The counted paths of one program-crate file and one lifted library file.
+/// Why:
+///  Round five assigns each path its use from the file's own place.
+pub mod split_library_code_uses_library_file_uses;
+
+/// What:
+///  The public facade of the split library code use modules.
+/// Why:
+///  One import reaches every reusable record and function this group ported.
+pub mod split_library_code_uses;

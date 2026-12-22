@@ -1,0 +1,14 @@
+{
+  "name": "total-of-mixed",
+  "request": {
+    "operation": "totalOf",
+    "counts": {
+      "crate": 1,
+      "crateName": 2,
+      "manifestEntry": 3,
+      "self": 4,
+      "super": 5
+    }
+  },
+  "expected": 15
+}

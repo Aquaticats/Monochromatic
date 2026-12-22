@@ -1,0 +1,13 @@
+{
+  "name": "is-above-same",
+  "request": {
+    "operation": "isAbove",
+    "order": [
+      "above",
+      "user"
+    ],
+    "user": "user",
+    "named": "user"
+  },
+  "expected": false
+}

@@ -1,0 +1,22 @@
+{
+  "name": "crate-paths-after-punctuation-and-in-literal",
+  "request": {
+    "operation": "cratePathsIn",
+    "text": "(monochromatic_a::b);\nlet s = \"text monochromatic_a::c\";",
+    "crates": [
+      "a"
+    ]
+  },
+  "expected": [
+    {
+      "crate": "a",
+      "written": "monochromatic_a::b",
+      "inBraceList": false
+    },
+    {
+      "crate": "a",
+      "written": "monochromatic_a::c",
+      "inBraceList": false
+    }
+  ]
+}

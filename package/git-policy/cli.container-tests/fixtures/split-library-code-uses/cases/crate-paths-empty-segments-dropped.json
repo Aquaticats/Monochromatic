@@ -1,0 +1,17 @@
+{
+  "name": "crate-paths-empty-segments-dropped",
+  "request": {
+    "operation": "cratePathsIn",
+    "text": "monochromatic_a::::x;",
+    "crates": [
+      "a"
+    ]
+  },
+  "expected": [
+    {
+      "crate": "a",
+      "written": "monochromatic_a::x",
+      "inBraceList": false
+    }
+  ]
+}

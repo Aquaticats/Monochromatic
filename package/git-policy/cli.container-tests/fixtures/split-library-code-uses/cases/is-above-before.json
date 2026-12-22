@@ -1,0 +1,14 @@
+{
+  "name": "is-above-before",
+  "request": {
+    "operation": "isAbove",
+    "order": [
+      "above",
+      "user",
+      "below"
+    ],
+    "user": "user",
+    "named": "above"
+  },
+  "expected": true
+}

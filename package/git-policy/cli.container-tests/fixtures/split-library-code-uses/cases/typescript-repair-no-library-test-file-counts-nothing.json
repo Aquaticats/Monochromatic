@@ -1,0 +1,51 @@
+{
+  "name": "typescript-repair-no-library-test-file-counts-nothing",
+  "request": {
+    "operation": "countedPathsOfACrateFile",
+    "text": "",
+    "ownChain": [
+      "repair",
+      "a_library_test_file_tests"
+    ],
+    "chainsByName": [
+      [
+        "a_program_module",
+        [
+          "foundation",
+          "a_program_module"
+        ]
+      ],
+      [
+        "a_library_module",
+        [
+          "repair",
+          "a_library_module"
+        ]
+      ]
+    ],
+    "moduleChains": [
+      [
+        "foundation::a_program_module",
+        "cli"
+      ],
+      [
+        "repair::a_library_module",
+        "fix-packages-after-copying-a-folder"
+      ]
+    ],
+    "treeChains": [
+      "repair::a_library_test_file",
+      "repair::a_library_test_file_tests",
+      "repair::a_library_module",
+      "foundation::a_program_module"
+    ],
+    "own": "fix-packages-after-copying-a-folder",
+    "order": [
+      "fix-packages-after-copying-a-folder",
+      "cli"
+    ],
+    "folded": []
+  },
+  "expected": [],
+  "sourceTest": "package/git-policy/cli/bin/the-repair-librarys-test-files-name-no-program-file.unit.test.ts::reads no library test file in a tree that holds none, which the first case refuses"
+}

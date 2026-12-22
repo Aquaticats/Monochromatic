@@ -1,0 +1,12 @@
+{
+  "name": "is-above-named-missing",
+  "request": {
+    "operation": "isAbove",
+    "order": [
+      "user"
+    ],
+    "user": "user",
+    "named": "above"
+  },
+  "expected": false
+}

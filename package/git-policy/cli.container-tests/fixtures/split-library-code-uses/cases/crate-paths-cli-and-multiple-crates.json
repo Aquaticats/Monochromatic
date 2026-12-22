@@ -1,0 +1,23 @@
+{
+  "name": "crate-paths-cli-and-multiple-crates",
+  "request": {
+    "operation": "cratePathsIn",
+    "text": "use monochromatic_dependent_version_bump_check::x::{One}; use monochromatic_git_policy_cli::y;",
+    "crates": [
+      "cli",
+      "dependent-version-bump-check"
+    ]
+  },
+  "expected": [
+    {
+      "crate": "dependent-version-bump-check",
+      "written": "monochromatic_dependent_version_bump_check::x::One",
+      "inBraceList": true
+    },
+    {
+      "crate": "cli",
+      "written": "monochromatic_git_policy_cli::y",
+      "inBraceList": false
+    }
+  ]
+}
