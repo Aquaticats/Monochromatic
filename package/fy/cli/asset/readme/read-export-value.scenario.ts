@@ -39,12 +39,6 @@ const MODULE_TEXT = [
 const MODULE_LAST_LINE = "export const currency = 'EUR';";
 
 /**
- Logger fallback notice printed in a folder with no `node_modules` above it.
- */
-const LOGGER_NOTICE =
-  'logger file sink: No ancestor node_modules directory was found; using fallback "/home/recorder/.local/state/monochromatic/log"';
-
-/**
  What the recorder types and waits for.
  */
 const scenario: Scenario = {
@@ -58,7 +52,6 @@ const scenario: Scenario = {
       content: MODULE_TEXT,
     },
   ],
-  unorderedLines: [LOGGER_NOTICE,],
   steps: [
     {
       kind: 'waitFor',

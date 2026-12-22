@@ -21,30 +21,6 @@ const PROMPT = 'recorder@recording:~$ ';
 const CHECKOUT_PROMPT = 'recorder@recording:~/Projects/demo$ ';
 
 /**
- Logger fallback notice the launcher writes while its file sink verifies
- concurrently with the printed assignments (issue 7174).
- */
-const LOGGER_FALLBACK =
-  'logger file sink: No ancestor node_modules directory was found; using fallback "/home/recorder/.local/state/monochromatic/log"';
-
-/**
- Printed bash assignment whose position relative to the logger notice can vary.
- */
-const PATH_ASSIGNMENT =
-  "export PATH='/home/recorder/Projects/demo/bin:/recording/input/bin:/usr/local/bin:/usr/bin:/bin'";
-
-/**
- Printed bash assignment of the repository root placeholder.
- */
-const CONFIG_ASSIGNMENT =
-  "export CONFIG='/home/recorder/Projects/demo/config/example.json'";
-
-/**
- Printed bash assignment of the repository home placeholder.
- */
-const DATA_DIR_ASSIGNMENT = "export DATA_DIR='/home/recorder/example-data'";
-
-/**
  Printed bash assignment the tool environment declaration overrides.
  */
 const MODE_ASSIGNMENT = "export MODE='from-tool'";
@@ -88,13 +64,6 @@ const scenario: Scenario = {
       path: 'Projects/demo/.cache/chromapm.env.json',
       from: 'files/invented-chromapm-environment.json',
     },
-  ],
-  unorderedLines: [
-    LOGGER_FALLBACK,
-    PATH_ASSIGNMENT,
-    CONFIG_ASSIGNMENT,
-    DATA_DIR_ASSIGNMENT,
-    MODE_ASSIGNMENT,
   ],
   steps: [
     {
