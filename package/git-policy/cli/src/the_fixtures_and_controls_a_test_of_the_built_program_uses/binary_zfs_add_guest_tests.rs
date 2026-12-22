@@ -4341,7 +4341,7 @@ fn a_persons_draft_after_mount_is_not_an_input_to_a_fresh_retry() {
     let working = std::fs::read(&working_draft).ok();
     let admin = std::fs::read(&admin_draft).ok();
     let still_mounted = fixture.mounted_at(&slot);
-    let kept = fixture.binding(name).map(|binding| binding.phase);
+    let kept = fixture.binding(name);
     fixture.clear_the_slot(name);
     fixture.restore_the_proof_retry_file();
     fixture.write_the_cache_pin();
@@ -4351,5 +4351,5 @@ fn a_persons_draft_after_mount_is_not_an_input_to_a_fresh_retry() {
     assert!(!output.status.success(), "a modified clone was accepted: {message}");
     assert!(message.contains("are kept"), "{message}");
     assert!(still_mounted);
-    assert_eq!(kept, Some(Phase::Settling));
+    assert_eq!(kept.expect("the binding remains for recovery").phase, Phase::Settling);
 }
