@@ -84,7 +84,9 @@ static PRIVATE_BUS_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 ///  It keeps the stock `session.conf` elements that make this a session bus (`<type>`,
 ///  `<keep_umask/>`,
 ///  `<auth>`,
-///  the allow-all policy) and omits `<standard_session_servicedirs/>`,
+///  the allow-all policy,
+///  the `<limit>` values,
+///  without which the daemon's built-in limits apply and Orca runs out of pending replies) and omits `<standard_session_servicedirs/>`,
 ///  every `<servicedir>`,
 ///  and every `<include>`/`<includedir>`,
 ///  which could add service directories back.
@@ -119,6 +121,21 @@ const PRIVATE_BUS_CONFIG: &str = r#"<!DOCTYPE busconfig PUBLIC "-//freedesktop//
     <allow eavesdrop="true"/>
     <allow own="*"/>
   </policy>
+  <limit name="max_incoming_bytes">1000000000</limit>
+  <limit name="max_incoming_unix_fds">250000000</limit>
+  <limit name="max_outgoing_bytes">1000000000</limit>
+  <limit name="max_outgoing_unix_fds">250000000</limit>
+  <limit name="max_message_size">1000000000</limit>
+  <limit name="service_start_timeout">120000</limit>
+  <limit name="auth_timeout">240000</limit>
+  <limit name="pending_fd_timeout">150000</limit>
+  <limit name="max_completed_connections">100000</limit>
+  <limit name="max_incomplete_connections">10000</limit>
+  <limit name="max_connections_per_user">100000</limit>
+  <limit name="max_pending_service_starts">10000</limit>
+  <limit name="max_names_per_connection">50000</limit>
+  <limit name="max_match_rules_per_connection">50000</limit>
+  <limit name="max_replies_per_connection">50000</limit>
 </busconfig>
 "#;
 
@@ -369,3 +386,16 @@ impl Drop for PrivateBus {
         }
     }
 }
+
+/// What:
+///      `#[cfg(test)] #[path = "private_bus_tests.rs"] mod tests;`.
+/// Why:
+///       Keep the configuration test beside the configuration.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import "./private_bus_tests";
+/// ```
+#[cfg(test)]
+#[path = "private_bus_tests.rs"]
+mod tests;
