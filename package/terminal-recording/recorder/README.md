@@ -301,6 +301,37 @@ as are a missing or malformed issue,
 empty or multi-line text,
 a non-positive count and repeated lines.
 
+### Lines known defective in every scenario
+
+The recorder keeps a list in `src/every-scenario-known-defect-lines.ts`
+of session lines that belong to an open known defect for every scenario,
+each carrying its issue number and its line text after the comparison masks.
+The list holds the logger fallback notice of issue 7174:
+
+```text
+# package/terminal-recording/recorder/src/every-scenario-known-defect-lines.ts
+logger file sink: No ancestor node_modules directory was found; using fallback "/home/recorder/.local/state/monochromatic/log"
+```
+
+An entry is removed from the list once its issue is closed,
+so the line returns to normal comparison.
+
+The comparison ignores the presence and position of a listed line:
+it may appear before or after other output,
+and it may be absent from a replay.
+When the committed cast has no such line,
+one occurrence in a replay still matches;
+otherwise a replay may have at most as many occurrences as the committed cast.
+The terminal's bracketed-paste sequence may sit at the start of the notice line
+or at the start of the line after it when the notice moves,
+so leading terminal control sequences do not decide a line difference.
+An extra occurrence,
+a changed program line beside a moved notice,
+or any other changed, missing, new or reordered line is still reported.
+When a replay has fewer occurrences than the committed cast,
+the recording still matches and the replay output names the absent line and its issue.
+A scenario declaration for the same line takes precedence over the list.
+
 ### Container rights, packages and kernel modules
 
 A scenario that needs more than the default container asks for each right,
@@ -561,8 +592,10 @@ so a moved position in the rebuilt command still matches,
 while a changed message,
 file name or number elsewhere is reported.
 `compare` takes two casts and has no manifest,
-so it applies only the masks shared by every package and compares every session line in order;
-`replay` passes the scenario's `unorderedLines` and `knownDefectLines` declarations to the comparison.
+so it applies only the masks shared by every package and the every-scenario known-defect list
+and compares the remaining session lines in order;
+`replay` also passes the manifest's staged command file paths
+and the scenario's `unorderedLines` and `knownDefectLines` declarations to the comparison.
 The unit tests cover each mask,
 the staged command positions and the caret line they leave unmasked,
 the declared line orders,
@@ -626,8 +659,9 @@ node package/terminal-recording/recorder/dist/final/node/cli.mjs replay package/
 The `replay` command builds each selected package's program once from current source,
 replays each scenario in the throwaway recording environment,
 scans the replay cast,
-and compares it with the committed `.cast` using the declared masks and the
-scenario's optional `unorderedLines` and `knownDefectLines` declarations.
+and compares it with the committed `.cast` using the declared masks,
+the every-scenario known-defect lines
+and the scenario's optional `unorderedLines` and `knownDefectLines` declarations.
 It never writes the committed cast.
 Each scenario produces one result:
 

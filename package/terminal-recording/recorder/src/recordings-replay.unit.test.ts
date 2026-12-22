@@ -1705,9 +1705,9 @@ await describe({
                   ['c-medium.cast', text,],
                 ],),
                 delays: new Map([
-                  ['a-slow.cast', 150,],
+                  ['a-slow.cast', 1_000,],
                   ['b-fast.cast', 0,],
-                  ['c-medium.cast', 50,],
+                  ['c-medium.cast', 250,],
                 ],),
                 state,
               },),
