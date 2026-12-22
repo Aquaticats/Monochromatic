@@ -73,7 +73,8 @@ use std::os::unix::fs::PermissionsExt;
 ///  The sibling `&str` cannot represent native paths without lossy conversion;
 ///  `PathBuf` owns the archive path the caller keeps.
 /// Why:
-///  The builder joins parent, folder and entry paths without shell spelling.
+///  The builder joins parent,
+///  folder and entry paths without shell spelling.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -16,7 +16,8 @@
 ///  Imports the process argument iterator so this entry reads the words after
 ///  its own name.
 ///  The sibling `std::env::args` panics on non-Unicode arguments;
-///  `args_os` keeps them, and the library receives lossy text like Node's argv.
+///  `args_os` keeps them,
+///  and the library receives lossy text like Node's argv.
 /// Why:
 ///  The command line may carry a path that is not UTF-8.
 ///
@@ -30,7 +31,8 @@ use std::env;
 ///  Its sibling `std::process::exit` skips destructors and buffered output;
 ///  returning `ExitCode` lets standard streams flush before exit.
 /// Why:
-///  The release step reads the status one, two or zero after all lines print.
+///  The release step reads the status one,
+///  two or zero after all lines print.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

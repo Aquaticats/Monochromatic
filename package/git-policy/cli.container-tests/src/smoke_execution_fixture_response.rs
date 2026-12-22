@@ -41,7 +41,11 @@ use serde::{
 
 /// What:
 ///  `RecordedResponse` is one stand-in program's configuration:
-///  generic stream, status, signal, sleep, huge-output and environment-print
+///  generic stream,
+///  status,
+///  signal,
+///  sleep,
+///  huge-output and environment-print
 ///  fields plus the wrapper answer fields used by the release smoke route.
 ///  Optional fields use `Option` because the captured fixtures omit fields
 ///  they do not set;
@@ -73,21 +77,25 @@ pub struct RecordedResponse {
     pub stderr: String,
     /// Exit status when no signal ends the program.
     pub status: i32,
-    /// Signal name that ends the program itself, when one does.
+    /// Signal name that ends the program itself,
+    /// when one does.
     pub signal: Option<String>,
     /// Milliseconds to sleep after writing the initial streams.
     pub sleep_ms: u64,
     /// Number of repeated bytes to write after the initial streams.
     pub huge_bytes: usize,
-    /// Stream receiving the repeated bytes, defaulting to standard output.
+    /// Stream receiving the repeated bytes,
+    /// defaulting to standard output.
     pub huge_stream: Option<String>,
-    /// One-byte fill text for the repeated bytes, defaulting to `x`.
+    /// One-byte fill text for the repeated bytes,
+    /// defaulting to `x`.
     pub fill: Option<String>,
     /// Environment variable names printed to standard output as `NAME=value`.
     pub print_env: Vec<String>,
     /// Environment variable names kept in the recorded invocation.
     pub record_env: Vec<String>,
-    /// File where the invocation record is written, when a test asks for one.
+    /// File where the invocation record is written,
+    /// when a test asks for one.
     pub record_path: Option<String>,
     /// First line the wrapper stand-in prints for `--help`.
     pub help_line: String,
@@ -118,6 +126,7 @@ pub struct RecordedResponse {
 pub struct RecordedInvocation {
     /// Words after the program name.
     pub args: Vec<String>,
-    /// Selected environment values, with `None` for an unset variable.
+    /// Selected environment values,
+    /// with `None` for an unset variable.
     pub environment: BTreeMap<String, Option<String>>,
 }

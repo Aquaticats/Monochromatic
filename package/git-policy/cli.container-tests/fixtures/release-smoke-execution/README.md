@@ -4,7 +4,8 @@ Status:
 unapproved and non-final.
 Captured from the live TypeScript release smoke execution modules;
 open:
-the Rust implementation, its test binding and the named runner gaps.
+the Rust implementation,
+its test binding and the named runner gaps.
 
 ## Boundary
 

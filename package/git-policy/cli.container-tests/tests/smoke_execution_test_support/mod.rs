@@ -16,7 +16,8 @@
 ///  The sibling `PathBuf` only names paths;
 ///  `fs` creates and writes them.
 /// Why:
-///  Tests materialize response files, symlinks and archives in disposable
+///  Tests materialize response files,
+///  symlinks and archives in disposable
 ///  folders.
 ///
 /// In TS you'd write (pseudocode):

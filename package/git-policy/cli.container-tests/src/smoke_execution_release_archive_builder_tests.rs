@@ -14,7 +14,8 @@
 
 /// What:
 ///  Imports the builder under test.
-///  `super::*` brings its entry, error and staged record into this test file.
+///  `super::*` brings its entry,
+///  error and staged record into this test file.
 /// Why:
 ///  Each fixture case invokes `create_release_archive`.
 ///

@@ -75,7 +75,8 @@ fn fixture() -> Value {
 ///  `&Value` borrows the parsed fixture item;
 ///  the sibling direct `as_array` chain would repeat error messages.
 /// Why:
-///  Notices, lines and last-line expectations are string arrays.
+///  Notices,
+///  lines and last-line expectations are string arrays.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -127,7 +128,9 @@ fn names_from_json(value: &Value) -> Vec<HostControlName> {
 ///  `constants_match_the_captured_values` compares every exported constant and
 ///  the required control table with the fixture.
 /// Why:
-///  A changed task, deadline, tag or required control refuses or misreads a
+///  A changed task,
+///  deadline,
+///  tag or required control refuses or misreads a
 ///  run.
 ///
 /// In TS you'd write (pseudocode):

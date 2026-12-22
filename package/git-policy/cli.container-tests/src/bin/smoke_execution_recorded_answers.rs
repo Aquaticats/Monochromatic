@@ -53,11 +53,13 @@ use std::path::{
     PathBuf,
 };
 /// What:
-///  Imports the process exit code, process id and signal sender.
+///  Imports the process exit code,
+///  process id and signal sender.
 ///  `ExitCode` returns a normal status;
 ///  `rustix` sends SIGTERM or SIGKILL to this disposable process only.
 /// Why:
-///  Fixture cases cover normal exits, signal-ended runs and deadline stops.
+///  Fixture cases cover normal exits,
+///  signal-ended runs and deadline stops.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
