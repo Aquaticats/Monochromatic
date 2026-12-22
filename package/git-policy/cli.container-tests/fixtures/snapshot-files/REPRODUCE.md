@@ -14,7 +14,7 @@ Verify the committed corpus against its index and the Rust port with:
 
 ```sh
 # package/git-policy/cli.container-tests/fixtures/snapshot-files/REPRODUCE.md
-pants --no-pantsd export-codegen //package/git-policy/cli.container-tests:test.selected -- source_snapshot
+pants --no-pantsd run //package/git-policy/cli.container-tests:test.selected -- source_snapshot
 ```
 
 The TypeScript source files listed in `source.json` are at that revision.
