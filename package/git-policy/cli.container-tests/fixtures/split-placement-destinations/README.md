@@ -71,7 +71,8 @@ and files that no rule places.
 ## Normalizations
 
 - Object keys are sorted;
-  arrays keep the order the TypeScript returned.
+  maps are built in that sorted key order before the TypeScript runs.
+  Arrays keep the order the TypeScript returned.
 - Absent optional fields are omitted rather than written as null.
 - Inputs record the level the TypeScript derives from the data's path keys.
 - No timings,

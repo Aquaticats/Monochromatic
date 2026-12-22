@@ -13,7 +13,10 @@ Run them through the package's test target:
 
 ```sh
 # package/git-policy/cli.container-tests/fixtures/split-placement-destinations/REPRODUCE.md
-pants --no-pantsd export-codegen //package/git-policy/cli.container-tests:test.selected -- split_placement_destinations
+pants --no-pantsd run //package/git-policy/cli.container-tests:test.selected -- \
+  --test split_placement_destinations_folder_and_index_cases \
+  --test split_placement_destinations_lookup_and_report_cases \
+  --test split_placement_destinations_ts_case_tests
 ```
 
 The live TypeScript unit suites at the same revision are:
