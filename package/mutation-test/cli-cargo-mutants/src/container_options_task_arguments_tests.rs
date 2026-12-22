@@ -73,7 +73,8 @@ fn forwards_no_limits_by_default() {
     );
 }
 
-/// Each limit forwards only when named, memory before CPUs.
+/// Each limit forwards only when named,
+/// memory before CPUs.
 #[test]
 fn forwards_named_container_limits() {
     let examine: Vec<String> = Vec::<String>::new();
@@ -197,7 +198,8 @@ fn forwards_repeated_patterns_per_occurrence() {
     assert_eq!(count, patterns.len());
 }
 
-/// Passes forward last only when named, and the scope flag is the caller's.
+/// Passes forward last only when named,
+/// and the scope flag is the caller's.
 #[test]
 fn forwards_pass_count_last_and_uses_given_scope_flag() {
     let examine: Vec<String> = Vec::<String>::new();

@@ -68,7 +68,8 @@ fn keeps_valueless_flags_alone() {
     assert_eq!(parsed.given_flags, vec![ContainerLimitFlag::Memory]);
 }
 
-/// Without a valueless flag name, an odd flag consumes the following option as its value.
+/// Without a valueless flag name,
+/// an odd flag consumes the following option as its value.
 #[test]
 fn misses_limit_option_after_unnamed_valueless_flag() {
     let parsed: ParsedContainerLimitOptions =
@@ -128,7 +129,8 @@ fn reads_all_three_options_and_keeps_rest_order() {
     );
 }
 
-/// Given flags keep command-line order with one entry per repeat, and the last repeat wins.
+/// Given flags keep command-line order with one entry per repeat,
+/// and the last repeat wins.
 #[test]
 fn reports_repeats_and_last_wins() {
     let parsed: ParsedContainerLimitOptions = parse(

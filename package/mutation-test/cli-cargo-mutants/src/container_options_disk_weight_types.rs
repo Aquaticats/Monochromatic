@@ -21,7 +21,8 @@ use std::path::Path;
 /// What:
 ///  What the control-group hierarchy says about the disk weight.
 /// Why:
-///  Only a proved absence drops the option; an unclear layout keeps today's arguments.
+///  Only a proved absence drops the option;
+///  an unclear layout keeps today's arguments.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -64,7 +65,8 @@ pub enum DiskWeightSupport {
 /// What:
 ///  `Display` renders the support value with the TypeScript literal words.
 /// Why:
-///  Fixture outcomes record the words available, absent and unclear.
+///  Fixture outcomes record the words available,
+///  absent and unclear.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

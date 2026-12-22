@@ -101,7 +101,8 @@ pub(crate) fn path_kind_of(file_path: &Path) -> PathKind {
 ///  `read_cgroup_text` reads one cgroup file as text or names why it is unavailable.
 /// Why:
 ///  Controller files are small text files and an invalid byte should read as replacement text,
-///  as Node does, instead of turning an existing file unreadable.
+///  as Node does,
+///  instead of turning an existing file unreadable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

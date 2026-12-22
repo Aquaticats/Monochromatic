@@ -92,7 +92,8 @@ pub enum CargoMutantsToolingError {
     /// What:
     ///  The value after `--pids-limit` is missing or not a positive whole number.
     /// Why:
-    ///  The parser rejects zero, leading zero and fractional process counts.
+    ///  The parser rejects zero,
+    ///  leading zero and fractional process counts.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

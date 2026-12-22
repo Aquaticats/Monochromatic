@@ -7,21 +7,36 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `container_options_constants.rs`: defaults, option flags and protocol names.
-//! - `container_options_errors.rs`: typed tooling failure and exact diagnostics.
-//! - `container_options_disk_weight_types.rs`: disk-weight records and injected options.
-//! - `container_options_cgroup_files.rs`: read-only cgroup file probes.
-//! - `container_options_cgroup_support.rs`: rootful and rootless io.weight support checks.
-//! - `container_options_disk_weight.rs`: disk-weight builder and support dispatch.
-//! - `container_options_limits.rs`: container limits, arithmetic and argument builders.
-//! - `container_options_limit_options.rs`: container limit option parser.
-//! - `container_options_clap.rs`: reusable clap command-line limit options.
-//! - `container_options_user.rs`: Podman keep-id user namespace argument.
-//! - `container_options_systemd_run.rs`: capped transient systemd user unit arguments.
-//! - `container_options_task_arguments.rs`: campaign task argument builder.
+//! - `container_options_constants.rs`:
+//!   defaults,
+//!   option flags and protocol names.
+//! - `container_options_errors.rs`:
+//!   typed tooling failure and exact diagnostics.
+//! - `container_options_disk_weight_types.rs`:
+//!   disk-weight records and injected options.
+//! - `container_options_cgroup_files.rs`:
+//!   read-only cgroup file probes.
+//! - `container_options_cgroup_support.rs`:
+//!   rootful and rootless io.weight support checks.
+//! - `container_options_disk_weight.rs`:
+//!   disk-weight builder and support dispatch.
+//! - `container_options_limits.rs`:
+//!   container limits,
+//!   arithmetic and argument builders.
+//! - `container_options_limit_options.rs`:
+//!   container limit option parser.
+//! - `container_options_clap.rs`:
+//!   reusable clap command-line limit options.
+//! - `container_options_user.rs`:
+//!   Podman keep-id user namespace argument.
+//! - `container_options_systemd_run.rs`:
+//!   capped transient systemd user unit arguments.
+//! - `container_options_task_arguments.rs`:
+//!   campaign task argument builder.
 
 /// What:
-///  Fixed defaults, option flags and protocol names of the mutation container helpers.
+///  Fixed defaults,
+///  option flags and protocol names of the mutation container helpers.
 /// Why:
 ///  Callers share one spelling of every flag and numeric bound.
 ///

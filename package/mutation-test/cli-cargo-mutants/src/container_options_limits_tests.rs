@@ -118,7 +118,9 @@ fn overridden_limits() -> ContainerLimits {
     };
 }
 
-/// The units b, k, m and g are powers of 1024 and a bare number is bytes.
+/// The units b,
+/// k,
+/// m and g are powers of 1024 and a bare number is bytes.
 #[test]
 fn converts_memory_units_and_bare_bytes() {
     assert_eq!(
@@ -177,7 +179,8 @@ fn rejects_memory_size_overflow() {
     assert!(memory_bytes(too_large).is_err());
 }
 
-/// Defaults are two gibibytes, two CPUs and five hundred twelve processes.
+/// Defaults are two gibibytes,
+/// two CPUs and five hundred twelve processes.
 #[test]
 fn defaults_match_the_repository_container_rule() {
     let defaults: ContainerLimits = default_container_limits();
@@ -196,7 +199,8 @@ fn defaults_match_the_repository_container_rule() {
     assert_eq!(parallel_jobs(&defaults), 2);
 }
 
-/// Overrides change memory, CPU and the derived quota while keeping the period.
+/// Overrides change memory,
+/// CPU and the derived quota while keeping the period.
 #[test]
 fn overrides_build_and_run_arguments() {
     let limits: ContainerLimits = overridden_limits();
@@ -234,7 +238,8 @@ fn overrides_build_and_run_arguments() {
     );
 }
 
-/// Every run argument list ends with the disk weight, whatever the limits and process cap.
+/// Every run argument list ends with the disk weight,
+/// whatever the limits and process cap.
 #[test]
 fn run_arguments_end_with_disk_weight_for_available_hierarchy() {
     let temp: TempDir = disposable_tree();

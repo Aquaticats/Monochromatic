@@ -1,5 +1,7 @@
 //! What:
-//!  Defaults, option flags, protocol names and limits shared by the mutation container option helpers.
+//!  Defaults,
+//!  option flags,
+//!  protocol names and limits shared by the mutation container option helpers.
 //! Why:
 //!  The TypeScript modules read these values from constants and container-limit core,
 //!  so one Rust list keeps option names and numeric bounds from drifting.
@@ -189,7 +191,9 @@ pub const DISK_WEIGHT_SWITCH: &str = "CONTAINER_LIMIT_DISK_WEIGHT";
 /// What:
 ///  Only switch value that turns the disk weight off.
 /// Why:
-///  Any other value, an empty one included, keeps the weight.
+///  Any other value,
+///  an empty one included,
+///  keeps the weight.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -60,7 +60,8 @@ pub fn load_fixture(name: &str) -> Value {
 /// What:
 ///  `canonical` normalizes a JSON value so numbers compare by their numeric value.
 /// Why:
-///  TypeScript writes a whole CPU count as `2`, while a Rust floating-point value serializes with a fraction.
+///  TypeScript writes a whole CPU count as `2`,
+///  while a Rust floating-point value serializes with a fraction.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
