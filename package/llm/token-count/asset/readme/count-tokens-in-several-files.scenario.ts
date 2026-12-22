@@ -27,7 +27,7 @@ function standinSetupBashrc(): string {
     '# Stand-in setup for the recording: makes a throwaway API key, starts the local Anthropic API stand-in on loopback and prints its listening line.',
     "export ANTHROPIC_BASE_URL='http://127.0.0.1:8787'",
     'export ANTHROPIC_API_KEY="$(openssl rand -hex 16)"',
-    '(node "$HOME/standin/anthropic-api" </dev/null >"$HOME/standin/server.log" 2>&1 &)',
+    '(node "$HOME/standin/anthropic-api.ts" </dev/null >"$HOME/standin/server.log" 2>&1 &)',
     'for attempt in {1..100}; do',
     String.raw`  if grep --quiet 'listening' "$HOME/standin/server.log" 2>/dev/null; then break; fi`,
     '  sleep 0.05',
@@ -59,8 +59,8 @@ const scenario: Scenario = {
       from: 'files/workspace-README.md',
     },
     {
-      path: 'standin/anthropic-api',
-      from: 'files/standin-anthropic-api',
+      path: 'standin/anthropic-api.ts',
+      from: 'standin-anthropic-api.ts',
     },
   ],
   steps: [
