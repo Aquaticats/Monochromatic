@@ -7,7 +7,8 @@ use std::process::{Command, Output};
 
 use crate::gate_scope_fixture_support::fixture_environment;
 
-/// The standing Git, named by its own absolute path rather than a search-path word.
+/// The standing Git,
+/// named by its own absolute path rather than a search-path word.
 pub const STANDING_GIT_PROGRAM: &str = "/usr/bin/git";
 
 /// The directories a fixture Git command finds Git's own helpers in.
@@ -17,7 +18,8 @@ pub const STANDING_GIT_SEARCH_PATH: &str = "/usr/bin:/bin";
 pub struct GitFixtureOptions<'options> {
     /// Program path or word a fixture Git command starts.
     pub program: &'options str,
-    /// Directories leading the standing search path, such as a recording stand-in's.
+    /// Directories leading the standing search path,
+    /// such as a recording stand-in's.
     pub leading_search_directories: &'options [String],
 }
 
