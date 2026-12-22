@@ -109,7 +109,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: "find /proc -name exe -printf '%p -> %l\\n' | sort",
+      text: String.raw`find /proc -name exe -printf '%p -> %l\n' | sort`,
     },
     {
       kind: 'waitFor',
