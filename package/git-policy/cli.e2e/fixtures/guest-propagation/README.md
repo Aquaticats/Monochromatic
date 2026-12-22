@@ -229,7 +229,8 @@ propagation sources.
 
 `package/git-policy/cli/e2e/guest-driver-commands-name-env-local-json.unit.test.ts`
 covers the printed usage command of the old TypeScript driver and the page's
-fenced command, requiring the secret launcher before `node`.
+fenced command,
+requiring the secret launcher before `node`.
 The Rust binary has no printed usage command,
 so this check stays with the TypeScript file.
 

@@ -13,7 +13,8 @@ use crate::check_guest_propagation_recording_reporter::RecordingReporter;
 use crate::check_guest_propagation_reference_records::ReferenceCase;
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 
-/// Assert one actual outcome, trace and artifact set against the case.
+/// Assert one actual outcome,
+/// trace and artifact set against the case.
 pub fn assert_matches(
     test_case: &ReferenceCase,
     workspace: &CaseWorkspace,
