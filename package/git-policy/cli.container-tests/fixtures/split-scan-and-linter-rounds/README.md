@@ -130,7 +130,8 @@ The captured TypeScript named tests are preserved as Rust test names:
 
 ## Normalizations and stability
 
-- A disposable fixture root in a path, argument or message is recorded as
+- A disposable fixture root in a path,
+  argument or message is recorded as
   `<root>`.
 - Operating system error detail is recorded as `<os-error>`;
   the Node error code and path remain.

@@ -50,7 +50,8 @@ pub enum SplitScanAndLinterRoundsError {
     /// ```
     Read(SplitPlacementInputsError),
     /// What:
-    ///  The linter command could not start, ended at its deadline or ran out of
+    ///  The linter command could not start,
+    ///  ended at its deadline or ran out of
     ///  capture room.
     /// Why:
     ///  The shared process supervisor reports those as its typed command error,
@@ -99,7 +100,8 @@ impl SplitScanAndLinterRoundsError {
     }
 
     /// What:
-    ///  The Node error code of a failed read, when this refusal has one.
+    ///  The Node error code of a failed read,
+    ///  when this refusal has one.
     /// Why:
     ///  The corpus records the stable code beside the normalized operating
     ///  system sentence.
@@ -116,7 +118,8 @@ impl SplitScanAndLinterRoundsError {
     }
 
     /// What:
-    ///  The path of a failed read, when this refusal names one.
+    ///  The path of a failed read,
+    ///  when this refusal names one.
     /// Why:
     ///  Callers report or compare the failing file without parsing a sentence.
     ///
@@ -132,7 +135,8 @@ impl SplitScanAndLinterRoundsError {
     }
 
     /// What:
-    ///  The owning path of a failed read, when this refusal names one.
+    ///  The owning path of a failed read,
+    ///  when this refusal names one.
     /// Why:
     ///  A caller that stores the refusal keeps a path it owns.
     ///
@@ -153,7 +157,8 @@ impl SplitScanAndLinterRoundsError {
     }
 
     /// What:
-    ///  The I/O kind of a failed read, when this refusal has one.
+    ///  The I/O kind of a failed read,
+    ///  when this refusal has one.
     /// Why:
     ///  Callers can treat a missing file apart from a permission failure
     ///  without reading `Display` text.

@@ -215,10 +215,12 @@ fn shape_is_declared(
 }
 
 /// What:
-///  Round four: the five call shapes step four's call changes left.
+///  Round four:
+///  the five call shapes step four's call changes left.
 /// Why:
 ///  The round reads done when every named shape is declared in the crate's
-///  code; otherwise its reason names each absent shape.
+///  code;
+///  otherwise its reason names each absent shape.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

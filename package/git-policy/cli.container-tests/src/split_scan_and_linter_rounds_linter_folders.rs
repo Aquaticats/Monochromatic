@@ -4,7 +4,8 @@
 //! Why:
 //!  A file over the line budget is counted wherever it stands,
 //!  so the linter reads the program crate's source root and each lifted
-//!  package whose manifest declares a package, in the plan's lift order.
+//!  package whose manifest declares a package,
+//!  in the plan's lift order.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -52,7 +53,8 @@ use std::path::{
 #[serde(rename_all = "camelCase")]
 pub struct FoldersHanded {
     /// The program crate's source root followed by each standing lifted
-    /// package folder, in the plan's lift order.
+    /// package folder,
+    /// in the plan's lift order.
     pub folders: Vec<PathBuf>,
     /// How many Rust sources stand under the standing lifted packages.
     pub lifted_sources: usize,
@@ -79,7 +81,8 @@ struct StandingPackage {
 ///  Count the Rust sources under one standing package folder.
 /// Why:
 ///  Every file the no-link source walk finds is counted only when its path
-///  ends in `.rs`, as the TypeScript reader filters its walked files.
+///  ends in `.rs`,
+///  as the TypeScript reader filters its walked files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -127,11 +130,13 @@ fn rust_sources_under(folder: &Path) -> Result<usize, SplitScanAndLinterRoundsEr
 }
 
 /// What:
-///  Read every folder round two hands the linter, and the lifted source count.
+///  Read every folder round two hands the linter,
+///  and the lifted source count.
 /// Why:
 ///  The program crate's source root always comes first.
 ///  Each lifted library whose manifest declares `[package]` adds its crate
-///  folder in the plan's lift order; a missing or undeclared manifest adds no
+///  folder in the plan's lift order;
+///  a missing or undeclared manifest adds no
 ///  path.
 ///
 /// In TS you'd write (pseudocode):

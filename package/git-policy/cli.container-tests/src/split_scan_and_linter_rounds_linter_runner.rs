@@ -3,7 +3,8 @@
 //! Why:
 //!  The production path starts the linter through the shared program supervisor,
 //!  while the reference tests inject a captured linter reply without starting
-//!  Node, a shell stand-in or a host program.
+//!  Node,
+//!  a shell stand-in or a host program.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -50,7 +50,8 @@ pub struct LinterFinding {
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct FindingsReading {
-    /// Every finding the output named, in output order.
+    /// Every finding the output named,
+    /// in output order.
     pub findings: Vec<LinterFinding>,
     /// The sentence describing the first unreadable line,
     /// empty when every non-blank line was a finding.
