@@ -11,7 +11,8 @@
 
 /// Import the real-Git read boundary and its result records.
 /// What:
-///     `GitReadTarget`, `RealGitRun` and `RunningRealGit` define the read seam.
+///     `GitReadTarget`,
+/// `RealGitRun` and `RunningRealGit` define the read seam.
 /// Why:
 ///     The landed commit helper runs through this trait rather than a concrete runner.
 ///

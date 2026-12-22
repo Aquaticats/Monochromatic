@@ -11,7 +11,10 @@
 
 /// Import the scenario repository model records.
 /// What:
-///     `RepositoryHooks`, `RepositoryOptions`, `RepositoryWorktree`, `ScenarioRepository` and `ScenarioService` form the record.
+///     `RepositoryHooks`,
+/// `RepositoryOptions`,
+/// `RepositoryWorktree`,
+/// `ScenarioRepository` and `ScenarioService` form the record.
 /// Why:
 ///     The workload receives the same live repository shape production uses.
 ///
@@ -28,7 +31,8 @@ use git_policy_cli_e2e::concurrent_repository_model::{
 };
 /// Import the live scenario service and config records.
 /// What:
-///     `ScenarioService`, `ScenarioServiceConfig` and `ScenarioServiceTiming` start the stand-in service.
+///     `ScenarioService`,
+/// `ScenarioServiceConfig` and `ScenarioServiceTiming` start the stand-in service.
 /// Why:
 ///     Queued and gc scenarios call real `stall` and `resume` operations on the service.
 ///

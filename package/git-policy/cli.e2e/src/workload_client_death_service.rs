@@ -11,7 +11,8 @@
 
 /// Import the landing-kill service trait whose stall method the scenarios share.
 /// What:
-///     `LandingKillService` exposes `stall`, freezing the service with `SIGSTOP`.
+///     `LandingKillService` exposes `stall`,
+/// freezing the service with `SIGSTOP`.
 /// Why:
 ///     The landing kill and queued scenarios both need the same stall operation.
 ///

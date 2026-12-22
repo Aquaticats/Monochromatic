@@ -25,7 +25,9 @@ use crate::workload_client_death_test_support::workload_client_death_check_suppo
 };
 /// Import the recording stand-ins.
 /// What:
-///     `FakeProcess`, `TestLauncher`, `TestService` and `TestScenarioRoot` form the sterile fixture.
+///     `FakeProcess`,
+/// `TestLauncher`,
+/// `TestService` and `TestScenarioRoot` form the sterile fixture.
 /// Why:
 ///     Each boundary can refuse its named operation without touching a real process.
 ///
@@ -46,9 +48,11 @@ use crate::workload_client_death_test_support::workload_client_death_test_reposi
     TestScenarioRoot,
     marker_file,
 };
-/// Import scenario queue, context and ledger types.
+/// Import scenario queue,
+/// context and ledger types.
 /// What:
-///     `QueueConnection`, `ScenarioContext` and `create_ledger` build each workload context.
+///     `QueueConnection`,
+/// `ScenarioContext` and `create_ledger` build each workload context.
 /// Why:
 ///     Every rejection call uses the public entry signature.
 ///

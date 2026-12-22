@@ -79,7 +79,8 @@ use crate::concurrent_worker_process::ConcurrentWorkerProcess;
 use crate::concurrent_catalog_scenario_queue::QueuedAttemptLauncher;
 /// Import repository option helpers.
 /// What:
-///     `RepositoryOverrides`, `seed_texts` and `repository_options` build seeded option records.
+///     `RepositoryOverrides`,
+/// `seed_texts` and `repository_options` build seeded option records.
 /// Why:
 ///     Every assigned scenario synthesizes its files through the shared helper.
 ///
@@ -95,7 +96,8 @@ use crate::scenario_worker_plans_repository_options::{
 
 /// Import the scenario name and path table.
 /// What:
-///     `after_commit_records`, `repository_paths` and `scenario_of` map names to their typed inputs.
+///     `after_commit_records`,
+/// `repository_paths` and `scenario_of` map names to their typed inputs.
 /// Why:
 ///     Option capture and dispatch share one exact name check.
 ///
@@ -107,7 +109,10 @@ use crate::scenario_worker_plans_repository_options::{
 mod scenarios;
 /// Import the kill point types and helpers.
 /// What:
-///     `KillPoint`, `VictimOutcome`, `OUTCOMES`, `victim_outcome` and `reach_point` implement the SIGKILL points.
+///     `KillPoint`,
+/// `VictimOutcome`,
+/// `OUTCOMES`,
+/// `victim_outcome` and `reach_point` implement the SIGKILL points.
 /// Why:
 ///     The kill scenarios and fixture controls share these exported decisions.
 ///
@@ -180,7 +185,9 @@ mod git_runner;
 
 /// Re-export the kill point table and outcome helper.
 /// What:
-///     `KillPoint`, `VictimOutcome`, `OUTCOMES` and `victim_outcome` are the ported kill-point API.
+///     `KillPoint`,
+/// `VictimOutcome`,
+/// `OUTCOMES` and `victim_outcome` are the ported kill-point API.
 /// Why:
 ///     Tests and the coordinator can check allowed outcomes without reaching into a private module.
 ///

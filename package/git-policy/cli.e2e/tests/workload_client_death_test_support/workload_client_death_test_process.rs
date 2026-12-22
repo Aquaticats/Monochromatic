@@ -24,7 +24,9 @@
 use git_policy_cli_e2e::concurrent_report_ledger_model::ProcessOutcome;
 /// Import the process boundary traits and command record.
 /// What:
-///     `ConcurrentWorkerProcess`, `ProcessSpec`, `RunningWorkerProcess` and `WorkerFuture` are the seam.
+///     `ConcurrentWorkerProcess`,
+/// `ProcessSpec`,
+/// `RunningWorkerProcess` and `WorkerFuture` are the seam.
 /// Why:
 ///     The workload receives the process as this trait and the fake implements it.
 ///

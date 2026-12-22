@@ -24,7 +24,9 @@ use crate::workload_client_death_test_support::workload_client_death_check_suppo
 };
 /// Import the recording stand-ins.
 /// What:
-///     `FakeProcess`, `TestLauncher`, `TestService` and `TestScenarioRoot` form the sterile fixture.
+///     `FakeProcess`,
+/// `TestLauncher`,
+/// `TestService` and `TestScenarioRoot` form the sterile fixture.
 /// Why:
 ///     Building the future needs every typed input without starting a real service client.
 ///
@@ -41,9 +43,11 @@ use crate::workload_client_death_test_support::workload_client_death_test_proces
     FakeProcess,
 };
 use crate::workload_client_death_test_support::workload_client_death_test_repository::TestScenarioRoot;
-/// Import scenario queue, context and ledger types.
+/// Import scenario queue,
+/// context and ledger types.
 /// What:
-///     `QueueConnection`, `ScenarioContext` and `create_ledger` build the workload context.
+///     `QueueConnection`,
+/// `ScenarioContext` and `create_ledger` build the workload context.
 /// Why:
 ///     The public entry receives these typed values.
 ///

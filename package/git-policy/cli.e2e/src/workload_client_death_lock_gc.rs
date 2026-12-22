@@ -59,7 +59,8 @@ use super::service::ClientDeathService;
 use crate::seeded_random::SeededRandom;
 
 /// What:
-///  How long the foreign holder keeps `index.lock` after bystanders start, in milliseconds.
+///  How long the foreign holder keeps `index.lock` after bystanders start,
+///  in milliseconds.
 /// Why:
 ///  The TypeScript scenario sleeps this exact interval before releasing the editor barrier.
 ///
@@ -70,7 +71,8 @@ use crate::seeded_random::SeededRandom;
 const FOREIGN_HOLD_MS: u64 = 1_500;
 
 /// What:
-///  Text size of the held commit's file, large enough to be a distinct loose object.
+///  Text size of the held commit's file,
+///  large enough to be a distinct loose object.
 /// Why:
 ///  The gc scenario commits a large held file beside the smaller bystander files.
 ///

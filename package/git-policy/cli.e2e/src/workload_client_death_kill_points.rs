@@ -1,5 +1,6 @@
 //! What:
-//!  Kill points, reaching them and the victim's landed-commit outcome for the SIGKILL scenarios.
+//!  Kill points,
+//!  reaching them and the victim's landed-commit outcome for the SIGKILL scenarios.
 //! Why:
 //!  The TypeScript kill-point module holds the victim start,
 //!  barrier waits,
@@ -73,7 +74,8 @@ use super::service::ClientDeathService;
 use super::queue::ClientDeathQueuedAttempt;
 
 /// What:
-///  The seeded kill window after start, in milliseconds.
+///  The seeded kill window after start,
+///  in milliseconds.
 /// Why:
 ///  The TypeScript `KILL_WINDOW` draws an inclusive offset from 20 through 600.
 ///
@@ -85,7 +87,8 @@ const KILL_WINDOW_MIN_MS: f64 = 20.0;
 const KILL_WINDOW_MAX_MS: f64 = 600.0;
 
 /// What:
-///  Pause between marker polls, in milliseconds.
+///  Pause between marker polls,
+///  in milliseconds.
 /// Why:
 ///  Mirrors the shared process marker poll interval so the Send-safe wait times out like the barrier helper.
 ///

@@ -58,7 +58,9 @@ use git_policy_cli_e2e::seeded_random::{
 };
 /// Import the ported workload API.
 /// What:
-///     `repository_options`, `KillPoint`, `OUTCOMES` and `VictimOutcome` are under test.
+///     `repository_options`,
+/// `KillPoint`,
+/// `OUTCOMES` and `VictimOutcome` are under test.
 /// Why:
 ///     Option capture and kill point rules live in the module under test.
 ///

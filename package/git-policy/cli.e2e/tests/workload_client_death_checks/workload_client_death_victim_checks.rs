@@ -1,7 +1,8 @@
 //! What:
 //!  Captured-reference controls for victim outcome expectations.
 //! Why:
-//!  Landed counts, detail text and real-Git read rejection must match the TypeScript capture.
+//!  Landed counts,
+//!  detail text and real-Git read rejection must match the TypeScript capture.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

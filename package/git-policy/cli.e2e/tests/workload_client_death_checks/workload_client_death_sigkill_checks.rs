@@ -30,7 +30,9 @@ use crate::workload_client_death_test_support::workload_client_death_check_suppo
 };
 /// Import the recording stand-ins.
 /// What:
-///     `FakeProcess`, `TestLauncher`, `TestService` and `TestScenarioRoot` form the sterile fixture.
+///     `FakeProcess`,
+/// `TestLauncher`,
+/// `TestService` and `TestScenarioRoot` form the sterile fixture.
 /// Why:
 ///     The workload runs real helpers without a wrapper or live service.
 ///
@@ -51,9 +53,11 @@ use crate::workload_client_death_test_support::workload_client_death_test_reposi
     branch_reference_path,
     marker_file,
 };
-/// Import scenario queue, context and ledger types.
+/// Import scenario queue,
+/// context and ledger types.
 /// What:
-///     `QueueConnection`, `ScenarioContext` and `create_ledger` build the workload context.
+///     `QueueConnection`,
+/// `ScenarioContext` and `create_ledger` build the workload context.
 /// Why:
 ///     The public entry receives these typed values.
 ///

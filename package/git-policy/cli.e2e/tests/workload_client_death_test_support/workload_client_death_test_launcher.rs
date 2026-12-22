@@ -21,7 +21,8 @@
 use git_policy_cli_e2e::concurrent_worker_process::ConcurrentWorkerProcess;
 /// Import the queued attempt contract types.
 /// What:
-///     `QueuedAttemptLauncher`, `QueuedAttemptRequest` and `QueueConnection` drive queued attempts.
+///     `QueuedAttemptLauncher`,
+/// `QueuedAttemptRequest` and `QueueConnection` drive queued attempts.
 /// Why:
 ///     The test launcher mirrors the coordinator's live adapter.
 ///
@@ -74,7 +75,8 @@ use git_policy_cli_e2e::workload_client_death::{
 use git_policy_cli_e2e::scenario_arrival_barrier_landing_kill::LandingKillService;
 /// Import shared state and path types.
 /// What:
-///     `Arc`, `Mutex` and `Vec` record service events while `BTreeMap` holds the empty attempt environment.
+///     `Arc`,
+/// `Mutex` and `Vec` record service events while `BTreeMap` holds the empty attempt environment.
 /// Why:
 ///     Both service and launcher are shared across concurrently awaited workload futures.
 ///
