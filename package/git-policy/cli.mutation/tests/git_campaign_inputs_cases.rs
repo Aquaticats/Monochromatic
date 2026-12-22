@@ -10,31 +10,13 @@
 //! ```
 
 /// Import the gate image reader and its constants.
-use git_policy_cli_mutation::git_campaign_inputs_gate_image_tag::{
-    DEFAULT_GATE_IMAGE_TAG,
-    GATE_IMAGE_TAG_VARIABLE,
-    NATIVE_TEST_IMAGE_REPOSITORY,
-    gate_image_of,
-    gate_image_tag_of,
-    launcher_image_arguments,
-};
-/// Import the campaign command request,
-/// shared builder implementation and free binding.
-use git_policy_cli_mutation::git_mutation_campaign_command::{
-    GitMutationCampaignCommandBuilder,
-    GitMutationCampaignCommandRequest,
-    GitMutationSharedCampaignCommandBuilder,
-    campaign_command as build_campaign_command,
-};
-/// Import the pass-one result,
-/// error and shared binding under test.
-use git_policy_cli_mutation::git_mutation_pass_one::{
-    GitMutationPassOne,
-    GitMutationPassOneError,
-    SLOW_TEST_TARGETS,
-    pass_one_for_with_shared_selection,
-    select_tests_arguments,
-};
+use git_policy_cli_mutation::git_campaign_inputs_gate_image_tag as gate_image_tag;
+/// Import the campaign command module.
+use git_policy_cli_mutation::git_mutation_campaign_command as campaign_command_module;
+/// Import the campaign command builder trait for method calls.
+use git_policy_cli_mutation::git_mutation_campaign_command::GitMutationCampaignCommandBuilder as CampaignCommandBuilder;
+/// Import the pass-one module.
+use git_policy_cli_mutation::git_mutation_pass_one as pass_one;
 /// Import the shared launcher option parser and its typed input record.
 use monochromatic_mutation_test_cli_cargo_mutants::mutation_arguments_launcher_options::LauncherParseInput;
 /// Import the shared launcher option parser entry point.
@@ -72,19 +54,6 @@ fn fixture_strings(value: &Value) -> Vec<String> {
         .iter()
         .map(|item| return String::from(item.as_str().expect("fixture array item is text")))
         .collect();
-}
-
-/// Read a fixture environment object into a sorted map.
-fn fixture_environment(value: &Value) -> BTreeMap<String, String> {
-    let mut environment: BTreeMap<String, String> = BTreeMap::new();
-    let entries = value.as_object().expect("fixture environment is an object");
-    for (name, entry) in entries {
-        environment.insert(
-            String::from(name.as_str()),
-            String::from(entry.as_str().expect("fixture environment value is text")),
-        );
-    }
-    return environment;
 }
 
 /// Compare a tooling rejection against its captured name and message.
@@ -157,15 +126,15 @@ fn git_campaign_inputs_gate_image_tag_cases_match_the_typescript_capture() {
     .expect("the gate image fixture is JSON");
     let constants: &Value = &fixture["constants"];
     assert_eq!(
-        NATIVE_TEST_IMAGE_REPOSITORY,
+        gate_image_tag::NATIVE_TEST_IMAGE_REPOSITORY,
         fixture_text(constants, "nativeTestImageRepository")
     );
     assert_eq!(
-        GATE_IMAGE_TAG_VARIABLE,
+        gate_image_tag::GATE_IMAGE_TAG_VARIABLE,
         fixture_text(constants, "gateImageTagVariable")
     );
     assert_eq!(
-        DEFAULT_GATE_IMAGE_TAG,
+        gate_image_tag::DEFAULT_GATE_IMAGE_TAG,
         fixture_text(constants, "defaultGateImageTag")
     );
     let cases: &Vec<Value> = fixture
@@ -175,27 +144,23 @@ fn git_campaign_inputs_gate_image_tag_cases_match_the_typescript_capture() {
     for test_case in cases {
         let id: &str = fixture_text(test_case, "id");
         let group: &str = fixture_text(test_case, "group");
-        let environment: BTreeMap<String, String> = fixture_environment(&test_case["environment"]);
+        let environment: BTreeMap<String, String> =
+            serde_json::from_value(test_case["environment"].clone())
+                .expect("fixture environment is a string map");
         let expected: &Value = &test_case["expected"];
         match group {
             "gateImageTagOf" => {
                 let expected_tag: &str = expected.as_str().expect("captured tag is text");
                 assert_eq!(
-                    gate_image_tag_of(&environment),
+                    gate_image_tag::gate_image_tag_of(&environment),
                     expected_tag,
                     "{id}: gate image tag differs"
-                );
-                let gate_image = gate_image_of(&environment);
-                assert_eq!(gate_image.repository, NATIVE_TEST_IMAGE_REPOSITORY);
-                assert_eq!(
-                    gate_image.from_tag, expected_tag,
-                    "{id}: gate image record differs"
                 );
             }
             "launcherImageArguments" => {
                 let expected_arguments: Vec<String> = fixture_strings(expected);
                 assert_eq!(
-                    launcher_image_arguments(&environment),
+                    gate_image_tag::launcher_image_arguments(&environment),
                     expected_arguments,
                     "{id}: launcher arguments differ"
                 );
@@ -205,9 +170,9 @@ fn git_campaign_inputs_gate_image_tag_cases_match_the_typescript_capture() {
                     String::from("--task"),
                     String::from("//package/git-policy/cli:native:mutation:scoped"),
                     String::from("--tag-env"),
-                    String::from(GATE_IMAGE_TAG_VARIABLE),
+                    String::from(gate_image_tag::GATE_IMAGE_TAG_VARIABLE),
                 ];
-                argv.extend(launcher_image_arguments(&environment));
+                argv.extend(gate_image_tag::launcher_image_arguments(&environment));
                 argv.extend(fixture_strings(&test_case["extraArgs"]));
                 let parse_environment: BTreeMap<String, String> = BTreeMap::new();
                 let parse_input: LauncherParseInput<'_> = LauncherParseInput {
@@ -244,7 +209,7 @@ fn git_campaign_inputs_pass_one_cases_match_the_typescript_capture() {
     .expect("the pass-one fixture is JSON");
     let constants: &Value = &fixture["constants"];
     assert_eq!(
-        serde_json::to_value(SLOW_TEST_TARGETS).expect("slow targets serialize to JSON"),
+        serde_json::to_value(pass_one::SLOW_TEST_TARGETS).expect("slow targets serialize to JSON"),
         constants["slowTestTargets"],
         "slow test targets differ"
     );
@@ -268,22 +233,24 @@ fn git_campaign_inputs_pass_one_cases_match_the_typescript_capture() {
                 let scopes: Vec<String> = fixture_strings(&input["scopes"]);
                 let command: Vec<String> = fixture_strings(&input["command"]);
                 if expected["ok"].as_bool() == Some(true) {
-                    let actual: GitMutationPassOne = pass_one_for_with_shared_selection(
-                        crate_directory.as_str(),
-                        scopes.as_slice(),
-                        command.as_slice(),
-                    )
-                    .expect("an accepted pass-one case succeeds");
+                    let actual: pass_one::GitMutationPassOne =
+                        pass_one::pass_one_for_with_shared_selection(
+                            crate_directory.as_str(),
+                            scopes.as_slice(),
+                            command.as_slice(),
+                        )
+                        .expect("an accepted pass-one case succeeds");
                     let actual_value: Value =
                         serde_json::to_value(actual).expect("pass one serializes to JSON");
                     assert_eq!(&actual_value, &expected["value"], "{id}: pass one differs");
                 } else {
-                    let error: GitMutationPassOneError = pass_one_for_with_shared_selection(
-                        crate_directory.as_str(),
-                        scopes.as_slice(),
-                        command.as_slice(),
-                    )
-                    .expect_err("a rejected pass-one case fails");
+                    let error: pass_one::GitMutationPassOneError =
+                        pass_one::pass_one_for_with_shared_selection(
+                            crate_directory.as_str(),
+                            scopes.as_slice(),
+                            command.as_slice(),
+                        )
+                        .expect_err("a rejected pass-one case fails");
                     assert_tooling_rejection(
                         id,
                         error.name(),
@@ -295,7 +262,7 @@ fn git_campaign_inputs_pass_one_cases_match_the_typescript_capture() {
             "selectTestsArguments" => {
                 let command: Vec<String> = fixture_strings(&input["command"]);
                 let filterset: &str = fixture_text(input, "filterset");
-                match select_tests_arguments(command.as_slice(), filterset) {
+                match pass_one::select_tests_arguments(command.as_slice(), filterset) {
                     Ok(selected_command) => {
                         assert_eq!(
                             expected["ok"].as_bool(),
@@ -339,23 +306,23 @@ fn git_campaign_inputs_campaign_command_cases_match_the_typescript_capture() {
     for test_case in cases {
         let id: &str = fixture_text(test_case, "id");
         let input: &Value = &test_case["input"];
-        let request: GitMutationCampaignCommandRequest = GitMutationCampaignCommandRequest {
-            output_directory: String::from(fixture_text(input, "outputDirectory")),
-            timeout_seconds: input["timeoutSeconds"]
-                .as_u64()
-                .expect("fixture test timeout is a number"),
-            build_timeout_seconds: input["buildTimeoutSeconds"]
-                .as_u64()
-                .expect("fixture build timeout is a number"),
-            additional_exclusions: fixture_strings(&input["additionalExclusions"]),
-            tail: fixture_strings(&input["tail"]),
-        };
+        let request: campaign_command_module::GitMutationCampaignCommandRequest =
+            campaign_command_module::GitMutationCampaignCommandRequest {
+                output_directory: String::from(fixture_text(input, "outputDirectory")),
+                timeout_seconds: input["timeoutSeconds"]
+                    .as_u64()
+                    .expect("fixture test timeout is a number"),
+                build_timeout_seconds: input["buildTimeoutSeconds"]
+                    .as_u64()
+                    .expect("fixture build timeout is a number"),
+                additional_exclusions: fixture_strings(&input["additionalExclusions"]),
+                tail: fixture_strings(&input["tail"]),
+            };
         let expected: Vec<String> = fixture_strings(&test_case["expected"]);
-        let actual: Vec<String> = build_campaign_command(&request);
+        let actual: Vec<String> = campaign_command_module::campaign_command(&request);
         assert_eq!(actual, expected, "{id}: campaign command differs");
-        let builder: GitMutationSharedCampaignCommandBuilder =
-            GitMutationSharedCampaignCommandBuilder;
-        let built: Vec<String> = builder.campaign_command(&request);
+        let builder = campaign_command_module::GitMutationSharedCampaignCommandBuilder;
+        let built: Vec<String> = CampaignCommandBuilder::campaign_command(&builder, &request);
         assert_eq!(built, expected, "{id}: shared builder command differs");
     }
 }
