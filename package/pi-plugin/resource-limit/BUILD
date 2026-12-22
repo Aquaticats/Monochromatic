@@ -327,3 +327,12 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
+
+# Run from the selected checkout, using Pi's actual agent directory or an explicit test override.
+# Leave rollback usable when the native monitor or the bundle needs rebuilding.
+run_shell_command(
+    name="settings",
+    command="exec node bin/settings.ts \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+)

@@ -141,8 +141,8 @@ const effective = { shellPath: processShell, };
  @returns whether this event accepts our current shell setting
  */
 function acceptsConfig(request: unknown,): request is { readonly reply: (value: unknown,) => void; } {
-  return ((typeof request) === 'object') && (request !== null) && ('reply' in request)
-    && ((typeof request.reply) === 'function');
+  if (((typeof request) !== 'object') || (request === null) || (!('reply' in request))) return false;
+  return (typeof request.reply) === 'function';
 }
 events.on(
   'processes:request:config',
