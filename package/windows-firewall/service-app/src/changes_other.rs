@@ -1,0 +1,296 @@
+//! What:
+//!     Changing and deleting another program's rule,
+//!     and undo of the last person's change.
+//! Why:
+//!     These changing requests live in a sibling file under the repository line limit.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // Other-rule and undo methods on ServiceCore.
+//! ```
+
+/// What:
+///     `crate::changes_types::{ ChangeOutcome, not_as_seen, refused }` build refusal and changed outcomes.
+/// Why:
+///     Other-rule failures and changed replies share the same outcome values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ChangeOutcome, notAsSeen, refused } from './changes_types';
+/// ```
+use crate::changes_types::{
+    ChangeOutcome,
+    not_as_seen,
+    refused,
+};
+/// What:
+///     `crate::core::ServiceCore` is the decision state these methods update.
+/// Why:
+///     The methods live beside the core type and use its public fields.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ServiceCore } from './core';
+/// ```
+use crate::core::ServiceCore;
+/// What:
+///     `crate::data::{ UNDO_WINDOW_SECONDS, UndoAction, UndoRecord }` hold the last change undo record.
+/// Why:
+///     Other-rule changes write undo records and undo restores them within one minute.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { UNDO_WINDOW_SECONDS, UndoAction, UndoRecord } from './data';
+/// ```
+use crate::data::{
+    UNDO_WINDOW_SECONDS,
+    UndoAction,
+    UndoRecord,
+};
+/// What:
+///     `crate::other_rule::{ firewall_rule_from_other, other_rule_from_firewall }` translate other rules.
+/// Why:
+///     Message other rules become plain firewall rules and back for undo.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { firewallRuleFromOther, otherRuleFromFirewall } from './other_rule';
+/// ```
+use crate::other_rule::{
+    firewall_rule_from_other,
+    other_rule_from_firewall,
+};
+/// What:
+///     `crate::reconcile::{ FirewallPlan, plan_other_change, plan_reconcile }` build plans for other rules and undo.
+/// Why:
+///     Each other-rule change and answer undo returns one Windows plan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FirewallPlan, planOtherChange, planReconcile } from './reconcile';
+/// ```
+use crate::reconcile::{
+    FirewallPlan,
+    plan_other_change,
+};
+/// What:
+///     `wfwc_rule_core::{ Rule, Target, WindowsPath }` are the stored answer pieces undo restores.
+/// Why:
+///     Undoing an answer change restores the earlier answer list exactly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Rule, Target, WindowsPath } from 'wfwc-rule-core';
+/// ```
+/// What:
+///     `wfwc_service_messages::{ OtherRule, Reply, Request }` are the other-rule message and reply values.
+/// Why:
+///     Other-rule changes compare full message rules and answer with plain values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OtherRule, Reply, Request } from 'wfwc-service-messages';
+/// ```
+use wfwc_service_messages::Reply;
+/// What:
+///     `wfwc_windows_access::{ FirewallRule, is_wfwc_rule }` are the plain rule and ownership test.
+/// Why:
+///     Changing another rule refuses a rule the service owns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FirewallRule, isWfwcRule } from 'wfwc-windows-access';
+/// ```
+use wfwc_windows_access::{
+    FirewallRule,
+    is_wfwc_rule,
+};
+
+/// What:
+///     `rule_in_list` says whether one exact plain firewall rule appears in the list.
+/// Why:
+///     Changing another rule requires that exact rule still to be in Windows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function ruleInList(rules: FirewallRule[], wanted: FirewallRule): boolean
+/// ```
+fn rule_in_list(
+    rules: &[FirewallRule],
+    wanted: &FirewallRule,
+) -> bool {
+    for rule in rules {
+        if rule == wanted {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// The other-rule and undo methods of `ServiceCore`.
+impl ServiceCore {
+    /// What:
+    ///     `change_delete_other` removes one rule of another program that still has every property seen.
+    /// Why:
+    ///     Another program's rule changes only on request and undo puts it back exactly.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// changeDeleteOther(seen: OtherRule, existing: FirewallRule[], now: number): ChangeOutcome
+    /// ```
+    pub(crate) fn change_delete_other(
+        &mut self,
+        seen: &wfwc_service_messages::OtherRule,
+        existing: &[FirewallRule],
+        now_unix_seconds: i64,
+    ) -> ChangeOutcome {
+        let plain: FirewallRule = firewall_rule_from_other(seen);
+        if is_wfwc_rule(&plain) {
+            return refused("a rule the service owns changes through the answer requests");
+        }
+        if !rule_in_list(existing, &plain) {
+            return not_as_seen("the rule is no longer as the person saw");
+        }
+        self.data.undo = Some(UndoRecord {
+            made_at_unix_seconds: now_unix_seconds,
+            action: UndoAction::RestoreOtherRule {
+                rule: Box::new(seen.clone()),
+            },
+        });
+        let plan: FirewallPlan =
+            plan_other_change(Vec::new(), vec![plain], self.data.older_rule_count);
+        return ChangeOutcome {
+            reply: Reply::Changed {
+                undo_remaining_seconds: UNDO_WINDOW_SECONDS as u64,
+            },
+            plan: Some(plan),
+        };
+    }
+    /// What:
+    ///     `change_change_other` replaces one other program's rule that still has every property seen.
+    /// Why:
+    ///     Changing another rule is one addition and one removal,
+    ///     with undo restoring both sides.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// changeChangeOther(seen: OtherRule, replacement: OtherRule, existing: FirewallRule[], now: number): ChangeOutcome
+    /// ```
+    pub(crate) fn change_change_other(
+        &mut self,
+        seen: &wfwc_service_messages::OtherRule,
+        replacement: &wfwc_service_messages::OtherRule,
+        existing: &[FirewallRule],
+        now_unix_seconds: i64,
+    ) -> ChangeOutcome {
+        let plain_seen: FirewallRule = firewall_rule_from_other(seen);
+        let plain_replacement: FirewallRule = firewall_rule_from_other(replacement);
+        if is_wfwc_rule(&plain_seen) || is_wfwc_rule(&plain_replacement) {
+            return refused("a rule the service owns changes through the answer requests");
+        }
+        if !rule_in_list(existing, &plain_seen) {
+            return not_as_seen("the rule is no longer as the person saw");
+        }
+        self.data.undo = Some(UndoRecord {
+            made_at_unix_seconds: now_unix_seconds,
+            action: UndoAction::RevertOtherRule {
+                before: Box::new(seen.clone()),
+                after: Box::new(replacement.clone()),
+            },
+        });
+        let plan: FirewallPlan = plan_other_change(
+            vec![plain_replacement],
+            vec![plain_seen],
+            self.data.older_rule_count,
+        );
+        return ChangeOutcome {
+            reply: Reply::Changed {
+                undo_remaining_seconds: UNDO_WINDOW_SECONDS as u64,
+            },
+            plan: Some(plan),
+        };
+    }
+    /// What:
+    ///     `change_undo` takes back the last person's change while its minute lasts.
+    /// Why:
+    ///     Undo restores the earlier answers or other rule and is used up by the one undo.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// changeUndo(existing: FirewallRule[], now: number, boot: number): ChangeOutcome
+    /// ```
+    pub(crate) fn change_undo(
+        &mut self,
+        existing: &[FirewallRule],
+        now_unix_seconds: i64,
+        current_boot_id: u32,
+    ) -> ChangeOutcome {
+        let Some(record) = self.data.undo.clone() else {
+            return ChangeOutcome {
+                reply: Reply::NothingToUndo,
+                plan: None,
+            };
+        };
+        let elapsed: i64 = now_unix_seconds.saturating_sub(record.made_at_unix_seconds);
+        if elapsed > UNDO_WINDOW_SECONDS {
+            self.data.undo = None;
+            return ChangeOutcome {
+                reply: Reply::UndoTooLate,
+                plan: None,
+            };
+        }
+        self.data.undo = None;
+        match record.action {
+            UndoAction::RestoreRules {
+                rules,
+            } => {
+                self.data.rules = rules;
+                let plan: FirewallPlan =
+                    self.reconcile_plan(existing, now_unix_seconds, current_boot_id);
+                return ChangeOutcome {
+                    reply: Reply::Undone,
+                    plan: Some(plan),
+                };
+            }
+            UndoAction::RestoreOtherRule {
+                rule,
+            } => {
+                let plain: FirewallRule = firewall_rule_from_other(&rule);
+                let plan: FirewallPlan =
+                    plan_other_change(vec![plain], Vec::new(), self.data.older_rule_count);
+                return ChangeOutcome {
+                    reply: Reply::Undone,
+                    plan: Some(plan),
+                };
+            }
+            UndoAction::RevertOtherRule {
+                before,
+                after,
+            } => {
+                let before_plain: FirewallRule = firewall_rule_from_other(&before);
+                let after_plain: FirewallRule = firewall_rule_from_other(&after);
+                let plan: FirewallPlan = plan_other_change(
+                    vec![before_plain],
+                    vec![after_plain],
+                    self.data.older_rule_count,
+                );
+                return ChangeOutcome {
+                    reply: Reply::Undone,
+                    plan: Some(plan),
+                };
+            }
+        }
+    }
+    /// What:
+    ///     `other_rule_for_undo` is a small helper kept for callers that store changed other rules.
+    /// Why:
+    ///     The undo record stores message rules and callers read one from a plain firewall rule.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// otherRuleForUndo(rule: FirewallRule): OtherRule
+    /// ```
+    pub fn other_rule_for_undo(rule: &FirewallRule) -> wfwc_service_messages::OtherRule {
+        return other_rule_from_firewall(rule);
+    }
+}

@@ -1,0 +1,204 @@
+//! What:
+//!     The Windows-only driver of the wfwc service:
+//!     permissions and folder checks,
+//!     event log failures,
+//!     the two named pipes,
+//!     the folder watcher,
+//!     filesystem and lookup observations,
+//!     request handling,
+//!     the runtime loop and its service command line.
+//! Why:
+//!     Everything that calls Windows lives in this folder,
+//!     while every decision lives in the crate's sibling modules and is tested on Linux.
+//!
+//! Files in this folder,
+//! each using only files listed before it:
+//!
+//! - `acl.rs`:
+//!   the data folder and state file permissions,
+//!   program folder safety and elevation check.
+//! - `eventlog.rs`:
+//!   failure records and the event source's registry entry.
+//! - `runtime_files.rs`:
+//!   file stamps,
+//!   folder scans,
+//!   signatures,
+//!   target observations and local dates.
+//! - `runtime_lookup.rs`:
+//!   Windows sources for word resolution and match signers.
+//! - `watch.rs`:
+//!   the folder watcher that sends change hints.
+//! - `runtime.rs`:
+//!   the runtime loop,
+//!   reconciliation,
+//!   folder checks and refusal handling.
+//! - `pipe.rs`:
+//!   the two named-pipe servers and framed replies.
+//! - `runtime_requests.rs`:
+//!   request handling with seen checks and rollback.
+//! - `service.rs`:
+//!   the command line and service control manager entry.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! export * from './service.ts';
+//! ```
+
+/// What:
+///     `pub mod acl` declares the Windows permission checks.
+/// Why:
+///     Start and install call these checks before trusting the folder or state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as acl from './acl';
+/// ```
+pub mod acl;
+/// What:
+///     `mod acl_inspect` declares the shared DACL reader used by the permission checks.
+/// Why:
+///     The permission checks compare one path's descriptor entries through this file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as acl_inspect from './acl_inspect';
+/// ```
+mod acl_inspect;
+/// What:
+///     `pub mod eventlog` declares the Windows event log failure reporter.
+/// Why:
+///     The runtime,
+///     watcher and service report failures there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as eventlog from './eventlog';
+/// ```
+pub mod eventlog;
+/// What:
+///     `pub mod pipe` declares the two named-pipe servers.
+/// Why:
+///     The runtime starts both channels and handles their jobs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as pipe from './pipe';
+/// ```
+pub mod pipe;
+/// What:
+///     `mod pipe_connection` declares the timed pipe stream and per-connection helpers.
+/// Why:
+///     The connection code lives in a sibling file under the repository line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as pipe_connection from './pipe_connection';
+/// ```
+mod pipe_connection;
+/// What:
+///     `pub mod runtime` declares the runtime event loop.
+/// Why:
+///     The service and console entry both start it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as runtime from './runtime';
+/// ```
+pub mod runtime;
+/// What:
+///     `mod runtime_activity` declares the runtime folder-scan and refusal-activity methods.
+/// Why:
+///     That work lives in a sibling file under the repository line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as runtime_activity from './runtime_activity';
+/// ```
+mod runtime_activity;
+/// What:
+///     `pub mod runtime_files` declares filesystem and clock observations.
+/// Why:
+///     The runtime and lookup turn filesystem data into plain values through this module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as runtime_files from './runtime_files';
+/// ```
+pub mod runtime_files;
+/// What:
+///     `pub mod runtime_lookup` declares the word lookup sources.
+/// Why:
+///     A read request for a typed word fills its inputs here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as runtime_lookup from './runtime_lookup';
+/// ```
+pub mod runtime_lookup;
+/// What:
+///     `pub mod runtime_requests` declares request handling on the runtime thread.
+/// Why:
+///     The runtime calls one entry for every decoded pipe request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as runtime_requests from './runtime_requests';
+/// ```
+pub mod runtime_requests;
+/// What:
+///     `pub mod service` declares the command line and SCM entry.
+/// Why:
+///     The binary calls its one command-line entry point.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as service from './service';
+/// ```
+pub mod service;
+/// What:
+///     `mod service_commands` declares the install,
+///     start,
+///     stop,
+///     remove and status commands.
+/// Why:
+///     The commands live in a sibling file under the repository line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as service_commands from './service_commands';
+/// ```
+mod service_commands;
+/// What:
+///     `pub mod watch` declares the folder watcher.
+/// Why:
+///     The runtime recreates it when rules change their watched roots.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as watch from './watch';
+/// ```
+pub mod watch;
+/// What:
+///     `pub use pipe::PipeJob` passes the decoded request job type at this folder's root.
+/// Why:
+///     The runtime event enum names the job type without reaching through the pipe module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { PipeJob } from './pipe';
+/// ```
+pub use pipe::PipeJob;
+/// What:
+///     `pub use service::run_command_line` passes the command-line entry point at this folder's root.
+/// Why:
+///     The binary calls one name for install,
+///     start,
+///     stop,
+///     remove,
+///     status and run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { runCommandLine } from './service';
+/// ```
+pub use service::run_command_line;

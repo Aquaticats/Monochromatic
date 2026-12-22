@@ -1,0 +1,194 @@
+//! What:
+//!     The wfwc background service decisions and Windows driver.
+//! Why:
+//!     The service is the only program that changes Windows Firewall rules,
+//!     and its deciding half takes plain values and events so every branch runs on Linux.
+//!
+//! Files in this folder,
+//! each using only files listed before it:
+//!
+//! - `data.rs`:
+//!   the persisted state records.
+//! - `paths.rs`:
+//!   watch roots,
+//!   version roots and path notices.
+//! - `other_rule.rs`:
+//!   translation between message and Windows plain firewall rules.
+//! - `state_store.rs`:
+//!   the one versioned state file.
+//! - `reconcile.rs`:
+//!   desired Windows rules compared with the rules Windows holds.
+//! - `core.rs`:
+//!   the pure service state and read replies.
+//! - `refusals.rs`:
+//!   refused connection counting,
+//!   hiding and the undecided queue.
+//! - `folders.rs`:
+//!   folder scan results,
+//!   notices and the gentle full-check schedule.
+//! - `changes.rs`:
+//!   every changing request,
+//!   seen preconditions and undo.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! export * from './data.ts';
+//! export * from './core.ts';
+//! ```
+
+/// What:
+///     `mod changes` declares the file `src/changes.rs` with every changing request.
+/// Why:
+///     The pipe server sends every change through this one decision path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as changes from './changes.ts';
+/// ```
+pub mod changes;
+/// What:
+///     `mod changes_other` declares the other-rule and undo changing methods.
+/// Why:
+///     These methods live beside the changing module under the repository line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as changes_other from './changes_other.ts';
+/// ```
+mod changes_other;
+/// What:
+///     `mod changes_types` declares the shared changing observation helpers and outcome values.
+/// Why:
+///     The changing modules share these types without putting them all in one file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as changes_types from './changes_types.ts';
+/// ```
+mod changes_types;
+/// What:
+///     `mod core` declares the file `src/core.rs` with the pure decision state.
+/// Why:
+///     Every event and request updates or reads this one state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as core from './core.ts';
+/// ```
+pub mod core;
+/// What:
+///     `mod core_cache` declares the sibling file with the present-file,
+///     signature-cache and recording methods.
+/// Why:
+///     The core module stays under the repository line limit without changing the state type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as core_cache from './core_cache.ts';
+/// ```
+mod core_cache;
+/// What:
+///     `mod data` declares the file `src/data.rs` with the persisted state records.
+/// Why:
+///     Every other module reads or writes those records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as data from './data.ts';
+/// ```
+pub mod data;
+/// What:
+///     `mod folders` declares the file `src/folders.rs` with folder scans and check scheduling.
+/// Why:
+///     Folder notices and full checks update known program files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as folders from './folders.ts';
+/// ```
+pub mod folders;
+/// What:
+///     `mod other_rule` declares the file `src/other_rule.rs` with rule translations.
+/// Why:
+///     Changing another program's rule exchanges message and plain firewall rule values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as other_rule from './other_rule.ts';
+/// ```
+pub mod other_rule;
+/// What:
+///     `mod paths` declares the file `src/paths.rs` with watch-root and version-root helpers.
+/// Why:
+///     Folder scans,
+///     notices and the runtime watcher share those paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as paths from './paths.ts';
+/// ```
+pub mod paths;
+/// What:
+///     `mod reconcile` declares the file `src/reconcile.rs` with the Windows rule plan.
+/// Why:
+///     The core uses the plan after every change,
+///     at start and now and then.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as reconcile from './reconcile.ts';
+/// ```
+pub mod reconcile;
+/// What:
+///     `mod refusals` declares the file `src/refusals.rs` with refusal recording and expiry.
+/// Why:
+///     New refusals and time passing both change the stopped and answer state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as refusals from './refusals.ts';
+/// ```
+pub mod refusals;
+/// What:
+///     `mod state_store` declares the file `src/state_store.rs` with the service state file.
+/// Why:
+///     The runtime loads and saves the one state file through these functions.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as state_store from './state_store.ts';
+/// ```
+pub mod state_store;
+
+/// What:
+///     `pub use core::ServiceCore` passes the pure decision core at the crate root.
+/// Why:
+///     Tests and the Windows runtime share the same type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { ServiceCore } from './core.ts';
+/// ```
+pub use core::ServiceCore;
+/// What:
+///     `pub use data::ServiceData` passes the persisted state record at the crate root.
+/// Why:
+///     The state store and runtime name this one type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { ServiceData } from './data.ts';
+/// ```
+pub use data::ServiceData;
+
+/// What:
+///     `pub mod win` declares the Windows-only driver folder.
+/// Why:
+///     The crate root compiles on Linux while every Windows call lives behind this module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as win from './win';
+/// ```
+#[cfg(windows)]
+pub mod win;

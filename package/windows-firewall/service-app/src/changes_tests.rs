@@ -1,0 +1,501 @@
+//! Controls for every changing request,
+//! seen preconditions and undo.
+
+/// Everything in the file under test,
+/// its private names included.
+use super::*;
+/// What:
+///     `wfwc_rule_core::{ Expiry, PortProtocol }` build stored answers in the tests.
+/// Why:
+///     The tests build program,
+///     folder and port answer values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Expiry, PortProtocol } from 'wfwc_rule_core';
+/// ```
+use crate::data::ServiceData;
+use wfwc_rule_core::{
+    Expiry,
+    PortProtocol,
+};
+/// What:
+///     `wfwc_service_messages::{ OtherRule, RefusalProtocol, SeenTarget }` build request values.
+/// Why:
+///     The tests send the same message values the pipe carries.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OtherRule, RefusalProtocol, SeenTarget } from 'wfwc_service_messages';
+/// ```
+use wfwc_service_messages::{
+    OtherRule,
+    RefusalProtocol,
+    SeenTarget,
+};
+
+/// Builds one program answer for the test file.
+fn program_answer(id: &str) -> Rule {
+    return Rule::new(
+        id,
+        Action::Block,
+        Target::Program {
+            path: WindowsPath::new(r"C:\Apps\ace.exe"),
+            signer: None,
+            limit: None,
+        },
+        Expiry::Forever,
+    );
+}
+
+/// Builds the seen value for the test program file.
+fn seen_program(signer: Option<&str>) -> SeenTarget {
+    return SeenTarget::Program {
+        path: WindowsPath::new(r"C:\Apps\ace.exe"),
+        signer: signer.map(|company| return company.to_string()),
+    };
+}
+
+/// Builds the observation of the test program file.
+fn observed_program(signer: Option<&str>) -> ObservedTarget {
+    return ObservedTarget::File {
+        real_path: WindowsPath::new(r"C:\Apps\ace.exe"),
+        signer: signer.map(|company| return company.to_string()),
+        size: 10,
+        modified_seconds: 20,
+    };
+}
+
+/// Putting a program answer stores it,
+/// remembers present file and signer,
+/// sets undo and plans a rule.
+#[test]
+fn put_program_answer_succeeds_and_plans_rule() {
+    let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
+    let answer: Rule = program_answer("answer-1");
+    let outcome: ChangeOutcome = core.apply_change(
+        &Request::PutAnswer {
+            seen: seen_program(Some("Contoso")),
+            answer,
+        },
+        &observed_program(Some("Contoso")),
+        None,
+        &[],
+        100,
+        1,
+    );
+    assert!(matches!(
+        outcome.reply,
+        Reply::Changed {
+            undo_remaining_seconds: 60
+        }
+    ));
+    assert_eq!(core.data.rules.len(), 1);
+    assert_eq!(core.data.present.len(), 1);
+    assert_eq!(core.data.present[0].signer.as_deref(), Some("Contoso"));
+    assert!(core.data.undo.is_some());
+    let plan: FirewallPlan = outcome.plan.expect("a plan exists");
+    assert_eq!(plan.additions.len(), 1);
+}
+
+/// A file whose signer changed since the person saw it is refused as not as seen.
+#[test]
+fn changed_signer_is_not_as_seen() {
+    let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
+    let outcome: ChangeOutcome = core.apply_change(
+        &Request::PutAnswer {
+            seen: seen_program(Some("Contoso")),
+            answer: program_answer("answer-1"),
+        },
+        &observed_program(Some("Other")),
+        None,
+        &[],
+        100,
+        1,
+    );
+    assert!(matches!(outcome.reply, Reply::NotAsSeen { .. }));
+    assert!(core.data.rules.is_empty());
+    assert!(outcome.plan.is_none());
+}
+
+/// A missing file is refused as not as seen.
+#[test]
+fn missing_file_is_not_as_seen() {
+    let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
+    let outcome: ChangeOutcome = core.apply_change(
+        &Request::PutAnswer {
+            seen: seen_program(None),
+            answer: program_answer("answer-1"),
+        },
+        &ObservedTarget::Missing,
+        None,
+        &[],
+        100,
+        1,
+    );
+    assert!(matches!(outcome.reply, Reply::NotAsSeen { .. }));
+}
+
+/// An answer without an id or for another target is refused.
+#[test]
+fn empty_id_or_wrong_target_is_refused() {
+    let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
+    let no_id: Rule = program_answer(" ");
+    let outcome: ChangeOutcome = core.apply_change(
+        &Request::PutAnswer {
+            seen: seen_program(None),
+            answer: no_id,
+        },
+        &observed_program(None),
+        None,
+        &[],
+        100,
+        1,
+    );
+    assert!(matches!(outcome.reply, Reply::Refused { .. }));
+    let wrong: Rule = Rule::new(
+        "answer-1",
+        Action::Block,
+        Target::Folder {
+            path: WindowsPath::new(r"C:\Other"),
+        },
+        Expiry::Forever,
+    );
+    let outcome: ChangeOutcome = core.apply_change(
+        &Request::PutAnswer {
+            seen: seen_program(None),
+            answer: wrong,
+        },
+        &observed_program(None),
+        None,
+        &[],
+        100,
+        1,
+    );
+    assert!(matches!(outcome.reply, Reply::Refused { .. }));
+}
+
+/// Putting a folder answer scans its programs once and reports how many it holds.
+#[test]
+fn put_folder_answer_scans_and_counts_programs() {
+    let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
+    let answer: Rule = Rule::new(
+        "folder-1",
+        Action::Block,
+        Target::Folder {
+            path: WindowsPath::new(r"C:\Apps"),
+        },
+        Expiry::Forever,
+    );
+    let scan: Vec<PresentFile> = vec![PresentFile {
+        path: WindowsPath::new(r"C:\Apps\one.exe"),
+        real_path: WindowsPath::new(r"C:\Apps\one.exe"),
+        signer: None,
+    }];
+    let outcome: ChangeOutcome = core.apply_change(
+        &Request::PutAnswer {
+            seen: SeenTarget::Folder {
+                path: WindowsPath::new(r"C:\Apps"),
+            },
+            answer,
+        },
+        &ObservedTarget::Folder,
+        Some(scan),
+        &[],
+        100,
+        1,
+    );
+    assert!(matches!(outcome.reply, Reply::Changed { .. }));
+    let view: AnswersView = core.answers_view(100, 1);
+    assert_eq!(view.answers[0].folder_program_count, Some(1));
+}
+
+/// Opening a port needs an allow answer for that exact port and protocol.
+#[test]
+fn open_port_checks_action_and_seen_port() {
+    let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
+    let block: Rule = Rule::new(
+        "port-1",
+        Action::Block,
+        Target::Port {
+            port: 25565,
+            protocol: PortProtocol::Tcp,
+        },
+        Expiry::Forever,
+    );
+    let refused: ChangeOutcome = core.apply_change(
+        &Request::OpenPort {
+            seen: SeenTarget::Port {
+                port: 25565,
+                protocol: PortProtocol::Tcp,
+            },
+            answer: block,
+        },
+        &ObservedTarget::Port,
+        None,
+        &[],
+        100,
+        1,
+    );
+    assert!(matches!(refused.reply, Reply::Refused { .. }));
+    let allow: Rule = Rule::new(
+        "port-1",
+        Action::Allow,
+        Target::Port {
+            port: 25565,
+            protocol: PortProtocol::Tcp,
+        },
+        Expiry::Forever,
+    );
+    let ok: ChangeOutcome = core.apply_change(
+        &Request::OpenPort {
+            seen: SeenTarget::Port {
+                port: 25565,
+                protocol: PortProtocol::Tcp,
+            },
+            answer: allow,
+        },
+        &ObservedTarget::Port,
+        None,
+        &[],
+        100,
+        1,
+    );
+    assert!(matches!(ok.reply, Reply::Changed { .. }));
+    assert_eq!(core.data.rules.len(), 1);
+    let plan: FirewallPlan = ok.plan.expect("a plan exists");
+    assert_eq!(plan.additions.len(), 1);
+}
+
+/// Deleting an answer removes it only when it still equals what the person saw,
+/// and undo restores the list.
+#[test]
+fn delete_answer_and_undo_restores_exact_list() {
+    let mut data: ServiceData = ServiceData::new();
+    let answer: Rule = program_answer("answer-1");
+    data.rules.push(answer.clone());
+    data.present.push(PresentFile {
+        path: WindowsPath::new(r"C:\Apps\ace.exe"),
+        real_path: WindowsPath::new(r"C:\Apps\ace.exe"),
+        signer: None,
+    });
+    let mut core: ServiceCore = ServiceCore::new(data);
+    let mut changed: Rule = answer.clone();
+    changed.action = Action::Allow;
+    let mismatch: ChangeOutcome = core.apply_change(
+        &Request::DeleteAnswer {
+            seen: changed,
+        },
+        &ObservedTarget::Missing,
+        None,
+        &[],
+        100,
+        1,
+    );
+    assert!(matches!(mismatch.reply, Reply::NotAsSeen { .. }));
+    let ok: ChangeOutcome = core.apply_change(
+        &Request::DeleteAnswer {
+            seen: answer.clone(),
+        },
+        &ObservedTarget::Missing,
+        None,
+        &[],
+        100,
+        1,
+    );
+    assert!(matches!(ok.reply, Reply::Changed { .. }));
+    assert!(core.data.rules.is_empty());
+    let undo: ChangeOutcome = core.apply_change(
+        &Request::Undo,
+        &ObservedTarget::Missing,
+        None,
+        &[],
+        130,
+        1,
+    );
+    assert!(matches!(undo.reply, Reply::Undone));
+    assert_eq!(core.data.rules, vec![answer]);
+}
+
+/// Changing an answer keeps its id and replaces the old rule.
+#[test]
+fn change_answer_keeps_id_and_replaces() {
+    let mut data: ServiceData = ServiceData::new();
+    let answer: Rule = program_answer("answer-1");
+    data.rules.push(answer.clone());
+    data.present.push(PresentFile {
+        path: WindowsPath::new(r"C:\Apps\ace.exe"),
+        real_path: WindowsPath::new(r"C:\Apps\ace.exe"),
+        signer: None,
+    });
+    let mut core: ServiceCore = ServiceCore::new(data);
+    let mut replacement: Rule = answer.clone();
+    replacement.id = String::new();
+    replacement.action = Action::Allow;
+    let outcome: ChangeOutcome = core.apply_change(
+        &Request::ChangeAnswer {
+            seen: answer,
+            replacement,
+        },
+        &ObservedTarget::Missing,
+        None,
+        &[],
+        100,
+        1,
+    );
+    assert!(matches!(outcome.reply, Reply::Changed { .. }));
+    assert_eq!(core.data.rules.len(), 1);
+    assert_eq!(core.data.rules[0].id, "answer-1");
+    assert_eq!(core.data.rules[0].action, Action::Allow);
+}
+
+/// Undo before any change says nothing to undo,
+/// and after a minute says too late.
+#[test]
+fn undo_missing_and_late_cases() {
+    let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
+    let none: ChangeOutcome = core.apply_change(
+        &Request::Undo,
+        &ObservedTarget::Missing,
+        None,
+        &[],
+        100,
+        1,
+    );
+    assert!(matches!(none.reply, Reply::NothingToUndo));
+    let mut data: ServiceData = ServiceData::new();
+    data.rules.push(program_answer("answer-1"));
+    data.undo = Some(crate::data::UndoRecord {
+        made_at_unix_seconds: 100,
+        action: crate::data::UndoAction::RestoreRules {
+            rules: Vec::new(),
+        },
+    });
+    let mut late_core: ServiceCore = ServiceCore::new(data);
+    let late: ChangeOutcome = late_core.apply_change(
+        &Request::Undo,
+        &ObservedTarget::Missing,
+        None,
+        &[],
+        161,
+        1,
+    );
+    assert!(matches!(late.reply, Reply::UndoTooLate));
+    assert!(late_core.data.undo.is_none());
+}
+
+/// Builds one other rule with all properties at simple values.
+fn other_rule(name: &str) -> OtherRule {
+    return OtherRule {
+        name: name.to_string(),
+        description: String::new(),
+        grouping: "Windows".to_string(),
+        application_name: r"C:\Apps\other.exe".to_string(),
+        service_name: String::new(),
+        protocol: 6,
+        local_ports: String::new(),
+        remote_ports: "25565".to_string(),
+        local_addresses: "*".to_string(),
+        remote_addresses: "*".to_string(),
+        icmp_types_and_codes: String::new(),
+        interface_types: "All".to_string(),
+        interfaces: Vec::new(),
+        direction: wfwc_rule_core::Direction::Outgoing,
+        action: Action::Allow,
+        networks: wfwc_rule_core::Networks::ALL,
+        enabled: true,
+        edge_traversal: false,
+        edge_traversal_options: 0,
+        package_id: String::new(),
+        user_owner: String::new(),
+        user_authorized: String::new(),
+        remote_users_authorized: String::new(),
+        remote_machines_authorized: String::new(),
+        secure_flags: 0,
+    };
+}
+
+/// Deleting another program's rule checks every property,
+/// plans one removal and undo restores it.
+#[test]
+fn delete_other_rule_and_undo() {
+    let seen: OtherRule = other_rule("Java");
+    let plain: FirewallRule = firewall_rule_from_other(&seen);
+    let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
+    let missing: ChangeOutcome = core.apply_change(
+        &Request::DeleteOtherRule {
+            seen: Box::new(seen.clone()),
+        },
+        &ObservedTarget::Missing,
+        None,
+        &[],
+        100,
+        1,
+    );
+    assert!(matches!(missing.reply, Reply::NotAsSeen { .. }));
+    let ok: ChangeOutcome = core.apply_change(
+        &Request::DeleteOtherRule {
+            seen: Box::new(seen.clone()),
+        },
+        &ObservedTarget::Missing,
+        None,
+        std::slice::from_ref(&plain),
+        100,
+        1,
+    );
+    assert!(matches!(ok.reply, Reply::Changed { .. }));
+    let plan: FirewallPlan = ok.plan.expect("a plan exists");
+    assert_eq!(plan.removals, vec![plain]);
+    assert!(plan.additions.is_empty());
+    let undo: ChangeOutcome = core.apply_change(
+        &Request::Undo,
+        &ObservedTarget::Missing,
+        None,
+        &[],
+        110,
+        1,
+    );
+    assert!(matches!(undo.reply, Reply::Undone));
+    let undo_plan: FirewallPlan = undo.plan.expect("a plan exists");
+    assert_eq!(undo_plan.additions.len(), 1);
+}
+
+/// Changing another program's rule plans an addition and removal,
+/// and refuses a wfwc rule.
+#[test]
+fn change_other_rule_and_refuse_owned() {
+    let seen: OtherRule = other_rule("Java");
+    let mut replacement: OtherRule = seen.clone();
+    replacement.action = Action::Block;
+    let plain_seen: FirewallRule = firewall_rule_from_other(&seen);
+    let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
+    let ok: ChangeOutcome = core.apply_change(
+        &Request::ChangeOtherRule {
+            seen: seen.clone(),
+            replacement: replacement.clone(),
+        },
+        &ObservedTarget::Missing,
+        None,
+        std::slice::from_ref(&plain_seen),
+        100,
+        1,
+    );
+    assert!(matches!(ok.reply, Reply::Changed { .. }));
+    let plan: FirewallPlan = ok.plan.expect("a plan exists");
+    assert_eq!(plan.additions.len(), 1);
+    assert_eq!(plan.removals, vec![plain_seen]);
+    let mut owned: OtherRule = seen;
+    owned.grouping = wfwc_windows_access::WFWC_GROUP.to_string();
+    let refused: ChangeOutcome = core.apply_change(
+        &Request::DeleteOtherRule {
+            seen: owned.clone(),
+        },
+        &ObservedTarget::Missing,
+        None,
+        &[firewall_rule_from_other(&owned)],
+        100,
+        1,
+    );
+    assert!(matches!(refused.reply, Reply::Refused { .. }));
+    let _protocol: RefusalProtocol = RefusalProtocol::Tcp;
+}

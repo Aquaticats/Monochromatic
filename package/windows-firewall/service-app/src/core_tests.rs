@@ -1,0 +1,226 @@
+//! Controls for the read replies,
+//! signature cache and plan state of the core.
+
+/// Everything in the file under test,
+/// its private names included.
+use super::*;
+/// What:
+///     `wfwc_rule_core::{ Action, Expiry, LookupInput, ProgramFile, Rule, Target }` build read fixtures.
+/// Why:
+///     The tests build stored answers and lookup sources directly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Action, Expiry, LookupInput, ProgramFile, Rule, Target } from 'wfwc_rule_core';
+/// ```
+use wfwc_rule_core::{
+    Action,
+    Expiry,
+    LookupInput,
+    PortProtocol,
+    PresentFile,
+    ProgramFile,
+    Rule,
+    Target,
+};
+/// What:
+///     `wfwc_service_messages::{ ClientMessage, Request, SeenTarget }` build requests in the tests.
+/// Why:
+///     The tests pass read requests through the same message values the service receives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Request } from 'wfwc_service_messages';
+/// ```
+use wfwc_service_messages::{
+    Request,
+    SeenTarget,
+};
+
+/// Builds one folder answer over the test folder.
+fn folder_rule(
+    id: &str,
+    expiry: Expiry,
+) -> Rule {
+    return Rule::new(
+        id,
+        Action::Block,
+        Target::Folder {
+            path: WindowsPath::new(r"C:\Apps"),
+        },
+        expiry,
+    );
+}
+
+/// A state reply reports counts,
+/// folder count and older rules.
+#[test]
+fn state_reply_reports_counts() {
+    let mut data: ServiceData = ServiceData::new();
+    data.rules.push(folder_rule("a1", Expiry::Forever));
+    data.older_rule_count = 2;
+    data.recording = true;
+    let mut core: ServiceCore = ServiceCore::new(data);
+    let reply: Reply = core.read_request(&Request::ReadState, LookupInput::default(), 100, 7);
+    let Reply::ServiceState {
+        state,
+    } = reply
+    else {
+        panic!("expected a state reply");
+    };
+    assert!(state.service_running);
+    assert!(state.recording);
+    assert_eq!(state.answer_count, 1);
+    assert_eq!(state.folder_count, 1);
+    assert_eq!(state.older_rule_count, 2);
+    assert_eq!(state.watched_folder_count, 1);
+    assert_eq!(state.boot_id, 7);
+}
+
+/// Answers report seconds,
+/// until-restart and forever,
+/// and folder program counts.
+#[test]
+fn answers_report_remaining_and_folder_count() {
+    let mut data: ServiceData = ServiceData::new();
+    data.rules.push(folder_rule(
+        "a1",
+        Expiry::At {
+            unix_seconds: 160,
+        },
+    ));
+    data.rules.push(folder_rule(
+        "a2",
+        Expiry::UntilRestart {
+            boot_id: 3,
+        },
+    ));
+    data.rules.push(folder_rule("a3", Expiry::Forever));
+    data.present.push(PresentFile {
+        path: WindowsPath::new(r"C:\Apps\one.exe"),
+        real_path: WindowsPath::new(r"C:\Apps\one.exe"),
+        signer: None,
+    });
+    data.present.push(PresentFile {
+        path: WindowsPath::new(r"C:\Apps\two.exe"),
+        real_path: WindowsPath::new(r"C:\Apps\two.exe"),
+        signer: None,
+    });
+    data.present.push(PresentFile {
+        path: WindowsPath::new(r"C:\Elsewhere\three.exe"),
+        real_path: WindowsPath::new(r"C:\Elsewhere\three.exe"),
+        signer: None,
+    });
+    let core: ServiceCore = ServiceCore::new(data);
+    let view: AnswersView = core.answers_view(100, 3);
+    assert_eq!(view.now_unix_seconds, 100);
+    assert_eq!(
+        view.answers[0].remaining,
+        Remaining::Seconds {
+            seconds: 60
+        }
+    );
+    assert_eq!(view.answers[1].remaining, Remaining::UntilRestart);
+    assert_eq!(view.answers[2].remaining, Remaining::Forever);
+    assert_eq!(view.answers[0].folder_program_count, Some(2));
+    assert_eq!(view.answers[1].folder_program_count, Some(2));
+}
+
+/// A word typed as a running program name resolves through the passed-in sources.
+#[test]
+fn resolve_word_uses_passed_sources() {
+    let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
+    let mut input: LookupInput = LookupInput::default();
+    input.running.push(ProgramFile {
+        path: WindowsPath::new(r"C:\Apps\ace.exe"),
+        product_name: None,
+        signer: None,
+    });
+    let reply: Reply = core.read_request(
+        &Request::ResolveWord {
+            word: "ace".to_string(),
+            last_shown: Vec::new(),
+        },
+        input,
+        100,
+        1,
+    );
+    let Reply::Resolved {
+        resolved,
+    } = reply
+    else {
+        panic!("expected a resolved reply");
+    };
+    assert!(matches!(resolved, ResolvedWord::Program { .. }));
+}
+
+/// A changing request sent on the read path is refused.
+#[test]
+fn non_read_request_on_read_path_is_refused() {
+    let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
+    let reply: Reply = core.read_request(&Request::Undo, LookupInput::default(), 100, 1);
+    assert!(matches!(reply, Reply::Refused { .. }));
+}
+
+/// A signature is remembered for one path,
+/// size and change time and missed when any differs.
+#[test]
+fn signature_cache_matches_path_size_and_time() {
+    let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
+    let path: WindowsPath = WindowsPath::new(r"C:\Apps\ace.exe");
+    core.store_signature(&path, 10, 20, Some("Contoso".to_string()));
+    assert_eq!(
+        core.cached_signature(&path, 10, 20),
+        Some(Some("Contoso".to_string()))
+    );
+    assert_eq!(core.cached_signature(&path, 11, 20), None);
+    assert_eq!(core.cached_signature(&path, 10, 21), None);
+    core.store_signature(&path, 11, 20, None);
+    assert_eq!(core.cached_signature(&path, 11, 20), Some(None));
+    assert_eq!(core.signer_for_present(&path), None);
+}
+
+/// Preparing a plan keeps old names,
+/// and finishing forgets names no longer wanted.
+#[test]
+fn plan_prepare_and_finish_manage_owned_names() {
+    let mut data: ServiceData = ServiceData::new();
+    data.managed_rule_names = vec!["old".to_string()];
+    let mut core: ServiceCore = ServiceCore::new(data);
+    let plan = FirewallPlan {
+        additions: Vec::new(),
+        removals: Vec::new(),
+        desired_rules: Vec::new(),
+        managed_rule_names_after: vec!["new".to_string()],
+        older_rule_count: 4,
+        answer_rules: true,
+        conflicts: Vec::new(),
+    };
+    core.data.present.push(PresentFile {
+        path: WindowsPath::new(r"C:\Other\gone.exe"),
+        real_path: WindowsPath::new(r"C:\Other\gone.exe"),
+        signer: None,
+    });
+    core.prepare_plan(&plan);
+    assert_eq!(core.data.managed_rule_names, vec!["new", "old"]);
+    assert_eq!(core.data.older_rule_count, 4);
+    core.finish_plan(&plan);
+    assert_eq!(core.data.managed_rule_names, vec!["new"]);
+    assert!(core.data.present.is_empty());
+}
+
+/// Setting recording updates the state reply.
+#[test]
+fn recording_setting_is_reported() {
+    let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
+    core.set_recording(true);
+    let view: ServiceStateView = core.state_view(100, 1);
+    assert!(view.recording);
+    let path: WindowsPath = WindowsPath::new(r"C:\Apps");
+    core.record_folder_checked(&path, 50);
+    assert_eq!(core.last_folder_check(&path), Some(50));
+    let _unused: SeenTarget = SeenTarget::Port {
+        port: 80,
+        protocol: PortProtocol::Tcp,
+    };
+}

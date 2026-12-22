@@ -1,0 +1,194 @@
+//! What:
+//!     The present-file,
+//!     signature-cache and recording-setting methods of the service core.
+//! Why:
+//!     The cache reads and writes stay in a sibling file under the repository line limit,
+//!     with the same pure decision state and no Windows call.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! export class ServiceCore { ... }
+//! ```
+
+/// What:
+///     `wfwc_rule_core::{ PresentFile, WindowsPath }` are the known file row and path value.
+/// Why:
+///     Present-file updates and signer lookups compare Windows paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PresentFile, WindowsPath } from 'wfwc-rule-core';
+/// ```
+use wfwc_rule_core::{
+    PresentFile,
+    WindowsPath,
+};
+
+/// What:
+///     `crate::core::ServiceCore` is the pure decision state whose cache these methods update.
+/// Why:
+///     Inherent methods live beside the struct module and share its public fields.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ServiceCore } from './core';
+/// ```
+use crate::core::ServiceCore;
+/// What:
+///     `crate::data::SignatureCacheEntry` is the stored path,
+///     size,
+///     change time and signer row.
+/// Why:
+///     A new signature read stores one entry for the same stamp.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SignatureCacheEntry } from './data';
+/// ```
+use crate::data::SignatureCacheEntry;
+
+/// The present-file,
+/// signature-cache and recording methods of `ServiceCore`.
+impl ServiceCore {
+    /// What:
+    ///     `signer_for_present` returns the known valid signer for one exact path.
+    /// Why:
+    ///     Refusal explanation and update following need the signer already read for a present file.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// signerForPresent(path: WindowsPath): string | undefined
+    /// ```
+    pub fn signer_for_present(
+        &self,
+        path: &WindowsPath,
+    ) -> Option<String> {
+        for entry in &self.data.present {
+            if entry.path == *path {
+                return entry.signer.clone();
+            }
+        }
+        for entry in &self.data.signature_cache {
+            if entry.path == *path {
+                return entry.signer.clone();
+            }
+        }
+        return None;
+    }
+    /// What:
+    ///     `cached_signature` returns the remembered signer when path,
+    ///     size and change time all match.
+    /// Why:
+    ///     A signature is read again only when the file itself changed.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// cachedSignature(path: WindowsPath, size: number, modified: number): { signer: string | null } | undefined
+    /// ```
+    pub fn cached_signature(
+        &self,
+        path: &WindowsPath,
+        size: u64,
+        modified_seconds: i64,
+    ) -> Option<Option<String>> {
+        for entry in &self.data.signature_cache {
+            if entry.path == *path
+                && entry.size == size
+                && entry.modified_seconds == modified_seconds
+            {
+                // `Some(entry.signer.clone())` remembers either a signer or an unsigned file for this stamp.
+                return Some(entry.signer.clone());
+            }
+        }
+        return None;
+    }
+    /// What:
+    ///     `store_signature` remembers one file's signer at its path,
+    ///     size and change time.
+    /// Why:
+    ///     The next check of an unchanged file costs no whole-file signature read.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// storeSignature(path: WindowsPath, size: number, modified: number, signer: string | null): void
+    /// ```
+    pub fn store_signature(
+        &mut self,
+        path: &WindowsPath,
+        size: u64,
+        modified_seconds: i64,
+        signer: Option<String>,
+    ) {
+        for entry in &mut self.data.signature_cache {
+            if entry.path == *path {
+                entry.size = size;
+                entry.modified_seconds = modified_seconds;
+                entry.signer = signer;
+                return;
+            }
+        }
+        self.data.signature_cache.push(SignatureCacheEntry {
+            path: path.clone(),
+            size,
+            modified_seconds,
+            signer,
+        });
+    }
+    /// What:
+    ///     `update_present_file` adds or replaces one known present file by path.
+    /// Why:
+    ///     A new program answer and a changed file stamp keep one row per path.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// updatePresentFile(file: PresentFile): void
+    /// ```
+    pub fn update_present_file(
+        &mut self,
+        file: PresentFile,
+    ) {
+        for entry in &mut self.data.present {
+            if entry.path == file.path {
+                *entry = file;
+                return;
+            }
+        }
+        self.data.present.push(file);
+    }
+    /// What:
+    ///     `last_folder_check` returns when one root was last checked,
+    ///     or `None`.
+    /// Why:
+    ///     Tests and the runtime inspect the stored check time.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// lastFolderCheck(folder: WindowsPath): number | undefined
+    /// ```
+    pub fn last_folder_check(
+        &self,
+        folder: &WindowsPath,
+    ) -> Option<i64> {
+        for entry in &self.data.last_folder_checks {
+            if entry.folder == *folder {
+                return Some(entry.checked_at_unix_seconds);
+            }
+        }
+        return None;
+    }
+    /// What:
+    ///     `set_recording` records whether Windows records refused connections.
+    /// Why:
+    ///     State replies report the setting read or switched by the runtime.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// setRecording(on: boolean): void
+    /// ```
+    pub fn set_recording(
+        &mut self,
+        on: bool,
+    ) {
+        self.data.recording = on;
+    }
+}
