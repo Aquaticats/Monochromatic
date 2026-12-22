@@ -72,6 +72,12 @@ Each checker reproduced the findings in all 111 observations from the other cons
 Keep the unexplained service timeout separate from the retained scratch files.
 Keep the reference cases byte-exact,
 including the line endings in the recorded manifests.
+`package/linter/monochromatic-lint` imports TypeScript from the wrapper's `bin` folder.
+When those imports go,
+keep `asset/readme/*.ts` in the `include` list of its `tsconfig.json`.
+When issue 6360 is done,
+tell the session that [records the README terminals](readme-terminal-recordings.md),
+which records `package/git-policy/cli` only after that.
 
 #### Check delivery and ordinary use
 
@@ -129,12 +135,19 @@ including the line endings in the recorded manifests.
   The conditional include,
   staged LFS input and changed working file controls failed before the repairs
   and passed in `7080bf83995`.
+- **Check automatic backups that carry LFS files.**
+  The fix for [issue 7197](https://github.com/Aquaticats/Monochromatic/issues/7197) reached main in `70c75fc27e1`.
+  Git must read the private settings before an upload depends on them.
+  The [profile rule on this machine][lfs-settings] also lets the installed `0.6.1-alpha.135` read them.
+  Close the issue after the service backs up a linked checkout with new LFS files
+  and a release carries the fix.
 - **Check Pi use after the router change.**
   The live `auto` refusal and reply for issue 6966 are [recorded with the Qwen decision][router].
   Keep using the [post-merge start][pi-start] after driver changes.
 - **Keep the separate sign-off hold on issue 6376.**
   Codex checked the [scheduled passes][cargo-pass] on the installed release.
 
+[lfs-settings]: ../troubleshooting/apparmor-git-profile-denies-the-wrappers-private-lfs-settings.md
 [late-mount]: https://github.com/Aquaticats/Monochromatic/issues/7170
 [shared-commands]: ../planning/sharing-guest-operations-and-pi-configuration-across-commands.md
 [pi-limits]: ../planning/pi-resource-limited-execution.md

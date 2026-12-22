@@ -313,6 +313,7 @@ export async function replayRecordings(
           ...options.stagingRoot === undefined ? {} : { stagingRoot: options.stagingRoot, },
           ...options.environment === undefined ? {} : { environment: options.environment, },
           ...options.scanOptions === undefined ? {} : { scanOptions: options.scanOptions, },
+          ...manifest.installInHome === undefined ? {} : { installInHome: manifest.installInHome, },
         },);
         /**
          Masked comparison between committed and replayed casts.

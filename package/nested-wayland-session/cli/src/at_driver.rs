@@ -3,7 +3,7 @@
 //! The endpoint is off unless `--at-driver PORT` names a port,
 //! binds `127.0.0.1` only,
 //! and requires a random per-session secret in the URL path (`/<secret>/session`).
-//! Browser origins are refused.
+//! Browser origins are refused by the tungstenite handshake callback.
 //! Commands run on the compositor thread,
 //! where the nested seat injects keys and the screen reader reads speech,
 //! and a broken Orca,
@@ -53,14 +53,16 @@ mod answers_and_events;
 mod message_validation;
 /// WebDriver raw-key mapping and key injection.
 mod webdriver_keys_to_key_events;
-/// The RFC 6455 HTTP opening handshake.
-mod websocket_http_handshake;
-/// RFC 6455 WebSocket frame primitives.
-mod websocket_frames;
-/// The loopback listener and per-connection handshake threads.
+/// The loopback listener and per-connection threads.
 mod loopback_listener_and_connections;
-/// Per-connection frame reader and writer loops.
-mod websocket_connection_io;
+/// The tungstenite opening handshake with its path and origin refusals.
+mod websocket_handshake;
+/// Close frames,
+/// error close codes,
+/// and the close handshake.
+mod websocket_close;
+/// The single-owner tungstenite connection loop.
+mod websocket_connection;
 /// Connection event handling and command dispatch.
 mod driver_event_dispatch;
 /// Session creation and capability matching.

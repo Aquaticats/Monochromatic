@@ -289,10 +289,13 @@ async function writeFixturePackage({
 
  @param replays - cast file name to cast text or thrown error
 
+ @param requests - optional list receiving each request's installInHome flag
+
  @returns recording environment stand-in
  */
 function fakeEnvironment(
   replays: ReadonlyMap<string, string | Error>,
+  requests?: { readonly installInHome?: boolean }[],
 ): RecordingEnvironment {
   return {
     name: 'fake-replay-environment',
@@ -300,6 +303,11 @@ function fakeEnvironment(
       readonly castPath: string;
       readonly imageReference: string;
     }> {
+      if (request.installInHome !== undefined) {
+        requests?.push({
+          installInHome: request.installInHome,
+        },);
+      }
       /**
        Replay text or error chosen for this cast file.
        */
@@ -408,6 +416,60 @@ await describe({
                 },
               ],
             },);
+          },
+        },),
+        it({
+          name: 'accepts an installInHome manifest and passes the flag to replay',
+          fn: async () => {
+            const manifest = parseReplayManifest({
+              value: {
+                command: 'demo',
+                entry: 'dist/final/node/index.mjs',
+                installInHome: true,
+                build: [
+                  {
+                    program: 'pants',
+                    arguments: ['--no-pantsd', 'export-codegen', '//package/demo/cli:build',],
+                  },
+                ],
+              },
+              sourceName: 'recordings.json',
+            },);
+            expect(manifest.installInHome,).toBe(true,);
+            expect(parseReplayManifest({
+              value: {
+                command: 'demo',
+                entry: 'dist/final/node/index.mjs',
+                build: [
+                  {
+                    program: 'pants',
+                    arguments: ['--no-pantsd', 'export-codegen', '//package/demo/cli:build',],
+                  },
+                ],
+              },
+              sourceName: 'recordings.json',
+            },).installInHome,).toBeUndefined();
+            let caught: unknown;
+            try {
+              parseReplayManifest({
+                value: {
+                  command: 'demo',
+                  entry: 'dist/final/node/index.mjs',
+                  installInHome: 'yes',
+                  build: [
+                    {
+                      program: 'pants',
+                      arguments: ['--no-pantsd', 'export-codegen', '//package/demo/cli:build',],
+                    },
+                  ],
+                },
+                sourceName: 'recordings.json',
+              },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect((caught as Error).message,).toContain('installInHome',);
           },
         },),
         it({
@@ -609,6 +671,36 @@ await describe({
               castPath,
               'utf8',
             ),).toBe(text,);
+          },
+        },),
+        it({
+          name: 'forwards a manifest installInHome flag to the recording environment',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(scratchRoot(), 'recordings-install-in-home-',),
+            );
+            const text = castText('installed in home\n',);
+            const fixture = await writeFixturePackage({
+              root: directory.path,
+              packagePath: 'package/demo/cli',
+              scenarios: [['demo', text,],],
+              manifest: {
+                ...manifestFor(),
+                installInHome: true,
+              },
+            },);
+            const requests: { readonly installInHome?: boolean }[] = [];
+            const report = await replayRecordings({
+              repositoryRoot: directory.path,
+              packagePaths: ['package/demo/cli',],
+              recorderBundlePath: join(directory.path, 'recorder.mjs',),
+              stagingRoot: join(directory.path, 'staging',),
+              environment: fakeEnvironment(new Map([['demo.cast', text,],]), requests,),
+              scanOptions: FIXTURE_SCAN_OPTIONS,
+            },);
+            expect(requests,).toEqual([{ installInHome: true, },]);
+            expect(resultFor(report.results, 'demo.cast',).kind,).toBe('match',);
+            expect(fixture.castPaths,).toHaveLength(1,);
           },
         },),
         it({
