@@ -61,6 +61,11 @@
       "op": "holdsABareImageId",
       "input": "4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78z",
       "output": false
+    },
+    {
+      "op": "holdsABareImageId",
+      "input": "872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+      "output": false
     }
   ],
   "baseImageNameProblem": [

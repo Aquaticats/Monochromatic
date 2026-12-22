@@ -199,8 +199,8 @@
   "fixtures": [
     {
       "path": "base-name-validation.json",
-      "sha256": "da85e03afdec9b45e0279f2525e506e3470664d845facd476a864cfab45ee6e1",
-      "bytes": 9672
+      "sha256": "25757becce8fc5a6fc7406ac82ee2f14ebf64c625bea786489f0032774cddca5",
+      "bytes": 9822
     },
     {
       "path": "marker-lock-case.json",
