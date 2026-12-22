@@ -1024,3 +1024,60 @@ pub mod guest_script_detached_start;
 
 /// Waiting for a detached guest script and judging its pulled log.
 pub mod guest_script_detached_await;
+
+/// Narrow report view traits read by the source-move sweep and runner printers.
+pub mod source_move_sweep_report_views;
+
+/// The typed boundary failure and refusal classification of the source-move sweep.
+pub mod source_move_sweep_failure;
+
+/// Entry existence and folder name filesystem probes for the source-move sweep.
+pub mod source_move_sweep_paths;
+
+/// The sweep command's parsed words and defaults.
+pub mod source_move_sweep_options;
+
+/// The folders standing under a source root and the folders a sweep reads.
+pub mod source_move_sweep_folders_standing;
+
+/// The visited and unnamed folder lists of one sweep.
+pub mod source_move_sweep_folders_visits;
+
+/// The `uses/` graph and bottom-first folder order of one sweep.
+pub mod source_move_sweep_order;
+
+/// The target folders of the data and already-at-target check.
+pub mod source_move_sweep_folders_placed;
+
+/// Typed boundary values and callbacks connecting concrete movers.
+pub mod source_move_sweep_boundary;
+
+/// Everything a sweep reads before its first folder moves.
+pub mod source_move_sweep_reading;
+
+/// The walk over one sweep's folders, one move at a time.
+pub mod source_move_sweep_walk;
+
+/// What one every-folder run prints and its failure decision.
+pub mod source_move_sweep_printing;
+
+/// What one file-keyed run prints.
+pub mod source_move_sweep_file_report;
+
+/// What one single-folder run prints.
+pub mod source_move_sweep_folder_report;
+
+/// The file-keyed runner's parsed words and `clap` parser.
+pub mod source_move_sweep_file_words;
+
+/// The file-keyed runner with typed move and guard callbacks.
+pub mod source_move_sweep_file_runner;
+
+/// The single-folder runner's parsed words and `clap` parser.
+pub mod source_move_sweep_folder_runner;
+
+/// The every-folder command with typed move and guard callbacks.
+pub mod source_move_sweep_command;
+
+/// Shared defaults and unconnected-operation helpers for the source-move binaries.
+pub mod source_move_sweep_binary;

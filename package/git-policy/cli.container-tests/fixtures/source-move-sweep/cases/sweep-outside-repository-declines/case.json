@@ -82,8 +82,8 @@
     "moveResults": {
       "native/first_folder": {
         "kind": "refusal",
-        "message": "git rev-parse HEAD exited 128: fatal: not a git repository (or any parent up to mount point /)\nStopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).\n",
-        "errorName": "Error"
+        "message": "git add -- src/native/first_target/first_module.rs src/native/first_folder/first_module.rs src/native/lib.rs layout-allow-list/folder-rule.txt src/native/source_guard/items_nameable_from_outside_release.txt exited 128: fatal: the fixture refuses its index\n\nthe move stopped before its commit and put back 5 paths to 0123456789abcdef0123456789abcdef01234567: src/native/lib.rs, src/native/first_target/first_module.rs, src/native/source_guard/items_nameable_from_outside_release.txt, layout-allow-list/folder-rule.txt, src/native/first_folder/first_module.rs",
+        "errorName": "SourceFolderMoveRefusalError"
       }
     },
     "dirtyRefusals": {}
