@@ -165,6 +165,7 @@ export async function stageInstalledHomePackage({
       inputDirectory,
       INSTALLED_HOME_DIRECTORY_NAME,
     ),
+    entryDirectory: dirname(stagedEntryPath,),
   },);
 }
 

@@ -204,6 +204,61 @@ await describe({
           },
         },),
         it({
+          name: 'puts a split chunk beside the installed entry and not in the home folder',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(scratchRoot(), 'installed-home-package-chunk-',),
+            );
+            /**
+             Folder holding the fixture package.
+             */
+            const packageDirectory = join(directory.path, 'pkg',);
+            /**
+             Built output folder of the fixture package.
+             */
+            const outputDirectory = join(packageDirectory, 'dist',);
+            await mkdir(outputDirectory, { recursive: true, },);
+            await writeFile(
+              join(packageDirectory, 'package.json',),
+              JSON.stringify({ name: 'chunked-cli', },),
+              'utf8',
+            );
+            await writeFile(
+              join(outputDirectory, 'index.mjs',),
+              'import { value } from "./chunk.mjs";\nconsole.log(value);\n',
+              'utf8',
+            );
+            await writeFile(
+              join(outputDirectory, 'chunk.mjs',),
+              'export const value = "from the chunk";\n',
+              'utf8',
+            );
+            /**
+             Staged input folder mounted into the recording container.
+             */
+            const inputDirectory = join(directory.path, 'input',);
+            await mkdir(inputDirectory, { recursive: true, },);
+
+            await stageInstalledHomePackage({
+              cliExecutablePath: join(outputDirectory, 'index.mjs',),
+              inputDirectory,
+            },);
+
+            /**
+             Staged home folder.
+             */
+            const stagedHome = join(inputDirectory, INSTALLED_HOME_DIRECTORY_NAME,);
+            /**
+             Place where the chunk must not land.
+             */
+            const strayChunkPath = join(stagedHome, 'chunk.mjs',);
+            expect(await exists(strayChunkPath,),).toBe(false,);
+            expect(
+              await runNode(join(stagedHome, 'node_modules', 'chunked-cli', 'dist', 'index.mjs',),),
+            ).toBe('from the chunk\n',);
+          },
+        },),
+        it({
           name: 'refuses a package manifest without a name',
           fn: async () => {
             await using directory = await mkdtempDisposable(

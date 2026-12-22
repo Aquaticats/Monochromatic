@@ -402,12 +402,16 @@ starts the image with `--network=none`,
 a read-only root,
 a read-only input mount and a writable output mount,
 and runs the recorder's own Node process inside the container.
-The built CLI's bare imports are scanned and the installed packages they
-reach,
+The built CLI's sibling `.mjs` chunks are copied beside the staged command,
+its bare imports are scanned,
+and the installed packages they reach,
 with their runtime dependencies,
 are dereferenced into a `node_modules` folder beside the staged command,
 so a CLI such as `watch-restart` finds `chokidar` without any host folder
 being mounted or shown.
+An optional dependency of a staged package is staged when it is installed
+and skipped when it is absent,
+so platform bindings for other operating systems do not stop staging.
 
 Inside the container:
 
