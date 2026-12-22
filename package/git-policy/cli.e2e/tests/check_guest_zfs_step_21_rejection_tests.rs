@@ -119,26 +119,14 @@ fn child_environment_cases_match_captured() {
             let materialized: String = support_fixture::materialize_text(value.as_str(), case_dir);
             pairs.push((key, materialized));
         }
-        // Find the optional CHECK_HOME value.
-        // Why: The helper reads that one word to choose the check-home branch.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const checkHome = env.CHECK_HOME;
-        // ```
-        let check_home: Option<String> = pairs
-            .iter()
-            .find(|(key, _value)| return key == "CHECK_HOME")
-            .map(|(_key, value)| return value.clone());
-        // Build the expected answer record from the helper's result.
+        // Build the expected answer record from the shared helper's result.
         // Why: The fixture records kind and sorted variables.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const given = await environmentAGuestDriversChildIsGiven();
         // ```
-        let actual_answer: Value = match git_policy_cli_e2e::check_guest_zfs_step_21_environment::guest_child_environment(
-            check_home.as_deref(),
+        let actual_answer: Value = match git_policy_cli_e2e::guest_check_home::guest_child_environment_from_pairs(
             pairs.as_slice(),
         )
         .expect("check home folders are made")

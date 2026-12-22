@@ -192,10 +192,8 @@ use crate::measure_guest_zfs_step_22_constants::{
 /// ```ts
 /// const home = await theHomeAGuestDriverReadsTheShareUnder();
 /// ```
-use crate::measure_guest_zfs_step_22_environment::{
-    provider_records_directory,
-    resolve_guest_home,
-};
+use crate::guest_check_home::resolve_guest_home;
+use crate::measure_guest_zfs_step_22_environment::provider_records_directory;
 
 /// What:
 ///  The three values the step 22 command line names:

@@ -41,6 +41,7 @@ use git_policy_cli_e2e::check_guest_cancel_and_settle::{
     resolve_driver_invocation,
     run_driver,
 };
+use git_policy_cli_e2e::guest_check_home::guest_child_environment;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -235,9 +236,13 @@ pub fn run_captured_case(
         package_root.as_path(),
         &driver_environment,
     );
-    let child_environment: Vec<(String, String)> = process_environment
-        .guest_driver_child_environment()
-        .expect("child environment resolves");
+    let child_environment: Vec<(String, String)> =
+        match guest_child_environment(&process_environment.variables)
+            .expect("child environment resolves")
+        {
+            Some(child_variables) => child_variables,
+            None => process_environment.variables.clone().into_iter().collect(),
+        };
     let mut runner: RecordingRunner = RecordingRunner::new(child_environment);
     let mut prepared = git_policy_cli_container_tests::guest_script_shared_folder::PreparedGuests::new();
     let mut reporter: RecordingReporter = RecordingReporter::default();

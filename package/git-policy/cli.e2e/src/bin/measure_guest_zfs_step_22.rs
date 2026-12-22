@@ -71,7 +71,7 @@ use git_policy_cli_e2e::measure_guest_zfs_step_22::{
 };
 
 /// What:
-///  The check-home child environment helper and home resolver.
+///  The shared check-home runner builder and home resolver.
 /// Why:
 ///  Children of a check run receive the check folders and no session bus.
 ///
@@ -79,10 +79,10 @@ use git_policy_cli_e2e::measure_guest_zfs_step_22::{
 /// ```ts
 /// const given = await environmentAGuestDriversChildIsGiven();
 /// ```
-use git_policy_cli_e2e::measure_guest_zfs_step_22_environment::{
-    guest_child_environment,
+use git_policy_cli_e2e::guest_check_home::{
     process_home_directory,
     resolve_guest_home,
+    supervisor_runner_from_environment,
 };
 
 /// What:
@@ -203,33 +203,36 @@ fn run() -> std::process::ExitCode {
         eprintln!("{}: {}", error.name(), error.message());
         return std::process::ExitCode::from(1);
     }
-    // Build the child environment now that the backend and home resolved.
-    // Why: Every child of the driver receives the check folders and no session bus.
+    // Build the production runner now that the backend and home resolved.
+    // Why: Every child receives the check folders and no session bus when one is named.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const given = await environmentAGuestDriversChildIsGiven();
-    // ```
-    let child_variables = match guest_child_environment(&environment) {
-        Ok(Some(variables)) => variables,
-        Ok(None) => Vec::new(),
-        Err(error) => {
-            eprintln!("{}: {}", error.name(), error.message());
-            return std::process::ExitCode::from(1);
-        }
-    };
-    // Build the production runner with the child variables when a check named them.
-    // Why: A check's children must write only under its own folders.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
     // spawn(program, args, { env: given.kind === 'this-run-named-a-home' ? given.variables : process.env });
     // ```
-    let mut runner: SupervisorProgramRunner = if child_variables.is_empty() {
-        SupervisorProgramRunner::new()
-    } else {
-        SupervisorProgramRunner::with_environment(child_variables)
-    };
+    let mut runner: SupervisorProgramRunner =
+        match supervisor_runner_from_environment(&environment) {
+            // A built runner carries the named check home or inherits this process's environment.
+            // Why: One shared helper owns both branches.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return new SupervisorProgramRunner({ environment });
+            // ```
+            Ok(built) => built,
+            // A folder failure is reported as a plain Error line.
+            // Why: No guest command should start when the child home cannot be made.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // throw error;
+            // ```
+            Err(error) => {
+                eprintln!("{}: {}", error.name(), error.message());
+                return std::process::ExitCode::from(1);
+            }
+        };
     // Build the configuration the driver resolves its inputs from.
     // Why: The driver reads no process state itself.
     //

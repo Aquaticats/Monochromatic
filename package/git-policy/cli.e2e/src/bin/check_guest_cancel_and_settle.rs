@@ -23,6 +23,7 @@ use git_policy_cli_e2e::check_guest_cancel_and_settle::{
     resolve_driver_invocation,
     validate_step_and_make_log_folder,
 };
+use git_policy_cli_e2e::guest_check_home::supervisor_runner_from_environment;
 use std::path::{
     Path,
     PathBuf,
@@ -85,18 +86,15 @@ fn main() -> ExitCode {
         print_refusal(error.name(), error.message());
         return ExitCode::FAILURE;
     }
-    // Build the child environment, including CHECK_HOME when this run names one.
-    let child_variables: Vec<(String, String)> =
-        match process_environment.guest_driver_child_environment() {
-            Ok(variables) => variables,
+    // Build the production child runner, including CHECK_HOME when this run names one.
+    let mut runner: SupervisorProgramRunner =
+        match supervisor_runner_from_environment(&process_environment.variables) {
+            Ok(built) => built,
             Err(error) => {
                 print_refusal(error.name(), error.message());
                 return ExitCode::FAILURE;
             }
         };
-    // Start children through the shared program supervisor with that environment.
-    let mut runner: SupervisorProgramRunner =
-        SupervisorProgramRunner::with_environment(child_variables);
     let mut prepared: PreparedGuests = PreparedGuests::new();
     let mut reporter: TerminalGuestRunReporter = TerminalGuestRunReporter;
     // Dispatch the validated step and report its refusal with status one.

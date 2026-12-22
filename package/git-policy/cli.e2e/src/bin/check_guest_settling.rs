@@ -56,6 +56,7 @@ use git_policy_cli_e2e::check_guest_settling_entry::{
     run_check_guest_settling,
 };
 use git_policy_cli_e2e::check_guest_settling_environment::CheckGuestSettlingEnvironment;
+use git_policy_cli_e2e::guest_check_home::supervisor_runner_from_process_check_home;
 
 /// Import `Path` for the compile-time manifest directory.
 /// What:
@@ -113,7 +114,13 @@ fn main() {
     // ```ts
     // await step(runOptions);
     // ```
-    let mut runner: SupervisorProgramRunner = SupervisorProgramRunner::new();
+    let mut runner: SupervisorProgramRunner = match supervisor_runner_from_process_check_home() {
+        Ok(built) => built,
+        Err(error) => {
+            eprintln!("{}: {}", error.name(), error.message());
+            std::process::exit(1);
+        }
+    };
     let mut reporter: TerminalGuestRunReporter = TerminalGuestRunReporter;
     let outcome: Result<(), CheckGuestSettlingFailure> = run_check_guest_settling(
         &command,

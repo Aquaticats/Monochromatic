@@ -24,7 +24,6 @@ mod cli_fixture;
 mod cli_tests;
 
 use git_policy_cli_e2e::check_guest_cancel_and_settle::{
-    CHECK_HOME_ENV_VAR,
     DriverEnvironment,
     ProcessEnvironment,
     driver_options_from_command,
@@ -32,6 +31,10 @@ use git_policy_cli_e2e::check_guest_cancel_and_settle::{
     package_root_from_manifest,
     parse_driver_command,
     resolve_driver_invocation,
+};
+use git_policy_cli_e2e::guest_check_home::{
+    THE_HOME_A_CHECK_GIVES_ITS_CHILDREN_VARIABLE,
+    guest_child_environment,
 };
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -105,13 +108,12 @@ fn check_home_child_environment_uses_disposable_folders() {
     variables.insert(String::from("XDG_RUNTIME_DIR"), String::from("/real/runtime"));
     variables.insert(String::from("MVM_BACKEND"), String::from("libvirt"));
     variables.insert(
-        String::from(CHECK_HOME_ENV_VAR),
+        String::from(THE_HOME_A_CHECK_GIVES_ITS_CHILDREN_VARIABLE),
         check_home.to_string_lossy().into_owned(),
     );
-    let environment: ProcessEnvironment = ProcessEnvironment { variables };
-    let child: Vec<(String, String)> = environment
-        .guest_driver_child_environment()
-        .expect("check environment resolves");
+    let child: Vec<(String, String)> = guest_child_environment(&variables)
+        .expect("check environment resolves")
+        .expect("a named check home returns child variables");
     let child_map: BTreeMap<String, String> = child.into_iter().collect();
     assert_eq!(child_map.get("PATH").map(String::as_str), Some("/standin/bin"));
     assert_eq!(child_map.get("MVM_BACKEND").map(String::as_str), Some("libvirt"));
@@ -137,18 +139,13 @@ fn check_home_child_environment_uses_disposable_folders() {
             & 0o777,
         0o700
     );
-    // Without CHECK_HOME the inherited variables are returned unchanged.
+    // Without CHECK_HOME the child keeps the inherited environment unchanged.
     let mut plain_variables: BTreeMap<String, String> = BTreeMap::new();
     plain_variables.insert(String::from("HOME"), String::from("/real/home"));
-    let plain: ProcessEnvironment = ProcessEnvironment {
-        variables: plain_variables.clone(),
-    };
-    let plain_child: BTreeMap<String, String> = plain
-        .guest_driver_child_environment()
-        .expect("plain environment resolves")
-        .into_iter()
-        .collect();
-    assert_eq!(plain_child, plain_variables);
+    assert_eq!(
+        guest_child_environment(&plain_variables).expect("plain environment resolves"),
+        None
+    );
 }
 
 #[test]

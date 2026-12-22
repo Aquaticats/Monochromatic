@@ -41,12 +41,13 @@ use git_policy_cli_e2e::check_guest_git_lock_output::TerminalDriverOutput;
 /// await step(chosen);
 /// ```
 use git_policy_cli_e2e::check_guest_git_lock_cli::run_driver_cli;
+use git_policy_cli_e2e::guest_check_home::supervisor_runner_from_environment;
 
 /// What:
 ///  The production program runner that starts guest steps through the shared
 ///  supervisor.
-///  `SupervisorProgramRunner::new` gives children this process's environment
-///  (sibling `with_environment` would give a fixture its own).
+///  `supervisor_runner_from_environment` gives children the check-home
+///  environment when one is named and otherwise inherits this process's.
 /// Why:
 ///  A real run inherits the caller's environment unchanged.
 ///
@@ -110,7 +111,14 @@ fn main() {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     let environment: BTreeMap<String, String> = std::env::vars().collect();
     let package_root: PathBuf = package_root_above_manifest();
-    let mut runner: SupervisorProgramRunner = SupervisorProgramRunner::new();
+    let mut runner: SupervisorProgramRunner =
+        match supervisor_runner_from_environment(&environment) {
+            Ok(built) => built,
+            Err(error) => {
+                eprintln!("{}: {}", error.name(), error.message());
+                std::process::exit(1);
+            }
+        };
     let mut output: TerminalDriverOutput = TerminalDriverOutput;
     let exit_code: i32 = run_driver_cli(
         arguments.as_slice(),
