@@ -1,0 +1,136 @@
+{
+  "about": "Deterministic reference corpus for the native check result checks, captured from the live TypeScript before the Rust port.",
+  "captureRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "fixtures": [
+    {
+      "path": "answers.json",
+      "bytes": 51142,
+      "sha256": "3b77948504e392cd4b0f1699a2c0a9b8dcdb877bf2ecda2570539e3834e0cb40"
+    },
+    {
+      "path": "commit-line.json",
+      "bytes": 9051,
+      "sha256": "25402e7660b2a29fc668358dc6fdc4ff3accac3d9a85a5f8bb7f3ec06e274bad"
+    },
+    {
+      "path": "named-expectations.json",
+      "bytes": 4567,
+      "sha256": "11097ff20453c85a1cad1e3e8d02860d1b8177e1cb5767642d327ec0f5c996db"
+    },
+    {
+      "path": "ran-what-it-says.json",
+      "bytes": 19588,
+      "sha256": "46308903f56b28a9c164e10de83c4a0d4fb658976f40ac74d25d6648db411a7a"
+    }
+  ],
+  "sources": [
+    {
+      "path": "package/git-policy/cli/bin/native-check-answers.ts",
+      "role": "captured-module",
+      "bytes": 15319,
+      "sha256": "2480816608de82fa08fce5e1e94e024808387ea808421a47570729a83746c44e"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-check-answers-reading.ts",
+      "role": "captured-module",
+      "bytes": 12021,
+      "sha256": "ad4b094f235c1e205fd048186efc5ec0f263c55bdb772fa7b7e31b8d2edbbdde"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-check-commit-line.ts",
+      "role": "captured-module",
+      "bytes": 7078,
+      "sha256": "9a9708f8028d8f36fc937ee94053285bbe3e26e1ef4c54f5e6608c2780f4d215"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-check-ran-what-it-says.ts",
+      "role": "captured-module",
+      "bytes": 9621,
+      "sha256": "0e02e8edc44cf379f599aa109051d78f6869ba87fc59bf1aba460c7f82e70c80"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-check-ran-what-it-says-the-ran-expectations.ts",
+      "role": "captured-module",
+      "bytes": 10505,
+      "sha256": "3207fe63bbb77ee476d1b7b7123c8c2cdce1d8081369a51ebb0ce90c5a291e69"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-check-answers.unit.test.ts",
+      "role": "captured-test",
+      "bytes": 22775,
+      "sha256": "484e0e1c3f3f45f8dc7c2db21751fa2739cb212ec7df76d8277c6eca1ad50edb"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-check-ran-what-it-says.unit.test.ts",
+      "role": "captured-test",
+      "bytes": 14950,
+      "sha256": "fc720aa858da86a74dc3997d36986b60ee54a245b2fff21be569619ba3df76ea"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-gate-paths.ts",
+      "role": "dependency",
+      "bytes": 12168,
+      "sha256": "5b30132f90b288bc01e5de6addca7a8f7630fd2baba69ec793166e529f58b3be"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-gate-run.ts",
+      "role": "dependency",
+      "bytes": 9019,
+      "sha256": "c3a899650539ed53ea2b55c21c38531983e9a807f7152ed2bc3f14522ffd034b"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-gate-error.ts",
+      "role": "dependency",
+      "bytes": 594,
+      "sha256": "0aa33892cb7c79d507385a23287d915e74c30297c216731b5108dd0930524d71"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-release-host-control-requirements.ts",
+      "role": "dependency",
+      "bytes": 9047,
+      "sha256": "e3bf0046bf7c7fb801e0a01dbcd06906ae5b3cffe96f55f67ad636b5e5bf4eaf"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-check-scope-bound-lines.ts",
+      "role": "dependency",
+      "bytes": 10754,
+      "sha256": "993fe8e534570c8f6761126bd732fd92fe6d53a22f6c0d81bb56f66f35acd8c4"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-ts-checks.ts",
+      "role": "producer",
+      "bytes": 15490,
+      "sha256": "1393f5fd30fa15c976907e0781762028773c5409a4335862b952b80ade80e0cb"
+    },
+    {
+      "path": "package/test-harness/core/src/describe.ts",
+      "role": "producer",
+      "bytes": 18071,
+      "sha256": "6aaefd23c8d370600ee71520884fd3f78939f189f2e4544dfd234f491f07c892"
+    },
+    {
+      "path": "package/test-harness/core/src/it.ts",
+      "role": "producer",
+      "bytes": 11674,
+      "sha256": "633a3904c564f9b34a773aba50b1d84f4bcfeaaf55ddbb586d6ef3d8abd46e14"
+    },
+    {
+      "path": "package/test-harness/core/src/verdict.ts",
+      "role": "producer",
+      "bytes": 1085,
+      "sha256": "fe6aff7123cb9192e1b374288122998d2f35cf3782338ebb2bd42f41478984ec"
+    },
+    {
+      "path": "package/logger/core/src/tagged.ts",
+      "role": "producer",
+      "bytes": 2106,
+      "sha256": "9baf15026695b6b591de4f41eb8224f7f64df5bd095765bb1d01ca3b0f633cf8"
+    },
+    {
+      "path": "package/logger/core/src/sink/console.ts",
+      "role": "producer",
+      "bytes": 17669,
+      "sha256": "3189c1e650ab3efcec179666fde88aff5ebfc3396db6f09ef414ae2bbe51dc15"
+    }
+  ]
+}

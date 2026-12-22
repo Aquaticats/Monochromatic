@@ -1137,3 +1137,28 @@ pub mod guest_script_detached_start;
 
 /// Waiting for a detached guest script and judging its pulled log.
 pub mod guest_script_detached_await;
+
+/// Path kinds and checkout marker name shared by the check result searches.
+pub mod check_results_paths;
+
+/// Task labels,
+/// answer records and atomic record writers for one gate's checks.
+pub mod check_results_answers;
+
+/// Reading one gate's answer records back from the folder its log path names.
+pub mod check_results_answers_reading;
+
+/// The checkout and commit line one check prints,
+/// and why it could not read one.
+pub mod check_results_commit_line;
+
+/// Task expectations,
+/// unit test file discovery and suite pass line counting.
+pub mod check_results_ran_expectations;
+
+/// Complete passing suite line parsing and named suite and test expectations.
+pub mod check_results_named_expectations;
+
+/// What a passing check says it ran,
+/// its refusals and named expectation verification.
+pub mod check_results_ran_what_it_says;
