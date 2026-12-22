@@ -150,7 +150,9 @@ fn sidecar_directories_matches_the_captured_traversal_cases() {
         }
         let expected_name: &str = expected
             .get("error")
-            .and_then(|error| error.get("name"))
+            .and_then(|error| -> Option<&Value> {
+                return error.get("name");
+            })
             .and_then(Value::as_str)
             .expect("expected error name");
         match result {
