@@ -1,0 +1,889 @@
+{
+  "source": [
+    "package/git-policy/cli/bin/native-sidecar-lock-check.ts",
+    "package/git-policy/cli/bin/native-sidecar-lock-check-the-lock-reading.ts",
+    "package/git-policy/cli/bin/native-sidecar-locks.ts"
+  ],
+  "capturedAtRevision": "3af15d15c180d57222bb899de1a05b70365f0930",
+  "nodeVersion": "v26.15.1",
+  "normalizedFields": [],
+  "cases": [
+    {
+      "id": "ts-sorts-and-deduplicates",
+      "operation": "lockedPackages",
+      "input": {
+        "document": {
+          "packages": [
+            {
+              "name": "serde",
+              "version": "1.0.200"
+            },
+            {
+              "name": "clap",
+              "version": "4.5.0"
+            },
+            {
+              "name": "serde",
+              "version": "1.0.200"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "value": [
+          {
+            "name": "clap",
+            "version": "4.5.0"
+          },
+          {
+            "name": "serde",
+            "version": "1.0.200"
+          }
+        ]
+      }
+    },
+    {
+      "id": "empty-packages",
+      "operation": "lockedPackages",
+      "input": {
+        "document": {
+          "packages": []
+        }
+      },
+      "expected": {
+        "value": []
+      }
+    },
+    {
+      "id": "sorts-ascii-by-locale-compare",
+      "operation": "lockedPackages",
+      "input": {
+        "document": {
+          "packages": [
+            {
+              "name": "a_b",
+              "version": "1.0.0"
+            },
+            {
+              "name": "a-b",
+              "version": "1.0.0"
+            },
+            {
+              "name": "A-b",
+              "version": "1.0.0"
+            },
+            {
+              "name": "a-b",
+              "version": "1.0.10"
+            },
+            {
+              "name": "a-b",
+              "version": "1.0.2"
+            },
+            {
+              "name": "aB",
+              "version": "1"
+            },
+            {
+              "name": "Ab",
+              "version": "1"
+            },
+            {
+              "name": "a0",
+              "version": "1"
+            },
+            {
+              "name": "-",
+              "version": "1"
+            },
+            {
+              "name": "_",
+              "version": "1"
+            },
+            {
+              "name": "0",
+              "version": "1"
+            },
+            {
+              "name": "a",
+              "version": "1"
+            },
+            {
+              "name": "A",
+              "version": "1"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "value": [
+          {
+            "name": "_",
+            "version": "1"
+          },
+          {
+            "name": "-",
+            "version": "1"
+          },
+          {
+            "name": "0",
+            "version": "1"
+          },
+          {
+            "name": "a",
+            "version": "1"
+          },
+          {
+            "name": "A",
+            "version": "1"
+          },
+          {
+            "name": "a_b",
+            "version": "1.0.0"
+          },
+          {
+            "name": "a-b",
+            "version": "1.0.0"
+          },
+          {
+            "name": "a-b",
+            "version": "1.0.10"
+          },
+          {
+            "name": "a-b",
+            "version": "1.0.2"
+          },
+          {
+            "name": "A-b",
+            "version": "1.0.0"
+          },
+          {
+            "name": "a0",
+            "version": "1"
+          },
+          {
+            "name": "aB",
+            "version": "1"
+          },
+          {
+            "name": "Ab",
+            "version": "1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "deduplicates-map-key-collision",
+      "operation": "lockedPackages",
+      "input": {
+        "document": {
+          "packages": [
+            {
+              "name": "a@b",
+              "version": "1"
+            },
+            {
+              "name": "a",
+              "version": "b@1"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "value": [
+          {
+            "name": "a",
+            "version": "b@1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rejects-null-document",
+      "operation": "lockedPackages",
+      "input": {
+        "document": null
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "cargo metadata did not print an object."
+        }
+      }
+    },
+    {
+      "id": "rejects-array-document",
+      "operation": "lockedPackages",
+      "input": {
+        "document": []
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "cargo metadata did not print an object."
+        }
+      }
+    },
+    {
+      "id": "rejects-string-document",
+      "operation": "lockedPackages",
+      "input": {
+        "document": "packages"
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "cargo metadata did not print an object."
+        }
+      }
+    },
+    {
+      "id": "rejects-missing-packages",
+      "operation": "lockedPackages",
+      "input": {
+        "document": {}
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "cargo metadata printed no package list."
+        }
+      }
+    },
+    {
+      "id": "rejects-non-array-packages",
+      "operation": "lockedPackages",
+      "input": {
+        "document": {
+          "packages": "serde"
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "cargo metadata printed no package list."
+        }
+      }
+    },
+    {
+      "id": "rejects-null-package-entry",
+      "operation": "lockedPackages",
+      "input": {
+        "document": {
+          "packages": [
+            null
+          ]
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "cargo metadata printed a package that is not an object."
+        }
+      }
+    },
+    {
+      "id": "rejects-array-package-entry",
+      "operation": "lockedPackages",
+      "input": {
+        "document": {
+          "packages": [
+            []
+          ]
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "cargo metadata printed a package that is not an object."
+        }
+      }
+    },
+    {
+      "id": "rejects-string-package-entry",
+      "operation": "lockedPackages",
+      "input": {
+        "document": {
+          "packages": [
+            "serde"
+          ]
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "cargo metadata printed a package that is not an object."
+        }
+      }
+    },
+    {
+      "id": "rejects-missing-version",
+      "operation": "lockedPackages",
+      "input": {
+        "document": {
+          "packages": [
+            {
+              "name": "serde"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "cargo metadata printed a package without a name and version: {\"name\":\"serde\"}"
+        }
+      }
+    },
+    {
+      "id": "rejects-missing-name",
+      "operation": "lockedPackages",
+      "input": {
+        "document": {
+          "packages": [
+            {
+              "version": "1.0.0"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "cargo metadata printed a package without a name and version: {\"version\":\"1.0.0\"}"
+        }
+      }
+    },
+    {
+      "id": "rejects-non-string-name",
+      "operation": "lockedPackages",
+      "input": {
+        "document": {
+          "packages": [
+            {
+              "name": 3,
+              "version": "1.0.0"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "cargo metadata printed a package without a name and version: {\"name\":3,\"version\":\"1.0.0\"}"
+        }
+      }
+    },
+    {
+      "id": "rejects-non-string-version",
+      "operation": "lockedPackages",
+      "input": {
+        "document": {
+          "packages": [
+            {
+              "name": "serde",
+              "version": null
+            }
+          ]
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "cargo metadata printed a package without a name and version: {\"name\":\"serde\",\"version\":null}"
+        }
+      }
+    },
+    {
+      "id": "ts-finds-nothing-when-sidecar-locks-every-package",
+      "operation": "staleDependencies",
+      "input": {
+        "subject": [
+          {
+            "name": "clap",
+            "version": "4.5.0"
+          },
+          {
+            "name": "serde",
+            "version": "1.0.200"
+          }
+        ],
+        "sidecar": [
+          {
+            "name": "clap",
+            "version": "4.5.0"
+          },
+          {
+            "name": "serde",
+            "version": "1.0.200"
+          },
+          {
+            "name": "libfuzzer-sys",
+            "version": "0.4.13"
+          }
+        ]
+      },
+      "expected": {
+        "value": []
+      }
+    },
+    {
+      "id": "ts-names-both-versions-when-sidecar-locks-older",
+      "operation": "staleDependencies",
+      "input": {
+        "subject": [
+          {
+            "name": "serde",
+            "version": "1.0.200"
+          }
+        ],
+        "sidecar": [
+          {
+            "name": "serde",
+            "version": "1.0.199"
+          }
+        ]
+      },
+      "expected": {
+        "value": [
+          {
+            "name": "serde",
+            "expected": "1.0.200",
+            "found": [
+              "1.0.199"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ts-names-package-sidecar-does-not-lock",
+      "operation": "staleDependencies",
+      "input": {
+        "subject": [
+          {
+            "name": "zstd",
+            "version": "0.13.0"
+          }
+        ],
+        "sidecar": [
+          {
+            "name": "serde",
+            "version": "1.0.199"
+          }
+        ]
+      },
+      "expected": {
+        "value": [
+          {
+            "name": "zstd",
+            "expected": "0.13.0"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ts-accepts-second-version-beside-wanted",
+      "operation": "staleDependencies",
+      "input": {
+        "subject": [
+          {
+            "name": "libc",
+            "version": "0.2.191"
+          }
+        ],
+        "sidecar": [
+          {
+            "name": "libc",
+            "version": "0.2.180"
+          },
+          {
+            "name": "libc",
+            "version": "0.2.191"
+          }
+        ]
+      },
+      "expected": {
+        "value": []
+      }
+    },
+    {
+      "id": "sorts-found-versions-by-code-unit-and-keeps-duplicates",
+      "operation": "staleDependencies",
+      "input": {
+        "subject": [
+          {
+            "name": "serde",
+            "version": "1.0.200"
+          }
+        ],
+        "sidecar": [
+          {
+            "name": "serde",
+            "version": "1.0.2"
+          },
+          {
+            "name": "serde",
+            "version": "1.0.10"
+          },
+          {
+            "name": "serde",
+            "version": "1.0.2"
+          }
+        ]
+      },
+      "expected": {
+        "value": [
+          {
+            "name": "serde",
+            "expected": "1.0.200",
+            "found": [
+              "1.0.10",
+              "1.0.2",
+              "1.0.2"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sorts-version-case-by-code-unit",
+      "operation": "staleDependencies",
+      "input": {
+        "subject": [
+          {
+            "name": "serde",
+            "version": "1.0.0-z"
+          }
+        ],
+        "sidecar": [
+          {
+            "name": "serde",
+            "version": "1.0.0-A"
+          },
+          {
+            "name": "serde",
+            "version": "1.0.0-a"
+          }
+        ]
+      },
+      "expected": {
+        "value": [
+          {
+            "name": "serde",
+            "expected": "1.0.0-z",
+            "found": [
+              "1.0.0-A",
+              "1.0.0-a"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "keeps-duplicate-subject-stale-entries",
+      "operation": "staleDependencies",
+      "input": {
+        "subject": [
+          {
+            "name": "x",
+            "version": "1"
+          },
+          {
+            "name": "x",
+            "version": "1"
+          }
+        ],
+        "sidecar": []
+      },
+      "expected": {
+        "value": [
+          {
+            "name": "x",
+            "expected": "1"
+          },
+          {
+            "name": "x",
+            "expected": "1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "empty-subject",
+      "operation": "staleDependencies",
+      "input": {
+        "subject": [],
+        "sidecar": [
+          {
+            "name": "x",
+            "version": "1"
+          }
+        ]
+      },
+      "expected": {
+        "value": []
+      }
+    },
+    {
+      "id": "ts-names-cargo-error-after-warnings",
+      "operation": "refusalLine",
+      "input": {
+        "stderr": "warning: waiting\nBlocking waiting for file lock on package cache\nerror: the lock file needs to be updated but --locked was passed\n"
+      },
+      "expected": {
+        "value": "error: the lock file needs to be updated but --locked was passed"
+      }
+    },
+    {
+      "id": "falls-back-to-first-trimmed-line",
+      "operation": "refusalLine",
+      "input": {
+        "stderr": "\n something went wrong\n"
+      },
+      "expected": {
+        "value": "something went wrong"
+      }
+    },
+    {
+      "id": "empty-stderr",
+      "operation": "refusalLine",
+      "input": {
+        "stderr": ""
+      },
+      "expected": {
+        "value": ""
+      }
+    },
+    {
+      "id": "only-blank-lines",
+      "operation": "refusalLine",
+      "input": {
+        "stderr": "\n\t\n   \n"
+      },
+      "expected": {
+        "value": ""
+      }
+    },
+    {
+      "id": "does-not-match-error-without-colon",
+      "operation": "refusalLine",
+      "input": {
+        "stderr": "error[E0001]: first line\n"
+      },
+      "expected": {
+        "value": "error[E0001]: first line"
+      }
+    },
+    {
+      "id": "takes-first-error-line",
+      "operation": "refusalLine",
+      "input": {
+        "stderr": "error: one\nerror: two\n"
+      },
+      "expected": {
+        "value": "error: one"
+      }
+    },
+    {
+      "id": "trims-carriage-returns-and-bom",
+      "operation": "refusalLine",
+      "input": {
+        "stderr": "﻿  error: one\r\nerror: two\r\n"
+      },
+      "expected": {
+        "value": "error: one"
+      }
+    },
+    {
+      "id": "ts-repository-path",
+      "operation": "pantsTaskCommandOf",
+      "input": {
+        "directory": "/repo/package/git-policy/cli.fuzz",
+        "task": "lint.types"
+      },
+      "expected": {
+        "value": "pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:lint.types"
+      }
+    },
+    {
+      "id": "trailing-slash-after-package-marker",
+      "operation": "pantsTaskCommandOf",
+      "input": {
+        "directory": "/repo/package/git-policy/cli.fuzz/",
+        "task": "t"
+      },
+      "expected": {
+        "value": "pants --no-pantsd export-codegen //package/git-policy/cli.fuzz/:t"
+      }
+    },
+    {
+      "id": "uses-last-package-marker",
+      "operation": "pantsTaskCommandOf",
+      "input": {
+        "directory": "/repo/package/a/package/b",
+        "task": "t"
+      },
+      "expected": {
+        "value": "pants --no-pantsd export-codegen //package/b:t"
+      }
+    },
+    {
+      "id": "relative-path-containing-package-marker",
+      "operation": "pantsTaskCommandOf",
+      "input": {
+        "directory": "relative/package/cli.fuzz",
+        "task": "t"
+      },
+      "expected": {
+        "value": "pants --no-pantsd export-codegen //package/cli.fuzz:t"
+      }
+    },
+    {
+      "id": "bare-name-without-marker",
+      "operation": "pantsTaskCommandOf",
+      "input": {
+        "directory": "cli.fuzz",
+        "task": "t"
+      },
+      "expected": {
+        "value": "pants --no-pantsd export-codegen //package/cli.fuzz:t"
+      }
+    },
+    {
+      "id": "path-ending-in-package-without-slash",
+      "operation": "pantsTaskCommandOf",
+      "input": {
+        "directory": "/repo/package",
+        "task": "t"
+      },
+      "expected": {
+        "value": "pants --no-pantsd export-codegen //package/package:t"
+      }
+    },
+    {
+      "id": "path-ending-in-package-slash",
+      "operation": "pantsTaskCommandOf",
+      "input": {
+        "directory": "/repo/package/",
+        "task": "t"
+      },
+      "expected": {
+        "value": "pants --no-pantsd export-codegen //package/:t"
+      }
+    },
+    {
+      "id": "bare-name-trailing-slash",
+      "operation": "pantsTaskCommandOf",
+      "input": {
+        "directory": "cli.fuzz/",
+        "task": "t"
+      },
+      "expected": {
+        "value": "pants --no-pantsd export-codegen //package/cli.fuzz:t"
+      }
+    },
+    {
+      "id": "ts-names-sidecar-both-versions-and-task",
+      "operation": "describeProblem",
+      "input": {
+        "problem": {
+          "sidecar": "cli.fuzz",
+          "directory": "/repo/package/git-policy/cli.fuzz",
+          "refusal": "",
+          "stale": [
+            {
+              "name": "serde",
+              "expected": "1.0.200",
+              "found": [
+                "1.0.199"
+              ]
+            }
+          ]
+        },
+        "packageDirectory": "/repo/package/git-policy/cli"
+      },
+      "expected": {
+        "value": "cli.fuzz: its Cargo.lock no longer agrees with cli/Cargo.lock\n  serde: cli locks 1.0.200, where it locks 1.0.199\nRun `pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:lock.members` to record these versions, then commit its Cargo.lock."
+      }
+    },
+    {
+      "id": "ts-names-cargo-refusal",
+      "operation": "describeProblem",
+      "input": {
+        "problem": {
+          "sidecar": "cli.fuzz",
+          "directory": "/repo/package/git-policy/cli.fuzz",
+          "refusal": "error: the lock file needs to be updated but --locked was passed",
+          "stale": []
+        },
+        "packageDirectory": "/repo/package/git-policy/cli"
+      },
+      "expected": {
+        "value": "cli.fuzz: its Cargo.lock no longer agrees with cli/Cargo.lock\n  cargo refused the lock: error: the lock file needs to be updated but --locked was passed\nRun `pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:lock.members` to record these versions, then commit its Cargo.lock."
+      }
+    },
+    {
+      "id": "names-package-sidecar-does-not-lock",
+      "operation": "describeProblem",
+      "input": {
+        "problem": {
+          "sidecar": "cli.fuzz",
+          "directory": "/repo/package/git-policy/cli.fuzz",
+          "refusal": "",
+          "stale": [
+            {
+              "name": "zstd",
+              "expected": "0.13.0"
+            }
+          ]
+        },
+        "packageDirectory": "/repo/package/git-policy/cli"
+      },
+      "expected": {
+        "value": "cli.fuzz: its Cargo.lock no longer agrees with cli/Cargo.lock\n  zstd: cli locks 0.13.0, which it does not lock\nRun `pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:lock.members` to record these versions, then commit its Cargo.lock."
+      }
+    },
+    {
+      "id": "joins-multiple-found-versions",
+      "operation": "describeProblem",
+      "input": {
+        "problem": {
+          "sidecar": "cli.fuzz",
+          "directory": "/repo/package/git-policy/cli.fuzz",
+          "refusal": "",
+          "stale": [
+            {
+              "name": "libc",
+              "expected": "0.2.191",
+              "found": [
+                "0.2.180",
+                "0.2.190"
+              ]
+            }
+          ]
+        },
+        "packageDirectory": "/repo/package/git-policy/cli"
+      },
+      "expected": {
+        "value": "cli.fuzz: its Cargo.lock no longer agrees with cli/Cargo.lock\n  libc: cli locks 0.2.191, where it locks 0.2.180, 0.2.190\nRun `pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:lock.members` to record these versions, then commit its Cargo.lock."
+      }
+    },
+    {
+      "id": "resolves-relative-package-directory",
+      "operation": "describeProblem",
+      "input": {
+        "problem": {
+          "sidecar": "cli.fuzz",
+          "directory": "cli.fuzz",
+          "refusal": "",
+          "stale": []
+        },
+        "packageDirectory": "/repo/package/git-policy/cli/./sub/.."
+      },
+      "expected": {
+        "value": "cli.fuzz: its Cargo.lock no longer agrees with cli/Cargo.lock\nRun `pants --no-pantsd export-codegen //package/cli.fuzz:lock.members` to record these versions, then commit its Cargo.lock."
+      }
+    }
+  ]
+}

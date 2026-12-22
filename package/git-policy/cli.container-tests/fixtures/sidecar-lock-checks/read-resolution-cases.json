@@ -1,0 +1,622 @@
+{
+  "source": [
+    "package/git-policy/cli/bin/native-sidecar-lock-check-the-lock-reading.ts"
+  ],
+  "capturedAtRevision": "3af15d15c180d57222bb899de1a05b70365f0930",
+  "nodeVersion": "v26.15.1",
+  "normalizedFields": [
+    "The disposable fixture root path is replaced by <fixture> in directories, invocation arguments and invocation cwd.",
+    "The JavaScript SyntaxError message from JSON.parse is recorded as <JSON.parse error>; the Rust error keeps its own parser message."
+  ],
+  "standin": "A temporary Node program named cargo answered each recorded outcome; it is not committed.",
+  "cases": [
+    {
+      "id": "metadata-success-sorts-and-deduplicates",
+      "operation": "readResolution",
+      "input": {
+        "directory": "<fixture>/standin/cwd",
+        "asDependency": false,
+        "outcome": {
+          "status": 0,
+          "stdout": "{\"packages\":[{\"name\":\"serde\",\"version\":\"1.0.200\"},{\"name\":\"clap\",\"version\":\"4.5.0\"},{\"name\":\"serde\",\"version\":\"1.0.200\"}]}",
+          "stderr": ""
+        }
+      },
+      "expected": {
+        "value": {
+          "packages": [
+            {
+              "name": "clap",
+              "version": "4.5.0"
+            },
+            {
+              "name": "serde",
+              "version": "1.0.200"
+            }
+          ],
+          "refusal": ""
+        },
+        "invocation": {
+          "cwd": "<fixture>/standin/cwd",
+          "args": [
+            "metadata",
+            "--format-version",
+            "1",
+            "--locked",
+            "--offline",
+            "--manifest-path",
+            "<fixture>/standin/cwd/Cargo.toml"
+          ]
+        }
+      }
+    },
+    {
+      "id": "metadata-success-empty-packages",
+      "operation": "readResolution",
+      "input": {
+        "directory": "<fixture>/standin/cwd",
+        "asDependency": false,
+        "outcome": {
+          "status": 0,
+          "stdout": "{\"packages\":[]}",
+          "stderr": ""
+        }
+      },
+      "expected": {
+        "value": {
+          "packages": [],
+          "refusal": ""
+        },
+        "invocation": {
+          "cwd": "<fixture>/standin/cwd",
+          "args": [
+            "metadata",
+            "--format-version",
+            "1",
+            "--locked",
+            "--offline",
+            "--manifest-path",
+            "<fixture>/standin/cwd/Cargo.toml"
+          ]
+        }
+      }
+    },
+    {
+      "id": "metadata-nonzero-status-refusal-line",
+      "operation": "readResolution",
+      "input": {
+        "directory": "<fixture>/standin/cwd",
+        "asDependency": false,
+        "outcome": {
+          "status": 101,
+          "stdout": "ignored",
+          "stderr": "warning: waiting\nBlocking waiting for file lock on package cache\nerror: the lock file needs to be updated but --locked was passed\nhelp: more\n"
+        }
+      },
+      "expected": {
+        "value": {
+          "packages": [],
+          "refusal": "error: the lock file needs to be updated but --locked was passed"
+        },
+        "invocation": {
+          "cwd": "<fixture>/standin/cwd",
+          "args": [
+            "metadata",
+            "--format-version",
+            "1",
+            "--locked",
+            "--offline",
+            "--manifest-path",
+            "<fixture>/standin/cwd/Cargo.toml"
+          ]
+        }
+      }
+    },
+    {
+      "id": "metadata-signal-status-is-refusal",
+      "operation": "readResolution",
+      "input": {
+        "directory": "<fixture>/standin/cwd",
+        "asDependency": false,
+        "outcome": {
+          "status": 0,
+          "stdout": "",
+          "stderr": "error: stopped by signal\n",
+          "signal": "SIGTERM"
+        }
+      },
+      "expected": {
+        "value": {
+          "packages": [],
+          "refusal": "error: stopped by signal"
+        },
+        "invocation": {
+          "cwd": "<fixture>/standin/cwd",
+          "args": [
+            "metadata",
+            "--format-version",
+            "1",
+            "--locked",
+            "--offline",
+            "--manifest-path",
+            "<fixture>/standin/cwd/Cargo.toml"
+          ]
+        }
+      }
+    },
+    {
+      "id": "metadata-malformed-package-list",
+      "operation": "readResolution",
+      "input": {
+        "directory": "<fixture>/standin/cwd",
+        "asDependency": false,
+        "outcome": {
+          "status": 0,
+          "stdout": "{\"packages\":\"serde\"}",
+          "stderr": ""
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "cargo metadata printed no package list."
+        },
+        "invocation": {
+          "cwd": "<fixture>/standin/cwd",
+          "args": [
+            "metadata",
+            "--format-version",
+            "1",
+            "--locked",
+            "--offline",
+            "--manifest-path",
+            "<fixture>/standin/cwd/Cargo.toml"
+          ]
+        }
+      }
+    },
+    {
+      "id": "metadata-not-json",
+      "operation": "readResolution",
+      "input": {
+        "directory": "<fixture>/standin/cwd",
+        "asDependency": false,
+        "outcome": {
+          "status": 0,
+          "stdout": "not json\n",
+          "stderr": ""
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "SyntaxError",
+          "message": "<JSON.parse error>"
+        },
+        "invocation": {
+          "cwd": "<fixture>/standin/cwd",
+          "args": [
+            "metadata",
+            "--format-version",
+            "1",
+            "--locked",
+            "--offline",
+            "--manifest-path",
+            "<fixture>/standin/cwd/Cargo.toml"
+          ]
+        }
+      }
+    },
+    {
+      "id": "dependency-tree-success-ignores-path-and-markers",
+      "operation": "readResolution",
+      "input": {
+        "directory": "<fixture>/standin/cwd",
+        "asDependency": true,
+        "outcome": {
+          "status": 0,
+          "stdout": "serde v1.0.200 (/some/path)\nclap v4.5.0\nserde v1.0.200 (/some/path)\nshared v0.1.0 (/some/path) (*)\n",
+          "stderr": ""
+        }
+      },
+      "expected": {
+        "value": {
+          "packages": [
+            {
+              "name": "clap",
+              "version": "4.5.0"
+            },
+            {
+              "name": "serde",
+              "version": "1.0.200"
+            },
+            {
+              "name": "shared",
+              "version": "0.1.0"
+            }
+          ],
+          "refusal": ""
+        },
+        "invocation": {
+          "cwd": "<fixture>/standin/cwd",
+          "args": [
+            "tree",
+            "--edges",
+            "normal,build",
+            "--target",
+            "all",
+            "--prefix",
+            "none",
+            "--format",
+            "{p}",
+            "--color",
+            "never",
+            "--locked",
+            "--offline",
+            "--manifest-path",
+            "<fixture>/standin/cwd/Cargo.toml"
+          ]
+        }
+      }
+    },
+    {
+      "id": "dependency-tree-empty-output",
+      "operation": "readResolution",
+      "input": {
+        "directory": "<fixture>/standin/cwd",
+        "asDependency": true,
+        "outcome": {
+          "status": 0,
+          "stdout": "",
+          "stderr": ""
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "cargo tree printed an invalid package label: \"\""
+        },
+        "invocation": {
+          "cwd": "<fixture>/standin/cwd",
+          "args": [
+            "tree",
+            "--edges",
+            "normal,build",
+            "--target",
+            "all",
+            "--prefix",
+            "none",
+            "--format",
+            "{p}",
+            "--color",
+            "never",
+            "--locked",
+            "--offline",
+            "--manifest-path",
+            "<fixture>/standin/cwd/Cargo.toml"
+          ]
+        }
+      }
+    },
+    {
+      "id": "dependency-tree-label-without-v",
+      "operation": "readResolution",
+      "input": {
+        "directory": "<fixture>/standin/cwd",
+        "asDependency": true,
+        "outcome": {
+          "status": 0,
+          "stdout": "serde 1.0.200\n",
+          "stderr": ""
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "cargo tree printed an invalid package label: \"serde 1.0.200\""
+        },
+        "invocation": {
+          "cwd": "<fixture>/standin/cwd",
+          "args": [
+            "tree",
+            "--edges",
+            "normal,build",
+            "--target",
+            "all",
+            "--prefix",
+            "none",
+            "--format",
+            "{p}",
+            "--color",
+            "never",
+            "--locked",
+            "--offline",
+            "--manifest-path",
+            "<fixture>/standin/cwd/Cargo.toml"
+          ]
+        }
+      }
+    },
+    {
+      "id": "dependency-tree-single-field-label",
+      "operation": "readResolution",
+      "input": {
+        "directory": "<fixture>/standin/cwd",
+        "asDependency": true,
+        "outcome": {
+          "status": 0,
+          "stdout": "serde\n",
+          "stderr": ""
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "cargo tree printed an invalid package label: \"serde\""
+        },
+        "invocation": {
+          "cwd": "<fixture>/standin/cwd",
+          "args": [
+            "tree",
+            "--edges",
+            "normal,build",
+            "--target",
+            "all",
+            "--prefix",
+            "none",
+            "--format",
+            "{p}",
+            "--color",
+            "never",
+            "--locked",
+            "--offline",
+            "--manifest-path",
+            "<fixture>/standin/cwd/Cargo.toml"
+          ]
+        }
+      }
+    },
+    {
+      "id": "dependency-tree-leading-space-label",
+      "operation": "readResolution",
+      "input": {
+        "directory": "<fixture>/standin/cwd",
+        "asDependency": true,
+        "outcome": {
+          "status": 0,
+          "stdout": " serde v1.0.0\n",
+          "stderr": ""
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "cargo tree printed an invalid package label: \" serde v1.0.0\""
+        },
+        "invocation": {
+          "cwd": "<fixture>/standin/cwd",
+          "args": [
+            "tree",
+            "--edges",
+            "normal,build",
+            "--target",
+            "all",
+            "--prefix",
+            "none",
+            "--format",
+            "{p}",
+            "--color",
+            "never",
+            "--locked",
+            "--offline",
+            "--manifest-path",
+            "<fixture>/standin/cwd/Cargo.toml"
+          ]
+        }
+      }
+    },
+    {
+      "id": "dependency-tree-double-space-label",
+      "operation": "readResolution",
+      "input": {
+        "directory": "<fixture>/standin/cwd",
+        "asDependency": true,
+        "outcome": {
+          "status": 0,
+          "stdout": "serde  v1.0.0\n",
+          "stderr": ""
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "cargo tree printed an invalid package label: \"serde  v1.0.0\""
+        },
+        "invocation": {
+          "cwd": "<fixture>/standin/cwd",
+          "args": [
+            "tree",
+            "--edges",
+            "normal,build",
+            "--target",
+            "all",
+            "--prefix",
+            "none",
+            "--format",
+            "{p}",
+            "--color",
+            "never",
+            "--locked",
+            "--offline",
+            "--manifest-path",
+            "<fixture>/standin/cwd/Cargo.toml"
+          ]
+        }
+      }
+    },
+    {
+      "id": "dependency-tree-interior-blank-line",
+      "operation": "readResolution",
+      "input": {
+        "directory": "<fixture>/standin/cwd",
+        "asDependency": true,
+        "outcome": {
+          "status": 0,
+          "stdout": "serde v1.0.0\n\nclap v4.5.0\n",
+          "stderr": ""
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "cargo tree printed an invalid package label: \"\""
+        },
+        "invocation": {
+          "cwd": "<fixture>/standin/cwd",
+          "args": [
+            "tree",
+            "--edges",
+            "normal,build",
+            "--target",
+            "all",
+            "--prefix",
+            "none",
+            "--format",
+            "{p}",
+            "--color",
+            "never",
+            "--locked",
+            "--offline",
+            "--manifest-path",
+            "<fixture>/standin/cwd/Cargo.toml"
+          ]
+        }
+      }
+    },
+    {
+      "id": "dependency-tree-crlf-and-trailing-blank-lines",
+      "operation": "readResolution",
+      "input": {
+        "directory": "<fixture>/standin/cwd",
+        "asDependency": true,
+        "outcome": {
+          "status": 0,
+          "stdout": "serde v1.0.0\r\nclap v4.5.0\r\n\r\n",
+          "stderr": ""
+        }
+      },
+      "expected": {
+        "value": {
+          "packages": [
+            {
+              "name": "clap",
+              "version": "4.5.0"
+            },
+            {
+              "name": "serde",
+              "version": "1.0.0"
+            }
+          ],
+          "refusal": ""
+        },
+        "invocation": {
+          "cwd": "<fixture>/standin/cwd",
+          "args": [
+            "tree",
+            "--edges",
+            "normal,build",
+            "--target",
+            "all",
+            "--prefix",
+            "none",
+            "--format",
+            "{p}",
+            "--color",
+            "never",
+            "--locked",
+            "--offline",
+            "--manifest-path",
+            "<fixture>/standin/cwd/Cargo.toml"
+          ]
+        }
+      }
+    },
+    {
+      "id": "dependency-tree-single-package-no-newline",
+      "operation": "readResolution",
+      "input": {
+        "directory": "<fixture>/standin/cwd",
+        "asDependency": true,
+        "outcome": {
+          "status": 0,
+          "stdout": "serde v1.0.0",
+          "stderr": ""
+        }
+      },
+      "expected": {
+        "value": {
+          "packages": [
+            {
+              "name": "serde",
+              "version": "1.0.0"
+            }
+          ],
+          "refusal": ""
+        },
+        "invocation": {
+          "cwd": "<fixture>/standin/cwd",
+          "args": [
+            "tree",
+            "--edges",
+            "normal,build",
+            "--target",
+            "all",
+            "--prefix",
+            "none",
+            "--format",
+            "{p}",
+            "--color",
+            "never",
+            "--locked",
+            "--offline",
+            "--manifest-path",
+            "<fixture>/standin/cwd/Cargo.toml"
+          ]
+        }
+      }
+    },
+    {
+      "id": "metadata-start-failure",
+      "operation": "readResolution",
+      "input": {
+        "directory": "<fixture>/standin/cwd",
+        "asDependency": false,
+        "outcome": {
+          "startFailure": true
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "cargo metadata could not start or its output could not be read."
+        }
+      }
+    },
+    {
+      "id": "dependency-tree-start-failure",
+      "operation": "readResolution",
+      "input": {
+        "directory": "<fixture>/standin/cwd",
+        "asDependency": true,
+        "outcome": {
+          "startFailure": true
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "cargo tree could not start or its output could not be read."
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+[workspace]
+[package]
+name = "cli-fuzz"
+version = "0.1.0"
+edition = "2024"
+[lib]
+path = "lib.rs"
+
+[dependencies]
+cli_alias = { package = "cli", path = "../cli" }
