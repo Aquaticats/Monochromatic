@@ -30,8 +30,8 @@ function standinSetup(): string {
     'node "$HOME/standin/make-images.ts" "$HOME"',
     'export IMAGE_DIFF_VOYAGE_API_KEY="$(openssl rand -hex 16)"',
     'export IMAGE_DIFF_GEMINI_API_KEY="$(openssl rand -hex 16)"',
-    'export NODE_OPTIONS="--import=$HOME/standin/route.ts"',
-    '(node "$HOME/standin/server.ts" >>"$HOME/standin/server.log" 2>&1 &)',
+    'export NODE_OPTIONS="--import=$HOME/standin/service.ts"',
+    '(node "$HOME/standin/service.ts" >>"$HOME/standin/server.log" 2>&1 &)',
     'until curl --silent --output /dev/null --max-time 2 http://127.0.0.1:8787/health; do sleep 0.05; done',
     '',
   ].join('\n',);
@@ -47,11 +47,7 @@ const scenario: Scenario = {
   rows: 29,
   sampleFiles: [
     {
-      path: 'standin/route.ts',
-      from: 'files/standin-fetch-route.ts',
-    },
-    {
-      path: 'standin/server.ts',
+      path: 'standin/service.ts',
       from: 'files/standin-embedding-service.ts',
     },
     {
