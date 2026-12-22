@@ -17,6 +17,7 @@ use orca_browser_support::{
     CreatedDirectory,
     FOCUSED_CONTROL_SPOKEN,
     PAGE_DATA_URL,
+    PAGE_TITLE,
     PAGE_TITLE_SPOKEN,
     blocked_proxy_url,
     find_program,
@@ -34,7 +35,8 @@ const CHROMIUM_PROGRAMS: [&str; 4] =
 
 /// A real Orca speaks a local Chromium page's title and focused button.
 ///
-/// Ignored on a plain test run, so a host without Chromium reports it as skipped instead of passed;
+/// Ignored on a plain test run,
+/// so a host without Chromium reports it as skipped instead of passed;
 ///  `verify.container` installs Chromium and runs ignored tests too.
 #[test]
 #[ignore = "needs chromium, which verify.container installs"]
@@ -54,6 +56,9 @@ fn a_real_orca_speaks_a_chromium_page() -> Result<()> {
         chromium.display().to_string(),
         "--ozone-platform=wayland".to_string(),
         format!("--user-data-dir={}", profile.path().display()),
+        // Chromium maps its window before the data page title reaches the accessibility tree;
+        // Orca speaks the window title once on activation, so the window opens with the page title.
+        format!("--window-name={PAGE_TITLE}"),
         "--no-sandbox".to_string(),
         "--disable-gpu".to_string(),
         "--no-first-run".to_string(),

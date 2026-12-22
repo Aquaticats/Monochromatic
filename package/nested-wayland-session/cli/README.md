@@ -2421,8 +2421,13 @@ because that profile only allows its temporary image files under `/tmp`
 Pass each browser a local page (a `data:` URL works without any network) and a throwaway profile:
 
 - Chromium:
-  `chromium --ozone-platform=wayland --user-data-dir=<empty dir> --no-sandbox <data URL>`.
+  `chromium --ozone-platform=wayland --user-data-dir=<empty dir> --no-sandbox --window-name=<page title> <data URL>`.
   `--no-sandbox` is needed when Chromium runs as root or cannot start its own sandbox.
+  Chromium maps its window before the page title reaches the accessibility tree;
+  Orca speaks the window title once on activation,
+  so `--window-name=<page title>` opens it with the page title
+  (see [`doc/troubleshooting/chromium-opens-window-before-page-title-reaches-orca.md`](
+../../../doc/troubleshooting/chromium-opens-window-before-page-title-reaches-orca.md)).
   No accessibility switch is needed with this session's environment;
   an older Chromium that ignores it takes `--force-renderer-accessibility`.
   Add `--disable-background-networking --no-first-run --proxy-server=http://127.0.0.1:9`

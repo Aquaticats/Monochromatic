@@ -1,0 +1,13 @@
+# Screen reader tests each start real Orca sessions; serialize them so a running
+# Orca from a browser test cannot make the GTK dialog test skip or fail its
+# no-orphan check, and the container keeps one browser session in memory at a time.
+[test-groups]
+orca-sessions = { max-threads = 1 }
+
+[[profile.default.overrides]]
+filter = 'binary(/orca/)'
+test-group = 'orca-sessions'
+
+[[profile.default.overrides]]
+filter = 'test(/orca/)'
+test-group = 'orca-sessions'

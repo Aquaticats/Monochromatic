@@ -316,5 +316,12 @@ a host check added during implementation refused the second session.
   the `Containerfile` installs `chromium`,
   `firefox` and `electron44`.
   They were run on the host with the Arch Chromium package extracted into the agent scratch directory
-  (the host has no installed `chromium` command);
-  the container run of those three packages has not been measured yet.
+  (the host has no installed `chromium` command).
+- Chromium 159 in the container maps its window with `Untitled - Chromium` before the page title reaches the
+  accessible frame name,
+  and Orca 51.2 speaks the frame title once on activation and ignores the later name change.
+  The Chromium test passes `--window-name=<page title>` so the window opens with the page title;
+  see
+  [`doc/troubleshooting/chromium-opens-window-before-page-title-reaches-orca.md`](../troubleshooting/chromium-opens-window-before-page-title-reaches-orca.md).
+- The container keeps one browser session in memory at a time by serializing tests whose binary or test name
+  contains `orca` with `.config/nextest.toml`.
