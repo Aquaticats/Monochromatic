@@ -1,0 +1,448 @@
+{
+  "about": "Removal-force guest arm catalog, selection, nextest filterset and marker ordering",
+  "captureRevision": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+  "sources": [
+    "package/git-policy/cli/e2e/removal-force-guest-arms.ts"
+  ],
+  "catalog": [
+    {
+      "only": "1",
+      "test": "the_staging_folder_arm",
+      "markers": [
+        "REMOVAL-FORCE arm=1 one-force=unmounted-there-then-destroyed receipt=done staging=gone"
+      ]
+    },
+    {
+      "only": "2",
+      "test": "the_snapshot_batch_arm",
+      "markers": [
+        "REMOVAL-FORCE arm=2 live-proof=pool-list"
+      ]
+    },
+    {
+      "only": "3",
+      "test": "a_clone_the_wrapper_cannot_prove_arm",
+      "markers": [
+        "REMOVAL-FORCE arm=3 refused=none-and-one destroyed=two",
+        "REMOVAL-FORCE arm=3 origin-of-the-live-clone=destroyed record-origin=standing"
+      ]
+    },
+    {
+      "only": "3b",
+      "test": "a_reused_names_origin_another_clone_depends_on_arm",
+      "markers": [
+        "REMOVAL-FORCE arm=12 origin-of-the-live-clone=standing another-clone-holds-it=yes report-names-it=yes"
+      ]
+    },
+    {
+      "only": "4a",
+      "test": "with_no_force_arm",
+      "markers": [
+        "REMOVAL-FORCE arm=4a no-force=refused settling=refused plan=kept"
+      ]
+    },
+    {
+      "only": "4b",
+      "test": "with_one_force_arm",
+      "markers": [
+        "REMOVAL-FORCE arm=4b one-force=destroyed"
+      ]
+    },
+    {
+      "only": "4c",
+      "test": "with_two_forces_arm",
+      "markers": [
+        "REMOVAL-FORCE arm=4c two-forces=destroyed"
+      ]
+    },
+    {
+      "only": "4d",
+      "test": "the_clone_gone_arm",
+      "markers": [
+        "REMOVAL-FORCE arm=4d left-with=no-route plan=kept clone=gone settling=refused"
+      ]
+    },
+    {
+      "only": "5",
+      "test": "a_persons_lock_arm",
+      "markers": [
+        "REMOVAL-FORCE arm=5 two-forces=lock-deleted-and-worktree-removed"
+      ]
+    },
+    {
+      "only": "6a",
+      "test": "a_modified_file_arm",
+      "markers": [
+        "REMOVAL-FORCE arm=6a modified=refused-without-force removed-with-one"
+      ]
+    },
+    {
+      "only": "6b",
+      "test": "an_untracked_file_arm",
+      "markers": [
+        "REMOVAL-FORCE arm=6b untracked=refused-without-force removed-with-one"
+      ]
+    },
+    {
+      "only": "6c",
+      "test": "a_staged_change_arm",
+      "markers": [
+        "REMOVAL-FORCE arm=6c staged=refused-without-force-as-git-does removed-with-one"
+      ]
+    },
+    {
+      "only": "7a",
+      "test": "a_working_directorys_arm",
+      "markers": [
+        "REMOVAL-FORCE arm=13 holder-shape=working-directory"
+      ]
+    },
+    {
+      "only": "7b",
+      "test": "an_open_files_arm",
+      "markers": [
+        "REMOVAL-FORCE arm=14 holder-shape=open-file"
+      ]
+    },
+    {
+      "only": "7c",
+      "test": "a_holders_namespaces_arm",
+      "markers": [
+        "REMOVAL-FORCE arm=15 holder-shape=own-mount-namespace"
+      ]
+    },
+    {
+      "only": "7d",
+      "test": "a_shell_standing_in_the_clones_arm",
+      "markers": [
+        "REMOVAL-FORCE arm=16 holder-shape=shell-in-the-clone"
+      ]
+    },
+    {
+      "only": "7e",
+      "test": "a_holder_the_command_may_end_arm",
+      "markers": [
+        "REMOVAL-FORCE arm=17 holder-shape=unit-of-its-own"
+      ]
+    },
+    {
+      "only": "7f",
+      "test": "a_slot_nothing_holds_arm",
+      "markers": [
+        "REMOVAL-FORCE arm=18 holder-shape=nothing-holds-it"
+      ]
+    }
+  ],
+  "selectionCases": [
+    {
+      "name": "selected-arms-\"\"",
+      "input": {
+        "word": ""
+      },
+      "expected": {
+        "ok": true,
+        "arms": [
+          "1",
+          "2",
+          "3",
+          "3b",
+          "4a",
+          "4b",
+          "4c",
+          "4d",
+          "5",
+          "6a",
+          "6b",
+          "6c",
+          "7a",
+          "7b",
+          "7c",
+          "7d",
+          "7e",
+          "7f"
+        ]
+      }
+    },
+    {
+      "name": "selected-arms-\"1\"",
+      "input": {
+        "word": "1"
+      },
+      "expected": {
+        "ok": true,
+        "arms": [
+          "1"
+        ]
+      }
+    },
+    {
+      "name": "selected-arms-\"3b\"",
+      "input": {
+        "word": "3b"
+      },
+      "expected": {
+        "ok": true,
+        "arms": [
+          "3b"
+        ]
+      }
+    },
+    {
+      "name": "selected-arms-\"6a,1\"",
+      "input": {
+        "word": "6a,1"
+      },
+      "expected": {
+        "ok": true,
+        "arms": [
+          "1",
+          "6a"
+        ]
+      }
+    },
+    {
+      "name": "selected-arms-\"1,1\"",
+      "input": {
+        "word": "1,1"
+      },
+      "expected": {
+        "ok": true,
+        "arms": [
+          "1"
+        ]
+      }
+    },
+    {
+      "name": "selected-arms-\"1,6a,1\"",
+      "input": {
+        "word": "1,6a,1"
+      },
+      "expected": {
+        "ok": true,
+        "arms": [
+          "1",
+          "6a"
+        ]
+      }
+    },
+    {
+      "name": "selected-arms-\"99\"",
+      "input": {
+        "word": "99"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "Error",
+          "message": "unknown arm(s) 99; use 1, 2, 3, 3b, 4a, 4b, 4c, 4d, 5, 6a, 6b, 6c, 7a, 7b, 7c, 7d, 7e, 7f"
+        }
+      }
+    },
+    {
+      "name": "selected-arms-\"1,99,8\"",
+      "input": {
+        "word": "1,99,8"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "Error",
+          "message": "unknown arm(s) 99, 8; use 1, 2, 3, 3b, 4a, 4b, 4c, 4d, 5, 6a, 6b, 6c, 7a, 7b, 7c, 7d, 7e, 7f"
+        }
+      }
+    },
+    {
+      "name": "selected-arms-\",\"",
+      "input": {
+        "word": ","
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "Error",
+          "message": "unknown arm(s) , ; use 1, 2, 3, 3b, 4a, 4b, 4c, 4d, 5, 6a, 6b, 6c, 7a, 7b, 7c, 7d, 7e, 7f"
+        }
+      }
+    },
+    {
+      "name": "selected-arms-\"1,\"",
+      "input": {
+        "word": "1,"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "Error",
+          "message": "unknown arm(s) ; use 1, 2, 3, 3b, 4a, 4b, 4c, 4d, 5, 6a, 6b, 6c, 7a, 7b, 7c, 7d, 7e, 7f"
+        }
+      }
+    },
+    {
+      "name": "selected-arms-\" 1\"",
+      "input": {
+        "word": " 1"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "Error",
+          "message": "unknown arm(s)  1; use 1, 2, 3, 3b, 4a, 4b, 4c, 4d, 5, 6a, 6b, 6c, 7a, 7b, 7c, 7d, 7e, 7f"
+        }
+      }
+    }
+  ],
+  "filtersetCases": [
+    {
+      "name": "filterset-empty",
+      "input": {
+        "arms": []
+      },
+      "expected": ""
+    },
+    {
+      "name": "filterset-first-one",
+      "input": {
+        "arms": [
+          "1"
+        ]
+      },
+      "expected": "test(the_staging_folder_arm)"
+    },
+    {
+      "name": "filterset-first-two",
+      "input": {
+        "arms": [
+          "1",
+          "2"
+        ]
+      },
+      "expected": "test(the_staging_folder_arm) | test(the_snapshot_batch_arm)"
+    },
+    {
+      "name": "filterset-arm-three",
+      "input": {
+        "arms": [
+          "3"
+        ]
+      },
+      "expected": "test(a_clone_the_wrapper_cannot_prove_arm)"
+    },
+    {
+      "name": "filterset-all",
+      "input": {
+        "arms": [
+          "1",
+          "2",
+          "3",
+          "3b",
+          "4a",
+          "4b",
+          "4c",
+          "4d",
+          "5",
+          "6a",
+          "6b",
+          "6c",
+          "7a",
+          "7b",
+          "7c",
+          "7d",
+          "7e",
+          "7f"
+        ]
+      },
+      "expected": "test(the_staging_folder_arm) | test(the_snapshot_batch_arm) | test(a_clone_the_wrapper_cannot_prove_arm) | test(a_reused_names_origin_another_clone_depends_on_arm) | test(with_no_force_arm) | test(with_one_force_arm) | test(with_two_forces_arm) | test(the_clone_gone_arm) | test(a_persons_lock_arm) | test(a_modified_file_arm) | test(an_untracked_file_arm) | test(a_staged_change_arm) | test(a_working_directorys_arm) | test(an_open_files_arm) | test(a_holders_namespaces_arm) | test(a_shell_standing_in_the_clones_arm) | test(a_holder_the_command_may_end_arm) | test(a_slot_nothing_holds_arm)"
+    }
+  ],
+  "markerCases": [
+    {
+      "name": "markers-empty",
+      "input": {
+        "arms": []
+      },
+      "expected": []
+    },
+    {
+      "name": "markers-first-one",
+      "input": {
+        "arms": [
+          "1"
+        ]
+      },
+      "expected": [
+        "REMOVAL-FORCE arm=1 one-force=unmounted-there-then-destroyed receipt=done staging=gone"
+      ]
+    },
+    {
+      "name": "markers-first-two",
+      "input": {
+        "arms": [
+          "1",
+          "2"
+        ]
+      },
+      "expected": [
+        "REMOVAL-FORCE arm=1 one-force=unmounted-there-then-destroyed receipt=done staging=gone",
+        "REMOVAL-FORCE arm=2 live-proof=pool-list"
+      ]
+    },
+    {
+      "name": "markers-arm-three",
+      "input": {
+        "arms": [
+          "3"
+        ]
+      },
+      "expected": [
+        "REMOVAL-FORCE arm=3 refused=none-and-one destroyed=two",
+        "REMOVAL-FORCE arm=3 origin-of-the-live-clone=destroyed record-origin=standing"
+      ]
+    },
+    {
+      "name": "markers-all",
+      "input": {
+        "arms": [
+          "1",
+          "2",
+          "3",
+          "3b",
+          "4a",
+          "4b",
+          "4c",
+          "4d",
+          "5",
+          "6a",
+          "6b",
+          "6c",
+          "7a",
+          "7b",
+          "7c",
+          "7d",
+          "7e",
+          "7f"
+        ]
+      },
+      "expected": [
+        "REMOVAL-FORCE arm=1 one-force=unmounted-there-then-destroyed receipt=done staging=gone",
+        "REMOVAL-FORCE arm=2 live-proof=pool-list",
+        "REMOVAL-FORCE arm=3 refused=none-and-one destroyed=two",
+        "REMOVAL-FORCE arm=3 origin-of-the-live-clone=destroyed record-origin=standing",
+        "REMOVAL-FORCE arm=12 origin-of-the-live-clone=standing another-clone-holds-it=yes report-names-it=yes",
+        "REMOVAL-FORCE arm=4a no-force=refused settling=refused plan=kept",
+        "REMOVAL-FORCE arm=4b one-force=destroyed",
+        "REMOVAL-FORCE arm=4c two-forces=destroyed",
+        "REMOVAL-FORCE arm=4d left-with=no-route plan=kept clone=gone settling=refused",
+        "REMOVAL-FORCE arm=5 two-forces=lock-deleted-and-worktree-removed",
+        "REMOVAL-FORCE arm=6a modified=refused-without-force removed-with-one",
+        "REMOVAL-FORCE arm=6b untracked=refused-without-force removed-with-one",
+        "REMOVAL-FORCE arm=6c staged=refused-without-force-as-git-does removed-with-one",
+        "REMOVAL-FORCE arm=13 holder-shape=working-directory",
+        "REMOVAL-FORCE arm=14 holder-shape=open-file",
+        "REMOVAL-FORCE arm=15 holder-shape=own-mount-namespace",
+        "REMOVAL-FORCE arm=16 holder-shape=shell-in-the-clone",
+        "REMOVAL-FORCE arm=17 holder-shape=unit-of-its-own",
+        "REMOVAL-FORCE arm=18 holder-shape=nothing-holds-it"
+      ]
+    }
+  ]
+}
