@@ -62,6 +62,28 @@ use std::sync::{
 /// const released = new Promise((resolve) => { release = resolve; });
 /// ```
 use tokio::sync::oneshot;
+/// Import the duration for the test bound.
+/// What:
+///     `Duration` expresses the maximum wait for a staging task to finish.
+/// Why:
+///     A leak of the turn after a throw or panic must fail boundedly instead of hanging.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TEST_WAIT_LIMIT_MS = 5000;
+/// ```
+use std::time::Duration;
+
+/// What:
+///  Maximum wait for one staging task in these controls.
+/// Why:
+///  A broken turn release fails with a named timeout instead of waiting forever.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TEST_WAIT_LIMIT_MS = 5000;
+/// ```
+const TEST_WAIT_LIMIT: Duration = Duration::from_secs(5);
 
 /// What:
 ///  Read the recorded command order behind its lock.
@@ -176,8 +198,14 @@ async fn releases_next_staging_turn_when_a_staging_command_throws() {
     // ```
     assert_eq!(recorded_order(&order), vec![String::from("first")]);
     release_sender.send(()).expect("the first release receiver is present");
-    let first_result = first.await.expect("the first staging task joins");
-    let second_result = second.await.expect("the second staging task joins");
+    let first_result = tokio::time::timeout(TEST_WAIT_LIMIT, first)
+        .await
+        .expect("the first staging task joins within the bound")
+        .expect("the first staging task joins");
+    let second_result = tokio::time::timeout(TEST_WAIT_LIMIT, second)
+        .await
+        .expect("the second staging task joins within the bound")
+        .expect("the second staging task joins");
     let caught = first_result.expect_err("the first staging command returns an error");
     // What: Compare the caught message with the captured TypeScript error.
     // Why: The error was propagated instead of swallowed by the queue.
@@ -298,8 +326,14 @@ async fn releases_next_staging_turn_when_a_staging_command_panics() {
     // ```
     assert_eq!(recorded_order(&order), vec![String::from("first")]);
     release_sender.send(()).expect("the panicking release receiver is present");
-    let first_join = first.await.expect_err("the first staging task panics");
-    let second_result = second.await.expect("the second staging task joins");
+    let first_join = tokio::time::timeout(TEST_WAIT_LIMIT, first)
+        .await
+        .expect("the panicking staging task joins within the bound")
+        .expect_err("the first staging task panics");
+    let second_result = tokio::time::timeout(TEST_WAIT_LIMIT, second)
+        .await
+        .expect("the second staging task joins within the bound")
+        .expect("the second staging task joins");
     // What: Confirm the first task ended by panic and the second completed.
     // Why: Both tasks are joined before the test ends,
     //  and the queue released the turn.
