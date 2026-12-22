@@ -478,11 +478,16 @@ Design scenarios exercise the accepted concurrent-commit design:
   (`refs/worktree/cli-git-service/<batch>`) survives the recovery
   (a kill between the import and the intent leaves one that no intent names,
   and the record the landing writes beside its batch is what the restart keeps its commit with and then removes it by),
-  `the-unlanded-commit-is-kept` requires exactly one readable, numbered `refs/cli-git/kept/<batch>` at the two points before the branch move:
-  the kept reference the recovery wrote, either still standing when the follow-up ends or recorded in
+  `the-unlanded-commit-is-kept` requires exactly one readable,
+  numbered `refs/cli-git/kept/<batch>` at the two points before the branch move:
+  the kept reference the recovery wrote,
+  either still standing when the follow-up ends or recorded in
   `monochromatic-git-policy-cli-kept-references.jsonl` as pruned once the retried commit reached the branch it names,
   and the commit it holds must exist and carry exactly one of the two agents' bracketed tokens,
-  so absence, a wrong token, a token from another attempt, a malformed name and a dangling reference all fail,
+  so absence,
+  a wrong token,
+  a token from another attempt,
+  a malformed name and a dangling reference all fail,
   `the-branch-took-the-commit` requires no kept reference at either point after the branch move,
   and `the-kept-commit-carries-an-agents-token` reads the commit the kept reference holds.
   A kept reference is not a leftover:
