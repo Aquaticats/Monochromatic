@@ -3253,3 +3253,76 @@ pub mod check_guest_adoption_unmount_arm;
 /// await runTheStep(chosen);
 /// ```
 pub mod check_guest_adoption_driver;
+
+/// What:
+///  The propagation guest driver's constants,
+///  marker list,
+///  default paths and time bounds.
+/// Why:
+///  The driver's scripts and cases share these values with the reused
+///  adoption fixture.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const EXPECTED_MARKERS = ['PROPAGATION fixture guest=', ...];
+/// ```
+pub mod check_guest_propagation_fixture;
+
+/// What:
+///  The propagation guest driver's two exact guest shell scripts.
+/// Why:
+///  The detached step quotes them into its captured `.step.sh` files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const script = ['set -eu', ...].join('\n');
+/// ```
+pub mod check_guest_propagation_scripts;
+
+/// What:
+///  The propagation driver's step words,
+///  validation and shared options.
+/// Why:
+///  The TypeScript driver validates a step before making its log folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const step = steps[chosen.step];
+/// ```
+pub mod check_guest_propagation_options;
+
+/// What:
+///  The propagation guest driver's build and arm work inside the guest.
+/// Why:
+///  Both scripts run detached and share the guest operations.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await build(chosen); await run(chosen);
+/// ```
+pub mod check_guest_propagation_guest_work;
+
+/// What:
+///  The propagation guest driver's step dispatch and entry body.
+/// Why:
+///  The binary and tests call this reusable body over the shared supervisor.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await step(chosen);
+/// ```
+pub mod check_guest_propagation_driver;
+
+/// What:
+///  The propagation guest driver's four-step whole-run lifecycle.
+/// Why:
+///  Creation,
+///  preparation,
+///  build and run,
+///  destruction and multiple-failure reporting follow the shared rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await runWholeGuestRun({ label, chosen, keepGuest, steps });
+/// ```
+pub mod check_guest_propagation_whole_run;
