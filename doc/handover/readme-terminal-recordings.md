@@ -17,10 +17,8 @@ their `README.md`,
 - `package/deps-update/cli`.
 - `package/dependency-catalog/cli-cube`.
 - `package/llm/image-diff`.
-- `package/llm/token-count`.
 - `package/open-code-review-issue/cli`.
 - `package/rgffplay/cli`.
-- `package/search-fetch/cli`.
 - `package/claude-code-plugin/session-transcript`.
 
 The branches also add entries to `pnpm-lock.yaml` and `sandbox-deps.json`,
@@ -51,7 +49,9 @@ and may change `package/terminal-recording`.
 `package/fy/cli-rust`,
 `package/cargo-shadow/cli`,
 `package/env-local-json/core`,
-`package/terminal-exec/cli` and `package/repository-link/check`.
+`package/terminal-exec/cli`,
+`package/repository-link/check`,
+`package/llm/token-count` and `package/search-fetch/cli`.
 
 ## When you change the output of a recorded tool
 
