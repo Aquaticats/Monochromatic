@@ -221,7 +221,7 @@ fn fuzz_controls_planted_cases_match_capture() {
         // ```
         assert_eq!(
             evidence_files(evidence.as_path(), &replacements),
-            *field(expected, "evidenceFiles"),
+            crate::captured_results_at_current_locations::with_current_locations(field(expected, "evidenceFiles")),
             "{case_id}"
         );
         // What: Compare every stand-in invocation after replacing the disposable root.

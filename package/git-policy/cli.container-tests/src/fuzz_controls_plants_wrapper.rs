@@ -21,6 +21,7 @@
 use crate::fuzz_controls_plant::{
     Plant,
     PlantEdit,
+    STARTING_AND_WATCHING_PROGRAMS_CRATE,
     WRAPPER_CRATE,
 };
 
@@ -40,15 +41,15 @@ pub const WRAPPER_PLANTS: &[Plant] = &[
         module: r"index_lock_evidence",
         edits: &[
             PlantEdit {
-                from: r"let trimmed: &str = crate::foundation::js_text::trim_javascript_end(text);",
+                from: r"let trimmed: &str = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::text_operations_like_javascript::trim_javascript_end(text);",
                 to: r"let trimmed: &str = text;",
             },
         ],
     },
     Plant {
         name: r"start ticks past the safe integers are accepted",
-        crate_name: WRAPPER_CRATE,
-        module: r"process_start",
+        crate_name: STARTING_AND_WATCHING_PROGRAMS_CRATE,
+        module: r"when_a_process_started",
         edits: &[
             PlantEdit {
                 from: r"if ticks > SAFE_INTEGER_LIMIT {",
@@ -59,7 +60,7 @@ pub const WRAPPER_PLANTS: &[Plant] = &[
     Plant {
         name: r"branch -d is treated as a presentation letter",
         crate_name: WRAPPER_CRATE,
-        module: r"config_loading",
+        module: r"deciding_how_to_load_settings",
         edits: &[
             PlantEdit {
                 from: r#"b"cCdDfmMut""#,
@@ -74,7 +75,7 @@ pub const WRAPPER_PLANTS: &[Plant] = &[
     Plant {
         name: r"a bare git skips configuration",
         crate_name: WRAPPER_CRATE,
-        module: r"config_loading",
+        module: r"deciding_how_to_load_settings",
         edits: &[
             PlantEdit {
                 from: r"if layout.outcome == GlobalOutcome::NoCommand {
@@ -113,7 +114,7 @@ pub const WRAPPER_PLANTS: &[Plant] = &[
     Plant {
         name: r"the landing section is rejected as unknown",
         crate_name: WRAPPER_CRATE,
-        module: r"config_parse",
+        module: r"turning_settings_text_into_typed_settings",
         edits: &[
             PlantEdit {
                 from: r#"key == "hooks" || key == "indexLock" || key == "landing""#,
@@ -127,15 +128,15 @@ pub const WRAPPER_PLANTS: &[Plant] = &[
         module: r"wrapper_invocation",
         edits: &[
             PlantEdit {
-                from: r"break;",
-                to: r"continue;",
+                from: "control_meaning(token.as_encoded_bytes()) else {\n            break;",
+                to: "control_meaning(token.as_encoded_bytes()) else {\n            continue;",
             },
         ],
     },
     Plant {
         name: r"keep-going is removed without being recorded",
         crate_name: WRAPPER_CRATE,
-        module: r"wrapper_controls",
+        module: r"control_words_for_the_wrapper",
         edits: &[
             PlantEdit {
                 from: r"ControlMeaning::KeepGoing => controls.keep_going = true,",
@@ -146,7 +147,7 @@ pub const WRAPPER_PLANTS: &[Plant] = &[
     Plant {
         name: r"a publishing push skips the manual-push gate",
         crate_name: WRAPPER_CRATE,
-        module: r"wrapped_command",
+        module: r"deciding_what_a_wrapped_command_does",
         edits: &[
             PlantEdit {
                 from: r"if any_policy_applies(&gate_request, gated.as_slice()) {",
@@ -157,7 +158,7 @@ pub const WRAPPER_PLANTS: &[Plant] = &[
     Plant {
         name: r"object content past its declared size is accepted",
         crate_name: WRAPPER_CRATE,
-        module: r"candidate_batch",
+        module: r"reading_a_cat_file_batch_reply",
         edits: &[
             PlantEdit {
                 from: r"if terminator[0] != b'\n' {",
@@ -168,7 +169,7 @@ pub const WRAPPER_PLANTS: &[Plant] = &[
     Plant {
         name: r"an object reply for another object is accepted",
         crate_name: WRAPPER_CRATE,
-        module: r"candidate_batch",
+        module: r"reading_a_cat_file_batch_reply",
         edits: &[
             PlantEdit {
                 from: r"if requested.is_some() && requested.as_ref() != Some(&object) {",
@@ -179,7 +180,7 @@ pub const WRAPPER_PLANTS: &[Plant] = &[
     Plant {
         name: r"a path whose index records changed is left out of the staged delta",
         crate_name: WRAPPER_CRATE,
-        module: r"candidate_stage",
+        module: r"reading_stage_records",
         edits: &[
             PlantEdit {
                 from: r"if later != Some(*records) {",
@@ -190,7 +191,7 @@ pub const WRAPPER_PLANTS: &[Plant] = &[
     Plant {
         name: r"a rules file named with .. is accepted",
         crate_name: WRAPPER_CRATE,
-        module: r"config_rules_file",
+        module: r"the_rules_file_option",
         edits: &[
             PlantEdit {
                 from: r#"if component == "." || component == ".." {"#,
@@ -222,8 +223,8 @@ pub const WRAPPER_PLANTS: &[Plant] = &[
     },
     Plant {
         name: r"the start time is read from the field before it",
-        crate_name: WRAPPER_CRATE,
-        module: r"process_identity",
+        crate_name: STARTING_AND_WATCHING_PROGRAMS_CRATE,
+        module: r"telling_one_process_from_a_reused_number",
         edits: &[
             PlantEdit {
                 from: r"const LINUX_START_FIELD_INDEX: usize = 19;",

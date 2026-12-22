@@ -24,6 +24,10 @@
 #[path = "fuzz_controls_executable_cases/fuzz_controls_executable_support.rs"]
 mod fuzz_controls_executable_support;
 
+/// Current places of the captured plants.
+#[path = "fuzz_controls_cases/captured_results_at_current_locations.rs"]
+mod captured_results_at_current_locations;
+
 /// What:
 ///  Fixture repository materialization and inert cargo setup.
 /// Why:

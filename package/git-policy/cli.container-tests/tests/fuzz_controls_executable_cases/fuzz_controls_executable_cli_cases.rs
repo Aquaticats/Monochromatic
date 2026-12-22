@@ -396,7 +396,7 @@ fn check_case(case_value: &Value) {
     );
     assert_eq!(
         read_evidence_files(evidence.as_deref(), &paths),
-        *field(expected, "evidenceFiles"),
+        crate::captured_results_at_current_locations::with_current_locations(field(expected, "evidenceFiles")),
         "{case_id}: evidence files"
     );
     // What: Compare every recorded cargo invocation after path normalization.
