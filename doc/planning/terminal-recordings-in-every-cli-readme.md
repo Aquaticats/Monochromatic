@@ -226,6 +226,72 @@ Probed on 2026-12-22.
 - Errors of `wg-quicker` print their minified source before the message
   ([issue 7173](https://github.com/Aquaticats/Monochromatic/issues/7173)).
 
+### The packages in scope
+
+Found on 2026-12-22 from declared programs,
+folders named `cli` and entry files.
+Each is confirmed or taken out when its turn comes,
+by reading what a person types.
+
+- Commands of their own:
+  `package/android-exempt-unused/cli`,
+  `package/async-prompt/cli`,
+  `package/backup-path/cli`,
+  `package/before-enter/cli`,
+  `package/cargo-shadow/cli`,
+  `package/chromapm/cli`,
+  `package/claude-code-plugin/session-transcript`,
+  `package/claude-code-plugin/source`,
+  `package/config/opensnitch-ebpf-module-rebuild`,
+  `package/cpu-temperature/cli`,
+  `package/css/cli`,
+  `package/dependency-catalog/cli-cube`,
+  `package/dependency-catalog/cli-tighten`,
+  `package/deps-update/cli`,
+  `package/env-local-json/core`,
+  `package/environment/launcher`,
+  `package/file-enforcer/cli`,
+  `package/firewall/ivpn-ipv6-rule-repair`,
+  `package/forbidden-strings/cli`,
+  `package/fs-id/cli`,
+  `package/fy/cli`,
+  `package/fy/cli-rust`,
+  `package/git-clone-size/cli`,
+  `package/git-policy/cli`,
+  `package/linter/monochromatic-lint`,
+  `package/llm/image-diff`,
+  `package/llm/token-count`,
+  `package/mutation-test/cli`,
+  `package/mutation-test/cli-cargo-mutants`,
+  `package/mutation-test/cli-unused-export`,
+  `package/mvm/cli`,
+  `package/nested-wayland-session/cli`,
+  `package/open-code-review-issue/cli`,
+  `package/pi-plugin/spawn`,
+  `package/pnpm-shadow/cli`,
+  `package/repository-link/check`,
+  `package/repository-move/cli`,
+  `package/rgffplay/cli`,
+  `package/search-fetch/cli`,
+  `package/search-shadow/cli`,
+  `package/terminal-exec/cli`,
+  `package/vmsync/cli`,
+  `package/watch-restart/cli`,
+  `package/wg/cli-allowedips`,
+  `package/wg/cli-quicker`,
+  `package/wg/cli-quicker-exempt`,
+  `package/windows-firewall/cli`.
+- Tools with many commands,
+  where the main tasks must be chosen first:
+  `package/crate-release/cli`,
+  `package/monorepo-task/core-exec`,
+  `package/monorepo-task/pants-build`,
+  `package/pi-shared/subagent-driver`,
+  `package/browserslist/core-rust`.
+- `package/backup-path/cli`,
+  `package/dependency-catalog/cli-tighten` and `package/deps-update/cli` declare no program,
+  so a search of manifests alone misses them.
+
 ## Limits
 
 - An SVG uses the reader's own monospace font.
