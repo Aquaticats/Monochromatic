@@ -188,6 +188,7 @@ fn run_ensure_case(name: &str, input: &Value, expected: &Value) {
     let mut ran: usize = 0;
     let mut lines: Vec<String> = Vec::new();
     let mut error_lines: Vec<String> = Vec::new();
+    let mut proof_stdout: Vec<u8> = Vec::new();
     let mut log = |message: &str| {
         lines.push(message.to_string());
     };
@@ -219,6 +220,7 @@ fn run_ensure_case(name: &str, input: &Value, expected: &Value) {
         run: &mut run,
         controls: controls.as_slice(),
         log: &mut log,
+        proof_stdout: &mut proof_stdout,
         harness: harness.as_str(),
         inspect: &mut inspect,
         require_published,

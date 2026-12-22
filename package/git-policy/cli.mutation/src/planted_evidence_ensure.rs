@@ -20,6 +20,13 @@
 /// join(setting.evidence, plantedControlsRecordName)
 /// ```
 use std::path::Path;
+/// Import the writer trait for proof diagnostic lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// console.log(message)
+/// ```
+use std::io::Write;
 /// Import the shared limits reader and record type.
 ///
 /// In TS you'd write (pseudocode):
@@ -205,7 +212,7 @@ pub enum PlantedDecision {
 /// ```ts
 /// type PlantedControlsCall = {
 ///   setting, evidenceRoot, evidencePrefix, skipRequested, beside?, run,
-///   controls, log, harness, inspect, requirePublished?
+///   controls, log, harness, inspect, requirePublished?, proofStdout
 /// }
 /// ```
 pub struct EnsurePlantedControlsCall<'a> {
@@ -227,6 +234,8 @@ pub struct EnsurePlantedControlsCall<'a> {
     pub controls: &'a [PlantedControl],
     /// Receiver of decision log lines.
     pub log: &'a mut dyn FnMut(&str),
+    /// Receiver of proof diagnostic lines written while looking for a proving record.
+    pub proof_stdout: &'a mut dyn Write,
     /// Identity of the runner and judge.
     pub harness: &'a str,
     /// Asks what systemd reports about one unit.
@@ -280,8 +289,6 @@ pub fn ensure_planted_controls(
     let limits: Option<ExecutionLimits> = container_limits_of(&limits_json);
     if let Some(parsed_limits) = limits.as_ref() {
         let key: ControlsKey = controls_key_of(call.controls);
-        let stdout_handle: std::io::Stdout = std::io::stdout();
-        let mut stdout = stdout_handle.lock();
         let proof: Vec<String> = passing_planted_controls_into(
             call.evidence_root,
             call.evidence_prefix,
@@ -289,7 +296,7 @@ pub fn ensure_planted_controls(
             parsed_limits,
             &key,
             call.harness,
-            &mut stdout,
+            &mut *call.proof_stdout,
         )?;
         if !proof.is_empty() {
             (call.log)(
