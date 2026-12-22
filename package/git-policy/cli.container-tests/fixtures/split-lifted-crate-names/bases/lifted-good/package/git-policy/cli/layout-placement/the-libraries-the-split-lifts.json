@@ -1,0 +1,19 @@
+{
+  "lifted, in the order of the lifts": [
+    "safe-file-saving",
+    "parallel-work-within-a-budget",
+    "safe-file-saving",
+    7,
+    null,
+    [
+      "nested"
+    ],
+    "starting-and-watching-programs"
+  ],
+  "folded into the program": [
+    "version-bump-cli",
+    "version-bump-cli",
+    "cli"
+  ],
+  "extra": "ignored"
+}

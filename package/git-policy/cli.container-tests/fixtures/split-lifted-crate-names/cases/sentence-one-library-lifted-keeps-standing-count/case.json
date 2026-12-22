@@ -1,0 +1,20 @@
+{
+  "request": {
+    "operation": "oneLibrarySentenceOf",
+    "reading": {
+      "library": "safe-file-saving",
+      "manifest": "package/safe-file-saving/core-rust/Cargo.toml",
+      "packageSources": 1,
+      "namedPlaces": 0,
+      "stillStanding": [
+        "one.rs"
+      ],
+      "lifted": true,
+      "why": []
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": "safe-file-saving reads lifted: its manifest stands at package/safe-file-saving/core-rust/Cargo.toml with a README.md and a BUILD beside it, its package holds 1 Rust sources of its own that name no crate of the program and owe their own library crates a path dependency pinned to one version, and none of the files the placing gives it stands in package/git-policy/cli/src; files the placing gives it: safe-file-saving: places 0, standing 1"
+  }
+}

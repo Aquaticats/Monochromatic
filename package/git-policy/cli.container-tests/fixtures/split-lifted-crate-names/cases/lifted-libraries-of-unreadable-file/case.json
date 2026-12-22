@@ -1,0 +1,16 @@
+{
+  "request": {
+    "operation": "liftedLibrariesOf",
+    "base": "lifted-good",
+    "unreadable": [
+      "package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json"
+    ]
+  },
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "Error",
+      "message": "package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json is not valid JSON: <os-error>"
+    }
+  }
+}
