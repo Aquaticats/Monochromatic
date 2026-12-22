@@ -8,12 +8,20 @@
 import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
 import { constants, } from 'node:fs';
-import { lstat, open, type FileHandle, } from 'node:fs/promises';
+import {
+  lstat,
+  open,
+  type FileHandle,
+} from 'node:fs/promises';
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { hasErrorCode, } from '@monochromatic-dev/type-guard-core/ts';
 
-import { parseChildRecord, type SpawnRecord, SpawnStateError, } from './child-record.ts';
+import {
+  parseChildRecord,
+  type SpawnRecord,
+  SpawnStateError,
+} from './child-record.ts';
 
 //region File ownership
 
@@ -29,14 +37,32 @@ async function lockForUpdate(handle: FileHandle,): Promise<void> {
   /**
    The lock is attached to this descriptor, including in the parent.
    */
-  const child = spawn('flock', ['--exclusive', '0',], {
-    env: {},
-    stdio: [handle.fd, 'ignore', 'inherit',],
-  },);
+  const child = spawn(
+    'flock',
+    [
+      '--exclusive',
+      '0',
+    ],
+    {
+      env: {},
+      stdio: [
+        handle.fd,
+        'ignore',
+        'inherit',
+      ],
+    },
+  );
   /**
    A close after exit confirms the lock or reports the failed attempt.
    */
-  const [code, signal,]: readonly unknown[] = await once(child, 'close',);
+  const closed: readonly unknown[] = await once(
+    child,
+    'close',
+  );
+  /**
+   Signal termination can leave the code absent.
+   */
+  const [code, signal,] = closed;
   if (code !== 0)
     throw new SpawnStateError(`flock could not lock a child session record (exit ${String(code,)}, signal ${String(signal,)}). Check util-linux and file locking on this filesystem.`,);
 }
@@ -74,15 +100,20 @@ export async function withCurrentChild<Result>({
   /**
    A state file is never a symlink or a pipe.
    */
-  const flags = constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK;
+  const flags = constants.O_RDONLY | constants.O_NOFOLLOW
+    | constants.O_NONBLOCK;
   // Acquiring locks for multiple versions at once could deadlock. A stale
   // descriptor is always closed before the next open.
+  /* oxlint-disable eslint/no-await-in-loop -- a changed inode means the last attempt must release its own lock before the next open. See doc/serial-child-state.md. */
   for (;;) {
     try {
       /**
        Keep the same handle through read, update and publication.
        */
-      await using handle = await open(active, flags,);
+      await using handle = await open(
+        active,
+        flags,
+      );
       /**
        The identity of the inode this caller will lock.
        */
@@ -92,7 +123,10 @@ export async function withCurrentChild<Result>({
       /**
        Match the directory entry after waiting for an earlier operation.
        */
-      const current = await lstat(active, { bigint: true, },);
+      const current = await lstat(
+        active,
+        { bigint: true, },
+      );
       if ((opened.ino !== current.ino) || (opened.dev !== current.dev)) continue;
       /**
        Parse only the bytes from this locked and verified inode.
@@ -100,13 +134,20 @@ export async function withCurrentChild<Result>({
       const text = await handle.readFile('utf8',);
       return await work(parseChildRecord(text,),);
     } catch (error) {
-      if ((!hasErrorCode({ error, code: 'ENOENT', },)) || !(error instanceof Error)
-        || !('path' in error) || (error.path !== active)
-        || !('syscall' in error) || ((error.syscall !== 'open') && (error.syscall !== 'lstat'))) throw error;
-      tagged({ tag: withCurrentChild.name, },).debug(`Child entry ${active} changed during lookup (${String(error,)}).`,);
+      if ((!hasErrorCode({
+        error,
+        code: 'ENOENT',
+      },)) || (!(Error.isError(error,)))
+        || (!('path' in error))
+        || (error.path !== active)
+        || (!('syscall' in error))
+        || ((error.syscall !== 'open') && (error.syscall !== 'lstat'))) throw error;
+      tagged({ tag: withCurrentChild.name, },)
+        .debug(`Child entry ${active} changed during lookup (${String(error,)}).`,);
       return NO_CHILD;
     }
   }
+  /* oxlint-enable eslint/no-await-in-loop */
 }
 
 //endregion File ownership

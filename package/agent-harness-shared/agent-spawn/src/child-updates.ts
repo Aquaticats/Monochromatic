@@ -5,15 +5,29 @@
  */
 
 import { randomUUID, } from 'node:crypto';
-import { link, mkdir, open, rename, unlink, } from 'node:fs/promises';
+import {
+  link,
+  mkdir,
+  open,
+  rename,
+  unlink,
+} from 'node:fs/promises';
 import { dirname, } from 'node:path';
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import { spawnFiles, type SpawnRecord, } from './child-record.ts';
+import {
+  spawnFiles,
+  type SpawnRecord,
+} from './child-record.ts';
 import { withCurrentChild, } from './current-child.ts';
 
 //region Active state
+
+/**
+ Only the calling user may read or change a child's transcript and result.
+ */
+const PRIVATE_FILE_MODE = 0o600;
 
 /**
  Directory and identifier supplied by the receiving host.
@@ -50,7 +64,11 @@ async function publish({
   /**
    Session text is private to the caller.
    */
-  await using file = await open(temp, 'wx', 0o600,);
+  await using file = await open(
+    temp,
+    'wx',
+    PRIVATE_FILE_MODE,
+  );
   /**
    After a rename there is no temporary entry to remove.
    */
@@ -64,13 +82,23 @@ async function publish({
       try {
         await unlink(temp,);
       } catch (error) {
-        tagged({ tag: publish.name, },).warn(`Cannot remove temporary child state ${temp} (${String(error,)}).`,);
+        tagged({ tag: publish.name, },)
+          .warn(`Cannot remove temporary child state ${temp} (${String(error,)}).`,);
       }
     },
   };
-  await file.writeFile(JSON.stringify(record,), 'utf8',);
-  if (initial) return await link(temp, active,);
-  await rename(temp, active,);
+  await file.writeFile(
+    JSON.stringify(record,),
+    'utf8',
+  );
+  if (initial) {
+    await link(temp, active,);
+    return;
+  }
+  await rename(
+    temp,
+    active,
+  );
   staged.present = false;
 }
 
@@ -79,7 +107,7 @@ async function publish({
 
  @param directory - host spawns directory
 
- @param record - initial running state, not yet claimed
+ @param record - unclaimed running state
 
  @throws when the directory or new state cannot be created
 
@@ -98,9 +126,22 @@ export async function writeInitialChild({
   /**
    Validate the name before creating any directory.
    */
-  const { active, } = spawnFiles({ directory, spawnId: record.spawnId, },);
-  await mkdir(dirname(active,), { recursive: true, mode: 0o700, },);
-  await publish({ active, initial: true, record, },);
+  const { active, } = spawnFiles({
+    directory,
+    spawnId: record.spawnId,
+  },);
+  await mkdir(
+    dirname(active,),
+    {
+      recursive: true,
+      mode: 0o700,
+    },
+  );
+  await publish({
+    active,
+    initial: true,
+    record,
+  },);
 }
 
 /**
@@ -116,7 +157,10 @@ export async function writeInitialChild({
  ```
  */
 export async function claimChild(
-  location: Location & { readonly sessionId: string; readonly transcript: string; },
+  location: Location & {
+    readonly sessionId: string;
+    readonly transcript: string
+  },
 ): Promise<void> {
   /**
    Only a validated path can identify the state to update.
@@ -126,7 +170,8 @@ export async function claimChild(
     active,
     async work(record,) {
       if ((record.spawnId !== location.spawnId) || (record.sessionId !== '')
-        || (record.status !== 'running') || (location.sessionId === '')) return;
+        || (record.status !== 'running')
+        || (location.sessionId === '')) return;
       /**
        Pi and Claude retain the transcript field each already reads.
        */
@@ -136,7 +181,11 @@ export async function claimChild(
       await publish({
         active,
         initial: false,
-        record: { ...record, ...fields, sessionId: location.sessionId, },
+        record: {
+          ...record,
+          ...fields,
+          sessionId: location.sessionId,
+        },
       },);
     },
   },);
@@ -155,7 +204,10 @@ export async function claimChild(
  ```
  */
 export async function completeChild(
-  location: Location & { readonly sessionId: string; readonly lastMessage: string; },
+  location: Location & {
+    readonly sessionId: string;
+    readonly lastMessage: string
+  },
 ): Promise<void> {
   /**
    A consumed record stays absent when an older writer wakes up.
@@ -169,7 +221,11 @@ export async function completeChild(
       await publish({
         active,
         initial: false,
-        record: { ...record, status: 'stopped', lastMessage: location.lastMessage, },
+        record: {
+          ...record,
+          status: 'stopped',
+          lastMessage: location.lastMessage,
+        },
       },);
     },
   },);

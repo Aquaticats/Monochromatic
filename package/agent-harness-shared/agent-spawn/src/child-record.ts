@@ -44,7 +44,12 @@ export type SpawnRecord = PiChild | ClaudeChild;
 /**
  An operation that could not safely read or change one record.
  */
-export class SpawnStateError extends Error {}
+export class SpawnStateError extends Error {
+  /**
+   Identify the failed state operation in host error handlers.
+   */
+  override readonly name = 'SpawnStateError';
+}
 
 //endregion Record types
 
@@ -72,13 +77,25 @@ export function spawnFiles({
 }: {
   readonly directory: string;
   readonly spawnId: string;
-},): { readonly active: string; readonly reported: string; } {
-  if ((spawnId === '') || (spawnId === '.') || (spawnId === '..') || spawnId.includes('/',)
-    || spawnId.includes('\\',) || spawnId.includes('\0',))
+},): {
+  readonly active: string;
+  readonly reported: string
+} {
+  if ((spawnId === '') || (spawnId === '.')
+    || (spawnId === '..')
+    || spawnId.includes('/',)
+    || spawnId.includes('\\',)
+    || spawnId.includes('\0',))
     throw new SpawnStateError(`Expected one child session identifier, received ${JSON.stringify(spawnId,)}. Check the spawn environment variable.`,);
   return {
-    active: join(directory, `${spawnId}.json`,),
-    reported: join(directory, `${spawnId}.reported`,),
+    active: join(
+      directory,
+      `${spawnId}.json`,
+    ),
+    reported: join(
+      directory,
+      `${spawnId}.reported`,
+    ),
   };
 }
 
@@ -91,11 +108,13 @@ export function spawnFiles({
  */
 function isSpawnRecord(record: unknown,): record is SpawnRecord {
   if ((!isRecord(record,)) || ((typeof record.spawnId) !== 'string')
-    || ((typeof record.sessionId) !== 'string') || ((typeof record.parentSessionId) !== 'string')
+    || ((typeof record.sessionId) !== 'string')
+    || ((typeof record.parentSessionId) !== 'string')
     || ((typeof record.lastMessage) !== 'string')
     || ((record.status !== 'running') && (record.status !== 'stopped'))) return false;
   if ('sessionFile' in record) return ((typeof record.sessionFile) === 'string')
-    && ((typeof record.parentSessionFile) === 'string') && ((typeof record.cwd) === 'string');
+    && ((typeof record.parentSessionFile) === 'string')
+    && ((typeof record.cwd) === 'string');
   return (typeof record.transcriptPath) === 'string';
 }
 
