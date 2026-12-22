@@ -28,7 +28,7 @@ export const DEFAULT_MAX_SPAWN_DEPTH = 3;
 /**
  A malformed counter cannot reset the chain to the first generation.
  */
-const UNREADABLE_SPAWN_DEPTH: unique symbol = Symbol('unreadable-spawn-generation',);
+const UNREADABLE_SPAWN_DEPTH: unique symbol = Symbol('agent-spawn/generation-marker-could-not-be-read',);
 
 /**
  Read the depth marker, counting an empty or unset value as the root.
