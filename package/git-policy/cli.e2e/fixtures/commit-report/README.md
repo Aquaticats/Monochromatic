@@ -124,20 +124,24 @@ Outputs were written as `JSON.stringify(value, null, 2)` plus one newline.
 
 Only these fields were normalized:
 
-- In `jsonl_event_cases.json`, the parenthesized parser message inside a
+- In `jsonl_event_cases.json`,
+  the parenthesized parser message inside a
   `malformed JSONL line (...): <line>` issue is replaced with `<JSON.parse error>`.
   The prefix,
   separator and original line remain exact.
   The Node parser wording is implementation and version detail,
   not an interface contract.
-- In `ledger_cases.json` snapshots, the worktree map entries are sorted by path
+- In `ledger_cases.json` snapshots,
+  the worktree map entries are sorted by path
   and the staged set is sorted by name.
   JavaScript `Map` and `Set` insertion order is not part of the snapshot's
   semantic value.
   Attempt and auxiliary arrays keep completion order.
-  Each snapshot row records `afterOperation`, the count of preceding operations
+  Each snapshot row records `afterOperation`,
+  the count of preceding operations
   applied before that snapshot was taken.
-- In the missing-reference case of `readBranchTip`, the temporary root in the
+- In the missing-reference case of `readBranchTip`,
+  the temporary root in the
   error message is replaced with `<root>`.
   The error name and code are stored beside it.
 - Work-record placement and listing cases create at most one matching item per

@@ -1,8 +1,10 @@
 //! What:
 //!  Captured-fixture controls for JSONL event extraction and exit consistency.
 //! Why:
-//!  The fixture covers accepted events, ignored trust warnings, malformed
-//!  candidate lines, sequence gaps and every exit-contract violation.
+//!  The fixture covers accepted events,
+//!  ignored trust warnings,
+//!  malformed candidate lines,
+//!  sequence gaps and every exit-contract violation.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -37,8 +39,9 @@ fn fixture() -> Value {
 ///  Replace the parser-specific cause in a malformed-line issue with the
 ///  fixture's documented placeholder.
 /// Why:
-///  The parentheses content is implementation-specific; the prefix, separator
-///  and original line remain compared exactly.
+///  The parentheses content is implementation-specific;
+///  the prefix,
+///  separator and original line remain compared exactly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

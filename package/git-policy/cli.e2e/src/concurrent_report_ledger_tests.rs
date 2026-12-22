@@ -1,8 +1,9 @@
 //! What:
-//!  Captured-fixture controls for ledger content digests, snapshots and
-//!  workload digests.
+//!  Captured-fixture controls for ledger content digests,
+//!  snapshots and workload digests.
 //! Why:
-//!  The fixture covers absent and present content, snapshot independence,
+//!  The fixture covers absent and present content,
+//!  snapshot independence,
 //!  completion order and every digest input variation.
 //!
 //! In TS you'd write (pseudocode):
@@ -29,7 +30,8 @@ use serde_json::Value;
 /// What:
 ///  Read the ledger fixture document.
 /// Why:
-///  One committed file holds content, snapshot and digest cases.
+///  One committed file holds content,
+///  snapshot and digest cases.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -211,7 +213,9 @@ fn content_of_matches_captured_cases() {
 /// What:
 ///  Replay every captured ledger operation sequence and snapshot case.
 /// Why:
-///  Latest worktree intent, staging clear, snapshot independence and
+///  Latest worktree intent,
+///  staging clear,
+///  snapshot independence and
 ///  completion order must match the captured snapshot values.
 ///
 /// In TS you'd write (pseudocode):
@@ -273,7 +277,9 @@ fn ledger_snapshots_match_captured_cases() {
 ///  Compare every captured workloadDigest case.
 /// Why:
 ///  The digest ignores completion order and timing facts but changes with
-///  captured bytes, path order, labels and selection.
+///  captured bytes,
+///  path order,
+///  labels and selection.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

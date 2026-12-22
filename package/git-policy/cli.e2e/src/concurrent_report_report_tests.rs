@@ -16,7 +16,8 @@ use serde_json::Value;
 /// What:
 ///  Read the report fixture document.
 /// Why:
-///  One committed file holds all formatter, summary and verdict cases.
+///  One committed file holds all formatter,
+///  summary and verdict cases.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -63,7 +64,10 @@ fn string_lines(value: &Value) -> Vec<String> {
 /// What:
 ///  Compare every captured formatResult case.
 /// Why:
-///  Status padding, workload prefixes, notes, violations and detail limits
+///  Status padding,
+///  workload prefixes,
+///  notes,
+///  violations and detail limits
 ///  must match the TypeScript lines exactly.
 ///
 /// In TS you'd write (pseudocode):
@@ -89,7 +93,8 @@ fn format_result_matches_captured_cases() {
 /// What:
 ///  Compare every captured summarize case.
 /// Why:
-///  Counts, total line and sorted group-status keys must match TypeScript.
+///  Counts,
+///  total line and sorted group-status keys must match TypeScript.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

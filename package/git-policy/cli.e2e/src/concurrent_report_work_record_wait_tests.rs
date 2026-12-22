@@ -1,8 +1,9 @@
 //! What:
 //!  Captured-fixture controls for bounded push-record and branch-move waits.
 //! Why:
-//!  Wait cases pin record, settled and timeout order, including the
-//!  until-claimed observation of the branch-aware capture.
+//!  Wait cases pin record,
+//!  settled and timeout order,
+//!  including the until-claimed observation of the branch-aware capture.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -173,7 +174,8 @@ fn materialize_wait_repository(
 /// What:
 ///  Compare captured waitForBranchMove cases.
 /// Why:
-///  A changed tip returns moved even when settled, and an unchanged tip
+///  A changed tip returns moved even when settled,
+///  and an unchanged tip
 ///  returns settled before timeout.
 ///
 /// In TS you'd write (pseudocode):
@@ -213,7 +215,8 @@ fn wait_for_branch_move_matches_captured_cases() {
 ///  Compare captured branch-aware waitForPushRecord cases.
 /// Why:
 ///  Running and until-claimed observations distinguish current branch records,
-///  claims, terminal states and wrong branch records.
+///  claims,
+///  terminal states and wrong branch records.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -257,7 +260,8 @@ fn wait_for_push_record_matches_captured_cases() {
 /// What:
 ///  Check zero-deadline timeout branches without waiting sixty seconds.
 /// Why:
-///  No record, no settled client and an unchanged branch must return timeout.
+///  No record,
+///  no settled client and an unchanged branch must return timeout.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

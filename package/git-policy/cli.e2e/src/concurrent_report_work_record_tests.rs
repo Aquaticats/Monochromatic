@@ -1,6 +1,9 @@
 //! What:
-//!  Captured-fixture controls for work-record listings, branch digests,
-//!  claims, placements, branch tips and bounded waits.
+//!  Captured-fixture controls for work-record listings,
+//!  branch digests,
+//!  claims,
+//!  placements,
+//!  branch tips and bounded waits.
 //! Why:
 //!  The old capture is preserved and the branch-aware capture covers issue
 //!  7161's current branch-suffixed ids and wrong-branch rejection.
@@ -57,7 +60,10 @@ fn old_fixture() -> Value {
 /// What:
 ///  Read the branch-aware main capture fixture.
 /// Why:
-///  Its suffix, id, listing, placement and wait cases are current behavior.
+///  Its suffix,
+///  id,
+///  listing,
+///  placement and wait cases are current behavior.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -174,7 +180,8 @@ fn materialize(
 /// What:
 ///  Assert actual placements equal one fixture placement array.
 /// Why:
-///  State, name and optional tries must match in state order.
+///  State,
+///  name and optional tries must match in state order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -239,8 +246,10 @@ fn push_branch_suffix_and_id_match_captured_cases() {
 /// What:
 ///  Compare every branch-aware pushRecordNames case.
 /// Why:
-///  Current branch exact and claimed names are listed, wrong branch and
-///  legacy suffix-less names are excluded, and state order is preserved.
+///  Current branch exact and claimed names are listed,
+///  wrong branch and
+///  legacy suffix-less names are excluded,
+///  and state order is preserved.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -286,7 +295,9 @@ fn branch_push_record_names_match_captured_cases() {
 /// What:
 ///  Compare captured placement cases from both old and branch-aware captures.
 /// Why:
-///  Permitted, torn, claimed and absent rows must keep state order and tries.
+///  Permitted,
+///  torn,
+///  claimed and absent rows must keep state order and tries.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -350,7 +361,8 @@ fn read_branch_tip_matches_captured_cases() {
 /// What:
 ///  Check wrong-branch rejection and legacy-id placement compatibility.
 /// Why:
-///  A topic record is visible only for topic, while generic placement lookup
+///  A topic record is visible only for topic,
+///  while generic placement lookup
 ///  still reads a legacy push-<oid> id when asked for it explicitly.
 ///
 /// In TS you'd write (pseudocode):
