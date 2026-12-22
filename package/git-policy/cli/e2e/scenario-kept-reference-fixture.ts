@@ -116,6 +116,42 @@ export type PrunedKeptReference = Readonly<{
   why: string;
 }>;
 
+/**
+ The reference and commit a service line says the recovery kept.
+ */
+export type KeptRecoveryEntry = Readonly<{
+  /**
+   Kept reference name the service wrote.
+   */
+  reference: string;
+  /**
+   Commit the service kept on that reference.
+   */
+  commit: string;
+}>;
+
+/**
+ What the recovered identity is read from.
+ */
+export type RecoveredKeptIdentityInput = Readonly<{
+  /**
+   Whether the kill came before the branch move.
+   */
+  beforeTheBranchMoved: boolean;
+  /**
+   Standard error text of every service process of the scenario.
+   */
+  serviceLog: string;
+  /**
+   Kept references read at the end, ignored when the service line is read.
+   */
+  kept?: readonly KeptReferenceRead[];
+  /**
+   Pruned kept reference log records, ignored when the service line is read.
+   */
+  pruned?: readonly PrunedKeptReference[];
+}>;
+
 //endregion Types
 
 //region Names and tokens
@@ -325,6 +361,46 @@ export function parsePrunedKeptReferences(text: string,): readonly PrunedKeptRef
 //endregion Pruned log
 
 //region Reading
+
+/**
+ The reference and commit the recovery kept, as `name object` pairs.
+
+ @param beforeTheBranchMoved - whether the kill came before the branch move
+
+ @param serviceLog - standard error text of every service process of the scenario
+
+ @param kept - kept references read at the end, before the repair's service-line read is used
+
+ @param pruned - pruned kept reference log records, before the repair's service-line read is used
+
+ @returns the recovered reference and commit, empty for a kill after the branch move
+
+ @example
+ ```ts
+ recoveredKeptReferenceIdentities({ beforeTheBranchMoved: true, serviceLog: '' });
+ ```
+ */
+export function recoveredKeptReferenceIdentities({
+  beforeTheBranchMoved,
+  kept = [],
+  pruned = [],
+}: RecoveredKeptIdentityInput,): readonly SideReference[] {
+  if (!beforeTheBranchMoved)
+    return [];
+  if (kept.length > 0)
+    return kept.map(function pair(entry,): SideReference {
+      return [
+        entry.name,
+        entry.object,
+      ];
+    },);
+  return pruned.map(function pair(entry,): SideReference {
+    return [
+      entry.reference,
+      entry.commit,
+    ];
+  },);
+}
 
 /**
  The references of one namespace in the scenario's repository, as `name object` pairs.

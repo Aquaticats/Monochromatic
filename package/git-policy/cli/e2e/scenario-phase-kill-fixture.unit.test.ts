@@ -22,6 +22,7 @@ import {
   type KeptReferenceRead,
   parsePrunedKeptReferences,
   PRUNED_KEPT_REFERENCE_LOG_NAME,
+  recoveredKeptReferenceIdentities,
   SCRATCH_REFERENCE_NAMESPACE,
   subjectCarriesOneOfAttemptTokens,
 } from './scenario-kept-reference-fixture.ts';
@@ -104,6 +105,26 @@ const AGENT_TOKENS: readonly string[] = [
   'E2E-TOKEN-victim',
   'E2E-TOKEN-bystander',
 ];
+
+/**
+ Commit that the recovery line of a scenario kept.
+ */
+const RECOVERED_COMMIT = '1'.repeat(40,);
+
+/**
+ Commit a replaced final reference names instead of the recovered one.
+ */
+const REPLACED_COMMIT = '2'.repeat(40,);
+
+/**
+ Service line a recovery writes when it keeps a batch killed after its objects.
+ */
+const AFTER_OBJECTS_KEEP_LINE = `monochromatic-git-policy-cli-service: batch 1797911117350975 in the repository at /work/repo: the commit ${RECOVERED_COMMIT} of a batch that did not land is kept at refs/cli-git/kept/1797911117350975 at_ms=1797911117351\n`;
+
+/**
+ Service line a recovery writes when it keeps a batch killed after its intent.
+ */
+const AFTER_INTENT_KEEP_LINE = `monochromatic-git-policy-cli-service: batch 1797911117903277 in the repository at /work/repo is not on its branch, so its commit ${RECOVERED_COMMIT} is kept at refs/cli-git/kept/1797911117903277 at_ms=1797911117903\n`;
 
 //endregion Constants
 
@@ -448,10 +469,74 @@ await describe({
               duringRecovery: [readableKept({},),],
               final: [],
               pruned: [reachedPrune({},),],
+              reachable: new Set([RECOVERED_COMMIT,],),
               tokens: AGENT_TOKENS,
             },);
             expect(holdsOf(pruned, 'the-unlanded-commit-is-kept',),).toBe(true,);
             expect(holdsOf(pruned, 'the-kept-commit-carries-an-agents-token',),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'rejects a reached-a-branch pruning record no branch, remote or tag reaches',
+          fn: async () => {
+            const fabricated = judgeKeptReferences({
+              beforeTheBranchMoved: true,
+              duringRecovery: [readableKept({},),],
+              final: [],
+              pruned: [reachedPrune({},),],
+              reachable: new Set([REPLACED_COMMIT,],),
+              tokens: AGENT_TOKENS,
+            },);
+            expect(holdsOf(fabricated, 'the-unlanded-commit-is-kept',),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'takes the recovered identity from the service keep line, not from a replaced final reference',
+          fn: async () => {
+            const replaced = {
+              beforeTheBranchMoved: true,
+              serviceLog: AFTER_OBJECTS_KEEP_LINE,
+              kept: [readableKept({
+                name: 'refs/cli-git/kept/1797911117350975',
+                object: REPLACED_COMMIT,
+              },),],
+              pruned: [],
+            };
+            expect(recoveredKeptReferenceIdentities(replaced,),).toEqual([
+              [
+                'refs/cli-git/kept/1797911117350975',
+                RECOVERED_COMMIT,
+              ],
+            ],);
+          },
+        },),
+        it({
+          name: 'reads both service keep lines for a correct recovery without consulting the end state',
+          fn: async () => {
+            const afterObjects = {
+              beforeTheBranchMoved: true,
+              serviceLog: AFTER_OBJECTS_KEEP_LINE,
+              kept: [],
+              pruned: [],
+            };
+            expect(recoveredKeptReferenceIdentities(afterObjects,),).toEqual([
+              [
+                'refs/cli-git/kept/1797911117350975',
+                RECOVERED_COMMIT,
+              ],
+            ],);
+            const afterIntent = {
+              beforeTheBranchMoved: true,
+              serviceLog: AFTER_INTENT_KEEP_LINE,
+              kept: [],
+              pruned: [],
+            };
+            expect(recoveredKeptReferenceIdentities(afterIntent,),).toEqual([
+              [
+                'refs/cli-git/kept/1797911117903277',
+                RECOVERED_COMMIT,
+              ],
+            ],);
           },
         },),
         it({

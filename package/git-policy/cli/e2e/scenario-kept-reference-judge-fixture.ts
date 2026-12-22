@@ -56,6 +56,10 @@ export type KeptReferenceVerdictInput = Readonly<{
    */
   pruned?: readonly PrunedKeptReference[];
   /**
+   Commit IDs any local branch, remote-tracking reference or tag reaches.
+   */
+  reachable?: ReadonlySet<string>;
+  /**
    Tokens of the agents that could have built the kept commit.
    */
   tokens: readonly string[];
