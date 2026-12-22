@@ -7,6 +7,37 @@ The committed Pants `BUILD` files are the repository's task definitions.
 This package no longer compiles task files into `BUILD` files;
 it keeps only the small manifest writer and checker that Pants sandbox tasks still need.
 
+## What it does
+
+The recordings use an invented workspace at `~/Projects/sandbox-demo` with the invented package `@invented/widget`,
+and type `pants-build`,
+the package's bin for `dist/final/node/generate.mjs`.
+
+Rewrite `sandbox-deps.json` from `pnpm-lock.yaml`:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/pants-build/asset/readme/write-repaired-manifest.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/write-repaired-manifest-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/write-repaired-manifest-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/write-repaired-manifest-still-light.svg">
+<img src="asset/readme/write-repaired-manifest-animated-light.svg" width="1024" height="332" alt="pants-build --write repairs the workspace path in sandbox-deps.json and a check then matches pnpm-lock.yaml.">
+</picture>
+</a>
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+
+Check that `sandbox-deps.json` matches the manifest built from `pnpm-lock.yaml`:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/pants-build/asset/readme/check-stale-manifest.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-stale-manifest-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-stale-manifest-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-stale-manifest-still-light.svg">
+<img src="asset/readme/check-stale-manifest-animated-light.svg" width="1024" height="398" alt="pants-build --check reports that sandbox-deps.json differs from the manifest built from pnpm-lock.yaml and exits 1.">
+</picture>
+</a>
+
 ## Commands
 
 ```sh
