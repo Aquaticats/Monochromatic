@@ -1072,3 +1072,85 @@ pub mod concurrent_catalog_report_verification;
 /// // from './concurrent-e2e-consumer.ts'
 /// ```
 pub mod concurrent_catalog_consumer;
+
+/// What:
+///  The real-Git read target and the minimal runner trait.
+/// Why:
+///  Observation runs real Git by absolute path with an isolated complete environment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { RealGitTarget } from './real-git-fixture.ts';
+/// ```
+pub mod concurrent_git_read_target;
+
+/// What:
+///  Read-only real-Git history,
+///  tree,
+///  ancestry,
+///  chain and merge queries.
+/// Why:
+///  Observation and landed scope checks read actual commits and blob bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { changedPaths, firstParentChain, isAncestor, mergeOnto, readHistory, stateOf, treeBytes } from './git-read-fixture.ts';
+/// ```
+pub mod concurrent_git_read_history;
+
+/// What:
+///  Landed commit lookup by the attempt token in a commit message.
+/// Why:
+///  Editor and kill scenarios ask which commit carries an attempt token.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { landedCommit } from './landed-commit-fixture.ts';
+/// ```
+pub mod concurrent_git_read_landed_commit;
+
+/// What:
+///  Whether an auto-push rejection reached the person.
+/// Why:
+///  Observation checks the attempt stderr and later wrapped command stderr.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { rejectionReachedPerson } from './push-rejection-fixture.ts';
+/// ```
+pub mod concurrent_git_read_push_rejection;
+
+/// What:
+///  Show service push failure notices to one wrapped command.
+/// Why:
+///  A refused push notice reaches a later wrapped command's stderr.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { showPushNotices } from './push-notice-fixture.ts';
+/// ```
+pub mod concurrent_git_read_push_notice;
+
+/// What:
+///  Test-only materialization of the captured Git read repository recipe.
+/// Why:
+///  Real Git read cases run against one deterministic disposable repository with symbolic commit names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // fixture recipe builder for fixtures/concurrent-git-read/git-read-cases.json
+/// ```
+#[cfg(test)]
+pub(crate) mod concurrent_git_read_test_repository;
+
+/// What:
+///  Test-only repository recipe materialization for the captured Git read fixtures.
+/// Why:
+///  The materializer builds the captured history and environment through the shared watched runner.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // fixture recipe builder for fixtures/concurrent-git-read/git-read-cases.json
+/// ```
+#[cfg(test)]
+pub(crate) mod concurrent_git_read_test_repository_recipe;
