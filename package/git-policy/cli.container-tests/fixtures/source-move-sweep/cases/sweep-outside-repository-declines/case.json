@@ -1,0 +1,96 @@
+{
+  "name": "sweep-outside-repository-declines",
+  "command": "sweep",
+  "base": "main",
+  "args": [],
+  "env": {},
+  "cwdMode": "root",
+  "script": {
+    "layout": {
+      "programCrate": "cli",
+      "sourceFolder": "native",
+      "edition": "2024"
+    },
+    "placements": {
+      "native/first_folder": {
+        "placements": [
+          {
+            "source": "native/first_folder/first_module.rs",
+            "module": "first_module",
+            "target": "native/first_target/first_module.rs",
+            "targetModule": "first_module",
+            "targetFolder": "first_target",
+            "modulePath": "first_target",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ],
+        "refused": [],
+        "splitIndexes": [],
+        "removedIndexes": [],
+        "retiredIndexTopDocs": [],
+        "reportedTargetFolders": [],
+        "targetFolders": [
+          "first_target"
+        ]
+      },
+      "native/second_folder": {
+        "placements": [
+          {
+            "source": "native/second_folder/second_module.rs",
+            "module": "second_module",
+            "target": "native/second_target/second_module.rs",
+            "targetModule": "second_module",
+            "targetFolder": "second_target",
+            "modulePath": "second_target",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ],
+        "refused": [],
+        "splitIndexes": [],
+        "removedIndexes": [],
+        "retiredIndexTopDocs": [],
+        "reportedTargetFolders": [],
+        "targetFolders": [
+          "second_target"
+        ]
+      },
+      "native/kept_folder": {
+        "placements": [
+          {
+            "source": "native/kept_folder/kept_module.rs",
+            "module": "kept_module",
+            "target": "native/kept_folder/kept_module.rs",
+            "targetModule": "kept_module",
+            "targetFolder": "kept_folder",
+            "modulePath": "kept_folder",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ],
+        "refused": [],
+        "splitIndexes": [],
+        "removedIndexes": [],
+        "retiredIndexTopDocs": [],
+        "reportedTargetFolders": [],
+        "targetFolders": [
+          "kept_folder"
+        ]
+      }
+    },
+    "moveResults": {
+      "native/first_folder": {
+        "kind": "refusal",
+        "message": "git rev-parse HEAD exited 128: fatal: not a git repository (or any parent up to mount point /)\nStopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).\n",
+        "errorName": "Error"
+      }
+    },
+    "dirtyRefusals": {}
+  },
+  "expected": {
+    "status": 1,
+    "stdout": "native-move-every-source-folder: moved every folder the data places, in the order the plan's \"Move order\" gives\nstopped at 'native/first_folder': git add -- src/native/first_target/first_module.rs src/native/first_folder/first_module.rs src/native/lib.rs layout-allow-list/folder-rule.txt src/native/source_guard/items_nameable_from_outside_release.txt exited 128: fatal: the fixture refuses its index\n\nthe move stopped before its commit and put back 5 paths to 0123456789abcdef0123456789abcdef01234567: src/native/lib.rs, src/native/first_target/first_module.rs, src/native/source_guard/items_nameable_from_outside_release.txt, layout-allow-list/folder-rule.txt, src/native/first_folder/first_module.rs\nfolders: 0 moved, 0 refused, 0 already at their target, 0 not in this crate, 3 left (native/first_folder, native/kept_folder, native/second_folder), 0 unnamed\nplacements: 0 placed, 0 refused\n",
+    "stderr": "native-move-every-source-folder: stopped at 'native/first_folder': git add -- src/native/first_target/first_module.rs src/native/first_folder/first_module.rs src/native/lib.rs layout-allow-list/folder-rule.txt src/native/source_guard/items_nameable_from_outside_release.txt exited 128: fatal: the fixture refuses its index\n\nthe move stopped before its commit and put back 5 paths to 0123456789abcdef0123456789abcdef01234567: src/native/lib.rs, src/native/first_target/first_module.rs, src/native/source_guard/items_nameable_from_outside_release.txt, layout-allow-list/folder-rule.txt, src/native/first_folder/first_module.rs\n"
+  }
+}

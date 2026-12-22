@@ -1,0 +1,106 @@
+{
+  "name": "sweep-moves-first-then-refuses-second",
+  "command": "sweep",
+  "base": "main",
+  "args": [],
+  "env": {},
+  "cwdMode": "root",
+  "script": {
+    "layout": {
+      "programCrate": "cli",
+      "sourceFolder": "native",
+      "edition": "2024"
+    },
+    "placements": {
+      "native/first_folder": {
+        "placements": [
+          {
+            "source": "native/first_folder/first_module.rs",
+            "module": "first_module",
+            "target": "native/first_target/first_module.rs",
+            "targetModule": "first_module",
+            "targetFolder": "first_target",
+            "modulePath": "first_target",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ],
+        "refused": [],
+        "splitIndexes": [],
+        "removedIndexes": [],
+        "retiredIndexTopDocs": [],
+        "reportedTargetFolders": [],
+        "targetFolders": [
+          "first_target"
+        ]
+      },
+      "native/second_folder": {
+        "placements": [
+          {
+            "source": "native/second_folder/second_module.rs",
+            "module": "second_module",
+            "target": "native/second_target/second_module.rs",
+            "targetModule": "second_module",
+            "targetFolder": "second_target",
+            "modulePath": "second_target",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ],
+        "refused": [
+          {
+            "source": "native/second_folder/lonely_module.rs",
+            "message": "'native/second_folder/lonely_module.rs' has no placement: no row of the planning data, no module of its folder whose name it begins, no one target for its folder, and no row in layout-placement/decided/"
+          }
+        ],
+        "splitIndexes": [],
+        "removedIndexes": [],
+        "retiredIndexTopDocs": [],
+        "reportedTargetFolders": [],
+        "targetFolders": [
+          "second_target"
+        ]
+      },
+      "native/kept_folder": {
+        "placements": [
+          {
+            "source": "native/kept_folder/kept_module.rs",
+            "module": "kept_module",
+            "target": "native/kept_folder/kept_module.rs",
+            "targetModule": "kept_module",
+            "targetFolder": "kept_folder",
+            "modulePath": "kept_folder",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ],
+        "refused": [],
+        "splitIndexes": [],
+        "removedIndexes": [],
+        "retiredIndexTopDocs": [],
+        "reportedTargetFolders": [],
+        "targetFolders": [
+          "kept_folder"
+        ]
+      }
+    },
+    "moveResults": {
+      "native/first_folder": {
+        "kind": "refusal",
+        "message": "git rev-parse HEAD exited 128: fatal: not a git repository (or any parent up to mount point /)\nStopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).\n",
+        "errorName": "Error"
+      },
+      "native/second_folder": {
+        "kind": "refusal",
+        "message": "'native/second_folder/lonely_module.rs' has no placement: no row of the planning data, no module of its folder whose name it begins, no one target for its folder, and no row in layout-placement/decided/",
+        "errorName": "SourceFolderMoveRefusalError"
+      }
+    },
+    "dirtyRefusals": {}
+  },
+  "expected": {
+    "status": 1,
+    "stdout": "native-move-every-source-folder: moved every folder the data places, in the order the plan's \"Move order\" gives\nmoved native/first_folder: 1 placed, 0 refused\n  native/first_target/first_module.rs <- native/first_folder/first_module.rs (the planning data's row for this module)\n  widened 0 lines, 0 of them outside tests\n  widened fields: 0 (an upper bound: a field's users are reached through the value of its type, not by a path)\n  committed 0123456789abcdef0123456789abcdef01234567: 5 paths\nalready at its target: native/kept_folder (1 files)\nstopped at 'native/second_folder': 'native/second_folder/lonely_module.rs' has no placement: no row of the planning data, no module of its folder whose name it begins, no one target for its folder, and no row in layout-placement/decided/\nfolders: 1 moved, 0 refused, 1 already at their target, 0 not in this crate, 1 left (native/second_folder), 0 unnamed\nplacements: 1 placed, 0 refused\n",
+    "stderr": "native-move-every-source-folder: stopped at 'native/second_folder': 'native/second_folder/lonely_module.rs' has no placement: no row of the planning data, no module of its folder whose name it begins, no one target for its folder, and no row in layout-placement/decided/\n"
+  }
+}

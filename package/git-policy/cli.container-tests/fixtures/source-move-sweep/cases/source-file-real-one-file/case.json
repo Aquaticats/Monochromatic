@@ -1,0 +1,33 @@
+{
+  "name": "source-file-real-one-file",
+  "command": "source-file",
+  "base": "main",
+  "args": [
+    "--file",
+    "native/first_folder/first_module.rs"
+  ],
+  "env": {},
+  "cwdMode": "root",
+  "script": {
+    "layout": {
+      "programCrate": "cli",
+      "sourceFolder": "native",
+      "edition": "2024"
+    },
+    "folders": [
+      "native/first_folder"
+    ],
+    "moveResults": {
+      "native/first_folder": {
+        "kind": "refusal",
+        "message": "git rev-parse HEAD exited 128: fatal: not a git repository (or any parent up to mount point /)\nStopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).\n",
+        "errorName": "Error"
+      }
+    }
+  },
+  "expected": {
+    "status": 0,
+    "stdout": "moved 1 files out of src/native/first_folder\n  native/first_target/first_module.rs <- native/first_folder/first_module.rs (the planning data's row for this module)\nrenamed src/native/first_folder/first_module.rs -> src/native/first_target/first_module.rs\nrewrote src/native/lib.rs: line 5, 6\nformatted 2 Rust files: src/native/first_target/first_module.rs, src/native/lib.rs\nallow list layout-allow-list/folder-rule.txt: 0 -> 0 lines\npublished-name list src/native/source_guard/items_nameable_from_outside_release.txt: 1 lines, 0 keys renamed\ncommitted 0123456789abcdef0123456789abcdef01234567 on top of 0123456789abcdef0123456789abcdef01234567: 5 paths, message 'refactor(cli): the files of the source folder 'native/first_folder' that its rows send elsewhere move'\n",
+    "stderr": ""
+  }
+}

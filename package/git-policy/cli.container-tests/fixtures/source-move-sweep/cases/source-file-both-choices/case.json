@@ -1,0 +1,18 @@
+{
+  "name": "source-file-both-choices",
+  "command": "source-file",
+  "base": "main",
+  "args": [
+    "--file",
+    "native/first_folder/first_module.rs",
+    "--every-file"
+  ],
+  "env": {},
+  "cwdMode": "root",
+  "script": {},
+  "expected": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "native-move-source-file: --file and --every-file name two different moves, so a run gives one of them\n"
+  }
+}

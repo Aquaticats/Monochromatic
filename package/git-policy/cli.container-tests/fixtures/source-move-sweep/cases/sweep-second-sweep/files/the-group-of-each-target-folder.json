@@ -1,0 +1,59 @@
+{
+  "shelves": {
+    "first_target": {
+      "kind": "entry",
+      "purpose": "The fixture's first entry of one folder.",
+      "children": [
+        "first_target"
+      ]
+    },
+    "second_target": {
+      "kind": "entry",
+      "purpose": "The fixture's second entry of one folder.",
+      "children": [
+        "second_target"
+      ]
+    },
+    "kept_folder": {
+      "kind": "entry",
+      "purpose": "The fixture's entry of the folder a first sweep already moved.",
+      "children": [
+        "kept_folder"
+      ]
+    },
+    "decided_target": {
+      "kind": "entry",
+      "purpose": "The fixture's entry of the folder a decided row places a file in.",
+      "children": [
+        "decided_target"
+      ]
+    }
+  },
+  "target_folders": {
+    "cli/first_target": {
+      "crate": "cli",
+      "folder": "first_target",
+      "stands_under": "first_target",
+      "why": "The fixture keeps this folder as an entry of one folder."
+    },
+    "cli/second_target": {
+      "crate": "cli",
+      "folder": "second_target",
+      "stands_under": "second_target",
+      "why": "The fixture keeps this folder as an entry of one folder."
+    },
+    "cli/kept_folder": {
+      "crate": "cli",
+      "folder": "kept_folder",
+      "stands_under": "kept_folder",
+      "why": "The fixture keeps this folder as an entry of one folder."
+    },
+    "cli/decided_target": {
+      "crate": "cli",
+      "folder": "decided_target",
+      "stands_under": "decided_target",
+      "why": "The fixture keeps the folder a decided row sends its file to as an entry of one folder."
+    }
+  },
+  "libraries": {}
+}
