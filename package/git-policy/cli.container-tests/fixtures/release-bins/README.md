@@ -91,7 +91,7 @@ Small example cases and outcomes:
 Small example `supported-pass` inputs:
 
 ```toml
-# package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/supported-pass/inputs/Cargo.toml
+# package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/supported-pass/inputs/Cargo.toml.fixture
 [package]
 name = "monochromatic-git-policy-cli"
 version = "0.0.0"
@@ -137,3 +137,10 @@ node package/git-policy/cli/bin/native-release-bins.unit.test.ts
   A missing `checkBins` or `bins` is treated as an empty list by the live TypeScript.
 - `real-inputs/` is a snapshot at the capture commit;
   later repository edits do not change it.
+
+## Keeping fixture files out of release discovery
+
+On 2026-12-21T21:28:28-05:00 Codex changed the captured manifests to `Cargo.toml.fixture`.
+The release registry test found the old name among real version pins.
+Each manifest keeps its original bytes.
+The real checkout paths in `sourceInputs` stay unchanged.

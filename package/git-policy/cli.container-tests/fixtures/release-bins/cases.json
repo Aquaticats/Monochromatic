@@ -20,7 +20,7 @@
       {
         "name": "supported-pass",
         "inputs": {
-          "manifest": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/supported-pass/inputs/Cargo.toml",
+          "manifest": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/supported-pass/inputs/Cargo.toml.fixture",
           "workflow": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/supported-pass/inputs/cargo-publish.yml",
           "releasable": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/supported-pass/inputs/releasable-crates.json",
           "lock": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/supported-pass/inputs/chromapm.lock.json"
@@ -36,7 +36,7 @@
       {
         "name": "second-binary",
         "inputs": {
-          "manifest": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/second-binary/inputs/Cargo.toml",
+          "manifest": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/second-binary/inputs/Cargo.toml.fixture",
           "workflow": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/second-binary/inputs/cargo-publish.yml",
           "releasable": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/second-binary/inputs/releasable-crates.json",
           "lock": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/second-binary/inputs/chromapm.lock.json"
@@ -58,7 +58,7 @@
       {
         "name": "stale-chromapm-lock-bin-list",
         "inputs": {
-          "manifest": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/stale-chromapm-lock-bin-list/inputs/Cargo.toml",
+          "manifest": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/stale-chromapm-lock-bin-list/inputs/Cargo.toml.fixture",
           "workflow": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/stale-chromapm-lock-bin-list/inputs/cargo-publish.yml",
           "releasable": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/stale-chromapm-lock-bin-list/inputs/releasable-crates.json",
           "lock": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/stale-chromapm-lock-bin-list/inputs/chromapm.lock.json"
@@ -76,7 +76,7 @@
       {
         "name": "stale-releasable-check-bins",
         "inputs": {
-          "manifest": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/stale-releasable-check-bins/inputs/Cargo.toml",
+          "manifest": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/stale-releasable-check-bins/inputs/Cargo.toml.fixture",
           "workflow": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/stale-releasable-check-bins/inputs/cargo-publish.yml",
           "releasable": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/stale-releasable-check-bins/inputs/releasable-crates.json",
           "lock": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/stale-releasable-check-bins/inputs/chromapm.lock.json"
@@ -94,7 +94,7 @@
       {
         "name": "absent-job",
         "inputs": {
-          "manifest": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/absent-job/inputs/Cargo.toml",
+          "manifest": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/absent-job/inputs/Cargo.toml.fixture",
           "workflow": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/absent-job/inputs/cargo-publish.yml",
           "releasable": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/absent-job/inputs/releasable-crates.json",
           "lock": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/absent-job/inputs/chromapm.lock.json"
@@ -110,7 +110,7 @@
       {
         "name": "empty-job",
         "inputs": {
-          "manifest": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/empty-job/inputs/Cargo.toml",
+          "manifest": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/empty-job/inputs/Cargo.toml.fixture",
           "workflow": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/empty-job/inputs/cargo-publish.yml",
           "releasable": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/empty-job/inputs/releasable-crates.json",
           "lock": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/empty-job/inputs/chromapm.lock.json"
@@ -131,7 +131,7 @@
   "realInputs": {
     "base": "package/git-policy/cli.container-tests/fixtures/release-bins/real-inputs",
     "inputs": {
-      "manifest": "package/git-policy/cli.container-tests/fixtures/release-bins/real-inputs/Cargo.toml",
+      "manifest": "package/git-policy/cli.container-tests/fixtures/release-bins/real-inputs/Cargo.toml.fixture",
       "workflow": "package/git-policy/cli.container-tests/fixtures/release-bins/real-inputs/cargo-publish.yml",
       "releasable": "package/git-policy/cli.container-tests/fixtures/release-bins/real-inputs/releasable-crates.json",
       "lock": "package/git-policy/cli.container-tests/fixtures/release-bins/real-inputs/chromapm.lock.json"
@@ -143,7 +143,7 @@
       "lock": "chromapm.lock.json"
     },
     "manifestEvidence": {
-      "manifest": "package/git-policy/cli.container-tests/fixtures/release-bins/real-inputs/Cargo.toml",
+      "manifest": "package/git-policy/cli.container-tests/fixtures/release-bins/real-inputs/Cargo.toml.fixture",
       "sourceManifest": "package/git-policy/cli/Cargo.toml",
       "declaredBins": [
         "monochromatic-git-policy-cli"
