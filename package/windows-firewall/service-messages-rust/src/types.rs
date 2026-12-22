@@ -106,7 +106,8 @@ pub struct ServerMessage {
 pub enum Request {
     /// Read the service state and whether refusals are recorded.
     ReadState,
-    /// Read today's refused programs counted per program, direction and port.
+    /// Read today's refused programs counted per program,
+    /// direction and port.
     ReadStopped,
     /// Read the stored answers with remaining time and folder program counts.
     ReadAnswers,
@@ -124,7 +125,8 @@ pub enum Request {
         /// the service caps it at its protocol time limit.
         timeout_millis: u64,
     },
-    /// Put a program, folder or port answer after rechecking what the person saw.
+    /// Put a program,
+    /// folder or port answer after rechecking what the person saw.
     PutAnswer {
         /// The target fact the person saw before choosing the answer.
         seen: SeenTarget,
@@ -153,14 +155,14 @@ pub enum Request {
     /// Delete one rule made by Windows or another program after rechecking all its properties.
     DeleteOtherRule {
         /// Every property of the rule the person saw.
-        seen: OtherRule,
+        seen: Box<OtherRule>,
     },
     /// Change one rule made by Windows or another program after rechecking all its properties.
     ChangeOtherRule {
         /// Every property of the rule the person saw.
-        seen: OtherRule,
+        seen: Box<OtherRule>,
         /// Every property of the replacement rule.
-        replacement: OtherRule,
+        replacement: Box<OtherRule>,
     },
     /// Take back the last person's change while its minute lasts.
     Undo,
@@ -169,7 +171,8 @@ pub enum Request {
 }
 
 /// What:
-///     `SeenTarget` is the file, folder or port fact a person saw before a change.
+///     `SeenTarget` is the file,
+///     folder or port fact a person saw before a change.
 ///     Its sibling is a bare path,
 ///     which would not say whether a folder or port was seen or which signer was shown.
 /// Why:
@@ -189,7 +192,8 @@ pub enum SeenTarget {
     Program {
         /// The exact program file path the person saw.
         path: WindowsPath,
-        /// The signing company shown for that file, or `None` when unsigned.
+        /// The signing company shown for that file,
+        /// or `None` when unsigned.
         signer: Option<String>,
     },
     /// A folder at an exact path.
@@ -259,7 +263,8 @@ pub struct StoppedEntry {
     pub protocol: RefusalProtocol,
     /// How many refusals this program had for this direction and port.
     pub refused_count: u32,
-    /// When the newest refusal happened, as Windows' ISO 8601 text.
+    /// When the newest refusal happened,
+    /// as Windows' ISO 8601 text.
     pub last_time: String,
     /// The other side's address of the newest refusal.
     pub remote_address: String,
@@ -280,7 +285,9 @@ pub struct StoppedView {
     pub recording: bool,
     /// The local date text `YYYY-MM-DD` the list covers.
     pub today: String,
-    /// The refused programs, one entry per program, direction and port.
+    /// The refused programs,
+    /// one entry per program,
+    /// direction and port.
     pub entries: Vec<StoppedEntry>,
 }
 
@@ -314,7 +321,8 @@ pub enum Remaining {
 ///     `AnswerView` is one stored answer with how long it still lasts
 ///     and how many programs a folder answer covers.
 /// Why:
-///     `wfwc rules` shows the answer, its remaining life and a folder's program count.
+///     `wfwc rules` shows the answer,
+///     its remaining life and a folder's program count.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -326,7 +334,8 @@ pub struct AnswerView {
     pub rule: Rule,
     /// How long the answer still lasts.
     pub remaining: Remaining,
-    /// How many programs a folder answer covers, or `None` for other answers.
+    /// How many programs a folder answer covers,
+    /// or `None` for other answers.
     pub folder_program_count: Option<u32>,
 }
 
@@ -353,7 +362,10 @@ pub struct AnswersView {
 ///     `UndecidedEvent` is one refused program that no stored answer covers,
 ///     ready for the pop-up to ask about.
 /// Why:
-///     The pop-up needs the program, direction, port, protocol and address it asks about.
+///     The pop-up needs the program,
+///     direction,
+///     port,
+///     protocol and address it asks about.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -374,14 +386,16 @@ pub struct UndecidedEvent {
     pub protocol: RefusalProtocol,
     /// The other side's address.
     pub remote_address: String,
-    /// When the refusal happened, as Windows' ISO 8601 text.
+    /// When the refusal happened,
+    /// as Windows' ISO 8601 text.
     pub time: String,
 }
 
 /// What:
 ///     `ServiceStateView` is what the service reports about itself and recording.
 /// Why:
-///     A caller shows whether the service runs, whether refusals are recorded,
+///     A caller shows whether the service runs,
+///     whether refusals are recorded,
 ///     and reports older `wfwc` rules left alone for piece 7.
 ///
 /// In TS you'd write (pseudocode):
@@ -395,7 +409,8 @@ pub struct UndecidedEvent {
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct ServiceStateView {
-    /// Whether the service is running, always true in a reply from it.
+    /// Whether the service is running,
+    /// always true in a reply from it.
     pub service_running: bool,
     /// The protocol version the service speaks.
     pub protocol_version: u32,
@@ -445,9 +460,11 @@ pub struct OtherRule {
     pub description: String,
     /// The rule's group.
     pub grouping: String,
-    /// The exact program file, or empty for a port-only rule.
+    /// The exact program file,
+    /// or empty for a port-only rule.
     pub application_name: String,
-    /// The Windows service name the rule is limited to, or empty.
+    /// The Windows service name the rule is limited to,
+    /// or empty.
     pub service_name: String,
     /// The IP protocol number.
     pub protocol: i32,
@@ -477,11 +494,14 @@ pub struct OtherRule {
     pub edge_traversal: bool,
     /// The finer edge traversal setting Windows stores.
     pub edge_traversal_options: i32,
-    /// The Store app package the rule is limited to, or empty.
+    /// The Store app package the rule is limited to,
+    /// or empty.
     pub package_id: String,
-    /// The account that owns the rule, or empty.
+    /// The account that owns the rule,
+    /// or empty.
     pub user_owner: String,
-    /// Accounts the rule applies to, as a security descriptor.
+    /// Accounts the rule applies to,
+    /// as a security descriptor.
     pub user_authorized: String,
     /// Remote users the rule applies to.
     pub remote_users_authorized: String,
@@ -534,7 +554,8 @@ pub enum Reply {
         /// The resolved word value.
         resolved: ResolvedWord,
     },
-    /// One undecided refusal, or `None` when the wait timed out.
+    /// One undecided refusal,
+    /// or `None` when the wait timed out.
     Undecided {
         /// The undecided event or `None` on timeout.
         event: Option<UndecidedEvent>,
@@ -556,7 +577,8 @@ pub enum Reply {
     NothingToUndo,
     /// The last change is older than its one-minute undo window.
     UndoTooLate,
-    /// The request was refused, malformed or failed and nothing changed.
+    /// The request was refused,
+    /// malformed or failed and nothing changed.
     Refused {
         /// What was refused or failed.
         reason: String,

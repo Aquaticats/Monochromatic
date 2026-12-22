@@ -10,9 +10,11 @@
 //! each using only files listed before it:
 //!
 //! - `types.rs`:
-//!   the request, reply and list value types.
+//!   the request,
+//!   reply and list value types.
 //! - `frame.rs`:
-//!   the versioned JSON framing, size limit and time limit.
+//!   the versioned JSON framing,
+//!   size limit and time limit.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -33,7 +35,8 @@ pub mod frame;
 /// What:
 ///     `mod types` declares the file `src/types.rs` with every message value type.
 /// Why:
-///     Callers import the request, reply and list values from one module.
+///     Callers import the request,
+///     reply and list values from one module.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

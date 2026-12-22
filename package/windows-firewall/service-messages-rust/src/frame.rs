@@ -4,8 +4,8 @@
 //!     four-byte length prefix,
 //!     size limit and reading and writing over any byte stream.
 //! Why:
-//!     A client that sends nonsense, nothing or too much must get a refusal and
-//!     must never stop the service or another client.
+//!     A client that sends nonsense,
+//!     nothing or too much must get a refusal and must never stop the service or another client.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -249,7 +249,8 @@ pub fn encode_client_message(message: &ClientMessage) -> Result<Vec<u8>, FrameEr
 /// What:
 ///     `decode_client_message` parses one bounded client message body and checks its version.
 /// Why:
-///     The service refuses a malformed, oversized or other-version request before reading its request.
+///     The service refuses a malformed,
+///     oversized or other-version request before reading its request.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

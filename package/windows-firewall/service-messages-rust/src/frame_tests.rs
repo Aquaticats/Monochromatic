@@ -1,4 +1,6 @@
-//! Controls for the message framing, version, size limit and refusals.
+//! Controls for the message framing,
+//! version,
+//! size limit and refusals.
 
 /// Everything in the file under test,
 /// its private names included.
@@ -246,7 +248,7 @@ fn other_rule_round_trips() {
     let message: ClientMessage = ClientMessage {
         version: PROTOCOL_VERSION,
         request: Request::DeleteOtherRule {
-            seen: rule,
+            seen: Box::new(rule),
         },
     };
     let body: Vec<u8> = encode_client_message(&message).expect("the request encodes");
