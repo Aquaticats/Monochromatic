@@ -3414,3 +3414,52 @@ pub mod split_lifted_path_claims_readings;
 /// Why:
 ///  One import reaches every record and function this group ported.
 pub mod split_lifted_path_claims;
+
+/// What:
+///  The typed refusals of rounds three,
+///  nine,
+///  ten and eleven.
+/// Why:
+///  Callers branch on the class name and print one captured sentence.
+pub mod split_file_and_library_readings_error;
+
+/// What:
+///  The lifted library reading fields the library sentences print.
+/// Why:
+///  Rounds ten and eleven share one conversion into the sentence record.
+pub mod split_file_and_library_readings_sentence_readings;
+
+/// What:
+///  The package allow-list readings and shared clauses.
+/// Why:
+///  Rounds three and nine read the same standing packages and list paths.
+pub mod split_file_and_library_readings_layout_lists;
+
+/// What:
+///  Round three of the crate split.
+/// Why:
+///  Step three empties the file-loop allow lists.
+pub mod split_file_and_library_readings_round_three;
+
+/// What:
+///  Round nine of the crate split.
+/// Why:
+///  Step eight empties the folder-rule allow lists.
+pub mod split_file_and_library_readings_round_nine;
+
+/// What:
+///  Round ten of the crate split.
+/// Why:
+///  Step nine lifts the test-folders library.
+pub mod split_file_and_library_readings_round_ten;
+
+/// What:
+///  Round eleven of the crate split.
+/// Why:
+///  Step ten lifts every library the plan names.
+pub mod split_file_and_library_readings_round_eleven;
+
+/// The public facade of the split file and library readings group.
+/// Why:
+///  Follow-up bindings import every round and record from one path.
+pub mod split_file_and_library_readings;
