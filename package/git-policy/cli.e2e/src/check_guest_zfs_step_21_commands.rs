@@ -244,7 +244,8 @@ pub fn backend_words_for(
 ///  `start_detached` writes the step and launcher files,
 ///  pushes both after preparing the shared folder,
 ///  and starts the launcher with the shared detached helper.
-///  The runner and state are borrowed; the result is the shared refusal type.
+///  The runner and state are borrowed;
+/// the result is the shared refusal type.
 /// Why:
 ///  The driver's tools,
 ///  build,
@@ -436,7 +437,8 @@ pub fn pull_log<Runner: ProgramRunner>(
 /// Write one host file readable by its owner alone.
 /// What:
 ///  `write_owner_only_file` creates or truncates `path` with the shared log mode and writes `content`.
-///  Both texts are borrowed; the result reports a refusal on an I/O failure.
+///  Both texts are borrowed;
+/// the result reports a refusal on an I/O failure.
 /// Why:
 ///  The archive stamp carries owner-only permissions in the captured log tree.
 ///
@@ -484,7 +486,8 @@ pub fn write_owner_only_file(
 /// Push one host file into the guest shared folder through the shared host command.
 /// What:
 ///  `push_host_file` builds the `mvm push` words for `from_path` and runs it with its log.
-///  The runner and records are borrowed; the result is the shared refusal type.
+///  The runner and records are borrowed;
+/// the result is the shared refusal type.
 /// Why:
 ///  The archive stamp is pushed exactly once before the detached build starts.
 ///
@@ -544,7 +547,8 @@ pub fn push_host_file<Runner: ProgramRunner>(
 /// The lowercase SHA-256 digest of one file.
 /// What:
 ///  `sha256_of_file` reads `path` and returns its hexadecimal digest.
-///  The path is borrowed; the result owns the digest text.
+///  The path is borrowed;
+/// the result owns the digest text.
 /// Why:
 ///  The build step names the pushed archive's digest in the guest script and stamp.
 ///

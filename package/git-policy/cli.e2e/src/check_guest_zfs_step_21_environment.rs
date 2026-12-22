@@ -25,7 +25,8 @@
 /// ```
 use std::collections::BTreeMap;
 
-/// Import filesystem creation, permissions and path joining.
+/// Import filesystem creation,
+/// permissions and path joining.
 /// What:
 ///  `create_dir_all` makes the nested folders (sibling `create_dir` fails on absent parents);
 ///  `set_permissions` applies the owner-only runtime mode;
@@ -111,7 +112,12 @@ const RUNTIME_MODE: u32 = 0o700;
 /// What:
 ///  `FOLDER_NAMES` lists the fixed names (sibling `Vec` would allocate).
 /// Why:
-///  One loop creates the home, runtime, temporary, cache, config, data and state folders.
+///  One loop creates the home,
+/// runtime,
+/// temporary,
+/// cache,
+/// config,
+/// data and state folders.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

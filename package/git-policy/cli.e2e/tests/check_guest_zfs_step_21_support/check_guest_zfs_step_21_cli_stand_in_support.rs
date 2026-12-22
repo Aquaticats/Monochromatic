@@ -2,7 +2,10 @@
 use std::fs::DirBuilder;
 use std::os::unix::fs::DirBuilderExt;
 use std::path::{Path, PathBuf};
-/// symlinkSync(target, join(caseDir, 'bin', name));
+/// symlinkSync(target,
+/// join(caseDir,
+/// 'bin',
+/// name));
 /// ```
 pub fn link_stand_in(
     case_dir: &Path,

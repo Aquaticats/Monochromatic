@@ -3,7 +3,8 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// mkdtemp(join(packageTarget, 'check-guest-zfs-step-21-'));
+/// mkdtemp(join(packageTarget,
+/// 'check-guest-zfs-step-21-'));
 /// ```
 pub fn fresh_case() -> tempfile::TempDir {
     // Resolve and create the build-directory parent.

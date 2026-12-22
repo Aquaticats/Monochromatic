@@ -1,8 +1,10 @@
-//! Fixture paths, JSON records and path normalization for the step 21 tests.
+//! Fixture paths,
+//! JSON records and path normalization for the step 21 tests.
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
 
-/// join(import.meta.dirname, '../fixtures/guest-step-21');
+/// join(import.meta.dirname,
+/// '../fixtures/guest-step-21');
 /// ```
 pub fn fixture_root() -> PathBuf {
     // Join the fixture folder below this crate's manifest folder.
@@ -17,7 +19,9 @@ pub fn fixture_root() -> PathBuf {
         .join("guest-step-21");
 }
 
-/// JSON.parse(readFileSync(join(fixtureRoot(), name), 'utf8'));
+/// JSON.parse(readFileSync(join(fixtureRoot(),
+/// name),
+/// 'utf8'));
 /// ```
 pub fn fixture(name: &str) -> Value {
     // Read the whole file bytes.
@@ -39,7 +43,8 @@ pub fn fixture(name: &str) -> Value {
     return serde_json::from_slice(bytes.as_slice()).expect("fixture file is valid JSON");
 }
 
-/// resolve(import.meta.dirname, '../../..');
+/// resolve(import.meta.dirname,
+/// '../../..');
 /// ```
 pub fn repo_root() -> PathBuf {
     // Climb from this crate's manifest folder to the repository root.
@@ -73,7 +78,9 @@ pub fn object_of(pairs: Vec<(&str, Value)>) -> Value {
     return Value::Object(map);
 }
 
-/// text.replaceAll('<case>', caseDir).replaceAll('<repo>', repoRoot);
+/// text.replaceAll('<case>',
+/// caseDir).replaceAll('<repo>',
+/// repoRoot);
 /// ```
 pub fn materialize_text(
     text: &str,
@@ -135,7 +142,9 @@ pub fn normalize_text(
         .join("<repo>");
 }
 
-/// Object.entries(input.env).map(([name, value]) => [name, value]);
+/// Object.entries(input.env).map(([name,
+/// value]) => [name,
+/// value]);
 /// ```
 pub fn environment_pairs(value: &Value) -> Vec<(String, String)> {
     // Collect each string field of the env object.

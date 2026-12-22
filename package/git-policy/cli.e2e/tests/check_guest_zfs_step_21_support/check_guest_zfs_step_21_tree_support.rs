@@ -5,7 +5,10 @@ use serde_json::Value;
 use std::fs::read_to_string;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
-/// calls.map((call) => ({ program: call.program, args: call.args.map(materialize) }));
+/// calls.map((call) => ({ program:
+/// call.program,
+/// args:
+/// call.args.map(materialize) }));
 /// ```
 pub fn calls_value(
     calls: &[CallRecord],
@@ -47,7 +50,8 @@ pub fn calls_value(
     return Value::Array(records);
 }
 
-/// function captureTree(root, caseDir) { ... }
+/// function captureTree(root,
+/// caseDir) { ... }
 /// ```
 pub fn capture_tree(
     root: &Path,

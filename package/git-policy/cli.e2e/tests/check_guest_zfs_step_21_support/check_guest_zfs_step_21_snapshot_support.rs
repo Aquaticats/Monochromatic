@@ -1,7 +1,8 @@
 //! Tiny package tree materialization for the shared snapshot helper.
 use std::fs::write;
 use std::path::{Path, PathBuf};
-/// for (const { crate, names } of CRATE_ENTRIES) for (const name of names) mkdir/write(...);
+/// for (const { crate,
+/// names } of CRATE_ENTRIES) for (const name of names) mkdir/write(...);
 /// ```
 pub fn write_tiny_package_root(case_dir: &Path) -> PathBuf {
     // Put the tiny package tree inside the disposable case.

@@ -382,7 +382,8 @@ fn log_tail(text: &str) -> String {
 ///  pulls the arm log,
 ///  quotes a failed step's tail,
 ///  requires every marker and refuses a `SKIP` line.
-///  The runner and records are borrowed; the result carries the pulled log.
+///  The runner and records are borrowed;
+/// the result carries the pulled log.
 /// Why:
 ///  A suite that skipped its arms must fail instead of reporting green.
 ///

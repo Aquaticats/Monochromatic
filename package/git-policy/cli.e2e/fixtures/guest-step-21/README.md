@@ -16,7 +16,8 @@ These fixtures are the durable oracle for the `cli.e2e` module ported from:
 - `package/git-policy/cli/e2e/step-21-arms/guest-tools.ts`
 - `package/git-policy/cli/e2e/step-21-arms/step-21-fixture.ts`
 
-The capture ran the driver with disposable stand-ins on a fixed `PATH` for `node`, `mvm` and `tar`.
+The capture ran the driver with disposable stand-ins on a fixed `PATH` for `node`,
+`mvm` and `tar`.
 It also imported the step 21 fixtures module and the child environment helper directly.
 No guest,
 VM,

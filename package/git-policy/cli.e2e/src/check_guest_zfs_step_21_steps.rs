@@ -305,7 +305,8 @@ pub fn ensure_log_folder(log_dir: &str) -> Result<(), GuestScriptRefusal> {
 ///  run,
 ///  destroy or all through the injectable runner and reporter.
 ///  The options,
-///  backend and paths are borrowed; the runner and reporter are mutably borrowed.
+///  backend and paths are borrowed;
+/// the runner and reporter are mutably borrowed.
 /// Why:
 ///  The binary and the captured case tests share one complete driver dispatch.
 ///

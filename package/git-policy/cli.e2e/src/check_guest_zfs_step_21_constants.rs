@@ -117,7 +117,8 @@ pub const OPEN_ZFS_PATH: &str = concat!(
 /// What:
 ///  `OPEN_ZFS_PATH_WITH_TOOLS` adds the Rust toolchain and `/usr/local/bin` (sibling `String` would allocate).
 /// Why:
-///  The arms start Cargo, Node and pnpm from the guest's prepared folders.
+///  The arms start Cargo,
+/// Node and pnpm from the guest's prepared folders.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -284,7 +285,8 @@ pub const DEFAULT_GUEST_NAME: &str = "zfs-r13-step-21-arms";
 /// ```
 pub const DEFAULT_LOG_FOLDER: &str = "target/step-21-guest-logs";
 
-/// The step words the driver knows, in the message's order.
+/// The step words the driver knows,
+/// in the message's order.
 /// What:
 ///  `STEP_WORDS` is the fixed list of seven steps (sibling `Vec` would allocate).
 /// Why:
@@ -427,7 +429,8 @@ pub fn is_known_step(step: &str) -> bool {
 /// What:
 ///  `package_root` is the folder above `git-policy` (sibling `String` would lose path handling).
 /// Why:
-///  Snapshot copying resolves each crate below this folder, as `native-wrapper-snapshot.ts` does.
+///  Snapshot copying resolves each crate below this folder,
+/// as `native-wrapper-snapshot.ts` does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

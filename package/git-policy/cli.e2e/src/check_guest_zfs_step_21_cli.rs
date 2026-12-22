@@ -118,7 +118,8 @@ pub enum CliSelectionError {
 ///  `select_step21_command` resolves the backend first,
 ///  parses the shared clap command next,
 ///  applies defaults and projects the chosen guest.
-///  All text inputs are borrowed; the selection owns its words and records.
+///  All text inputs are borrowed;
+/// the selection owns its words and records.
 /// Why:
 ///  The TypeScript driver reads its backend before running any step,
 ///  and the Rust binary keeps that refusal sentence and order.
