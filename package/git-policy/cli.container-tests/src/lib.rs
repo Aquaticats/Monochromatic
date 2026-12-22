@@ -886,6 +886,124 @@ pub mod installation_global_lock;
 /// ```
 pub mod installation_git_common_directory;
 
+/// What:
+///  End trimming with the captured ECMAScript whitespace set.
+/// Why:
+///  The install prints lock diffs and journal answers with only trailing whitespace removed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// text.trimEnd();
+/// ```
+pub mod install_execution_text;
+
+/// What:
+///  Bounded command execution and captured failure sentences for an install.
+/// Why:
+///  The install and step runner start no shell,
+///  keep every argument whole and name failed steps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runGateCommand, runGateCommandOrThrow } from './native-gate-run.ts';
+/// ```
+pub mod install_execution_command;
+
+/// What:
+///  The install step runner's exit line,
+///  summary lines and refusal wrapping.
+/// Why:
+///  One step's printed report and returned streams are decided without process-wide state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runStep } from './native-install-step-runner.ts';
+/// ```
+pub mod install_execution_step_runner;
+
+/// What:
+///  The install command line,
+///  clap grammar,
+///  captured refusals and deadline conversion.
+/// Why:
+///  A mistyped,
+///  repeated or unbounded command line refuses before any step runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { gateOptions, deadlineMillisecondsOption } from './native-gate-arguments.ts';
+/// ```
+pub mod install_execution_options;
+
+/// What:
+///  Checkout resolution,
+///  path normalization and captured install timing constants.
+/// Why:
+///  The install finds its checkout from the option or folder tree without asking Git.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { gateRepositoryOf } from './native-gate-paths.ts';
+/// ```
+pub mod install_execution_paths;
+
+/// What:
+///  The printed lines of an install dry run.
+/// Why:
+///  A dry run shows the same steps and release checks and changes nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // native-install.ts dry-run branch
+/// ```
+pub mod install_execution_dry_run;
+
+/// What:
+///  Bounded Git queries for the lock diff,
+///  common directory and installed version.
+/// Why:
+///  The install asks Git with promptless settings and the captured bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // native-install.ts askGit and version checks
+/// ```
+pub mod install_execution_git_query;
+
+/// What:
+///  The sample commit timing report and bounded service journal read.
+/// Why:
+///  An install prints the released wrapper's record and the journal of its sample commit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // native-install.ts printSampleEvidence
+/// ```
+pub mod install_execution_sample_evidence;
+
+/// What:
+///  The installed wrapper version and root-mode word checks.
+/// Why:
+///  A wrong release or lost root-mode dispatch refuses before any lock commit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // native-install.ts release checks
+/// ```
+pub mod install_execution_release_checks;
+
+/// What:
+///  The complete `native:install` flow over an injected command runner and clock.
+/// Why:
+///  The binary and tests run the same order of steps,
+///  refusals and printed lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/git-policy/cli/bin/native-install.ts
+/// ```
+pub mod install_execution_install;
+
 /// Pure group record types consumed by placement path rules.
 pub mod source_placement_group_record;
 

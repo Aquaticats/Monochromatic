@@ -1,0 +1,139 @@
+{
+  "about": "One install step run through the step runner, captured from the live TypeScript with inert Node stand-in programs.",
+  "captureRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "sources": [
+    "package/git-policy/cli/bin/native-install-step-runner.ts",
+    "package/git-policy/cli/bin/native-install-steps.ts",
+    "package/git-policy/cli/bin/native-gate-run.ts"
+  ],
+  "normalizedFields": [
+    "the disposable fixture directory is written <root> in inputs, outputs and rejection messages",
+    "the script argument is written <script> in inputs",
+    "the runtime detail after \"could not be run: \" is written <start-error>"
+  ],
+  "cases": [
+    {
+      "name": "accepted-prints-summary-lines-from-both-streams",
+      "operation": "run-step",
+      "input": {
+        "program": "node",
+        "args": [
+          "<script>"
+        ],
+        "markers": [
+          "moved",
+          "wrote"
+        ],
+        "deadlineMilliseconds": 10000
+      },
+      "expected": {
+        "printedLines": [
+          "== node <root>/step-program.cjs: exit 0",
+          "moved cargo:monochromatic-git-policy-cli 0.6.1-alpha.9 -> 0.6.1-alpha.46",
+          "wrote chromapm.lock.json"
+        ],
+        "value": "resolving cargo:monochromatic-git-policy-cli\nmoved cargo:monochromatic-git-policy-cli 0.6.1-alpha.9 -> 0.6.1-alpha.46\n\nwarning: a note the report drops\nwrote chromapm.lock.json\n"
+      }
+    },
+    {
+      "name": "accepted-no-marker-keeps-no-summary-line",
+      "operation": "run-step",
+      "input": {
+        "program": "node",
+        "args": [
+          "<script>"
+        ],
+        "markers": [
+          "moved"
+        ],
+        "deadlineMilliseconds": 10000
+      },
+      "expected": {
+        "printedLines": [
+          "== node <root>/step-program.cjs: exit 0"
+        ],
+        "value": "noise line one\n\nnoise line two\n"
+      }
+    },
+    {
+      "name": "rejected-step-status-nonzero",
+      "operation": "run-step",
+      "input": {
+        "program": "node",
+        "args": [
+          "<script>"
+        ],
+        "markers": [
+          "moved"
+        ],
+        "deadlineMilliseconds": 10000
+      },
+      "expected": {
+        "printedLines": [],
+        "error": {
+          "name": "NativeGateError",
+          "message": "the step node <root>/step-program.cjs did not succeed: node <root>/step-program.cjs failed with status 1 and said: error: the registry refused the resolution | partial standard output"
+        }
+      }
+    },
+    {
+      "name": "rejected-step-times-out",
+      "operation": "run-step",
+      "input": {
+        "program": "node",
+        "args": [
+          "<script>"
+        ],
+        "markers": [
+          "moved"
+        ],
+        "deadlineMilliseconds": 1000
+      },
+      "expected": {
+        "printedLines": [],
+        "error": {
+          "name": "NativeGateError",
+          "message": "the step node <root>/step-program.cjs did not succeed: node <root>/step-program.cjs was still running after 1000 ms, the bound it is given, so it was stopped and told nothing."
+        }
+      }
+    },
+    {
+      "name": "rejected-step-killed-by-signal",
+      "operation": "run-step",
+      "input": {
+        "program": "node",
+        "args": [
+          "<script>"
+        ],
+        "markers": [
+          "moved"
+        ],
+        "deadlineMilliseconds": 10000
+      },
+      "expected": {
+        "printedLines": [],
+        "error": {
+          "name": "NativeGateError",
+          "message": "the step node <root>/step-program.cjs did not succeed: node <root>/step-program.cjs could not be run: <start-error>"
+        }
+      }
+    },
+    {
+      "name": "rejected-step-program-not-found",
+      "operation": "run-step",
+      "input": {
+        "program": "install-execution-missing-program",
+        "args": [],
+        "markers": [],
+        "deadlineMilliseconds": 10000
+      },
+      "expected": {
+        "printedLines": [],
+        "error": {
+          "name": "NativeGateError",
+          "message": "the step install-execution-missing-program  did not succeed: install-execution-missing-program could not be run: <start-error>"
+        }
+      }
+    }
+  ]
+}
