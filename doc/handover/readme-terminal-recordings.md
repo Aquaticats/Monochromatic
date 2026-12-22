@@ -19,7 +19,6 @@ their `README.md`,
 - `package/wg/cli-allowedips`.
 - `package/file-enforcer/cli`.
 - `package/dependency-catalog/cli-tighten`.
-- `package/mutation-test/cli-unused-export`.
 
 The branches also add entries to `pnpm-lock.yaml` and `sandbox-deps.json`,
 and may change `package/terminal-recording`.
@@ -31,7 +30,8 @@ and may change `package/terminal-recording`.
 `package/wg/cli-quicker`,
 `package/fs-id/cli`,
 `package/forbidden-strings/cli`,
-`package/backup-path/cli` and `package/linter/monochromatic-lint`.
+`package/backup-path/cli`,
+`package/linter/monochromatic-lint` and `package/mutation-test/cli-unused-export`.
 
 ## When you change the output of a recorded tool
 
