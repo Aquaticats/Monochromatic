@@ -7,7 +7,10 @@
 mod orca_browser_support;
 
 /// Imports the error result type.
-use anyhow::Result;
+use anyhow::{
+    Context,
+    Result,
+};
 
 /// Imports the shared helpers and constants.
 use orca_browser_support::{
@@ -58,10 +61,9 @@ user_pref("browser.newtabpage.enabled", false);
 /// A real Orca speaks a local Firefox page's title and focused button.
 #[test]
 fn a_real_orca_speaks_a_firefox_page() -> Result<()> {
-    let Some(firefox) = find_program(&FIREFOX_PROGRAMS) else {
-        eprintln!("skipping the Firefox test because no Firefox program is installed");
-        return Ok(());
-    };
+    // A missing browser fails the test: a skip would count as a pass for a run that checked nothing.
+    let firefox = find_program(&FIREFOX_PROGRAMS)
+        .context("the Firefox test needs its program: no Firefox program is installed")?;
     // The session log and temporary home live in the build output directory.
     let directory = CreatedDirectory::create(test_directory("firefox"), None)?;
     // The host AppArmor profile lets Firefox write only below ~/.mozilla or ~/.config/mozilla.

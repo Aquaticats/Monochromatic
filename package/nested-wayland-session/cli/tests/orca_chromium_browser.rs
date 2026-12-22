@@ -7,7 +7,10 @@
 mod orca_browser_support;
 
 /// Imports the error result type.
-use anyhow::Result;
+use anyhow::{
+    Context,
+    Result,
+};
 
 /// Imports the shared helpers.
 use orca_browser_support::{
@@ -30,12 +33,15 @@ const CHROMIUM_PROGRAMS: [&str; 4] =
     ["chromium", "chromium-browser", "google-chrome", "google-chrome-stable"];
 
 /// A real Orca speaks a local Chromium page's title and focused button.
+///
+/// Ignored on a plain test run, so a host without Chromium reports it as skipped instead of passed;
+///  `verify.container` installs Chromium and runs ignored tests too.
 #[test]
+#[ignore = "needs chromium, which verify.container installs"]
 fn a_real_orca_speaks_a_chromium_page() -> Result<()> {
-    let Some(chromium) = find_program(&CHROMIUM_PROGRAMS) else {
-        eprintln!("skipping the Chromium test because no Chromium program is installed");
-        return Ok(());
-    };
+    // A missing browser fails the test: a skip would count as a pass for a run that checked nothing.
+    let chromium = find_program(&CHROMIUM_PROGRAMS)
+        .context("the Chromium test needs its program: no Chromium program is installed")?;
     // The log directory belongs to this test process and is removed when the test ends.
     let directory = CreatedDirectory::create(test_directory("chromium"), None)?;
     // Chromium must never read or write a real browser profile.

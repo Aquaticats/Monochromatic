@@ -7,7 +7,10 @@
 mod orca_browser_support;
 
 /// Imports the error result type.
-use anyhow::Result;
+use anyhow::{
+    Context,
+    Result,
+};
 
 /// Imports the shared helpers.
 use orca_browser_support::{
@@ -54,10 +57,9 @@ app.whenReady().then(() => {
 /// A real Orca speaks a local Electron window's title and focused button.
 #[test]
 fn a_real_orca_speaks_an_electron_window() -> Result<()> {
-    let Some(electron) = find_program(&ELECTRON_PROGRAMS) else {
-        eprintln!("skipping the Electron test because no Electron program is installed");
-        return Ok(());
-    };
+    // A missing browser fails the test: a skip would count as a pass for a run that checked nothing.
+    let electron = find_program(&ELECTRON_PROGRAMS)
+        .context("the Electron test needs its program: no Electron program is installed")?;
     // The main script, log and throwaway profile live in the build output directory.
     let directory = CreatedDirectory::create(test_directory("electron"), None)?;
     // Electron must never use a real browser profile.

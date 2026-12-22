@@ -186,7 +186,7 @@ impl Drop for ChildGuard {
 /// What:
 ///      `pub fn find_program(candidates: &[&str]) -> Option<PathBuf>`.
 /// Why:
-///       A host without a browser skips that test with a message instead of failing.
+///       The caller turns a missing program into a failure that names it.
 #[must_use]
 pub fn find_program(candidates: &[&str]) -> Option<PathBuf> {
     let mut directories: Vec<PathBuf> = Vec::new();
