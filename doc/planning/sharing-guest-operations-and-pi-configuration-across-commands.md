@@ -156,6 +156,20 @@ The decision about the key would not turn on either writer.
 The owner chose per-session and per-event counting in Pi on 2026-12-21.
 Both writers remain off.
 
+## Per-session log verification at 2026-12-21T19:27:08-05:00
+
+Codex committed the failing cases in `6c0003a8b59`.
+The sequence lost one of three rows.
+Concurrent independent writers lost one of two.
+After `3aab1b4eaf2` both cases passed.
+The separate built writer replay kept `turn_end` in each session and `tool_call` in the second.
+It ignored a duplicate after restart and retained working trim and append retry tests.
+The package passed types, lint, built unit tests and extension registration checks.
+The default factory still registers nothing.
+No ordinary recording was performed under the hold.
+The [owner's choice](../decision/ownership-of-mvm-git-pi-chromapm-and-the-shadows.md) concerns the count.
+There is no approval to start collecting.
+
 [mvm]: https://github.com/Aquaticats/Monochromatic/issues/645
 [pi]: https://github.com/Aquaticats/Monochromatic/issues/624
 [checks]: ../../package/mvm/cli/doc/how-mvm-checks-guest-downloads.md

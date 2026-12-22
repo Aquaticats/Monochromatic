@@ -64,16 +64,20 @@ Use a fresh run for verification because a running guard retains the source it c
   Check the next real provider refusal without renting a machine just for the check.
 - **Finish the Pi helper checks.**
   The [guest and Pi checks][shared-commands] cover guest commands and the configuration part of issue 624.
-  Check the remaining message readers and the current owners of the retired auto-mode helpers.
+  Codex verified the shared message readers and the active goal verifier.
+  Check the [spawn launch and delivery choices](../planning/the-pi-and-claude-spawn-commands.md) for issue 625.
   Keep the owner decisions about the decryption and response deadlines separate from issue 6556.
   The [launcher plan][pi-limits] describes the current command lookup for issue 470.
-  Approval for the additional shell link is open.
-  Keep the cost-dismissal extension off while checking issue 3583 in disposable fixtures.
+  Use pnpm's workspace command and the file-enforcer shell path.
+  Create no launcher link in the home directory.
+  Both cost-dismissal writers remain off after the checks for issues 3583 and 3584.
 - **Verify Git cleanup and commit retries.**
   The [recovery checks][retries] cover the rewound merge, queued removal, mount reply and prepared pointer.
   The [installed checks][repairs] used disposable repositories for issues 6387 and 7155.
   Check an ordinary project occurrence before closing either issue.
-  Fix the missing record for ignored entries removed by the delegated route in issue 7159.
+  The delegated route now records ignored entries.
+  The built command missed caller-supplied ignore rules in both binary cases at `2f6490d73a8`.
+  Check the recording on a failed destroy handed to the service before releasing issue 7159.
 - **Check Pi use after the router change.**
   The live `auto` refusal and reply for issue 6966 are [recorded with the Qwen decision][router].
   Keep using the [post-merge start][pi-start] after driver changes.
