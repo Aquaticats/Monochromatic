@@ -49,7 +49,8 @@ It carries the exact approved versions:
   "Result and conditions").
 - The nightly Rust toolchain `tools.rust.version` in `chromapm.lock.json`,
   installed through the CachyOS `rustup` package with its minimal profile,
-  and with its real `cargo`, `rustc` and `rustdoc` binaries linked into
+  and with its real `cargo`,
+  `rustc` and `rustdoc` binaries linked into
   `/usr/local/bin` so no rustup proxy or `RUSTUP_HOME` is needed while
   recording.
 
