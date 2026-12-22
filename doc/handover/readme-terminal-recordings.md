@@ -22,7 +22,6 @@ their `README.md`,
 - `package/repository-move/cli`.
 - `package/vmsync/cli`.
 - `package/wg/cli-quicker-exempt`.
-- `package/browserslist/core-rust`.
 
 The branches also add entries to `pnpm-lock.yaml` and `sandbox-deps.json`,
 and may change `package/terminal-recording`.
@@ -61,7 +60,8 @@ and may change `package/terminal-recording`.
 `package/open-code-review-issue/cli`,
 `package/dependency-catalog/cli-cube`,
 `package/rgffplay/cli`,
-`package/deps-update/cli` and `package/monorepo-task/pants-build`.
+`package/deps-update/cli`,
+`package/monorepo-task/pants-build` and `package/browserslist/core-rust`.
 
 ## When you change the output of a recorded tool
 
