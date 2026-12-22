@@ -1594,7 +1594,7 @@
           "exec",
           "zfs-r9-lost-event-triggers",
           "--",
-          "test \"$(hostname)\" = zfs-r9-lost-event-triggers && timeout 240 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/sbin:/usr/sbin:/bin:/usr/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\ntest -s /proc/sys/kernel/hostname\nexport CLI_GIT_ZFS_LOST_EVENTS_GUEST=$(cat /proc/sys/kernel/hostname)\nbuilt=$(cat /opt/lost-events/binary)\n\"$built\" --exact zfs_lost_event_triggers_guest::zfs_lost_event_triggers_guest --nocapture'"
+          "test \"$(hostname)\" = zfs-r9-lost-event-triggers && timeout 240 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/sbin:/usr/sbin:/bin:/usr/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\ntest -n \"$(cat /proc/sys/kernel/hostname)\"\nexport CLI_GIT_ZFS_LOST_EVENTS_GUEST=$(cat /proc/sys/kernel/hostname)\nbuilt=$(cat /opt/lost-events/binary)\n\"$built\" --exact zfs_lost_event_triggers_guest::zfs_lost_event_triggers_guest --nocapture'"
         ]
       }
     ],
@@ -1640,7 +1640,7 @@
           "exec",
           "zfs-r9-lost-event-triggers",
           "--",
-          "test \"$(hostname)\" = zfs-r9-lost-event-triggers && timeout 240 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/sbin:/usr/sbin:/bin:/usr/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\ntest -s /proc/sys/kernel/hostname\nexport CLI_GIT_ZFS_LOST_EVENTS_GUEST=$(cat /proc/sys/kernel/hostname)\nbuilt=$(cat /opt/lost-events/binary)\n\"$built\" --exact zfs_lost_event_triggers_guest::zfs_lost_event_triggers_guest --nocapture'"
+          "test \"$(hostname)\" = zfs-r9-lost-event-triggers && timeout 240 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/sbin:/usr/sbin:/bin:/usr/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\ntest -n \"$(cat /proc/sys/kernel/hostname)\"\nexport CLI_GIT_ZFS_LOST_EVENTS_GUEST=$(cat /proc/sys/kernel/hostname)\nbuilt=$(cat /opt/lost-events/binary)\n\"$built\" --exact zfs_lost_event_triggers_guest::zfs_lost_event_triggers_guest --nocapture'"
         ]
       }
     ],
@@ -1686,7 +1686,7 @@
           "exec",
           "zfs-r9-lost-event-triggers",
           "--",
-          "test \"$(hostname)\" = zfs-r9-lost-event-triggers && timeout 240 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/sbin:/usr/sbin:/bin:/usr/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\ntest -s /proc/sys/kernel/hostname\nexport CLI_GIT_ZFS_LOST_EVENTS_GUEST=$(cat /proc/sys/kernel/hostname)\nbuilt=$(cat /opt/lost-events/binary)\n\"$built\" --exact zfs_lost_event_triggers_guest::zfs_lost_event_triggers_guest --nocapture'"
+          "test \"$(hostname)\" = zfs-r9-lost-event-triggers && timeout 240 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/sbin:/usr/sbin:/bin:/usr/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\ntest -n \"$(cat /proc/sys/kernel/hostname)\"\nexport CLI_GIT_ZFS_LOST_EVENTS_GUEST=$(cat /proc/sys/kernel/hostname)\nbuilt=$(cat /opt/lost-events/binary)\n\"$built\" --exact zfs_lost_event_triggers_guest::zfs_lost_event_triggers_guest --nocapture'"
         ]
       }
     ],
@@ -4268,7 +4268,7 @@
           "exec",
           "guest-all",
           "--",
-          "test \"$(hostname)\" = guest-all && timeout 240 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/sbin:/usr/sbin:/bin:/usr/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\ntest -s /proc/sys/kernel/hostname\nexport CLI_GIT_ZFS_LOST_EVENTS_GUEST=$(cat /proc/sys/kernel/hostname)\nbuilt=$(cat /opt/lost-events/binary)\n\"$built\" --exact zfs_lost_event_triggers_guest::zfs_lost_event_triggers_guest --nocapture'"
+          "test \"$(hostname)\" = guest-all && timeout 240 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/sbin:/usr/sbin:/bin:/usr/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\ntest -n \"$(cat /proc/sys/kernel/hostname)\"\nexport CLI_GIT_ZFS_LOST_EVENTS_GUEST=$(cat /proc/sys/kernel/hostname)\nbuilt=$(cat /opt/lost-events/binary)\n\"$built\" --exact zfs_lost_event_triggers_guest::zfs_lost_event_triggers_guest --nocapture'"
         ]
       },
       {
@@ -4836,7 +4836,7 @@
           "exec",
           "guest-all",
           "--",
-          "test \"$(hostname)\" = guest-all && timeout 240 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/sbin:/usr/sbin:/bin:/usr/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\ntest -s /proc/sys/kernel/hostname\nexport CLI_GIT_ZFS_LOST_EVENTS_GUEST=$(cat /proc/sys/kernel/hostname)\nbuilt=$(cat /opt/lost-events/binary)\n\"$built\" --exact zfs_lost_event_triggers_guest::zfs_lost_event_triggers_guest --nocapture'"
+          "test \"$(hostname)\" = guest-all && timeout 240 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/sbin:/usr/sbin:/bin:/usr/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\ntest -n \"$(cat /proc/sys/kernel/hostname)\"\nexport CLI_GIT_ZFS_LOST_EVENTS_GUEST=$(cat /proc/sys/kernel/hostname)\nbuilt=$(cat /opt/lost-events/binary)\n\"$built\" --exact zfs_lost_event_triggers_guest::zfs_lost_event_triggers_guest --nocapture'"
         ]
       },
       {
@@ -5293,7 +5293,7 @@
           "exec",
           "guest-all",
           "--",
-          "test \"$(hostname)\" = guest-all && timeout 240 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/sbin:/usr/sbin:/bin:/usr/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\ntest -s /proc/sys/kernel/hostname\nexport CLI_GIT_ZFS_LOST_EVENTS_GUEST=$(cat /proc/sys/kernel/hostname)\nbuilt=$(cat /opt/lost-events/binary)\n\"$built\" --exact zfs_lost_event_triggers_guest::zfs_lost_event_triggers_guest --nocapture'"
+          "test \"$(hostname)\" = guest-all && timeout 240 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/sbin:/usr/sbin:/bin:/usr/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\ntest -n \"$(cat /proc/sys/kernel/hostname)\"\nexport CLI_GIT_ZFS_LOST_EVENTS_GUEST=$(cat /proc/sys/kernel/hostname)\nbuilt=$(cat /opt/lost-events/binary)\n\"$built\" --exact zfs_lost_event_triggers_guest::zfs_lost_event_triggers_guest --nocapture'"
         ]
       }
     ],
@@ -5754,7 +5754,7 @@
           "exec",
           "guest-all",
           "--",
-          "test \"$(hostname)\" = guest-all && timeout 240 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/sbin:/usr/sbin:/bin:/usr/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\ntest -s /proc/sys/kernel/hostname\nexport CLI_GIT_ZFS_LOST_EVENTS_GUEST=$(cat /proc/sys/kernel/hostname)\nbuilt=$(cat /opt/lost-events/binary)\n\"$built\" --exact zfs_lost_event_triggers_guest::zfs_lost_event_triggers_guest --nocapture'"
+          "test \"$(hostname)\" = guest-all && timeout 240 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/sbin:/usr/sbin:/bin:/usr/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\ntest -n \"$(cat /proc/sys/kernel/hostname)\"\nexport CLI_GIT_ZFS_LOST_EVENTS_GUEST=$(cat /proc/sys/kernel/hostname)\nbuilt=$(cat /opt/lost-events/binary)\n\"$built\" --exact zfs_lost_event_triggers_guest::zfs_lost_event_triggers_guest --nocapture'"
         ]
       },
       {
@@ -6672,7 +6672,7 @@
       "exit": null,
       "stdout": null,
       "stderr": null,
-      "value": "set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/sbin:/usr/sbin:/bin:/usr/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\ntest -s /proc/sys/kernel/hostname\nexport CLI_GIT_ZFS_LOST_EVENTS_GUEST=$(cat /proc/sys/kernel/hostname)\nbuilt=$(cat /opt/lost-events/binary)\n\"$built\" --exact zfs_lost_event_triggers_guest::zfs_lost_event_triggers_guest --nocapture",
+      "value": "set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/sbin:/usr/sbin:/bin:/usr/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\ntest -n \"$(cat /proc/sys/kernel/hostname)\"\nexport CLI_GIT_ZFS_LOST_EVENTS_GUEST=$(cat /proc/sys/kernel/hostname)\nbuilt=$(cat /opt/lost-events/binary)\n\"$built\" --exact zfs_lost_event_triggers_guest::zfs_lost_event_triggers_guest --nocapture",
       "error": null,
       "ok": true
     },

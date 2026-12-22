@@ -40,7 +40,7 @@ import {
   memberOf,
   workspaceOf,
 } from './native-build-fresh-workspace.ts';
-import { runCommand, } from './native-verification-process.ts';
+import { runCommand, } from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 
 //region Fixtures
 

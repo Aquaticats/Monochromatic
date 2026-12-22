@@ -4,7 +4,7 @@
   "description": "Cloudflare Worker serving random values over HTTP: UUIDv4, inclusive random integers, and random alphanumeric strings of a requested length. Replaces the Caddy template original at rand.c.aquati.cat, whose template functions could only coerce bad input silently; this Worker answers 400 instead.",
   "type": "module",
   "private": true,
-  "version": "0.0.75",
+  "version": "0.0.76",
   "module": "dist/final/neutral/index.mjs",
   "exports": {
     ".": {

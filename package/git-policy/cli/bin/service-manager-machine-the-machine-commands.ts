@@ -7,7 +7,7 @@ import { setTimeout as pause, } from 'node:timers/promises';
 import {
   NativeVerificationError,
   runCommand,
-} from './native-verification-process.ts';
+} from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 
 /**
  The most a single `podman` command may take here, so a broken fixture ends instead of hanging the gate.

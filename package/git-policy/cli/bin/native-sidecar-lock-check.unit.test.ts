@@ -25,7 +25,7 @@ import {
   staleDependencies,
   type SidecarLockProblem,
 } from './native-sidecar-lock-check.ts';
-import { runCommand } from './native-verification-process.ts';
+import { runCommand } from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 
 /**
  Private scratch parent outside the repository, whose backing device is known.

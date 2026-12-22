@@ -38,7 +38,7 @@
     "@optique/run": "catalog:",
     "nano-spawn": "catalog:"
   },
-  "version": "0.0.109",
+  "version": "0.0.110",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

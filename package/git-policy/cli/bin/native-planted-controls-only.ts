@@ -17,7 +17,7 @@ import {
   runLimitArguments,
 } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts';
 
-import { createNativeContext, } from './native-container-scratch.ts';
+import { createNativeContext, } from '@monochromatic-dev/test-container-core/ts/native-container-scratch.ts';
 import { parseContainerLimitOptions } from './container-limits.ts';
 import { campaignPrefix } from './native-gate-proof.ts';
 import { ensurePlantedControls } from './native-planted-controls-ensure.ts';
@@ -30,7 +30,7 @@ import { imageOptionOf } from './native-planted-parallel.ts';
 import {
   NativeVerificationError,
   runCommand,
-} from './native-verification-process.ts';
+} from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 
 /**
  Tag of the tested image; the launcher sets it, as for a campaign, and it names the image only for a hand-run task.

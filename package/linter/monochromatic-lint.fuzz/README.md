@@ -95,7 +95,7 @@ Both campaign images start from the newest CachyOS image this host's CPU can run
 always on its `latest` tag,
 as `doc/decision/container-base-distro.md` decides:
 `bin/container.ts` asks the resolver in `package/test-harness/core-matrix`
-through `package/git-policy/cli/bin/native-fuzz-base-image.ts`,
+through `package/test-container/core/src/native-fuzz-base-image.ts`,
 pulls that tag once per campaign
 (and continues on the copy the host holds,
 saying so,
@@ -111,7 +111,7 @@ That image already carries the compiler the AddressSanitizer build links with
 so neither image installs anything,
 and the mount-free run image copies the binaries onto the same base tag.
 A Containerfile whose base is not that argument form is refused before podman reads it,
-and `package/git-policy/cli/bin/native-test-base.unit.test.ts` covers that rule and the refusals.
+and `package/test-container/core/src/native-test-base.unit.test.ts` covers that rule and the refusals.
 Retain and replay minimized failures.
 A clean campaign does not cover the file walker,
 configuration lookup on disk,

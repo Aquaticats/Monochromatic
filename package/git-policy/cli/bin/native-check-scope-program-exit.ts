@@ -17,7 +17,7 @@ import type { Readable, } from 'node:stream';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
-import { stoppedGraceMilliseconds, } from './command-deadline.ts';
+import { stoppedGraceMilliseconds, } from '@monochromatic-dev/test-container-core/ts/command-deadline.ts';
 import type { ScopeProgramExit, } from './native-check-scope-command-outcome.ts';
 
 /**

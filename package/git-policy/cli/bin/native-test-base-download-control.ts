@@ -17,11 +17,11 @@ import {
   parseContainerLimitOptions,
   runLimitArguments,
 } from './container-limits.ts';
-import { ensureTestBase, } from './native-test-base.ts';
+import { ensureTestBase, } from '@monochromatic-dev/test-container-core/ts/native-test-base.ts';
 import {
   NativeVerificationError,
   runCommand,
-} from './native-verification-process.ts';
+} from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 
 /**
  Option that names an existing gate base image instead of asking for the one this host builds, which saves the pull and the

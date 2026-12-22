@@ -16,7 +16,7 @@ import {
   hostControlTask,
   millisecondsPerSecond,
 } from './native-release-host-control-requirements.ts';
-import { stopProcessGroup, } from './process-group-stop.ts';
+import { stopProcessGroup, } from '@monochromatic-dev/test-container-core/ts/process-group-stop.ts';
 
 //region How a run ended
 

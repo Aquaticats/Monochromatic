@@ -13,8 +13,8 @@ import { join } from 'node:path';
 
 import {
   fuzzBaseImage,
-} from '../../../git-policy/cli/bin/native-fuzz-base-image.ts';
-import { runCommand } from '../../../git-policy/cli/bin/native-verification-process.ts';
+} from '@monochromatic-dev/test-container-core/ts/native-fuzz-base-image.ts';
+import { runCommand } from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 import { buildInstrumented } from './fuzz-build.ts';
 import {
   FuzzVerificationError,

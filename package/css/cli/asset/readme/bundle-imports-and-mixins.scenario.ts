@@ -15,12 +15,6 @@ import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/t
 const PROMPT = 'recorder@recording:~$ ';
 
 /**
- Logger fallback notice printed in a folder with no `node_modules` above it.
- */
-const LOGGER_NOTICE =
-  'logger file sink: No ancestor node_modules directory was found; using fallback "/home/recorder/.local/state/monochromatic/log"';
-
-/**
  What the recorder types and waits for.
  */
 const scenario: Scenario = {
@@ -37,10 +31,6 @@ const scenario: Scenario = {
       path: 'src/main.css',
       from: 'files/main.css',
     },
-  ],
-  unorderedLines: [
-    'Build complete',
-    LOGGER_NOTICE,
   ],
   steps: [
     {

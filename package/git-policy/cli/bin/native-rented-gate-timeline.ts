@@ -156,7 +156,7 @@ const COMMIT_MARK = 'COMMIT ';
 const STEP_MARK = 'STEP ';
 
 /**
- The repository of the derived base image, which `bin/native-test-base.ts` builds first.
+ The repository of the derived base image, which `package/test-container/core/src/native-test-base.ts` builds first.
  */
 const DERIVED_BASE_REPOSITORY = 'localhost/git-policy-native-test-base:';
 

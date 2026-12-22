@@ -9,7 +9,9 @@ import {
   spawn,
 } from 'node:child_process';
 import {
+  mkdir,
   mkdtempDisposable,
+  readdir,
   readFile,
   writeFile,
 } from 'node:fs/promises';
@@ -20,6 +22,9 @@ import {
 import {
   join,
 } from 'node:path';
+import {
+  setTimeout as delay,
+} from 'node:timers/promises';
 
 import {
   describe,
@@ -29,6 +34,10 @@ import {
 import {
   scratchRoot,
 } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+
+import {
+  recordingContainerName,
+} from '../dist/final/node/index.mjs';
 
 /**
  Package directory: this test file sits in `tests/`.
@@ -101,6 +110,103 @@ async function runCli({
     stdout: stdout.join('',),
     stderr: stderr.join('',),
   };
+}
+
+/**
+ Runs one Podman command and captures its result.
+
+ @param args - arguments after the `podman` program name
+
+ @returns exit status and both streams
+ */
+async function runPodmanCommand(args: readonly string[],): Promise<{
+  readonly code: number;
+  readonly stdout: string;
+  readonly stderr: string;
+}> {
+  const child = spawn(
+    'podman',
+    [...args,],
+    { stdio: ['ignore', 'pipe', 'pipe',], },
+  );
+  const stdout: string[] = [];
+  const stderr: string[] = [];
+  child.stdout.setEncoding('utf8',);
+  child.stderr.setEncoding('utf8',);
+  child.stdout.on(
+    'data',
+    function onStdout(chunk: string,): void {
+      stdout.push(chunk,);
+    },
+  );
+  child.stderr.on(
+    'data',
+    function onStderr(chunk: string,): void {
+      stderr.push(chunk,);
+    },
+  );
+  const code = await new Promise<number>(function waitForClose(resolve, reject,) {
+    child.once('error', reject,);
+    child.once(
+      'close',
+      function onClose(status,): void {
+        resolve(status ?? 1,);
+      },
+    );
+  },);
+  return {
+    code,
+    stdout: stdout.join('',),
+    stderr: stderr.join('',),
+  };
+}
+
+/**
+ How a spawned CLI child ended, as a settled value rather than a rejection.
+ */
+type ChildExit = {
+  readonly timedOut: boolean;
+  readonly code: number;
+  readonly endedOnSignal: boolean;
+};
+
+/**
+ Watches a spawned CLI child and bounds how long it may take to exit.
+
+ @param child - child process this test started
+
+ @param timeoutMs - deadline in milliseconds
+
+ @returns settled exit outcome, never a rejection
+ */
+async function waitForChildExit(
+  child: ReturnType<typeof spawn>,
+  timeoutMs: number,
+): Promise<ChildExit> {
+  const outcome = Promise.withResolvers<ChildExit>();
+  const timer = setTimeout(
+    function onDeadline(): void {
+      outcome.resolve({
+        timedOut: true,
+        code: 0,
+        endedOnSignal: false,
+      },);
+    },
+    timeoutMs,
+  );
+  timer.unref();
+  child.once(
+    'close',
+    function onClose(code, signalName,): void {
+      clearTimeout(timer,);
+      outcome.resolve({
+        timedOut: false,
+        code: code ?? 1,
+        endedOnSignal: signalName !== null,
+      },);
+    },
+  );
+  return outcome.promise;
 }
 
 /**
@@ -374,6 +480,208 @@ await describe({
         expect(result.stderr,).toContain('exited with code 0',);
         expect(result.stderr,).toContain('before the expected output appeared',);
         expect(await fileExists(out,),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'removes the recording container and staging folder when replay is interrupted',
+      timeout: 180_000,
+      fn: async () => {
+        /**
+         Fixture repository holding one slow replay recording.
+         */
+        const fixtureRoot = join(scratch.path, 'interrupt-fixture',);
+        /**
+         Readme folder of the fixture package.
+         */
+        const fixtureReadme = join(
+          fixtureRoot,
+          'package',
+          'demo',
+          'cli',
+          'asset',
+          'readme',
+        );
+        await mkdir(
+          join(fixtureRoot, 'package', 'demo', 'cli', 'dist',),
+          { recursive: true, },
+        );
+        await mkdir(
+          fixtureReadme,
+          { recursive: true, },
+        );
+        await writeFile(
+          join(fixtureRoot, 'package', 'demo', 'cli', 'package.json',),
+          JSON.stringify({
+            name: '@monochromatic-dev/interrupt-fixture',
+            version: '0.0.0',
+            type: 'module',
+          }, null, 2,),
+          'utf8',
+        );
+        await writeFile(
+          join(fixtureRoot, 'package', 'demo', 'cli', 'dist', 'cli.mjs',),
+          "console.log('demo');\n",
+          'utf8',
+        );
+        await writeFile(
+          join(fixtureReadme, 'recordings.json',),
+          `${JSON.stringify({
+            command: 'demo',
+            entry: 'dist/cli.mjs',
+            build: [{ program: 'node', arguments: ['-e', 'process.exit(0)',], },],
+          }, null, 2,)}\n`,
+          'utf8',
+        );
+        await writeFile(
+          join(fixtureReadme, 'slow.scenario.ts',),
+          "export default {\n  name: 'slow',\n  title: 'Slow',\n  steps: [\n    { kind: 'waitFor', text: 'recorder@recording:~$ ' },\n    { kind: 'type', text: 'sleep 30', characterIntervalMs: 0, enterPauseMs: 0 },\n    { kind: 'waitFor', text: 'NEVER-PRINTED-TEXT' },\n    { kind: 'waitForExit' },\n  ],\n};\n",
+          'utf8',
+        );
+        await writeFile(
+          join(fixtureReadme, 'slow.cast',),
+          '{"version":3,"term":{"cols":100,"rows":30,"type":"xterm-256color"},"timestamp":100,"title":"Slow","env":{"USER":"recorder","SHELL":"/bin/bash","TERM":"xterm-256color","RECORDING_IMAGE":"fake-image"}}\n',
+          'utf8',
+        );
+        /**
+         Unique cache root holding this test's staging folders.
+         */
+        const interruptCache = join(scratch.path, 'interrupt-cache',);
+        /**
+         Recorder staging folder base inside this test's cache.
+         */
+        const stagingBase = join(
+          interruptCache,
+          'monochromatic-dev',
+          'terminal-recording',
+        );
+        /**
+         Replay CLI child started from the fixture repository.
+         */
+        const child = spawn(
+          process.execPath,
+          [
+            cliPath,
+            'replay',
+            'package/demo/cli',
+            '--concurrency',
+            '1',
+          ],
+          {
+            cwd: fixtureRoot,
+            env: {
+              ...process.env,
+              XDG_CACHE_HOME: interruptCache,
+            },
+            stdio: ['ignore', 'pipe', 'pipe',],
+          },
+        );
+        const stdout: string[] = [];
+        const stderr: string[] = [];
+        child.stdout?.setEncoding('utf8',);
+        child.stderr?.setEncoding('utf8',);
+        child.stdout?.on(
+          'data',
+          function onStdout(chunk: string,): void {
+            stdout.push(chunk,);
+          },
+        );
+        child.stderr?.on(
+          'data',
+          function onStderr(chunk: string,): void {
+            stderr.push(chunk,);
+          },
+        );
+        const exited = waitForChildExit(child, 60_000,);
+        /**
+         Container name derived from this replay's staging folder, once known.
+         */
+        const known = { containerName: '', };
+        await using cleanup = {
+          async [Symbol.asyncDispose](): Promise<void> {
+            if (child.exitCode === null)
+              child.kill('SIGKILL',);
+            if (known.containerName !== '') {
+              await runPodmanCommand([
+                'rm',
+                '--force',
+                '--ignore',
+                '--time',
+                '0',
+                known.containerName,
+              ],);
+            }
+          },
+        };
+        const deadline = Date.now() + 90_000;
+        /**
+         Staging folder created by the running replay.
+         */
+        const found = { stagingDirectory: '', };
+        while ((Date.now() < deadline) && (found.stagingDirectory === '')) {
+          if (child.exitCode !== null) {
+            throw new Error(
+              `the replay CLI exited before staging its inputs: ${stderr.join('',)}${stdout.join('',)}`,
+            );
+          }
+          try {
+            // oxlint-disable-next-line eslint/no-await-in-loop -- the staging folder is polled until it appears.
+            const entries = await readdir(stagingBase,);
+            const folder = entries.find(function isStaging(name,): boolean {
+              return name.startsWith('staging-',);
+            },);
+            if (folder !== undefined)
+              found.stagingDirectory = join(stagingBase, folder,);
+          }
+          catch (error) {
+            if (!((Error.isError(error,)) && ('code' in error) && (error.code === 'ENOENT')))
+              throw error;
+          }
+          if (found.stagingDirectory === '') {
+            // oxlint-disable-next-line eslint/no-await-in-loop -- the staging folder is polled until it appears.
+            await delay(100,);
+          }
+        }
+        if (found.stagingDirectory === '')
+          throw new Error('the replay never created its staging folder',);
+        known.containerName = recordingContainerName(found.stagingDirectory,);
+        const running = { listed: false, };
+        while ((Date.now() < deadline) && (!running.listed)) {
+          if (child.exitCode !== null) {
+            throw new Error(
+              `the replay CLI exited before its container appeared: ${stderr.join('',)}${stdout.join('',)}`,
+            );
+          }
+          // oxlint-disable-next-line eslint/no-await-in-loop -- the container is polled until it appears.
+          const listing = await runPodmanCommand(['ps', '--format', '{{.Names}}',],);
+          running.listed = listing.stdout
+            .split('\n',)
+            .includes(known.containerName,);
+          if (!running.listed) {
+            // oxlint-disable-next-line eslint/no-await-in-loop -- the container is polled until it appears.
+            await delay(100,);
+          }
+        }
+        if (!running.listed)
+          throw new Error(`the replay container ${known.containerName} never started`,);
+        child.kill('SIGINT',);
+        /**
+         Exit of the interrupted replay CLI.
+         */
+        const exitStatus = await exited;
+        expect(exitStatus.timedOut,).toBe(false,);
+        expect(exitStatus.code,).not.toBe(0,);
+        expect(exitStatus.endedOnSignal,).toBe(false,);
+        const remainingStaging = await readdir(stagingBase,);
+        expect(remainingStaging.filter(function isStaging(name,): boolean {
+          return name.startsWith('staging-',);
+        },),).toEqual([],);
+        const allContainers = await runPodmanCommand([
+          'ps',
+          '--all',
+          '--format',
+          '{{.Names}}',
+        ],);
+        expect(allContainers.stdout.split('\n',),).not.toContain(known.containerName,);
       },
     },),
     it({
