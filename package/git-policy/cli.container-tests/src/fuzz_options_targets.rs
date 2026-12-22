@@ -109,6 +109,26 @@ pub const TARGETS: &[FuzzTarget] = &[
         name: "dbus_reply",
         dictionary: "dbus_reply.dict",
     },
+    FuzzTarget {
+        name: "commit_shape_log",
+        dictionary: "commit_shape_log.dict",
+    },
+    FuzzTarget {
+        name: "commit_shape_trace",
+        dictionary: "commit_shape_trace.dict",
+    },
+    FuzzTarget {
+        name: "policy_events",
+        dictionary: "policy_events.dict",
+    },
+    FuzzTarget {
+        name: "gate_record",
+        dictionary: "gate_record.dict",
+    },
+    FuzzTarget {
+        name: "controls_record",
+        dictionary: "controls_record.dict",
+    },
 ];
 
 /// What:
