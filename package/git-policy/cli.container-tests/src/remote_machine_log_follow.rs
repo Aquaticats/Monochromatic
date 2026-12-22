@@ -14,7 +14,8 @@ use crate::rented_options_not_run_controls::{
 };
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-/// How long the follower waits between two asks, in milliseconds.
+/// How long the follower waits between two asks,
+/// in milliseconds.
 pub const FOLLOW_INTERVAL_MS: i64 = 2_000;
 
 /// Whether a page ended the script and the status it named.
@@ -32,7 +33,8 @@ pub struct LogPage {
     pub ended: PageEnd,
 }
 
-/// Read the whole lines of one page, its status line and printable text.
+/// Read the whole lines of one page,
+/// its status line and printable text.
 pub fn log_page_of(chunk: &str) -> LogPage {
     let Some(end) = chunk.rfind('\n') else {
         return LogPage {
@@ -79,7 +81,8 @@ pub fn log_page_of(chunk: &str) -> LogPage {
     }
 }
 
-/// Follow one log with injected page reader, clock and wait.
+/// Follow one log with injected page reader,
+/// clock and wait.
 pub fn follow_guest_log_with(
     log: &str,
     finish_timeout_milliseconds: i64,

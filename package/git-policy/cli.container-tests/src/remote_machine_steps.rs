@@ -31,7 +31,8 @@ fn failure_of_pins(failure: PinsFailure) -> RemoteMachineFailure {
     };
 }
 
-/// Run one script inside the machine, streamed through the follower.
+/// Run one script inside the machine,
+/// streamed through the follower.
 pub fn run_in_the_machine<R: RemoteMachineProgramRunner>(
     runner: &mut R,
     chosen: &GuestFacts,

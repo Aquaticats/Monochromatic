@@ -1,6 +1,7 @@
 //! Deletion request lines and the interrupt notice watch.
 
-/// The command that deletes one machine, spelled as a person types it.
+/// The command that deletes one machine,
+/// spelled as a person types it.
 pub fn delete_request_of(name: &str, remove_words: &[String]) -> String {
     return format!("mvm {} destroy {name}", remove_words.join(" "));
 }
@@ -40,7 +41,8 @@ impl<'a, R: InterruptSignalRegistrar> InterruptWatch<'a, R> {
         };
     }
 
-    /// Remove the handlers, so a later signal has its default action.
+    /// Remove the handlers,
+    /// so a later signal has its default action.
     pub fn dispose(&mut self) {
         if !self.installed {
             return;

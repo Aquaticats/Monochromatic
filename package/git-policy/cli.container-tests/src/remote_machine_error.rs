@@ -3,7 +3,9 @@
 use crate::guest_options_backend_resolution::GuestBackendChoiceError;
 use std::fmt;
 
-/// The stable refusal type used by options, listing, create and destroy paths.
+/// The stable refusal type used by options,
+/// listing,
+/// create and destroy paths.
 pub use crate::rented_options_rented_machine_error::RentedMachineError;
 
 /// The stable refusal type used by guest recipe step failures.

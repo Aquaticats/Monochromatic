@@ -1,8 +1,10 @@
 # Rented machine controls reference fixtures
 
-Status: unapproved and non-final.
+Status:
+unapproved and non-final.
 Captured from the live TypeScript before any Rust edit.
-Open: owner acceptance and final module bindings.
+Open:
+owner acceptance and final module bindings.
 
 ## Boundary and revision
 

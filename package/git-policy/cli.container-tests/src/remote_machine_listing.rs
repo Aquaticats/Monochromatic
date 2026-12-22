@@ -9,7 +9,8 @@ use crate::release_smoke_running_a_command::CommandOutcome;
 use crate::remote_machine_program_runner::RemoteMachineProgramRunner;
 use crate::rented_options_javascript_text::trim_javascript_whitespace;
 
-/// A listing whose command failed, so which machines stand is unknown.
+/// A listing whose command failed,
+/// so which machines stand is unknown.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct UnreadableListing {
     pub command: String,
@@ -103,7 +104,8 @@ pub fn machine_listing<R: RemoteMachineProgramRunner>(
     return MachineListing::NotListed;
 }
 
-/// List every machine of one round's prefix, or report an unreadable listing.
+/// List every machine of one round's prefix,
+/// or report an unreadable listing.
 pub fn machines_of_the_prefix_listed<R: RemoteMachineProgramRunner>(
     runner: &mut R,
     prefix: &str,

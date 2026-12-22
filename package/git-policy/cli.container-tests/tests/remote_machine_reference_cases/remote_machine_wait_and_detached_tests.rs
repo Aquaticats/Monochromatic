@@ -1,4 +1,6 @@
-//! Wait lifecycle, detached start, step log and interrupt watch controls.
+//! Wait lifecycle,
+//! detached start,
+//! step log and interrupt watch controls.
 
 use super::support::{ScriptedRunner, object_value, scratch_dir};
 use git_policy_cli_container_tests::guest_options_backend::{

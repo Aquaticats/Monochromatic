@@ -1,4 +1,5 @@
-//! Log page lines, memory sample lines and peak memory from samples.
+//! Log page lines,
+//! memory sample lines and peak memory from samples.
 
 use crate::guest_script_script_text::shell_quote;
 use crate::remote_machine_layout::RENTED_MEMORY_SAMPLES_FILE;
@@ -30,7 +31,8 @@ pub fn tail_line_of(log_path: &str, from_line: u64) -> String {
     );
 }
 
-/// The highest memory one action's samples reported, or no reading.
+/// The highest memory one action's samples reported,
+/// or no reading.
 pub fn peak_memory_of_samples(text: &str) -> MemoryPeak {
     let mut readings: Vec<f64> = Vec::new();
     for line in text.split('\n') {

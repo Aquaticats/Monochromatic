@@ -1,4 +1,6 @@
-//! Replays listing, create, destroy and main cases with scripted runners.
+//! Replays listing,
+//! create,
+//! destroy and main cases with scripted runners.
 
 use super::support::{
     ScriptedRunner, calls_value, input_string_list, input_text, object_value, ok_value,

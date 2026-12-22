@@ -1,4 +1,7 @@
-//! One round's create: reuse its machine, refuse a sibling, or make it.
+//! One round's create:
+//! reuse its machine,
+//! refuse a sibling,
+//! or make it.
 
 use crate::guest_options_backend::{GuestBackend, GuestBackendKind, kind_word};
 use crate::guest_options_error::GuestDriverError;

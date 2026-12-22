@@ -17,7 +17,8 @@ pub fn is_a_lower_case_letter(character: &str) -> bool {
     return found.is_ascii_lowercase();
 }
 
-/// The first three characters of a machine's name, as the round's prefix.
+/// The first three characters of a machine's name,
+/// as the round's prefix.
 pub fn prefix_of_the_machines_name(name: &str) -> Result<String, RentedMachineError> {
     let characters: Vec<char> = name.chars().collect();
     let letters: String = characters.iter().take(PREFIX_LETTER_COUNT).collect();

@@ -1,4 +1,5 @@
-//! Shared fixture readers, value builders and scripted program runner.
+//! Shared fixture readers,
+//! value builders and scripted program runner.
 
 use git_policy_cli_container_tests::release_smoke_running_a_command::CommandOutcome;
 use git_policy_cli_container_tests::remote_machine_program_runner::RemoteMachineProgramRunner;

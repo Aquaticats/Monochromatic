@@ -1,5 +1,9 @@
-//! Replays configuration, options, lines, log names, account wrapping, peak
-//! memory and pins cases from the machine controls corpus.
+//! Replays configuration,
+//! options,
+//! lines,
+//! log names,
+//! account wrapping,
+//! peak memory and pins cases from the machine controls corpus.
 
 use super::support::{
     assert_error, input_string_list, input_text, object_value, ok_value, string_array,

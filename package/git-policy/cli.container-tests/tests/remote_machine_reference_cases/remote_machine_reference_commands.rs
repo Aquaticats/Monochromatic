@@ -1,4 +1,7 @@
-//! Replays command, script, memory sample, log page and follow cases.
+//! Replays command,
+//! script,
+//! memory sample,
+//! log page and follow cases.
 
 use super::support::{
     assert_error, input_string_list, input_text, object_value, ok_value, string_array,

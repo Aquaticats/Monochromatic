@@ -1031,13 +1031,16 @@ pub mod remote_machine_error;
 /// Host and machine path layout used by rented machine action scripts.
 pub mod remote_machine_layout;
 
-/// Action words, fail modes and shell word lines.
+/// Action words,
+/// fail modes and shell word lines.
 pub mod remote_machine_action_words;
 
-/// Guest action script, tree manifests and memory sampler lines.
+/// Guest action script,
+/// tree manifests and memory sampler lines.
 pub mod remote_machine_script;
 
-/// Log page lines, memory sample lines and peak memory.
+/// Log page lines,
+/// memory sample lines and peak memory.
 pub mod remote_machine_log_pages;
 
 /// Per-call log names inside a machine's shared folder.

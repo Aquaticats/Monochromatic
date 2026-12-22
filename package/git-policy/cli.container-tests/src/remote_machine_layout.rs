@@ -1,7 +1,7 @@
 //! Host and machine path layout used by the rented machine action scripts.
 //!
-//! The machine preparation page owns the installed releases and paths. This
-//! module holds only the path names the action scripts and memory sampling use,
+//! The machine preparation page owns the installed releases and paths.
+//! This module holds only the path names the action scripts and memory sampling use,
 //! so the action port compiles and matches the captured TypeScript text before
 //! that sibling lands.
 
@@ -11,7 +11,8 @@ pub const RENTED_MACHINE_ACCOUNT: &str = "ubuntu";
 /// That account's home directory.
 pub const RENTED_ACCOUNT_HOME: &str = "/home/ubuntu";
 
-/// The folder a rented machine keeps the tree, build folder and samples in.
+/// The folder a rented machine keeps the tree,
+/// build folder and samples in.
 pub const RENTED_MACHINE_ROOT: &str = "/home/ubuntu/git-policy-cli-rented";
 
 /// The built Git release prefix the action puts first on its search path.

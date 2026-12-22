@@ -1,5 +1,11 @@
-//! One round's rented-machine call: options, create, prepare hook, fetch,
-//! snapshot hook, action, peak memory and standing message.
+//! One round's rented-machine call:
+//! options,
+//! create,
+//! prepare hook,
+//! fetch,
+//! snapshot hook,
+//! action,
+//! peak memory and standing message.
 
 use crate::guest_options_backend::GuestBackend;
 use crate::guest_options_backend_resolution::{

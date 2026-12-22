@@ -8,7 +8,8 @@ use crate::remote_machine_program_runner::RemoteMachineProgramRunner;
 use crate::rented_options_timeline::MemoryPeak;
 use std::io::Write;
 
-/// The memory one action read at its highest, with an injected reader.
+/// The memory one action read at its highest,
+/// with an injected reader.
 pub fn peak_memory_of_the_machine_with<ReadSamples>(
     chosen: &GuestFacts,
     backend: &GuestBackend,

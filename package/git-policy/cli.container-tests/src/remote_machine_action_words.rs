@@ -1,4 +1,5 @@
-//! Action words, fail modes and shell word lines for rented machine actions.
+//! Action words,
+//! fail modes and shell word lines for rented machine actions.
 
 use crate::guest_script_script_text::shell_quote;
 use crate::remote_machine_layout::RENTED_SIDECAR_DIR;
@@ -23,7 +24,8 @@ impl RentedAction {
         };
     }
 
-    /// Read one action word, or nothing for another word.
+    /// Read one action word,
+    /// or nothing for another word.
     pub fn parse(word: &str) -> Option<RentedAction> {
         return match word {
             "check" => Some(RentedAction::Check),
@@ -95,7 +97,8 @@ pub fn is_fail_mode_word(word: &str) -> bool {
 pub const CHANGED_SOURCES_LINE_START: &str =
     "RENTED-MACHINE: sources changed since the last unpack";
 
-/// The sidecar compile words, matching the sidecar's lint.types target.
+/// The sidecar compile words,
+/// matching the sidecar's lint.types target.
 pub const SIDECAR_CHECK_WORDS: [&str; 5] = [
     "cargo",
     "check",
@@ -110,7 +113,8 @@ pub const MEMORY_SAMPLE_SECONDS: &str = "1";
 /// The awk program that prints memory in use in MiB from procfs.
 pub const MEMORY_SAMPLE_AWK: &str = "awk '/^MemTotal:/{total=$2} /^MemAvailable:/{available=$2} END{print int((total-available)/1024)}' /proc/meminfo";
 
-/// The words one action hands cargo, including caller filters.
+/// The words one action hands cargo,
+/// including caller filters.
 pub fn cargo_words_of(action: RentedAction, filter_words: &[String]) -> Vec<String> {
     let own: &[&str] = action.words();
     if !action.is_test_action() {

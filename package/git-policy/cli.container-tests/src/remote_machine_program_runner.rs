@@ -1,4 +1,5 @@
-//! The injected program runner, its bounded CLI adapter and step command logs.
+//! The injected program runner,
+//! its bounded CLI adapter and step command logs.
 
 use crate::guest_script_host_paths::join_posix;
 use crate::guest_script_refusal::GuestScriptRefusal;

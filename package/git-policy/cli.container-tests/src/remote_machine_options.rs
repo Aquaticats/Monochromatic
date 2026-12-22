@@ -5,7 +5,8 @@ use crate::remote_machine_error::RentedMachineError;
 use crate::remote_machine_layout::RENTED_MACHINE_ACCOUNT;
 use std::path::Path;
 
-/// What one command line asks for: an action or destroy.
+/// What one command line asks for:
+/// an action or destroy.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum RentedStep {
     Check,
@@ -27,7 +28,8 @@ impl RentedStep {
         };
     }
 
-    /// Read one accepted step word, or nothing.
+    /// Read one accepted step word,
+    /// or nothing.
     pub fn parse(word: &str) -> Option<RentedStep> {
         return match word {
             "check" => Some(RentedStep::Check),
@@ -44,7 +46,8 @@ impl RentedStep {
         return matches!(self, RentedStep::Test | RentedStep::TestBinary);
     }
 
-    /// The action behind this step, absent for destroy.
+    /// The action behind this step,
+    /// absent for destroy.
     pub fn action(self) -> Option<crate::remote_machine_action_words::RentedAction> {
         return match self {
             RentedStep::Check => Some(crate::remote_machine_action_words::RentedAction::Check),
@@ -104,7 +107,8 @@ fn without_the_backend_word(words: &[String]) -> Vec<String> {
     return kept;
 }
 
-/// Read one command line into the action, machine name and filter words.
+/// Read one command line into the action,
+/// machine name and filter words.
 pub fn rented_options_of(argv: &[String]) -> Result<RentedOptions, RentedMachineError> {
     let step_word: &str = argv.first().map(String::as_str).unwrap_or("");
     let Some(step) = RentedStep::parse(step_word) else {
