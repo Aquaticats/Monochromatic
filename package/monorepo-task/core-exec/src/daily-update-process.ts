@@ -37,13 +37,20 @@ async function issueDestination({
   readonly repository: string;
   readonly log: (message: string,) => void;
 },): Promise<string> {
-  if (process.env.GH_REPO !== undefined && process.env.GH_REPO !== '')
-    return process.env.GH_REPO;
+  /**
+   A supplied GitHub repository already avoids discovery.
+   */
+  const { GH_REPO: selected, } = process.env;
+  if ((selected !== undefined) && (selected !== ''))
+    return selected;
   try {
     /**
      Use gh's own choice of default remote and host, including enterprise installations.
      */
-    const answer = await runGh({
+    const {
+      exitCode,
+      stdout,
+    } = await runGh({
       directory: repository,
       request: {
         args: [
@@ -60,10 +67,26 @@ async function issueDestination({
     /**
      A command emitting no repository must never supply a partial destination.
      */
-    const target = answer.stdout.trim();
-    if (answer.exitCode === 0 && /^[A-Za-z0-9.\-]+\/[A-Za-z0-9_.\-]+\/[A-Za-z0-9_.\-]+$/v.test(target,))
+    const target = stdout.trim();
+    /**
+     gh's URL without the scheme must contain the host, owner and repository name.
+     */
+    const [
+      host = '',
+      owner = '',
+      project = '',
+      ...extra
+    ] = target.split('/',);
+    if (
+      (exitCode === 0)
+      && (host !== '')
+      && (owner !== '')
+      && (project !== '')
+      && (extra.length === 0)
+      && !target.includes('\n',)
+    )
       return target;
-    log(`gh repo view did not identify the repository before the update (exit ${String(answer.exitCode,)}). Issue filing will ask gh in the checkout again.`,);
+    log(`gh repo view did not identify the repository before the update (exit ${String(exitCode,)}). Issue filing will ask gh in the checkout again.`,);
   }
   catch (error) {
     log(`gh repo view could not run before the update. Issue filing will ask gh in the checkout again. ${String(error,)}`,);
