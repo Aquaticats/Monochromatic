@@ -449,7 +449,10 @@ pub mod commit_helper_hooks_ignored;
 pub mod concurrent_git_read_target;
 
 /// What:
-///  Read-only real-Git history, tree, ancestry, chain and merge queries.
+///  Read-only real-Git history,
+///  tree,
+///  ancestry,
+///  chain and merge queries.
 /// Why:
 ///  Observation and landed scope checks read actual commits and blob bytes.
 ///

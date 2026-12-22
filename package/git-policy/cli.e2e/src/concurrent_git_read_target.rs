@@ -13,7 +13,8 @@
 /// Import the exact captured bytes newtype and the settled process outcome record.
 /// What:
 ///     `CapturedBytes` keeps raw standard output bytes and `ProcessOutcome` keeps the exit code,
-///     signal, text streams and duration.
+///     signal,
+/// text streams and duration.
 /// Why:
 ///     Tree reads preserve exact bytes while every command result uses the shared ledger model.
 ///
@@ -67,7 +68,9 @@ use std::path::{
 
 /// Import the standard child process builder.
 /// What:
-///     `Command` describes the program, arguments, working directory and environment to start.
+///     `Command` describes the program,
+/// arguments,
+/// working directory and environment to start.
 /// Why:
 ///     The shared runner receives a prepared standard-library command.
 ///

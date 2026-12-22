@@ -45,7 +45,8 @@ use std::future::Future;
 /// ```
 use git_policy_cli::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_record_text::notice_directory;
 
-/// Import standard filesystem, input-output error and path types.
+/// Import standard filesystem,
+/// input-output error and path types.
 /// What:
 ///     `fs::read_dir` lists notice entries,
 ///     `io::ErrorKind` names absent and refused listings,

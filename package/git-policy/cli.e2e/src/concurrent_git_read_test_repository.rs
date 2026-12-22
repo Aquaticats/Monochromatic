@@ -79,7 +79,8 @@ pub(crate) fn git_read_fixture() -> Value {
 /// What:
 ///  Read a JSON byte array field.
 /// Why:
-///  Tree, merge and state cases store exact bytes as number arrays.
+///  Tree,
+///  merge and state cases store exact bytes as number arrays.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

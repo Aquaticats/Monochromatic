@@ -50,7 +50,8 @@ use serde::Deserialize;
 /// ```
 use serde_json::Value;
 
-/// Import the complete environment map, filesystem and path types.
+/// Import the complete environment map,
+/// filesystem and path types.
 /// What:
 ///     `BTreeMap` owns the environment,
 ///     `fs` writes fixture files and `Path`/`PathBuf` name fixture directories.
@@ -82,7 +83,8 @@ use std::time::Duration;
 use tempfile::Builder;
 use tempfile::TempDir;
 
-/// Import the repository record, its constant and the recipe dependency.
+/// Import the repository record,
+/// its constant and the recipe dependency.
 /// What:
 ///     `TestRepository` holds the materialized paths and commit maps,
 ///     and `REAL_GIT` is the absolute real Git path.

@@ -1,5 +1,9 @@
 //! What:
-//!  Read-only real-Git queries over tree bytes, blob bytes, history, ancestry, changed paths and merges.
+//!  Read-only real-Git queries over tree bytes,
+//!  blob bytes,
+//!  history,
+//!  ancestry,
+//!  changed paths and merges.
 //! Why:
 //!  Observation reduces finished scenario repositories with real Git by absolute path,
 //!  and every query keeps the TypeScript flags,
@@ -39,8 +43,10 @@ use crate::concurrent_report_ledger::content_of;
 
 /// Import the target and checked command helpers.
 /// What:
-///     `GitReadTarget` carries worktree, Git path and environment,
-///     while the helpers run text, byte and exit-code reads.
+///     `GitReadTarget` carries worktree,
+/// Git path and environment,
+///     while the helpers run text,
+/// byte and exit-code reads.
 /// Why:
 ///     Every query runs real Git through the minimal runner trait.
 ///
@@ -149,9 +155,11 @@ pub struct HistoryCommit {
 }
 
 /// What:
-///  Result of a three-way merge: exact clean bytes or conflict.
+///  Result of a three-way merge:
+///  exact clean bytes or conflict.
 /// Why:
-///  The TypeScript union `Buffer | 'conflict'` keeps conflict as a normal answer, not an error.
+///  The TypeScript union `Buffer | 'conflict'` keeps conflict as a normal answer,
+///  not an error.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -287,7 +295,9 @@ where
 }
 
 /// What:
-///  Report whether one commit is an ancestor of, or equal to, a ref.
+///  Report whether one commit is an ancestor of,
+///  or equal to,
+///  a ref.
 /// Why:
 ///  Landed commits,
 ///  branch membership and remote containment turn the exit code into a boolean.
@@ -362,7 +372,8 @@ where
 }
 
 /// What:
-///  List the first-parent chain from a newest commit back to an oldest commit, inclusive.
+///  List the first-parent chain from a newest commit back to an oldest commit,
+///  inclusive.
 /// Why:
 ///  Candidate preparation bases on the first-parent line bound merge probing to sixty-four entries.
 ///

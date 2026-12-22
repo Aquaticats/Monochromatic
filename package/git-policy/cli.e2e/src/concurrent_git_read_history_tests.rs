@@ -1,5 +1,9 @@
 //! What:
-//!  Captured-fixture controls for real-Git history, tree, ancestry, chain, merge and landed reads.
+//!  Captured-fixture controls for real-Git history,
+//!  tree,
+//!  ancestry,
+//!  chain,
+//!  merge and landed reads.
 //! Why:
 //!  The TypeScript fixtures pin flags,
 //!  byte semantics,

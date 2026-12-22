@@ -74,7 +74,8 @@ struct RecordingWrapper {
 }
 
 /// What:
-///  Run the stand-in wrapper, record the call and return a successful outcome.
+///  Run the stand-in wrapper,
+///  record the call and return a successful outcome.
 /// Why:
 ///  The captured fixture records `status --short` and its ledger auxiliary.
 ///
