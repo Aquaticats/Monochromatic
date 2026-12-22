@@ -232,7 +232,7 @@ fn existing_cli_caller_cases_match_through_the_binary() {
 #[test]
 fn validation_order_refuses_backend_and_step_before_making_the_log_folder() {
     let no_backend_input: Value = serde_json::from_str(
-        r#"{"argv":["bogus"],"backend":null,"checkHome":false,"answers":{},"shared":{}}"#,
+        r#"{"argv":["bogus","--log-dir","<case>/logs"],"backend":null,"checkHome":false,"answers":{},"shared":{}}"#,
     )
     .expect("the no-backend input is JSON");
     let no_backend_workspace =
@@ -261,7 +261,7 @@ fn validation_order_refuses_backend_and_step_before_making_the_log_folder() {
         "no log folder before backend resolution"
     );
     let unknown_step_input: Value = serde_json::from_str(
-        r#"{"argv":["bogus"],"backend":"ovh","checkHome":false,"answers":{},"shared":{}}"#,
+        r#"{"argv":["bogus","--log-dir","<case>/logs"],"backend":"ovh","checkHome":false,"answers":{},"shared":{}}"#,
     )
     .expect("the unknown-step input is JSON");
     let unknown_step_workspace =
