@@ -34,22 +34,6 @@ use super::fixture_cases::{
 /// import { StagingOrderProcess } from './recording_process.ts';
 /// ```
 use super::recording_process::StagingOrderProcess;
-/// Import compatibility types for the trace operation runner.
-/// What:
-///     `ConcurrentWorkerProcess` is the process trait and
-/// `RunningConnectionWait` observes each attempt's connection.
-/// Why:
-///     `run_trace_operations` accepts both as trait objects.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { ConcurrentWorkerProcess } from './worker-process';
-/// ```
-use git_policy_cli_e2e::concurrent_worker_process::{
-    ConcurrentWorkerProcess,
-    RunningWorkerProcess,
-    WorkerFuture,
-};
 /// Import the connection result word.
 /// What:
 ///     `ConnectionWait::Settled` says the attempt settled before a socket was observed.
@@ -74,6 +58,22 @@ use git_policy_cli_e2e::concurrent_leftovers_connection::ConnectionWait;
 /// ```
 use git_policy_cli_e2e::concurrent_report_ledger::create_ledger;
 use git_policy_cli_e2e::concurrent_report_ledger_model::AttemptRecord;
+/// Import compatibility types for the trace operation runner.
+/// What:
+///     `ConcurrentWorkerProcess` is the process trait and
+/// `RunningConnectionWait` observes each attempt's connection.
+/// Why:
+///     `run_trace_operations` accepts both as trait objects.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ConcurrentWorkerProcess } from './worker-process';
+/// ```
+use git_policy_cli_e2e::concurrent_worker_process::{
+    ConcurrentWorkerProcess,
+    RunningWorkerProcess,
+    WorkerFuture,
+};
 /// Import the seeded random source for operation content.
 /// What:
 ///     `SeededRandom` forks deterministic content per operation and path.
@@ -238,7 +238,10 @@ impl RunningConnectionWait for ImmediateSettledConnection {
 ///   return { label, changes: [{ path, shape: { kind: 'add', path: 0, mode: 'file', size: 40, binary: false, added: 2, deleted: 0 } }], adds, selected: [path] };
 /// }
 /// ```
-fn operation_of(label: &str, path: &str) -> TraceOperation {
+fn operation_of(
+    label: &str,
+    path: &str,
+) -> TraceOperation {
     let shape = TraceReplayShapeChange {
         kind: TraceReplayChangeKind::Add,
         path: 0.0,
@@ -297,12 +300,8 @@ async fn staging_adds_stay_serialized_while_a_commit_starts_before_the_last_add_
     // ```ts
     // const process = new StagingOrderProcess({ firstAdd: 'trace/p0', secondAdd: 'trace/p1' });
     // ```
-    let process = StagingOrderProcess::for_operations(
-        FIRST_PATH,
-        SECOND_PATH,
-        FIRST_TOKEN,
-        SECOND_TOKEN,
-    );
+    let process =
+        StagingOrderProcess::for_operations(FIRST_PATH, SECOND_PATH, FIRST_TOKEN, SECOND_TOKEN);
     let worker: &dyn ConcurrentWorkerProcess = &process;
     // What: Start with an empty ledger and captured seed one.
     // Why: The operations write deterministic bytes and record attempts and auxiliary adds.
@@ -349,7 +348,11 @@ async fn staging_adds_stay_serialized_while_a_commit_starts_before_the_last_add_
     .expect("both trace operations succeed");
     assert_eq!(attempts.len(), 2);
     for attempt in &attempts {
-        assert_eq!(attempt.outcome.exit_code, 0.0, "{} exits zero", attempt.label);
+        assert_eq!(
+            attempt.outcome.exit_code, 0.0,
+            "{} exits zero",
+            attempt.label
+        );
     }
     // What: Check both staging auxiliaries exited zero.
     // Why: A lost index lock would record exit 128 and an add-locked event.
@@ -367,10 +370,7 @@ async fn staging_adds_stay_serialized_while_a_commit_starts_before_the_last_add_
     add_exits.sort_by(|left, right| return left.0.cmp(&right.0));
     assert_eq!(
         add_exits,
-        vec![
-            (String::from("t0 add"), 0.0),
-            (String::from("t1 add"), 0.0),
-        ]
+        vec![(String::from("t0 add"), 0.0), (String::from("t1 add"), 0.0),]
     );
     // What: Read the recorded event lines from the stand-in.
     // Why: Event order proves both serialization and operation overlap.
@@ -394,7 +394,11 @@ async fn staging_adds_stay_serialized_while_a_commit_starts_before_the_last_add_
         }
     }
     assert!(!saw_locked, "no add may report an index lock refusal");
-    assert_eq!(process.max_active_adds(), 1, "two staging adds never overlap");
+    assert_eq!(
+        process.max_active_adds(),
+        1,
+        "two staging adds never overlap"
+    );
     // What: Locate first commit start and last add end.
     // Why: A commit must start before the last add ends to prove operations overlap beyond staging.
     //

@@ -122,7 +122,9 @@ fn run_case(test_case: &RunningWaitCase) {
     // ```ts
     // const running = { isSettled: () => true };
     // ```
-    let settled = || -> bool { return true; };
+    let settled = || -> bool {
+        return true;
+    };
     let observation = PushRecordObservation::Running {
         is_settled: &settled,
     };
@@ -154,7 +156,8 @@ fn run_case(test_case: &RunningWaitCase) {
 /// ```
 #[test]
 fn running_wait_returns_current_branch_done_record_before_settled() {
-    let test_case = running_case_named("running wait sees a current branch done record before settled");
+    let test_case =
+        running_case_named("running wait sees a current branch done record before settled");
     run_case(&test_case);
     // What: Confirm the compared answer is the record word.
     // Why: The fixture pins that a done record is observed even while settled is true.

@@ -20,6 +20,18 @@
 /// type Expectation = Readonly<{ name: string; holds: boolean; detail: string }>;
 /// ```
 use git_policy_cli_e2e::commit_invariants_observation::ExpectationObservation;
+/// Import the borrowed work-record repository view.
+/// What:
+///     `WorkRecordRepository` carries the Git directory,
+///     common directory and branch for work-record readers.
+/// Why:
+///     Wait controls construct the same borrowed view the production callers use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WorkRecordRepository = Pick<ScenarioRepository, 'gitDir' | 'commonDir' | 'branch'>;
+/// ```
+use git_policy_cli_e2e::concurrent_report_work_record::WorkRecordRepository;
 /// Import the repository records a claim recovery check accepts.
 /// What:
 ///     `ScenarioRepository`,
@@ -40,18 +52,6 @@ use git_policy_cli_e2e::concurrent_repository_model::{
     ScenarioRepository,
     ScenarioService,
 };
-/// Import the borrowed work-record repository view.
-/// What:
-///     `WorkRecordRepository` carries the Git directory,
-///     common directory and branch for work-record readers.
-/// Why:
-///     Wait controls construct the same borrowed view the production callers use.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type WorkRecordRepository = Pick<ScenarioRepository, 'gitDir' | 'commonDir' | 'branch'>;
-/// ```
-use git_policy_cli_e2e::concurrent_report_work_record::WorkRecordRepository;
 /// Import the deserializer derive for the fixture documents.
 /// What:
 ///     `Deserialize` builds typed records from the committed JSON fixture.
@@ -366,9 +366,7 @@ pub(crate) fn staging_throw_capture() -> StagingThrowCapture {
 /// readFileSync('fixtures/complete-trace-and-push-controls/gitlink.raw-log.input', 'utf8')
 /// ```
 pub(crate) fn gitlink_raw_log() -> &'static str {
-    return include_str!(
-        "../../fixtures/complete-trace-and-push-controls/gitlink.raw-log.input"
-    );
+    return include_str!("../../fixtures/complete-trace-and-push-controls/gitlink.raw-log.input");
 }
 
 /// What:
@@ -381,9 +379,7 @@ pub(crate) fn gitlink_raw_log() -> &'static str {
 /// readFileSync('fixtures/complete-trace-and-push-controls/gitlink.parsed.json', 'utf8')
 /// ```
 pub(crate) fn gitlink_parsed_expected() -> &'static str {
-    return include_str!(
-        "../../fixtures/complete-trace-and-push-controls/gitlink.parsed.json"
-    );
+    return include_str!("../../fixtures/complete-trace-and-push-controls/gitlink.parsed.json");
 }
 
 /// What:
@@ -396,9 +392,7 @@ pub(crate) fn gitlink_parsed_expected() -> &'static str {
 /// readFileSync('fixtures/complete-trace-and-push-controls/gitlink.trace.json', 'utf8')
 /// ```
 pub(crate) fn gitlink_trace_expected() -> &'static str {
-    return include_str!(
-        "../../fixtures/complete-trace-and-push-controls/gitlink.trace.json"
-    );
+    return include_str!("../../fixtures/complete-trace-and-push-controls/gitlink.trace.json");
 }
 
 /// What:

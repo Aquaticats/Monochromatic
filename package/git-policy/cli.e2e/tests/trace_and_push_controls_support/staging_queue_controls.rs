@@ -50,6 +50,17 @@ use std::sync::{
     Arc,
     Mutex,
 };
+/// Import the duration for the test bound.
+/// What:
+///     `Duration` expresses the maximum wait for a staging task to finish.
+/// Why:
+///     A leak of the turn after a throw or panic must fail boundedly instead of hanging.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TEST_WAIT_LIMIT_MS = 5000;
+/// ```
+use std::time::Duration;
 /// Import one-shot channels for deterministic barriers.
 /// What:
 ///     `oneshot` sends one signal from a command or task to the test.
@@ -62,17 +73,6 @@ use std::sync::{
 /// const released = new Promise((resolve) => { release = resolve; });
 /// ```
 use tokio::sync::oneshot;
-/// Import the duration for the test bound.
-/// What:
-///     `Duration` expresses the maximum wait for a staging task to finish.
-/// Why:
-///     A leak of the turn after a throw or panic must fail boundedly instead of hanging.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const TEST_WAIT_LIMIT_MS = 5000;
-/// ```
-use std::time::Duration;
 
 /// What:
 ///  Maximum wait for one staging task in these controls.
@@ -165,7 +165,9 @@ async fn releases_next_staging_turn_when_a_staging_command_throws() {
         })
         .await;
     });
-    entered_receiver.await.expect("the first command entered its turn");
+    entered_receiver
+        .await
+        .expect("the first command entered its turn");
     // What: Prepare a barrier reporting the second task has started.
     // Why: The second task queues behind the held first turn before release.
     //
@@ -187,7 +189,9 @@ async fn releases_next_staging_turn_when_a_staging_command_throws() {
         })
         .await;
     });
-    second_started_receiver.await.expect("the second task started");
+    second_started_receiver
+        .await
+        .expect("the second task started");
     tokio::task::yield_now().await;
     // What: Confirm the second command has not run while the first holds the turn.
     // Why: The queue must serialize commands before the failure release is tested.
@@ -197,7 +201,9 @@ async fn releases_next_staging_turn_when_a_staging_command_throws() {
     // expect(order).toEqual(['first']);
     // ```
     assert_eq!(recorded_order(&order), vec![String::from("first")]);
-    release_sender.send(()).expect("the first release receiver is present");
+    release_sender
+        .send(())
+        .expect("the first release receiver is present");
     let first_result = tokio::time::timeout(TEST_WAIT_LIMIT, first)
         .await
         .expect("the first staging task joins within the bound")
@@ -293,7 +299,9 @@ async fn releases_next_staging_turn_when_a_staging_command_panics() {
         })
         .await;
     });
-    entered_receiver.await.expect("the panicking command entered its turn");
+    entered_receiver
+        .await
+        .expect("the panicking command entered its turn");
     // What: Spawn the second command behind the first turn.
     // Why: It proves the queue remains usable after an unwind.
     //
@@ -315,7 +323,9 @@ async fn releases_next_staging_turn_when_a_staging_command_panics() {
         })
         .await;
     });
-    second_started_receiver.await.expect("the second task started");
+    second_started_receiver
+        .await
+        .expect("the second task started");
     tokio::task::yield_now().await;
     // What: Confirm the second command waits while the first holds the turn.
     // Why: The release assertion exercises the turn lock rather than a free queue.
@@ -325,7 +335,9 @@ async fn releases_next_staging_turn_when_a_staging_command_panics() {
     // expect(order).toEqual(['first']);
     // ```
     assert_eq!(recorded_order(&order), vec![String::from("first")]);
-    release_sender.send(()).expect("the panicking release receiver is present");
+    release_sender
+        .send(())
+        .expect("the panicking release receiver is present");
     let first_join = tokio::time::timeout(TEST_WAIT_LIMIT, first)
         .await
         .expect("the panicking staging task joins within the bound")

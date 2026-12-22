@@ -87,8 +87,8 @@ fn records_gitlinks_from_a_parsed_raw_log_without_a_blob_size() {
     // ```ts
     // const commits = parseCommitShapeLog(raw);
     // ```
-    let commits = parse_commit_shape_log(gitlink_raw_log())
-        .expect("the captured raw gitlink log parses");
+    let commits =
+        parse_commit_shape_log(gitlink_raw_log()).expect("the captured raw gitlink log parses");
     // What: Serialize the parsed commits with the fixture's indentation and final newline.
     // Why: The TypeScript capture stores pretty JSON in the same field order.
     //

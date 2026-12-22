@@ -8,6 +8,18 @@
 //! // the fake git script plus event log from trace-replay.unit.test.ts
 //! ```
 
+/// Import the settled process outcome record.
+/// What:
+///     `ProcessOutcome` carries exit code,
+///     streams and duration.
+/// Why:
+///     Each recorded add or commit settles with this production outcome type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ProcessOutcome = { exitCode: number; signal?: string; stdout: string; stderr: string; durationMs: number };
+/// ```
+use git_policy_cli_e2e::concurrent_report_ledger_model::ProcessOutcome;
 /// Import the worker process traits and future alias.
 /// What:
 ///     `ConcurrentWorkerProcess` starts commands,
@@ -26,18 +38,6 @@ use git_policy_cli_e2e::concurrent_worker_process::{
     RunningWorkerProcess,
     WorkerFuture,
 };
-/// Import the settled process outcome record.
-/// What:
-///     `ProcessOutcome` carries exit code,
-///     streams and duration.
-/// Why:
-///     Each recorded add or commit settles with this production outcome type.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type ProcessOutcome = { exitCode: number; signal?: string; stdout: string; stderr: string; durationMs: number };
-/// ```
-use git_policy_cli_e2e::concurrent_report_ledger_model::ProcessOutcome;
 /// Import the shared atomic and lock containers.
 /// What:
 ///     `Arc` shares state across tasks,
@@ -224,7 +224,9 @@ impl RunningWorkerProcess for RecordedRunning {
                     // ```
                     let exit_code: f64 = if locked { 128.0 } else { 0.0 };
                     let stderr: String = if locked {
-                        String::from("fatal: Unable to create '/repo/.git/index.lock': File exists.\n")
+                        String::from(
+                            "fatal: Unable to create '/repo/.git/index.lock': File exists.\n",
+                        )
                     } else {
                         String::new()
                     };
@@ -360,7 +362,10 @@ impl StagingOrderProcess {
     /// return [...log];
     /// ```
     pub(crate) fn events(&self) -> Vec<String> {
-        let guard = self.state.lock().expect("the recording state lock is healthy");
+        let guard = self
+            .state
+            .lock()
+            .expect("the recording state lock is healthy");
         return guard.events.clone();
     }
 
@@ -374,7 +379,10 @@ impl StagingOrderProcess {
     /// return peakActiveAdds;
     /// ```
     pub(crate) fn max_active_adds(&self) -> usize {
-        let guard = self.state.lock().expect("the recording state lock is healthy");
+        let guard = self
+            .state
+            .lock()
+            .expect("the recording state lock is healthy");
         return guard.max_active_adds;
     }
 
@@ -433,11 +441,7 @@ impl ConcurrentWorkerProcess for StagingOrderProcess {
         let second_add_gate = Arc::clone(&self.second_add_gate);
         let second_commit_gate = Arc::clone(&self.second_commit_gate);
         let arguments: Vec<String> = spec.args.clone();
-        let token: String = spec
-            .env
-            .get("E2E_TOKEN")
-            .cloned()
-            .unwrap_or_default();
+        let token: String = spec.env.get("E2E_TOKEN").cloned().unwrap_or_default();
         return Box::pin(async move {
             let command: &str = match arguments.first() {
                 Some(word) => word.as_str(),
@@ -565,19 +569,14 @@ impl ConcurrentWorkerProcess for StagingOrderProcess {
     ) -> WorkerFuture<'a, String> {
         let arguments: Vec<String> = spec.args.clone();
         return Box::pin(async move {
-            let is_head: bool = arguments
-                .first()
-                .map(String::as_str)
-                == Some("rev-parse")
+            let is_head: bool = arguments.first().map(String::as_str) == Some("rev-parse")
                 && arguments.get(1).map(String::as_str) == Some("HEAD");
             if !is_head {
                 return Err(format!(
                     "unexpected recorded checked output command: {arguments:?}"
                 ));
             }
-            return Ok(String::from(
-                "0123456789abcdef0123456789abcdef01234567\n",
-            ));
+            return Ok(String::from("0123456789abcdef0123456789abcdef01234567\n"));
         });
     }
 }

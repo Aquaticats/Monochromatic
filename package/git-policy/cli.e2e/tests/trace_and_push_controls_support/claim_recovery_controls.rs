@@ -133,10 +133,8 @@ fn claimed_push_with_one_try_keeps_unclaimed_maintenance_settled() {
     // ```ts
     // const repository = { gitDir: materialized.gitDir, branch: materialized.branch };
     // ```
-    let repository = scenario_repository(
-        materialized.git_dir.clone(),
-        materialized.branch.as_str(),
-    );
+    let repository =
+        scenario_repository(materialized.git_dir.clone(), materialized.branch.as_str());
     // What: Compute the successor expectation with the captured claimed ids.
     // Why: The output must match TypeScript holds and detail.
     //
