@@ -1,0 +1,128 @@
+{
+  "boundary": "Reference fixtures for the native check scope accounting, bound lines, leftover process records, watch state and scoped client exit behavior of issue 6360.",
+  "fixtures": [
+    {
+      "bytes": 18059,
+      "path": "accounting.json",
+      "sha256": "cd4974e255c39939802c4962a1a8e92424243c85c1fe39e87e9e982af3662cb9"
+    },
+    {
+      "bytes": 99547,
+      "path": "bound-lines.json",
+      "sha256": "1c664d4e24ebd3cb35d8df04201080ef7e240dcef8ec4c9a62320ef3e530141d"
+    },
+    {
+      "bytes": 10512,
+      "path": "leftover-processes.json",
+      "sha256": "2cbd5b7138de42155a9bdb2c733dda00d1192e16f336cd72b7950a2c22b7b2bd"
+    },
+    {
+      "bytes": 1054,
+      "path": "paths.json",
+      "sha256": "47336862bc3c5f65ddd8c1ba35bb4581eafd19caaa92b8fbec79f6225ae8d43a"
+    },
+    {
+      "bytes": 3823,
+      "path": "program-exit.json",
+      "sha256": "14670f5d603767c348066a2d19441d344be403282b580230af9c50395ceae69f"
+    },
+    {
+      "bytes": 6277,
+      "path": "watch-accounting.json",
+      "sha256": "6b18b8842b2d6788adfc8a97fcd3966d962a0e2c302aacd2789b3ea3ceafa859"
+    },
+    {
+      "bytes": 4177,
+      "path": "whole-readings.json",
+      "sha256": "d77a5f631fe8847c2d0d8c793a7ff6f4423055fc3eddc2b5721ed12c4e4176eb"
+    }
+  ],
+  "sourceFiles": [
+    {
+      "bytes": 5639,
+      "path": "package/git-policy/cli/bin/cgroup-whole-readings.ts",
+      "sha256": "52e4d83cff0d4745e96b8c3e0a5c8bed07695efa613c28c9943c89f07fef401b"
+    },
+    {
+      "bytes": 5587,
+      "path": "package/git-policy/cli/bin/cgroup-whole-readings.unit.test.ts",
+      "sha256": "9386172c2f6dd25f0c3f96a78a2c80079a629967a12ea5fbfc8900401f3d227d"
+    },
+    {
+      "bytes": 4090,
+      "path": "package/git-policy/cli/bin/command-deadline.ts",
+      "sha256": "c5694274dc018058884a7e366bfe5da4acdb34cf65afc37a2060bfb30668ac0d"
+    },
+    {
+      "bytes": 15452,
+      "path": "package/git-policy/cli/bin/native-check-scope-accounting.ts",
+      "sha256": "6b306628be395c4880bdaab9a795be8ebac9cf53d3698107edb6ac302e4c8462"
+    },
+    {
+      "bytes": 6909,
+      "path": "package/git-policy/cli/bin/native-check-scope-accounting.unit.test.ts",
+      "sha256": "09d02ff24207916556ffe3dd0bc095e598df074ba219fd64cfdab1d7a3fec44f"
+    },
+    {
+      "bytes": 10754,
+      "path": "package/git-policy/cli/bin/native-check-scope-bound-lines.ts",
+      "sha256": "993fe8e534570c8f6761126bd732fd92fe6d53a22f6c0d81bb56f66f35acd8c4"
+    },
+    {
+      "bytes": 8467,
+      "path": "package/git-policy/cli/bin/native-check-scope-bound-lines.unit.test.ts",
+      "sha256": "bfe43c796adf58a3ddeb5b523b89ebe6d89654eba3e2be64e55d6e654da70c36"
+    },
+    {
+      "bytes": 1669,
+      "path": "package/git-policy/cli/bin/native-check-scope-command-outcome.ts",
+      "sha256": "4d064533a9b34d3789203ac1be68a89cea11b263b41b3a335528c2764660c546"
+    },
+    {
+      "bytes": 11495,
+      "path": "package/git-policy/cli/bin/native-check-scope-leftover-processes.ts",
+      "sha256": "f2f6dd1d284a9d85500e261a54551c6a616774c801f9fc94cc2c852bca6ce5fa"
+    },
+    {
+      "bytes": 6782,
+      "path": "package/git-policy/cli/bin/native-check-scope-leftover-processes.unit.test.ts",
+      "sha256": "e3212a6b254de5bf3db43f2cf5a43f1777b9c3a852ef314729b3a6dd5293704b"
+    },
+    {
+      "bytes": 8494,
+      "path": "package/git-policy/cli/bin/native-check-scope-program-exit.ts",
+      "sha256": "3b26f76c6178095dc76f9c7ace7d06b3e5f99bfe430d63229631d5958ca88ffb"
+    },
+    {
+      "bytes": 5640,
+      "path": "package/git-policy/cli/bin/native-check-scope-watch-accounting.ts",
+      "sha256": "9aa4d6748135d8a60b942a3f4757a36013c10c8678addf904c19da0b3690e7fe"
+    },
+    {
+      "bytes": 5313,
+      "path": "package/git-policy/cli/bin/native-check-scope-watch-accounting.unit.test.ts",
+      "sha256": "00164b41e1c98dd78a7119b64c3f4f3a710043dcff65aef9da70634d4c54a664"
+    },
+    {
+      "bytes": 14127,
+      "path": "package/git-policy/cli/bin/native-gate-arguments.ts",
+      "sha256": "8c45494475298f0864a1ed36a6be80c9498f99fc1bdfedd5d94bd2f2804ed66f"
+    },
+    {
+      "bytes": 14048,
+      "path": "package/git-policy/cli/bin/native-gate-container-cgroup-memory.ts",
+      "sha256": "095748c7ff1f8a35a414443cebf76a74f898691f3a7cbc916a01a62258a11975"
+    },
+    {
+      "bytes": 9334,
+      "path": "package/git-policy/cli/bin/native-gate-container-processes.ts",
+      "sha256": "941ecabf4d382f5c0cc4ab4207e6cea795747a577ee11d904882ad0e79d35c44"
+    },
+    {
+      "bytes": 9601,
+      "path": "package/git-policy/cli/bin/stand-in-cgroup-files-for-tests.ts",
+      "sha256": "bcce8953ab1299905008a72b8d007c482cb5fcccacf06630bdb8bed7ed7a4129"
+    }
+  ],
+  "sourceRevision": "ce365d5d720bc7de3d96568c809fa2a108bbd734"
+}
