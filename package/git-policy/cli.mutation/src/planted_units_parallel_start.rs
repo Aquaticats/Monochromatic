@@ -134,7 +134,8 @@ use crate::planted_units_parallel_plan::{
 /// How the launcher learns the full ID of the image a tag names.
 ///
 /// What:
-///  One typed answer: the full image ID or the failure text.
+///  One typed answer:
+///  the full image ID or the failure text.
 /// Why:
 ///  A failed lookup leaves that tag's campaign unit to plant the controls itself.
 ///
@@ -188,11 +189,13 @@ pub struct PlantedUnitStart {
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlantedLaunch {
-    /// Lines to print, one per image or unresolved tag.
+    /// Lines to print,
+    /// one per image or unresolved tag.
     pub lines: Vec<String>,
     /// Names of the controls units that started.
     pub units: Vec<String>,
-    /// `NAME=value` entry for campaign units, empty when no controls unit started.
+    /// `NAME=value` entry for campaign units,
+    /// empty when no controls unit started.
     pub environment: Vec<String>,
 }
 
@@ -219,13 +222,15 @@ pub struct PlantedLaunch {
 pub struct StartPlantedControlsCall<'a> {
     /// Validated launcher options of this launch.
     pub options: &'a LauncherOptions,
-    /// Campaign units, whose tags name the images.
+    /// Campaign units,
+    /// whose tags name the images.
     pub plans: &'a [UnitPlan],
     /// Controls table the proof lookup checks against.
     pub controls: &'a [PlantedControl],
     /// Identity of the runner and judge the proof lookup checks against.
     pub harness: &'a str,
-    /// Token unique to this launch, or absent to draw one.
+    /// Token unique to this launch,
+    /// or absent to draw one.
     pub launch_token: Option<&'a str>,
     /// Resolves a tag to its full image ID or failure text.
     pub inspect_image: &'a mut dyn FnMut(&str) -> Result<PlantedImageResolution, PlantedEvidenceError>,
@@ -277,7 +282,8 @@ enum ImageDecision {
     StartRefused(String),
     /// The controls unit started and its exact invocation is running.
     Running {
-        /// Line naming the unit, invocation and log.
+        /// Line naming the unit,
+        /// invocation and log.
         line: String,
         /// Entry offered to campaign units.
         unit: PlantedUnit,
@@ -377,7 +383,10 @@ fn decide_image(
     )));
 }
 
-/// Decide, for every image, whether its controls are proved, run beside the units or left to each unit.
+/// Decide,
+/// for every image,
+/// whether its controls are proved,
+/// run beside the units or left to each unit.
 ///
 /// What:
 ///  Refuses launcher-owned overrides,

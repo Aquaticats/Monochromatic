@@ -1,4 +1,5 @@
-//! Fixture readers, disposable roots and normalizers for the planted units corpus.
+//! Fixture readers,
+//! disposable roots and normalizers for the planted units corpus.
 //!
 //! What:
 //!  Loads the committed fixture files,

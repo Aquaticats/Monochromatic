@@ -1,4 +1,6 @@
-//! Typed fixture readers for options, controls, plans and planted units.
+//! Typed fixture readers for options,
+//! controls,
+//! plans and planted units.
 //!
 //! What:
 //!  Converts captured fixture objects into the shared records the ported functions take,
