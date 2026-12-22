@@ -1,0 +1,19 @@
+{
+  "name": "dependency-lines-missing-manifest",
+  "tsName": "dependencyLinesTheProgramKeeps rejects when the program manifest is missing",
+  "operation": "dependencyLines",
+  "request": {
+    "remove": [
+      "package/git-policy/cli/Cargo.toml"
+    ]
+  },
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "Error",
+      "message": "<os-error>",
+      "code": "ENOENT",
+      "path": "<root>/package/git-policy/cli/Cargo.toml"
+    }
+  }
+}

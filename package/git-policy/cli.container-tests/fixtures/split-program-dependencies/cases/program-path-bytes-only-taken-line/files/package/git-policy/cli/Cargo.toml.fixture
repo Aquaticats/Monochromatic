@@ -1,0 +1,22 @@
+[package]
+name = "monochromatic-git-policy-cli"
+version = "0.0.0"
+
+[[bin]]
+name = "monochromatic-git-policy-cli"
+path = "src/main.rs"
+
+[[test]]
+name = "a_test_target"
+path = "src/a_test_target_tests.rs"
+
+[dependencies]
+serde_json = { workspace = true }
+sysinfo = { workspace = true }
+bytes = { workspace = true }
+
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/v{ version }/{ name }-{ target }-v{ version }.tar.gz"
+
+[profile.release]
+opt-level = 3

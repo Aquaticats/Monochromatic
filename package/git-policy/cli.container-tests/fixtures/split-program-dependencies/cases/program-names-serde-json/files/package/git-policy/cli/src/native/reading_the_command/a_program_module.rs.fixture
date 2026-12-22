@@ -1,0 +1,5 @@
+//! A program module of the fixture tree.
+
+pub fn json() -> serde_json::Value {
+    return serde_json::Value::Null;
+}
