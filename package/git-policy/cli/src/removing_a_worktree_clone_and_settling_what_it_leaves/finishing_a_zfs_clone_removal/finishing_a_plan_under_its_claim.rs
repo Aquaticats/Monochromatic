@@ -19,6 +19,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::Verdict;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::pass_done_lines::{
+    the_owed_origin_lines,
     the_plan_was_removed_after_a_reuse,
     the_plan_was_removed_beside_a_new_binding,
     the_removal_was_finished,
@@ -326,13 +327,7 @@ pub(super) fn finish_owed_plan_under_the_claim(
         OwedDestruction::Destroyed {
             origin,
         } => {
-            if let crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_report::OriginCleanupDone::Blocked {
-                line: Some(line),
-                ..
-            } = &origin
-            {
-                lines.push(line.clone());
-            }
+            lines.extend(the_owed_origin_lines(&origin));
             let mut done: DestructionPlan = plan.clone();
             done.head = HeadWord::Gone;
             finish_under_the_claim(pass, &done, plan_path, slot, lines);

@@ -58,6 +58,57 @@ marked `Held`.
 The hold ended with the reboot of 2026-12-19T20:51:57-05:00,
 so an entry marked `Held` is open to work.
 
+## README recordings: the verdict on the three pilots, and program names in one of them (written 2026-12-22T07:32:54-05:00)
+
+Asked twice in the question tool on 2026-12-22,
+which closed after two hours with no answer each time.
+Nothing was decided from that.
+
+The pilots:
+
+- [`watch-restart`](https://github.com/Aquaticats/Monochromatic/blob/main/package/watch-restart/cli/README.md),
+  live.
+- [`async-prompt`](https://github.com/Aquaticats/Monochromatic/blob/main/package/async-prompt/cli/README.md),
+  live.
+- [`wg-quicker`](https://github.com/Aquaticats/Monochromatic/blob/docs/wg-quicker-readme-recordings/package/wg/cli-quicker/README.md),
+  on its branch:
+  the pictures show,
+  and a click plays nothing until the branch is merged.
+
+**Question 1**:
+may the other packages listed in
+[the plan](../planning/terminal-recordings-in-every-cli-readme.md) get recordings the same way?
+What to look at:
+the colors,
+the typing speed,
+how many recordings a README has,
+and how known defects are described.
+
+- Continue in groups of about ten (recommended):
+  each group is reviewed before the next,
+  so a comment on the style reaches the next group.
+- Change the style first:
+  the three pilots are redone and shown again.
+- Stop at the pilots.
+
+**Question 2**:
+the `wg-quicker` recordings show the tool's real opening warning,
+which names programs such as Ghostty,
+Steam,
+Firefox and ChatGPT.
+The list is already public in this repository's code,
+but the README would show it prominently.
+Is that all right?
+The branch is not merged until this is answered.
+
+- Keep it (recommended):
+  it is what the tool prints,
+  and nothing new becomes public.
+- Shorten the warning in `wg-quicker`,
+  then record again.
+- Record a setup that does not print the warning,
+  which was not tried yet.
+
 ## Waiting off the priority path: how async-prompt reaches `PATH` on Windows (written 2026-12-21T15:03:55-05:00)
 
 The owner is trying async-prompt in bash on Linux;

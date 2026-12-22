@@ -462,3 +462,80 @@ The correction has no recorded owner acceptance.
 [installed131]: ../../package/git-policy/cli/doc/checks-of-the-installed-merge-and-worktree-repairs-2026-12-21.md
 [faults131]: ../philosophy/agents.md#what-a-fault-can-affect
 [late7170]: https://github.com/Aquaticats/Monochromatic/issues/7170
+
+## Folder lookups and upgrade of an old record at 2026-12-22T08:18:02-05:00
+
+The owner chose “Keep automatic rollback of untouched clones.
+Retain the current scans and their cost while looking for a cheaper way to prove no files changed.”
+This check cites no owner acceptance of a speed change.
+
+Codex reproduced a descriptor failure in `6259f1e6826`.
+A walk with space for the root and its open child failed while duplicating the child's descriptor.
+In `c0c5d7db4f4` the lookup borrows the existing descriptor.
+The target folder stays open for its siblings.
+The lookup reuses the path buffer and the digest writer reuses its entry buffer.
+The check of a legacy record now feeds the whole tree and the copied Git fields from the same observations.
+It returns the copied digest only if the whole tree still matches.
+The mount,
+excluded files and restore checkpoints all remain.
+
+Codex checked the old field order independently in `9ff0aaadac6`.
+The host selection passed 349 tests including the source checks.
+The Btrfs case ran on Btrfs.
+The encrypted guest passed all 11 selected tests including same-length edits,
+missing evidence,
+drafts under the copied Git folder and every interruption step.
+The release review asked about the legacy conversion.
+The main run also passed `a_legacy_fill_digest_still_checks_both_the_checkout_and_its_copied_git_files`,
+which reads a legacy record,
+adds a draft,
+checks refusal and verifies the upgraded checkpoint still excludes that draft.
+
+Codex compared the old walk with the new one in a release build using the same 647,781 entries.
+All 15 results gave the same digest.
+The warm controls took 2.707,
+2.464 and 2.317 seconds.
+The intervening trials took 2.216 and 2.209 seconds,
+0.857 and 0.924 times the mean of their respective neighbors.
+In the last comparison the unchanged arms ranged from 2.322 to 14.411 seconds.
+A single pass over a warm directory cannot predict a complete add.
+
+### Ordinary ZFS add at 2026-12-22T07:55:34-05:00
+
+Codex ran detached adds of `8665a328303` on this machine with the installed `0.6.1-alpha.134` handler.
+The reference was its matching client.
+The trial used the release build of `210ef9aa957`,
+merged at `d4d20ed732a`.
+For each command Codex matched its PID,
+start time,
+ZFS route,
+exit status,
+mount,
+Git pointer and checked out revision.
+The consecutive references took 94.195 and 87.785 seconds.
+Then came the trial,
+reference,
+trial and reference at 90.272,
+34.617,
+35.833 and 32.712 seconds respectively.
+
+- The first trial took 1.475 times the mean of its neighbors,
+  or 1.028 to 2.608 times each neighbor.
+  Mount took 55.710,
+  16.094 and 15.653 seconds respectively over the reference,
+  trial and reference.
+  Fill took 18.724,
+  48.789 and 8.381 seconds over those same commands.
+- The second trial took 1.064 times the mean of its neighbors,
+  or 1.035 to 1.095 times each neighbor.
+  Fill took 8.381,
+  8.276 and 8.916 seconds.
+  Proof took 0.428,
+  0.356 and 0.436 seconds.
+
+The evidence supports fewer open descriptors and one fewer traversal when upgrading a legacy record.
+It does not establish a repeatable wall time improvement on a normal add.
+No scan was dropped on that path.
+All the comparison worktrees were removed without force.
+A blocked unmount of a reference left its snapshots in place until the retry.
+Continue looking for a cheaper check that detects a draft made at any checkpoint.

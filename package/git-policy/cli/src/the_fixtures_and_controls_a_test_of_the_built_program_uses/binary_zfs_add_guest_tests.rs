@@ -1618,7 +1618,7 @@ fn an_add_ended_before_its_exchange_is_settled_by_the_next_wrapper_command() {
     if !guest() {
         return;
     }
-    let fixture: Fixture = Fixture::prepare();
+    let mut fixture: Fixture = Fixture::prepare();
     fixture.prepare_the_real_handler();
     // The step,
     // whether its slot holds the copied administration,
@@ -1636,7 +1636,13 @@ fn an_add_ended_before_its_exchange_is_settled_by_the_next_wrapper_command() {
         ("publish", Some(true), true),
         ("exchange", Some(false), true),
     ];
+    let setup_program = fixture.wrapper.clone();
     for (step, expected_copied_admin, ready_to_exchange) in arms {
+        // Start each interruption with its test-only switches, even after a release exercised recovery.
+        if fixture.wrapper != setup_program {
+            fixture.wrapper.clone_from(&setup_program);
+            fixture.make_the_wrapper_link();
+        }
         let name: String = format!("recover-{step}");
         fixture.clear_the_slot(name.as_str());
         let mut command: Command = fixture.add_command(name.as_str(), Some(step));
@@ -1651,6 +1657,7 @@ fn an_add_ended_before_its_exchange_is_settled_by_the_next_wrapper_command() {
             "the switch killed the add at {step}: {}",
             String::from_utf8_lossy(killed.stderr.as_slice())
         );
+        fixture.select_recovery_program();
         let record: BindingRecord = fixture
             .binding(name.as_str())
             .unwrap_or_else(|| panic!("the {step} kill left a binding"));
@@ -1776,7 +1783,7 @@ fn a_wrapper_command_inside_a_copied_slot_finishes_the_exchange_before_git_runs(
     if !guest() {
         return;
     }
-    let fixture: Fixture = Fixture::prepare();
+    let mut fixture: Fixture = Fixture::prepare();
     fixture.prepare_the_real_handler();
     let name: &str = "recover-inside";
     fixture.clear_the_slot(name);
@@ -1789,6 +1796,7 @@ fn a_wrapper_command_inside_a_copied_slot_finishes_the_exchange_before_git_runs(
         Some(libc::SIGKILL),
         "the add was killed"
     );
+    fixture.select_recovery_program();
     let slot: PathBuf = fixture.slot(name);
     assert!(
         slot.join(".git").is_dir(),

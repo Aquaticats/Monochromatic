@@ -126,6 +126,17 @@ impl OwedCloneDestroyer for TheLiveOwedCloneDestroyer {
     }
 }
 
+/// One unreadable origin cleanup outcome at `path` with the refusal's own words.
+fn unreadable_origin_cleanup(
+    path: std::path::PathBuf,
+    said: String,
+) -> OriginCleanupDone {
+    return OriginCleanupDone::Unreadable {
+        path,
+        said,
+    };
+}
+
 /// Publish the origin cleanup record if absent and attempt it after the clone went.
 fn attempt_the_origin_cleanup_now(
     common_dir: &std::path::Path,
@@ -162,10 +173,7 @@ where
     let folder: CleanupFolder = match CleanupFolder::open_or_create(common_dir) {
         Ok(folder) => folder,
         Err(refusal) => {
-            return OriginCleanupDone::Unreadable {
-                path: common_dir.to_path_buf(),
-                said: format!("{refusal:?}"),
-            };
+            return unreadable_origin_cleanup(common_dir.to_path_buf(), format!("{refusal:?}"));
         }
     };
     let wanted: OriginCleanupRecord = OriginCleanupRecord::owed(
@@ -206,20 +214,14 @@ where
                         };
                     }
                     Err(refusal) => {
-                        return OriginCleanupDone::Unreadable {
-                            path,
-                            said: format!("{refusal:?}"),
-                        };
+                        return unreadable_origin_cleanup(path, format!("{refusal:?}"));
                     }
                 }
             }
             Ok(ListedRecordRead::Retired) if !attempted_publication => {
                 attempted_publication = true;
                 if let Err(refusal) = folder.publish_when_absent(&wanted) {
-                    return OriginCleanupDone::Unreadable {
-                        path,
-                        said: format!("{refusal:?}"),
-                    };
+                    return unreadable_origin_cleanup(path, format!("{refusal:?}"));
                 }
             }
             Ok(ListedRecordRead::Retired) => {
@@ -237,20 +239,14 @@ where
                 };
             }
             Err(refusal) => {
-                return OriginCleanupDone::Unreadable {
-                    path,
-                    said: format!("{refusal:?}"),
-                };
+                return unreadable_origin_cleanup(path, format!("{refusal:?}"));
             }
         }
     };
     let reads: R = match open_reads() {
         Ok(reads) => reads,
         Err(said) => {
-            return OriginCleanupDone::Unreadable {
-                path,
-                said,
-            };
+            return unreadable_origin_cleanup(path, said);
         }
     };
     let outcome: CleanupOutcome = attempt_the_cleanup(&CleanupAttempt {
@@ -263,39 +259,44 @@ where
         CleanupOutcome::Finished {
             destroyed,
         } => {
-            if let Err(refusal) = folder.remove_only(own_name, identity) {
-                return OriginCleanupDone::Unreadable {
-                    path,
-                    said: format!("{refusal:?}"),
-                };
-            }
             let line: Option<String> = destroyed
                 .as_ref()
                 .map(String::as_str)
                 .map(line_of_a_destruction);
+            if let Err(refusal) = folder.remove_only(own_name, identity) {
+                return OriginCleanupDone::Finished {
+                    snapshot: destroyed,
+                    line,
+                    record_failure: Some(Box::new((path, refusal.words()))),
+                };
+            }
             OriginCleanupDone::Finished {
                 snapshot: destroyed,
                 line,
+                record_failure: None,
             }
         }
         CleanupOutcome::Blocked {
             record: next,
             detail,
         } => {
-            let published: bool = match folder.publish_keeping_another(next.as_ref(), identity) {
-                Ok(published) => published,
-                Err(refusal) => {
-                    return OriginCleanupDone::Unreadable {
-                        path,
-                        said: format!("{refusal:?}"),
-                    };
-                }
-            };
             let reason: BlockReason = match next.block {
                 Some(block) => block.reason,
                 None => BlockReason::Refused,
             };
             let changed: bool = the_reason_changed(Some(&record), next.as_ref());
+            let published: bool = match folder.publish_keeping_another(next.as_ref(), identity) {
+                Ok(published) => published,
+                Err(refusal) => {
+                    return OriginCleanupDone::Blocked {
+                        snapshot: record.full_snapshot_name(),
+                        reason,
+                        detail,
+                        line: None,
+                        record_failure: Some(Box::new((path, refusal.words()))),
+                    };
+                }
+            };
             let line: Option<String> = if published && changed {
                 Some(line_of_a_block(
                     next.as_ref(),
@@ -310,6 +311,7 @@ where
                 reason,
                 detail,
                 line,
+                record_failure: None,
             }
         }
     };

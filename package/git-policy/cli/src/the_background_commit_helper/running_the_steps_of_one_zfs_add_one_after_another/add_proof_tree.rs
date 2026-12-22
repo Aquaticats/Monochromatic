@@ -23,10 +23,8 @@
 //! if (digest !== baseline) throw keepTheTree(slot, record);
 //! ```
 
-use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::{
-    entry_metadata_at,
-    read_link_at,
-};
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::SiblingMetadata;
+use super::add_proof_tree_entry::add_entry;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::{
     publish_fill_tree,
     read_fill_tree,
@@ -43,85 +41,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-
-/// The kind byte the digest carries for a directory.
-const DIRECTORY_TAG: u8 = 1;
-/// The kind byte the digest carries for a regular file.
-const REGULAR_TAG: u8 = 2;
-/// The kind byte the digest carries for a symbolic link.
-const LINK_TAG: u8 = 3;
-/// The kind byte the digest carries for any other entry.
-const OTHER_TAG: u8 = 4;
-
-/// Add one length-prefixed field to the digest.
-fn add_bytes(
-    hasher: &mut sha2::Sha256,
-    bytes: &[u8],
-) {
-    hasher.update((bytes.len() as u64).to_le_bytes());
-    hasher.update(bytes);
-}
-
-/// Add one entry's path and its own facts to the digest.
-fn add_entry(
-    hasher: &mut sha2::Sha256,
-    relative: &Path,
-    folder: &std::fs::File,
-    name: &OsString,
-    metadata: &std::fs::Metadata,
-) -> Result<(), String> {
-    let path = relative.as_os_str().as_bytes();
-    add_bytes(hasher, path);
-    let tag: u8 = if metadata.is_dir() {
-        DIRECTORY_TAG
-    } else if metadata.is_symlink() {
-        LINK_TAG
-    } else if metadata.is_file() {
-        REGULAR_TAG
-    } else {
-        OTHER_TAG
-    };
-    hasher.update([tag]);
-    if tag == DIRECTORY_TAG {
-        return Ok(());
-    }
-    if tag == REGULAR_TAG && path == b".git/index" {
-        // What: bind this entry to the staged state or, for an unknown format,
-        // to the exact bytes. The format byte keeps those cases distinct.
-        // Why: an index refresh changes timestamps and size, but dropping the
-        // index would discard evidence of a staged change with no other writes.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const { normalized, digest } = readCopiedIndexAt(folder, name);
-        // ```
-        let proof = crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_options::copied_index_proof(
-            folder,
-            Path::new(name),
-        );
-        let (normalized, digest) = match proof {
-            Ok(checked) => checked,
-            Err(error) => return Err(format!("the copied index could not be checked ({error})")),
-        };
-        hasher.update([u8::from(normalized), u8::from(metadata.mode() & 0o100 != 0)]);
-        hasher.update(digest);
-        return Ok(());
-    }
-    hasher.update(metadata.len().to_le_bytes());
-    hasher.update(metadata.mtime().to_le_bytes());
-    hasher.update(metadata.mtime_nsec().to_le_bytes());
-    hasher.update(metadata.ctime().to_le_bytes());
-    hasher.update(metadata.ctime_nsec().to_le_bytes());
-    hasher.update([u8::from(metadata.mode() & 0o100 != 0)]);
-    if tag == LINK_TAG {
-        let target: PathBuf = match read_link_at(folder, name.as_os_str()) {
-            Ok(target) => target,
-            Err(error) => return Err(format!("the link {name:?} cannot be read ({error})")),
-        };
-        add_bytes(hasher, target.as_os_str().as_bytes());
-    }
-    return Ok(());
-}
 
 /// A directory queued by name must still be the one seen through its parent.
 /// A replacement must never stand in for the tree the add meant to check.
@@ -176,6 +95,8 @@ enum CopiedGit<'a> {
     Together,
     /// Read all the files at mount and again at rollback.
     Separate(&'a mut sha2::Sha256),
+    /// Validate the original combined proof with exactly the bytes used for the new copied part.
+    Upgrade(&'a mut sha2::Sha256),
     /// Only the working files can be changed by a fill before the exchange.
     Retain,
 }
@@ -208,13 +129,16 @@ fn walk_tree(
         }
     };
     let mut pending = vec![(PathBuf::new(), None)];
+    // Allocate once for the largest entry. Both legacy and split proofs consume the same encoding.
+    let mut encoded = Vec::new();
     while let Some((mut relative, expected)) = pending.pop() {
         // The test is by path component so neither .gitmodules nor a nested
         // repository belongs to the top-level administrative directory.
-        let target = match &mut copied {
+        let (target, mut also_copy) = match &mut copied {
             CopiedGit::Retain if relative == Path::new(".git") => continue,
-            CopiedGit::Separate(git) if relative.starts_with(".git") => &mut **git,
-            _ => &mut hasher,
+            CopiedGit::Separate(git) if relative.starts_with(".git") => (&mut **git, None),
+            CopiedGit::Upgrade(git) if relative.starts_with(".git") => (&mut hasher, Some(&mut **git)),
+            _ => (&mut hasher, None),
         };
         let components: Vec<OsString> = relative.iter().map(OsString::from).collect();
         let folder = match chain.directory(&components) {
@@ -239,8 +163,9 @@ fn walk_tree(
             }
         };
         names.sort_unstable_by(os_string_bytes_order);
+        let mut siblings = SiblingMetadata::new(folder);
         for name in names {
-            let metadata: std::fs::Metadata = match entry_metadata_at(folder, name.as_os_str()) {
+            let metadata: std::fs::Metadata = match siblings.read(&name) {
                 Ok(metadata) => metadata,
                 Err(error) => {
                     return Err(format!(
@@ -251,7 +176,12 @@ fn walk_tree(
             };
             // Reuse the folder's path allocation across its entries.
             relative.push(&name);
-            add_entry(target, relative.as_path(), folder, &name, &metadata)?;
+            encoded.clear();
+            add_entry(&mut encoded, relative.as_path(), siblings.directory, &name, &metadata)?;
+            target.update(&encoded);
+            if let Some(second) = also_copy.as_deref_mut() {
+                second.update(&encoded);
+            }
             if metadata.is_dir() {
                 pending.push((relative.clone(), Some((metadata.dev(), metadata.ino()))));
             }
@@ -356,11 +286,10 @@ pub(super) fn copied_git_before_fill(
             "the fill tree record for {slot} is not a complete tree digest, so the clone is kept"
         ));
     }
-    // Read the new evidence before the full comparison. A draft already
-    // present at this point has to pass the old check too.
+    // A legacy checkpoint proves the combined tree. Only keep the copied part
+    // if those very same file observations also reproduce the legacy record.
     let mut git = sha2::Sha256::new();
-    let _working_files = walk_tree(clone_root, CopiedGit::Separate(&mut git))?;
-    if digest_of_the_tree(clone_root)? != saved {
+    if walk_tree(clone_root, CopiedGit::Upgrade(&mut git))? != saved {
         return Err(format!(
             "the tree at {slot} no longer matches its original fill record, so the clone is kept"
         ));

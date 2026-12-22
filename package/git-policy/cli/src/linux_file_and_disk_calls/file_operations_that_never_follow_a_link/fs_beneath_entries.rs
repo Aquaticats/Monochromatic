@@ -164,9 +164,35 @@ pub fn entry_metadata_at(
     dir: &File,
     name: &OsStr,
 ) -> std::io::Result<std::fs::Metadata> {
-    // The name is one plain component, so the lookup below the descriptor's magic link resolves nothing else.
-    name_of(name)?;
-    return std::fs::symlink_metadata(handle_path(dir).join(name));
+    return SiblingMetadata::new(dir).read(name);
+}
+
+/// A borrowed directory keeps its descriptor valid for repeated metadata lookups.
+/// Only the path buffer is reused.
+/// Each call reads the file's current metadata without following a link.
+pub(crate) struct SiblingMetadata<'folder> {
+    /// The handle for opening an index or reading a symlink in the same folder.
+    pub(crate) directory: &'folder File,
+    prefix: PathBuf,
+}
+
+impl<'folder> SiblingMetadata<'folder> {
+    /// The handle path names this directory until its owner closes it.
+    pub(crate) fn new(directory: &'folder File) -> Self {
+        return Self {
+            directory,
+            prefix: handle_path(directory),
+        };
+    }
+
+    /// Restore the anchor even after an absent file or other failed lookup.
+    pub(crate) fn read(&mut self, name: &OsStr) -> std::io::Result<std::fs::Metadata> {
+        name_of(name)?;
+        self.prefix.push(name);
+        let result = std::fs::symlink_metadata(&self.prefix);
+        self.prefix.pop();
+        return result;
+    }
 }
 
 /// Set the access and modification times of the entry `name` in `dir`,

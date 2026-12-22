@@ -124,6 +124,12 @@ impl CleanupRefusal {
         };
     }
 
+    /// The refusal's cause,
+    /// field and detail without a claim about the snapshot's fate.
+    pub(crate) fn words(&self) -> String {
+        return format!("{} on `{}`: {}", self.cause.name(), self.field, self.said);
+    }
+
     /// The sentence a person reads,
     /// with the file it was found in.
     pub fn message(

@@ -34,6 +34,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zf
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_owed_clone_destroyer::OwedDestruction;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_report::OriginCleanupDone;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_lines::line_of_a_destruction;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::{
     ScriptedHolders,
     a_clear_scan,
@@ -345,6 +346,59 @@ fn an_owed_plan_waits_for_its_holder_and_is_destroyed_once_clear() {
         !destroyed_lines.is_empty(),
         "the pass prints that the owed plan finished"
     );
+}
+
+/// A deferred cleanup whose record update failed prints its outcome and failure lines.
+#[test]
+fn an_owed_plan_whose_origin_record_failure_is_reported_keeps_the_failure_lines() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("finish-pass-owed-record-failure");
+    let plan: DestructionPlan = a_plan_for(&fixture, HeadWord::Owed);
+    let path: PathBuf = write_the_plan(&fixture, &plan);
+    let clear: ScriptedHolders = ScriptedHolders::always(a_clear_scan());
+    let snapshot: String = fixture.origin_snapshot.clone();
+    let destruction: String = line_of_a_destruction(snapshot.as_str());
+    let record_path: PathBuf = fixture
+        .common()
+        .join("monochromatic-git-policy-cli")
+        .join("origin-cleanups")
+        .join("git-worktree-clone-origin-445566778899aabbccddeeff00112233");
+    let refusal: String = String::from("not-this-accounts on `file`: mode 0664");
+    let destroyed: AOwedDestroyer = AOwedDestroyer {
+        outcome: OwedDestruction::Destroyed {
+            origin: OriginCleanupDone::Finished {
+                snapshot: Some(snapshot),
+                line: Some(destruction.clone()),
+                record_failure: Some(Box::new((record_path.clone(), refusal.clone()))),
+            },
+        },
+        calls: std::cell::Cell::new(0),
+    };
+    let lines: Vec<String> = the_pass_with_owed(
+        &fixture,
+        &TheLivePlansFolder,
+        &AGate::passing(),
+        &AProbe::absent(),
+        &ASettle::succeeding(),
+        &clear,
+        &destroyed,
+    );
+    assert!(
+        lines.iter().any(|line| return line == &destruction),
+        "the finish pass prints the destruction line: {lines:?}"
+    );
+    assert!(
+        lines.iter().any(|line| {
+            return line.contains("could not be removed")
+                && line.contains(record_path.display().to_string().as_str())
+                && line.contains(refusal.as_str());
+        }),
+        "the finish pass prints the record failure: {lines:?}"
+    );
+    assert!(
+        !lines.join("\n").to_ascii_lowercase().contains("nothing was destroyed"),
+        "the finish pass never says nothing was destroyed: {lines:?}"
+    );
+    assert!(!stands(path.as_path()), "the owed plan is removed after the attempt");
 }
 
 #[test]
