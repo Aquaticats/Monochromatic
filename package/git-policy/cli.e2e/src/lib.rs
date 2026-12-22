@@ -436,3 +436,85 @@ pub mod commit_helper_editor_that_marks_two_points;
 /// // from './hooks-ignored-fixture.ts'
 /// ```
 pub mod commit_helper_hooks_ignored;
+
+/// What:
+///  The public boundary of the concurrent suite's child-process runner and marker helpers.
+/// Why:
+///  Scenario modules import command records,
+///  running handles,
+///  run helpers,
+///  active-group cleanup and marker waits from one module path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { startProcess } from './process-fixture.ts';
+/// ```
+pub mod concurrent_process;
+
+/// What:
+///  The command record and failure text shared by the concurrent process runner.
+/// Why:
+///  The public boundary re-exports these types and internal modules build commands from them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type CommandSpec = Readonly<{ command: string; args: readonly string[]; cwd: string; env: NodeJS.ProcessEnv; input?: string }>;
+/// ```
+pub(crate) mod concurrent_process_command;
+
+/// What:
+///  The process-wide registry of unsettled process groups and the group kill helper.
+/// Why:
+///  `killActiveGroups` stops every group the suite started when a scenario times out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const activeGroups = new Set<() => void>();
+/// ```
+pub(crate) mod concurrent_process_active_groups;
+
+/// What:
+///  The captured child result and the one-shot settlement state shared by waiters.
+/// Why:
+///  `outcome()` and marker waits read the same settlement result.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const outcome = (async function settle() { ... })();
+/// ```
+pub(crate) mod concurrent_process_settlement;
+
+/// What:
+///  The starting function,
+///  running handle and settlement capture of the concurrent process runner.
+/// Why:
+///  It starts one command through the shared supervisor in its own process group.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// startProcess(spec);
+/// ```
+pub(crate) mod concurrent_process_start;
+
+/// What:
+///  The run helpers over the concurrent process runner.
+/// Why:
+///  `runProcess`,
+///  `runChecked` and `runBytes` share one captured result and error message shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// runChecked(spec); runBytes(spec); runProcess(spec);
+/// ```
+pub(crate) mod concurrent_process_commands;
+
+/// What:
+///  The marker file and optional text helpers for scenario waits.
+/// Why:
+///  Hook barriers wait for markers and logs that may not exist yet.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// waitForMarker({ path, timeoutMs, isSettled });
+/// ```
+pub(crate) mod concurrent_process_markers;
