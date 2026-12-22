@@ -1,0 +1,226 @@
+{
+  "about": "function cases reference cases captured from the TypeScript release smoke execution modules.",
+  "captureRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "sources": {
+    "package/git-policy/cli/bin/native-release-smoke.ts": "b5a983545bf5a132daad2f931f8064550612c6b78495c6358a74a88bbc2570a7",
+    "package/git-policy/cli/bin/native-release-smoke-run.ts": "9432a163f13e8d62a07e0effa73e1470495a15e772172a54b93a0cd8671bbc5c",
+    "package/git-policy/cli/bin/native-release-host-control-requirements.ts": "e3bf0046bf7c7fb801e0a01dbcd06906ae5b3cffe96f55f67ad636b5e5bf4eaf",
+    "package/git-policy/cli/bin/native-release-host-control-run.ts": "fcc24ff58bb2e111873037ad688421c11730b584fdbda49b7cf697a5ee4e5d95",
+    "package/git-policy/cli/bin/native-release-host-controls.ts": "9a4162b66513de69cef3a29d5baadd27b9a072b7273b71b7bf01eeba51427e59",
+    "package/git-policy/cli/bin/release-archive-for-tests.ts": "97a2cc7361c5d022868ad0d953c9b8e1222d036dd0585f3e400cab33a5c85e8b"
+  },
+  "recordKind": "function cases",
+  "normalizedFields": [
+    "The run deadline case uses limitSeconds 1.5; only its snapshot state is recorded, not elapsed time.",
+    "The disposable pants stand-in is not committed; its response and recorded invocation are the fixture."
+  ],
+  "cases": [
+    {
+      "name": "success-records-args-and-env",
+      "input": {
+        "filters": [],
+        "limitSeconds": 5,
+        "response": {
+          "stdout": "        PASS [ 0.100s] (1/1) suite a::b\n",
+          "recordEnv": [
+            "NEXTEST_STATUS_LEVEL",
+            "NEXTEST_FINAL_STATUS_LEVEL"
+          ]
+        },
+        "recordEnv": [
+          "NEXTEST_STATUS_LEVEL",
+          "NEXTEST_FINAL_STATUS_LEVEL"
+        ],
+        "envOverrides": {}
+      },
+      "expected": {
+        "run": {
+          "ending": {
+            "kind": "exited",
+            "status": 0
+          },
+          "output": "        PASS [ 0.100s] (1/1) suite a::b\n",
+          "timedOut": false
+        },
+        "recorded": {
+          "args": [
+            "--no-pantsd",
+            "run",
+            "//package/git-policy/cli:native.test.host.btrfs"
+          ],
+          "environment": {
+            "NEXTEST_STATUS_LEVEL": "pass",
+            "NEXTEST_FINAL_STATUS_LEVEL": "pass"
+          }
+        }
+      }
+    },
+    {
+      "name": "filters-and-stderr",
+      "input": {
+        "filters": [
+          "subvolume::",
+          "other::"
+        ],
+        "limitSeconds": 5,
+        "response": {
+          "stderr": "stderr line\n",
+          "status": 0,
+          "recordEnv": []
+        },
+        "recordEnv": [],
+        "envOverrides": {}
+      },
+      "expected": {
+        "run": {
+          "ending": {
+            "kind": "exited",
+            "status": 0
+          },
+          "output": "stderr line\n",
+          "timedOut": false
+        },
+        "recorded": {
+          "args": [
+            "--no-pantsd",
+            "run",
+            "//package/git-policy/cli:native.test.host.btrfs",
+            "--",
+            "subvolume::",
+            "other::"
+          ],
+          "environment": {}
+        }
+      }
+    },
+    {
+      "name": "nonzero-exit",
+      "input": {
+        "filters": [],
+        "limitSeconds": 5,
+        "response": {
+          "stdout": "out line\n",
+          "stderr": "err line\n",
+          "status": 7,
+          "recordEnv": []
+        },
+        "recordEnv": [],
+        "envOverrides": {}
+      },
+      "expected": {
+        "run": {
+          "ending": {
+            "kind": "exited",
+            "status": 7
+          },
+          "output": "out line\nerr line\n",
+          "timedOut": false
+        },
+        "recorded": {
+          "args": [
+            "--no-pantsd",
+            "run",
+            "//package/git-policy/cli:native.test.host.btrfs"
+          ],
+          "environment": {}
+        }
+      }
+    },
+    {
+      "name": "signal-terminated",
+      "input": {
+        "filters": [],
+        "limitSeconds": 5,
+        "response": {
+          "stdout": "before signal\n",
+          "signal": "SIGTERM",
+          "recordEnv": []
+        },
+        "recordEnv": [],
+        "envOverrides": {}
+      },
+      "expected": {
+        "run": {
+          "ending": {
+            "kind": "stopped",
+            "signal": "SIGTERM"
+          },
+          "output": "before signal\n",
+          "timedOut": false
+        },
+        "recorded": {
+          "args": [
+            "--no-pantsd",
+            "run",
+            "//package/git-policy/cli:native.test.host.btrfs"
+          ],
+          "environment": {}
+        }
+      }
+    },
+    {
+      "name": "deadline-stops-with-partial-output",
+      "input": {
+        "filters": [],
+        "limitSeconds": 1.5,
+        "response": {
+          "stdout": "started\n",
+          "sleepMs": 10000,
+          "recordEnv": []
+        },
+        "recordEnv": [],
+        "envOverrides": {}
+      },
+      "expected": {
+        "run": {
+          "ending": {
+            "kind": "stopped",
+            "signal": "SIGKILL"
+          },
+          "output": "started\n",
+          "timedOut": true
+        },
+        "recorded": {
+          "args": [
+            "--no-pantsd",
+            "run",
+            "//package/git-policy/cli:native.test.host.btrfs"
+          ],
+          "environment": {}
+        }
+      }
+    },
+    {
+      "name": "deadline-stops-silent",
+      "input": {
+        "filters": [],
+        "limitSeconds": 1.5,
+        "response": {
+          "sleepMs": 10000,
+          "status": 0,
+          "recordEnv": []
+        },
+        "recordEnv": [],
+        "envOverrides": {}
+      },
+      "expected": {
+        "run": {
+          "ending": {
+            "kind": "stopped",
+            "signal": "SIGKILL"
+          },
+          "output": "",
+          "timedOut": true
+        },
+        "recorded": {
+          "args": [
+            "--no-pantsd",
+            "run",
+            "//package/git-policy/cli:native.test.host.btrfs"
+          ],
+          "environment": {}
+        }
+      }
+    }
+  ]
+}
