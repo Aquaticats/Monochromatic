@@ -71,6 +71,14 @@ without installing it.
   and a virtual machine through `mvm`,
   a paid one in the cloud included,
   is for a tool that a container cannot show.
+- **Virtual machines on GitHub**:
+  a hosted `ubuntu-latest` runner can start one with hardware virtualization.
+  In a [test on 2026-12-22](https://github.com/Aquaticats/Monochromatic/actions/runs/51139721012) it had `/dev/kvm`,
+  and QEMU booted the runner's own kernel with KVM,
+  as far as the missing root disk.
+  So the weekly check can replay a recording that needs a virtual machine.
+  No complete guest system has been run there yet,
+  and the recorder cannot start one yet.
 - **Outdated recordings**:
   a scheduled GitHub Actions workflow replays the scenarios and reports those whose output changed.
   A person or agent then remakes and reviews them.
@@ -362,12 +370,6 @@ by reading what a person types.
 
 ## Open questions
 
-- Whether a hosted runner of GitHub Actions can start a virtual machine.
-  No recording needs one so far.
-  Containers work there:
-  the [first run of the weekly check](https://github.com/Aquaticats/Monochromatic/actions/runs/51007226949)
-  on 2026-12-22 built the recording image and replayed the three `watch-restart` recordings,
-  and all matched.
 - What the owner thinks of each finished group,
   which reaches the next group.
 
