@@ -4521,17 +4521,18 @@ fn an_unmounted_settling_clone_keeps_its_registration_until_explicit_removal() {
     let dataset = fixture.clone(name);
     let binding = fixture.binding(name).expect("the settling record");
     let registration = binding.registration_path().expect("the registered slot");
-    // The real failed adds had requested an unmount before the destroy failed.
-    // Leaving the mount request behind makes the next handler sweep cover the pointer again.
-    use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::intent_text;
-    use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_property_names::DESIRED_STATE_PROPERTY;
-    let nonce = RequestNonce::fresh().expect("a new unmount request");
-    let intent = intent_text(MountOperation::Unmount, &nonce);
-    let property = format!("{DESIRED_STATE_PROPERTY}={intent}");
-    let changed = fixture.zfs(&["set", &property, &dataset]);
-    assert!(changed.status.success(), "{}", String::from_utf8_lossy(&changed.stderr));
-    assert_eq!(fixture.intent_value(&dataset), intent);
-    assert!(fixture.unmount(name));
+    // An hourly snapshot keeps the head from being destroyed by the add. Let the handler do
+    // the unmount so its slot identity, staging evidence and receipt follow the real protocol.
+    let snapshot = format!("{dataset}@sanoid-hourly");
+    let saved = fixture.zfs(&["snapshot", &snapshot]);
+    assert!(saved.status.success(), "{}", String::from_utf8_lossy(&saved.stderr));
+    let resumed = fixture.run_add_with_the_real_handler(name);
+    let report = String::from_utf8_lossy(&resumed.stderr);
+    assert!(!resumed.status.success(), "the snapshot must interrupt the destroy: {report}");
+    assert!(report.contains("was not destroyed"), "{report}");
+    assert!(!fixture.mounted_at(&slot), "{report}");
+    assert_eq!(fixture.binding(name).expect("the interrupted add").phase, Phase::Settling);
+    assert!(fixture.intent_value(&dataset).ends_with(":unmount"));
     let pointer = std::fs::read(slot.join(".git")).expect("the original pointer");
     let registered = std::fs::read(registration.join("gitdir")).expect("back pointer");
     let refused = fixture.run_wrapper_at_with_handler(
@@ -4555,6 +4556,7 @@ fn an_unmounted_settling_clone_keeps_its_registration_until_explicit_removal() {
         String::from_utf8_lossy(&removed.stderr)
     );
     assert!(!fixture.dataset_stands(&dataset));
+    assert!(!fixture.snapshot_stands(&snapshot));
     assert!(!slot.exists());
     assert!(!registration.exists());
     assert!(fixture.binding(name).is_none());
