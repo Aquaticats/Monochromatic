@@ -10,7 +10,7 @@ use git_policy_cli_container_tests::remote_machine_action_words::{
     RentedAction, action_words_line_of, cargo_words_of, sidecar_check_lines_of,
 };
 use git_policy_cli_container_tests::remote_machine_log_follow::{
-    LogPage, PageEnd, follow_guest_log_with, log_page_of,
+    LogPage, PageEnd, PageRead, follow_guest_log_with, log_page_of,
 };
 use git_policy_cli_container_tests::remote_machine_log_pages::{
     peak_memory_of_samples, samples_read_line_of, tail_line_of,
@@ -124,9 +124,9 @@ fn replay_follow(input: &Value, expected: &Value, id: &str) {
     }
     let mut asked: Vec<u64> = Vec::new();
     let mut printed: String = String::new();
-    let mut read_page = |from_line: u64| -> String {
+    let mut read_page = |from_line: u64| -> PageRead {
         asked.push(from_line);
-        return queue.pop_front().unwrap_or_default();
+        return PageRead::of_text(queue.pop_front().unwrap_or_default());
     };
     let mut write = |text: &str| {
         printed.push_str(text);

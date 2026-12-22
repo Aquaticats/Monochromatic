@@ -229,16 +229,50 @@ fn staging_folder_of(guid: &str) -> PathBuf {
 /// process.setegid(account); process.seteuid(account); try { return run(); } finally { process.seteuid(0); process.setegid(0); }
 /// ```
 fn as_the_account<T>(run: impl FnOnce() -> T) -> T {
-    // SAFETY: the four calls take plain numbers and touch no memory of this process.
+    // What: the groups this process has beside its own one,
+    //  read into a list as long as the kernel says it needs.
+    // Why:  root's shell gives the group `root` along,
+    //  and root's home grants that group nothing.
+    //  The kernel reads the group's rights before those of all others,
+    //  so a process that kept the group could not pass where the account can.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const rootsGroups = process.getgroups();
+    // ```
+    // SAFETY: a size of zero asks for the count alone, and the list then handed over has that many places.
+    let roots_groups: Vec<libc::gid_t> = unsafe {
+        let count: i32 = libc::getgroups(0, std::ptr::null_mut());
+        let places: usize = usize::try_from(count).expect("the groups are counted");
+        let mut groups: Vec<libc::gid_t> = vec![0; places];
+        assert_eq!(
+            libc::getgroups(count, groups.as_mut_ptr()),
+            count,
+            "the groups are read"
+        );
+        groups
+    };
+    let accounts_groups: [libc::gid_t; 1] = [ACCOUNT];
+    // SAFETY: the list outlives the call, its length is handed over with it, and the other two calls take plain numbers.
     unsafe {
+        assert_eq!(
+            libc::setgroups(accounts_groups.len(), accounts_groups.as_ptr()),
+            0,
+            "root's other groups are laid down"
+        );
         assert_eq!(libc::setegid(ACCOUNT), 0, "the account's group is taken");
         assert_eq!(libc::seteuid(ACCOUNT), 0, "the account's user is taken");
     }
     let answer: T = run();
-    // SAFETY: as for the two calls before.
+    // SAFETY: as for the calls before.
     unsafe {
         assert_eq!(libc::seteuid(0), 0, "root's user is taken back");
         assert_eq!(libc::setegid(0), 0, "root's group is taken back");
+        assert_eq!(
+            libc::setgroups(roots_groups.len(), roots_groups.as_ptr()),
+            0,
+            "root's other groups are taken back"
+        );
     }
     return answer;
 }

@@ -12,7 +12,7 @@ use git_policy_cli_container_tests::remote_machine_interrupt_notice::{
     INTERRUPT_SIGNALS, InterruptSignalRegistrar, InterruptWatch,
 };
 use git_policy_cli_container_tests::remote_machine_log_follow::{
-    FOLLOW_INTERVAL_MS, follow_guest_log_with,
+    FOLLOW_INTERVAL_MS, PageRead, UNREADABLE_LOG_BOUND_MS, follow_guest_log_with,
 };
 use git_policy_cli_container_tests::remote_machine_program_runner::run_step_command_with_runner;
 use git_policy_cli_container_tests::remote_machine_steps::run_in_the_machine;
@@ -42,9 +42,9 @@ fn follow_wait_uses_the_interval_between_pages() {
     let mut asked: Vec<u64> = Vec::new();
     let mut waits: Vec<i64> = Vec::new();
     let mut printed: String = String::new();
-    let mut read_page = |from_line: u64| -> String {
+    let mut read_page = |from_line: u64| -> PageRead {
         asked.push(from_line);
-        return pages.pop_front().unwrap_or_default();
+        return PageRead::of_text(pages.pop_front().unwrap_or_default());
     };
     let mut write = |text: &str| {
         printed.push_str(text);
@@ -76,9 +76,9 @@ fn follow_wait_refuses_after_the_deadline_passes() {
     let mut asked: Vec<u64> = Vec::new();
     let mut waits: Vec<i64> = Vec::new();
     let clock = std::cell::Cell::new(0_i64);
-    let mut read_page = |from_line: u64| -> String {
+    let mut read_page = |from_line: u64| -> PageRead {
         asked.push(from_line);
-        return String::new();
+        return PageRead::of_text(String::new());
     };
     let mut write = |_text: &str| {};
     let mut now = || -> i64 {
@@ -104,6 +104,71 @@ fn follow_wait_refuses_after_the_deadline_passes() {
         error.message(),
         "log.txt: the action wrote no status line inside the bound this call gave it, so this call stopped following it and the machine keeps it; read log.txt in the machine's shared folder, or delete the machine"
     );
+}
+
+/// Follow a log whose reads answer by the clock,
+/// under a bound far beyond the one for reads that fail.
+fn follow_by_the_clock(
+    answer: &dyn Fn(i64) -> PageRead,
+) -> (Result<i32, String>, i64) {
+    let clock = std::cell::Cell::new(0_i64);
+    let mut read_page = |_from_line: u64| -> PageRead {
+        return answer(clock.get());
+    };
+    let mut write = |_text: &str| {};
+    let mut now = || -> i64 {
+        return clock.get();
+    };
+    let mut wait = |milliseconds: i64| {
+        clock.set(clock.get() + milliseconds);
+    };
+    let result = follow_guest_log_with(
+        "log.txt",
+        UNREADABLE_LOG_BOUND_MS * 10,
+        &mut write,
+        false,
+        &mut read_page,
+        &mut now,
+        &mut wait,
+    )
+    .map_err(|error| return error.message().to_owned());
+    return (result, clock.get());
+}
+
+/// A read `mvm` could not make.
+fn failed_read() -> PageRead {
+    return PageRead {
+        text: String::new(),
+        failure: Some(String::from("no Google Cloud machine is named mvm-zh-r1")),
+    };
+}
+
+#[test]
+fn follow_gives_up_a_machine_no_read_reaches() {
+    let (result, ended_at) = follow_by_the_clock(&|_at| return failed_read());
+    let said: String = result.expect_err("a machine that is gone ends the call");
+    assert_eq!(ended_at, UNREADABLE_LOG_BOUND_MS);
+    assert!(
+        said.contains("no Google Cloud machine is named mvm-zh-r1"),
+        "{said}"
+    );
+}
+
+#[test]
+fn follow_waits_for_a_network_that_comes_back() {
+    let back_at: i64 = UNREADABLE_LOG_BOUND_MS - FOLLOW_INTERVAL_MS;
+    let fails_again_until: i64 = back_at + UNREADABLE_LOG_BOUND_MS;
+    let (result, ended_at) = follow_by_the_clock(&|at| {
+        if at == back_at {
+            return PageRead::of_text(String::new());
+        }
+        if at >= fails_again_until {
+            return PageRead::of_text(String::from("DONE=0\n"));
+        }
+        return failed_read();
+    });
+    assert_eq!(result, Ok(0));
+    assert_eq!(ended_at, fails_again_until);
 }
 
 #[test]
