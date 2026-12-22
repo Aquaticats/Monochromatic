@@ -1307,8 +1307,8 @@ await describe({
           sandbox,
         },);
         expect(result.exitCode,).toBe(0,);
-        expect(result.stdout,).toContain('waiting for room on Beam',);
-        expect(result.stdout,).toContain('Beam accepted mvm-',);
+        expect(result.stderr,).toContain('waiting for room on Beam',);
+        expect(result.stderr,).toContain('Beam accepted mvm-',);
         /**
          Creates tried: the refusal then the retry that got room.
          */
