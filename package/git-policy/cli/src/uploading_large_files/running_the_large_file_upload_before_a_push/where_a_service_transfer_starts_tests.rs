@@ -100,7 +100,7 @@ fn an_unresolved_or_directory_dependent_destination_keeps_the_current_directory(
 }
 
 #[test]
-fn the_transfer_keeps_the_original_worktree_and_git_directory_explicit() {
+fn the_transfer_never_needs_the_deleted_git_directory_or_linked_checkout() {
     let (git, location) = linked();
     let remote = addresses(b"/backup\ngit@example.invalid:path\nhttps://example.invalid/repo\n");
     let child = outside(&git, Some(&location), Some(&remote)).expect("independent destinations");
@@ -108,9 +108,70 @@ fn the_transfer_keeps_the_original_worktree_and_git_directory_explicit() {
     assert_eq!(git.cwd, location.worktree_root);
     assert_eq!(child.real_git, git.real_git);
     assert!(child.lfs);
-    for (key, path) in [("GIT_DIR", location.git_dir), ("GIT_WORK_TREE", location.worktree_root)] {
+    let root = location.common_dir.parent().expect("main checkout").to_path_buf();
+    for (key, path) in [("GIT_DIR", location.common_dir), ("GIT_WORK_TREE", root)] {
         let entry = (OsString::from(key), path.into_os_string());
         assert!(child.environment.contains(&entry));
         assert!(!git.environment.contains(&entry));
+    }
+}
+
+/// A URL independent of the working folder says nothing about executable and file settings.
+#[test]
+fn relative_transfer_programs_and_configuration_files_require_the_checkout() {
+    for entry in [
+        "core.sshcommand\n./tools/ssh-wrapper",
+        "core.sshcommand\nssh -i ./identity",
+        "core.askpass\n./tool",
+        "credential.helper\n!./tool",
+        "credential.example.helper\nstore --file local-store",
+        "http.sslcainfo\ncerts/ca.pem",
+        "http.https://example.invalid/.sslcert\ncertificate",
+        "remote.backup.receivepack\n./receive-here",
+        "lfs.customtransfer.demo.path\n../bin/tool",
+        "lfs.customtransfer.demo.args\n--path=./state",
+        "lfs.storage\nrelative",
+        "lfs.url\n../store",
+        "remote.backup.lfsurl\n../store",
+    ] {
+        let listing = addresses(format!("{entry}\0").as_bytes());
+        assert!(!super::same_settings(&listing, &listing), "{entry}");
+    }
+    for variable in ["GIT_SSH", "GIT_SSH_COMMAND", "GIT_PROXY_COMMAND", "SSH_ASKPASS", "GIT_SSL_CAINFO"] {
+        let environment = [(OsString::from(variable), OsString::from("./tools/local"))];
+        assert!(!super::independent_environment(&environment), "{variable}");
+    }
+}
+
+/// Compare raw configuration from both queries,
+/// rejecting an incomplete or changed answer.
+#[test]
+fn a_failed_or_different_configuration_lookup_does_not_move_the_transfer() {
+    let first = addresses(b"core.sshcommand\n/usr/bin/ssh\0credential.helper\nstore --file /shared/store\0");
+    assert!(super::same_settings(&first, &first));
+    let second = addresses(b"core.sshcommand\n/usr/bin/ssh\0credential.helper\nstore --file /different/store\0");
+    assert!(!super::same_settings(&first, &second));
+    let mut failed = first.clone();
+    failed.code = Some(1);
+    assert!(!super::same_settings(&first, &failed));
+    assert!(!super::same_settings(&failed, &first));
+    for bad in [b"".as_slice(), b"unterminated", b"\xff\0"] {
+        let result = addresses(bad);
+        assert!(!super::same_settings(&result, &result));
+    }
+}
+
+/// Different on-disk endpoint choices cannot be interchanged even for a common Git remote.
+#[test]
+fn only_shared_directory_independent_lfs_configuration_can_move() {
+    let remote = b"[lfs]\nurl = https://example.invalid/objects\n";
+    assert!(super::independent_lfs_config(remote));
+    for uncertain in [
+        b"[lfs]\nurl = ../store\n".as_slice(),
+        b"[lfs]\nurl",
+        b"[include]\npath = custom-options",
+        b"\xff",
+    ] {
+        assert!(!super::independent_lfs_config(uncertain));
     }
 }

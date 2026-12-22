@@ -70,7 +70,7 @@ use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_l
 /// Owned OS strings for Git arguments.
 use std::ffi::OsString;
 /// Keep planning in the checkout and long transfers in a stable directory when possible.
-use super::where_a_service_transfer_starts::{address_query, outside};
+use super::where_a_service_transfer_starts::{shared_lfs_settings, verified_transfer, verified_transfer_awaiting};
 /// The directory the worktree's layout is read from.
 use std::path::PathBuf;
 
@@ -189,11 +189,11 @@ pub fn run_push(
         git.cwd.as_path(),
         with_real_git(git.environment.as_slice(), git.real_git.as_path()).as_slice(),
     );
-    let answer = match address_query(git, layout.as_ref(), arguments) {
-        Some(query) => run_query(git, &query).ok(),
-        None => None,
+    let outside_tree = if !git.lfs || shared_lfs_settings(layout.as_ref()) {
+        verified_transfer(git, layout.as_ref(), arguments)
+    } else {
+        None
     };
-    let outside_tree = outside(git, layout.as_ref(), answer.as_ref());
     let transfer = outside_tree.as_ref().unwrap_or(git);
     if git.lfs {
         if let Some(refusal) =
@@ -276,16 +276,19 @@ pub async fn run_push_awaiting(
     let region: &[OsString] = arguments.get(1..).unwrap_or_default();
     let directory: PathBuf = git.cwd.clone();
     let config = with_real_git(git.environment.as_slice(), git.real_git.as_path());
-    let layout = run_blocking_job_within_the_budget(move || {
-        return read_layout_after_success(directory.as_path(), config.as_slice());
+    let lfs = git.lfs;
+    let (layout, transferable) = run_blocking_job_within_the_budget(move || {
+        let found = read_layout_after_success(directory.as_path(), config.as_slice());
+        let ready = !lfs || shared_lfs_settings(found.as_ref());
+        return (found, ready);
     })
     .await
     .map_err(refused_job)?;
-    let answer = match address_query(git, layout.as_ref(), arguments) {
-        Some(query) => run_query_awaiting(git, &query).await.ok(),
-        None => None,
+    let outside_tree = if transferable {
+        verified_transfer_awaiting(git, layout.as_ref(), arguments).await
+    } else {
+        None
     };
-    let outside_tree = outside(git, layout.as_ref(), answer.as_ref());
     let transfer = outside_tree.as_ref().unwrap_or(git);
     if git.lfs {
         // The pre-check looks `git-lfs` up on the caller's `PATH`, which asks the filesystem, so it is a job of the
