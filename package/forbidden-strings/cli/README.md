@@ -59,12 +59,7 @@ including a dotfile:
 </a>
 
 Findings in several files can come in a different order each time;
-sort them when the order matters:
-
-```sh
-# in the folder to scan
-forbidden-strings --all 2>&1 | sort
-```
+[Output](#output) shows how to sort them.
 
 **Known issue** with `--all`:
 outside a Git repository it also scans files that `.gitignore` names
