@@ -1,0 +1,114 @@
+{
+  "suite": "mutation container options",
+  "sourceRevision": "f87292823fbc2cbcbb2b0bcd235f6ab8b445d324",
+  "nodeVersion": "v26.15.1",
+  "sourceFiles": [
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/container-limits.ts",
+      "sha256": "2498069295ecede3d3cb71d9b34d7854aa1d22ea8d3693e65b34b98a318afe57",
+      "bytes": 14440
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/container-limits.unit.test.ts",
+      "sha256": "b0bd1b784941a7519cfa15074ba13e67f3456ee40f89cce7fdceb4d4feb9a64e",
+      "bytes": 15814
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/container-user.ts",
+      "sha256": "43b95d310cc273bed143399a98870d982fa0594f16d225af26ddef1e1d6434e3",
+      "bytes": 1653
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/container-user.unit.test.ts",
+      "sha256": "c61128d34892f7ca52f62fc7c416fed049c5f200652be4487c9d8e4ab7736a73",
+      "bytes": 1336
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/systemd-run-arguments.ts",
+      "sha256": "c29d14e9af561c9244d5d8a26ab1fe36e212dfd65184364b59af6c03b8f321d1",
+      "bytes": 2126
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/systemd-run-arguments.unit.test.ts",
+      "sha256": "eb00a5f4d60b3f9400f6c2816ec9fae278c2b12b85128785f05f13274d65bfe2",
+      "bytes": 4107
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/task-arguments.ts",
+      "sha256": "a0fe2c7ad2ac18a869e41ab5c250beb5ebfa0a35317c486065245eabb0880bba",
+      "bytes": 2273
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/task-arguments.unit.test.ts",
+      "sha256": "3a1bd0d41c6994e2d90969e011dcea21b4242c79ad5e650718115ff2bdf54861",
+      "bytes": 7883
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/constants.ts",
+      "sha256": "c24867741e551e7705f097e715163b3a64927b262050f726fc6c794bee85bf20",
+      "bytes": 13064
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/campaign-options.ts",
+      "sha256": "c49923a1441d30f4b81cf97f89c68a5298d7dadb0a2471b6de5b61e7e359642c",
+      "bytes": 12840
+    },
+    {
+      "path": "package/container-limit/core/src/index.ts",
+      "sha256": "f581581418267aeb1a85b29790b6e49156f802ccd7e8d289231b9d88d75b7560",
+      "bytes": 8067
+    },
+    {
+      "path": "package/container-limit/core/src/disk-weight-options.ts",
+      "sha256": "7bdae2557483979cf09ad9d66dcef80f82c402cd67e13a45da9a3bc56b0eb0ee",
+      "bytes": 2680
+    },
+    {
+      "path": "package/container-limit/core/src/disk-weight-support.ts",
+      "sha256": "aa5d4b6b0c4099dafe5e35c17fa4a6c1f73e646e48900ec5702953805bc1c31f",
+      "bytes": 10712
+    },
+    {
+      "path": "package/container-limit/core/src/disk-weight-files.ts",
+      "sha256": "dba1e4ea8e457aea38ef93c4b739c50d7e37512d825ab07f6a5cbf67ed0b65be",
+      "bytes": 6547
+    },
+    {
+      "path": "package/container-limit/core/src/index.unit.test.ts",
+      "sha256": "1f73ae7fc195fe5a2f5d2d83feb51f88bb9ce1958cf5c44469ea5d124e311565",
+      "bytes": 6132
+    },
+    {
+      "path": "package/container-limit/core/src/disk-weight-support.unit.test.ts",
+      "sha256": "b58e6dc83faf4eea7a99ac74d2c7845daecd529d71a922329182e2aa41fb95fc",
+      "bytes": 10001
+    }
+  ],
+  "fixtures": [
+    {
+      "path": "disk_weight.json",
+      "sha256": "67e4024aee975c44d3d9f969354ab104388d44ce950f040b1cd1f7cbdd9a0c18",
+      "bytes": 19471
+    },
+    {
+      "path": "limits.json",
+      "sha256": "6bca16ad08c598fc863cefe3b555174e3232434a7d505adf385d7e3283b9665c",
+      "bytes": 33942
+    },
+    {
+      "path": "systemd_run.json",
+      "sha256": "bf7853f88bf8b3c2da72d981cb47483039a80d0fa227d7b9668514a0592242da",
+      "bytes": 4929
+    },
+    {
+      "path": "task_arguments.json",
+      "sha256": "28dc09c134712286a8fd4577cd5d3fcf3dc84c93d50e0dfbb674eb031b614080",
+      "bytes": 7563
+    },
+    {
+      "path": "user.json",
+      "sha256": "65089ce4ec35655a57df17d5a46158df44409d3765755d8edd5e4307fb841652",
+      "bytes": 2192
+    }
+  ]
+}

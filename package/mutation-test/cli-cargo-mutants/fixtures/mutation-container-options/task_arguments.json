@@ -1,0 +1,345 @@
+{
+  "suite": "campaign task arguments",
+  "sourceFiles": [
+    "package/mutation-test/cli-cargo-mutants/src/task-arguments.ts",
+    "package/mutation-test/cli-cargo-mutants/src/constants.ts",
+    "package/mutation-test/cli-cargo-mutants/src/campaign-options.ts"
+  ],
+  "constants": {
+    "timeoutFlag": "--timeout",
+    "buildTimeoutFlag": "--build-timeout",
+    "examineFlag": "--examine",
+    "memoryFlag": "--memory",
+    "cpusFlag": "--cpus",
+    "passesFlag": "--passes"
+  },
+  "cases": [
+    {
+      "name": "forwards neither container limit when neither is given",
+      "input": {
+        "scopeFlag": "--file",
+        "scope": "src/native/a.rs",
+        "timeoutSeconds": 900
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--timeout",
+          "900",
+          "--file",
+          "src/native/a.rs"
+        ]
+      }
+    },
+    {
+      "name": "forwards only the memory limit when only it is given",
+      "input": {
+        "scopeFlag": "--file",
+        "scope": "a",
+        "timeoutSeconds": 900,
+        "memory": "4g"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--timeout",
+          "900",
+          "--file",
+          "a",
+          "--memory",
+          "4g"
+        ]
+      }
+    },
+    {
+      "name": "forwards only the CPU count when only it is given",
+      "input": {
+        "scopeFlag": "--file",
+        "scope": "a",
+        "timeoutSeconds": 900,
+        "cpus": "3"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--timeout",
+          "900",
+          "--file",
+          "a",
+          "--cpus",
+          "3"
+        ]
+      }
+    },
+    {
+      "name": "forwards both limits, memory first, when both are given",
+      "input": {
+        "scopeFlag": "--file",
+        "scope": "a",
+        "timeoutSeconds": 900,
+        "memory": "4g",
+        "cpus": "2.5"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--timeout",
+          "900",
+          "--file",
+          "a",
+          "--memory",
+          "4g",
+          "--cpus",
+          "2.5"
+        ]
+      }
+    },
+    {
+      "name": "forwards values that need quoting unchanged, as single arguments",
+      "input": {
+        "scopeFlag": "--file",
+        "scope": "src/native/a b.rs",
+        "timeoutSeconds": 900,
+        "memory": "1 g; rm -rf 'x'",
+        "cpus": "$(id)\n2"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--timeout",
+          "900",
+          "--file",
+          "src/native/a b.rs",
+          "--memory",
+          "1 g; rm -rf 'x'",
+          "--cpus",
+          "$(id)\n2"
+        ]
+      }
+    },
+    {
+      "name": "forwards no build timeout and no pattern when none is given",
+      "input": {
+        "scopeFlag": "--file",
+        "scope": "a",
+        "timeoutSeconds": 7
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--timeout",
+          "7",
+          "--file",
+          "a"
+        ]
+      }
+    },
+    {
+      "name": "forwards the build timeout as its own flag and value when it is given",
+      "input": {
+        "scopeFlag": "--file",
+        "scope": "a",
+        "timeoutSeconds": 7,
+        "buildTimeoutSeconds": 11
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--timeout",
+          "7",
+          "--build-timeout",
+          "11",
+          "--file",
+          "a"
+        ]
+      }
+    },
+    {
+      "name": "forwards every pattern as its own flag and value, in the order given",
+      "input": {
+        "scopeFlag": "--file",
+        "scope": "a",
+        "timeoutSeconds": 7,
+        "examine": [
+          "replace foo|bar::baz",
+          "read_.*file"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--timeout",
+          "7",
+          "--examine",
+          "replace foo|bar::baz",
+          "--examine",
+          "read_.*file",
+          "--file",
+          "a"
+        ]
+      }
+    },
+    {
+      "name": "forwards a repeated identical pattern once per occurrence",
+      "input": {
+        "scopeFlag": "--file",
+        "scope": "a",
+        "timeoutSeconds": 7,
+        "examine": [
+          "replace foo|bar::baz",
+          "replace foo|bar::baz"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--timeout",
+          "7",
+          "--examine",
+          "replace foo|bar::baz",
+          "--examine",
+          "replace foo|bar::baz",
+          "--file",
+          "a"
+        ]
+      }
+    },
+    {
+      "name": "puts the patterns before the container limits, which the task reads in its own order",
+      "input": {
+        "scopeFlag": "--file",
+        "scope": "a",
+        "timeoutSeconds": 7,
+        "examine": [
+          "replace foo|bar::baz",
+          "read_.*file"
+        ],
+        "memory": "4g",
+        "cpus": "3"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--timeout",
+          "7",
+          "--examine",
+          "replace foo|bar::baz",
+          "--examine",
+          "read_.*file",
+          "--file",
+          "a",
+          "--memory",
+          "4g",
+          "--cpus",
+          "3"
+        ]
+      }
+    },
+    {
+      "name": "forwards no passes flag unless the caller names the passes, and then forwards it last as its own flag and value",
+      "input": {
+        "scopeFlag": "--file",
+        "scope": "a",
+        "timeoutSeconds": 7,
+        "memory": "4g",
+        "cpus": "3",
+        "passes": 2
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--timeout",
+          "7",
+          "--file",
+          "a",
+          "--memory",
+          "4g",
+          "--cpus",
+          "3",
+          "--passes",
+          "2"
+        ]
+      }
+    },
+    {
+      "name": "forwards exactly what the scoped task parser reads back, leaving only the scope for the scope parser",
+      "input": {
+        "scopeFlag": "--file",
+        "scope": "src/native/a.rs",
+        "timeoutSeconds": 21,
+        "buildTimeoutSeconds": 34,
+        "examine": [
+          "replace foo|bar::baz",
+          "read_.*file"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--timeout",
+          "21",
+          "--build-timeout",
+          "34",
+          "--examine",
+          "replace foo|bar::baz",
+          "--examine",
+          "read_.*file",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "downstreamParser": {
+        "ok": true,
+        "value": {
+          "timeoutSeconds": 21,
+          "buildTimeoutSeconds": 34,
+          "examine": [
+            "replace foo|bar::baz",
+            "read_.*file"
+          ],
+          "scopeOptions": [
+            "--file",
+            "src/native/a.rs"
+          ]
+        }
+      }
+    },
+    {
+      "name": "uses the scope flag the caller names",
+      "input": {
+        "scopeFlag": "--only",
+        "scope": "x",
+        "timeoutSeconds": 5
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--timeout",
+          "5",
+          "--only",
+          "x"
+        ]
+      }
+    },
+    {
+      "name": "forwards passes 1 when explicitly named",
+      "input": {
+        "scopeFlag": "--file",
+        "scope": "a",
+        "timeoutSeconds": 7,
+        "passes": 1
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--timeout",
+          "7",
+          "--file",
+          "a",
+          "--passes",
+          "1"
+        ]
+      }
+    }
+  ]
+}

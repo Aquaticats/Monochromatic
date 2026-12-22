@@ -1,0 +1,194 @@
+{
+  "suite": "systemd-run unit arguments",
+  "sourceFiles": [
+    "package/mutation-test/cli-cargo-mutants/src/systemd-run-arguments.ts",
+    "package/mutation-test/cli-cargo-mutants/src/constants.ts"
+  ],
+  "constants": {
+    "systemdRunProgram": "systemd-run",
+    "shellProgram": "sh",
+    "unitIoWeight": 10,
+    "maximumUnitIoWeight": 10
+  },
+  "cases": [
+    {
+      "name": "builds a capped, collected user unit that runs the body under sh -c",
+      "input": {
+        "unit": "u",
+        "memoryMax": "12G",
+        "cpuQuota": "500%",
+        "tasksMax": 256,
+        "workingDirectory": "/w",
+        "environment": [
+          "A=1",
+          "B=2"
+        ],
+        "body": "echo hi"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--user",
+          "--unit=u",
+          "--collect",
+          "--expand-environment=no",
+          "--property=MemoryMax=12G",
+          "--property=CPUQuota=500%",
+          "--property=TasksMax=256",
+          "--property=IOWeight=10",
+          "--working-directory=/w",
+          "--setenv=A=1",
+          "--setenv=B=2",
+          "sh",
+          "-c",
+          "echo hi"
+        ]
+      }
+    },
+    {
+      "name": "sets a disk weight within the owner limit and a task limit",
+      "input": {
+        "unit": "u",
+        "memoryMax": "12G",
+        "cpuQuota": "500%",
+        "tasksMax": 256,
+        "workingDirectory": "/w",
+        "environment": [],
+        "body": "true"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--user",
+          "--unit=u",
+          "--collect",
+          "--expand-environment=no",
+          "--property=MemoryMax=12G",
+          "--property=CPUQuota=500%",
+          "--property=TasksMax=256",
+          "--property=IOWeight=10",
+          "--working-directory=/w",
+          "sh",
+          "-c",
+          "true"
+        ]
+      }
+    },
+    {
+      "name": "passes the body as one untouched argument",
+      "input": {
+        "unit": "u",
+        "memoryMax": "1G",
+        "cpuQuota": "100%",
+        "tasksMax": 64,
+        "workingDirectory": "/w",
+        "environment": [],
+        "body": "for a in 1; do echo \"$a\" 'b c'; done\nnext"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--user",
+          "--unit=u",
+          "--collect",
+          "--expand-environment=no",
+          "--property=MemoryMax=1G",
+          "--property=CPUQuota=100%",
+          "--property=TasksMax=64",
+          "--property=IOWeight=10",
+          "--working-directory=/w",
+          "sh",
+          "-c",
+          "for a in 1; do echo \"$a\" 'b c'; done\nnext"
+        ]
+      }
+    },
+    {
+      "name": "hands the whole argument ${NAME} to the unit unchanged, with the expansion switched off in front of it",
+      "input": {
+        "unit": "u",
+        "memoryMax": "1G",
+        "cpuQuota": "100%",
+        "tasksMax": 64,
+        "workingDirectory": "/w",
+        "environment": [],
+        "body": "${NAME}"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--user",
+          "--unit=u",
+          "--collect",
+          "--expand-environment=no",
+          "--property=MemoryMax=1G",
+          "--property=CPUQuota=100%",
+          "--property=TasksMax=64",
+          "--property=IOWeight=10",
+          "--working-directory=/w",
+          "sh",
+          "-c",
+          "${NAME}"
+        ]
+      }
+    },
+    {
+      "name": "hands the whole argument $NAME to the unit unchanged, with the expansion switched off in front of it",
+      "input": {
+        "unit": "u",
+        "memoryMax": "1G",
+        "cpuQuota": "100%",
+        "tasksMax": 64,
+        "workingDirectory": "/w",
+        "environment": [],
+        "body": "$NAME"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--user",
+          "--unit=u",
+          "--collect",
+          "--expand-environment=no",
+          "--property=MemoryMax=1G",
+          "--property=CPUQuota=100%",
+          "--property=TasksMax=64",
+          "--property=IOWeight=10",
+          "--working-directory=/w",
+          "sh",
+          "-c",
+          "$NAME"
+        ]
+      }
+    },
+    {
+      "name": "hands the whole argument $$ to the unit unchanged, with the expansion switched off in front of it",
+      "input": {
+        "unit": "u",
+        "memoryMax": "1G",
+        "cpuQuota": "100%",
+        "tasksMax": 64,
+        "workingDirectory": "/w",
+        "environment": [],
+        "body": "$$"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--user",
+          "--unit=u",
+          "--collect",
+          "--expand-environment=no",
+          "--property=MemoryMax=1G",
+          "--property=CPUQuota=100%",
+          "--property=TasksMax=64",
+          "--property=IOWeight=10",
+          "--working-directory=/w",
+          "sh",
+          "-c",
+          "$$"
+        ]
+      }
+    }
+  ]
+}
