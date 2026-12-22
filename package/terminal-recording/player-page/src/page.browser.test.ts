@@ -387,6 +387,38 @@ test.describe(
   },
 );
 
+for (const colorScheme of SCHEMES) {
+  test.describe(
+    `${colorScheme} terminal palette`,
+    () => {
+      test.use({ colorScheme, },);
+
+      test('keeps text printed in ANSI white readable', async ({ page, },) => {
+        await serveRecording(page, [
+          JSON.stringify({
+            version: 3,
+            term: { cols: 40, rows: 6, },
+            timestamp: 0,
+          },),
+          String.raw`[0.0,"o","\u001b[37mwhite text\u001b[0m\r\n"]`,
+          String.raw`[0.2,"o","end of recording\r\n"]`,
+        ].join('\n',),);
+        await openPage(page, `?recording=${RECORDING_PATH}`,);
+        await page.locator('#start',).click();
+        await expect(page.locator('pre.ap-term-text',),).toContainText('end of recording',);
+        expect(
+          await contrastRatio({
+            page,
+            foregroundSelector: 'pre.ap-term-text .ap-row span[style*="color"]',
+            backgroundSelector: '.ap-player',
+          },),
+        )
+          .toBeGreaterThanOrEqual(4.5,);
+      },);
+    },
+  );
+}
+
 test('changes playback speed by rebuilding the player', async ({ page, },) => {
   await serveRecording(page, VALID_CAST,);
   await openPage(page, `?recording=${RECORDING_PATH}`,);
