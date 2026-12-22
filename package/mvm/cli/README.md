@@ -206,6 +206,10 @@ Each host that offers containers has its route:
    the region is the offer's region,
    `us-central1` when none is named;
    the job's region and name live in its route record;
+   what a command prints is read from Cloud Logging once its execution ended,
+   with its normal and error output apart and at most the last 5000 lines of it,
+   and the call ends with the command's own exit code;
+   `MVM_GCLOUD_RUN_LOG_WAIT_MS` overrides the 30 seconds it waits for the log to hold the execution's end;
    a command line holding a comma cannot be passed as the single comma-separated
    argument Cloud Run takes and is refused.
 
