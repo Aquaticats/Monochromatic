@@ -8,7 +8,7 @@ It was run twice, each time with its own output folder under
    repository copy,
 2. omits the ZFS recipe runner so no hard-wired external runner exists there,
 3. writes inert stand-ins named `node`, `mvm` and `tar` into a fixed `PATH`,
-4. runs 30 cases with clean environments and records their calls, outputs,
+4. runs 31 cases with clean environments and records their calls, outputs,
    log folder modes and log file text.
 
 Both runs wrote the same bytes for `cases.json`, and the committed

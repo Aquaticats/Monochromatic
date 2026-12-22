@@ -33,7 +33,7 @@ so the recipe steps never started the hard-wired external runner.
 
 ## Fixtures
 
-`cases.json` holds 30 cases driven by the real TypeScript entry point in
+`cases.json` holds 31 cases driven by the real TypeScript entry point in
 disposable case folders.
 Each case records the input (`argv`, `env`, scripted stand-in answers and seed
 files) and the normalized observed result:
@@ -79,6 +79,10 @@ Only these normalizations were applied:
 - The disposable stand-in `PATH` folder appears as `<standin-bin>`.
 - No process identifier, clock value, host name, machine address or random value
   appears in any expected record.
+- File modes were captured under the capture environment's `022` umask.
+  Driver-made logs and script files are `0600`, directories are `0700`, and
+  stand-in-created shared, pulled and archive files are `0644`.
+  The Rust test stand-in states those stand-in modes explicitly.
 
 Process scheduling, timeout expiry, signals, live-step interruption, real
 `mvm` transport and real ZFS actions are not captured.

@@ -1,6 +1,6 @@
 {
   "about": "Guest cancel-and-settle driver reference cases",
-  "captureRevision": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+  "captureRevision": "b3d5b5737086e332a6f70e58310a2a7ef7d2343e",
   "sources": [
     "package/git-policy/cli/e2e/cancel-and-settle-commands-guest.ts",
     "package/git-policy/cli/bin/mvm-guest-arm-log.ts",
@@ -182,6 +182,55 @@
               "libvirt",
               "--name",
               "guest-a",
+              "--log-dir",
+              "<repo>/package/git-policy/cli/target/grammar-commands-guest-logs",
+              "--needs-vm",
+              "kernel-modules"
+            ]
+          }
+        ],
+        "logDir": "<repo>/package/git-policy/cli/target/grammar-commands-guest-logs",
+        "logDirExists": true,
+        "logDirMode": 448,
+        "snapshotExists": false,
+        "snapshotStaleExists": false,
+        "logEntries": []
+      }
+    },
+    {
+      "name": "create-default-name-and-log-dir-env-backend",
+      "input": {
+        "argv": [
+          "create"
+        ],
+        "env": {
+          "MVM_BACKEND": "ovh"
+        },
+        "answers": {
+          "node": [
+            {
+              "status": 0
+            }
+          ],
+          "tar": [],
+          "mvm": []
+        },
+        "files": {}
+      },
+      "expected": {
+        "exitCode": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "create",
+              "--backend",
+              "ovh",
+              "--name",
+              "zfs-r2-grammar-commands",
               "--log-dir",
               "<repo>/package/git-policy/cli/target/grammar-commands-guest-logs",
               "--needs-vm",
