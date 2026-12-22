@@ -1,6 +1,12 @@
-//! What: the boot-first timing arm, its reboot command and its readiness polls.
-//! Why: the arm reboots the guest, polls until it answers, and then runs the
-//! boot-first script; the wait is injectable so tests do not sleep.
+//! What:
+//! the boot-first timing arm,
+//! its reboot command and its readiness polls.
+//! Why:
+//! the arm reboots the guest,
+//! polls until it answers,
+//! and then runs the
+//! boot-first script;
+//! the wait is injectable so tests do not sleep.
 
 use crate::check_guest_adoption_backend::AdoptionGuestTarget;
 use crate::check_guest_adoption_detached::guest_script;
@@ -41,7 +47,8 @@ fn host_exec_request(
     };
 }
 
-/// Ask one rebooted guest whether it is back, until it answers or attempts run out.
+/// Ask one rebooted guest whether it is back,
+/// until it answers or attempts run out.
 pub fn wait_for_the_guest_to_answer<Runner: ProgramRunner, Wait: FnMut(i64)>(
     runner: &mut Runner,
     target: &AdoptionGuestTarget,
@@ -67,7 +74,8 @@ pub fn wait_for_the_guest_to_answer<Runner: ProgramRunner, Wait: FnMut(i64)>(
     return Ok(false);
 }
 
-/// Reboot the guest, poll for its answer and run the boot-first script.
+/// Reboot the guest,
+/// poll for its answer and run the boot-first script.
 pub fn timings_boot_first_with_waits<Runner: ProgramRunner, Wait: FnMut(i64)>(
     runner: &mut Runner,
     target: &AdoptionGuestTarget,

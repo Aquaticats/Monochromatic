@@ -1,4 +1,5 @@
-//! Disposable case folders, controls and fixed PATH links.
+//! Disposable case folders,
+//! controls and fixed PATH links.
 
 use git_policy_cli_e2e::check_guest_start_probe_fixture::{
     green_markers,

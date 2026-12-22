@@ -1,6 +1,10 @@
-//! What: the start-probe driver's command line selection.
-//! Why: the binary resolves the backend at module load as the TypeScript
-//! entry did, parses argv with clap, then applies the driver defaults.
+//! What:
+//! the start-probe driver's command line selection.
+//! Why:
+//! the binary resolves the backend at module load as the TypeScript
+//! entry did,
+//! parses argv with clap,
+//! then applies the driver defaults.
 
 use crate::check_guest_adoption_backend::AdoptionGuestTarget;
 use crate::check_guest_start_probe_options::{
@@ -15,7 +19,8 @@ use git_policy_cli_container_tests::guest_options_backend_resolution::{
 };
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 
-/// The clap grammar: one step word and every word after it.
+/// The clap grammar:
+/// one step word and every word after it.
 #[derive(Debug, Parser)]
 #[command(
     name = "check-guest-start-probe",

@@ -14,7 +14,8 @@ pub fn work_root() -> PathBuf {
     };
 }
 
-/// Normalize one case path and the repository path, case first.
+/// Normalize one case path and the repository path,
+/// case first.
 pub fn normalize(
     text: &str,
     case_root: &Path,

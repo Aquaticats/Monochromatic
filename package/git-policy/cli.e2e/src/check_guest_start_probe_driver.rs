@@ -1,6 +1,12 @@
-//! What: the start-probe driver's step dispatch and whole-run lifecycle.
-//! Why: it keeps the captured step words, log folder creation, arm order,
-//! marker checks and create, prepare, work and destroy order.
+//! What:
+//! the start-probe driver's step dispatch and whole-run lifecycle.
+//! Why:
+//! it keeps the captured step words,
+//! log folder creation,
+//! arm order,
+//! marker checks and create,
+//! prepare,
+//! work and destroy order.
 
 use crate::check_guest_adoption_backend::AdoptionGuestTarget;
 use crate::check_guest_start_probe_arms::{
@@ -72,7 +78,8 @@ fn make_log_folder(log_dir: &str) -> Result<(), GuestScriptRefusal> {
     return Ok(());
 }
 
-/// Build the handler unless told not to, then run one arm.
+/// Build the handler unless told not to,
+/// then run one arm.
 fn armed<Runner: ProgramRunner, Diagnostics: StartProbeDiagnostics>(
     runner: &mut Runner,
     prepared: &mut PreparedGuests,
@@ -169,7 +176,9 @@ fn run_arm_step<Runner: ProgramRunner, Diagnostics: StartProbeDiagnostics>(
     };
 }
 
-/// Validate the step, make its log folder, run it and prove its pulled logs.
+/// Validate the step,
+/// make its log folder,
+/// run it and prove its pulled logs.
 pub fn run_the_step<Runner: ProgramRunner, Reporter: GuestRunReporter, Diagnostics: StartProbeDiagnostics>(
     runner: &mut Runner,
     prepared: &mut PreparedGuests,

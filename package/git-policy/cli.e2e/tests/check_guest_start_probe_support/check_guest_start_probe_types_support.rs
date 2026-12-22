@@ -61,12 +61,14 @@ pub struct RecordedOutcome {
 pub struct ReferenceCase {
     /// Case name.
     pub name: String,
-    /// `cli`, `driver` or `direct`.
+    /// `cli`,
+    /// `driver` or `direct`.
     pub entry: String,
     /// Command line words with placeholders.
     #[serde(default)]
     pub argv: Vec<String>,
-    /// Backend word, or null when none was named.
+    /// Backend word,
+    /// or null when none was named.
     #[serde(default)]
     pub backend: Option<String>,
     /// Name a direct call receives.
@@ -84,7 +86,8 @@ pub struct ReferenceCase {
     /// Complete replacement contents for control files.
     #[serde(default)]
     pub control_changes: BTreeMap<String, Option<String>>,
-    /// Files created before the call, keyed from the case folder.
+    /// Files created before the call,
+    /// keyed from the case folder.
     #[serde(default)]
     pub precreate: BTreeMap<String, String>,
     /// Recorded outcome.

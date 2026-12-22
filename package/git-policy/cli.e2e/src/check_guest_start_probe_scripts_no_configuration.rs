@@ -1,5 +1,7 @@
-//! What: the no-configuration arm script.
-//! Why: it proves a missing configuration file passes and a renamed dataset
+//! What:
+//! the no-configuration arm script.
+//! Why:
+//! it proves a missing configuration file passes and a renamed dataset
 //! blocks with the setup commands named.
 
 use crate::check_guest_start_probe_fixture::PROBE_DATASET;

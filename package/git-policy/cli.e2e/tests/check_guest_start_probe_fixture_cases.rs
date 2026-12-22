@@ -1,4 +1,5 @@
-//! Compare fixture constants, scripts and probe log cases with the capture.
+//! Compare fixture constants,
+//! scripts and probe log cases with the capture.
 
 use git_policy_cli_container_tests::guest_options_backend::{
     GuestBackendKind,

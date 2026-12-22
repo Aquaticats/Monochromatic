@@ -1,6 +1,8 @@
-//! What: pushing the checkout and building the probe handler in the guest.
-//! Why: the build is detached and its refusal carries the log's tail; a
-//! missing host copy reports the wait refusal and its diagnostic line.
+//! What:
+//! pushing the checkout and building the probe handler in the guest.
+//! Why:
+//! the build is detached and its refusal carries the log's tail;
+//! a missing host copy reports the wait refusal and its diagnostic line.
 
 use crate::check_guest_adoption_backend::AdoptionGuestTarget;
 use crate::check_guest_start_probe_fixture::{
@@ -77,7 +79,8 @@ fn read_host_copy(path: &str) -> Result<String, String> {
     };
 }
 
-/// The refusal a failed build wait earns, read from the pulled host copy.
+/// The refusal a failed build wait earns,
+/// read from the pulled host copy.
 fn refusal_from_the_log(
     text: &str,
     caught: GuestScriptRefusal,

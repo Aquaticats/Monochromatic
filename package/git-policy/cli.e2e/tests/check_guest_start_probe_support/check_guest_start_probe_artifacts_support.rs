@@ -23,7 +23,8 @@ fn mode_text(path: &Path) -> String {
     return format!("{mode:04o}");
 }
 
-/// Collect the log directory's directories, modes and files.
+/// Collect the log directory's directories,
+/// modes and files.
 pub fn collect_artifacts(
     base: &Path,
     case_root: &Path,

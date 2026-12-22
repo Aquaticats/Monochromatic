@@ -1,5 +1,9 @@
-//! What: the start-probe guest driver executable.
-//! Why: it keeps the TypeScript entry's flags, defaults, backend refusal,
+//! What:
+//! the start-probe guest driver executable.
+//! Why:
+//! it keeps the TypeScript entry's flags,
+//! defaults,
+//! backend refusal,
 //! step words and final line while running the shared supervisor.
 
 use git_policy_cli_container_tests::guest_execution_program_runner::SupervisorProgramRunner;

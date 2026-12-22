@@ -3255,7 +3255,10 @@ pub mod check_guest_adoption_unmount_arm;
 pub mod check_guest_adoption_driver;
 
 /// What:
-///  Fixed names, paths, bounds, markers and log readers of the start-probe
+///  Fixed names,
+///  paths,
+///  bounds,
+///  markers and log readers of the start-probe
 ///  guest driver.
 /// Why:
 ///  Every arm and the driver read the same captured values.
@@ -3348,7 +3351,8 @@ pub mod check_guest_start_probe_scripts_kill;
 /// What:
 ///  The M7 scan arm script.
 /// Why:
-///  The arms check held, late and pinned-empty namespaces.
+///  The arms check held,
+///  late and pinned-empty namespaces.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -3401,7 +3405,8 @@ pub mod check_guest_start_probe_scripts_build;
 pub mod check_guest_start_probe_arms;
 
 /// What:
-///  The boot-first timing arm, reboot command and readiness polls.
+///  The boot-first timing arm,
+///  reboot command and readiness polls.
 /// Why:
 ///  The wait is injectable so tests observe the poll sequence without sleep.
 ///
@@ -3423,9 +3428,12 @@ pub mod check_guest_start_probe_timings;
 pub mod check_guest_start_probe_build;
 
 /// What:
-///  Every arm order and the whole-run create, prepare, work and destroy lifecycle.
+///  Every arm order and the whole-run create,
+///  prepare,
+///  work and destroy lifecycle.
 /// Why:
-///  The whole run builds the handler, runs every arm and destroys the guest
+///  The whole run builds the handler,
+///  runs every arm and destroys the guest
 ///  even after work refused.
 ///
 /// In TS you'd write (pseudocode):
@@ -3437,7 +3445,8 @@ pub mod check_guest_start_probe_whole_run;
 /// What:
 ///  The start-probe driver's step dispatch and log proof.
 /// Why:
-///  It keeps the captured step order, log creation and marker checks.
+///  It keeps the captured step order,
+///  log creation and marker checks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -3448,7 +3457,8 @@ pub mod check_guest_start_probe_driver;
 /// What:
 ///  The start-probe driver's command line selection.
 /// Why:
-///  Backend resolution, clap parsing and defaults keep the captured order
+///  Backend resolution,
+///  clap parsing and defaults keep the captured order
 ///  and sentences.
 ///
 /// In TS you'd write (pseudocode):

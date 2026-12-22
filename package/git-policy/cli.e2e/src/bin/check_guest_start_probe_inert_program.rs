@@ -1,5 +1,7 @@
-//! What: an inert stand-in for the guest programs the start-probe driver runs.
-//! Why: tests exercise real command construction and logs without a guest.
+//! What:
+//! an inert stand-in for the guest programs the start-probe driver runs.
+//! Why:
+//! tests exercise real command construction and logs without a guest.
 
 use std::fs::{self, OpenOptions};
 use std::io::Write;

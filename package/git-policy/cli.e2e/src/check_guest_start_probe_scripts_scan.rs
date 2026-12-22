@@ -1,6 +1,9 @@
-//! What: the M7 scan arm script.
-//! Why: it checks the baseline scans, a source held before the run, a late
-//! mount during it and a pinned empty mount namespace.
+//! What:
+//! the M7 scan arm script.
+//! Why:
+//! it checks the baseline scans,
+//! a source held before the run,
+//! a late mount during it and a pinned empty mount namespace.
 
 use crate::check_guest_start_probe_fixture::PROBE_DATASET;
 use crate::check_guest_start_probe_scripts_base::probe_script;

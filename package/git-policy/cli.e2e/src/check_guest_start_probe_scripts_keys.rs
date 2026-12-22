@@ -1,5 +1,7 @@
-//! What: the scripts of the two M1 key controls.
-//! Why: one checks the encrypted source with its key loaded and unloaded,
+//! What:
+//! the scripts of the two M1 key controls.
+//! Why:
+//! one checks the encrypted source with its key loaded and unloaded,
 //! and the other checks a read-only request beside a read-write superblock.
 
 use crate::check_guest_start_probe_fixture::{

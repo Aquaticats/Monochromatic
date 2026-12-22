@@ -1,4 +1,5 @@
-//! Run one CLI reference case and compare its outcome, commands and artifacts.
+//! Run one CLI reference case and compare its outcome,
+//! commands and artifacts.
 
 use crate::folder::CaseFolder;
 use crate::paths;

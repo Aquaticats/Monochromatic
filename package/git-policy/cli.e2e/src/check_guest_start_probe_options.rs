@@ -1,6 +1,9 @@
-//! What: command line options and known step words of the start-probe driver.
-//! Why: the driver reads the shared four flags, adds `--no-build`, and
-//! refuses unknown step words with the captured sentence.
+//! What:
+//! command line options and known step words of the start-probe driver.
+//! Why:
+//! the driver reads the shared four flags,
+//! adds `--no-build`,
+//! and refuses unknown step words with the captured sentence.
 
 use crate::check_guest_start_probe_fixture::{
     DEFAULT_GUEST_NAME,
@@ -12,7 +15,8 @@ use git_policy_cli_container_tests::guest_options_options::{
 };
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 
-/// Steps the start-probe driver knows, in refusal order.
+/// Steps the start-probe driver knows,
+/// in refusal order.
 pub const KNOWN_STEPS: [&str; 17] = [
     "create",
     "prepare",

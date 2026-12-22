@@ -1,5 +1,8 @@
-//! What: the shared probe script header and the fixture arms' scripts.
-//! Why: every arm begins with the same exported shell state, and the red and
+//! What:
+//! the shared probe script header and the fixture arms' scripts.
+//! Why:
+//! every arm begins with the same exported shell state,
+//! and the red and
 //! probe-dataset arms create the fixture the others read.
 
 use crate::check_guest_start_probe_fixture::{
@@ -52,7 +55,8 @@ pub fn probe_script(lines: &[String]) -> String {
     return all.join("\n");
 }
 
-/// The red arm script, requiring the mode's absence before the probe exists.
+/// The red arm script,
+/// requiring the mode's absence before the probe exists.
 pub fn red_script() -> String {
     let lines: Vec<String> = vec![
         String::from("set -eu"),

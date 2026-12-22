@@ -1,6 +1,12 @@
-//! What: fixed names, paths, bounds, markers and log readers of the
+//! What:
+//! fixed names,
+//! paths,
+//! bounds,
+//! markers and log readers of the
 //! start-probe guest driver.
-//! Why: the driver, arms and their tests read one declaration per value
+//! Why:
+//! the driver,
+//! arms and their tests read one declaration per value
 //! captured from `e2e/start-probe-arms/probe-fixture.ts`.
 
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::text_operations_like_javascript::trim_javascript;
@@ -217,7 +223,8 @@ pub fn no_configuration_markers() -> Vec<String> {
     return owned_markers(&NO_CONFIGURATION_MARKERS);
 }
 
-/// The last non-status lines of a build log, up to the tail bound.
+/// The last non-status lines of a build log,
+/// up to the tail bound.
 pub fn log_tail_of(text: &str) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
     for line in text.split('\n') {
@@ -245,7 +252,8 @@ pub fn guest_build_end_of(text: &str) -> GuestBuildEnd {
     };
 }
 
-/// Normalize `..` components lexically, as Node's `path.resolve` does.
+/// Normalize `..` components lexically,
+/// as Node's `path.resolve` does.
 fn resolved_against(
     base: &Path,
     relative: &str,

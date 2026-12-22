@@ -1,6 +1,10 @@
-//! What: the M3 kill matrix script.
-//! Why: it kills each named hold point's processes, requires an unchanged
-//! mount table and next passing run, and exercises the raised-deadline build.
+//! What:
+//! the M3 kill matrix script.
+//! Why:
+//! it kills each named hold point's processes,
+//! requires an unchanged
+//! mount table and next passing run,
+//! and exercises the raised-deadline build.
 
 use crate::check_guest_start_probe_scripts_base::probe_script;
 

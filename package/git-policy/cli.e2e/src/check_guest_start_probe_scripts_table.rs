@@ -1,5 +1,7 @@
-//! What: the M2 table and transaction-group control script.
-//! Why: it proves the fence sees a deliberate mount and a deliberate write
+//! What:
+//! the M2 table and transaction-group control script.
+//! Why:
+//! it proves the fence sees a deliberate mount and a deliberate write
 //! and no idle or read window holds a write.
 
 use crate::check_guest_start_probe_fixture::{

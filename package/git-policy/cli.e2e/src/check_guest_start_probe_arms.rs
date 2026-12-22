@@ -1,5 +1,7 @@
-//! What: the start-probe arm functions that send one guest script each.
-//! Why: every arm builds its script from the fixture module and runs it
+//! What:
+//! the start-probe arm functions that send one guest script each.
+//! Why:
+//! every arm builds its script from the fixture module and runs it
 //! through the shared guest script operation and reviewed adoption binding.
 
 use crate::check_guest_adoption_backend::AdoptionGuestTarget;
@@ -62,7 +64,8 @@ fn send_script<Runner: ProgramRunner>(
     return Ok(());
 }
 
-/// The red arm, requiring the mode's absence before the probe exists.
+/// The red arm,
+/// requiring the mode's absence before the probe exists.
 pub fn red<Runner: ProgramRunner>(
     runner: &mut Runner,
     target: &AdoptionGuestTarget,

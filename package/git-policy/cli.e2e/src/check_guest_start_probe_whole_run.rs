@@ -1,5 +1,10 @@
-//! What: every arm order and the whole-run create, prepare, work and destroy lifecycle.
-//! Why: the whole run builds the handler, runs every arm in design order and
+//! What:
+//! every arm order and the whole-run create,
+//! prepare,
+//! work and destroy lifecycle.
+//! Why:
+//! the whole run builds the handler,
+//! runs every arm in design order and
 //! destroys the guest even when work refused.
 
 use crate::check_guest_adoption_backend::AdoptionGuestTarget;
@@ -47,7 +52,8 @@ pub fn run_recipe_step<Runner: ProgramRunner>(
     return recipe(runner, &facts, step, &[], &target.backend);
 }
 
-/// Run every arm the whole run performs, in design order.
+/// Run every arm the whole run performs,
+/// in design order.
 pub fn every_arm<Runner: ProgramRunner>(
     runner: &mut Runner,
     target: &AdoptionGuestTarget,
@@ -66,7 +72,9 @@ pub fn every_arm<Runner: ProgramRunner>(
     return Ok(());
 }
 
-/// The create, prepare, work and destroy steps of one whole run.
+/// The create,
+/// prepare,
+/// work and destroy steps of one whole run.
 struct StartProbeRunSteps<'run, Runner: ProgramRunner, Diagnostics: StartProbeDiagnostics> {
     /// The runner shared by every step.
     runner: &'run mut Runner,
@@ -124,7 +132,10 @@ impl<Runner: ProgramRunner, Diagnostics: StartProbeDiagnostics> GuestRunStepSet
     }
 }
 
-/// Create, prepare, build, run every arm and destroy.
+/// Create,
+/// prepare,
+/// build,
+/// run every arm and destroy.
 pub fn all<Runner: ProgramRunner, Reporter: GuestRunReporter, Diagnostics: StartProbeDiagnostics>(
     runner: &mut Runner,
     prepared: &mut PreparedGuests,

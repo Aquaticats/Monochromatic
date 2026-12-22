@@ -1,5 +1,8 @@
-//! What: the green arm script, which runs every probe measurement claim.
-//! Why: the script asserts every record line itself and fails when one is
+//! What:
+//! the green arm script,
+//! which runs every probe measurement claim.
+//! Why:
+//! the script asserts every record line itself and fails when one is
 //! missing rather than returning without running the arms.
 
 use crate::check_guest_start_probe_fixture::{

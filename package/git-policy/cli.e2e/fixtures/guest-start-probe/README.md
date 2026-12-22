@@ -68,7 +68,9 @@ The copied `wait` of `@monochromatic-dev/async-time-core` was made immediate
 so the reboot-poll refusal is captured without waiting real seconds.
 No TypeScript unit test file was copied into the capture tree.
 The temporary process tree had a fixed `PATH` holding only a compiled inert Rust stand-in
-for `mvm`, `node`, `tar` and `python3`.
+for `mvm`,
+`node`,
+`tar` and `python3`.
 The stand-in recorded every invocation as a JSON argument line,
 read and wrote only the disposable control directory,
 and never ran a guest,
@@ -110,7 +112,10 @@ rather than a stack,
 and their standard error holds only console lines the call printed.
 Each case starts from valid control files built from the captured marker arrays.
 `control_changes` records complete replacement contents for files a case changes.
-A `status`, `test`, `exit`, `launcher-status` or `.node-status` control file
+A `status`,
+`test`,
+`exit`,
+`launcher-status` or `.node-status` control file
 selects a rejected path or a command status without changing the TypeScript code.
 File modes are recorded as four octal digits,
 and the `snapshot/` subtree is excluded from file contents and listings.

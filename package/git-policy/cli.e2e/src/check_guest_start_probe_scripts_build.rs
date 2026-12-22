@@ -1,5 +1,7 @@
-//! What: the guest crate build script.
-//! Why: it builds the shipped release and the raised-deadline release into
+//! What:
+//! the guest crate build script.
+//! Why:
+//! it builds the shipped release and the raised-deadline release into
 //! separate target folders from the pushed checkout snapshot.
 
 use crate::check_guest_start_probe_fixture::CRATE_DIRECTORY;
