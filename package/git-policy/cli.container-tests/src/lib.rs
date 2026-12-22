@@ -3750,3 +3750,101 @@ pub mod bounded_check_command_commit_query;
 /// Why:
 ///  This is the Rust equivalent of the native-ts-checks entry point.
 pub mod bounded_check_command_cli_run;
+
+/// What:
+///  Maps every sibling source-move error family into the sweep boundary failure.
+/// Why:
+///  The composition layer joins readers,
+///  planners and appliers whose errors differ.
+pub mod source_move_composition_errors;
+
+/// What:
+///  Converts records between sibling move families.
+/// Why:
+///  Placement,
+///  path,
+///  visibility,
+///  allow-list,
+///  index and model records differ in shape.
+pub mod source_move_composition_conversions;
+
+/// What:
+///  Concrete implementations of the sibling traits the move components call.
+/// Why:
+///  Path planning,
+///  rewriting,
+///  placement reading and application each declare a seam.
+pub mod source_move_composition_boundaries;
+
+/// What:
+///  Concrete text collaborators,
+///  link targets and spelling disagreements.
+/// Why:
+///  The new-text pass and plan application call these typed sibling seams.
+pub mod source_move_composition_text;
+
+/// What:
+///  The concrete source layout reader and the sweep layout callback.
+/// Why:
+///  The move model takes a layout seam while the source layout reader owns the file rules.
+pub mod source_move_composition_layout;
+
+/// What:
+///  The path,
+///  text and link stage of one composition plan.
+/// Why:
+///  The list and index stage reads its owned records without rereading the tree.
+pub mod source_move_composition_plan_paths;
+
+/// What:
+///  Report fields both folder and file moves derive from a plan.
+/// Why:
+///  Both moves convert item lists and widening answers into the same records.
+pub mod source_move_composition_report_parts;
+
+/// What:
+///  Report-view implementations for the shared source-move report records.
+/// Why:
+///  The sweep and runner printers read reports through small view traits.
+pub mod source_move_composition_report;
+
+/// What:
+///  The reusable planMove composition.
+/// Why:
+///  One call works out every path,
+///  rewrite,
+///  list and index before disk changes.
+pub mod source_move_composition_plan;
+
+/// What:
+///  Convert a composition plan into the apply family's plan.
+/// Why:
+///  The apply family keeps its own narrow plan and ordered text records.
+pub mod source_move_composition_apply_plan;
+
+/// What:
+///  The reusable makeTheMove composition.
+/// Why:
+///  One call applies,
+///  formats,
+///  checks,
+///  commits and rolls back on a stop.
+pub mod source_move_composition_apply;
+
+/// What:
+///  The reusable moveSourceFolder composition.
+/// Why:
+///  One folder's dry run or real move reports and commits through one path.
+pub mod source_move_composition_folder;
+
+/// What:
+///  The reusable moveSourceFiles composition.
+/// Why:
+///  A file-keyed move leaves its folder standing and follows each file's sidecars.
+pub mod source_move_composition_files;
+
+/// What:
+///  Concrete functions for every unconnected callback of the three sweep binaries.
+/// Why:
+///  The binaries parse options and connect typed callbacks.
+pub mod source_move_composition_callbacks;

@@ -1,0 +1,8 @@
+{
+  "native/lib.rs": {
+    "crate": "cli",
+    "folder": "",
+    "file": "lib",
+    "why": "The plan keeps the crate root module at the top of src/."
+  }
+}

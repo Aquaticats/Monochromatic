@@ -1,0 +1,394 @@
+{
+  "topic": "source-move-composition",
+  "sourceCommit": "879c2d54de180254dbb6ec76b9501a296f7b9bf3",
+  "cases": [
+    "plan-move-folder",
+    "make-the-move-folder",
+    "move-source-folder-dry-run",
+    "move-source-folder-real",
+    "move-source-folder-rollback-check-failure",
+    "move-source-folder-refuses-missing-message",
+    "move-source-folder-refuses-uncommitted-written-path",
+    "move-source-folder-refuses-taken-target",
+    "make-the-move-rollback-check-failure",
+    "move-source-files-refuses-absent-named-file",
+    "move-source-files-refuses-missing-message",
+    "move-source-files-dry-run",
+    "move-source-files-real",
+    "move-source-files-nothing-to-move",
+    "refuse-dirty-tree-dirty",
+    "refuse-dirty-tree-clean"
+  ],
+  "files": [
+    {
+      "path": "bases/files/Cargo.toml.fixture",
+      "bytes": 96,
+      "sha256": "4772f1e3ba66eab9bbfdc6a33d8ce6a7943fbbf62b6279611b28a9dd4bfb89d8"
+    },
+    {
+      "path": "bases/files/data.json.fixture",
+      "bytes": 498,
+      "sha256": "8bb94bd96b23251ea816fc9091992e54f576ca9ec44c922d90f5b7a41f65889d"
+    },
+    {
+      "path": "bases/files/decided/native.json.fixture",
+      "bytes": 156,
+      "sha256": "a6d2f8bcc00b529c4b7ea1c6a940545212e69ba28bf3b35b5db8c4ca71f552d7"
+    },
+    {
+      "path": "bases/files/doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md.fixture",
+      "bytes": 74,
+      "sha256": "b5925e93bbef26940f9aedd84b5c3ca7c17010190ccc086f95f5c0c06be1671d"
+    },
+    {
+      "path": "bases/files/layout-allow-list/folder-rule.txt.fixture",
+      "bytes": 28,
+      "sha256": "9c1445a45c7cf7216d42911ff016c7d713da4d69556ea0501f82226af01c45ce"
+    },
+    {
+      "path": "bases/files/lifts.json.fixture",
+      "bytes": 79,
+      "sha256": "8efc477405e3498d968ea2a8ad6cde25b54a9bf3163df876c1768fe94aaeb9b9"
+    },
+    {
+      "path": "bases/files/meta.json.fixture",
+      "bytes": 120,
+      "sha256": "c7c90958ae9ef473d125d369914714f310c48594ac99e87fd90ef9126f131d6a"
+    },
+    {
+      "path": "bases/files/src/native/lib.rs.fixture",
+      "bytes": 207,
+      "sha256": "4c51904a347e72aa87caa9376a99a4e00594ae8db9ed39ab2fead34f223cf734"
+    },
+    {
+      "path": "bases/files/src/native/source_folder/keeper.rs.fixture",
+      "bytes": 171,
+      "sha256": "1c7cd8f8b5b93bd787ebf80102e791eea7f31620fb653150a50421286a4f0ec4"
+    },
+    {
+      "path": "bases/files/src/native/source_folder/leaver.rs.fixture",
+      "bytes": 217,
+      "sha256": "c122de3a8b9b791b9ec5f89f8caa73fc115be5db71952d5a82b38b27e369a294"
+    },
+    {
+      "path": "bases/files/src/native/source_folder/leaver_tests.rs.fixture",
+      "bytes": 90,
+      "sha256": "528d4142ed7add3ad731db42cb35f82f77af0799d2d906b9dd3da0222b38b4b5"
+    },
+    {
+      "path": "bases/files/src/native/source_folder/mod.rs.fixture",
+      "bytes": 406,
+      "sha256": "f92030cada1228b9d2eea368a2d31ca3c68adde1a88c12026c7931f6692cae2d"
+    },
+    {
+      "path": "bases/files/src/native/source_guard/items_nameable_from_outside_release.txt.fixture",
+      "bytes": 65,
+      "sha256": "ebf62e409f125df7597eb457eedd6d9bcdbe48994814287a81e1901737d2a133"
+    },
+    {
+      "path": "bases/files/src/native/target_folder/gamma.rs.fixture",
+      "bytes": 52,
+      "sha256": "06a63c2e1b2a988f127c2eaac5ada4043df05e92d7eecad8df75bb9b3ef413dc"
+    },
+    {
+      "path": "bases/files/src/native/target_folder/mod.rs.fixture",
+      "bytes": 248,
+      "sha256": "22fd45168cdf05d66269455398db08b19135c45d8a1941d87356014e156164f2"
+    },
+    {
+      "path": "bases/files/src/native/testing/mod.rs.fixture",
+      "bytes": 56,
+      "sha256": "bb9f934c3d22c805a08881be14316d45e110f8c4e98f547f23535551c1b21e0c"
+    },
+    {
+      "path": "bases/files/src/native/testing/test_support.rs.fixture",
+      "bytes": 68,
+      "sha256": "e7f575165ae701b4ccabb3b2de46a23a1f13caf337e8a10d0e86442922357121"
+    },
+    {
+      "path": "bases/files/target-tree.md.fixture",
+      "bytes": 578,
+      "sha256": "37a1f690eeb5247fe4987e0b7f67ff73988c8e3521500d5aca42cfaa7ee0a6c6"
+    },
+    {
+      "path": "bases/files/the-group-of-each-target-folder.json.fixture",
+      "bytes": 1275,
+      "sha256": "d30fa4008fe043b748e548784d4a36c302863ae88495c8837f0f6325a7326da3"
+    },
+    {
+      "path": "bases/files-unchanged/Cargo.toml.fixture",
+      "bytes": 96,
+      "sha256": "4772f1e3ba66eab9bbfdc6a33d8ce6a7943fbbf62b6279611b28a9dd4bfb89d8"
+    },
+    {
+      "path": "bases/files-unchanged/data.json.fixture",
+      "bytes": 498,
+      "sha256": "32a4e1d77a4b1024cb7924d518dce9d73117f3488d7675d63941c4113a2fc4f2"
+    },
+    {
+      "path": "bases/files-unchanged/decided/native.json.fixture",
+      "bytes": 156,
+      "sha256": "a6d2f8bcc00b529c4b7ea1c6a940545212e69ba28bf3b35b5db8c4ca71f552d7"
+    },
+    {
+      "path": "bases/files-unchanged/doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md.fixture",
+      "bytes": 74,
+      "sha256": "b5925e93bbef26940f9aedd84b5c3ca7c17010190ccc086f95f5c0c06be1671d"
+    },
+    {
+      "path": "bases/files-unchanged/layout-allow-list/folder-rule.txt.fixture",
+      "bytes": 28,
+      "sha256": "9c1445a45c7cf7216d42911ff016c7d713da4d69556ea0501f82226af01c45ce"
+    },
+    {
+      "path": "bases/files-unchanged/lifts.json.fixture",
+      "bytes": 79,
+      "sha256": "8efc477405e3498d968ea2a8ad6cde25b54a9bf3163df876c1768fe94aaeb9b9"
+    },
+    {
+      "path": "bases/files-unchanged/meta.json.fixture",
+      "bytes": 120,
+      "sha256": "c7c90958ae9ef473d125d369914714f310c48594ac99e87fd90ef9126f131d6a"
+    },
+    {
+      "path": "bases/files-unchanged/src/native/lib.rs.fixture",
+      "bytes": 207,
+      "sha256": "4c51904a347e72aa87caa9376a99a4e00594ae8db9ed39ab2fead34f223cf734"
+    },
+    {
+      "path": "bases/files-unchanged/src/native/source_folder/keeper.rs.fixture",
+      "bytes": 171,
+      "sha256": "1c7cd8f8b5b93bd787ebf80102e791eea7f31620fb653150a50421286a4f0ec4"
+    },
+    {
+      "path": "bases/files-unchanged/src/native/source_folder/leaver.rs.fixture",
+      "bytes": 217,
+      "sha256": "c122de3a8b9b791b9ec5f89f8caa73fc115be5db71952d5a82b38b27e369a294"
+    },
+    {
+      "path": "bases/files-unchanged/src/native/source_folder/leaver_tests.rs.fixture",
+      "bytes": 90,
+      "sha256": "528d4142ed7add3ad731db42cb35f82f77af0799d2d906b9dd3da0222b38b4b5"
+    },
+    {
+      "path": "bases/files-unchanged/src/native/source_folder/mod.rs.fixture",
+      "bytes": 406,
+      "sha256": "f92030cada1228b9d2eea368a2d31ca3c68adde1a88c12026c7931f6692cae2d"
+    },
+    {
+      "path": "bases/files-unchanged/src/native/source_guard/items_nameable_from_outside_release.txt.fixture",
+      "bytes": 65,
+      "sha256": "ebf62e409f125df7597eb457eedd6d9bcdbe48994814287a81e1901737d2a133"
+    },
+    {
+      "path": "bases/files-unchanged/src/native/target_folder/gamma.rs.fixture",
+      "bytes": 52,
+      "sha256": "06a63c2e1b2a988f127c2eaac5ada4043df05e92d7eecad8df75bb9b3ef413dc"
+    },
+    {
+      "path": "bases/files-unchanged/src/native/target_folder/mod.rs.fixture",
+      "bytes": 248,
+      "sha256": "22fd45168cdf05d66269455398db08b19135c45d8a1941d87356014e156164f2"
+    },
+    {
+      "path": "bases/files-unchanged/src/native/testing/mod.rs.fixture",
+      "bytes": 56,
+      "sha256": "bb9f934c3d22c805a08881be14316d45e110f8c4e98f547f23535551c1b21e0c"
+    },
+    {
+      "path": "bases/files-unchanged/src/native/testing/test_support.rs.fixture",
+      "bytes": 68,
+      "sha256": "e7f575165ae701b4ccabb3b2de46a23a1f13caf337e8a10d0e86442922357121"
+    },
+    {
+      "path": "bases/files-unchanged/target-tree.md.fixture",
+      "bytes": 578,
+      "sha256": "37a1f690eeb5247fe4987e0b7f67ff73988c8e3521500d5aca42cfaa7ee0a6c6"
+    },
+    {
+      "path": "bases/files-unchanged/the-group-of-each-target-folder.json.fixture",
+      "bytes": 1275,
+      "sha256": "d30fa4008fe043b748e548784d4a36c302863ae88495c8837f0f6325a7326da3"
+    },
+    {
+      "path": "bases/folder/Cargo.toml.fixture",
+      "bytes": 96,
+      "sha256": "4772f1e3ba66eab9bbfdc6a33d8ce6a7943fbbf62b6279611b28a9dd4bfb89d8"
+    },
+    {
+      "path": "bases/folder/README.md.fixture",
+      "bytes": 74,
+      "sha256": "0f665072e32237cbc99fb06c48fa332a731247b49e24c97eb388f9b89dc901c1"
+    },
+    {
+      "path": "bases/folder/bin/fixture_paths.ts.fixture",
+      "bytes": 72,
+      "sha256": "fc6810f24ed9a461b87feab3b9cce9632cc75e9a30f23f2fe71fdc9a2ab04cb3"
+    },
+    {
+      "path": "bases/folder/data.json.fixture",
+      "bytes": 735,
+      "sha256": "83876b1795b407a5a6ffbac58ef9b2b4315d07d3da27b09c60f8ae7bddbe82e8"
+    },
+    {
+      "path": "bases/folder/decided/native.json.fixture",
+      "bytes": 156,
+      "sha256": "a6d2f8bcc00b529c4b7ea1c6a940545212e69ba28bf3b35b5db8c4ca71f552d7"
+    },
+    {
+      "path": "bases/folder/doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md.fixture",
+      "bytes": 74,
+      "sha256": "b5925e93bbef26940f9aedd84b5c3ca7c17010190ccc086f95f5c0c06be1671d"
+    },
+    {
+      "path": "bases/folder/layout-allow-list/folder-rule.txt.fixture",
+      "bytes": 91,
+      "sha256": "1b44f3a53ab7103f018f4dbfcee3ed03d9b2dd89ddf9d9721deb8e169eff084d"
+    },
+    {
+      "path": "bases/folder/lifts.json.fixture",
+      "bytes": 79,
+      "sha256": "8efc477405e3498d968ea2a8ad6cde25b54a9bf3163df876c1768fe94aaeb9b9"
+    },
+    {
+      "path": "bases/folder/meta.json.fixture",
+      "bytes": 234,
+      "sha256": "ef6ac789756055a07c7f95195cc0ffb27b2626fadf62e89b3d9df38e0dfe3338"
+    },
+    {
+      "path": "bases/folder/src/native/lib.rs.fixture",
+      "bytes": 214,
+      "sha256": "628ed47b3b019ea96c047da6736cd3bf3f545dc39f0fc434702898fb6f0a9ac0"
+    },
+    {
+      "path": "bases/folder/src/native/source_folder/first_module.rs.fixture",
+      "bytes": 278,
+      "sha256": "167a0242a278ea8bcdb7164826bca56ffdfede3d4f6196ee1b7d89d481a97961"
+    },
+    {
+      "path": "bases/folder/src/native/source_folder/mod.rs.fixture",
+      "bytes": 517,
+      "sha256": "470ca302622fc7c7007cb48865dccd5d726826d9fc2419eae0344ca6f9615157"
+    },
+    {
+      "path": "bases/folder/src/native/source_folder/second_module.rs.fixture",
+      "bytes": 92,
+      "sha256": "852a453c72df6a6807dc19f5b0f2f9f3885cb2608efddb78dd124a62233107f1"
+    },
+    {
+      "path": "bases/folder/src/native/source_guard/items_nameable_from_outside_release.txt.fixture",
+      "bytes": 70,
+      "sha256": "518d317c73da9b348172c9b490c22a98c1c171557606bab0ae84d1bd281ba3d5"
+    },
+    {
+      "path": "bases/folder/src/native/standing_folder/mod.rs.fixture",
+      "bytes": 60,
+      "sha256": "f985d32cf7120d59f2f99bd1fb7bfd23c404e32e6faa72a2d949568f2a554453"
+    },
+    {
+      "path": "bases/folder/src/native/standing_folder/standing_module.rs.fixture",
+      "bytes": 190,
+      "sha256": "893c579c7b79ea531b749d50fa2a04f3e92aa7ec3accd4cdad8d362c2a94bef2"
+    },
+    {
+      "path": "bases/folder/src/native/testing/mod.rs.fixture",
+      "bytes": 56,
+      "sha256": "bb9f934c3d22c805a08881be14316d45e110f8c4e98f547f23535551c1b21e0c"
+    },
+    {
+      "path": "bases/folder/src/native/testing/test_support.rs.fixture",
+      "bytes": 69,
+      "sha256": "9ee5bec5b917a8ff6dcc66a4e79680c5e7bdcc604dcac7fd36b3be29cbd6e207"
+    },
+    {
+      "path": "bases/folder/target-tree.md.fixture",
+      "bytes": 448,
+      "sha256": "80a707d576d353fb481f4e7ff36d9d10fa070fd16523d87c37597bb62b6e771f"
+    },
+    {
+      "path": "bases/folder/the-group-of-each-target-folder.json.fixture",
+      "bytes": 1289,
+      "sha256": "e1661ea3db3c6cf49905baf053cb57ecb022226b80eb27399b68ac26e7c5b1cd"
+    },
+    {
+      "path": "cases/make-the-move-folder/case.json",
+      "bytes": 9251,
+      "sha256": "18e0d3d2bf38e3db37d5a32da128ae5403bb29d43cc601508fa596b8e562efaf"
+    },
+    {
+      "path": "cases/make-the-move-rollback-check-failure/case.json",
+      "bytes": 16641,
+      "sha256": "8f9af18e1094118fe1dfd16b0a99292d50724a89c8e36581fc58331c4b4017e4"
+    },
+    {
+      "path": "cases/move-source-files-dry-run/case.json",
+      "bytes": 9025,
+      "sha256": "7b00cdf95d4bc7ba3545ca44d76bc31e1081b4df2d4505e6c73c52bf7f141a2c"
+    },
+    {
+      "path": "cases/move-source-files-nothing-to-move/case.json",
+      "bytes": 7960,
+      "sha256": "23ecf92c844e196cc2e5fd954e54fde6db0e5d31fb2503b26e76d3e90a285e4f"
+    },
+    {
+      "path": "cases/move-source-files-real/case.json",
+      "bytes": 11854,
+      "sha256": "d64b30f95d0b27b79762387abf1106015e130424345c2b78219049630e5410b4"
+    },
+    {
+      "path": "cases/move-source-files-refuses-absent-named-file/case.json",
+      "bytes": 14821,
+      "sha256": "55e9d9481a1934cac94ab5e19b6cc92a64f9d92f08f2e10680a3d71401eacf08"
+    },
+    {
+      "path": "cases/move-source-files-refuses-missing-message/case.json",
+      "bytes": 14697,
+      "sha256": "964ff2462d039f122048ab36a0019ee5fac93cf3c64ed38b190968f168d7bd31"
+    },
+    {
+      "path": "cases/move-source-folder-dry-run/case.json",
+      "bytes": 10102,
+      "sha256": "e9036635d262fbf0190ef9ca3580b23ded2e4282725dbd51af55a35d6785bdff"
+    },
+    {
+      "path": "cases/move-source-folder-real/case.json",
+      "bytes": 13967,
+      "sha256": "d72832ceb2fb40281613ffc0a1c898ba89b1eaffd9145927ff4c02a168990874"
+    },
+    {
+      "path": "cases/move-source-folder-refuses-missing-message/case.json",
+      "bytes": 15930,
+      "sha256": "e54f759e3b3c02ff5ded9c9342657d2d526cdc5aa5f44e6658e7e91e9741404e"
+    },
+    {
+      "path": "cases/move-source-folder-refuses-taken-target/case.json",
+      "bytes": 16579,
+      "sha256": "96b4f4e0043cb93cf1eb97890d17c7596cd4f956e1e8f5d276b88f3fde00a498"
+    },
+    {
+      "path": "cases/move-source-folder-refuses-uncommitted-written-path/case.json",
+      "bytes": 16175,
+      "sha256": "2c33dd97babd9afcb1e40d6c739bfaec7b8c4cdea19567ddad7021489d4418b3"
+    },
+    {
+      "path": "cases/move-source-folder-rollback-check-failure/case.json",
+      "bytes": 16651,
+      "sha256": "8cd080dee64a3dc3b695d3a6079754e5829ef80f636d63e303e3f6558e74fa5e"
+    },
+    {
+      "path": "cases/plan-move-folder/case.json",
+      "bytes": 14772,
+      "sha256": "0ce4db0649b5fde37c4a6e89600ce63f864d08b7cab94a98ec79e08f7693df2e"
+    },
+    {
+      "path": "cases/refuse-dirty-tree-clean/case.json",
+      "bytes": 7976,
+      "sha256": "c1cbfd86a99a9b00463df900b1b4c6342f55537082df4735e7aefdbdae464d4f"
+    },
+    {
+      "path": "cases/refuse-dirty-tree-dirty/case.json",
+      "bytes": 16734,
+      "sha256": "6a1bcb0961dd7b5bab3da4584140f4821f3dd4e75e763afd4f1cbbf0d10f3340"
+    }
+  ]
+}

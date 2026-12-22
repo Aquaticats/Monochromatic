@@ -1,0 +1,6 @@
+use crate::source_folder::leaver::Leaver;
+
+#[test]
+fn a_control() {
+    let _ = Leaver;
+}

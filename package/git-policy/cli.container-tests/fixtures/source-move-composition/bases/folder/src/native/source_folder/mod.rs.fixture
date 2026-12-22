@@ -1,0 +1,21 @@
+//! What:
+//!  The fixture's one-target folder.
+//! Why:
+//!  A folder whose files one row and one folder target place.
+//!
+//! Files in this folder,
+//! each using only files listed before it:
+//!
+//! - `second_module.rs`:
+//!   the second module of the fixture.
+//! - `first_module.rs`:
+//!   the first module of the fixture.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // import { first } from './source_folder/index.ts'
+//! ```
+pub mod first_module;
+pub mod second_module;
+
+pub use first_module::first;
