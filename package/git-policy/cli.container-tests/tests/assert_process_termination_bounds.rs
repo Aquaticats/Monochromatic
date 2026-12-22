@@ -224,8 +224,8 @@ fn detached_output_holder_releases_caller_within_bound() {
     let arguments: Vec<String> = fixture_args(case)
         .into_iter()
         .map(|argument| match argument.as_str() {
-            "@ESCAPED_CHILD_SCRIPT@" => escaped_script.to_owned(),
-            _ => argument,
+            "@ESCAPED_CHILD_SCRIPT@" => return escaped_script.to_owned(),
+            _ => return argument,
         })
         .collect();
     let scratch = scratch_dir("detached-output-holder-");

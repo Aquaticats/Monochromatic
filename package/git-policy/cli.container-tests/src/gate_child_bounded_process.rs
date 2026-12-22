@@ -201,8 +201,24 @@ pub(crate) async fn run_bounded_program_options(
     if let Some(directory) = request.working_directory.as_ref() {
         command.current_dir(directory);
     }
-    // A leading group lets the stop reach helpers the program started, as the TypeScript's detached spawn does.
-    command.process_group(0);
+    // What: `if` checks whether this run has a deadline to stop the command.
+    // Why:  The TypeScript leads its own process group only when a deadline is given,
+    //  so an unbounded command keeps sharing the caller's group.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (options.deadlineMilliseconds !== undefined) command.processGroup(0);
+    // ```
+    if request.deadline_milliseconds.is_some() {
+        // What: `.process_group(0)` makes the child lead a new process group.
+        // Why:  A leading group lets the stop reach helpers the program started, as the TypeScript's detached spawn does.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // detached: true
+        // ```
+        command.process_group(0);
+    }
     let mut output_receiver: Option<Receiver> = None;
     let mut error_receiver: Option<Receiver> = None;
     if request.capture {

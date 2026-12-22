@@ -42,6 +42,19 @@ use std::process::{
     Command,
     Stdio,
 };
+/// Import the command extension that makes a child lead its own process group.
+///
+/// What:
+///     `CommandExt` adds Unix process setup methods to `Command`;
+///     its sibling `std::os::windows::process::CommandExt` belongs to another platform.
+/// Why:
+///     the TypeScript gives a command its own process group exactly when a deadline is given.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// spawn(program, args, { detached: deadlineMilliseconds !== undefined });
+/// ```
+use std::os::unix::process::CommandExt;
 /// Import `Duration` for optional deadlines.
 ///
 /// What:
@@ -566,6 +579,23 @@ async fn run_command_awaiting(
     // command.args(request.args);
     // ```
     command.args(request.args);
+    // What: `if` checks whether this inherited-output command has a deadline.
+    // Why:  The TypeScript gives a command its own process group only when a deadline can stop it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (request.deadline !== undefined) command.processGroup(0);
+    // ```
+    if request.deadline.is_some() {
+        // What: `.process_group(0)` makes the child lead a new process group.
+        // Why:  A deadline stop then reaches the helpers the command started.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // detached: true
+        // ```
+        command.process_group(0);
+    }
     // What: `match` selects inherited or ignored standard input.
     // Why:  A captured command ignores standard input as the TypeScript does.
     //
