@@ -1,0 +1,3 @@
+[package]
+name = "fixture-forbidden-strings"
+version = "0.0.0"

@@ -1,0 +1,2491 @@
+{
+  "schemaVersion": 1,
+  "about": "Recorded CLI behavior of package/git-policy/cli/bin/test-native-container.ts with local inert stand-ins.",
+  "captureCommit": "e33bbf2bff6febea2a49a0867d0d7f13f4990df0",
+  "normalizations": [
+    "The disposable case root is recorded as <ROOT>.",
+    "The disposable build context is recorded as <CONTEXT> and the derived base build context as <BASE_CONTEXT>.",
+    "The evidence directory is recorded as <EVIDENCE> and its random base name as <RUN>.",
+    "Concurrent cargo metadata --no-deps calls are ordered by the wrapper crate list.",
+    "Node uncaught error stacks and source snippets are removed, keeping warnings and the error name and message.",
+    "CONTAINER_LIMIT_DISK_WEIGHT is off so the bounds carry no host disk-weight probe."
+  ],
+  "cases": [
+    {
+      "name": "accepted-default-build-removes-replaced-image",
+      "input": {
+        "args": [],
+        "tag": null,
+        "scenario": {
+          "cachyosImage": "docker.io/cachyos/cachyos-v4:latest",
+          "cachyosImageIdDigits": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "baseIdDigits": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "baseCached": false,
+          "seccomp": "disabled",
+          "images": [
+            {
+              "stdout": "oldimage1 localhost/git-policy-native-test:development\n"
+            },
+            {
+              "stdout": "oldimage1 <none>:<none>\nnewimage2 localhost/git-policy-native-test:development\n"
+            }
+          ],
+          "testImageId": "fixture-test-image-id",
+          "suiteId": "fixture-suite-id",
+          "clippyId": "fixture-clippy-id",
+          "suite": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "clippy": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "The gate runs 4 test threads at once, which need 1024 processes, so its containers get that: this gate's process bound follows its test-thread count, and the --pids-limit it was given was 512.\nThe image build is bounded at 8g, its own measured bound; the suite's container at 4g, its own; Clippy's at 8g, its own measured bound. A --memory after the task name bounds all three.\nThis host's podman applies no seccomp profile, so the gate's containers already allow listmount and statmount.\nGate run id <RUN>: every container this gate starts carries the label dev.monochromatic.git-policy.gate-run=<RUN>, so `podman ps --filter label=dev.monochromatic.git-policy.gate-run=<RUN>` lists exactly this run's containers and no other session's.\nRemoved the gate image this build replaced: oldimage1\nNative wrapper verification evidence: <EVIDENCE>\nThe Clippy step runs the repository's locked Rust toolchain nightly-2026-11-16: <ROOT>/fixture-toolchain\nGate container suite: name gpc-gate-<RUN>-suite, label dev.monochromatic.git-policy.gate-run=<RUN>, ID file <EVIDENCE>/suite.cid\nGate container clippy: name gpc-gate-<RUN>-clippy, label dev.monochromatic.git-policy.gate-run=<RUN>, ID file <EVIDENCE>/clippy.cid\nGate container suite: ID fixture-suite-id (name gpc-gate-<RUN>-suite, label dev.monochromatic.git-policy.gate-run=<RUN>)\nGate container clippy: ID fixture-clippy-id (name gpc-gate-<RUN>-clippy, label dev.monochromatic.git-policy.gate-run=<RUN>)\nClippy passed beside the test run.\n",
+        "warnings": "",
+        "error": null,
+        "calls": [
+          {
+            "role": "cargo",
+            "args": [
+              "tree",
+              "--edges",
+              "normal,build",
+              "--target",
+              "all",
+              "--prefix",
+              "none",
+              "--format",
+              "{p}",
+              "--color",
+              "never",
+              "--locked",
+              "--offline",
+              "--manifest-path",
+              "<ROOT>/package/git-policy/cli/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--format-version",
+              "1",
+              "--locked",
+              "--offline",
+              "--manifest-path",
+              "<ROOT>/package/git-policy/cli.fuzz/Cargo.toml"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "images",
+              "--format",
+              "{{.ID}} {{.Repository}}:{{.Tag}}"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "info",
+              "--format",
+              "{{json .Host.Security}}"
+            ]
+          },
+          {
+            "role": "node",
+            "args": [
+              "<ROOT>/package/test-harness/core-matrix/src/bin/cachyos-image.ts",
+              "--image-name",
+              "git-policy-cli-native-test-base"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "pull",
+              "--quiet",
+              "--policy=newer",
+              "docker.io/cachyos/cachyos-v4:latest"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "docker.io/cachyos/cachyos-v4:latest",
+              "--format",
+              "{{.Id}}"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test-base:cccccccccccc-416013f9c3cb",
+              "--format",
+              "{{.Id}}"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "build",
+              "--pull=never",
+              "--build-arg",
+              "CACHYOS_IMAGE=docker.io/cachyos/cachyos-v4:latest",
+              "--build-arg",
+              "BROWSERSLIST_DATA_LOCK={\"fixture\":\"lock\"}\n",
+              "--build-arg",
+              "BROWSERSLIST_DATA_DOWNLOAD=print(\"fixture\")\n",
+              "--build-arg",
+              "RUST_TOOLCHAIN=nightly-2026-11-16",
+              "--memory=4g",
+              "--cpu-period=100000",
+              "--cpu-quota=400000",
+              "--tag",
+              "localhost/git-policy-native-test-base:cccccccccccc-416013f9c3cb",
+              "--file",
+              "<ROOT>/package/git-policy/cli/native-test-base.Containerfile",
+              "<BASE_CONTEXT>"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test-base:cccccccccccc-416013f9c3cb",
+              "--format",
+              "{{.Id}}"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/git-policy/cli/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/disposable-test-folders/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/jsonc-edit/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/catalog-specifier/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/dependent-version-bump-check/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/parallel-work-within-a-budget/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/starting-and-watching-programs/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/forbidden-strings/cli/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/forbidden-strings/core/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/linter/monochromatic-lint/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/zfs/request-to-openzfs-kernel-device/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "vendor",
+              "--manifest-path",
+              "<CONTEXT>/package/git-policy/cli/Cargo.toml",
+              "--offline",
+              "--locked",
+              "--versioned-dirs",
+              "<CONTEXT>/image-root/vendor"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "build",
+              "--network=none",
+              "--http-proxy=false",
+              "--pull=never",
+              "--memory=8g",
+              "--cpu-period=100000",
+              "--cpu-quota=400000",
+              "--tag",
+              "localhost/git-policy-native-test:development",
+              "<CONTEXT>"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:development",
+              "--format",
+              "{{.Id}}"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "images",
+              "--format",
+              "{{.ID}} {{.Repository}}:{{.Tag}}"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "image",
+              "rm",
+              "oldimage1"
+            ]
+          },
+          {
+            "role": "rustup",
+            "args": [
+              "which",
+              "--toolchain",
+              "nightly-2026-11-16",
+              "rustc"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "run",
+              "--cidfile",
+              "<EVIDENCE>/suite.cid",
+              "--name",
+              "gpc-gate-<RUN>-suite",
+              "--label",
+              "dev.monochromatic.git-policy.gate-run=<RUN>",
+              "--rm",
+              "--init",
+              "--network=none",
+              "--env",
+              "CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1",
+              "--memory=4g",
+              "--cpus=4",
+              "--pids-limit=1024",
+              "--tmpfs",
+              "/work/package/git-policy/cli/target/gate-fixtures:rw,size=768m,mode=1777",
+              "--env",
+              "CLI_GIT_TEST_ROOT=/work/package/git-policy/cli/target/gate-fixtures",
+              "fixture-test-image-id"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "run",
+              "--cidfile",
+              "<EVIDENCE>/clippy.cid",
+              "--name",
+              "gpc-gate-<RUN>-clippy",
+              "--label",
+              "dev.monochromatic.git-policy.gate-run=<RUN>",
+              "--rm",
+              "--init",
+              "--network=none",
+              "--env",
+              "CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1",
+              "--memory=8g",
+              "--cpus=4",
+              "--pids-limit=1024",
+              "--security-opt",
+              "label=disable",
+              "--volume",
+              "<ROOT>/fixture-toolchain:/toolchain:ro",
+              "--env",
+              "PATH=/toolchain/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+              "--env",
+              "RUSTC=/toolchain/bin/rustc",
+              "--env",
+              "RUSTDOC=/toolchain/bin/rustdoc",
+              "fixture-test-image-id",
+              "/toolchain/bin/cargo",
+              "clippy",
+              "--offline",
+              "--locked",
+              "--all-targets",
+              "--",
+              "-D",
+              "warnings"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "rm",
+              "--force",
+              "--ignore",
+              "--time",
+              "0",
+              "--cidfile",
+              "<EVIDENCE>/suite.cid"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "rm",
+              "--force",
+              "--ignore",
+              "--time",
+              "0",
+              "--cidfile",
+              "<EVIDENCE>/clippy.cid"
+            ]
+          }
+        ],
+        "evidenceFiles": {
+          "manifest.json": "{\n  \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:cccccccccccc-416013f9c3cb\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"image\": \"fixture-test-image-id\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--env\",\n    \"CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--env\",\n    \"CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"user\": \"1000:1000\",\n  \"run\": {\n    \"id\": \"<RUN>\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=<RUN>\",\n    \"containers\": [\n      {\n        \"role\": \"suite\",\n        \"name\": \"gpc-gate-<RUN>-suite\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=<RUN>\",\n        \"cidFile\": \"<EVIDENCE>/suite.cid\",\n        \"id\": \"fixture-suite-id\"\n      },\n      {\n        \"role\": \"clippy\",\n        \"name\": \"gpc-gate-<RUN>-clippy\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=<RUN>\",\n        \"cidFile\": \"<EVIDENCE>/clippy.cid\",\n        \"id\": \"fixture-clippy-id\"\n      }\n    ]\n  }\n}\n",
+          "passed.json": "{\"tests\":true,\"clippy\":true,\"image\":\"fixture-test-image-id\"}\n"
+        },
+        "contextRemoved": true
+      }
+    },
+    {
+      "name": "accepted-filter-limits-seccomp-derived-cached-base",
+      "input": {
+        "args": [
+          "--memory",
+          "2g",
+          "--cpus",
+          "2",
+          "--pids-limit",
+          "300",
+          "--test-filter",
+          "waits_logs_names_and_checksums_used_everywhere::keeping_a_line_the_wrapper_printed_in_the_journal::tests::one_control"
+        ],
+        "tag": "ci-tag",
+        "scenario": {
+          "cachyosImage": "docker.io/cachyos/cachyos-v4:latest",
+          "cachyosImageIdDigits": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "baseIdDigits": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "baseCached": true,
+          "seccomp": "derived",
+          "images": [
+            {
+              "stdout": ""
+            },
+            {
+              "stdout": ""
+            }
+          ],
+          "testImageId": "fixture-test-image-id",
+          "suiteId": "fixture-suite-id",
+          "clippyId": "fixture-clippy-id",
+          "suite": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "clippy": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "The gate runs 2 test threads at once, which need 512 processes, so its containers get that: this gate's process bound follows its test-thread count, and the --pids-limit it was given was 300.\nThe image build, the suite's container and Clippy's are bounded at 2g, the memory this gate was given.\nThe gate's containers allow listmount and statmount through <EVIDENCE>/gate-container-seccomp.json, which is the host's seccomp profile <ROOT>/seccomp-host.json with listmount and statmount added to the rule that names mount.\nGate run id <RUN>: every container this gate starts carries the label dev.monochromatic.git-policy.gate-run=<RUN>, so `podman ps --filter label=dev.monochromatic.git-policy.gate-run=<RUN>` lists exactly this run's containers and no other session's.\nNative wrapper verification evidence: <EVIDENCE>\nThe Clippy step runs the repository's locked Rust toolchain nightly-2026-11-16: <ROOT>/fixture-toolchain\nGate container suite: name gpc-gate-<RUN>-suite, label dev.monochromatic.git-policy.gate-run=<RUN>, ID file <EVIDENCE>/suite.cid\nGate container clippy: name gpc-gate-<RUN>-clippy, label dev.monochromatic.git-policy.gate-run=<RUN>, ID file <EVIDENCE>/clippy.cid\nGate container suite: ID fixture-suite-id (name gpc-gate-<RUN>-suite, label dev.monochromatic.git-policy.gate-run=<RUN>)\nGate container clippy: ID fixture-clippy-id (name gpc-gate-<RUN>-clippy, label dev.monochromatic.git-policy.gate-run=<RUN>)\nClippy passed beside the test run.\n",
+        "warnings": "",
+        "error": null,
+        "calls": [
+          {
+            "role": "cargo",
+            "args": [
+              "tree",
+              "--edges",
+              "normal,build",
+              "--target",
+              "all",
+              "--prefix",
+              "none",
+              "--format",
+              "{p}",
+              "--color",
+              "never",
+              "--locked",
+              "--offline",
+              "--manifest-path",
+              "<ROOT>/package/git-policy/cli/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--format-version",
+              "1",
+              "--locked",
+              "--offline",
+              "--manifest-path",
+              "<ROOT>/package/git-policy/cli.fuzz/Cargo.toml"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "images",
+              "--format",
+              "{{.ID}} {{.Repository}}:{{.Tag}}"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "info",
+              "--format",
+              "{{json .Host.Security}}"
+            ]
+          },
+          {
+            "role": "node",
+            "args": [
+              "<ROOT>/package/test-harness/core-matrix/src/bin/cachyos-image.ts",
+              "--image-name",
+              "git-policy-cli-native-test-base"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "pull",
+              "--quiet",
+              "--policy=newer",
+              "docker.io/cachyos/cachyos-v4:latest"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "docker.io/cachyos/cachyos-v4:latest",
+              "--format",
+              "{{.Id}}"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test-base:cccccccccccc-416013f9c3cb",
+              "--format",
+              "{{.Id}}"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/git-policy/cli/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/disposable-test-folders/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/jsonc-edit/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/catalog-specifier/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/dependent-version-bump-check/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/parallel-work-within-a-budget/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/starting-and-watching-programs/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/forbidden-strings/cli/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/forbidden-strings/core/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/linter/monochromatic-lint/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/zfs/request-to-openzfs-kernel-device/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "vendor",
+              "--manifest-path",
+              "<CONTEXT>/package/git-policy/cli/Cargo.toml",
+              "--offline",
+              "--locked",
+              "--versioned-dirs",
+              "<CONTEXT>/image-root/vendor"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "build",
+              "--network=none",
+              "--http-proxy=false",
+              "--pull=never",
+              "--memory=2g",
+              "--cpu-period=100000",
+              "--cpu-quota=200000",
+              "--tag",
+              "localhost/git-policy-native-test:ci-tag",
+              "<CONTEXT>"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:ci-tag",
+              "--format",
+              "{{.Id}}"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "images",
+              "--format",
+              "{{.ID}} {{.Repository}}:{{.Tag}}"
+            ]
+          },
+          {
+            "role": "rustup",
+            "args": [
+              "which",
+              "--toolchain",
+              "nightly-2026-11-16",
+              "rustc"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "run",
+              "--cidfile",
+              "<EVIDENCE>/suite.cid",
+              "--name",
+              "gpc-gate-<RUN>-suite",
+              "--label",
+              "dev.monochromatic.git-policy.gate-run=<RUN>",
+              "--rm",
+              "--init",
+              "--network=none",
+              "--security-opt",
+              "seccomp=<EVIDENCE>/gate-container-seccomp.json",
+              "--env",
+              "CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1",
+              "--memory=2g",
+              "--cpus=2",
+              "--pids-limit=512",
+              "--tmpfs",
+              "/work/package/git-policy/cli/target/gate-fixtures:rw,size=768m,mode=1777",
+              "--env",
+              "CLI_GIT_TEST_ROOT=/work/package/git-policy/cli/target/gate-fixtures",
+              "fixture-test-image-id",
+              "cargo",
+              "nextest",
+              "run",
+              "--offline",
+              "--locked",
+              "--features",
+              "test-only-switches",
+              "--all-targets",
+              "--no-fail-fast",
+              "--success-output=final",
+              "waits_logs_names_and_checksums_used_everywhere::keeping_a_line_the_wrapper_printed_in_the_journal::tests::one_control"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "run",
+              "--cidfile",
+              "<EVIDENCE>/clippy.cid",
+              "--name",
+              "gpc-gate-<RUN>-clippy",
+              "--label",
+              "dev.monochromatic.git-policy.gate-run=<RUN>",
+              "--rm",
+              "--init",
+              "--network=none",
+              "--security-opt",
+              "seccomp=<EVIDENCE>/gate-container-seccomp.json",
+              "--env",
+              "CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1",
+              "--memory=2g",
+              "--cpus=2",
+              "--pids-limit=512",
+              "--security-opt",
+              "label=disable",
+              "--volume",
+              "<ROOT>/fixture-toolchain:/toolchain:ro",
+              "--env",
+              "PATH=/toolchain/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+              "--env",
+              "RUSTC=/toolchain/bin/rustc",
+              "--env",
+              "RUSTDOC=/toolchain/bin/rustdoc",
+              "fixture-test-image-id",
+              "/toolchain/bin/cargo",
+              "clippy",
+              "--offline",
+              "--locked",
+              "--all-targets",
+              "--",
+              "-D",
+              "warnings"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "rm",
+              "--force",
+              "--ignore",
+              "--time",
+              "0",
+              "--cidfile",
+              "<EVIDENCE>/suite.cid"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "rm",
+              "--force",
+              "--ignore",
+              "--time",
+              "0",
+              "--cidfile",
+              "<EVIDENCE>/clippy.cid"
+            ]
+          }
+        ],
+        "evidenceFiles": {
+          "manifest.json": "{\n  \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:cccccccccccc-416013f9c3cb\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"image\": \"fixture-test-image-id\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=<EVIDENCE>/gate-container-seccomp.json\",\n    \"--env\",\n    \"CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1\",\n    \"--memory=2g\",\n    \"--cpus=2\",\n    \"--pids-limit=512\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=<EVIDENCE>/gate-container-seccomp.json\",\n    \"--env\",\n    \"CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1\",\n    \"--memory=2g\",\n    \"--cpus=2\",\n    \"--pids-limit=512\"\n  ],\n  \"user\": \"1000:1000\",\n  \"run\": {\n    \"id\": \"<RUN>\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=<RUN>\",\n    \"containers\": [\n      {\n        \"role\": \"suite\",\n        \"name\": \"gpc-gate-<RUN>-suite\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=<RUN>\",\n        \"cidFile\": \"<EVIDENCE>/suite.cid\",\n        \"id\": \"fixture-suite-id\"\n      },\n      {\n        \"role\": \"clippy\",\n        \"name\": \"gpc-gate-<RUN>-clippy\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=<RUN>\",\n        \"cidFile\": \"<EVIDENCE>/clippy.cid\",\n        \"id\": \"fixture-clippy-id\"\n      }\n    ]\n  }\n}\n",
+          "passed.json": "{\"tests\":true,\"clippy\":true,\"image\":\"fixture-test-image-id\"}\n",
+          "host-seccomp.json": "{\n\t\"defaultAction\": \"SCMP_ACT_ERRNO\",\n\t\"syscalls\": [\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"mount\",\n\t\t\t\t\"umount2\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\"\n\t\t}\n\t]\n}\n",
+          "gate-container-seccomp.json": "{\n\t\"defaultAction\": \"SCMP_ACT_ERRNO\",\n\t\"syscalls\": [\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"listmount\",\n\t\t\t\t\"mount\",\n\t\t\t\t\"statmount\",\n\t\t\t\t\"umount2\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\"\n\t\t}\n\t]\n}\n"
+        },
+        "contextRemoved": true
+      }
+    },
+    {
+      "name": "rejected-unknown-option",
+      "input": {
+        "args": [
+          "--memory",
+          "2g",
+          "--bogus",
+          "value"
+        ],
+        "tag": null,
+        "scenario": {
+          "cachyosImage": "docker.io/cachyos/cachyos-v4:latest",
+          "cachyosImageIdDigits": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "baseIdDigits": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "baseCached": false,
+          "seccomp": "disabled",
+          "images": [
+            {
+              "stdout": ""
+            },
+            {
+              "stdout": ""
+            }
+          ],
+          "testImageId": "fixture-test-image-id",
+          "suiteId": "fixture-suite-id",
+          "clippyId": "fixture-clippy-id",
+          "suite": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "clippy": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "warnings": "",
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Only --memory <size>, --cpus <count>, --pids-limit <count> and --test-filter <name> are accepted, got --bogus value."
+        },
+        "calls": [],
+        "evidenceFiles": {},
+        "contextRemoved": true
+      }
+    },
+    {
+      "name": "rejected-invalid-limit",
+      "input": {
+        "args": [
+          "--memory",
+          "7x"
+        ],
+        "tag": null,
+        "scenario": {
+          "cachyosImage": "docker.io/cachyos/cachyos-v4:latest",
+          "cachyosImageIdDigits": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "baseIdDigits": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "baseCached": false,
+          "seccomp": "disabled",
+          "images": [
+            {
+              "stdout": ""
+            },
+            {
+              "stdout": ""
+            }
+          ],
+          "testImageId": "fixture-test-image-id",
+          "suiteId": "fixture-suite-id",
+          "clippyId": "fixture-clippy-id",
+          "suite": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "clippy": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "warnings": "",
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--memory must be a whole number of bytes with an optional unit b, k, m or g (for example 512m or 2g), got 7x."
+        },
+        "calls": [],
+        "evidenceFiles": {},
+        "contextRemoved": true
+      }
+    },
+    {
+      "name": "rejected-empty-filter",
+      "input": {
+        "args": [
+          "--test-filter",
+          ""
+        ],
+        "tag": null,
+        "scenario": {
+          "cachyosImage": "docker.io/cachyos/cachyos-v4:latest",
+          "cachyosImageIdDigits": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "baseIdDigits": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "baseCached": false,
+          "seccomp": "disabled",
+          "images": [
+            {
+              "stdout": ""
+            },
+            {
+              "stdout": ""
+            }
+          ],
+          "testImageId": "fixture-test-image-id",
+          "suiteId": "fixture-suite-id",
+          "clippyId": "fixture-clippy-id",
+          "suite": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "clippy": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "warnings": "",
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "--test-filter was given an empty test name filter, which names no test and would leave the suite running every one; give a test's own name, as in --test-filter waits_logs_names_and_checksums_used_everywhere::keeping_a_line_the_wrapper_printed_in_the_journal::tests::one_control."
+        },
+        "calls": [],
+        "evidenceFiles": {},
+        "contextRemoved": true
+      }
+    },
+    {
+      "name": "rejected-stale-sidecar-lock",
+      "input": {
+        "args": [],
+        "tag": null,
+        "scenario": {
+          "cachyosImage": "docker.io/cachyos/cachyos-v4:latest",
+          "cachyosImageIdDigits": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "baseIdDigits": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "baseCached": false,
+          "seccomp": "disabled",
+          "images": [
+            {
+              "stdout": ""
+            },
+            {
+              "stdout": ""
+            }
+          ],
+          "testImageId": "fixture-test-image-id",
+          "suiteId": "fixture-suite-id",
+          "clippyId": "fixture-clippy-id",
+          "suite": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "clippy": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "staleSidecar": true
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "The gate runs 4 test threads at once, which need 1024 processes, so its containers get that: this gate's process bound follows its test-thread count, and the --pids-limit it was given was 512.\nThe image build is bounded at 8g, its own measured bound; the suite's container at 4g, its own; Clippy's at 8g, its own measured bound. A --memory after the task name bounds all three.\n",
+        "warnings": "",
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "cli.fuzz: its Cargo.lock no longer agrees with cli/Cargo.lock\n  fixture-dependency: cli locks 1.0.0, where it locks 0.9.0\nRun `pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:lock.members` to record these versions, then commit its Cargo.lock."
+        },
+        "calls": [
+          {
+            "role": "cargo",
+            "args": [
+              "tree",
+              "--edges",
+              "normal,build",
+              "--target",
+              "all",
+              "--prefix",
+              "none",
+              "--format",
+              "{p}",
+              "--color",
+              "never",
+              "--locked",
+              "--offline",
+              "--manifest-path",
+              "<ROOT>/package/git-policy/cli/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--format-version",
+              "1",
+              "--locked",
+              "--offline",
+              "--manifest-path",
+              "<ROOT>/package/git-policy/cli.fuzz/Cargo.toml"
+            ]
+          }
+        ],
+        "evidenceFiles": {},
+        "contextRemoved": true
+      }
+    },
+    {
+      "name": "rejected-missing-toolchain",
+      "input": {
+        "args": [],
+        "tag": null,
+        "scenario": {
+          "cachyosImage": "docker.io/cachyos/cachyos-v4:latest",
+          "cachyosImageIdDigits": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "baseIdDigits": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "baseCached": false,
+          "seccomp": "disabled",
+          "images": [
+            {
+              "stdout": ""
+            },
+            {
+              "stdout": ""
+            }
+          ],
+          "testImageId": "fixture-test-image-id",
+          "suiteId": "fixture-suite-id",
+          "clippyId": "fixture-clippy-id",
+          "suite": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "clippy": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "rustupFail": {
+            "status": 1,
+            "stderr": "toolchain fixture missing\n"
+          }
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "The gate runs 4 test threads at once, which need 1024 processes, so its containers get that: this gate's process bound follows its test-thread count, and the --pids-limit it was given was 512.\nThe image build is bounded at 8g, its own measured bound; the suite's container at 4g, its own; Clippy's at 8g, its own measured bound. A --memory after the task name bounds all three.\nThis host's podman applies no seccomp profile, so the gate's containers already allow listmount and statmount.\nGate run id <RUN>: every container this gate starts carries the label dev.monochromatic.git-policy.gate-run=<RUN>, so `podman ps --filter label=dev.monochromatic.git-policy.gate-run=<RUN>` lists exactly this run's containers and no other session's.\nNative wrapper verification evidence: <EVIDENCE>\n",
+        "warnings": "",
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "The gate's Clippy step needs the repository's locked Rust toolchain nightly-2026-11-16, and rustup could not name a `rustc` for it (`rustup which --toolchain nightly-2026-11-16 rustc` exited 1): toolchain fixture missing. Install the toolchain with `pants --no-pantsd run //:chromapm.install`, which installs every tool and component chromapm.lock.json records, then run the gate again."
+        },
+        "calls": [
+          {
+            "role": "cargo",
+            "args": [
+              "tree",
+              "--edges",
+              "normal,build",
+              "--target",
+              "all",
+              "--prefix",
+              "none",
+              "--format",
+              "{p}",
+              "--color",
+              "never",
+              "--locked",
+              "--offline",
+              "--manifest-path",
+              "<ROOT>/package/git-policy/cli/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--format-version",
+              "1",
+              "--locked",
+              "--offline",
+              "--manifest-path",
+              "<ROOT>/package/git-policy/cli.fuzz/Cargo.toml"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "images",
+              "--format",
+              "{{.ID}} {{.Repository}}:{{.Tag}}"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "info",
+              "--format",
+              "{{json .Host.Security}}"
+            ]
+          },
+          {
+            "role": "node",
+            "args": [
+              "<ROOT>/package/test-harness/core-matrix/src/bin/cachyos-image.ts",
+              "--image-name",
+              "git-policy-cli-native-test-base"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "pull",
+              "--quiet",
+              "--policy=newer",
+              "docker.io/cachyos/cachyos-v4:latest"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "docker.io/cachyos/cachyos-v4:latest",
+              "--format",
+              "{{.Id}}"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test-base:cccccccccccc-416013f9c3cb",
+              "--format",
+              "{{.Id}}"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "build",
+              "--pull=never",
+              "--build-arg",
+              "CACHYOS_IMAGE=docker.io/cachyos/cachyos-v4:latest",
+              "--build-arg",
+              "BROWSERSLIST_DATA_LOCK={\"fixture\":\"lock\"}\n",
+              "--build-arg",
+              "BROWSERSLIST_DATA_DOWNLOAD=print(\"fixture\")\n",
+              "--build-arg",
+              "RUST_TOOLCHAIN=nightly-2026-11-16",
+              "--memory=4g",
+              "--cpu-period=100000",
+              "--cpu-quota=400000",
+              "--tag",
+              "localhost/git-policy-native-test-base:cccccccccccc-416013f9c3cb",
+              "--file",
+              "<ROOT>/package/git-policy/cli/native-test-base.Containerfile",
+              "<BASE_CONTEXT>"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test-base:cccccccccccc-416013f9c3cb",
+              "--format",
+              "{{.Id}}"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/git-policy/cli/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/disposable-test-folders/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/jsonc-edit/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/catalog-specifier/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/dependent-version-bump-check/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/parallel-work-within-a-budget/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/starting-and-watching-programs/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/forbidden-strings/cli/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/forbidden-strings/core/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/linter/monochromatic-lint/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/zfs/request-to-openzfs-kernel-device/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "vendor",
+              "--manifest-path",
+              "<CONTEXT>/package/git-policy/cli/Cargo.toml",
+              "--offline",
+              "--locked",
+              "--versioned-dirs",
+              "<CONTEXT>/image-root/vendor"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "build",
+              "--network=none",
+              "--http-proxy=false",
+              "--pull=never",
+              "--memory=8g",
+              "--cpu-period=100000",
+              "--cpu-quota=400000",
+              "--tag",
+              "localhost/git-policy-native-test:development",
+              "<CONTEXT>"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:development",
+              "--format",
+              "{{.Id}}"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "images",
+              "--format",
+              "{{.ID}} {{.Repository}}:{{.Tag}}"
+            ]
+          },
+          {
+            "role": "rustup",
+            "args": [
+              "which",
+              "--toolchain",
+              "nightly-2026-11-16",
+              "rustc"
+            ]
+          }
+        ],
+        "evidenceFiles": {
+          "manifest.json": "{\n  \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:cccccccccccc-416013f9c3cb\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"image\": \"fixture-test-image-id\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--env\",\n    \"CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--env\",\n    \"CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"user\": \"1000:1000\",\n  \"run\": {\n    \"id\": \"<RUN>\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=<RUN>\",\n    \"containers\": [\n      {\n        \"role\": \"suite\",\n        \"name\": \"gpc-gate-<RUN>-suite\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=<RUN>\",\n        \"cidFile\": \"<EVIDENCE>/suite.cid\"\n      },\n      {\n        \"role\": \"clippy\",\n        \"name\": \"gpc-gate-<RUN>-clippy\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=<RUN>\",\n        \"cidFile\": \"<EVIDENCE>/clippy.cid\"\n      }\n    ]\n  }\n}\n"
+        },
+        "contextRemoved": true
+      }
+    },
+    {
+      "name": "rejected-suite-failure",
+      "input": {
+        "args": [],
+        "tag": null,
+        "scenario": {
+          "cachyosImage": "docker.io/cachyos/cachyos-v4:latest",
+          "cachyosImageIdDigits": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "baseIdDigits": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "baseCached": false,
+          "seccomp": "disabled",
+          "images": [
+            {
+              "stdout": ""
+            },
+            {
+              "stdout": ""
+            }
+          ],
+          "testImageId": "fixture-test-image-id",
+          "suiteId": "fixture-suite-id",
+          "clippyId": "fixture-clippy-id",
+          "suite": {
+            "exit": 2,
+            "stdout": "",
+            "stderr": "suite fixture broke\n"
+          },
+          "clippy": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "The gate runs 4 test threads at once, which need 1024 processes, so its containers get that: this gate's process bound follows its test-thread count, and the --pids-limit it was given was 512.\nThe image build is bounded at 8g, its own measured bound; the suite's container at 4g, its own; Clippy's at 8g, its own measured bound. A --memory after the task name bounds all three.\nThis host's podman applies no seccomp profile, so the gate's containers already allow listmount and statmount.\nGate run id <RUN>: every container this gate starts carries the label dev.monochromatic.git-policy.gate-run=<RUN>, so `podman ps --filter label=dev.monochromatic.git-policy.gate-run=<RUN>` lists exactly this run's containers and no other session's.\nNative wrapper verification evidence: <EVIDENCE>\nThe Clippy step runs the repository's locked Rust toolchain nightly-2026-11-16: <ROOT>/fixture-toolchain\nGate container suite: name gpc-gate-<RUN>-suite, label dev.monochromatic.git-policy.gate-run=<RUN>, ID file <EVIDENCE>/suite.cid\nGate container clippy: name gpc-gate-<RUN>-clippy, label dev.monochromatic.git-policy.gate-run=<RUN>, ID file <EVIDENCE>/clippy.cid\nGate container suite: ID fixture-suite-id (name gpc-gate-<RUN>-suite, label dev.monochromatic.git-policy.gate-run=<RUN>)\nGate container clippy: ID fixture-clippy-id (name gpc-gate-<RUN>-clippy, label dev.monochromatic.git-policy.gate-run=<RUN>)\n",
+        "warnings": "suite fixture broke\n",
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "the test run failed: podman run failed (status 2, signal none). "
+        },
+        "calls": [
+          {
+            "role": "cargo",
+            "args": [
+              "tree",
+              "--edges",
+              "normal,build",
+              "--target",
+              "all",
+              "--prefix",
+              "none",
+              "--format",
+              "{p}",
+              "--color",
+              "never",
+              "--locked",
+              "--offline",
+              "--manifest-path",
+              "<ROOT>/package/git-policy/cli/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--format-version",
+              "1",
+              "--locked",
+              "--offline",
+              "--manifest-path",
+              "<ROOT>/package/git-policy/cli.fuzz/Cargo.toml"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "images",
+              "--format",
+              "{{.ID}} {{.Repository}}:{{.Tag}}"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "info",
+              "--format",
+              "{{json .Host.Security}}"
+            ]
+          },
+          {
+            "role": "node",
+            "args": [
+              "<ROOT>/package/test-harness/core-matrix/src/bin/cachyos-image.ts",
+              "--image-name",
+              "git-policy-cli-native-test-base"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "pull",
+              "--quiet",
+              "--policy=newer",
+              "docker.io/cachyos/cachyos-v4:latest"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "docker.io/cachyos/cachyos-v4:latest",
+              "--format",
+              "{{.Id}}"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test-base:cccccccccccc-416013f9c3cb",
+              "--format",
+              "{{.Id}}"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "build",
+              "--pull=never",
+              "--build-arg",
+              "CACHYOS_IMAGE=docker.io/cachyos/cachyos-v4:latest",
+              "--build-arg",
+              "BROWSERSLIST_DATA_LOCK={\"fixture\":\"lock\"}\n",
+              "--build-arg",
+              "BROWSERSLIST_DATA_DOWNLOAD=print(\"fixture\")\n",
+              "--build-arg",
+              "RUST_TOOLCHAIN=nightly-2026-11-16",
+              "--memory=4g",
+              "--cpu-period=100000",
+              "--cpu-quota=400000",
+              "--tag",
+              "localhost/git-policy-native-test-base:cccccccccccc-416013f9c3cb",
+              "--file",
+              "<ROOT>/package/git-policy/cli/native-test-base.Containerfile",
+              "<BASE_CONTEXT>"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test-base:cccccccccccc-416013f9c3cb",
+              "--format",
+              "{{.Id}}"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/git-policy/cli/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/disposable-test-folders/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/jsonc-edit/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/catalog-specifier/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/dependent-version-bump-check/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/parallel-work-within-a-budget/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/starting-and-watching-programs/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/forbidden-strings/cli/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/forbidden-strings/core/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/linter/monochromatic-lint/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/zfs/request-to-openzfs-kernel-device/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "vendor",
+              "--manifest-path",
+              "<CONTEXT>/package/git-policy/cli/Cargo.toml",
+              "--offline",
+              "--locked",
+              "--versioned-dirs",
+              "<CONTEXT>/image-root/vendor"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "build",
+              "--network=none",
+              "--http-proxy=false",
+              "--pull=never",
+              "--memory=8g",
+              "--cpu-period=100000",
+              "--cpu-quota=400000",
+              "--tag",
+              "localhost/git-policy-native-test:development",
+              "<CONTEXT>"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:development",
+              "--format",
+              "{{.Id}}"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "images",
+              "--format",
+              "{{.ID}} {{.Repository}}:{{.Tag}}"
+            ]
+          },
+          {
+            "role": "rustup",
+            "args": [
+              "which",
+              "--toolchain",
+              "nightly-2026-11-16",
+              "rustc"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "run",
+              "--cidfile",
+              "<EVIDENCE>/suite.cid",
+              "--name",
+              "gpc-gate-<RUN>-suite",
+              "--label",
+              "dev.monochromatic.git-policy.gate-run=<RUN>",
+              "--rm",
+              "--init",
+              "--network=none",
+              "--env",
+              "CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1",
+              "--memory=4g",
+              "--cpus=4",
+              "--pids-limit=1024",
+              "--tmpfs",
+              "/work/package/git-policy/cli/target/gate-fixtures:rw,size=768m,mode=1777",
+              "--env",
+              "CLI_GIT_TEST_ROOT=/work/package/git-policy/cli/target/gate-fixtures",
+              "fixture-test-image-id"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "run",
+              "--cidfile",
+              "<EVIDENCE>/clippy.cid",
+              "--name",
+              "gpc-gate-<RUN>-clippy",
+              "--label",
+              "dev.monochromatic.git-policy.gate-run=<RUN>",
+              "--rm",
+              "--init",
+              "--network=none",
+              "--env",
+              "CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1",
+              "--memory=8g",
+              "--cpus=4",
+              "--pids-limit=1024",
+              "--security-opt",
+              "label=disable",
+              "--volume",
+              "<ROOT>/fixture-toolchain:/toolchain:ro",
+              "--env",
+              "PATH=/toolchain/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+              "--env",
+              "RUSTC=/toolchain/bin/rustc",
+              "--env",
+              "RUSTDOC=/toolchain/bin/rustdoc",
+              "fixture-test-image-id",
+              "/toolchain/bin/cargo",
+              "clippy",
+              "--offline",
+              "--locked",
+              "--all-targets",
+              "--",
+              "-D",
+              "warnings"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "rm",
+              "--force",
+              "--ignore",
+              "--time",
+              "0",
+              "--cidfile",
+              "<EVIDENCE>/suite.cid"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "rm",
+              "--force",
+              "--ignore",
+              "--time",
+              "0",
+              "--cidfile",
+              "<EVIDENCE>/clippy.cid"
+            ]
+          }
+        ],
+        "evidenceFiles": {
+          "manifest.json": "{\n  \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:cccccccccccc-416013f9c3cb\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"image\": \"fixture-test-image-id\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--env\",\n    \"CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--env\",\n    \"CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"user\": \"1000:1000\",\n  \"run\": {\n    \"id\": \"<RUN>\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=<RUN>\",\n    \"containers\": [\n      {\n        \"role\": \"suite\",\n        \"name\": \"gpc-gate-<RUN>-suite\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=<RUN>\",\n        \"cidFile\": \"<EVIDENCE>/suite.cid\",\n        \"id\": \"fixture-suite-id\"\n      },\n      {\n        \"role\": \"clippy\",\n        \"name\": \"gpc-gate-<RUN>-clippy\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=<RUN>\",\n        \"cidFile\": \"<EVIDENCE>/clippy.cid\",\n        \"id\": \"fixture-clippy-id\"\n      }\n    ]\n  }\n}\n"
+        },
+        "contextRemoved": true
+      }
+    },
+    {
+      "name": "rejected-clippy-failure",
+      "input": {
+        "args": [],
+        "tag": null,
+        "scenario": {
+          "cachyosImage": "docker.io/cachyos/cachyos-v4:latest",
+          "cachyosImageIdDigits": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "baseIdDigits": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "baseCached": false,
+          "seccomp": "disabled",
+          "images": [
+            {
+              "stdout": ""
+            },
+            {
+              "stdout": ""
+            }
+          ],
+          "testImageId": "fixture-test-image-id",
+          "suiteId": "fixture-suite-id",
+          "clippyId": "fixture-clippy-id",
+          "suite": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "clippy": {
+            "exit": 1,
+            "stdout": "",
+            "stderr": "clippy fixture refused\n"
+          }
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "The gate runs 4 test threads at once, which need 1024 processes, so its containers get that: this gate's process bound follows its test-thread count, and the --pids-limit it was given was 512.\nThe image build is bounded at 8g, its own measured bound; the suite's container at 4g, its own; Clippy's at 8g, its own measured bound. A --memory after the task name bounds all three.\nThis host's podman applies no seccomp profile, so the gate's containers already allow listmount and statmount.\nGate run id <RUN>: every container this gate starts carries the label dev.monochromatic.git-policy.gate-run=<RUN>, so `podman ps --filter label=dev.monochromatic.git-policy.gate-run=<RUN>` lists exactly this run's containers and no other session's.\nNative wrapper verification evidence: <EVIDENCE>\nThe Clippy step runs the repository's locked Rust toolchain nightly-2026-11-16: <ROOT>/fixture-toolchain\nGate container suite: name gpc-gate-<RUN>-suite, label dev.monochromatic.git-policy.gate-run=<RUN>, ID file <EVIDENCE>/suite.cid\nGate container clippy: name gpc-gate-<RUN>-clippy, label dev.monochromatic.git-policy.gate-run=<RUN>, ID file <EVIDENCE>/clippy.cid\nGate container suite: ID fixture-suite-id (name gpc-gate-<RUN>-suite, label dev.monochromatic.git-policy.gate-run=<RUN>)\nGate container clippy: ID fixture-clippy-id (name gpc-gate-<RUN>-clippy, label dev.monochromatic.git-policy.gate-run=<RUN>)\n",
+        "warnings": "",
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Clippy failed with status 1: clippy fixture refused"
+        },
+        "calls": [
+          {
+            "role": "cargo",
+            "args": [
+              "tree",
+              "--edges",
+              "normal,build",
+              "--target",
+              "all",
+              "--prefix",
+              "none",
+              "--format",
+              "{p}",
+              "--color",
+              "never",
+              "--locked",
+              "--offline",
+              "--manifest-path",
+              "<ROOT>/package/git-policy/cli/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--format-version",
+              "1",
+              "--locked",
+              "--offline",
+              "--manifest-path",
+              "<ROOT>/package/git-policy/cli.fuzz/Cargo.toml"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "images",
+              "--format",
+              "{{.ID}} {{.Repository}}:{{.Tag}}"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "info",
+              "--format",
+              "{{json .Host.Security}}"
+            ]
+          },
+          {
+            "role": "node",
+            "args": [
+              "<ROOT>/package/test-harness/core-matrix/src/bin/cachyos-image.ts",
+              "--image-name",
+              "git-policy-cli-native-test-base"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "pull",
+              "--quiet",
+              "--policy=newer",
+              "docker.io/cachyos/cachyos-v4:latest"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "docker.io/cachyos/cachyos-v4:latest",
+              "--format",
+              "{{.Id}}"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test-base:cccccccccccc-416013f9c3cb",
+              "--format",
+              "{{.Id}}"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "build",
+              "--pull=never",
+              "--build-arg",
+              "CACHYOS_IMAGE=docker.io/cachyos/cachyos-v4:latest",
+              "--build-arg",
+              "BROWSERSLIST_DATA_LOCK={\"fixture\":\"lock\"}\n",
+              "--build-arg",
+              "BROWSERSLIST_DATA_DOWNLOAD=print(\"fixture\")\n",
+              "--build-arg",
+              "RUST_TOOLCHAIN=nightly-2026-11-16",
+              "--memory=4g",
+              "--cpu-period=100000",
+              "--cpu-quota=400000",
+              "--tag",
+              "localhost/git-policy-native-test-base:cccccccccccc-416013f9c3cb",
+              "--file",
+              "<ROOT>/package/git-policy/cli/native-test-base.Containerfile",
+              "<BASE_CONTEXT>"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test-base:cccccccccccc-416013f9c3cb",
+              "--format",
+              "{{.Id}}"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/git-policy/cli/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/disposable-test-folders/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/jsonc-edit/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/catalog-specifier/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/dependent-version-bump-check/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/parallel-work-within-a-budget/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/starting-and-watching-programs/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/forbidden-strings/cli/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/forbidden-strings/core/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/linter/monochromatic-lint/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<CONTEXT>/package/zfs/request-to-openzfs-kernel-device/Cargo.toml"
+            ]
+          },
+          {
+            "role": "cargo",
+            "args": [
+              "vendor",
+              "--manifest-path",
+              "<CONTEXT>/package/git-policy/cli/Cargo.toml",
+              "--offline",
+              "--locked",
+              "--versioned-dirs",
+              "<CONTEXT>/image-root/vendor"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "build",
+              "--network=none",
+              "--http-proxy=false",
+              "--pull=never",
+              "--memory=8g",
+              "--cpu-period=100000",
+              "--cpu-quota=400000",
+              "--tag",
+              "localhost/git-policy-native-test:development",
+              "<CONTEXT>"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:development",
+              "--format",
+              "{{.Id}}"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "images",
+              "--format",
+              "{{.ID}} {{.Repository}}:{{.Tag}}"
+            ]
+          },
+          {
+            "role": "rustup",
+            "args": [
+              "which",
+              "--toolchain",
+              "nightly-2026-11-16",
+              "rustc"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "run",
+              "--cidfile",
+              "<EVIDENCE>/suite.cid",
+              "--name",
+              "gpc-gate-<RUN>-suite",
+              "--label",
+              "dev.monochromatic.git-policy.gate-run=<RUN>",
+              "--rm",
+              "--init",
+              "--network=none",
+              "--env",
+              "CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1",
+              "--memory=4g",
+              "--cpus=4",
+              "--pids-limit=1024",
+              "--tmpfs",
+              "/work/package/git-policy/cli/target/gate-fixtures:rw,size=768m,mode=1777",
+              "--env",
+              "CLI_GIT_TEST_ROOT=/work/package/git-policy/cli/target/gate-fixtures",
+              "fixture-test-image-id"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "run",
+              "--cidfile",
+              "<EVIDENCE>/clippy.cid",
+              "--name",
+              "gpc-gate-<RUN>-clippy",
+              "--label",
+              "dev.monochromatic.git-policy.gate-run=<RUN>",
+              "--rm",
+              "--init",
+              "--network=none",
+              "--env",
+              "CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1",
+              "--memory=8g",
+              "--cpus=4",
+              "--pids-limit=1024",
+              "--security-opt",
+              "label=disable",
+              "--volume",
+              "<ROOT>/fixture-toolchain:/toolchain:ro",
+              "--env",
+              "PATH=/toolchain/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+              "--env",
+              "RUSTC=/toolchain/bin/rustc",
+              "--env",
+              "RUSTDOC=/toolchain/bin/rustdoc",
+              "fixture-test-image-id",
+              "/toolchain/bin/cargo",
+              "clippy",
+              "--offline",
+              "--locked",
+              "--all-targets",
+              "--",
+              "-D",
+              "warnings"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "rm",
+              "--force",
+              "--ignore",
+              "--time",
+              "0",
+              "--cidfile",
+              "<EVIDENCE>/suite.cid"
+            ]
+          },
+          {
+            "role": "podman",
+            "args": [
+              "rm",
+              "--force",
+              "--ignore",
+              "--time",
+              "0",
+              "--cidfile",
+              "<EVIDENCE>/clippy.cid"
+            ]
+          }
+        ],
+        "evidenceFiles": {
+          "manifest.json": "{\n  \"base\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:cccccccccccc-416013f9c3cb\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"image\": \"fixture-test-image-id\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--env\",\n    \"CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--env\",\n    \"CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"user\": \"1000:1000\",\n  \"run\": {\n    \"id\": \"<RUN>\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=<RUN>\",\n    \"containers\": [\n      {\n        \"role\": \"suite\",\n        \"name\": \"gpc-gate-<RUN>-suite\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=<RUN>\",\n        \"cidFile\": \"<EVIDENCE>/suite.cid\",\n        \"id\": \"fixture-suite-id\"\n      },\n      {\n        \"role\": \"clippy\",\n        \"name\": \"gpc-gate-<RUN>-clippy\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=<RUN>\",\n        \"cidFile\": \"<EVIDENCE>/clippy.cid\",\n        \"id\": \"fixture-clippy-id\"\n      }\n    ]\n  }\n}\n"
+        },
+        "contextRemoved": true
+      }
+    }
+  ]
+}

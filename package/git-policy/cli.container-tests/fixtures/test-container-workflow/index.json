@@ -1,0 +1,520 @@
+{
+  "sourceRevision": "e33bbf2bff6febea2a49a0867d0d7f13f4990df0",
+  "sources": [
+    {
+      "path": "package/git-policy/cli/bin/test-native-container.ts",
+      "bytes": 14743,
+      "sha256": "29c7d59875f284cfb3de56e82f320a0c1ebe46dd4862b15ef40345c9a04135de"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-container-scratch.ts",
+      "bytes": 1256,
+      "sha256": "6984ad864cb31baa2f113b9bfca3d10195c8593eb7b914cdec6ab5ebd3f4ac67"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-gate-image-tag.ts",
+      "bytes": 2232,
+      "sha256": "50a2d227a6c4e71cd02582c824789885d2b6049fad523ae71000537cc5b7c645"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-gate-checks.ts",
+      "bytes": 11081,
+      "sha256": "1cb55ae9b446fcace02eeaa86ff38a7fb67e290bb18d6abdef3c1daa617d4df4"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-gate-clippy-toolchain.ts",
+      "bytes": 12510,
+      "sha256": "feba614931ad54238dcd414da591fad87181b4aaf959594a3793bc7dd0982727"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-gate-container.ts",
+      "bytes": 9529,
+      "sha256": "f04771cb757cc10da2c8f81afd0b4862e56c357836a5acdc170ded03db657b9c"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-gate-container-identity.ts",
+      "bytes": 8572,
+      "sha256": "3092a416b8acff4a881ebb0c8004b54b8c26626bd4f39aa4eced3adf0d98d330"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-gate-test-filter.ts",
+      "bytes": 9037,
+      "sha256": "5005472126f253c0ba37d5c7b2f32f1f7039656f1d77a9862aa8bedb7bea4b80"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-gate-run-containers.ts",
+      "bytes": 4976,
+      "sha256": "9a41fcd7269b0e924120570573ea0baf236aa9b6dbf27886cec22e89ec4e31ef"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-gate-run-manifest.ts",
+      "bytes": 3789,
+      "sha256": "179aaf460a37cbd34d2b7e6db444ced89127044da94695ca6fa6a7d2bb1afe3f"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-gate-container-limits.ts",
+      "bytes": 16552,
+      "sha256": "8a0d77afe98a58f23236d3a5401c6340f767a28ee8a7bec7556092722c5be4ca"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-gate-fixture-root.ts",
+      "bytes": 5301,
+      "sha256": "55c31a497ea0b3478a336957d6dbb35f7ce9674200e48b192ee3500322e33c1b"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-gate-proof.ts",
+      "bytes": 12307,
+      "sha256": "c0a4d4203e5de844d6aab4f8a695e034646570bf2aa5547dbb48af619534b49f"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-gate-replaced-image.ts",
+      "bytes": 1788,
+      "sha256": "509fd87bd851a961df4dab18aad0c42e99af6155094e3e58925abdba51cfa0df"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-gate-syscall-profile.ts",
+      "bytes": 8765,
+      "sha256": "de38bfa1b691dcbefb693fb440b49cb62a50bd1cd7dfc6567ee6c338a0954365"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-layered-build.ts",
+      "bytes": 11129,
+      "sha256": "f0d0ce9f52fba60c4c9fa00afe6cb5cacb0771baf02e0cab3de515bd9b166728"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-test-base.ts",
+      "bytes": 10521,
+      "sha256": "1b96e90e39c046fd1563facdebe6043d82bf76d959296e09dced2d55c1a3bd41"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-test-base-the-base-image.ts",
+      "bytes": 9577,
+      "sha256": "888e693811106289d34a6b395b9b804ad9c130b54aca01a08e322348573463a9"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-scanner-snapshot.ts",
+      "bytes": 3149,
+      "sha256": "bef4b53253118d738c6e35a0392e67e4c4f2d428a544dd52e7fced195b4bcdfa"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-sidecar-lock-check.ts",
+      "bytes": 5680,
+      "sha256": "f26f23531c08d4503740800aab40a309f4043f19228a4814ebb3da889a5ecc63"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-sidecar-lock-check-the-lock-reading.ts",
+      "bytes": 11885,
+      "sha256": "0e89dbbf85edcbab39708c1c8b97705e54f4d803ebec1eeef76e7d43d90c89b6"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-image-retention.ts",
+      "bytes": 6182,
+      "sha256": "f350e191a999631abd1ca9c0bfecd8db8f37a08b441177c799590a8c27d5158a"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-test-containerfile.ts",
+      "bytes": 9158,
+      "sha256": "874e27338ae3aa814bdab76205e2125333d6beb2c3351ad46bda9c539810707f"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-test-settings-file.ts",
+      "bytes": 2200,
+      "sha256": "7f13b058bcad9f2032e5c39c12930af4d7736a7ad1ba8c810091bd9b5c35d4a4"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-test-snapshot.ts",
+      "bytes": 2924,
+      "sha256": "1174c45d13810def5e70815d995173784b98af3bf0c29ac3fd665a029a2facf5"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-verification-process.ts",
+      "bytes": 17526,
+      "sha256": "9a7a3914142a66bc04c0a7b88499192c3afbd8c91a1f697cbf32a2703760d23d"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-wrapper-snapshot.ts",
+      "bytes": 10649,
+      "sha256": "93dcf47177d141e1e9d794e1aefe6f5572042723cf71b80477f347dde32abbfc"
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/container-limits.ts",
+      "bytes": 14440,
+      "sha256": "2498069295ecede3d3cb71d9b34d7854aa1d22ea8d3693e65b34b98a318afe57"
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/error.ts",
+      "bytes": 499,
+      "sha256": "61109bf532a224ad2fabceb0c27dcb7d4402493daa31d31fdd551b9e2dfc0586"
+    },
+    {
+      "path": "package/test-harness/core-matrix/src/cachyos-image.ts",
+      "bytes": 15423,
+      "sha256": "3ec1ba8a8055a90cef5891b6d0ff7385c3ae06bf9d91b022bb6af1461182c8e4"
+    },
+    {
+      "path": "package/test-harness/core-matrix/src/locked-rust-toolchain.ts",
+      "bytes": 4649,
+      "sha256": "60484ef3fa5d6a93b9ea3f5273d1123cf6fd7787aa2696248000fc3cb11c4354"
+    }
+  ],
+  "fixtures": [
+    {
+      "path": "README.md",
+      "bytes": 3398,
+      "sha256": "14f5c848329778f33bc28b2c640766f5d3b2f66040b55ee7296d48625905adfa"
+    },
+    {
+      "path": "REPRODUCE.md",
+      "bytes": 1723,
+      "sha256": "ad2066a3c76cbe4fe5726b95abb44a1989c8d73900b5d08fc3ecbe35c54f0a3e"
+    },
+    {
+      "path": "cases.json",
+      "bytes": 85938,
+      "sha256": "dea17471c32963ee30d352831d7b0ad8b41ed934b9c3779de564292c5b4fd6ea"
+    },
+    {
+      "path": "inputs/repository/browserslist-data.lock.json",
+      "bytes": 19,
+      "sha256": "70186b8eb05666f858efc3c5e01260a4d12cdc841adcecb4c9288f546665871a"
+    },
+    {
+      "path": "inputs/repository/chromapm.lock.json",
+      "bytes": 52,
+      "sha256": "3808f0b7d4fe769806b431a1d506035a07cc61fc9ee2e096eb26ea3677f8708c"
+    },
+    {
+      "path": "inputs/repository/clippy.toml",
+      "bytes": 26,
+      "sha256": "955b7a5db81db337600a0cfee9e0c5bcf420c7b92e32cc3035de3770bb5a34c0"
+    },
+    {
+      "path": "inputs/repository/doc/planning/cli-git-source-layout-groups.json",
+      "bytes": 3,
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    {
+      "path": "inputs/repository/monochromatic-git-policy-cli.config.jsonc",
+      "bytes": 3,
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    {
+      "path": "inputs/repository/package/catalog-specifier/core-rust/Cargo.lock.fixture",
+      "bytes": 12,
+      "sha256": "a6302849064e016e520e513a22aef99a2d874333e7fcbf0b2c2260cb6ffb42f6"
+    },
+    {
+      "path": "inputs/repository/package/catalog-specifier/core-rust/Cargo.toml.fixture",
+      "bytes": 63,
+      "sha256": "cff7ae85ea6543a957da35551fe1ffbdb82c305eb0c786576e289fa655cef24e"
+    },
+    {
+      "path": "inputs/repository/package/catalog-specifier/core-rust/README.md.fixture",
+      "bytes": 10,
+      "sha256": "faa5b4816800b8cbe1595e5533fe36c53f396c0c26a3a876dd3e4085232348a1"
+    },
+    {
+      "path": "inputs/repository/package/catalog-specifier/core-rust/fixtures/placeholder.txt.fixture",
+      "bytes": 8,
+      "sha256": "e80b71cd14d3cbd65f4173abcbfcf01a545dbca32a72d575108b553a648cc96f"
+    },
+    {
+      "path": "inputs/repository/package/catalog-specifier/core-rust/src/lib.rs.fixture",
+      "bytes": 20,
+      "sha256": "7e27f1fcded98884ca95fd01459e9dfb2d6cb613fc7f52036bd89e8d32c4b5c0"
+    },
+    {
+      "path": "inputs/repository/package/dependent-version-bump-check/core-rust/Cargo.lock.fixture",
+      "bytes": 12,
+      "sha256": "a6302849064e016e520e513a22aef99a2d874333e7fcbf0b2c2260cb6ffb42f6"
+    },
+    {
+      "path": "inputs/repository/package/dependent-version-bump-check/core-rust/Cargo.toml.fixture",
+      "bytes": 74,
+      "sha256": "9cfef739866e4f3288eba8ee4f006367f7cc90e2f62bdb7f1962e98bcd597b3f"
+    },
+    {
+      "path": "inputs/repository/package/dependent-version-bump-check/core-rust/README.md.fixture",
+      "bytes": 10,
+      "sha256": "faa5b4816800b8cbe1595e5533fe36c53f396c0c26a3a876dd3e4085232348a1"
+    },
+    {
+      "path": "inputs/repository/package/dependent-version-bump-check/core-rust/src/lib.rs.fixture",
+      "bytes": 20,
+      "sha256": "7e27f1fcded98884ca95fd01459e9dfb2d6cb613fc7f52036bd89e8d32c4b5c0"
+    },
+    {
+      "path": "inputs/repository/package/disposable-test-folders/core-rust/Cargo.lock.fixture",
+      "bytes": 12,
+      "sha256": "a6302849064e016e520e513a22aef99a2d874333e7fcbf0b2c2260cb6ffb42f6"
+    },
+    {
+      "path": "inputs/repository/package/disposable-test-folders/core-rust/Cargo.toml.fixture",
+      "bytes": 69,
+      "sha256": "4916ed95c89334d2c78ef3bc743d3177fb38455e4ecf8d6c48246c0a9a62de7b"
+    },
+    {
+      "path": "inputs/repository/package/disposable-test-folders/core-rust/README.md.fixture",
+      "bytes": 10,
+      "sha256": "faa5b4816800b8cbe1595e5533fe36c53f396c0c26a3a876dd3e4085232348a1"
+    },
+    {
+      "path": "inputs/repository/package/disposable-test-folders/core-rust/src/lib.rs.fixture",
+      "bytes": 20,
+      "sha256": "7e27f1fcded98884ca95fd01459e9dfb2d6cb613fc7f52036bd89e8d32c4b5c0"
+    },
+    {
+      "path": "inputs/repository/package/fix-packages-after-copying-a-folder/core-rust/Cargo.lock.fixture",
+      "bytes": 12,
+      "sha256": "a6302849064e016e520e513a22aef99a2d874333e7fcbf0b2c2260cb6ffb42f6"
+    },
+    {
+      "path": "inputs/repository/package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml.fixture",
+      "bytes": 81,
+      "sha256": "1e5cdc55c09e9cdce52bb04ac3d80dddf862cdfeb9ee24413b510b2d8a27ea0b"
+    },
+    {
+      "path": "inputs/repository/package/fix-packages-after-copying-a-folder/core-rust/README.md.fixture",
+      "bytes": 10,
+      "sha256": "faa5b4816800b8cbe1595e5533fe36c53f396c0c26a3a876dd3e4085232348a1"
+    },
+    {
+      "path": "inputs/repository/package/fix-packages-after-copying-a-folder/core-rust/src/lib.rs.fixture",
+      "bytes": 20,
+      "sha256": "7e27f1fcded98884ca95fd01459e9dfb2d6cb613fc7f52036bd89e8d32c4b5c0"
+    },
+    {
+      "path": "inputs/repository/package/forbidden-strings/cli/Cargo.lock.fixture",
+      "bytes": 12,
+      "sha256": "a6302849064e016e520e513a22aef99a2d874333e7fcbf0b2c2260cb6ffb42f6"
+    },
+    {
+      "path": "inputs/repository/package/forbidden-strings/cli/Cargo.toml.fixture",
+      "bytes": 63,
+      "sha256": "0fb0bed0d6ddf6dca68c902232c32df0b3c58bcff5cf0830d12f022fb2e03bdb"
+    },
+    {
+      "path": "inputs/repository/package/forbidden-strings/cli/README.md.fixture",
+      "bytes": 10,
+      "sha256": "faa5b4816800b8cbe1595e5533fe36c53f396c0c26a3a876dd3e4085232348a1"
+    },
+    {
+      "path": "inputs/repository/package/forbidden-strings/cli/build.rs.fixture",
+      "bytes": 13,
+      "sha256": "536e506bb90914c243a12b397b9a998f85ae2cbd9ba02dfd03a9e155ca5ca0f4"
+    },
+    {
+      "path": "inputs/repository/package/forbidden-strings/cli/data/placeholder.txt.fixture",
+      "bytes": 8,
+      "sha256": "e80b71cd14d3cbd65f4173abcbfcf01a545dbca32a72d575108b553a648cc96f"
+    },
+    {
+      "path": "inputs/repository/package/forbidden-strings/cli/src/lib.rs.fixture",
+      "bytes": 20,
+      "sha256": "7e27f1fcded98884ca95fd01459e9dfb2d6cb613fc7f52036bd89e8d32c4b5c0"
+    },
+    {
+      "path": "inputs/repository/package/forbidden-strings/core/Cargo.lock.fixture",
+      "bytes": 12,
+      "sha256": "a6302849064e016e520e513a22aef99a2d874333e7fcbf0b2c2260cb6ffb42f6"
+    },
+    {
+      "path": "inputs/repository/package/forbidden-strings/core/Cargo.toml.fixture",
+      "bytes": 63,
+      "sha256": "0fb0bed0d6ddf6dca68c902232c32df0b3c58bcff5cf0830d12f022fb2e03bdb"
+    },
+    {
+      "path": "inputs/repository/package/forbidden-strings/core/README.md.fixture",
+      "bytes": 10,
+      "sha256": "faa5b4816800b8cbe1595e5533fe36c53f396c0c26a3a876dd3e4085232348a1"
+    },
+    {
+      "path": "inputs/repository/package/forbidden-strings/core/src/lib.rs.fixture",
+      "bytes": 20,
+      "sha256": "7e27f1fcded98884ca95fd01459e9dfb2d6cb613fc7f52036bd89e8d32c4b5c0"
+    },
+    {
+      "path": "inputs/repository/package/git-policy/cli/.config/placeholder.txt.fixture",
+      "bytes": 8,
+      "sha256": "e80b71cd14d3cbd65f4173abcbfcf01a545dbca32a72d575108b553a648cc96f"
+    },
+    {
+      "path": "inputs/repository/package/git-policy/cli/Cargo.lock.fixture",
+      "bytes": 12,
+      "sha256": "a6302849064e016e520e513a22aef99a2d874333e7fcbf0b2c2260cb6ffb42f6"
+    },
+    {
+      "path": "inputs/repository/package/git-policy/cli/Cargo.toml.fixture",
+      "bytes": 53,
+      "sha256": "f3d1a012525d0fd216aa538ece5eea7bc8e251469ef516a28eb7e6b87e4b28f6"
+    },
+    {
+      "path": "inputs/repository/package/git-policy/cli/README.md.fixture",
+      "bytes": 10,
+      "sha256": "faa5b4816800b8cbe1595e5533fe36c53f396c0c26a3a876dd3e4085232348a1"
+    },
+    {
+      "path": "inputs/repository/package/git-policy/cli/SPEC.md.fixture",
+      "bytes": 10,
+      "sha256": "faa5b4816800b8cbe1595e5533fe36c53f396c0c26a3a876dd3e4085232348a1"
+    },
+    {
+      "path": "inputs/repository/package/git-policy/cli/clippy.toml.fixture",
+      "bytes": 10,
+      "sha256": "faa5b4816800b8cbe1595e5533fe36c53f396c0c26a3a876dd3e4085232348a1"
+    },
+    {
+      "path": "inputs/repository/package/git-policy/cli/e2e/placeholder.txt.fixture",
+      "bytes": 8,
+      "sha256": "e80b71cd14d3cbd65f4173abcbfcf01a545dbca32a72d575108b553a648cc96f"
+    },
+    {
+      "path": "inputs/repository/package/git-policy/cli/layout-allow-list/placeholder.txt.fixture",
+      "bytes": 8,
+      "sha256": "e80b71cd14d3cbd65f4173abcbfcf01a545dbca32a72d575108b553a648cc96f"
+    },
+    {
+      "path": "inputs/repository/package/git-policy/cli/layout-placement/placeholder.txt.fixture",
+      "bytes": 8,
+      "sha256": "e80b71cd14d3cbd65f4173abcbfcf01a545dbca32a72d575108b553a648cc96f"
+    },
+    {
+      "path": "inputs/repository/package/git-policy/cli/native-test-base/browserslist-data-download.py",
+      "bytes": 17,
+      "sha256": "d4466db650a5ccc2b05b6d9713e569b917bce0d7e54ce9d0137e9b9eaa03b327"
+    },
+    {
+      "path": "inputs/repository/package/git-policy/cli/native-test-base.Containerfile",
+      "bytes": 95,
+      "sha256": "6816406f917a243e0110d8b3aba1413a4e22f76996248dcf5ed4daf3f30bd6c5"
+    },
+    {
+      "path": "inputs/repository/package/git-policy/cli/src/lib.rs.fixture",
+      "bytes": 20,
+      "sha256": "7e27f1fcded98884ca95fd01459e9dfb2d6cb613fc7f52036bd89e8d32c4b5c0"
+    },
+    {
+      "path": "inputs/repository/package/git-policy/cli.fuzz/Cargo.toml.fixture",
+      "bytes": 53,
+      "sha256": "81c996b97177898146a1e8a911905f3af694a9ad19a59c3f77ca2cf27b83ad7c"
+    },
+    {
+      "path": "inputs/repository/package/jsonc-edit/core-rust/Cargo.lock.fixture",
+      "bytes": 12,
+      "sha256": "a6302849064e016e520e513a22aef99a2d874333e7fcbf0b2c2260cb6ffb42f6"
+    },
+    {
+      "path": "inputs/repository/package/jsonc-edit/core-rust/Cargo.toml.fixture",
+      "bytes": 56,
+      "sha256": "9ec9fb5cccecc82b1e404747776ec7da74698ef968903af19d464efd11ef8407"
+    },
+    {
+      "path": "inputs/repository/package/jsonc-edit/core-rust/README.md.fixture",
+      "bytes": 10,
+      "sha256": "faa5b4816800b8cbe1595e5533fe36c53f396c0c26a3a876dd3e4085232348a1"
+    },
+    {
+      "path": "inputs/repository/package/jsonc-edit/core-rust/fixtures/placeholder.txt.fixture",
+      "bytes": 8,
+      "sha256": "e80b71cd14d3cbd65f4173abcbfcf01a545dbca32a72d575108b553a648cc96f"
+    },
+    {
+      "path": "inputs/repository/package/jsonc-edit/core-rust/src/lib.rs.fixture",
+      "bytes": 20,
+      "sha256": "7e27f1fcded98884ca95fd01459e9dfb2d6cb613fc7f52036bd89e8d32c4b5c0"
+    },
+    {
+      "path": "inputs/repository/package/linter/monochromatic-lint/Cargo.lock.fixture",
+      "bytes": 12,
+      "sha256": "a6302849064e016e520e513a22aef99a2d874333e7fcbf0b2c2260cb6ffb42f6"
+    },
+    {
+      "path": "inputs/repository/package/linter/monochromatic-lint/Cargo.toml.fixture",
+      "bytes": 52,
+      "sha256": "88b925a0e032d40092331a4e7d4eb338b18168f2132e8720b859cc1fbc25bd19"
+    },
+    {
+      "path": "inputs/repository/package/linter/monochromatic-lint/README.md.fixture",
+      "bytes": 10,
+      "sha256": "faa5b4816800b8cbe1595e5533fe36c53f396c0c26a3a876dd3e4085232348a1"
+    },
+    {
+      "path": "inputs/repository/package/linter/monochromatic-lint/src/lib.rs.fixture",
+      "bytes": 20,
+      "sha256": "7e27f1fcded98884ca95fd01459e9dfb2d6cb613fc7f52036bd89e8d32c4b5c0"
+    },
+    {
+      "path": "inputs/repository/package/parallel-work-within-a-budget/core-rust/Cargo.lock.fixture",
+      "bytes": 12,
+      "sha256": "a6302849064e016e520e513a22aef99a2d874333e7fcbf0b2c2260cb6ffb42f6"
+    },
+    {
+      "path": "inputs/repository/package/parallel-work-within-a-budget/core-rust/Cargo.toml.fixture",
+      "bytes": 75,
+      "sha256": "9fac839088b2fa7c92df568d4a790e81e3b9885284b1c93b0f8a7aeff57b6471"
+    },
+    {
+      "path": "inputs/repository/package/parallel-work-within-a-budget/core-rust/README.md.fixture",
+      "bytes": 10,
+      "sha256": "faa5b4816800b8cbe1595e5533fe36c53f396c0c26a3a876dd3e4085232348a1"
+    },
+    {
+      "path": "inputs/repository/package/parallel-work-within-a-budget/core-rust/src/lib.rs.fixture",
+      "bytes": 20,
+      "sha256": "7e27f1fcded98884ca95fd01459e9dfb2d6cb613fc7f52036bd89e8d32c4b5c0"
+    },
+    {
+      "path": "inputs/repository/package/starting-and-watching-programs/core-rust/Cargo.lock.fixture",
+      "bytes": 12,
+      "sha256": "a6302849064e016e520e513a22aef99a2d874333e7fcbf0b2c2260cb6ffb42f6"
+    },
+    {
+      "path": "inputs/repository/package/starting-and-watching-programs/core-rust/Cargo.toml.fixture",
+      "bytes": 76,
+      "sha256": "652cc35583590301d1fc553c32e025c49d9081c5cde3dd1e1aafee18712f887e"
+    },
+    {
+      "path": "inputs/repository/package/starting-and-watching-programs/core-rust/README.md.fixture",
+      "bytes": 10,
+      "sha256": "faa5b4816800b8cbe1595e5533fe36c53f396c0c26a3a876dd3e4085232348a1"
+    },
+    {
+      "path": "inputs/repository/package/starting-and-watching-programs/core-rust/src/lib.rs.fixture",
+      "bytes": 20,
+      "sha256": "7e27f1fcded98884ca95fd01459e9dfb2d6cb613fc7f52036bd89e8d32c4b5c0"
+    },
+    {
+      "path": "inputs/repository/package/test-harness/core-matrix/src/bin/cachyos-image.ts.fixture",
+      "bytes": 25,
+      "sha256": "10787d4bc5fd0d584379754c3149740b6ea4aff5ada5f764bb6834a3d3d074fd"
+    },
+    {
+      "path": "inputs/repository/package/zfs/request-to-openzfs-kernel-device/Cargo.lock.fixture",
+      "bytes": 12,
+      "sha256": "a6302849064e016e520e513a22aef99a2d874333e7fcbf0b2c2260cb6ffb42f6"
+    },
+    {
+      "path": "inputs/repository/package/zfs/request-to-openzfs-kernel-device/Cargo.toml.fixture",
+      "bytes": 49,
+      "sha256": "5aa14a55d5c4457fba4b5e89612b82f0ec3e7282b277e62a458a02e020143ae1"
+    },
+    {
+      "path": "inputs/repository/package/zfs/request-to-openzfs-kernel-device/README.md.fixture",
+      "bytes": 10,
+      "sha256": "faa5b4816800b8cbe1595e5533fe36c53f396c0c26a3a876dd3e4085232348a1"
+    },
+    {
+      "path": "inputs/repository/package/zfs/request-to-openzfs-kernel-device/src/lib.rs.fixture",
+      "bytes": 20,
+      "sha256": "7e27f1fcded98884ca95fd01459e9dfb2d6cb613fc7f52036bd89e8d32c4b5c0"
+    },
+    {
+      "path": "inputs/repository/seccomp-host.json",
+      "bytes": 143,
+      "sha256": "ec9afe591992ec0bf0da35a6b9301b4ebcccafaf54658c47f08f327d715ce975"
+    }
+  ],
+  "caseCounts": {
+    "referenceWorkflow": 9
+  }
+}

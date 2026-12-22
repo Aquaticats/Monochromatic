@@ -1,0 +1,3 @@
+[package]
+name = "fixture-dependent-version-bump-check"
+version = "0.0.0"
