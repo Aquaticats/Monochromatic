@@ -9,7 +9,7 @@ The generator is not committed.
 Run the Rust replay of the committed corpus with:
 
 ```sh
-pants --no-pantsd run //package/git-policy/cli.container-tests:test.selected -- btrfs_host_command
+pants --no-pantsd run //package/git-policy/cli.container-tests:test.selected -- --test btrfs_host_command_reference_corpus --test btrfs_host_command_filter_tests --test btrfs_host_command_cli_tests --test btrfs_host_command_cleanup_tests
 ```
 
 The replay uses the crate's native stand-in program and disposable case folders.

@@ -84,7 +84,7 @@ The generator is not committed.
 The final Rust replay command is:
 
 ```sh
-pants --no-pantsd run //package/git-policy/cli.container-tests:test.selected -- btrfs_host_command
+pants --no-pantsd run //package/git-policy/cli.container-tests:test.selected -- --test btrfs_host_command_reference_corpus --test btrfs_host_command_filter_tests --test btrfs_host_command_cli_tests --test btrfs_host_command_cleanup_tests
 ```
 
 ## Normalization and limits
