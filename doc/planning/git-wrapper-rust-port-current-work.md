@@ -625,3 +625,42 @@ This record cites no owner acceptance of the implementation.
 
 [timing-6360]: ../../package/git-policy/cli.bench/fixtures/complete-measurement-controls/README.md
 [quoted6358]: ../../package/git-policy/cli/doc/every-commit-shape-issue-6358-names-measured-against-the-rule-2026-12-03.md
+
+## Running the fuzz commands for real at 2026-12-22T12:02:17-05:00
+
+Claude Code took over from Codex after its usage limit ended the session.
+`3adbea37216` started the campaign and the planted controls through Rust.
+All earlier checks of them had used stand-ins,
+and running the public tasks exposed two defects those checks had not.
+
+The Rust runner had no way to download `cargo-nextest`,
+so a checkout without a cached archive could not build the images.
+`89e01d5a2b3` downloads it over HTTPS through the client `cargo-shadow` already uses
+and shares the digest check with the gate snapshot.
+The first real download passed in the campaign.
+The firewall rule it needs is in [its record](../troubleshooting/opensnitch-asks-for-the-fuzz-runners-download-from-github.md).
+
+The planted run stopped at its first defect in both languages.
+Thirteen of the 28 defects named files that had been renamed or text that had changed.
+`48e0d0c0e68` points them at the current source,
+two of them in `package/starting-and-watching-programs/core-rust`.
+`every_planted_edit_matches_the_source_once` checks each edit in the ordinary tests.
+The recorded results are compared with only the file and edit text translated to today's places.
+
+The container campaign built all 21 targets and ran `rules_file` and `gate_record` for five seconds each,
+with 563,061 and 523,937 executions and exit 0.
+The other targets were built and not run.
+All 28 planted defects were noticed.
+The 55 fuzz and control tests and the package lint passed.
+`9f1619372f5` removes the 12 TypeScript files.
+
+Claude Code also ran `native-install.ts` against `install_wrapper`
+and `native-gate-verdict.ts` against `gate_verdict` with the same arguments.
+Exit status and both streams were identical in all 30 paired runs.
+The install runs were dry runs and refusals.
+None installed anything.
+The verdict runs read passing,
+failing and killed gates,
+a log without a verdict and a missing log.
+None had checks started beside the gate.
+This record cites no owner acceptance of these changes.
