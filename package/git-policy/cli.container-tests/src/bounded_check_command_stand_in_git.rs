@@ -50,7 +50,9 @@ use std::process::ExitCode;
 /// Import the shared recording and output helpers.
 ///
 /// What:
-///     `append_json_line`, `environment_text`, `stand_in_directory` and `write_quietly` record and write output.
+///     `append_json_line`,
+///     `environment_text`,
+///     `stand_in_directory` and `write_quietly` record and write output.
 /// Why:
 ///     the git role shares fixture paths and recording with every stand-in.
 ///

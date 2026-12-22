@@ -24,8 +24,12 @@ use serde::Serialize;
 /// Import filesystem operations for recording and the fixture cgroup.
 ///
 /// What:
-///     `OpenOptions`, `create_dir_all`, `read_to_string`, `remove_dir_all` and `remove_file`
-///     create, read and remove fixture files.
+///     `OpenOptions`,
+///     `create_dir_all`,
+///     `read_to_string`,
+///     `remove_dir_all` and `remove_file`
+///     create,
+///     read and remove fixture files.
 /// Why:
 ///     the stand-ins record calls and stand a process group in for a scope cgroup.
 ///
@@ -70,7 +74,8 @@ use std::path::{
 /// Import rustix's uid and process probe calls.
 ///
 /// What:
-///     `getuid`, `Pid` and `test_kill_process` name the account and probe fixture processes.
+///     `getuid`,
+///     `Pid` and `test_kill_process` name the account and probe fixture processes.
 /// Why:
 ///     the fixture cgroup path depends on the account and stop waits probe listed processes.
 ///

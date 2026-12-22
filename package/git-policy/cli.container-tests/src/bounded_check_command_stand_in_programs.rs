@@ -24,7 +24,10 @@ use serde::Serialize;
 /// Import filesystem operations for the fixture files.
 ///
 /// What:
-///     `create_dir_all`, `write`, `rename`, `remove_dir_all` and `remove_file`
+///     `create_dir_all`,
+///     `write`,
+///     `rename`,
+///     `remove_dir_all` and `remove_file`
 ///     create and remove the scripted fixture files.
 /// Why:
 ///     the command scenarios write cgroup files and leftover-child markers.
@@ -100,7 +103,9 @@ use std::time::{
 /// Import rustix process and signal calls for the leftover child.
 ///
 /// What:
-///     `Pid`, `Signal`, `kill_process` and `test_kill_process` signal and probe the fixture child.
+///     `Pid`,
+///     `Signal`,
+///     `kill_process` and `test_kill_process` signal and probe the fixture child.
 /// Why:
 ///     the leftover case sends SIGTERM and checks the child survived.
 ///
@@ -117,7 +122,9 @@ use rustix::process::{
 /// Import the shared record and helper functions from the scope stand-in module.
 ///
 /// What:
-///     `append_json_line`, `environment_text`, `stand_in_directory` and `write_quietly` record calls and write output.
+///     `append_json_line`,
+///     `environment_text`,
+///     `stand_in_directory` and `write_quietly` record calls and write output.
 /// Why:
 ///     all stand-in roles use one recording and output path.
 ///
@@ -200,7 +207,8 @@ struct RecordedPants {
 ///     then hangs,
 ///     fails with TypeScript failure lines or prints suite pass lines as environment variables ask.
 /// Why:
-///     the CLI tests exercise its real child process, streams and deadlines.
+///     the CLI tests exercise its real child process,
+///     streams and deadlines.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

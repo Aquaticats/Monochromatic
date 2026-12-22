@@ -70,8 +70,12 @@ use std::process::{
 /// Import the shared recording and fixture helpers.
 ///
 /// What:
-///     `append_json_line`, `cgroup_path_for`, `clean_up_scope`, `environment_text`,
-///     `processes_in_group`, `stand_in_directory` and `write_quietly` record and manage the fixture.
+///     `append_json_line`,
+///     `cgroup_path_for`,
+///     `clean_up_scope`,
+///     `environment_text`,
+///     `processes_in_group`,
+///     `stand_in_directory` and `write_quietly` record and manage the fixture.
 /// Why:
 ///     the start role shares fixture paths and recording with every stand-in.
 ///
@@ -89,9 +93,11 @@ use crate::bounded_check_command_stand_in_scope_files::{
     write_quietly,
 };
 
-/// Act as `systemd-run --scope`: record,
+/// Act as `systemd-run --scope`:
+/// record,
 /// lease the unit name,
-/// Act as `systemd-run --scope`: record,
+/// Act as `systemd-run --scope`:
+/// record,
 /// lease the unit name,
 /// run the command in its own process group and leave surviving members listed.
 ///

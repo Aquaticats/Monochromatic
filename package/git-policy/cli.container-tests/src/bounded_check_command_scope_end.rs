@@ -2,7 +2,8 @@
 //!  Ending one check scope and everything in it by the name it was started with.
 //! Why:
 //!  A scope started with `--scope` runs the check under systemd,
-//!  so killing the client leaves the check running; the manager ends it by its unit name.
+//!  so killing the client leaves the check running;
+//!  the manager ends it by its unit name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -76,7 +77,8 @@ use std::collections::BTreeMap;
 /// What:
 ///     `process_environment` copies this process's environment into an ordered map.
 /// Why:
-///     an omitted environment defaults to this process's, as the TypeScript does.
+///     an omitted environment defaults to this process's,
+///     as the TypeScript does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -126,7 +128,8 @@ const UNIT_NOT_LOADED_STATUS: i32 = 5;
 pub struct ScopeStop {
     /// Whether nothing of the scope is left.
     pub ended: bool,
-    /// What the manager answered, which a failed stop carries into the refusal.
+    /// What the manager answered,
+    /// which a failed stop carries into the refusal.
     pub detail: String,
 }
 
@@ -176,7 +179,10 @@ pub type ScopeStopRunner<'a> = &'a mut dyn FnMut(
 /// Build the systemctl argument array that ends one scope.
 ///
 /// What:
-///     returns `--user`, `kill`, `--signal=SIGKILL`, `--kill-whom=all` and `<name>.scope`.
+///     returns `--user`,
+///     `kill`,
+///     `--signal=SIGKILL`,
+///     `--kill-whom=all` and `<name>.scope`.
 /// Why:
 ///     the manager ends every process in the scope and nothing outside it.
 ///

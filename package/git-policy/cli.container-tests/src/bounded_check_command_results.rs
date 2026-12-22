@@ -13,7 +13,9 @@
 /// Import the scope outcome record.
 ///
 /// What:
-///     `ScopeOutcome` supplies the check's status, streams, accounting and leftovers.
+///     `ScopeOutcome` supplies the check's status,
+///     streams,
+///     accounting and leftovers.
 /// Why:
 ///     the result lines read all four from one outcome.
 ///
@@ -138,7 +140,8 @@ pub struct CheckRun {
     pub outcome: ScopeOutcome,
 }
 
-/// One check's result: its printed lines and whether the run counts it as passed.
+/// One check's result:
+/// its printed lines and whether the run counts it as passed.
 ///
 /// What:
 ///     `CheckResult` owns the lines in order and the pass verdict;
@@ -152,7 +155,8 @@ pub struct CheckRun {
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CheckResult {
-    /// The lines the check prints, in order.
+    /// The lines the check prints,
+    /// in order.
     pub lines: Vec<String>,
     /// Whether the run counts the check as passed.
     pub passed: bool,

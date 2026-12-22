@@ -74,7 +74,10 @@ use crate::gate_scope_cli_options::{
 /// Import the cap option names and readers.
 ///
 /// What:
-///     `CPU_QUOTA_OPTION`, `MEMORY_MAX_OPTION`, `TASKS_MAX_OPTION`, `IO_WEIGHT_OPTION`,
+///     `CPU_QUOTA_OPTION`,
+///     `MEMORY_MAX_OPTION`,
+///     `TASKS_MAX_OPTION`,
+///     `IO_WEIGHT_OPTION`,
 ///     `deadline_milliseconds_option` and `deadline_milliseconds_option` read the shared options.
 /// Why:
 ///     the check scope's caps and deadline use the same readers and refusal sentences as the gate commands.
@@ -93,7 +96,8 @@ use crate::gate_scope_arguments::{
 /// Import the scope cap record and validator.
 ///
 /// What:
-///     `ScopeCaps`, `checked_scope_caps` and `default_check_scope_caps` build the checked caps.
+///     `ScopeCaps`,
+///     `checked_scope_caps` and `default_check_scope_caps` build the checked caps.
 /// Why:
 ///     option overrides become one validated scope cap record before any check starts.
 ///
@@ -125,7 +129,8 @@ use crate::check_results_answers::{
 ///
 /// What:
 ///     `NamedCheck` names one task and label;
-///     `CheckAnswer`, `write_check_answer_file` and `write_answers_ended` are used by the runner.
+///     `CheckAnswer`,
+///     `write_check_answer_file` and `write_answers_ended` are used by the runner.
 /// Why:
 ///     the runner records each check answer through the existing writers.
 ///
@@ -565,11 +570,13 @@ pub fn parse_verification_checks_options(
 pub struct VerificationChecksSettings {
     /// The checkout the checks run in.
     pub worktree: String,
-    /// How long one check may run, in milliseconds.
+    /// How long one check may run,
+    /// in milliseconds.
     pub deadline_milliseconds: u64,
     /// The caps every check scope carries.
     pub caps: ScopeCaps,
-    /// The tasks to run, in input order.
+    /// The tasks to run,
+    /// in input order.
     pub tasks: Vec<String>,
     /// The folder answers are written to,
     /// or nothing for a hand run.

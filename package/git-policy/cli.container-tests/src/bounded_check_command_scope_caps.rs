@@ -70,14 +70,16 @@ use crate::gate_verdict_error::NativeGateError;
 /// ```
 use crate::rented_options_javascript_text::javascript_number_to_string;
 
-/// The caps of one check's scope: what its control group may use.
+/// The caps of one check's scope:
+/// what its control group may use.
 ///
 /// What:
 ///     `ScopeCaps` owns the CPU quota text,
 ///     memory maximum text and two JavaScript numbers for tasks and disk weight;
 ///     its sibling the gate caps also holds container bounds this runner never uses.
 /// Why:
-///     a check starts no container, so its own `TasksMax` and `IOWeight` are the whole bound.
+///     a check starts no container,
+///     so its own `TasksMax` and `IOWeight` are the whole bound.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -85,13 +87,17 @@ use crate::rented_options_javascript_text::javascript_number_to_string;
 /// ```
 #[derive(Clone, Debug, PartialEq)]
 pub struct ScopeCaps {
-    /// `CPUQuota` of the scope, as systemd reads it.
+    /// `CPUQuota` of the scope,
+    /// as systemd reads it.
     pub unit_cpu_quota: String,
-    /// `MemoryMax` of the scope, as systemd reads it.
+    /// `MemoryMax` of the scope,
+    /// as systemd reads it.
     pub unit_memory_max: String,
-    /// `TasksMax` of the scope, counted as threads and processes together.
+    /// `TasksMax` of the scope,
+    /// counted as threads and processes together.
     pub unit_tasks_max: f64,
-    /// `IOWeight` of the scope, from one to ten.
+    /// `IOWeight` of the scope,
+    /// from one to ten.
     pub unit_io_weight: f64,
 }
 
@@ -118,7 +124,9 @@ pub fn default_check_scope_caps() -> ScopeCaps {
     };
 }
 
-/// Why one scope's caps cannot be used, one line each, empty when they can.
+/// Why one scope's caps cannot be used,
+/// one line each,
+/// empty when they can.
 ///
 /// What:
 ///     checks the two text caps,
@@ -210,7 +218,8 @@ pub fn scope_caps_problems(caps: &ScopeCaps) -> Vec<String> {
     return problems;
 }
 
-/// Refuse caps systemd could not read, before anything starts.
+/// Refuse caps systemd could not read,
+/// before anything starts.
 ///
 /// What:
 ///     returns the caps unchanged,

@@ -1,4 +1,5 @@
-//! Shared fixture loading, disposable scratch folders and native stand-ins
+//! Shared fixture loading,
+//! disposable scratch folders and native stand-ins
 //! for the bounded check command corpus tests.
 
 /// Import environment map type.
@@ -58,7 +59,8 @@ pub fn scratch_dir(prefix: &str) -> TempDir {
         .expect("scratch directory is made");
 }
 
-/// Create the home, temporary and runtime folders of one fixture root.
+/// Create the home,
+/// temporary and runtime folders of one fixture root.
 pub fn prepare_base(root: &Path) {
     for name in ["home", "tmp", "runtime"] {
         fs::create_dir_all(root.join(name)).expect("fixture base folder is made");
@@ -152,7 +154,8 @@ pub fn install_stand_ins(
     return bin_directory;
 }
 
-/// Read one file's JSON lines, empty when the file is absent.
+/// Read one file's JSON lines,
+/// empty when the file is absent.
 pub fn read_json_lines(path: &Path) -> Vec<Value> {
     let text: String = match fs::read_to_string(path) {
         Ok(found) => found,

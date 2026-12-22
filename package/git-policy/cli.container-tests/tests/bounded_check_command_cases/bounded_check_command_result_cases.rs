@@ -1,4 +1,5 @@
-//! Replays the captured check result, label and failure-line cases.
+//! Replays the captured check result,
+//! label and failure-line cases.
 
 use crate::bounded_check_command_fixture_support::{
     read_fixture,

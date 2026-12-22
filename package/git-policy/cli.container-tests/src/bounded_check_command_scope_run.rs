@@ -42,7 +42,8 @@ use crate::bounded_check_command_scope_names::{
 /// Import the scope stop operation and deadline.
 ///
 /// What:
-///     `EndCappedScopeInput`, `end_capped_scope` and `END_CAPPED_SCOPE_DEADLINE_MILLISECONDS` end a scope by name.
+///     `EndCappedScopeInput`,
+///     `end_capped_scope` and `END_CAPPED_SCOPE_DEADLINE_MILLISECONDS` end a scope by name.
 /// Why:
 ///     a timed-out or leaving scope is ended through the manager,
 ///     never by signalling an outside process.
@@ -89,7 +90,8 @@ use crate::scope_accounting_cgroup_reader::{
 /// Import the leftover process reader and wait.
 ///
 /// What:
-///     `ScopeLeftoverProcess`, `leftover_processes_of` and `wait_for_leftovers_gone` list and wait out the scope's processes.
+///     `ScopeLeftoverProcess`,
+///     `leftover_processes_of` and `wait_for_leftovers_gone` list and wait out the scope's processes.
 /// Why:
 ///     a child left in the scope is named and then ended with the scope.
 ///
@@ -222,7 +224,8 @@ pub struct ScopeOutcome {
     pub stderr: String,
     /// Whether its deadline ended it instead of it ending by itself.
     pub timed_out: bool,
-    /// How long the scope held the command, in milliseconds.
+    /// How long the scope held the command,
+    /// in milliseconds.
     pub elapsed_milliseconds: u64,
     /// The last figures read from the scope while it ran,
     /// or the not-read variant.

@@ -3514,7 +3514,8 @@ pub mod split_file_and_library_readings;
 ///  Every check starts under one validated cap record.
 pub mod bounded_check_command_scope_caps;
 
-/// Scope names, run tokens and `systemd-run` argument arrays.
+/// Scope names,
+/// run tokens and `systemd-run` argument arrays.
 /// Why:
 ///  Two runs in one second need distinct unit names and exact arguments.
 pub mod bounded_check_command_scope_names;
@@ -3529,12 +3530,15 @@ pub mod bounded_check_command_scope_end;
 ///  This is the bounded execution core of the verification checks command.
 pub mod bounded_check_command_scope_run;
 
-/// Failure lines, result lines and pass verdicts of one checked task.
+/// Failure lines,
+/// result lines and pass verdicts of one checked task.
 /// Why:
 ///  Bounds and leftovers are printed beside a check's own status.
 pub mod bounded_check_command_results;
 
-/// The verification-checks command line, caps, tasks and answer writers.
+/// The verification-checks command line,
+/// caps,
+/// tasks and answer writers.
 /// Why:
 ///  Existing option readers and answer writers keep the CLI contract.
 pub mod bounded_check_command_cli_arguments;

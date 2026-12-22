@@ -1,6 +1,8 @@
 //! What:
-//!  The verification-checks command body: run every named check in its own bounded scope,
-//!  print the commit and one result per check, and leave answers when asked.
+//!  The verification-checks command body:
+//!  run every named check in its own bounded scope,
+//!  print the commit and one result per check,
+//!  and leave answers when asked.
 //! Why:
 //!  This is the Rust equivalent of the `native-ts-checks` entry point,
 //!  keeping the existing command's arguments,
@@ -65,7 +67,8 @@ use crate::gate_verdict_error::NativeGateError;
 /// Import the parsed option reader and settings builder.
 ///
 /// What:
-///     `parse_verification_checks_options`, `verification_checks_settings` and `named_checks_of_settings`
+///     `parse_verification_checks_options`,
+///     `verification_checks_settings` and `named_checks_of_settings`
 ///     turn the command line into named checks.
 /// Why:
 ///     options and defaults are resolved before any scope starts.
@@ -116,7 +119,8 @@ use crate::bounded_check_command_scope_run::{
 /// Import the check result builder and its records.
 ///
 /// What:
-///     `CheckRun`, `CheckResult` and `result_lines_of` decide and print one check's lines and verdict.
+///     `CheckRun`,
+///     `CheckResult` and `result_lines_of` decide and print one check's lines and verdict.
 /// Why:
 ///     the command prints these lines and writes the same verdict into the answer file.
 ///
@@ -170,7 +174,9 @@ pub struct VerificationChecksRunInput<'a> {
     pub print: &'a mut dyn FnMut(&str),
 }
 
-/// Run every check at once, print their results, and answer the exit status.
+/// Run every check at once,
+/// print their results,
+/// and answer the exit status.
 ///
 /// What:
 ///     parses settings,

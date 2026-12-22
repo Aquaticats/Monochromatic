@@ -27,7 +27,9 @@ use crate::gate_child_command_runner::{
 /// Import the commit line seam and its real marker probe.
 ///
 /// What:
-///     `CommitCommandRequest`, `CommitCommandRunner`, `RealCheckoutMarkerProbe` and `commit_lines_of_in`
+///     `CommitCommandRequest`,
+///     `CommitCommandRunner`,
+///     `RealCheckoutMarkerProbe` and `commit_lines_of_in`
 ///     find the checkout root and format the commit line.
 /// Why:
 ///     only the Git command runner differs from the existing commit line module.

@@ -166,7 +166,8 @@ pub const CHECK_FAILED_EXIT_CODE: i32 = 2;
 /// ```
 static FALLBACK_TOKEN_COUNTER: AtomicU64 = AtomicU64::new(0);
 
-/// Draw sixteen random bytes from `/dev/urandom`, or seed a fallback.
+/// Draw sixteen random bytes from `/dev/urandom`,
+/// or seed a fallback.
 ///
 /// What:
 ///     reads exactly sixteen bytes from the device and returns them,
@@ -292,7 +293,8 @@ fn random_token_bytes() -> [u8; 16] {
     return bytes;
 }
 
-/// The identity one run gives its scope names, keeping it apart from other runs.
+/// The identity one run gives its scope names,
+/// keeping it apart from other runs.
 ///
 /// What:
 ///     draws a UUID version 4 value and prints its sixteen bytes as 32 lower-hex characters,

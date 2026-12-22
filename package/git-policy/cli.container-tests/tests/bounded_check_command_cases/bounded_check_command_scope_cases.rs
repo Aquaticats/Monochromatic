@@ -1,4 +1,5 @@
-//! Replays the captured scope name, argument and cap-validation cases.
+//! Replays the captured scope name,
+//! argument and cap-validation cases.
 
 use crate::bounded_check_command_fixture_support::{
     fixture_directory,

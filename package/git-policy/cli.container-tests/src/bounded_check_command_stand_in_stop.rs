@@ -12,7 +12,8 @@
 /// Import filesystem operations for reading and removing the fixture cgroup.
 ///
 /// What:
-///     `read_to_string`, `remove_dir_all` and `remove_file` read processes and remove the group and lease.
+///     `read_to_string`,
+///     `remove_dir_all` and `remove_file` read processes and remove the group and lease.
 /// Why:
 ///     the stop stand-in ends only the listed processes and removes the fixture files.
 ///
@@ -28,7 +29,8 @@ use std::fs::{
 /// Import rustix's process id and kill call.
 ///
 /// What:
-///     `Pid`, `Signal` and `kill_process` signal only the fixture cgroup's processes.
+///     `Pid`,
+///     `Signal` and `kill_process` signal only the fixture cgroup's processes.
 /// Why:
 ///     the stop sends SIGKILL to each listed process.
 ///
@@ -80,7 +82,10 @@ use std::time::Duration;
 /// Import the shared recording and fixture helpers.
 ///
 /// What:
-///     `append_json_line`, `cgroup_path_for`, `environment_text`, `process_is_alive`,
+///     `append_json_line`,
+///     `cgroup_path_for`,
+///     `environment_text`,
+///     `process_is_alive`,
 ///     `stand_in_directory` and `write_quietly` record and manage the fixture.
 /// Why:
 ///     the stop role shares fixture paths and recording with every stand-in.
@@ -98,7 +103,8 @@ use crate::bounded_check_command_stand_in_scope_files::{
     write_quietly,
 };
 
-/// Act as `systemctl --user kill`: record,
+/// Act as `systemctl --user kill`:
+/// record,
 /// signal only the fixture cgroup's listed processes and remove its folder.
 ///
 /// What:
