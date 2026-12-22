@@ -67,9 +67,9 @@ const THE_PARTS_QUESTION: &str = "rustup component list --installed --toolchain 
 /// the figure is one a clock would have given on a machine far slower than this one.
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_WAIT_THIS_CONTROL_SAYS = 4_000;
+/// const THE_WAIT_THIS_CONTROL_SAYS = THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS;
 /// ```
-const THE_WAIT_THIS_CONTROL_SAYS: Duration = Duration::from_millis(4000);
+const THE_WAIT_THIS_CONTROL_SAYS: Duration = THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS;
 
 /// The rig's `rust` row.
 fn the_rust_tool(rig: &Rig) -> LockedTool {
@@ -149,37 +149,26 @@ fn the_two_questions_carry_the_deadline_and_no_other_request_does() {
     }
 }
 
-/// What:
-/// The shipped deadline is the one the measurement supports:
-/// a whole number of the slowest honest answer that round measured,
-/// below the bound at which the wait line would print,
-/// and far above what any of those answers took.
-/// Why:
-/// The bound is a shipped limit,
-/// so it has to rest on a figure rather than on a round number (`AGENTS.md` rule `LQM`);
-/// a deadline at or above the wait line's bound would print a line saying no deadline ends a wait that has one.
+/// The served bound must cover the slowest complete reply in the December sample
+/// with the same order of magnitude of headroom as the original test required.
+/// A request that can reach the notice must describe its deadline there.
 #[test]
 fn the_shipped_deadline_rests_on_the_measured_slowest_honest_answer() {
     const TEN_TIMES: u32 = 10;
-    assert_eq!(
-        THE_SLOWEST_HONEST_ANSWER_MEASURED,
-        Duration::from_micros(34_559),
-        "the slowest of the 1,200 answers the measurement took"
-    );
-    assert_eq!(
-        THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS,
-        Duration::from_millis(500),
-        "the deadline the record and the README promise"
-    );
+    // One component listing ended after this many microseconds with all requested parts.
+    // See the December measurement in the package's record of the read-only rustup questions.
+    const MEASURED_MAXIMUM: Duration = Duration::from_micros(748_023);
+    let floor = MEASURED_MAXIMUM * TEN_TIMES;
     assert!(
-        THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS >= THE_SLOWEST_HONEST_ANSWER_MEASURED * TEN_TIMES,
-        "the deadline is at least ten times the slowest honest answer measured: {:?}",
-        THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS
+        THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS >= floor,
+        "the deadline must cover ten times a successful answer of {MEASURED_MAXIMUM:?}"
     );
+    assert_eq!(THE_SLOWEST_HONEST_ANSWER_MEASURED, MEASURED_MAXIMUM);
     assert!(
-        THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS < A_WAIT_LONGER_THAN_ORDINARY,
-        "an ended question never reaches the line that says no deadline ends a wait"
+        THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS < floor + Duration::from_secs(1),
+        "round up to the next whole second without keeping an unanswered request longer"
     );
+    assert!(THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS > A_WAIT_LONGER_THAN_ORDINARY);
 }
 
 // endregion
