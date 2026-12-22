@@ -45,9 +45,9 @@ run_shell_command(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
     name="_test.service-manager_step_0",
-    runnable="//:node",
-    args=["bin/native-build-fresh.ts"],
-    execution_dependencies=[":sources", "//:gitignore"],
+    runnable="//:cargo",
+    args=["run", "--locked", "--offline", "--quiet", "--manifest-path", "../cli.container-tests/Cargo.toml", "--bin", "build_fresh", "--"],
+    execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -84,9 +84,9 @@ run_shell_command(
 # Workspace: reads host session variables or host state from the workspace
 adhoc_tool(
     name="_test.service-manager.install_step_0",
-    runnable="//:node",
-    args=["bin/native-build-fresh.ts"],
-    execution_dependencies=[":sources", "//:gitignore"],
+    runnable="//:cargo",
+    args=["run", "--locked", "--offline", "--quiet", "--manifest-path", "../cli.container-tests/Cargo.toml", "--bin", "build_fresh", "--"],
+    execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -443,9 +443,9 @@ run_shell_command(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
     name="native.lock.check",
-    runnable="//:node",
-    args=["bin/native-lock-check.ts"],
-    execution_dependencies=[":sources", "//:gitignore"],
+    runnable="//:cargo",
+    args=["run", "--locked", "--offline", "--quiet", "--manifest-path", "../cli.container-tests/Cargo.toml", "--bin", "check_tool_locks", "--"],
+    execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -460,9 +460,9 @@ adhoc_tool(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
     name="native.build",
-    runnable="//:node",
-    args=["bin/native-build-fresh.ts"],
-    execution_dependencies=[":sources", "//:gitignore"],
+    runnable="//:cargo",
+    args=["run", "--locked", "--offline", "--quiet", "--manifest-path", "../cli.container-tests/Cargo.toml", "--bin", "build_fresh", "--"],
+    execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -477,9 +477,9 @@ adhoc_tool(
 # Workspace: reads host session variables or host state from the workspace
 adhoc_tool(
     name="native.build.release",
-    runnable="//:node",
-    args=["bin/native-build-fresh.ts", "--release"],
-    execution_dependencies=[":sources", "//:gitignore"],
+    runnable="//:cargo",
+    args=["run", "--locked", "--offline", "--quiet", "--manifest-path", "../cli.container-tests/Cargo.toml", "--bin", "build_fresh", "--", "--release"],
+    execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -716,8 +716,8 @@ run_shell_command(
 # Workspace: runs shell text or a checkout executable from the workspace
 run_shell_command(
     name="native.test.host.btrfs",
-    command="env --unset=CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_TEST_ROOT=\"${CLI_GIT_TEST_ROOT:-$HOME/temp/agent/cli-git-btrfs-fixtures}\" node bin/native-test-host-btrfs.ts cargo nextest run --locked --offline --features test-only-switches --all-targets --no-fail-fast --success-output=final \"$@\"",
-    execution_dependencies=[":sources", "//:gitignore"],
+    command="env --unset=CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_TEST_ROOT=\"${CLI_GIT_TEST_ROOT:-$HOME/temp/agent/cli-git-btrfs-fixtures}\" cargo run --locked --offline --quiet --manifest-path ../cli.container-tests/Cargo.toml --bin run_btrfs_host_tests -- cargo nextest run --locked --offline --features test-only-switches --all-targets --no-fail-fast --success-output=final \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
 )
 
@@ -861,9 +861,9 @@ adhoc_tool(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
     name="build",
-    runnable="//:node",
-    args=["bin/native-build-fresh.ts", "--release"],
-    execution_dependencies=[":sources", "//:gitignore"],
+    runnable="//:cargo",
+    args=["run", "--locked", "--offline", "--quiet", "--manifest-path", "../cli.container-tests/Cargo.toml", "--bin", "build_fresh", "--", "--release"],
+    execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -930,9 +930,9 @@ adhoc_tool(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
     name="lint.sidecar-locks",
-    runnable="//:node",
-    args=["bin/native-sidecar-locks.ts"],
-    execution_dependencies=[":sources", "//:gitignore"],
+    runnable="//:cargo",
+    args=["run", "--locked", "--offline", "--quiet", "--manifest-path", "../cli.container-tests/Cargo.toml", "--bin", "check_sidecar_locks", "--"],
+    execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -947,9 +947,9 @@ adhoc_tool(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
     name="lint.sidecar-compiles",
-    runnable="//:node",
-    args=["bin/native-sidecar-compiles.ts"],
-    execution_dependencies=[":sources", "//:gitignore"],
+    runnable="//:cargo",
+    args=["run", "--locked", "--offline", "--quiet", "--manifest-path", "../cli.container-tests/Cargo.toml", "--bin", "check_sidecar_builds", "--"],
+    execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -981,9 +981,9 @@ adhoc_tool(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
     name="_buildAndLint.types_step_0",
-    runnable="//:node",
-    args=["bin/native-build-fresh.ts", "--release"],
-    execution_dependencies=[":sources", "//:gitignore"],
+    runnable="//:cargo",
+    args=["run", "--locked", "--offline", "--quiet", "--manifest-path", "../cli.container-tests/Cargo.toml", "--bin", "build_fresh", "--", "--release"],
+    execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -1493,9 +1493,9 @@ adhoc_tool(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
     name="native.move.source-folder",
-    runnable="//:node",
-    args=["bin/native-move-source-folder.ts"],
-    execution_dependencies=[":sources", "//:gitignore"],
+    runnable="//:cargo",
+    args=["run", "--locked", "--offline", "--quiet", "--manifest-path", "../cli.container-tests/Cargo.toml", "--bin", "apply_source_move_source_folder", "--"],
+    execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -1510,9 +1510,9 @@ adhoc_tool(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
     name="native.move.every-source-folder",
-    runnable="//:node",
-    args=["bin/native-move-every-source-folder.ts"],
-    execution_dependencies=[":sources", "//:gitignore"],
+    runnable="//:cargo",
+    args=["run", "--locked", "--offline", "--quiet", "--manifest-path", "../cli.container-tests/Cargo.toml", "--bin", "apply_source_move_every_source_folder", "--"],
+    execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -1527,9 +1527,9 @@ adhoc_tool(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
     name="native.move.source-file",
-    runnable="//:node",
-    args=["bin/native-move-source-file.ts"],
-    execution_dependencies=[":sources", "//:gitignore"],
+    runnable="//:cargo",
+    args=["run", "--locked", "--offline", "--quiet", "--manifest-path", "../cli.container-tests/Cargo.toml", "--bin", "apply_source_move_source_file", "--"],
+    execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -1544,9 +1544,9 @@ adhoc_tool(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
     name="native.move.every-source-file",
-    runnable="//:node",
-    args=["bin/native-move-source-file.ts", "--every-file"],
-    execution_dependencies=[":sources", "//:gitignore"],
+    runnable="//:cargo",
+    args=["run", "--locked", "--offline", "--quiet", "--manifest-path", "../cli.container-tests/Cargo.toml", "--bin", "apply_source_move_every_source_file", "--"],
+    execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
