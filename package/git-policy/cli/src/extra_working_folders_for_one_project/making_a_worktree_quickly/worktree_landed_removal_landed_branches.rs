@@ -38,70 +38,11 @@ use std::collections::HashSet;
 use std::ffi::OsString;
 use std::path::Path;
 
-/// One branch a Git query named,
-/// with the commit it points at.
-/// Why:
-///   Which worktrees a merge landed is decided from the branches its new head contains and the commit each one holds:
-///  a branch's own commits are what says it landed,
-///  and a name alone cannot answer that.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct Landing {
-    /// The full reference name.
-    pub(crate) reference: String,
-    /// The commit it points at now.
-    pub(crate) tip: String,
-}
-
-/// What:
-///  The branches that are fully contained in `commit`,
-///  each with the commit it points at.
-/// Why:
-///   A branch has landed when every commit it holds is in the branch that received the merge,
-///  which one Git start answers for every branch,
-///  and the commit each one points at is what says whether it holds a commit of its own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const merged = branchesMergedInto(context, commit); // throws the reason
-/// ```
-pub(crate) fn branches_merged_into(
-    context: &GitContext,
-    cwd: &Path,
-    commit: &str,
-) -> Result<Vec<Landing>, String> {
-    let arguments: Vec<OsString> = [
-        "for-each-ref",
-        "--merged",
-        commit,
-        "--format=%(refname)%09%(objectname)",
-        "refs/heads",
-    ]
-    .map(OsString::from)
-    .to_vec();
-    let output: GitOutput = match run_git(context, &GitRequest::new(cwd, arguments.as_slice())) {
-        Ok(finished) => finished,
-        Err(error) => {
-            return Err(format!(
-                "Git cannot list the branches merged into {commit} ({error})"
-            ));
-        }
-    };
-    if output.code != Some(0) {
-        return Err(format!(
-            "Git cannot list the branches merged into {commit}: {}",
-            String::from_utf8_lossy(output.stderr.as_slice()).trim()
-        ));
-    }
-    let mut found: Vec<Landing> = Vec::new();
-    for line in String::from_utf8_lossy(output.stdout.as_slice()).lines() {
-        let (reference, tip) = line.split_once('\t').unwrap_or((line, ""));
-        found.push(Landing {
-            reference: reference.to_owned(),
-            tip: tip.to_owned(),
-        });
-    }
-    return Ok(found);
-}
+/// Query shared with a retry after landing.
+pub(crate) use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_tips_merged_into_a_destination::{
+    Landing,
+    branches_merged_into,
+};
 
 /// The reference a landing names,
 /// for the set of branches that were already contained in a head.

@@ -182,6 +182,12 @@ use std::path::{
     PathBuf,
 };
 
+/// Keep the branch and the saved evidence together for all removal paths.
+pub(crate) use super::worktree_branch_tips_merged_into_a_destination::{
+    RememberedKept,
+    landing_still_stands,
+};
+
 /// Tag used for diagnostics from this module.
 const TAG: &str = "landedKeptRetry";
 
@@ -193,65 +199,6 @@ const VERSION: u64 = 1;
 
 /// The end of every record's own name.
 const RECORD_SUFFIX: &str = ".json";
-
-/// What:
-///  One landed worktree a sweep kept,
-///  with the facts a later sweep revalidates before it examines the worktree again.
-/// Why:
-///  The path names the worktree a person expects,
-///  the identity tells the same directories from a replacement added at that path,
-///  the branch and landed tip say whether somebody began to work there again,
-///  and the source root is the worktree the ignored files were compared with.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type RememberedKept = { worktree: string; registration: string; identity: string; branch: string; tip: string; sourceRoot?: string };
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct RememberedKept {
-    /// The worktree root the sweep kept.
-    pub(crate) worktree: PathBuf,
-    /// The administrative directory beside it.
-    pub(crate) registration: PathBuf,
-    /// The filesystem, inode and available birth time of each directory,
-    /// as `identity_standing_there` wrote them.
-    pub(crate) identity: String,
-    /// The branch the worktree had checked out when it was kept.
-    pub(crate) branch: String,
-    /// The original receiving branch, independent of the one a later sweep lands into.
-    pub(crate) destination: String,
-    /// The commit the branch held when the merge landed it.
-    pub(crate) tip: String,
-    /// The worktree the ignored files were compared with,
-    /// or nothing for a repository whose merge ran in a bare directory.
-    pub(crate) source_root: Option<PathBuf>,
-}
-
-/// What:
-///  A kept branch still has to belong to its original destination.
-/// Why:
-///  Rewinding that branch leaves the kept worktree clean and its own tip
-///  unchanged. Neither fact means the merge still stands.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const landed = (await branchesMergedInto(target)).some(row => row.reference === branch && row.tip === tip);
-/// ```
-pub(crate) fn landing_still_stands(
-    context: &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
-    common_dir: &Path,
-    record: &RememberedKept,
-) -> Result<bool, String> {
-    let destination: String = format!("refs/heads/{}", record.destination);
-    let contained = super::worktree_landed_removal_landed_branches::branches_merged_into(
-        context,
-        common_dir,
-        destination.as_str(),
-    )?;
-    return Ok(contained.iter().any(|candidate| {
-        return candidate.reference == record.branch && candidate.tip == record.tip;
-    }));
-}
 
 /// What:
 ///  The folder the records of this repository live in.
@@ -377,7 +324,7 @@ fn decode(
         };
     let worktree: PathBuf = path_bytes::read_field(&value, "worktree")?;
     // A copied or misplaced record is no request at this path.
-    if path.file_name().and_then(|name| return name.to_str()) != Some(record_name(&worktree).as_str()) {
+    if path.file_name().and_then(std::ffi::OsStr::to_str) != Some(record_name(&worktree).as_str()) {
         return Err(String::from(
             "the record name does not belong to the worktree it describes",
         ));
@@ -565,16 +512,14 @@ pub(crate) fn remembered_kept(common_dir: &Path) -> Vec<RememberedKept> {
             return Vec::new();
         }
     };
-    let mut paths: Vec<PathBuf> = listing
-        .flatten()
-        .map(|entry| {
-            return entry.path();
-        })
-        .collect();
+    let mut paths: Vec<PathBuf> = Vec::new();
+    for entry in listing.flatten() {
+        paths.push(entry.path());
+    }
     paths.sort();
     let mut found: Vec<RememberedKept> = Vec::new();
     for path in paths {
-        let Some(name) = path.file_name().and_then(|name| return name.to_str()) else {
+        let Some(name) = path.file_name().and_then(std::ffi::OsStr::to_str) else {
             continue;
         };
         if !name.starts_with("kept-") || !name.ends_with(RECORD_SUFFIX) {
