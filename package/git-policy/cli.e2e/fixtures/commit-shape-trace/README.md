@@ -5,20 +5,26 @@
 Unapproved and non-final reference capture for issue 6360.
 It records the TypeScript behavior before the Rust port of the commit-shape trace miner.
 The owner has not accepted the Rust port or these fixtures.
-What was done, checked and what stays open is stated in this file.
+What was done,
+checked and what stays open is stated in this file.
 
 ## Boundary
 
-These fixtures are the durable oracle for the `cli.e2e` commit-shape trace miner, its log parser and its trace reader.
+These fixtures are the durable oracle for the `cli.e2e` commit-shape trace miner,
+its log parser and its trace reader.
 They capture the current TypeScript answers on fixed inputs and include the tracked trace only by citation and exercise.
-They do not define Rust names, crate layout, task bindings, shared interfaces or production rollout.
+They do not define Rust names,
+crate layout,
+task bindings,
+shared interfaces or production rollout.
 All fixture input paths and paths cited in this file are repository-relative.
 The toy repository has no remote and no push is made.
 No Git date variable is set anywhere in the capture.
 
 ## Captured revision
 
-Captured at the commit checked out before the fixture commit, `4f99689a7756fec443314b6917628f6f9f565143`.
+Captured at the commit checked out before the fixture commit,
+`4f99689a7756fec443314b6917628f6f9f565143`.
 The TypeScript sources read by the capture were unchanged by the fixture commit.
 The captured files are:
 
@@ -33,8 +39,15 @@ The capture ran with Node v26.15.1 and Git 2.56.1.
 ## Determinism and normalization
 
 The toy repository is a linear history of four commits with explicit file modes,
-a binary executable, a symlink, a rename, a deletion, a type change, a new path and a mode-only change.
-The generator's `--format=%x1ecommit` emits no commit ID, date, author or message.
+a binary executable,
+a symlink,
+a rename,
+a deletion,
+a type change,
+a new path and a mode-only change.
+The generator's `--format=%x1ecommit` emits no commit ID,
+date,
+author or message.
 Blob IDs and sizes depend only on file bytes and tree modes,
 and `--no-merges --reverse` orders the linear chain.
 Two toy repositories built at different times therefore produce the same raw log and trace bytes,
@@ -42,44 +55,74 @@ which was checked against both the raw log fixture and the full trace fixture.
 The default `--limit` value gives the `--limit 4000` output.
 An explicit `--limit` larger than the commit count gives the same bytes.
 
-No timing, temporary path or machine field is stored in a fixture.
+No timing,
+temporary path or machine field is stored in a fixture.
 The generator writes timestamped log lines and Node stack traces with the run's paths;
-the fixtures store only the thrown error name and message, plus the CLI exit code where a process exits.
+the fixtures store only the thrown error name and message,
+plus the CLI exit code where a process exits.
 Stack frames and log lines are excluded from every error fixture.
 `empty-repository.error.json` contains `/usr/bin/git` because that is the literal `REAL_GIT` constant
-in the generator source, not a path taken from the capture machine.
-With a space, `--limit -1` is rejected by Node's argument parser as an ambiguous option value before miner validation;
+in the generator source,
+not a path taken from the capture machine.
+With a space,
+`--limit -1` is rejected by Node's argument parser as an ambiguous option value before miner validation;
 the negative-limit fixture exercises the miner's own `RangeError` through `--limit=-1`.
 
 ## Toy repository and miner fixtures
 
-- `toy-repository.raw-log.input`: exact bytes of the generator's `git log` stream for the toy repository,
+- `toy-repository.raw-log.input`:
+  exact bytes of the generator's `git log` stream for the toy repository,
   with NUL separators and a record separator byte per commit.
-- `toy-repository.parsed.json`: expected `parseCommitShapeLog` answer for `toy-repository.raw-log.input`.
-- `toy-repository.blob-oids.expected.json`: expected `collectBlobOids` answer for the parsed log.
-- `toy-repository.blob-sizes.input`: exact `git cat-file --batch-check` output for those blob IDs.
-- `toy-repository.blob-sizes.expected.json`: expected `parseBlobSizes` mapping for that output.
-- `toy-repository.trace.json`: miner output for `--limit 4000`, the default limit, and `--limit 5`.
-- `toy-repository.trace.limit-1.json`: miner output for `--limit 1`, the newest commit in oldest-first order.
-- `toy-repository.trace.limit-2.json`: miner output for `--limit 2`.
-- `empty-repository.error.json`: rejected absent commit history, with exit code 1 and `TraceGitError`.
-- `limit-0.error.json`: rejected `--limit 0`, with exit code 1 and `RangeError`.
-- `limit-abc.error.json`: rejected `--limit abc`, with exit code 1 and `RangeError`.
-- `limit-negative.error.json`: rejected `--limit=-1`, with exit code 1 and `RangeError`.
-- `limit-fraction.error.json`: rejected `--limit 1.5`, with exit code 1 and `RangeError`.
-- `limit-unsafe-integer.error.json`: rejected `--limit 9007199254740992`, with exit code 1 and `RangeError`.
+- `toy-repository.parsed.json`:
+  expected `parseCommitShapeLog` answer for `toy-repository.raw-log.input`.
+- `toy-repository.blob-oids.expected.json`:
+  expected `collectBlobOids` answer for the parsed log.
+- `toy-repository.blob-sizes.input`:
+  exact `git cat-file --batch-check` output for those blob IDs.
+- `toy-repository.blob-sizes.expected.json`:
+  expected `parseBlobSizes` mapping for that output.
+- `toy-repository.trace.json`:
+  miner output for `--limit 4000`,
+  the default limit,
+  and `--limit 5`.
+- `toy-repository.trace.limit-1.json`:
+  miner output for `--limit 1`,
+  the newest commit in oldest-first order.
+- `toy-repository.trace.limit-2.json`:
+  miner output for `--limit 2`.
+- `empty-repository.error.json`:
+  rejected absent commit history,
+  with exit code 1 and `TraceGitError`.
+- `limit-0.error.json`:
+  rejected `--limit 0`,
+  with exit code 1 and `RangeError`.
+- `limit-abc.error.json`:
+  rejected `--limit abc`,
+  with exit code 1 and `RangeError`.
+- `limit-negative.error.json`:
+  rejected `--limit=-1`,
+  with exit code 1 and `RangeError`.
+- `limit-fraction.error.json`:
+  rejected `--limit 1.5`,
+  with exit code 1 and `RangeError`.
+- `limit-unsafe-integer.error.json`:
+  rejected `--limit 9007199254740992`,
+  with exit code 1 and `RangeError`.
 
 ## Log parser fixtures
 
 Accepted inputs:
 
 - `toy-repository.raw-log.input` has expected output `toy-repository.parsed.json`.
-- `log-empty.input` has expected output `log-empty.parsed.json`, an empty commit array.
+- `log-empty.input` has expected output `log-empty.parsed.json`,
+  an empty commit array.
 
-Rejected inputs, each paired with its expected `CommitShapeLogError` fixture:
+Rejected inputs,
+each paired with its expected `CommitShapeLogError` fixture:
 
 - `log-malformed-header.input` with `log-malformed-header.error.json`.
-- `log-unknown-status.input` with `log-unknown-status.error.json`, the unknown change kind `X`.
+- `log-unknown-status.input` with `log-unknown-status.error.json`,
+  the unknown change kind `X`.
 - `log-markerless.input` with `log-markerless.error.json`.
 - `log-truncated-raw.input` with `log-truncated-raw.error.json`.
 - `log-truncated-rename.input` with `log-truncated-rename.error.json`.
@@ -99,14 +142,16 @@ Accepted round trips:
   without a copy in this directory;
   `tracked-trace.round-trip.expected.json` records the expected summary and input path.
 
-Rejected trace documents, each paired with its expected `CommitShapeTraceError` fixture:
+Rejected trace documents,
+each paired with its expected `CommitShapeTraceError` fixture:
 
 - `trace-schema-mismatch.input.json` with `trace-schema-mismatch.error.json`.
 - `trace-not-object.input.json` with `trace-not-object.error.json`.
 - `trace-header-malformed.input.json` with `trace-header-malformed.error.json`.
 - `trace-count-mismatch.input.json` with `trace-count-mismatch.error.json`.
 - `trace-path-out-of-range.input.json` with `trace-path-out-of-range.error.json`.
-- `trace-unknown-kind.input.json` with `trace-unknown-kind.error.json`, the unknown change kind `copy`.
+- `trace-unknown-kind.input.json` with `trace-unknown-kind.error.json`,
+  the unknown change kind `copy`.
 - `trace-unknown-mode.input.json` with `trace-unknown-mode.error.json`.
 
 ## Blob size helper fixtures
@@ -123,26 +168,32 @@ Every accepted case was paired with a rejected or different input:
 - accepted log parsing differs from the rejected unknown-status answer;
 - the accepted trace round trip differs from the rejected trace count mismatch;
 - the full miner capture differs from the rejected empty repository answer;
-- `--limit 1` differs from `--limit 2`, and both differ from the rejected `--limit 0` answer;
+- `--limit 1` differs from `--limit 2`,
+  and both differ from the rejected `--limit 0` answer;
 - `--limit 5` and the omitted limit equal the `--limit 4000` capture byte for byte;
 - the tracked trace round trip is byte-identical and differs from the rejected unknown-kind answer.
 
 ## Limitations
 
 - The generator always writes the literal source text `Monochromatic repository`,
-  even when run on the toy repository; the trace fixtures preserve that literal.
-- The real capture uses `git log -M` only, so the raw log has no copy (`C`) or gitlink (`160000`) records.
+  even when run on the toy repository;
+  the trace fixtures preserve that literal.
+- The real capture uses `git log -M` only,
+  so the raw log has no copy (`C`) or gitlink (`160000`) records.
   Type changes (`T`) and renames (`R`) are present.
-  The existing unit tests cover the other parser and model branches, but no real-capture fixture here has them.
+  The existing unit tests cover the other parser and model branches,
+  but no real-capture fixture here has them.
 - The rejected miner fixtures pin the TypeScript error name and message.
-  Matching that wording is a port decision, not an interface obligation invented by this directory.
+  Matching that wording is a port decision,
+  not an interface obligation invented by this directory.
 - The tracked trace summary records the counts seen at capture;
   the tracked trace itself remains the input that the round trip exercises.
 
 ## Reproduction commands
 
 Run the three blocks in order in one shell so `$REPRO` and its environment stay set.
-The first block rebuilds the toy repository, compares the raw log and positive miner fixtures,
+The first block rebuilds the toy repository,
+compares the raw log and positive miner fixtures,
 and stops the toy repository's commit service.
 It writes only under a new folder in `~/temp/agent`.
 
@@ -219,7 +270,8 @@ done
 git -C "${REPRO}/toy-repository" monochromatic-git-policy-cli service stop
 ```
 
-The second block captures the parser, round-trip and rejected parser fixtures from the actual TypeScript.
+The second block captures the parser,
+round-trip and rejected parser fixtures from the actual TypeScript.
 
 ```bash
 # package/git-policy/cli.e2e/fixtures/commit-shape-trace/README.md
