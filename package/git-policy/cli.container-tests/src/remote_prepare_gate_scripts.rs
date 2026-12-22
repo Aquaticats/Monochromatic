@@ -38,6 +38,7 @@ use crate::remote_prepare_gate_check_lines::{
 /// What:
 /// imports CHECK_END_MARK,
 /// GATE_END_MARK,
+/// GATE_PROGRAM_BUILD_LINE,
 /// GATE_PROGRAM_WORDS,
 /// LAUNCHER_PATH_NODE_SCRIPT,
 /// RE.
@@ -46,6 +47,7 @@ use crate::remote_prepare_gate_check_lines::{
 use crate::remote_prepare_gate_script_words::{
     CHECK_END_MARK,
     GATE_END_MARK,
+    GATE_PROGRAM_BUILD_LINE,
     GATE_PROGRAM_WORDS,
     LAUNCHER_PATH_NODE_SCRIPT,
     RENTED_GATE_CHECKS_LOG,
@@ -173,6 +175,7 @@ pub fn gate_script_of(
         line_as_the_account(
             "cargo fetch --locked --manifest-path ../cli.fuzz/Cargo.toml",
         ),
+        line_as_the_account(GATE_PROGRAM_BUILD_LINE),
         mark_line_of("gate-start"),
         String::from("set +e"),
         format!(

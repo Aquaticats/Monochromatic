@@ -20,7 +20,7 @@ use git_policy_cli_container_tests::remote_branch_commands::{
 use git_policy_cli_container_tests::remote_branch_error::RemoteBranchError;
 use git_policy_cli_container_tests::remote_branch_pattern::KnownPattern;
 use git_policy_cli_container_tests::remote_branch_task::{
-    rented_task_args, step_log_name_of, task_script_path,
+    rented_task_args, step_log_name_of, task_manifest_path,
 };
 use serde_json::Value;
 use std::fs;
@@ -50,14 +50,31 @@ fn task_words_follow_the_rented_machine_script_line() {
         request.machine.as_str(),
         request.filter_words.as_slice(),
     );
-    let expected_script: String = task_script_path(request.worktree.as_str());
-    assert!(expected_script.ends_with("package/git-policy/cli/bin/native-rented-machine.ts"));
-    assert_eq!(words[0], expected_script);
-    assert_eq!(words[1], "test-binary");
-    assert_eq!(words[2], "--backend");
-    assert_eq!(words[3], "local-beam-gcloud");
-    assert_eq!(words[4], "qa-r1");
-    assert_eq!(words[5], "a_filter");
+    let expected_manifest: String = task_manifest_path(request.worktree.as_str());
+    assert!(expected_manifest.ends_with("package/git-policy/cli.container-tests/Cargo.toml"));
+    let start: usize = words
+        .iter()
+        .position(|word| return word == "--")
+        .expect("Cargo's words end before the program's own");
+    let (cargo_words, program_words): (&[String], &[String]) = words.split_at(start + 1);
+    assert_eq!(
+        cargo_words.to_vec(),
+        [
+            "run",
+            "--locked",
+            "--offline",
+            "--quiet",
+            "--manifest-path",
+            expected_manifest.as_str(),
+            "--bin",
+            "manage_remote_machine",
+            "--",
+        ]
+    );
+    assert_eq!(
+        program_words.to_vec(),
+        ["test-binary", "--backend", "local-beam-gcloud", "qa-r1", "a_filter"]
+    );
     assert_eq!(step_log_name_of("ovh", "qa", "r2", "test", &[String::new()]), "ovh-qa-r2-test-.log");
 }
 

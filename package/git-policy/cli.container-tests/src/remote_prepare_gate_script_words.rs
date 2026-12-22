@@ -45,15 +45,31 @@ pub const LAUNCHER_PATH_NODE_SCRIPT: &str =
     "import { computeEnvironment } from \"@monochromatic-dev/environment-launcher/ts\"; const computed = await computeEnvironment({ cwd: process.cwd(), env: process.env, root: process.cwd() }); process.stdout.write(computed.path);";
 
 /// What:
-///  `GATE_PROGRAM_WORDS` are the Node program words that run the whole gate.
+///  `GATE_PROGRAM_BUILD_LINE` builds the program that runs the whole gate.
 /// Why:
-///  The gate script starts this program from the crate folder.
+///  The machine's account runs it,
+///  because a build folder root made is one the account's later checks cannot write
+///  (`doc/troubleshooting/a-root-run-gate-program-creates-a-folder-the-accounts-checks-cannot-write.md`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const GATE_PROGRAM_WORDS = ['node', 'bin/native-rented-gate-program.ts'];
+/// const GATE_PROGRAM_BUILD_LINE = 'cargo build --locked --manifest-path ../cli.container-tests/Cargo.toml --bin run_remote_verification_program';
 /// ```
-pub const GATE_PROGRAM_WORDS: [&str; 2] = ["node", "bin/native-rented-gate-program.ts"];
+pub const GATE_PROGRAM_BUILD_LINE: &str = "cargo build --locked --manifest-path ../cli.container-tests/Cargo.toml --bin run_remote_verification_program";
+
+/// What:
+///  `GATE_PROGRAM_WORDS` are the words that run the whole gate.
+/// Why:
+///  The gate script starts this program from the crate folder,
+///  as root,
+///  and running the built file leaves nothing of root's in the build folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const GATE_PROGRAM_WORDS = ['../cli.container-tests/target/debug/run_remote_verification_program'];
+/// ```
+pub const GATE_PROGRAM_WORDS: [&str; 1] =
+    ["../cli.container-tests/target/debug/run_remote_verification_program"];
 
 /// What:
 ///  `CHECK_END_MARK` marks one check's own end line in the checks' log.
