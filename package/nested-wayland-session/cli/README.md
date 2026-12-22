@@ -2379,6 +2379,10 @@ and Qt 6 apps:
   Its buttons take no startup focus,
   so the first `Tab` focuses the first button;
   the Slint fixture opens with its first button focused.
+  Startup focus lets Qt deliver the focused event before window activation,
+  which can make Orca 51.2 skip the title;
+  see [`doc/troubleshooting/qt-quick-startup-focus-skips-orca-window-title.md`](
+  ../../../doc/troubleshooting/qt-quick-startup-focus-skips-orca-window-title.md).
 
 The `Containerfile` installs `qt6-declarative`,
 `qt6-wayland`,
