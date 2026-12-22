@@ -126,3 +126,51 @@ fn the_shared_path_is_one_plain_name_at_a_time() {
     let _kept: &Path = root.as_path();
     remove(root.as_path());
 }
+
+/// The walk owns a root and one open parent. A visitor borrows the parent.
+/// Duplicating it at every path can fail even when all the handles needed to read the path are open.
+#[test]
+fn tracked_names_do_not_need_a_spare_descriptor_for_every_visit() {
+    use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::descriptor_limit_child_test_support::{
+        child_directory,
+        leave_free,
+        restore_limit,
+        set_soft_limit,
+        started_this_test_in_a_child,
+        open_descriptors,
+    };
+    let Some(root) = child_directory() else {
+        started_this_test_in_a_child(
+            module_path!(),
+            "tracked_names_do_not_need_a_spare_descriptor_for_every_visit",
+            Some(fixture("tracked-folder-borrow").as_path()),
+        );
+        return;
+    };
+    let paths = ["first", "second"];
+    for name in paths {
+        std::fs::write(root.join(name), b"tracked").expect("write a tracked file");
+    }
+    // Keep the open root and the cached parent, with no spare slot for a per-file duplicate.
+    const ROOT_AND_CACHED_PARENT: usize = 2;
+    let limit = u64::try_from(open_descriptors() + ROOT_AND_CACHED_PARENT).expect("a descriptor count");
+    let before = set_soft_limit(limit);
+    let filled = leave_free(ROOT_AND_CACHED_PARENT);
+    let mut visits = Vec::new();
+    let result = walk_paths(
+        &root,
+        paths.iter(),
+        |item| return item.as_bytes(),
+        |_item, path, found, parent, _name| {
+            assert!(parent.metadata().expect("the borrowed parent is open").is_dir());
+            assert_eq!(found.kind, FoundKind::Regular);
+            visits.push(path.to_path_buf());
+            return Ok(());
+        },
+    );
+    drop(filled);
+    restore_limit(before);
+    result.expect("reading sibling facts needs only the root and cached parent");
+    assert_eq!(visits, paths.map(PathBuf::from));
+    remove(&root);
+}
