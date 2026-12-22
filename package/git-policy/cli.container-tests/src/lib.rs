@@ -2981,3 +2981,38 @@ pub mod split_rust_source_paths_placement_facts;
 /// Why:
 ///  One import reaches every reusable record and function this group ported.
 pub mod split_rust_source_paths;
+
+/// What:
+///  The public inputs of one live gate checks pair run.
+/// Why:
+///  The pair contract carries checked limits,
+///  run containers,
+///  manifest,
+///  toolchain,
+///  image,
+///  filter and hooks as one typed record.
+pub(crate) mod gate_live_pair_inputs;
+
+/// What:
+///  The production naming adapter of the live gate pair.
+/// Why:
+///  The container runner consumes sibling container names and lines through its hook.
+pub(crate) mod gate_live_pair_naming;
+
+/// What:
+///  The production memory meter adapter of the live gate pair.
+/// Why:
+///  The container runner consumes the sibling memory watch through its hook.
+pub(crate) mod gate_live_pair_memory;
+
+/// What:
+///  The check layer implementation over actual gate container runs.
+/// Why:
+///  The pair runner supervises the suite and Clippy containers and records Started IDs.
+pub(crate) mod gate_live_pair_layers;
+
+/// What:
+///  The top-level live gate checks pair call and public input contract.
+/// Why:
+///  One call binds the check pair runner to the actual gate container runner.
+pub mod gate_live_pair;
