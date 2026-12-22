@@ -1,0 +1,173 @@
+{
+  "sourceCommit": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "module": "src/podman.ts",
+  "cases": [
+    {
+      "id": "captures success",
+      "input": {
+        "args": [
+          "--version"
+        ],
+        "capture": true,
+        "allowFailure": false,
+        "response": {
+          "status": 0,
+          "signal": "",
+          "stdout": "podman version 6.0\n",
+          "stderr": ""
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "status": 0,
+          "signal": "",
+          "stdout": "podman version 6.0\n",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "id": "returns failure when allowed",
+      "input": {
+        "args": [
+          "fail"
+        ],
+        "capture": true,
+        "allowFailure": true,
+        "response": {
+          "status": 125,
+          "signal": "",
+          "stdout": "",
+          "stderr": "Error: boom\n"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "status": 125,
+          "signal": "",
+          "stdout": "",
+          "stderr": "Error: boom\n"
+        }
+      }
+    },
+    {
+      "id": "rejects failure with exact text",
+      "input": {
+        "args": [
+          "fail"
+        ],
+        "capture": true,
+        "allowFailure": false,
+        "response": {
+          "status": 125,
+          "signal": "",
+          "stdout": "",
+          "stderr": "Error: boom\n"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "Container command failed: fail (status 125, signal none). Error: boom\n"
+        }
+      }
+    },
+    {
+      "id": "rejects empty arguments naming undefined",
+      "input": {
+        "args": [],
+        "capture": true,
+        "allowFailure": false,
+        "response": {
+          "status": 3,
+          "signal": "",
+          "stdout": "",
+          "stderr": "no args\n"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "Container command failed: undefined (status 3, signal none). no args\n"
+        }
+      }
+    },
+    {
+      "id": "reports a signal when allowed",
+      "input": {
+        "args": [
+          "signal"
+        ],
+        "capture": true,
+        "allowFailure": true,
+        "response": {
+          "status": 1,
+          "signal": "SIGKILL",
+          "stdout": "",
+          "stderr": ""
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "status": 1,
+          "signal": "SIGKILL",
+          "stdout": "",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "id": "rejects a signal with exact text",
+      "input": {
+        "args": [
+          "signal"
+        ],
+        "capture": true,
+        "allowFailure": false,
+        "response": {
+          "status": 1,
+          "signal": "SIGKILL",
+          "stdout": "",
+          "stderr": ""
+        }
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "Container command failed: signal (status 1, signal SIGKILL). "
+        }
+      }
+    },
+    {
+      "id": "passes through silently when capture is false",
+      "input": {
+        "args": [
+          "silent"
+        ],
+        "capture": false,
+        "allowFailure": false,
+        "response": {
+          "status": 0,
+          "signal": "",
+          "stdout": "",
+          "stderr": ""
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "status": 0,
+          "signal": "",
+          "stdout": "",
+          "stderr": ""
+        }
+      }
+    }
+  ]
+}
