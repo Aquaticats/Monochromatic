@@ -55,10 +55,12 @@ It carries the exact approved versions:
   recording.
 
 It also installs `wireguard-tools`,
-`sops` and `age` from the CachyOS repositories,
+`sops`,
+`age` and `ripgrep` from the CachyOS repositories,
 for recordings whose program needs `wg`,
 decrypts a sops/age store,
-or creates its own age identity.
+creates its own age identity,
+or searches files with `rg`.
 
 The GPL asciinema binary exists only in this local image and is never
 committed to the repository.
@@ -320,7 +322,8 @@ The known capabilities are `NET_ADMIN`,
 the known sysctls are `net.ipv4.conf.all.src_valid_mark=1`,
 the known packages are `wireguard-tools`,
 `sops`,
-`age` and `rust-nightly`,
+`age`,
+`ripgrep` and `rust-nightly`,
 and the known kernel module is `wireguard`.
 Capabilities become `--cap-add` flags and sysctls become `--sysctl` arguments;
 requested packages name what the image built from `Containerfile` carries;
@@ -338,6 +341,7 @@ each sysctl value in `/proc/sys`,
 `wg --version` for `wireguard-tools`,
 `sops --version` for `sops`,
 `age --version` for `age`,
+`rg --version` for `ripgrep`,
 `cargo --version` for `rust-nightly`,
 which must name a nightly version,
 and for each kernel module,
@@ -706,7 +710,8 @@ The unit tests cover scenario validation,
 including refused unknown container rights,
 packages and kernel modules,
 the container requirement probe and missing-requirement report,
-including the `sops --version` and `age --version` package probes,
+including the `sops --version`,
+`age --version` and `rg --version` package probes,
 the declared unordered session lines,
 the known-defect lines and every order and presence the `wg-quicker` writers produce for `up` and `down`,
 and what both declarations still report,
