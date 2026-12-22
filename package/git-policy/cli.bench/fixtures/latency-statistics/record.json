@@ -1,0 +1,250 @@
+{
+  "source": "package/git-policy/cli/bin/native-perf-record.ts",
+  "capturedAtRevision": "4f99689a7756fec443314b6917628f6f9f565143",
+  "cases": [
+    {
+      "id": "record-sequence-keeps-order-and-skips-missing-entry",
+      "operation": "recordSequence",
+      "input": [
+        {
+          "operation": "record",
+          "input": {
+            "failures": [
+              {
+                "scenario": "status",
+                "wrapped": false,
+                "sample": 1,
+                "status": 1,
+                "stderr": "boom"
+              }
+            ],
+            "entry": {
+              "scenario": "status",
+              "kind": "forwarded",
+              "direct": {
+                "median": 2,
+                "p95": 3,
+                "medianAbsoluteDeviation": 1
+              },
+              "wrapped": {
+                "median": 4,
+                "p95": 6,
+                "medianAbsoluteDeviation": 2
+              },
+              "addedMedianMilliseconds": 2,
+              "addedP95Milliseconds": 3,
+              "pairedDelta": {
+                "median": 2,
+                "p95": 3,
+                "maximum": 3
+              },
+              "pairedRounds": [
+                {
+                  "round": 0,
+                  "direct": 1,
+                  "wrapped": 2
+                },
+                {
+                  "round": 1,
+                  "direct": 2,
+                  "wrapped": 4
+                },
+                {
+                  "round": 2,
+                  "direct": 3,
+                  "wrapped": 6
+                }
+              ],
+              "rawDirect": [
+                1,
+                2,
+                3
+              ],
+              "rawWrapped": [
+                2,
+                4,
+                6
+              ],
+              "rawPairedDeltas": [
+                1,
+                2,
+                3
+              ]
+            }
+          }
+        },
+        {
+          "operation": "record",
+          "input": {
+            "failures": [
+              {
+                "scenario": "commit-service",
+                "wrapped": true,
+                "sample": 2,
+                "stderr": "nope"
+              }
+            ]
+          }
+        },
+        {
+          "operation": "record",
+          "input": {
+            "failures": [],
+            "entry": {
+              "scenario": "commit-service",
+              "kind": "commit",
+              "direct": {
+                "median": 50,
+                "p95": 50,
+                "medianAbsoluteDeviation": 0
+              },
+              "wrapped": {
+                "median": 5050,
+                "p95": 5050,
+                "medianAbsoluteDeviation": 0
+              },
+              "addedMedianMilliseconds": 5000,
+              "addedP95Milliseconds": 5000,
+              "pairedDelta": {
+                "median": 5000,
+                "p95": 5000,
+                "maximum": 5000
+              },
+              "pairedRounds": [
+                {
+                  "round": 0,
+                  "direct": 50,
+                  "wrapped": 5050
+                }
+              ],
+              "rawDirect": [
+                50
+              ],
+              "rawWrapped": [
+                5050
+              ],
+              "rawPairedDeltas": [
+                5000
+              ]
+            }
+          }
+        },
+        {
+          "operation": "recorded",
+          "input": null
+        }
+      ],
+      "expected": {
+        "value": {
+          "failures": [
+            {
+              "scenario": "status",
+              "wrapped": false,
+              "sample": 1,
+              "status": 1,
+              "stderr": "boom"
+            },
+            {
+              "scenario": "commit-service",
+              "wrapped": true,
+              "sample": 2,
+              "stderr": "nope"
+            }
+          ],
+          "report": [
+            {
+              "scenario": "status",
+              "kind": "forwarded",
+              "direct": {
+                "median": 2,
+                "p95": 3,
+                "medianAbsoluteDeviation": 1
+              },
+              "wrapped": {
+                "median": 4,
+                "p95": 6,
+                "medianAbsoluteDeviation": 2
+              },
+              "addedMedianMilliseconds": 2,
+              "addedP95Milliseconds": 3,
+              "pairedDelta": {
+                "median": 2,
+                "p95": 3,
+                "maximum": 3
+              },
+              "pairedRounds": [
+                {
+                  "round": 0,
+                  "direct": 1,
+                  "wrapped": 2
+                },
+                {
+                  "round": 1,
+                  "direct": 2,
+                  "wrapped": 4
+                },
+                {
+                  "round": 2,
+                  "direct": 3,
+                  "wrapped": 6
+                }
+              ],
+              "rawDirect": [
+                1,
+                2,
+                3
+              ],
+              "rawWrapped": [
+                2,
+                4,
+                6
+              ],
+              "rawPairedDeltas": [
+                1,
+                2,
+                3
+              ]
+            },
+            {
+              "scenario": "commit-service",
+              "kind": "commit",
+              "direct": {
+                "median": 50,
+                "p95": 50,
+                "medianAbsoluteDeviation": 0
+              },
+              "wrapped": {
+                "median": 5050,
+                "p95": 5050,
+                "medianAbsoluteDeviation": 0
+              },
+              "addedMedianMilliseconds": 5000,
+              "addedP95Milliseconds": 5000,
+              "pairedDelta": {
+                "median": 5000,
+                "p95": 5000,
+                "maximum": 5000
+              },
+              "pairedRounds": [
+                {
+                  "round": 0,
+                  "direct": 50,
+                  "wrapped": 5050
+                }
+              ],
+              "rawDirect": [
+                50
+              ],
+              "rawWrapped": [
+                5050
+              ],
+              "rawPairedDeltas": [
+                5000
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

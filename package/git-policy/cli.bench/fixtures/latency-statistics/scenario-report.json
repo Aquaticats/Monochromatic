@@ -1,0 +1,335 @@
+{
+  "source": "package/git-policy/cli/bin/native-perf-measure.ts",
+  "capturedAtRevision": "4f99689a7756fec443314b6917628f6f9f565143",
+  "cases": [
+    {
+      "id": "forwarded-unmatched-rounds-preserved-order",
+      "operation": "scenarioReport",
+      "input": {
+        "scenario": "rev-parse",
+        "kind": "forwarded",
+        "direct": [
+          {
+            "sample": 3,
+            "elapsed": 4
+          },
+          {
+            "sample": 0,
+            "elapsed": 1
+          },
+          {
+            "sample": 1,
+            "elapsed": 2
+          }
+        ],
+        "wrapped": [
+          {
+            "sample": 3,
+            "elapsed": 7
+          },
+          {
+            "sample": 0,
+            "elapsed": 2
+          },
+          {
+            "sample": 2,
+            "elapsed": 3
+          }
+        ]
+      },
+      "expected": {
+        "value": {
+          "scenario": "rev-parse",
+          "kind": "forwarded",
+          "direct": {
+            "median": 2,
+            "p95": 4,
+            "medianAbsoluteDeviation": 1
+          },
+          "wrapped": {
+            "median": 3,
+            "p95": 7,
+            "medianAbsoluteDeviation": 1
+          },
+          "addedMedianMilliseconds": 1,
+          "addedP95Milliseconds": 3,
+          "pairedDelta": {
+            "median": 2,
+            "p95": 3,
+            "maximum": 3
+          },
+          "pairedRounds": [
+            {
+              "round": 3,
+              "direct": 4,
+              "wrapped": 7
+            },
+            {
+              "round": 0,
+              "direct": 1,
+              "wrapped": 2
+            }
+          ],
+          "rawDirect": [
+            4,
+            1,
+            2
+          ],
+          "rawWrapped": [
+            7,
+            2,
+            3
+          ],
+          "rawPairedDeltas": [
+            3,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "id": "commit-unmatched-rounds",
+      "operation": "scenarioReport",
+      "input": {
+        "scenario": "commit-service",
+        "kind": "commit",
+        "direct": [
+          {
+            "sample": 0,
+            "elapsed": 10
+          },
+          {
+            "sample": 1,
+            "elapsed": 20
+          },
+          {
+            "sample": 3,
+            "elapsed": 40
+          },
+          {
+            "sample": 4,
+            "elapsed": 50
+          }
+        ],
+        "wrapped": [
+          {
+            "sample": 0,
+            "elapsed": 12
+          },
+          {
+            "sample": 2,
+            "elapsed": 30
+          },
+          {
+            "sample": 3,
+            "elapsed": 48
+          },
+          {
+            "sample": 4,
+            "elapsed": 60
+          }
+        ]
+      },
+      "expected": {
+        "value": {
+          "scenario": "commit-service",
+          "kind": "commit",
+          "direct": {
+            "median": 30,
+            "p95": 50,
+            "medianAbsoluteDeviation": 15
+          },
+          "wrapped": {
+            "median": 39,
+            "p95": 60,
+            "medianAbsoluteDeviation": 15
+          },
+          "addedMedianMilliseconds": 9,
+          "addedP95Milliseconds": 10,
+          "pairedDelta": {
+            "median": 8,
+            "p95": 10,
+            "maximum": 10
+          },
+          "pairedRounds": [
+            {
+              "round": 0,
+              "direct": 10,
+              "wrapped": 12
+            },
+            {
+              "round": 3,
+              "direct": 40,
+              "wrapped": 48
+            },
+            {
+              "round": 4,
+              "direct": 50,
+              "wrapped": 60
+            }
+          ],
+          "rawDirect": [
+            10,
+            20,
+            40,
+            50
+          ],
+          "rawWrapped": [
+            12,
+            30,
+            48,
+            60
+          ],
+          "rawPairedDeltas": [
+            2,
+            8,
+            10
+          ]
+        }
+      }
+    },
+    {
+      "id": "single-pair-round-seven",
+      "operation": "scenarioReport",
+      "input": {
+        "scenario": "status",
+        "kind": "forwarded",
+        "direct": [
+          {
+            "sample": 7,
+            "elapsed": 100
+          }
+        ],
+        "wrapped": [
+          {
+            "sample": 7,
+            "elapsed": 150
+          }
+        ]
+      },
+      "expected": {
+        "value": {
+          "scenario": "status",
+          "kind": "forwarded",
+          "direct": {
+            "median": 100,
+            "p95": 100,
+            "medianAbsoluteDeviation": 0
+          },
+          "wrapped": {
+            "median": 150,
+            "p95": 150,
+            "medianAbsoluteDeviation": 0
+          },
+          "addedMedianMilliseconds": 50,
+          "addedP95Milliseconds": 50,
+          "pairedDelta": {
+            "median": 50,
+            "p95": 50,
+            "maximum": 50
+          },
+          "pairedRounds": [
+            {
+              "round": 7,
+              "direct": 100,
+              "wrapped": 150
+            }
+          ],
+          "rawDirect": [
+            100
+          ],
+          "rawWrapped": [
+            150
+          ],
+          "rawPairedDeltas": [
+            50
+          ]
+        }
+      }
+    },
+    {
+      "id": "reject-empty-direct",
+      "operation": "scenarioReport",
+      "input": {
+        "scenario": "status",
+        "kind": "forwarded",
+        "direct": [],
+        "wrapped": [
+          {
+            "sample": 0,
+            "elapsed": 1
+          }
+        ]
+      },
+      "expected": {
+        "error": {
+          "name": "SampleSetError",
+          "message": "Sample index -1 is outside a set of 0 samples."
+        }
+      }
+    },
+    {
+      "id": "reject-empty-wrapped",
+      "operation": "scenarioReport",
+      "input": {
+        "scenario": "status",
+        "kind": "forwarded",
+        "direct": [
+          {
+            "sample": 0,
+            "elapsed": 1
+          }
+        ],
+        "wrapped": []
+      },
+      "expected": {
+        "error": {
+          "name": "SampleSetError",
+          "message": "Sample index -1 is outside a set of 0 samples."
+        }
+      }
+    },
+    {
+      "id": "reject-both-empty",
+      "operation": "scenarioReport",
+      "input": {
+        "scenario": "status",
+        "kind": "forwarded",
+        "direct": [],
+        "wrapped": []
+      },
+      "expected": {
+        "error": {
+          "name": "SampleSetError",
+          "message": "Sample index -1 is outside a set of 0 samples."
+        }
+      }
+    },
+    {
+      "id": "reject-no-paired-rounds",
+      "operation": "scenarioReport",
+      "input": {
+        "scenario": "status",
+        "kind": "forwarded",
+        "direct": [
+          {
+            "sample": 0,
+            "elapsed": 1
+          }
+        ],
+        "wrapped": [
+          {
+            "sample": 1,
+            "elapsed": 2
+          }
+        ]
+      },
+      "expected": {
+        "error": {
+          "name": "SampleSetError",
+          "message": "Sample index -1 is outside a set of 0 samples."
+        }
+      }
+    }
+  ]
+}
