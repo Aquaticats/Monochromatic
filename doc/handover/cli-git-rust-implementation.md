@@ -72,6 +72,12 @@ Each checker reproduced the findings in all 111 observations from the other cons
 Keep the unexplained service timeout separate from the retained scratch files.
 Keep the reference cases byte-exact,
 including the line endings in the recorded manifests.
+`package/linter/monochromatic-lint` imports TypeScript from the wrapper's `bin` folder.
+When those imports go,
+keep `asset/readme/*.ts` in the `include` list of its `tsconfig.json`.
+When issue 6360 is done,
+tell the session that [records the README terminals](readme-terminal-recordings.md),
+which records `package/git-policy/cli` only after that.
 
 #### Check delivery and ordinary use
 
