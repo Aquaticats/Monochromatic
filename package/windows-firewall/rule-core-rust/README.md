@@ -17,9 +17,11 @@ and one expiry.
 A target is one program file,
 a folder with everything under it,
 or visitors on a port.
-A program or folder target is outgoing traffic,
-and may be limited to one other-side port with TCP or UDP,
-or one address.
+A program or folder target is outgoing traffic.
+A program target may be limited to one other-side port with TCP or UDP,
+or one address;
+a folder target never carries a limit,
+because no command and no pop-up answer limits a folder.
 A visitors target is incoming traffic on this PC's local port,
 with TCP or UDP required.
 Direction and port side come from the target,
@@ -72,8 +74,7 @@ and either this PC's local port or the other side's remote port.
 Program and folder rules apply on every network,
 so their network set is domain,
 private and public.
-A program's port limit is the other side's port;
-a folder's port limit is also the other side's port.
+A program's port limit is the other side's port.
 A visitors rule names this PC's local port,
 TCP or UDP,
 the private network profile,

@@ -49,17 +49,16 @@ fn program_rule(
     );
 }
 
-/// Builds one folder rule with a limit.
+/// Builds one folder rule,
+/// which never carries a limit.
 fn folder_rule(
     path: &str,
     action: Action,
-    limit: Option<Limit>,
 ) -> Rule {
     return Rule::new(
         action,
         Target::Folder {
             path: WindowsPath::new(path),
-            limit,
         },
         Expiry::Forever,
     );
@@ -105,7 +104,7 @@ fn sorted(mut rules: Vec<WindowsRule>) -> Vec<WindowsRule> {
 /// on every network.
 #[test]
 fn folder_block_expands_to_present_files_only() {
-    let folder: Rule = folder_rule(r"C:\Games", Action::Block, None);
+    let folder: Rule = folder_rule(r"C:\Games", Action::Block);
     let files: Vec<PresentFile> = vec![
         present(r"C:\Games\a.exe", None),
         present(r"C:\Games2\b.exe", None),
@@ -125,7 +124,7 @@ fn folder_block_expands_to_present_files_only() {
 /// An allow inside a blocked folder removes that file's folder block.
 #[test]
 fn allow_inside_blocked_folder_removes_that_files_block() {
-    let folder: Rule = folder_rule(r"C:\Program Files\Adobe", Action::Block, None);
+    let folder: Rule = folder_rule(r"C:\Program Files\Adobe", Action::Block);
     let program: Rule = program_rule(
         r"C:\Program Files\Adobe\Acrobat.exe",
         Action::Allow,
@@ -162,7 +161,7 @@ fn allow_inside_blocked_folder_removes_that_files_block() {
 /// A program's allow inside a blocked folder survives any number of later checks.
 #[test]
 fn program_allow_inside_blocked_folder_survives_repeated_checks() {
-    let folder: Rule = folder_rule(r"C:\Program Files\Adobe", Action::Block, None);
+    let folder: Rule = folder_rule(r"C:\Program Files\Adobe", Action::Block);
     let program: Rule = program_rule(
         r"C:\Program Files\Adobe\Acrobat.exe",
         Action::Allow,
@@ -308,7 +307,7 @@ fn limited_allow_under_program_block_reports_conflict_and_keeps_block() {
 /// and the folder's exact block rule is kept.
 #[test]
 fn limited_allow_under_folder_block_reports_conflict_and_keeps_block() {
-    let folder: Rule = folder_rule(r"C:\Games", Action::Block, None);
+    let folder: Rule = folder_rule(r"C:\Games", Action::Block);
     let allow: Rule = program_rule(
         r"C:\Games\a.exe",
         Action::Allow,
@@ -344,7 +343,7 @@ fn limited_allow_under_folder_block_reports_conflict_and_keeps_block() {
 /// A program block inside an allowed folder applies beside the folder's allow.
 #[test]
 fn program_block_inside_allowed_folder_gives_both_rules() {
-    let folder: Rule = folder_rule(r"C:\Games", Action::Allow, None);
+    let folder: Rule = folder_rule(r"C:\Games", Action::Allow);
     let program: Rule = program_rule(r"C:\Games\cheat.exe", Action::Block, None, None);
     let files: Vec<PresentFile> = vec![
         present(r"C:\Games\cheat.exe", None),
@@ -365,8 +364,8 @@ fn program_block_inside_allowed_folder_gives_both_rules() {
 /// while the outer folder rule keeps the rest.
 #[test]
 fn inner_folder_overrides_outer_folder() {
-    let outer: Rule = folder_rule(r"C:\Games", Action::Allow, None);
-    let inner: Rule = folder_rule(r"C:\Games\Untrusted", Action::Block, None);
+    let outer: Rule = folder_rule(r"C:\Games", Action::Allow);
+    let inner: Rule = folder_rule(r"C:\Games\Untrusted", Action::Block);
     let files: Vec<PresentFile> = vec![
         present(r"C:\Games\Untrusted\bad.exe", None),
         present(r"C:\Games\good.exe", None),
@@ -532,36 +531,6 @@ fn ports_directions_protocols_and_networks() {
     );
 }
 
-/// A folder rule's port limit is the other side's port and reaches its exact rules.
-#[test]
-fn folder_port_limit_reaches_exact_rules() {
-    let folder: Rule = folder_rule(
-        r"C:\Games",
-        Action::Block,
-        Some(Limit::Port {
-            port: PortLimit {
-                port: 445,
-                protocol: PortProtocol::Tcp,
-            },
-        }),
-    );
-    let files: Vec<PresentFile> = vec![present(r"C:\Games\a.exe", None)];
-    let desired: DesiredRules = compute_windows_rules(&[folder], &files, 0, 50);
-    assert_eq!(
-        desired.rules,
-        vec![WindowsRule {
-            direction: Direction::Outgoing,
-            program: Some(WindowsPath::new(r"C:\Games\a.exe")),
-            action: Action::Block,
-            protocol: Protocol::Tcp,
-            local_port: None,
-            remote_port: Some(445),
-            address: None,
-            networks: Networks::ALL,
-        }]
-    );
-}
-
 /// Expired rules and restart rules from another boot contribute nothing,
 /// while forever rules stay.
 #[test]
@@ -571,7 +540,6 @@ fn ended_rules_do_not_contribute() {
         Action::Block,
         Target::Folder {
             path: WindowsPath::new(r"C:\Games"),
-            limit: None,
         },
         Expiry::At {
             unix_seconds: 50,
@@ -586,7 +554,6 @@ fn ended_rules_do_not_contribute() {
         Action::Block,
         Target::Folder {
             path: WindowsPath::new(r"C:\Games"),
-            limit: None,
         },
         Expiry::UntilRestart {
             boot_started_unix_seconds: 500,
@@ -600,7 +567,7 @@ fn ended_rules_do_not_contribute() {
     );
     let same_boot: DesiredRules = compute_windows_rules(&restart_rules, &files, 0, 500);
     assert_eq!(same_boot.rules.len(), 1);
-    let forever: Rule = folder_rule(r"C:\Games", Action::Block, None);
+    let forever: Rule = folder_rule(r"C:\Games", Action::Block);
     assert_eq!(
         compute_windows_rules(&[forever], &files, 0, 9_000).rules,
         vec![exact_program(r"C:\Games\a.exe", Action::Block)]
@@ -611,7 +578,7 @@ fn ended_rules_do_not_contribute() {
 /// and two existing copies become one removal with no addition.
 #[test]
 fn duplicates_collapse_and_extra_existing_copies_are_removed() {
-    let folder: Rule = folder_rule(r"C:\Games", Action::Block, None);
+    let folder: Rule = folder_rule(r"C:\Games", Action::Block);
     let files: Vec<PresentFile> = vec![
         present(r"C:\Games\a.exe", None),
         present(r"c:\games\A.EXE", None),
@@ -660,7 +627,7 @@ fn smallest_change_list_adds_and_removes_only_differences() {
 /// `Program Files (x86)` and non-ASCII letters expand like any other.
 #[test]
 fn paths_with_spaces_and_non_ascii_expand() {
-    let folder: Rule = folder_rule(r"C:\Program Files (x86)\Übung", Action::Allow, None);
+    let folder: Rule = folder_rule(r"C:\Program Files (x86)\Übung", Action::Allow);
     let files: Vec<PresentFile> = vec![present(r"c:\program files (x86)\übung\Café.exe", None)];
     assert_eq!(
         compute_windows_rules(&[folder], &files, 0, 50).rules,

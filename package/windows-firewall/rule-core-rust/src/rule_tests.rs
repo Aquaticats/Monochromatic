@@ -45,7 +45,6 @@ fn rule_keeps_action_target_and_expiry() {
     assert_eq!(rule.target.direction(), Direction::Outgoing);
     let folder: Target = Target::Folder {
         path: WindowsPath::new(r"C:\Games"),
-        limit: None,
     };
     let port: Target = Target::Port {
         port: 25565,
@@ -53,6 +52,15 @@ fn rule_keeps_action_target_and_expiry() {
     };
     assert_eq!(folder.direction(), Direction::Outgoing);
     assert_eq!(port.direction(), Direction::Incoming);
+}
+
+/// A folder rule never carries a limit:
+/// a limit stored by an older spelling is ignored.
+#[test]
+fn folder_rule_has_no_limit() {
+    let stored_text: &str = r#"{"action":"block","target":{"kind":"folder","path":"C:\\Games","limit":{"kind":"port","port":{"port":443,"protocol":"tcp"}}},"expiry":"forever"}"#;
+    let rule: Rule = serde_json::from_str(stored_text).expect("a folder rule parses");
+    assert_eq!(rule.target.limit(), None);
 }
 
 /// Each expiry kind answers for the right times and boot starts.

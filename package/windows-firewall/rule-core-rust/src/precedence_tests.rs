@@ -61,7 +61,6 @@ fn folder_rule(
         action,
         Target::Folder {
             path: WindowsPath::new(path),
-            limit: None,
         },
         Expiry::Forever,
     );
@@ -134,7 +133,6 @@ fn expired_and_other_boot_rules_do_not_answer() {
         Action::Block,
         Target::Folder {
             path: WindowsPath::new(r"C:\Games"),
-            limit: None,
         },
         Expiry::At {
             unix_seconds: 100,
@@ -144,7 +142,6 @@ fn expired_and_other_boot_rules_do_not_answer() {
         Action::Allow,
         Target::Folder {
             path: WindowsPath::new(r"C:\Games"),
-            limit: None,
         },
         Expiry::UntilRestart {
             boot_started_unix_seconds: 500,

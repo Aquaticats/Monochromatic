@@ -163,13 +163,14 @@ pub struct PortLimit {
 }
 
 /// What:
-///     `Limit` narrows a program or folder rule to one other-side port or one address.
+///     `Limit` narrows a program rule to one other-side port or one address.
 ///     Its sibling is two optional fields,
 ///     which would allow an impossible port without a protocol.
 /// Why:
 ///     The pop-up offers this program,
 ///     this program to a port,
-///     or this program to an address.
+///     or this program to an address,
+///     while a folder answer always covers the whole folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -208,7 +209,7 @@ pub enum Limit {
 /// ```ts
 /// type Target =
 ///   | { kind: 'program'; path: WindowsPath; signer?: string; limit?: Limit }
-///   | { kind: 'folder'; path: WindowsPath; limit?: Limit }
+///   | { kind: 'folder'; path: WindowsPath }
 ///   | { kind: 'port'; port: number; protocol: PortProtocol };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -228,12 +229,12 @@ pub enum Target {
         limit: Option<Limit>,
     },
     /// A folder and every file under it,
-    /// outgoing.
+    /// outgoing,
+    /// with no limit,
+    /// because no command and no pop-up answer limits a folder.
     Folder {
         /// The folder path.
         path: WindowsPath,
-        /// An optional other-side port or address limit.
-        limit: Option<Limit>,
     },
     /// Visitors coming in on one port of this PC.
     Port {
@@ -273,26 +274,26 @@ impl Target {
     }
 
     /// What:
-    ///     `limit` lends the optional other-side limit of a program or folder target.
+    ///     `limit` lends the optional other-side limit of a program target.
     /// Why:
-    ///     Conflict checks compare whether one rule's limit covers another's.
+    ///     Conflict checks compare whether one rule's limit covers another's,
+    ///     and a folder has no limit to lend.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// limit(): Limit | undefined
     /// ```
     pub fn limit(&self) -> Option<&Limit> {
-        // Each non-port target holds its own optional limit.
+        // Only a program target carries an optional limit.
         match self {
             Target::Program {
                 limit,
                 ..
             } => return limit.as_ref(),
             Target::Folder {
-                limit,
                 ..
-            } => return limit.as_ref(),
-            Target::Port {
+            }
+            | Target::Port {
                 ..
             } => return None,
         }

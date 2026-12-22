@@ -155,7 +155,7 @@ pub struct WindowsRule {
     /// `u16` is the width of a Windows Firewall port;
     /// `u32` would need a range check.
     pub local_port: Option<u16>,
-    /// The other side's port for an outgoing program or folder limit,
+    /// The other side's port for an outgoing program limit,
     /// or `None` otherwise.
     pub remote_port: Option<u16>,
     /// The other-side address limit,
@@ -393,20 +393,20 @@ fn windows_rule_for_file(
     file_path: &WindowsPath,
     rule: &Rule,
 ) -> Option<WindowsRule> {
-    // Each non-port target holds its own optional limit.
-    let limit: &Option<Limit> = match &rule.target {
-        Target::Program {
-            limit,
-            ..
-        } => limit,
-        Target::Folder {
-            limit,
-            ..
-        } => limit,
+    // A port target never answers for one program file.
+    match &rule.target {
         Target::Port {
             ..
         } => return None,
-    };
+        Target::Program {
+            ..
+        }
+        | Target::Folder {
+            ..
+        } => {}
+    }
+    // Only a program target carries a limit; a folder answer has none.
+    let limit: Option<&Limit> = rule.target.limit();
     // `let ...` unpacks the protocol, other-side port and address fields from one limit.
     let (protocol, remote_port, address) = fields_for_limit(limit);
     // `.clone()` copies the borrowed path into the owned Windows rule.
@@ -434,7 +434,7 @@ fn windows_rule_for_file(
 /// ```ts
 /// function fieldsForLimit(limit: Limit | undefined): [Protocol, number | undefined, string | undefined]
 /// ```
-fn fields_for_limit(limit: &Option<Limit>) -> (Protocol, Option<u16>, Option<String>) {
+fn fields_for_limit(limit: Option<&Limit>) -> (Protocol, Option<u16>, Option<String>) {
     // `match` on the optional limit picks no limit, a port limit or an address limit.
     match limit {
         None => return (Protocol::Any, None, None),

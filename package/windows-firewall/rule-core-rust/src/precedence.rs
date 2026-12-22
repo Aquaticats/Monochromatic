@@ -100,7 +100,6 @@ pub fn answers_for_file<'a>(
             }
             Target::Folder {
                 path: folder_path,
-                ..
             } => {
                 if !path.is_in_folder(folder_path) {
                     continue;

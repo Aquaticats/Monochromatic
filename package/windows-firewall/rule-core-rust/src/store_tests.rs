@@ -44,7 +44,6 @@ use crate::{
     Action,
     Expiry,
     Limit,
-    PortLimit,
     PortProtocol,
     Rule,
     Target,
@@ -71,12 +70,6 @@ fn sample_rules() -> Vec<Rule> {
         Action::Block,
         Target::Folder {
             path: WindowsPath::new(r"C:\Program Files\Adobe"),
-            limit: Some(Limit::Port {
-                port: PortLimit {
-                    port: 443,
-                    protocol: PortProtocol::Tcp,
-                },
-            }),
         },
         Expiry::UntilRestart {
             boot_started_unix_seconds: 500,
