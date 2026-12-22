@@ -3,7 +3,9 @@
 //! Why:
 //!  `LiveBase` implements `TestSelectionArguments`,
 //!  and it must delegate to the canonical shared mutation engine helper,
-//!  covering command insertion, whitespace distinctions, scope results and every refusal.
+//!  covering command insertion,
+//!  whitespace distinctions,
+//!  scope results and every refusal.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -30,7 +32,8 @@ use std::path::PathBuf;
 ///     `FixtureOutcome` and `SelectionFixture` are the corpus shapes;
 ///     their sibling JSON values would defer branch checks to assertions.
 /// Why:
-///     one reader parses direct selection, constants and pass-one cases.
+///     one reader parses direct selection,
+///     constants and pass-one cases.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

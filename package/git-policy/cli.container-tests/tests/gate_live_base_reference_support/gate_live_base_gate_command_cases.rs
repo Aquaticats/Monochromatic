@@ -2,7 +2,11 @@
 //!  Replay the captured gate command cases through the live command layer.
 //! Why:
 //!  `LiveBase` implements `GateCommandLayer::run` over the shared supervisor,
-//!  and every environment, working directory, signal, timeout, missing-program and nonzero path must keep its outcome.
+//!  and every environment,
+//!  working directory,
+//!  signal,
+//!  timeout,
+//!  missing-program and nonzero path must keep its outcome.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -29,7 +33,8 @@ use std::path::{
 /// Import the typed gate command fixture records and reader.
 ///
 /// What:
-///     `FixtureOutcome`, `GateCommandFixture` and `GateCommandValue` are the corpus shapes;
+///     `FixtureOutcome`,
+///     `GateCommandFixture` and `GateCommandValue` are the corpus shapes;
 ///     their sibling JSON values would defer field checks to assertions.
 /// Why:
 ///     one reader parses every recorded command case.
@@ -47,7 +52,10 @@ use crate::gate_live_base_corpus::{
 /// Import the stand-in construction and comparison helpers.
 ///
 /// What:
-///     `make_standin`, `resolve_program`, `resolve_environment`, `make_working_directory`,
+///     `make_standin`,
+///     `resolve_program`,
+///     `resolve_environment`,
+///     `make_working_directory`,
 ///     `normalize_text` and `assert_message_matches` map fixture tokens to real stand-in paths;
 ///     their sibling raw paths would vary between checkouts.
 /// Why:
@@ -66,11 +74,14 @@ use crate::gate_live_base_standin::{
     resolve_environment,
     resolve_program,
 };
-/// Import the live layer, command request and command layer helpers.
+/// Import the live layer,
+/// command request and command layer helpers.
 ///
 /// What:
-///     `LiveBase`, `GateCommandRequest`, `GateCommandOutcome`, `run_gate_command_with` and
-///     `run_gate_command_or_throw_with` are the public seam under test;
+///     `LiveBase`,
+///     `GateCommandRequest`,
+///     `GateCommandOutcome`,
+///     `run_gate_command_with` and `run_gate_command_or_throw_with` are the public seam under test;
 ///     their sibling calling the default layer directly would skip `LiveBase`.
 /// Why:
 ///     the captured cases must exercise the exact struct the wrapper will bind.
@@ -90,7 +101,9 @@ use git_policy_cli_container_tests::gate_live_base::LiveBase;
 /// Compare one captured gate command outcome with a real outcome.
 ///
 /// What:
-///     `assert_gate_value` checks status, normalized streams, timeout flag and problem;
+///     `assert_gate_value` checks status,
+///     normalized streams,
+///     timeout flag and problem;
 ///     its sibling comparing only status would miss forwarded paths and signal problems.
 /// Why:
 ///     all five captured fields of `GateCommandOutcome` are part of the compatibility contract.

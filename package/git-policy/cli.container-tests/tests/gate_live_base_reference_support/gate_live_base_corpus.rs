@@ -84,7 +84,8 @@ use std::path::{
 ///     `fixture_root` joins the package manifest directory with `fixtures/gate-live-base`;
 ///     its sibling `env!("CARGO_MANIFEST_DIR")` alone would point at the package root.
 /// Why:
-///     nextest may run from another directory, so fixture paths cannot be relative.
+///     nextest may run from another directory,
+///     so fixture paths cannot be relative.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -164,7 +165,8 @@ pub fn read_fixture_json<T: DeserializeOwned>(relative_path: &str) -> T {
         .unwrap_or_else(|error| panic!("fixture {relative_path} parses: {error}"));
 }
 
-/// What one fixture case answered, accepted or refused.
+/// What one fixture case answered,
+/// accepted or refused.
 ///
 /// What:
 ///     `FixtureOutcome<T>` is either a typed value or a named error with a message;
@@ -215,7 +217,8 @@ pub struct TestBaseLayersFixture {
 /// One captured test base command case.
 ///
 /// What:
-///     `TestBaseLayerCase` holds the name, request inputs and expected outcome;
+///     `TestBaseLayerCase` holds the name,
+///     request inputs and expected outcome;
 ///     its sibling inline values would make the document unreadable.
 /// Why:
 ///     the replay asserts one named case at a time.
@@ -237,8 +240,11 @@ pub struct TestBaseLayerCase {
 /// What one captured test base command requested.
 ///
 /// What:
-///     `TestBaseLayerInput` holds the program role, arguments, capture flag,
-///     explicit environment, deadline and allow-failure switch;
+///     `TestBaseLayerInput` holds the program role,
+///     arguments,
+///     capture flag,
+///     explicit environment,
+///     deadline and allow-failure switch;
 ///     its sibling the Rust request alone would lose the program-role token.
 /// Why:
 ///     the program role maps to the stand-in symlink or missing name per platform.
@@ -250,13 +256,15 @@ pub struct TestBaseLayerCase {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TestBaseLayerInput {
-    /// The program role token, such as `fixture-node` or `node-on-path`.
+    /// The program role token,
+    /// such as `fixture-node` or `node-on-path`.
     pub program_kind: String,
     /// The complete argument array.
     pub args: Vec<String>,
     /// Whether both output streams are captured.
     pub capture: bool,
-    /// Explicit child environment pairs, or nothing to inherit.
+    /// Explicit child environment pairs,
+    /// or nothing to inherit.
     pub environment: Option<BTreeMap<String, String>>,
     /// Optional deadline in milliseconds.
     pub deadline_milliseconds: Option<u64>,
@@ -309,7 +317,9 @@ pub struct GateCommandFixture {
 /// One captured gate command case.
 ///
 /// What:
-///     `GateCommandCase` holds the name, operation, request and outcome;
+///     `GateCommandCase` holds the name,
+///     operation,
+///     request and outcome;
 ///     its sibling inline values would hide which operation ran.
 /// Why:
 ///     the replay selects `run` or `runOrThrow` from the record.
@@ -333,7 +343,9 @@ pub struct GateCommandCase {
 /// What one captured gate command requested.
 ///
 /// What:
-///     `GateCommandInput` holds the program role, arguments, deadline,
+///     `GateCommandInput` holds the program role,
+///     arguments,
+///     deadline,
 ///     explicit environment and optional working directory token;
 ///     its sibling the runtime request would lose the program-role token.
 /// Why:
@@ -352,7 +364,8 @@ pub struct GateCommandInput {
     pub args: Vec<String>,
     /// How long the command may run in milliseconds.
     pub deadline_milliseconds: u64,
-    /// Explicit child environment pairs, or nothing to inherit.
+    /// Explicit child environment pairs,
+    /// or nothing to inherit.
     pub environment: Option<BTreeMap<String, String>>,
     /// The `<working-directory>` token or nothing for the inherited directory.
     pub working_directory: Option<String>,
@@ -361,7 +374,9 @@ pub struct GateCommandInput {
 /// What one captured gate command answered.
 ///
 /// What:
-///     `GateCommandValue` holds status, streams, timeout flag and optional problem text;
+///     `GateCommandValue` holds status,
+///     streams,
+///     timeout flag and optional problem text;
 ///     its sibling a struct without the problem field would hide start and signal failures.
 /// Why:
 ///     the replay compares all five outcome fields.
@@ -381,14 +396,17 @@ pub struct GateCommandValue {
     pub stderr: String,
     /// Whether the deadline stopped the command.
     pub timed_out: bool,
-    /// Why the command never ran to an exit, when it did not.
+    /// Why the command never ran to an exit,
+    /// when it did not.
     pub problem: Option<String>,
 }
 
 /// The test selection fixture document.
 ///
 /// What:
-///     `SelectionFixture` holds constants, crate inputs, direct selection cases and pass-one cases;
+///     `SelectionFixture` holds constants,
+///     crate inputs,
+///     direct selection cases and pass-one cases;
 ///     its sibling separate files would split one shared crate fixture.
 /// Why:
 ///     direct selection and pass one share the synthetic crate inputs.
@@ -432,7 +450,8 @@ pub struct SelectionConstants {
 /// One direct test-selection case.
 ///
 /// What:
-///     `DirectCase` holds the name, command input and expected command or error;
+///     `DirectCase` holds the name,
+///     command input and expected command or error;
 ///     its sibling inline fields would hide the input shape.
 /// Why:
 ///     the replay calls the live selection layer with one input record.
@@ -492,7 +511,9 @@ pub struct DirectValue {
 /// One pass-one case over the synthetic crate.
 ///
 /// What:
-///     `PassOneCase` holds the name, scopes and command input, and expected result or refusal;
+///     `PassOneCase` holds the name,
+///     scopes and command input,
+///     and expected result or refusal;
 ///     its sibling direct validation cases would lose the crate context.
 /// Why:
 ///     the replay materializes the crate once and walks these cases.
@@ -534,7 +555,8 @@ pub struct PassOneInput {
 /// One successful pass-one answer.
 ///
 /// What:
-///     `PassOneValue` holds the rewritten command, scanned scope and filterset;
+///     `PassOneValue` holds the rewritten command,
+///     scanned scope and filterset;
 ///     its sibling separate records would lose which filterset the command carries.
 /// Why:
 ///     the replay compares all three parts of the answer.
@@ -556,7 +578,9 @@ pub struct PassOneValue {
 /// The captured test scope fields.
 ///
 /// What:
-///     `ScopeRecord` holds library modules, their count, test targets and mutated modules;
+///     `ScopeRecord` holds library modules,
+///     their count,
+///     test targets and mutated modules;
 ///     its sibling the ported `TestScope` has the same fields but fixture parsing stays separate.
 /// Why:
 ///     the replay compares each scope field with the captured record.
@@ -599,7 +623,9 @@ pub struct ContextFixture {
 /// One temporary context cleanup case.
 ///
 /// What:
-///     `ContextCase` holds the name, prefix and body-failure switch, plus expected observations;
+///     `ContextCase` holds the name,
+///     prefix and body-failure switch,
+///     plus expected observations;
 ///     its sibling inline booleans would hide the input.
 /// Why:
 ///     the replay opens one context per case and checks cleanup.
@@ -664,7 +690,8 @@ pub struct ContextOutcome {
     pub name_starts_with_prefix: bool,
     /// Whether the context folder sits directly under the base folder.
     pub under_base: bool,
-    /// The thrown body sentence, or nothing when the body succeeded.
+    /// The thrown body sentence,
+    /// or nothing when the body succeeded.
     pub thrown: Option<String>,
 }
 
@@ -690,7 +717,8 @@ pub struct IndexFixture {
 /// One recorded fixture file digest and size.
 ///
 /// What:
-///     `FixtureFileRecord` holds the relative path, SHA-256 hex digest and byte count;
+///     `FixtureFileRecord` holds the relative path,
+///     SHA-256 hex digest and byte count;
 ///     its sibling a path alone would not pin the content.
 /// Why:
 ///     the digest test reads each file and compares both fields.

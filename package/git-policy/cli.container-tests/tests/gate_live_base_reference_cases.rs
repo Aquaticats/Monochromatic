@@ -3,7 +3,10 @@
 //! Why:
 //!  The corpus froze TypeScript execution-layer behavior before the Rust port,
 //!  and these tests prove the public live layers match it on success and rejection paths.
-//!  No Podman, container, image build, network or Node process runs.
+//!  No Podman,
+//!  container,
+//!  image build,
+//!  network or Node process runs.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -72,7 +75,8 @@ use crate::gate_live_base_corpus::{
 ///     and compares both digest and byte count;
 ///     its sibling trusting the files without hashes would miss corpus edits.
 /// Why:
-///     the captured corpus is the durable proof oracle, so its bytes must stay pinned.
+///     the captured corpus is the durable proof oracle,
+///     so its bytes must stay pinned.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -57,10 +57,12 @@ use std::path::{
 /// ```
 use std::time::Duration;
 
-/// Import the shared base image command request, outcome and runner.
+/// Import the shared base image command request,
+/// outcome and runner.
 ///
 /// What:
-///     `CommandRequest`, `CommandOutcome` and `run_command` execute one complete argument array
+///     `CommandRequest`,
+///     `CommandOutcome` and `run_command` execute one complete argument array
 ///     with the shared program watch library and capture handling;
 ///     their sibling `std::process::Command` would lack the shared bounded start and wait.
 /// Why:
@@ -119,10 +121,14 @@ use crate::gate_checks_error::NativeVerificationError;
 /// // type TestSelectionArguments = { select_tests_arguments(command, filterset) };
 /// ```
 use crate::gate_checks_pass_one::TestSelectionArguments;
-/// Import the test base layer trait, records and path layout.
+/// Import the test base layer trait,
+/// records and path layout.
 ///
 /// What:
-///     `TestBaseLayers`, `BuildContext`, `TestBaseLocations`, `TestBaseCommandRequest` and
+///     `TestBaseLayers`,
+///     `BuildContext`,
+///     `TestBaseLocations`,
+///     `TestBaseCommandRequest` and
 ///     `TestBaseCommandOutcome` describe the effects and records of the base image helpers;
 ///     their sibling free functions would hardcode the real runner everywhere.
 /// Why:
@@ -171,7 +177,8 @@ use monochromatic_mutation_test_cli_cargo_mutants::mutation_plan_campaign_pass_c
 ///
 /// What:
 ///     `LiveBase` owns the base folder under which disposable build contexts are made
-///     and implements the test base, test selection and gate command traits;
+///     and implements the test base,
+///     test selection and gate command traits;
 ///     its sibling the unbound layers refuses every operation instead of running one.
 /// Why:
 ///     one reusable value lets the wrapper binary run production commands without
@@ -318,7 +325,8 @@ impl TestBaseLayers for LiveBase {
     /// What:
     ///     converts the layer request into the existing `CommandRequest`,
     ///     runs it through `base_image_command_process::run_command`,
-    ///     and returns its status, signal and captured streams;
+    ///     and returns its status,
+    ///     signal and captured streams;
     ///     its sibling a direct child spawn would skip the shared bounded wait.
     /// Why:
     ///     the test base helpers share one execution path with the base image commands.

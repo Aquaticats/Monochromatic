@@ -1,5 +1,6 @@
 //! What:
-//!  Disposable stand-in folders, program tokens and text normalization for the live base controls.
+//!  Disposable stand-in folders,
+//!  program tokens and text normalization for the live base controls.
 //! Why:
 //!  The captured cases name platform-independent program roles and tokens,
 //!  and each replay must map them to real stand-in paths and disposable working directories.
@@ -26,7 +27,8 @@ use std::collections::BTreeMap;
 /// Import filesystem helpers for the stand-in bin and crate materialization.
 ///
 /// What:
-///     `std::fs` creates directories, symlinks the helper and writes crate files;
+///     `std::fs` creates directories,
+///     symlinks the helper and writes crate files;
 ///     its sibling async filesystem would complicate synchronous setup.
 /// Why:
 ///     all fixture preparation happens before any command runs.
@@ -42,7 +44,8 @@ use std::fs;
 ///     `Path` and `PathBuf` build and compare filesystem paths;
 ///     their sibling `String` loses path joining and parent rules.
 /// Why:
-///     the stand-in folder, node link and crate destination are paths.
+///     the stand-in folder,
+///     node link and crate destination are paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -87,7 +90,9 @@ use crate::gate_live_base_corpus::{
 /// The disposable stand-in folder for one case.
 ///
 /// What:
-///     `StandinFixture` owns the temporary root, its bin folder, the node link and the inherited cwd;
+///     `StandinFixture` owns the temporary root,
+///     its bin folder,
+///     the node link and the inherited cwd;
 ///     its sibling a bare `PathBuf` would leave the root after the test.
 /// Why:
 ///     all child processes resolve the helper through this folder without process-wide changes.

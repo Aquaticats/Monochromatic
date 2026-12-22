@@ -96,11 +96,13 @@ struct ContextObservation {
     under_base: bool,
 }
 
-/// Open one context, observe it and return success or a fixture failure.
+/// Open one context,
+/// observe it and return success or a fixture failure.
 ///
 /// What:
 ///     `open_context_and_finish` obtains a context from the live layer,
-///     records its facts while it is open, then returns Ok or an error;
+///     records its facts while it is open,
+///     then returns Ok or an error;
 ///     its sibling returning the context would move cleanup outside this helper.
 /// Why:
 ///     the local context is dropped on both return paths before the caller checks cleanup.

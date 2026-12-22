@@ -164,7 +164,8 @@ The capture normalized only these fields:
 
 - the fixture executable is a symlink named `node` in a disposable bin folder,
   recorded as `fixture-node` (absolute) or `node-on-path`;
-- disposable working directories are `<working-directory>`, and inherited process working directories are `<inherited-cwd>`;
+- disposable working directories are `<working-directory>`,
+  and inherited process working directories are `<inherited-cwd>`;
 - a missing program is `definitely-no-such-program-gate-live-base-fixture`;
 - an operating-system spawn failure suffix is `<spawn-error>`;
 - context cleanup records only booleans and the thrown text.
@@ -198,4 +199,9 @@ systemd unit or external service ran during capture.
   and the Rust control requires the stable surrounding sentence and a non-empty detail.
 - The TypeScript capture probes are not committed as generators;
   the committed inputs and normalized outputs are the durable oracle.
-- No Podman, image pull, image build, container run, network request, systemd unit or real user state is used by the Rust controls.
+- No Podman,
+  image pull,
+  image build,
+  container run,
+  network request,
+  systemd unit or real user state is used by the Rust controls.

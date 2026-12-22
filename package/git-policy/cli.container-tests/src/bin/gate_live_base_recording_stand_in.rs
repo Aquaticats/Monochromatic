@@ -14,7 +14,9 @@
 /// Import rustix's signal call for the signal-ended child shape.
 ///
 /// What:
-///     `getpid`, `kill_process`, `Pid` and `Signal` send a signal to this process;
+///     `getpid`,
+///     `kill_process`,
+///     `Pid` and `Signal` send a signal to this process;
 ///     their sibling `std::process::abort` cannot produce a chosen terminating signal.
 /// Why:
 ///     the captured signal case ends by `SIGTERM` with no exit code.

@@ -2,7 +2,10 @@
 //!  Replay the captured test base command cases through the live layers.
 //! Why:
 //!  `LiveBase` implements `TestBaseLayers::run_command` over the existing base image runner,
-//!  and each captured success, rejection, signal, environment and deadline case must keep its outcome.
+//!  and each captured success,
+//!  rejection,
+//!  signal,
+//!  environment and deadline case must keep its outcome.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -12,7 +15,8 @@
 /// Import the typed fixture records and reader.
 ///
 /// What:
-///     `FixtureOutcome`, `LayerValue` and `TestBaseLayersFixture` are the corpus shapes;
+///     `FixtureOutcome`,
+///     `LayerValue` and `TestBaseLayersFixture` are the corpus shapes;
 ///     their sibling JSON values would hide which fields each branch reads.
 /// Why:
 ///     the replay compares every captured field explicitly.
@@ -30,8 +34,10 @@ use crate::gate_live_base_corpus::{
 /// Import the stand-in construction and text helpers.
 ///
 /// What:
-///     `make_standin`, `resolve_program`, `resolve_environment`, `normalize_text` and
-///     `assert_message_matches` map fixture tokens to real stand-in paths and comparisons;
+///     `make_standin`,
+///     `resolve_program`,
+///     `resolve_environment`,
+///     `normalize_text` and `assert_message_matches` map fixture tokens to real stand-in paths and comparisons;
 ///     their sibling raw paths would vary between runs.
 /// Why:
 ///     the cases run real processes against the native recording helper.
@@ -51,7 +57,9 @@ use crate::gate_live_base_standin::{
 /// Import the live layer and base command layer helpers.
 ///
 /// What:
-///     `LiveBase`, `TestBaseCommandRequest`, `TestBaseCommandOutcome` and `run_command_checked`
+///     `LiveBase`,
+///     `TestBaseCommandRequest`,
+///     `TestBaseCommandOutcome` and `run_command_checked`
 ///     are the public seam and refusal helper under test;
 ///     their sibling the real runner directly would bypass the layer implementation.
 /// Why:
@@ -72,7 +80,8 @@ use git_policy_cli_container_tests::gate_live_base::LiveBase;
 /// Build one captured value record from the layer outcome.
 ///
 /// What:
-///     `layer_value_of` copies status, signal and normalized streams into a `LayerValue`;
+///     `layer_value_of` copies status,
+///     signal and normalized streams into a `LayerValue`;
 ///     its sibling comparing raw streams would keep disposable absolute paths.
 /// Why:
 ///     the fixture records normalized streams and optional exit details.

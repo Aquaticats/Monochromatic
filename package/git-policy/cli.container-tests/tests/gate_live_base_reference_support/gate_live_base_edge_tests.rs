@@ -2,7 +2,8 @@
 //!  Branch controls for `LiveBase` construction and refusal paths outside the captured cases.
 //! Why:
 //!  The captured corpus covers the TypeScript outcomes,
-//!  and these tests cover the default construction, both context-creation refusals
+//!  and these tests cover the default construction,
+//!  both context-creation refusals
 //!  and the gate layer's program-only signal problem sentence.
 //!
 //! In TS you'd write (pseudocode):
@@ -50,11 +51,14 @@ use std::path::PathBuf;
 /// ```
 use tempfile::TempDir;
 
-/// Import the live layer, its traits and the repository locations.
+/// Import the live layer,
+/// its traits and the repository locations.
 ///
 /// What:
-///     `LiveBase`, `TestBaseLayers`, `GateCommandLayer`, `GateCommandRequest` and
-///     `TestBaseLocations` are the public construction and layer seam under test;
+///     `LiveBase`,
+///     `TestBaseLayers`,
+///     `GateCommandLayer`,
+///     `GateCommandRequest` and `TestBaseLocations` are the public construction and layer seam under test;
 ///     their sibling the fixture replay would not reach these branches.
 /// Why:
 ///     these controls exercise methods and error paths the captured cases omit.
