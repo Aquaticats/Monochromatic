@@ -410,7 +410,8 @@ pub(crate) fn store_dir_value(workspace_text: &str) -> Option<String> {
             continue;
         };
         let raw: &str = rest.trim();
-        if raw.is_empty() {
+        // A leading hash starts a YAML comment unless the scalar opens with a quote.
+        if raw.is_empty() || raw.starts_with('#') {
             return None;
         }
         let scalar: &str = if raw.starts_with('\"') || raw.starts_with('\'') {
