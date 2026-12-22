@@ -1,5 +1,5 @@
 {
-  "name": "placements-array-odd-rows",
+  "name": "placements-odd-rows",
   "request": {
     "base": "minimal",
     "operation": "placementDataOf",
@@ -23,19 +23,19 @@
       },
       "lifted": [],
       "liftedLibrariesProblem": "no list of lifted libraries stands at package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json",
-      "moverProblem": "The planning data's row for '1' is not [crate, folder, file].",
+      "moverProblem": "The planning data's row for 'a_bad_scalar' is not [crate, folder, file].",
       "placements": {
-        "0": {
+        "c_array_row": {
           "crate": "cli",
           "file": "file_a",
           "folder": "folder_a"
         },
-        "1": {
+        "d_object_row": {
           "crate": "cli",
           "file": "file_b",
           "folder": "folder_b"
         },
-        "4": {
+        "e_long_row": {
           "crate": "cli",
           "file": "file_d",
           "folder": "folder_d"

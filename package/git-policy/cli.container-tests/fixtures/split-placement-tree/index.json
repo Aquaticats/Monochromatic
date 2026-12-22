@@ -180,7 +180,7 @@
     "data-placements-missing",
     "data-folder-placement-missing",
     "data-placements-scalar",
-    "placements-array-odd-rows",
+    "placements-odd-rows",
     "folder-targets-odd",
     "decided-invalid-json",
     "decided-not-object-scalar",
@@ -510,14 +510,14 @@
       "sha256": "ee1c16fe941b37a9f82b714fbf4b6cd2f21b4e9e10329996557fdd292f408067"
     },
     {
-      "path": "trees/placements-array-odd-rows/case.json",
-      "bytes": 1535,
-      "sha256": "5809590973f0d78bccb8a60870094d1f1a133f5c2468eb5d89ee113f3687921d"
+      "path": "trees/placements-odd-rows/case.json",
+      "bytes": 1570,
+      "sha256": "5a2651b7f51eb99b8e29bab13ced341ea2149ff92f1df33d537509663a5a3cd6"
     },
     {
-      "path": "trees/placements-array-odd-rows/files/doc/planning/cli-git-source-layout-groups.json",
-      "bytes": 1012,
-      "sha256": "64fb2fd82103366ea6e8a81418877e012ee69cbe0fe15e48c34751cbbd7ac0f8"
+      "path": "trees/placements-odd-rows/files/doc/planning/cli-git-source-layout-groups.json",
+      "bytes": 1088,
+      "sha256": "fe0468764e2f345d65500010ea13e98661790581687f64085bf909076ce3954a"
     },
     {
       "path": "trees/sources-missing/case.json",
