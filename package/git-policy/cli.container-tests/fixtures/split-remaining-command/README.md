@@ -123,6 +123,17 @@ This corpus adds the integrated command behavior that those groups did not freez
 - The capture ran twice into separate output directories,
   and `diff --recursive` reported no difference.
 - The Rust tests read only committed fixtures and never Node or this checkout.
+- One existing-reader difference is mapped by name in the Rust tests:
+  `round-thirteen-program-file-count-drops-old-index-and-test-target-sidecar`.
+  The merged round thirteen reader calls `files_of_the_two_sides`, which passes
+  no folder file map to the placement reading,
+  so it reports two fewer program files on the end-state fixture (13 instead of 15)
+  and fewer on this checkout (4136 instead of 4805).
+  Every other reading field and printed line matches the TypeScript oracle exactly.
+- The current-checkout TypeScript probe found the four dead `uses/` links absent,
+  the folder allow list with no entry,
+  and round nine's count rising by four with the four dead lines written back.
+  The Rust fixture control reproduces the count relation.
 
 ## Reproduction
 
