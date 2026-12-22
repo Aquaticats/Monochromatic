@@ -70,7 +70,8 @@ async fn start_attempt_rejects_foreign_mode() {
     );
 }
 
-/// Finish records one attempt once, even when the same handle is awaited twice.
+/// Finish records one attempt once,
+/// even when the same handle is awaited twice.
 #[tokio::test(flavor = "multi_thread")]
 async fn finish_records_an_attempt_only_once() {
     let scratch = fresh_root("concurrent-worker-finish-once-");

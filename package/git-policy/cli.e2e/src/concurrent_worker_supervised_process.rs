@@ -10,7 +10,15 @@
 //! const process = { start: startProcess, readBytes: runBytes, checkedOutput: runChecked };
 //! ```
 
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use crate::concurrent_report_ledger_model::ProcessOutcome;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use crate::concurrent_worker_process::{
     ConcurrentWorkerProcess,
     DEFAULT_QUERY_CEILING,
@@ -18,40 +26,100 @@ use crate::concurrent_worker_process::{
     RunningWorkerProcess,
     WorkerFuture,
 };
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::output_capture::{
     Capture,
     STEP_OUTPUT_LIMIT,
 };
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::spawn_retrying_without_blocking;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_awaited_through_a_pidfd::adopt;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::{
     ChildOutcome,
     outcome_of,
 };
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use monochromatic_starting_and_watching_programs::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::{
     descendants_of,
     member_of,
 };
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use monochromatic_starting_and_watching_programs::the_watch_a_caller_starts_and_the_runs_that_use_it::child_watch_output_watched_on_the_runtime::output_watched_within_for_a_stop_awaiting;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::kill_members;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::WatchTerms;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::StepBound;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use std::process::{
     Command,
     ExitStatus,
     Output,
     Stdio,
 };
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use std::sync::Arc;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use std::sync::atomic::{
     AtomicBool,
     Ordering,
 };
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use std::time::{
     Duration,
     Instant,
 };
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use tokio::sync::watch;
 
 /// What:
@@ -65,6 +133,10 @@ pub struct SupervisedWorkerProcess {
     query_ceiling: Duration,
 }
 
+/// What:
+///  Implementation of the trait for this type.
+/// Why:
+///  The methods answer the trait contract.
 impl Default for SupervisedWorkerProcess {
     /// Build the production process boundary with the fixture query ceiling.
     fn default() -> Self {
@@ -74,6 +146,10 @@ impl Default for SupervisedWorkerProcess {
     }
 }
 
+/// What:
+///  Implementation of the trait for this type.
+/// Why:
+///  The methods answer the trait contract.
 impl SupervisedWorkerProcess {
     /// What:
     ///  Build the production process boundary with the default fixture ceiling.
@@ -245,6 +321,10 @@ async fn run_query(
     };
 }
 
+/// What:
+///  Implementation of the trait for this type.
+/// Why:
+///  The methods answer the trait contract.
 impl ConcurrentWorkerProcess for SupervisedWorkerProcess {
     /// Start a command with output captured in anonymous files and wait on the runtime.
     fn start<'a>(
@@ -290,7 +370,8 @@ impl ConcurrentWorkerProcess for SupervisedWorkerProcess {
         });
     }
 
-    /// Run a command and return its exact standard output bytes, rejecting a non-zero exit.
+    /// Run a command and return its exact standard output bytes,
+    /// rejecting a non-zero exit.
     fn read_bytes<'a>(
         &'a self,
         spec: &'a ProcessSpec,
@@ -339,6 +420,10 @@ impl ConcurrentWorkerProcess for SupervisedWorkerProcess {
     }
 }
 
+/// What:
+///  Implementation of the trait for this type.
+/// Why:
+///  The methods answer the trait contract.
 impl RunningWorkerProcess for SupervisedRunningProcess {
     /// Report whether the wait task has stored an outcome.
     fn is_settled(&self) -> bool {

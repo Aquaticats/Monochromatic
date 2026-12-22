@@ -10,30 +10,66 @@
 //! // process-fixture stand-in that records specs and answers configured outcomes
 //! ```
 
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use crate::concurrent_report_ledger_model::ProcessOutcome;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use crate::concurrent_worker_process::{
     ConcurrentWorkerProcess,
     ProcessSpec,
     RunningWorkerProcess,
     WorkerFuture,
 };
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use crate::concurrent_worker_test_support::{
     ExpectedInvocation,
     normalize_path,
     normalize_root,
 };
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use std::collections::BTreeMap;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use std::path::{
     Path,
     PathBuf,
 };
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use std::sync::Arc;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use std::sync::Mutex;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use std::sync::atomic::{
     AtomicBool,
     AtomicUsize,
     Ordering,
 };
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use tokio::sync::watch;
 
 /// One recorded process invocation.
@@ -99,6 +135,10 @@ pub(crate) struct RecordingProcess {
     pub kill_calls: Arc<AtomicUsize>,
 }
 
+/// What:
+///  Implementation of the trait for this type.
+/// Why:
+///  The methods answer the trait contract.
 impl RecordingProcess {
     /// Record one started process specification.
     fn record(
@@ -160,7 +200,15 @@ struct RecordingRunning {
     kill_calls: Arc<AtomicUsize>,
 }
 
+/// What:
+///  Implementation of the trait for this type.
+/// Why:
+///  The methods answer the trait contract.
 impl ConcurrentWorkerProcess for RecordingProcess {
+    /// What:
+    ///  Answer one trait method call.
+    /// Why:
+    ///  The worker uses this operation through the trait.
     fn start<'a>(
         &'a self,
         spec: &'a ProcessSpec,
@@ -205,6 +253,10 @@ impl ConcurrentWorkerProcess for RecordingProcess {
         });
     }
 
+    /// What:
+    ///  Answer a configured byte query.
+    /// Why:
+    ///  Index capture reads captured blob bytes.
     fn read_bytes<'a>(
         &'a self,
         spec: &'a ProcessSpec,
@@ -234,6 +286,10 @@ impl ConcurrentWorkerProcess for RecordingProcess {
         });
     }
 
+    /// What:
+    ///  Answer a configured checked text query.
+    /// Why:
+    ///  Head and index listing reads use this route.
     fn checked_output<'a>(
         &'a self,
         spec: &'a ProcessSpec,
@@ -265,11 +321,23 @@ impl ConcurrentWorkerProcess for RecordingProcess {
     }
 }
 
+/// What:
+///  Implementation of the trait for this type.
+/// Why:
+///  The methods answer the trait contract.
 impl RunningWorkerProcess for RecordingRunning {
+    /// What:
+    ///  Answer one trait method call.
+    /// Why:
+    ///  The worker uses this operation through the trait.
     fn is_settled(&self) -> bool {
         return self.settled.load(Ordering::SeqCst);
     }
 
+    /// What:
+    ///  Wait for the recorded outcome.
+    /// Why:
+    ///  Launch settlement records this outcome in the ledger.
     fn settle(&self) -> WorkerFuture<'_, ProcessOutcome> {
         return Box::pin(async move {
             let mut receiver = self.sender.subscribe();
@@ -285,6 +353,10 @@ impl RunningWorkerProcess for RecordingRunning {
         });
     }
 
+    /// What:
+    ///  Record a kill and settle a held process.
+    /// Why:
+    ///  Captured kill cases check the recorded outcome.
     fn kill(&self) -> WorkerFuture<'_, ()> {
         let _count = self.kill_calls.fetch_add(1, Ordering::SeqCst);
         return Box::pin(async move {

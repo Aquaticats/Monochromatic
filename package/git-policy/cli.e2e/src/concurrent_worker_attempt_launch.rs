@@ -13,7 +13,15 @@
 //! // from './worker-fixture.ts': StartedAttempt, PendingAttempt, trackAttempt, startAttempt, runWrapper
 //! ```
 
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use crate::concurrent_report_ledger::WorkloadLedger;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use crate::concurrent_report_ledger_model::{
     AttemptMode,
     AttemptRecord,
@@ -21,28 +29,64 @@ use crate::concurrent_report_ledger_model::{
     CapturedPath,
     ProcessOutcome,
 };
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use crate::concurrent_worker_process::{
     ConcurrentWorkerProcess,
     ProcessSpec,
     RunningWorkerProcess,
 };
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use crate::concurrent_worker_repository::{
     ConcurrentWorkerRepository,
     real_git_output,
 };
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use crate::concurrent_worker_worktree::{
     attempt_token,
     read_index_entry,
     read_worktree,
 };
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use std::collections::BTreeMap;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use std::path::PathBuf;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use std::sync::Mutex;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use std::sync::OnceLock;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use std::sync::atomic::{
     AtomicBool,
     Ordering,
 };
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use std::time::Instant;
 
 /// What:
@@ -112,6 +156,10 @@ pub struct StartedAttempt {
     recorded: Mutex<Option<AttemptRecord>>,
 }
 
+/// What:
+///  Implementation of the trait for this type.
+/// Why:
+///  The methods answer the trait contract.
 impl StartedAttempt {
     /// What:
     ///  Return the message token of this attempt.

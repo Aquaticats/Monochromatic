@@ -11,17 +11,37 @@
 //! // from './worker-fixture.ts': writeWorktree, readWorktree, readIndexEntry, attemptToken
 //! ```
 
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use crate::concurrent_report_ledger::WorkloadLedger;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use crate::concurrent_report_ledger_model::{
     CapturedBytes,
     CapturedPath,
 };
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use crate::concurrent_worker_process::ConcurrentWorkerProcess;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use crate::concurrent_worker_repository::{
     ConcurrentWorkerRepository,
     real_git_output,
     real_git_spec,
 };
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use std::fs;
 
 /// What:
@@ -35,6 +55,14 @@ use std::fs;
 /// ```
 pub fn attempt_token(label: &str) -> String {
     return format!("E2E-TOKEN-{label}");
+}
+
+/// What:
+///  Copy captured bytes into their ledger newtype.
+/// Why:
+///  Write recording keeps exact bytes beside the repository path.
+fn captured_bytes_of(data: &[u8]) -> CapturedBytes {
+    return CapturedBytes(data.to_vec());
 }
 
 /// What:
@@ -72,7 +100,7 @@ pub async fn write_worktree(
     }
     let entry = CapturedPath {
         path: path.to_owned(),
-        bytes: bytes.map(|data| return CapturedBytes(data.to_vec())),
+        bytes: bytes.map(captured_bytes_of),
     };
     ledger.record_worktree(&entry);
     return Ok(());

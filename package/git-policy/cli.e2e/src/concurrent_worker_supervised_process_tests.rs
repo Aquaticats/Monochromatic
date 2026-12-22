@@ -99,7 +99,8 @@ async fn supervised_queries_capture_text_bytes_and_refusals() {
     assert!(bytes_error.contains("fatal:"), "{bytes_error:?}");
 }
 
-/// Check supervised start, settlement and the no-op kill after settlement.
+/// Check supervised start,
+/// settlement and the no-op kill after settlement.
 #[tokio::test(flavor = "multi_thread")]
 async fn supervised_start_settles_and_ignores_a_late_kill() {
     let scratch = fresh_root("concurrent-worker-process-start-");

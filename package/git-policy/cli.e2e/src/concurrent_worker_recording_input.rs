@@ -9,14 +9,34 @@
 //! // test-only stand-in configured from a captured case input
 //! ```
 
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use crate::concurrent_worker_recording_process::{
     FakeResponse,
     FakeStart,
     RecordingProcess,
 };
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use serde_json::Value;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use std::sync::Arc;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use std::sync::Mutex;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use std::sync::atomic::AtomicUsize;
 
 /// Build a recording process from one captured launch case input.

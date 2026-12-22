@@ -8,7 +8,30 @@
 //! // test-only foreign commit capture assertion
 //! ```
 
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
+use crate::concurrent_report_ledger::create_ledger;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
+use crate::concurrent_report_ledger_model::AttemptRecord;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
+use crate::concurrent_worker_foreign_commit::start_foreign_commit;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use crate::concurrent_worker_recording_process::RecordingProcess;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use crate::concurrent_worker_test_support::{
     ExpectedInvocation,
     ExpectedSnapshot,
@@ -16,8 +39,20 @@ use crate::concurrent_worker_test_support::{
     normalize_attempt,
     normalized_snapshot,
 };
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use serde_json::Value;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use std::path::Path;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use std::sync::atomic::Ordering;
 
 /// Replay every captured foreign commit case through the launched process boundary.
@@ -26,9 +61,6 @@ pub(crate) async fn replay_foreign_commit_case(
     process: &RecordingProcess,
     fixture_root: &Path,
 ) {
-    use crate::concurrent_report_ledger::create_ledger;
-    use crate::concurrent_report_ledger_model::AttemptRecord;
-    use crate::concurrent_worker_foreign_commit::start_foreign_commit;
     let action = &case["input"]["action"];
     let name = case["name"].as_str().expect("a foreign case has a name");
     let repository = launch_repository(fixture_root);

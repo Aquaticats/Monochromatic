@@ -13,11 +13,35 @@
 //! // from './process-fixture.ts': ProcessSpec, RunningProcess, startProcess, runBytes, runChecked
 //! ```
 
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use crate::concurrent_report_ledger_model::ProcessOutcome;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use std::collections::BTreeMap;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use std::future::Future;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use std::path::PathBuf;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use std::pin::Pin;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use std::time::Duration;
 
 /// What:
@@ -82,7 +106,8 @@ pub trait RunningWorkerProcess: Send + Sync {
     /// Wait for the process to settle and return its recorded outcome.
     fn settle(&self) -> WorkerFuture<'_, ProcessOutcome>;
 
-    /// Signal the process tree to stop, as the TypeScript worker kills its group.
+    /// Signal the process tree to stop,
+    /// as the TypeScript worker kills its group.
     fn kill(&self) -> WorkerFuture<'_, ()>;
 }
 

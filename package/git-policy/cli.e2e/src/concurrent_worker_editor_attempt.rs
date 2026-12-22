@@ -3,16 +3,27 @@
 //! Why:
 //!  `editor-attempt-fixture.ts` returns `-e` and the editor environment,
 //!  and a worker attempt takes a text environment map;
-//!  this module reuses `commit_helper_editor_attempt` and converts its values
-//!  at the worker boundary.
+//!  this module reuses `commit_helper_editor_attempt` and converts its values at the worker boundary.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // from './editor-attempt-fixture.ts': editorOptions({ repository, trailer })
 //! ```
 
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use crate::commit_helper_editor_attempt::editor_options;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use std::collections::BTreeMap;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use std::path::Path;
 
 /// What:

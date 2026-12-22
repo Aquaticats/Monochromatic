@@ -80,7 +80,8 @@ fn action_options(
     return (extra_arguments, environment);
 }
 
-/// Replay every captured start attempt, kill and auxiliary wrapper case.
+/// Replay every captured start attempt,
+/// kill and auxiliary wrapper case.
 #[tokio::test(flavor = "multi_thread")]
 async fn launch_cases_match_captured_cases() {
     let root: Value = fixture();

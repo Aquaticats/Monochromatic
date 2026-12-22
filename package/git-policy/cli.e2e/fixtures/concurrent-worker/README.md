@@ -11,10 +11,10 @@ checked and what stays open is stated in this file.
 
 ## Boundary
 
-These files are the durable oracle for the exported functions of
-`package/git-policy/cli/e2e/worker-fixture.ts`,
-`package/git-policy/cli/e2e/foreign-commit-fixture.ts` and
-`package/git-policy/cli/e2e/editor-attempt-fixture.ts`.
+These files are the durable oracle for the exported functions of:
+- `package/git-policy/cli/e2e/worker-fixture.ts`,
+- `package/git-policy/cli/e2e/foreign-commit-fixture.ts`,
+- `package/git-policy/cli/e2e/editor-attempt-fixture.ts`.
 `editorOptions` is already ported in `commit_helper_editor_attempt.rs`,
 and `editor_options.json` keeps its captured answers beside the worker cases that use it.
 The capture covers attempt tokens,
@@ -126,16 +126,14 @@ host or machine identifier appears in a fixture.
 
 ## Reproduction steps
 
-The capture driver was a Node v26.15.1 TypeScript script kept in the run's scratch
-folder and is not committed.
+The capture driver was a Node v26.15.1 TypeScript script kept in the run's scratch folder and is not committed.
 Its stand-in was a short Node program that logged its arguments,
 working directory and explicit environment,
 answered `rev-parse HEAD` and configured responses,
 or waited after writing a ready file.
 To reproduce a family from the repository root:
 
-1. Import the named TypeScript modules from `package/git-policy/cli/e2e`
-   with Node's type stripping.
+1. Import the named TypeScript modules from `package/git-policy/cli/e2e` with Node's type stripping.
 2. Create a fresh disposable root under the run's scratch tree,
    with separate `home`,
    `markers`,

@@ -10,26 +10,50 @@
 //! // from './foreign-commit-fixture.ts': startForeignCommit
 //! ```
 
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use crate::concurrent_report_ledger_model::AttemptMode;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use crate::concurrent_worker_attempt_launch::{
     PendingAttempt,
     StartedAttempt,
     monotonic_milliseconds,
     track_attempt,
 };
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use crate::concurrent_worker_process::{
     ConcurrentWorkerProcess,
     ProcessSpec,
     RunningWorkerProcess,
 };
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use crate::concurrent_worker_repository::{
     ConcurrentWorkerRepository,
     real_git_output,
 };
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use crate::concurrent_worker_worktree::{
     attempt_token,
     read_worktree,
 };
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use std::collections::BTreeMap;
 
 /// What:

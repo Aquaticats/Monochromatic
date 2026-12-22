@@ -12,11 +12,23 @@
 //! type ScenarioRepository = Pick<...> // worktree, branch, realGit, realEnv, wrapperEnv, editorProgram, scriptedEditorProgram
 //! ```
 
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use crate::concurrent_worker_process::{
     ConcurrentWorkerProcess,
     ProcessSpec,
 };
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use std::collections::BTreeMap;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use std::path::Path;
 
 /// What:
@@ -70,9 +82,13 @@ pub(crate) fn real_git_spec(
     repository: &dyn ConcurrentWorkerRepository,
     args: &[&str],
 ) -> ProcessSpec {
+    let mut owned_arguments: Vec<String> = Vec::with_capacity(args.len());
+    for word in args {
+        owned_arguments.push((*word).to_owned());
+    }
     return ProcessSpec {
         command: repository.real_git().to_path_buf(),
-        args: args.iter().map(|word| return (*word).to_owned()).collect(),
+        args: owned_arguments,
         cwd: repository.worktree().to_path_buf(),
         env: repository.real_environment().clone(),
     };

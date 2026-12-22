@@ -10,6 +10,10 @@
 //! // test-only helpers for ledger snapshots and repository metadata
 //! ```
 
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use crate::concurrent_report_ledger_model::{
     AttemptRecord,
     AuxiliaryRecord,
@@ -17,11 +21,35 @@ use crate::concurrent_report_ledger_model::{
     LedgerSnapshot,
     ProcessOutcome,
 };
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use crate::concurrent_worker_repository::ConcurrentWorkerRepository;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use serde::Deserialize;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use serde_json::Value;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use std::collections::BTreeMap;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use std::fs;
+/// What:
+///  The imported names used below.
+/// Why:
+///  This module uses them through the shared workspace.
 use std::path::{
     Path,
     PathBuf,
@@ -80,31 +108,63 @@ pub(crate) struct TestRepository {
     pub scripted_editor_program: PathBuf,
 }
 
+/// What:
+///  Implementation of the trait for this type.
+/// Why:
+///  The methods answer the trait contract.
 impl ConcurrentWorkerRepository for TestRepository {
+    /// What:
+    ///  Answer one trait method call.
+    /// Why:
+    ///  The worker uses this operation through the trait.
     fn worktree(&self) -> &Path {
         return self.worktree.as_path();
     }
 
+    /// What:
+    ///  Return the expected branch name.
+    /// Why:
+    ///  Attempts record the branch at launch.
     fn branch(&self) -> &str {
         return self.branch.as_str();
     }
 
+    /// What:
+    ///  Return the real Git program path.
+    /// Why:
+    ///  Head and index reads use this program.
     fn real_git(&self) -> &Path {
         return self.real_git.as_path();
     }
 
+    /// What:
+    ///  Return the real Git environment.
+    /// Why:
+    ///  Setup and real Git reads run with this complete map.
     fn real_environment(&self) -> &BTreeMap<String, String> {
         return &self.real_environment;
     }
 
+    /// What:
+    ///  Return the wrapper environment.
+    /// Why:
+    ///  Wrapper attempts and auxiliaries run with this complete map.
     fn wrapper_environment(&self) -> &BTreeMap<String, String> {
         return &self.wrapper_environment;
     }
 
+    /// What:
+    ///  Return the ordinary editor program path.
+    /// Why:
+    ///  Foreign commits set GIT_EDITOR to this path.
     fn editor_program(&self) -> &Path {
         return self.editor_program.as_path();
     }
 
+    /// What:
+    ///  Return the scripted editor program path.
+    /// Why:
+    ///  Editor attempt options name this path.
     fn scripted_editor_program(&self) -> &Path {
         return self.scripted_editor_program.as_path();
     }
