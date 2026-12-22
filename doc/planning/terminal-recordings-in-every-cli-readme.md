@@ -53,6 +53,17 @@ without installing it.
   needs an account or publishes something**:
   the real CLI talks to a small local stand-in that returns invented answers,
   and the README says the answers are sample data.
+- **Every image is clickable**
+  and opens its recording in an asciinema player the project hosts,
+  so a reader can pause,
+  seek,
+  change the speed and copy text.
+- **The player's host**:
+  one static page on this repository's GitHub Pages,
+  using the `asciinema-player` library.
+  Each link names a recording,
+  and the page loads that `.cast` from this repository's `main` branch,
+  accepting only files of this repository.
 - **Order of work**:
   a pilot of `watch-restart` (simple),
   `async-prompt` (key presses) and `wg-quicker` (likely its own virtual machine).
@@ -75,6 +86,7 @@ without installing it.
   and they compress well.
 - **Light and dark versions** of each image,
   picked by the same `<picture>` element as the still image.
+- **The player never starts by itself** for a reader who has reduced motion on.
 - **An own color theme**:
   the default purple of `termsvg` is hard to read on its dark background.
 - **Files** go in the package's `asset/readme/` folder,
@@ -123,10 +135,16 @@ Images made from pixels were made with a frame cap of 15 per second.
 ## Limits
 
 - An SVG uses the reader's own monospace font.
-- An animated image in a README has no pause button.
+- An animated image in a README has no pause button;
+  the player it links to has one.
+- The player depends on GitHub's raw file service,
+  which on 2026-12-21 answered with `access-control-allow-origin: *`,
+  so a page on another address may read the files.
+- Moving the player to another address later means changing every README link.
 - [asciinema does not run on Windows](https://github.com/asciinema/asciinema#readme).
   A Windows CLI such as `wfwc` is recorded from Linux over SSH into the guest.
-- `node-pty` and `termsvg` are new here and must pass the repository's vetting before use.
+- `node-pty`,
+  `termsvg` and `asciinema-player` are new here and must pass the repository's vetting before use.
 
 ## Open questions
 
@@ -138,9 +156,13 @@ Images made from pixels were made with a frame cap of 15 per second.
 - **Images made of pixels** (GIF,
   WebP and AVIF):
   larger in every measured recording.
-- **A still image that links to a hosted player**:
-  nothing moves in the README,
-  and it needs an outside site.
+- **A still image in place of the animated one**:
+  nothing moves in the README.
+- **`aquati.cat` as the player's host**:
+  it ties a repository tool to the blog's publishing.
+- **An own asciinema server**:
+  a service to run and back up,
+  and a second place that holds the recordings.
 - **tmux for key presses**:
   it redraws the screen itself,
   so the recording would hold its output instead of the CLI's.
