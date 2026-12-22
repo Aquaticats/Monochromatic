@@ -554,8 +554,8 @@
     },
     {
       "path": "trees/round-five-manifest-above/package/first-library/core-rust/Cargo.toml.fixture",
-      "bytes": 67,
-      "sha256": "df887ed7763339151a162b3d1ebcf0f845537640f962269b446584c3034ad16e"
+      "bytes": 65,
+      "sha256": "77bbf7e08d260b5967f8474ff5799bbda4958ebb8ef42db3cd71fb8775dc7c4f"
     },
     {
       "path": "trees/round-five-manifest-above/package/first-library/core-rust/src/lib.rs.fixture",
@@ -574,8 +574,8 @@
     },
     {
       "path": "trees/round-five-manifest-above/package/second-library/core-rust/Cargo.toml.fixture",
-      "bytes": 153,
-      "sha256": "ad91c58613ce742bcd9030c556cd3b587b77f3302e28e7de2be50265c07c3907"
+      "bytes": 152,
+      "sha256": "852f6edd19d9bcb7b710454dcfc09b5273b386c206111389fec09932ae982e3c"
     },
     {
       "path": "trees/round-five-manifest-above/package/second-library/core-rust/src/lib.rs.fixture",
@@ -619,8 +619,8 @@
     },
     {
       "path": "trees/round-five-manifest-alias/package/first-library/core-rust/Cargo.toml.fixture",
-      "bytes": 147,
-      "sha256": "5d3335ed47110b905270a0bf4c4154910984f9b8ad6f1ac7d8910c6bd74c04f4"
+      "bytes": 146,
+      "sha256": "813ccf546d502d9ab5bc0ebfb3e311bb3aeae1ea7df10d50eeab2e9ea3b6a687"
     },
     {
       "path": "trees/round-five-manifest-alias/package/first-library/core-rust/src/lib.rs.fixture",
@@ -649,8 +649,8 @@
     },
     {
       "path": "trees/round-five-manifest-bare-use/package/first-library/core-rust/Cargo.toml.fixture",
-      "bytes": 147,
-      "sha256": "5d3335ed47110b905270a0bf4c4154910984f9b8ad6f1ac7d8910c6bd74c04f4"
+      "bytes": 146,
+      "sha256": "813ccf546d502d9ab5bc0ebfb3e311bb3aeae1ea7df10d50eeab2e9ea3b6a687"
     },
     {
       "path": "trees/round-five-manifest-bare-use/package/first-library/core-rust/src/lib.rs.fixture",
@@ -679,8 +679,8 @@
     },
     {
       "path": "trees/round-five-manifest-below/package/first-library/core-rust/Cargo.toml.fixture",
-      "bytes": 154,
-      "sha256": "2d7675f9135eab09a874b8b762d92a6543faa312ebcc687eeea72f1799e8a61d"
+      "bytes": 153,
+      "sha256": "4d78629f84eb3864ca5779b5a82d85ec29b20c27fc68b6e17d4718519683618f"
     },
     {
       "path": "trees/round-five-manifest-below/package/first-library/core-rust/src/lib.rs.fixture",
@@ -699,8 +699,8 @@
     },
     {
       "path": "trees/round-five-manifest-below/package/second-library/core-rust/Cargo.toml.fixture",
-      "bytes": 68,
-      "sha256": "a9beb72f9b1825825c8c75eef8eb565d6c5959de2817549a16e35266dc699b67"
+      "bytes": 66,
+      "sha256": "ba0b8fcdc95943cfc84cacc4477239a7b857c328f366916404dff3f3355eb5a0"
     },
     {
       "path": "trees/round-five-manifest-below/package/second-library/core-rust/src/lib.rs.fixture",
@@ -719,8 +719,8 @@
     },
     {
       "path": "trees/round-five-manifest-closes-on-its-line/package/first-library/core-rust/Cargo.toml.fixture",
-      "bytes": 177,
-      "sha256": "b3852fef2ea851051e4217942915d054f12ba125e0fcf93ea6bc1a17a8faea32"
+      "bytes": 176,
+      "sha256": "8d45f1677dd100742af9535f436e7aa7ba156d7fd016a95d793b0062b1aa981d"
     },
     {
       "path": "trees/round-five-manifest-closes-on-its-line/package/first-library/core-rust/src/lib.rs.fixture",
@@ -749,8 +749,8 @@
     },
     {
       "path": "trees/round-five-manifest-dev/package/first-library/core-rust/Cargo.toml.fixture",
-      "bytes": 151,
-      "sha256": "b8f66cc794474530062e6547c1ac3022be92769c8a039ff8aa048f96c64f4709"
+      "bytes": 150,
+      "sha256": "4568a6fc655d7939e3d52de3648da08109b6786e9e972d4b8144870bcb165cbf"
     },
     {
       "path": "trees/round-five-manifest-dev/package/first-library/core-rust/src/lib.rs.fixture",
@@ -779,8 +779,8 @@
     },
     {
       "path": "trees/round-five-manifest-extern/package/first-library/core-rust/Cargo.toml.fixture",
-      "bytes": 147,
-      "sha256": "5d3335ed47110b905270a0bf4c4154910984f9b8ad6f1ac7d8910c6bd74c04f4"
+      "bytes": 146,
+      "sha256": "813ccf546d502d9ab5bc0ebfb3e311bb3aeae1ea7df10d50eeab2e9ea3b6a687"
     },
     {
       "path": "trees/round-five-manifest-extern/package/first-library/core-rust/src/lib.rs.fixture",
@@ -809,8 +809,8 @@
     },
     {
       "path": "trees/round-five-manifest-fuzz/package/first-library/core-rust/Cargo.toml.fixture",
-      "bytes": 157,
-      "sha256": "31051c03644f435767c0bfdd6eaa5e812a195317018b8d0cb44f35fbf1ec31f1"
+      "bytes": 156,
+      "sha256": "5249147320f55afc778f950d44fb71fea2eefc35c1688899bf8f7f4c51558259"
     },
     {
       "path": "trees/round-five-manifest-fuzz/package/first-library/core-rust/src/lib.rs.fixture",
@@ -839,8 +839,8 @@
     },
     {
       "path": "trees/round-five-manifest-own-name/package/first-library/core-rust/Cargo.toml.fixture",
-      "bytes": 147,
-      "sha256": "5d3335ed47110b905270a0bf4c4154910984f9b8ad6f1ac7d8910c6bd74c04f4"
+      "bytes": 146,
+      "sha256": "813ccf546d502d9ab5bc0ebfb3e311bb3aeae1ea7df10d50eeab2e9ea3b6a687"
     },
     {
       "path": "trees/round-five-manifest-own-name/package/first-library/core-rust/src/lib.rs.fixture",
@@ -869,8 +869,8 @@
     },
     {
       "path": "trees/round-five-manifest-renamed-file/package/first-library/core-rust/Cargo.toml.fixture",
-      "bytes": 168,
-      "sha256": "4db28dd58cf8bb65e7ab342068e40cf21fba64525d66f2542a4049f5ff79ffe6"
+      "bytes": 167,
+      "sha256": "d35919bacd4bf92cc1474f99f865becae1b4f7a0277fbff991af9ad59a9cfe18"
     },
     {
       "path": "trees/round-five-manifest-renamed-file/package/first-library/core-rust/src/lib.rs.fixture",
@@ -899,8 +899,8 @@
     },
     {
       "path": "trees/round-five-manifest-renamed/package/first-library/core-rust/Cargo.toml.fixture",
-      "bytes": 168,
-      "sha256": "4db28dd58cf8bb65e7ab342068e40cf21fba64525d66f2542a4049f5ff79ffe6"
+      "bytes": 167,
+      "sha256": "d35919bacd4bf92cc1474f99f865becae1b4f7a0277fbff991af9ad59a9cfe18"
     },
     {
       "path": "trees/round-five-manifest-renamed/package/first-library/core-rust/src/lib.rs.fixture",
@@ -929,8 +929,8 @@
     },
     {
       "path": "trees/round-five-manifest-shared-spans-lines/package/first-library/core-rust/Cargo.toml.fixture",
-      "bytes": 191,
-      "sha256": "3cde923c516c6562c05ea3f757cf2c12c1e4d565a31d1b6e491399cae460972b"
+      "bytes": 190,
+      "sha256": "4f776b3edefadebee609173cebb7accd5d465b860830f33cb2fc58a5831aadb9"
     },
     {
       "path": "trees/round-five-manifest-shared-spans-lines/package/first-library/core-rust/src/lib.rs.fixture",
@@ -959,8 +959,8 @@
     },
     {
       "path": "trees/round-five-manifest-spans-lines/package/first-library/core-rust/Cargo.toml.fixture",
-      "bytes": 173,
-      "sha256": "06f075e5fdd6c11478063fd36378bd74b8c5768aa1dcf789f134731bc9b43747"
+      "bytes": 172,
+      "sha256": "87405fe8ce5840b9dc9fddc5c1f09afeac2bc5dd52f8af61409beebc7595a300"
     },
     {
       "path": "trees/round-five-manifest-spans-lines/package/first-library/core-rust/src/lib.rs.fixture",
@@ -989,8 +989,8 @@
     },
     {
       "path": "trees/round-five-manifest-workspace/package/first-library/core-rust/Cargo.toml.fixture",
-      "bytes": 194,
-      "sha256": "9230325f6529103a351bb8f745c6d81f57b2234abaafe4e90bfc8ce3c73b6339"
+      "bytes": 193,
+      "sha256": "01031e22e5879a34a88eabe0084ee79aafae26edcba37fc90daeb903bc2596ff"
     },
     {
       "path": "trees/round-five-manifest-workspace/package/first-library/core-rust/src/lib.rs.fixture",
@@ -1014,13 +1014,13 @@
     },
     {
       "path": "trees/round-five-path-declared-child-bare/doc/planning/cli-git-source-layout-groups.json.fixture",
-      "bytes": 750,
-      "sha256": "39adb10c36a0f117166ac94b7cb6539dfd612624b0000e762500dd9dfd36e2fa"
+      "bytes": 751,
+      "sha256": "bd66ac6ea59088fd66d5d9cb39fab311b519965f4ad7d48a3419d9cc0c30d443"
     },
     {
       "path": "trees/round-five-path-declared-child-bare/package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json.fixture",
-      "bytes": 169,
-      "sha256": "3e84f9ae2d2de30dac8d0348b5e21c2f13e55f51a9a2f6a7f0f78d52e29d138a"
+      "bytes": 170,
+      "sha256": "4325f678ba6792a7955f66028914b842e02a367b16cc529e85ba476b64d1b248"
     },
     {
       "path": "trees/round-five-path-declared-child-bare/package/git-policy/cli/src/native/repair/a_declaring_module_a_reader.rs.fixture",
@@ -1064,13 +1064,13 @@
     },
     {
       "path": "trees/round-five-path-declared-child-sibling/doc/planning/cli-git-source-layout-groups.json.fixture",
-      "bytes": 750,
-      "sha256": "39adb10c36a0f117166ac94b7cb6539dfd612624b0000e762500dd9dfd36e2fa"
+      "bytes": 751,
+      "sha256": "bd66ac6ea59088fd66d5d9cb39fab311b519965f4ad7d48a3419d9cc0c30d443"
     },
     {
       "path": "trees/round-five-path-declared-child-sibling/package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json.fixture",
-      "bytes": 169,
-      "sha256": "3e84f9ae2d2de30dac8d0348b5e21c2f13e55f51a9a2f6a7f0f78d52e29d138a"
+      "bytes": 170,
+      "sha256": "4325f678ba6792a7955f66028914b842e02a367b16cc529e85ba476b64d1b248"
     },
     {
       "path": "trees/round-five-path-declared-child-sibling/package/git-policy/cli/src/native/repair/a_declaring_module_a_reader.rs.fixture",
@@ -1864,28 +1864,28 @@
     },
     {
       "path": "trees/round-five-placement-lifts-broken/doc/planning/cli-git-source-layout-groups.json.fixture",
-      "bytes": 912,
-      "sha256": "8f1cafbd0daa548dee4ee0cb5aae45562d4150c81ad044ad4706268790db2003"
+      "bytes": 913,
+      "sha256": "fcbf6da48c57c1db70f8c8916d6ce63b2cdd8c47ac57057fda2704ab3a352b31"
     },
     {
       "path": "trees/round-five-placement-lifts-broken/package/git-policy/cli/layout-placement/decided/native__gone.json.fixture",
-      "bytes": 197,
-      "sha256": "b68ea465f154bb012d780d94817f571b9c96b52bd567df57aef749252f7921a7"
+      "bytes": 198,
+      "sha256": "f2a441b53ae9c4ee85b6667ef6ae47d8337bb8505e98fad6ee2077fbcf88bd21"
     },
     {
       "path": "trees/round-five-placement-lifts-broken/package/git-policy/cli/layout-placement/decided/native__lock.json.fixture",
-      "bytes": 238,
-      "sha256": "ba11fe0263059578677234bf478081e241d1f0ad645d3de0451002324f95b643"
+      "bytes": 239,
+      "sha256": "886a6f743a619409991643b7bb5018ad11f32bfab36428f5b4d774643a1b8ae1"
     },
     {
       "path": "trees/round-five-placement-lifts-broken/package/git-policy/cli/layout-placement/decided/native__policy.json.fixture",
-      "bytes": 189,
-      "sha256": "00250044b382c1f58741139818d5851b89430d6d286a3fb0e3701e26047e742b"
+      "bytes": 190,
+      "sha256": "199c78af8abae093af52d011545080e95ebcf6871badfe78aaf32b5703f91526"
     },
     {
       "path": "trees/round-five-placement-lifts-broken/package/git-policy/cli/layout-placement/decided/native__testing.json.fixture",
-      "bytes": 418,
-      "sha256": "7ee7038e2093e656d7aad921e47b8484802a71b63f0764501b3eb995d3bec88f"
+      "bytes": 419,
+      "sha256": "d9b4887147d2145f35c1af3965a00fa65e574dc95c1faced75a6b09a8926f3d7"
     },
     {
       "path": "trees/round-five-placement-lifts-broken/package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json.fixture",

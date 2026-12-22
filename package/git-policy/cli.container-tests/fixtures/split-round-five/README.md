@@ -166,6 +166,9 @@ its fixture freezes that decision file so the Rust test needs no host checkout.
   host names or machine addresses appear.
 - Each capture ran twice into separate output and fixture-root directories.
   `diff --recursive` reported no difference between the two corpora.
+- The repository formatter trims trailing blank lines in fixture manifests
+  and adds a final newline to fixture JSON files after the capture;
+  the committed `index.json` records the committed bytes and no value changed.
 - The capture generator is kept only in the run scratch and is not committed.
 - The Rust tests read only committed fixtures and never this checkout,
   Node or the host checkout.
