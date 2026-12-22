@@ -1,0 +1,324 @@
+{
+  "about": "PATH-selected executable discovery with candidate rejection and not-found paths.",
+  "cases": [
+    {
+      "id": "first-non-executable-then-executable",
+      "input": {
+        "id": "first-non-executable-then-executable",
+        "name": "tool",
+        "path": "<root>/case/bin1:<root>/case/bin2",
+        "cwd": "<root>/case",
+        "files": [
+          {
+            "path": "bin1/tool",
+            "kind": "file",
+            "content": "one",
+            "mode": "0644"
+          },
+          {
+            "path": "bin2/tool",
+            "kind": "file",
+            "content": "two",
+            "mode": "0755"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": "<root>/case/bin2/tool"
+      }
+    },
+    {
+      "id": "first-executable-wins",
+      "input": {
+        "id": "first-executable-wins",
+        "name": "tool",
+        "path": "<root>/case/bin1:<root>/case/bin2",
+        "cwd": "<root>/case",
+        "files": [
+          {
+            "path": "bin1/tool",
+            "kind": "file",
+            "content": "one",
+            "mode": "0755"
+          },
+          {
+            "path": "bin2/tool",
+            "kind": "file",
+            "content": "two",
+            "mode": "0755"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": "<root>/case/bin1/tool"
+      }
+    },
+    {
+      "id": "directory-skips-to-file",
+      "input": {
+        "id": "directory-skips-to-file",
+        "name": "tool",
+        "path": "<root>/case/bin1:<root>/case/bin2",
+        "cwd": "<root>/case",
+        "files": [
+          {
+            "path": "bin1/tool",
+            "kind": "dir",
+            "mode": "0755"
+          },
+          {
+            "path": "bin2/tool",
+            "kind": "file",
+            "content": "two",
+            "mode": "0755"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": "<root>/case/bin2/tool"
+      }
+    },
+    {
+      "id": "symlink-to-executable",
+      "input": {
+        "id": "symlink-to-executable",
+        "name": "tool",
+        "path": "<root>/case/bin1",
+        "cwd": "<root>/case",
+        "files": [
+          {
+            "path": "bin1/actual",
+            "kind": "file",
+            "content": "one",
+            "mode": "0755"
+          },
+          {
+            "path": "bin1/tool",
+            "kind": "symlink",
+            "target": "actual"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": "<root>/case/bin1/tool"
+      }
+    },
+    {
+      "id": "symlink-to-directory",
+      "input": {
+        "id": "symlink-to-directory",
+        "name": "tool",
+        "path": "<root>/case/bin1:<root>/case/bin2",
+        "cwd": "<root>/case",
+        "files": [
+          {
+            "path": "bin1/real",
+            "kind": "dir",
+            "mode": "0755"
+          },
+          {
+            "path": "bin1/tool",
+            "kind": "symlink",
+            "target": "real"
+          },
+          {
+            "path": "bin2/tool",
+            "kind": "file",
+            "content": "two",
+            "mode": "0755"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": "<root>/case/bin2/tool"
+      }
+    },
+    {
+      "id": "broken-symlink",
+      "input": {
+        "id": "broken-symlink",
+        "name": "tool",
+        "path": "<root>/case/bin1:<root>/case/bin2",
+        "cwd": "<root>/case",
+        "files": [
+          {
+            "path": "bin1/tool",
+            "kind": "symlink",
+            "target": "missing"
+          },
+          {
+            "path": "bin2/tool",
+            "kind": "file",
+            "content": "two",
+            "mode": "0755"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": "<root>/case/bin2/tool"
+      }
+    },
+    {
+      "id": "missing-everywhere",
+      "input": {
+        "id": "missing-everywhere",
+        "name": "tool",
+        "path": "<root>/case/bin1:<root>/case/bin2",
+        "cwd": "<root>/case",
+        "files": [
+          {
+            "path": "bin1/tool",
+            "kind": "file",
+            "content": "one",
+            "mode": "0644"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Executable tool was not found on PATH."
+        }
+      }
+    },
+    {
+      "id": "empty-path-entry-uses-current-directory",
+      "input": {
+        "id": "empty-path-entry-uses-current-directory",
+        "name": "tool",
+        "path": ":",
+        "cwd": "<root>/case/cwd",
+        "files": [
+          {
+            "path": "cwd/tool",
+            "kind": "file",
+            "content": "one",
+            "mode": "0755"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": "<root>/case/cwd/tool"
+      }
+    },
+    {
+      "id": "relative-path-entry-uses-current-directory",
+      "input": {
+        "id": "relative-path-entry-uses-current-directory",
+        "name": "tool",
+        "path": "relative",
+        "cwd": "<root>/case/cwd",
+        "files": [
+          {
+            "path": "cwd/relative/tool",
+            "kind": "file",
+            "content": "one",
+            "mode": "0755"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": "<root>/case/cwd/relative/tool"
+      }
+    },
+    {
+      "id": "name-with-subdirectory",
+      "input": {
+        "id": "name-with-subdirectory",
+        "name": "sub/tool",
+        "path": "<root>/case/bin1",
+        "cwd": "<root>/case",
+        "files": [
+          {
+            "path": "bin1/sub/tool",
+            "kind": "file",
+            "content": "one",
+            "mode": "0755"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": "<root>/case/bin1/sub/tool"
+      }
+    },
+    {
+      "id": "absolute-name-ignores-path",
+      "input": {
+        "id": "absolute-name-ignores-path",
+        "name": "<root>/case/elsewhere/tool",
+        "path": "<root>/case/empty",
+        "cwd": "<root>/case",
+        "files": [
+          {
+            "path": "elsewhere/tool",
+            "kind": "file",
+            "content": "one",
+            "mode": "0755"
+          },
+          {
+            "path": "empty",
+            "kind": "dir"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": "<root>/case/elsewhere/tool"
+      }
+    },
+    {
+      "id": "empty-path-not-found",
+      "input": {
+        "id": "empty-path-not-found",
+        "name": "tool",
+        "path": "",
+        "cwd": "<root>/case",
+        "files": []
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Executable tool was not found on PATH."
+        }
+      }
+    },
+    {
+      "id": "empty-middle-entry-not-tool-then-found",
+      "input": {
+        "id": "empty-middle-entry-not-tool-then-found",
+        "name": "tool",
+        "path": "<root>/case/bin2::<root>/case/bin1",
+        "cwd": "<root>/case",
+        "files": [
+          {
+            "path": "bin1/tool",
+            "kind": "file",
+            "content": "one",
+            "mode": "0755"
+          },
+          {
+            "path": "bin2/tool",
+            "kind": "file",
+            "content": "two",
+            "mode": "0755"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": "<root>/case/bin2/tool"
+      }
+    }
+  ]
+}

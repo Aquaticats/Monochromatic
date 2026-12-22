@@ -1,0 +1,100 @@
+{
+  "about": "Fuzz image tags from GIT_POLICY_NATIVE_IMAGE_TAG and container bounds.",
+  "imageTagCases": [
+    {
+      "id": "unset",
+      "input": {
+        "environmentValue": null
+      },
+      "outcome": {
+        "buildImage": "localhost/git-policy-cli-fuzz-build:development",
+        "runImage": "localhost/git-policy-cli-fuzz-run:development"
+      }
+    },
+    {
+      "id": "empty-string",
+      "input": {
+        "environmentValue": ""
+      },
+      "outcome": {
+        "buildImage": "localhost/git-policy-cli-fuzz-build:",
+        "runImage": "localhost/git-policy-cli-fuzz-run:"
+      }
+    },
+    {
+      "id": "development",
+      "input": {
+        "environmentValue": "development"
+      },
+      "outcome": {
+        "buildImage": "localhost/git-policy-cli-fuzz-build:development",
+        "runImage": "localhost/git-policy-cli-fuzz-run:development"
+      }
+    },
+    {
+      "id": "custom",
+      "input": {
+        "environmentValue": "custom-tag"
+      },
+      "outcome": {
+        "buildImage": "localhost/git-policy-cli-fuzz-build:custom-tag",
+        "runImage": "localhost/git-policy-cli-fuzz-run:custom-tag"
+      }
+    },
+    {
+      "id": "colon-and-slash",
+      "input": {
+        "environmentValue": "a:b/c"
+      },
+      "outcome": {
+        "buildImage": "localhost/git-policy-cli-fuzz-build:a:b/c",
+        "runImage": "localhost/git-policy-cli-fuzz-run:a:b/c"
+      }
+    }
+  ],
+  "constants": {
+    "maxInputBytes": 4096,
+    "buildMemory": "8g",
+    "buildContainerLimits": {
+      "memory": "8g",
+      "cpus": 2,
+      "pidsLimit": 512
+    },
+    "limitsOff": [
+      "--init",
+      "--network=none",
+      "--memory=2g",
+      "--cpus=2",
+      "--pids-limit=512"
+    ],
+    "buildLimitsOff": [
+      "--init",
+      "--network=none",
+      "--memory=8g",
+      "--cpus=2",
+      "--pids-limit=512"
+    ]
+  },
+  "observedDiskWeightArguments": [
+    "--blkio-weight=10",
+    "--cgroup-conf=io.weight=10"
+  ],
+  "limitsWithObservedWeights": [
+    "--init",
+    "--network=none",
+    "--memory=2g",
+    "--cpus=2",
+    "--pids-limit=512",
+    "--blkio-weight=10",
+    "--cgroup-conf=io.weight=10"
+  ],
+  "buildLimitsWithObservedWeights": [
+    "--init",
+    "--network=none",
+    "--memory=8g",
+    "--cpus=2",
+    "--pids-limit=512",
+    "--blkio-weight=10",
+    "--cgroup-conf=io.weight=10"
+  ]
+}

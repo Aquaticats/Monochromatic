@@ -1,0 +1,222 @@
+{
+  "about": "sourceFileOfModule discovery and refusal cases on disposable crate trees.",
+  "cases": [
+    {
+      "id": "top-level-module",
+      "input": {
+        "id": "top-level-module",
+        "crate": "package/git-policy/cli",
+        "module": "process_start",
+        "files": [
+          {
+            "path": "package/git-policy/cli/src/process_start.rs",
+            "kind": "file",
+            "content": ""
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": "package/git-policy/cli/src/process_start.rs"
+      }
+    },
+    {
+      "id": "nested-module",
+      "input": {
+        "id": "nested-module",
+        "crate": "package/git-policy/cli",
+        "module": "the_module",
+        "files": [
+          {
+            "path": "package/git-policy/cli/src/some_folder/deeper/the_module.rs",
+            "kind": "file",
+            "content": ""
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": "package/git-policy/cli/src/some_folder/deeper/the_module.rs"
+      }
+    },
+    {
+      "id": "two-files-one-name",
+      "input": {
+        "id": "two-files-one-name",
+        "crate": "package/git-policy/cli",
+        "module": "repeat",
+        "files": [
+          {
+            "path": "package/git-policy/cli/src/z/repeat.rs",
+            "kind": "file",
+            "content": ""
+          },
+          {
+            "path": "package/git-policy/cli/src/a/repeat.rs",
+            "kind": "file",
+            "content": ""
+          }
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "The crate package/git-policy/cli holds 2 source files named repeat.rs, so no one file can be read: package/git-policy/cli/src/a/repeat.rs, package/git-policy/cli/src/z/repeat.rs"
+        }
+      }
+    },
+    {
+      "id": "no-file-with-name",
+      "input": {
+        "id": "no-file-with-name",
+        "crate": "package/git-policy/cli",
+        "module": "absent",
+        "files": [
+          {
+            "path": "package/git-policy/cli/src/other.rs",
+            "kind": "file",
+            "content": ""
+          }
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "The crate package/git-policy/cli holds 0 source files named absent.rs, so no one file can be read: "
+        }
+      }
+    },
+    {
+      "id": "missing-source-folder",
+      "input": {
+        "id": "missing-source-folder",
+        "crate": "package/git-policy/cli",
+        "module": "absent",
+        "files": []
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Cannot read the sources of the crate package/git-policy/cli under <root>, so the module cannot be found: <scandir-error>"
+        }
+      }
+    },
+    {
+      "id": "non-rs-file-ignored",
+      "input": {
+        "id": "non-rs-file-ignored",
+        "crate": "package/git-policy/cli",
+        "module": "notes",
+        "files": [
+          {
+            "path": "package/git-policy/cli/src/notes.txt",
+            "kind": "file",
+            "content": ""
+          }
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "The crate package/git-policy/cli holds 0 source files named notes.rs, so no one file can be read: "
+        }
+      }
+    },
+    {
+      "id": "symlink-to-rs-is-included",
+      "input": {
+        "id": "symlink-to-rs-is-included",
+        "crate": "package/git-policy/cli",
+        "module": "link",
+        "files": [
+          {
+            "path": "package/git-policy/cli/src/actual.rs",
+            "kind": "file",
+            "content": ""
+          },
+          {
+            "path": "package/git-policy/cli/src/link.rs",
+            "kind": "symlink",
+            "target": "actual.rs"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": "package/git-policy/cli/src/link.rs"
+      }
+    },
+    {
+      "id": "symlinked-directory-named-rs-is-a-file-entry",
+      "input": {
+        "id": "symlinked-directory-named-rs-is-a-file-entry",
+        "crate": "package/git-policy/cli",
+        "module": "folder",
+        "files": [
+          {
+            "path": "package/git-policy/cli/src/real/inside.rs",
+            "kind": "file",
+            "content": ""
+          },
+          {
+            "path": "package/git-policy/cli/src/folder.rs",
+            "kind": "symlink",
+            "target": "real"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": "package/git-policy/cli/src/folder.rs"
+      }
+    },
+    {
+      "id": "nested-rs-suffix-ignored",
+      "input": {
+        "id": "nested-rs-suffix-ignored",
+        "crate": "package/git-policy/cli",
+        "module": "thing",
+        "files": [
+          {
+            "path": "package/git-policy/cli/src/thing.rs.txt",
+            "kind": "file",
+            "content": ""
+          }
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "The crate package/git-policy/cli holds 0 source files named thing.rs, so no one file can be read: "
+        }
+      }
+    },
+    {
+      "id": "module-name-with-rs-suffix",
+      "input": {
+        "id": "module-name-with-rs-suffix",
+        "crate": "package/git-policy/cli",
+        "module": "thing.rs",
+        "files": [
+          {
+            "path": "package/git-policy/cli/src/thing.rs",
+            "kind": "file",
+            "content": ""
+          }
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "The crate package/git-policy/cli holds 0 source files named thing.rs.rs, so no one file can be read: "
+        }
+      }
+    }
+  ]
+}
