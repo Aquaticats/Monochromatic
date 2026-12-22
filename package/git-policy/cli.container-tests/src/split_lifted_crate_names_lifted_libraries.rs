@@ -1,5 +1,6 @@
 //! What:
-//!  The plan's lifted and folded library lists, read as an answer or a refusal.
+//!  The plan's lifted and folded library lists,
+//!  read as an answer or a refusal.
 //! Why:
 //!  Rounds read the decision without ending on an uncaught error,
 //!  and a caller that needs the lift order refuses with the decision's own sentence.
@@ -90,7 +91,8 @@ fn refused(problem: String) -> LiftedLibrariesReading {
 }
 
 /// What:
-///  Read the lifted and folded lists, answering the refusal instead of throwing.
+///  Read the lifted and folded lists,
+///  answering the refusal instead of throwing.
 /// Why:
 ///  Every reader of the plan's decision shares one non-throwing path.
 ///
@@ -172,7 +174,8 @@ pub fn lifted_libraries_in(root: &Path) -> LiftedLibrariesIn {
 }
 
 /// What:
-///  Read the lifted and folded lists, refusing when the decision cannot be used.
+///  Read the lifted and folded lists,
+///  refusing when the decision cannot be used.
 /// Why:
 ///  A round that needs the lift order ends with the decision's own sentence.
 ///

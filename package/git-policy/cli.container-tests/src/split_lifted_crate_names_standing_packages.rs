@@ -1,5 +1,6 @@
 //! What:
-//!  Every lifted library whose package stands, with the two layout allow lists it owes.
+//!  Every lifted library whose package stands,
+//!  with the two layout allow lists it owes.
 //! Why:
 //!  Rounds 3 and 9 read the allow lists beside every standing lifted crate,
 //!  in the plan's lift order,

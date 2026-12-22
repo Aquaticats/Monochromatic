@@ -19,7 +19,8 @@ use crate::crate_loop_json_order::OrderedJson;
 /// What:
 ///  Whether a JSON value is an object as JavaScript's `isAnObject` guard asks.
 /// Why:
-///  Arrays and objects pass the guard, while null and scalars do not.
+///  Arrays and objects pass the guard,
+///  while null and scalars do not.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -29,7 +30,8 @@ pub fn is_an_object(value: &OrderedJson) -> bool {
     return matches!(value, OrderedJson::Object(_) | OrderedJson::Array(_));
 }
 
-/// The array index an object key spells, or None for any other key.
+/// The array index an object key spells,
+/// or None for any other key.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -115,7 +117,8 @@ pub fn js_entries_of(value: &OrderedJson) -> Vec<(String, OrderedJson)> {
 }
 
 /// What:
-///  The strings one named member holds, read through `memberOf` and `Object.values`.
+///  The strings one named member holds,
+///  read through `memberOf` and `Object.values`.
 /// Why:
 ///  `memberOf` accepts the member only when it is an object or array,
 ///  and non-string values are skipped.

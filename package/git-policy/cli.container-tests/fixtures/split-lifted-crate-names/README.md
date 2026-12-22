@@ -37,8 +37,11 @@ The matching TypeScript test sources at the same revision are:
 
 The corpus captures the public operations of the four primary modules:
 
-- `liftedLibrariesReadingOf`, `liftedLibrariesIn` and `liftedLibrariesOf`;
-- `libraryPackageFolderOf`, `libraryManifestPathOf`, `libraryCrateNameOf` and `cratePathOf`;
+- `liftedLibrariesReadingOf`,
+  `liftedLibrariesIn` and `liftedLibrariesOf`;
+- `libraryPackageFolderOf`,
+  `libraryManifestPathOf`,
+  `libraryCrateNameOf` and `cratePathOf`;
 - `oneLibrarySentenceOf` and `everyLibrarySentenceOf`;
 - `standingLiftedPackagesOf`.
 

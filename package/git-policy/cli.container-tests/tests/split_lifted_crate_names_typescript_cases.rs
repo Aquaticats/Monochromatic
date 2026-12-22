@@ -74,7 +74,8 @@ fn split_lifted_crate_names_manifest_without_a_package_is_not_there() {
 }
 
 /// TypeScript case:
-/// one library the plan's data gives no file does not read lifted, and the line names the plan's data.
+/// one library the plan's data gives no file does not read lifted,
+/// and the line names the plan's data.
 #[test]
 fn split_lifted_crate_names_one_library_sentence_names_the_plan_data_for_no_row() {
     let no_row_sentence: &str = "no row of doc/planning/cli-git-source-layout-groups.json names it, so the plan gives it no file";

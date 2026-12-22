@@ -1,5 +1,7 @@
 //! What:
-//!  The folder, manifest, crate name and Rust path of one lifted library.
+//!  The folder,
+//!  manifest,
+//!  crate name and Rust path of one lifted library.
 //! Why:
 //!  Three readings ask these names and none owns another,
 //!  and the package folder and manifest path follow Node's path join rules.
