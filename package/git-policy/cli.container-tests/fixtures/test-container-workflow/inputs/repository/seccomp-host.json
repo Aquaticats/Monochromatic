@@ -1,0 +1,12 @@
+{
+	"defaultAction": "SCMP_ACT_ERRNO",
+	"syscalls": [
+		{
+			"names": [
+				"mount",
+				"umount2"
+			],
+			"action": "SCMP_ACT_ALLOW"
+		}
+	]
+}
