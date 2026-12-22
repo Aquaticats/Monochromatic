@@ -231,6 +231,24 @@ await describe({
           },
         },),
         it({
+          name: 'masks a colon-stripped ISO date-time used as a folder name',
+          fn: async () => {
+            const left = castText({
+              output: 'bak/2026-12-22T161251.872Z/notes.md\n',
+            },);
+            const right = castText({
+              output: 'bak/2027-01-02T030405.007Z/notes.md\n',
+            },);
+            const result = compareCasts({
+              left,
+              right,
+              masks: [CLOCK_MASK,],
+            },);
+            expect(result.equal,).toBe(true,);
+            expect(CLOCK_MASK.apply('2026-12-22T161251.872Z',),).toBe('<clock>',);
+          },
+        },),
+        it({
           name: 'ignores the cast header timestamp while reporting other header changes',
           fn: async () => {
             const timestampOnly = compareCasts({

@@ -544,6 +544,15 @@ and `build` lists commands that run in the repository root before replay.
 The replay check finds every `package/**/asset/readme/*.scenario.ts` file,
 so adding a package needs no list elsewhere.
 
+A package whose README tells a person to run it through `node` and declares no
+`bin` in its manifest sets `"installInHome": true`.
+That stages the built entry under the invented home instead of the input bin folder.
+The recorder places the built entry at `node_modules/<package name>/<entry>` in the invented home
+and copies its runtime dependencies to the home's `node_modules`.
+A scenario then types the README's built-output command,
+such as `node node_modules/@scope/package/dist/final/node/index.mjs`.
+The matching `record` option is `--install-in-home`.
+
 Replay one package or every package:
 
 ```sh

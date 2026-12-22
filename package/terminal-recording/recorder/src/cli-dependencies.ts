@@ -125,8 +125,13 @@ async function hasPackageManifest(directory: string,): Promise<boolean> {
  @returns nearest package folder
 
  @throws RecordingEnvironmentError when no package manifest is found
+
+ @example
+ ```ts
+ const packageDirectory = await packageDirectoryOf('package/demo/cli/dist/final/node/cli.mjs');
+ ```
  */
-async function packageDirectoryOf(cliExecutablePath: string,): Promise<string> {
+export async function packageDirectoryOf(cliExecutablePath: string,): Promise<string> {
   /**
    Folder being searched, starting beside the built entry.
    */
