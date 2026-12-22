@@ -1906,3 +1906,17 @@ mod workload_service_death_cases_tests;
 /// ```
 #[cfg(test)]
 mod workload_service_death_rejection_tests;
+
+/// What:
+///  Workspace for the editor,
+///  configured hook,
+///  SSH signing and checker baseline workloads.
+/// Why:
+///  The Rust catalog runner consumes their repository options and actual commit operations.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { BASELINE_EDITOR_SCENARIOS } from './scenario-baseline-editor-fixture.ts';
+/// import { BASELINE_HOOK_SCENARIOS } from './scenario-baseline-hook-fixture.ts';
+/// ```
+pub mod workload_editors_and_hooks;
