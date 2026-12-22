@@ -2405,3 +2405,134 @@ pub mod check_guest_snapshot_schedule_lifecycle;
 /// // top-level module code of e2e/sanoid-coverage-guest.ts
 /// ```
 pub mod check_guest_snapshot_schedule_run;
+
+// The slot-state guest driver modules, in dependency order:
+// error,
+// backend,
+// snapshot,
+// guest,
+// output,
+// build,
+// markers,
+// run,
+// driver and cli.
+// Each uses only modules above it or shared git-policy-cli-container-tests APIs.
+
+/// What:
+///  The typed errors one slot-state guest driver run returns.
+/// Why:
+///  Captured refusals compare the TypeScript class name beside the sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new GuestDriverError('...');
+/// ```
+pub mod check_guest_slot_move_error;
+
+/// What:
+///  Backend resolution,
+///  virtual-provider words and host environment facts.
+/// Why:
+///  The driver resolves its backend before any step and reads provider records by guest name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// guestBackend(); providerRecordsFolder(); recordedProviderOf({ name });
+/// ```
+pub mod check_guest_slot_move_backend;
+
+/// What:
+///  Wrapper snapshot preparation into the run's log folder.
+/// Why:
+///  The guest build packs the same crate entries the container gate copies.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await copyWrapperSnapshot({ context });
+/// ```
+pub mod check_guest_slot_move_snapshot;
+
+/// What:
+///  One guest script through `mvm exec` with provider-aware backend words.
+/// Why:
+///  The shared guest hook cannot apply a virtual provider record's hostname rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await guest({ chosen, script, log, timeoutMilliseconds });
+/// ```
+pub mod check_guest_slot_move_guest;
+
+/// What:
+///  The driver's standard output and standard error lines.
+/// Why:
+///  Tests capture the exact lines without replacing process streams.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// console.log(...); console.error(...);
+/// ```
+pub mod check_guest_slot_move_output;
+
+/// What:
+///  The detached arm-target build script,
+///  bounds and log name.
+/// Why:
+///  The guest's build runs detached and reports its status line through its own log.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await buildDetached({ chosen });
+/// ```
+pub mod check_guest_slot_move_build;
+
+/// What:
+///  The arm script and the marker lines a pulled arm log must hold.
+/// Why:
+///  A green arm that skipped itself or missed a line fails the run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const arm = [...].join('\n');
+/// ```
+pub mod check_guest_slot_move_markers;
+
+/// What:
+///  The create,
+///  prepare,
+///  run,
+///  destroy and all steps of the driver.
+/// Why:
+///  Each step keeps the TypeScript command order,
+///  logs and failures.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await run({ chosen });
+/// ```
+pub mod check_guest_slot_move_run;
+
+/// What:
+///  Backend resolution,
+///  log folder,
+///  step dispatch and final line of one request.
+/// Why:
+///  The binary and tests run the same typed driver body.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await step(chosen);
+/// ```
+pub mod check_guest_slot_move_driver;
+
+/// What:
+///  Clap command line,
+///  default name and log folder of the driver binary.
+/// Why:
+///  The runnable binary keeps the TypeScript flags and defaults.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// guestDriverOptions({ argv, defaultName, defaultLogDir });
+/// ```
+pub mod check_guest_slot_move_cli;
