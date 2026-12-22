@@ -141,7 +141,9 @@ Every accepted case was paired with a rejected or different input:
 
 ## Reproduction commands
 
-The first block rebuilds the toy repository and compares the raw log and positive miner fixtures.
+Run the three blocks in order in one shell so `$REPRO` and its environment stay set.
+The first block rebuilds the toy repository, compares the raw log and positive miner fixtures,
+and stops the toy repository's commit service.
 It writes only under a new folder in `~/temp/agent`.
 
 ```bash
@@ -213,6 +215,8 @@ for pair in "1:toy-repository.trace.limit-1.json" "2:toy-repository.trace.limit-
     --repository "${REPRO}/toy-repository" --revision HEAD --limit "${limit}" >/dev/null 2>&1
   cmp "${REPRO}/ws/e2e/commit-shape-trace.json" "${FIXTURES}/${expected}"
 done
+
+git -C "${REPRO}/toy-repository" monochromatic-git-policy-cli service stop
 ```
 
 The second block captures the parser, round-trip and rejected parser fixtures from the actual TypeScript.
