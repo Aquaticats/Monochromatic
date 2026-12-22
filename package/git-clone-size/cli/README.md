@@ -106,8 +106,8 @@ git-clone-size --color=never . | jq .
 Output is JSONL only:
 one `EstimateSnapshot` object per line on stdout,
 nothing else.
-The first snapshot is emitted the instant the cheapest signal lands,
-and a refined snapshot is emitted on every further signal,
+The first snapshot is emitted at once with a prior range,
+and a refined snapshot is emitted as each probe settles,
 ending with the tightest fused estimate (`done: true`).
 Diagnostics go to stderr,
 so stdout stays valid
