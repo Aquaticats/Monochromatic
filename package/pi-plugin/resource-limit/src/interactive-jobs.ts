@@ -37,7 +37,10 @@ async function launchJob(request: Parameters<PokeLauncher>[0],): Promise<CloseRe
   /**
    Preserve the status independently of rendering diagnostic text.
    */
-  const state: { session?: Session; result?: Execution; } = {};
+  const state: {
+    session?: Session;
+    result?: Execution
+  } = {};
   try {
     state.session = await inheritedSession();
     if (request.cancelled()) return {};
@@ -53,7 +56,8 @@ async function launchJob(request: Parameters<PokeLauncher>[0],): Promise<CloseRe
     },);
   } catch (error) {
     if (request.cancelled()) {
-      tagged({ tag: launchJob.name, },).debug(String(error,),);
+      tagged({ tag: launchJob.name, },)
+        .debug(String(error,),);
       return {};
     }
     /**
@@ -64,14 +68,19 @@ async function launchJob(request: Parameters<PokeLauncher>[0],): Promise<CloseRe
       error,
       parent: state.session !== undefined,
     },);
-    tagged({ tag: launchJob.name, },).warn(warning,);
+    tagged({ tag: launchJob.name, },)
+      .warn(warning,);
     request.warn(`${warning}\n`,);
     return await request.direct();
   }
   /**
    Never retry after any approved command, including a nonzero exit.
    */
-  const { diagnostic, exitCode, signal, } = state.result;
+  const {
+    diagnostic,
+    exitCode,
+    signal,
+  } = state.result;
   if (diagnostic !== '') request.warn(`\n${diagnostic}\n`,);
   if (signal !== undefined) return { signal, };
   return { code: exitCode, };
@@ -88,7 +97,10 @@ async function launchJob(request: Parameters<PokeLauncher>[0],): Promise<CloseRe
  ```
  */
 export function registerInteractiveJobs(pi: ExtensionAPI,): void {
-  providePokeLauncher({ events: pi.events, launcher: launchJob, },);
+  providePokeLauncher({
+    events: pi.events,
+    launcher: launchJob,
+  },);
 }
 
 //endregion Interactive shell

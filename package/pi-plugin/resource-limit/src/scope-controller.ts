@@ -92,10 +92,14 @@ function stopLaunch(state: LaunchState,): void {
   if ((child.exitCode !== null) || (child.signalCode !== null)
     || (child.pid === undefined)) return;
   try {
-    if ((launch.invocation.onData !== undefined) || (launch.invocation.attach !== undefined)) process.kill(
-        -child.pid,
-        'SIGKILL',
-      );
+    if ((launch.invocation
+      .onData
+      !== undefined) || (launch.invocation
+        .attach
+        !== undefined)) process.kill(
+          -child.pid,
+          'SIGKILL',
+        );
     else child.kill('SIGTERM',);
   } catch (error) {
     tagged({ tag: stopLaunch.name, },)
@@ -347,7 +351,8 @@ async function runController({
   return {
     exitCode: state.reply
       .status((exit.status === 'fulfilled') ? exit.value : 1,),
-    ...state.reply.termination(),
+    ...state.reply
+      .termination(),
     diagnostic: state.reply
       .diagnostic(),
   };
