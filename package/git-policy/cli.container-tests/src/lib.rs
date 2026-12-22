@@ -3866,3 +3866,16 @@ pub mod source_move_composition_files;
 /// Why:
 ///  The binaries parse options and connect typed callbacks.
 pub mod source_move_composition_callbacks;
+
+/// What:
+///  The command adapters for the four Git source-move CLI entry points.
+/// Why:
+///  Each binary connects the existing composition,
+///  layout and sweep modules to one walkable command boundary.
+pub mod apply_source_move_commands;
+
+/// What:
+///  The native stand-in Git program the apply-source-move command tests put on `PATH`.
+/// Why:
+///  Fixture command runs exercise the Git boundary without running real Git.
+pub mod apply_source_move_git_stand_in_program;
