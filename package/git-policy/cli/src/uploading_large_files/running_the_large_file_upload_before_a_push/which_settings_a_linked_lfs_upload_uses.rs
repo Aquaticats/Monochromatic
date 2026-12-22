@@ -1,7 +1,9 @@
 //! What:
 //!  Keep Git LFS on the settings of the linked checkout throughout a service upload.
 //! Why:
-//!  Git LFS reads `.lfsconfig` from the working tree, the index or HEAD, in that order.
+//!  Git LFS reads `.lfsconfig` from the working tree,
+//!  the index or HEAD,
+//!  in that order.
 //!  A branch switch in the main checkout can change all of those between children.
 //!  Give every child the same private file or keep the original checkout.
 //!
@@ -47,7 +49,8 @@ enum WorkingFile {
     Missing,
 }
 
-/// Uncertain, non-regular or different files retain their original checkout.
+/// Uncertain,
+/// non-regular or different files retain their original checkout.
 fn working_file(repo: &RepoLayout) -> Option<WorkingFile> {
     let first = repo.worktree_root.join(SETTINGS);
     let second = repo.common_dir.parent()?.join(SETTINGS);
@@ -65,7 +68,8 @@ fn working_file(repo: &RepoLayout) -> Option<WorkingFile> {
     }
 }
 
-/// Query the literal file, including unmerged stages or a file missing from the index.
+/// Query the literal file,
+/// including unmerged stages or a file missing from the index.
 fn index_query() -> Vec<OsString> {
     return ["ls-files", "--stage", "--", SETTINGS].into_iter().map(OsString::from).collect();
 }
@@ -81,7 +85,8 @@ fn absent(answer: &QueryOutput) -> bool {
 }
 
 /// A separate checkout containing only the settings keeps Git LFS from falling through
-/// to another worktree's index or commit. The private parent is already swept for abandoned files.
+/// to another worktree's index or commit.
+/// The private parent is already swept for abandoned files.
 fn pin(mut git: PushGit, bytes: &[u8]) -> Option<UploadCheckout> {
     let private = prepare_user_scratch(&git.environment, SCRATCH_PLACES).ok()?;
     let directory = tempfile::tempdir_in(private).ok()?;

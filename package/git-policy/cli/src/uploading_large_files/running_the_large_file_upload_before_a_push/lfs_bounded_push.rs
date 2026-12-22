@@ -221,7 +221,10 @@ pub fn run_push(
             Ok(Some(plan)) => {
                 if let Some(narrowed) = narrow_plan(plan, layout.as_ref()) {
                     let fixed = pin_upload(git, outside_tree.as_ref(), layout.as_ref());
-                    let transfer = fixed.as_ref().map_or(git, |checkout| &checkout.git);
+                    let transfer = match &fixed {
+                        Some(checkout) => &checkout.git,
+                        None => git,
+                    };
                     if let Some(failed) = run_upload_bounded(transfer, &narrowed)? {
                         return Ok(failed);
                     }
@@ -329,7 +332,10 @@ pub async fn run_push_awaiting(
                 //  the task that other work of the round shares.
                 if let Some(narrowed) = narrow_plan(plan, layout.as_ref()) {
                     let fixed = pin_upload_awaiting(git, outside_tree.as_ref(), layout.as_ref()).await;
-                    let transfer = fixed.as_ref().map_or(git, |checkout| &checkout.git);
+                    let transfer = match &fixed {
+                        Some(checkout) => &checkout.git,
+                        None => git,
+                    };
                     if let Some(failed) = run_upload_bounded_awaiting(transfer, &narrowed).await? {
                         return Ok(failed);
                     }
