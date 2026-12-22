@@ -19,8 +19,11 @@
 use super::super::context::Context;
 /// Imports the OS family a row applies to.
 use super::super::layout::applies_to_family;
-/// Imports the OS family enum.
-use super::super::model::OsFamily;
+/// Imports the locked row and OS family enum.
+use super::super::model::{
+    LockedTool,
+    OsFamily,
+};
 /// Imports the request shape a child program receives.
 use super::super::runner::RunRequest;
 /// Imports the system package selection of this module's parent.
@@ -32,6 +35,8 @@ use super::linux::{
 };
 /// Imports the sudo identity of the process and the temporary root elevation.
 use crate::privileges;
+/// Imports the borrowed path type the package manager check reads.
+use std::path::Path;
 
 /// A request with the prefix words and the manager words.
 fn request_with(
@@ -112,11 +117,118 @@ fn runs_as_launched_root(ctx: &Context) -> bool {
 }
 
 /// What:
+/// Installs the distribution package of one missing row and checks it supplies the row's commands.
+/// Why:
+/// One unavailable row answers its own failure sentence without stopping another row,
+/// and a package that landed without the row's commands still fails the row rather than choosing an archive.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function installOne(ctx: Context, root: string, tool: LockedTool, package: string): void  // throws string
+/// ```
+fn install_one(
+    ctx: &Context,
+    root: &Path,
+    tool: &LockedTool,
+    package: &str,
+) -> Result<(), String> {
+    let Some(manager) = package_manager(root) else {
+        return Err(format!(
+            "this mutable Linux has no {} under /usr/bin and no supported distribution package manager was found; install the distribution package {package}, then run install again",
+            tool.declaration.bins.join(", ")
+        ));
+    };
+    let args: Vec<String> = manager.install_args(package);
+    let mut suffix: Vec<String> = vec![manager.program().to_string()];
+    suffix.extend(args.iter().cloned());
+    let copy: String = copy_command(&suffix);
+    let installed: bool;
+    if runs_as_launched_root(ctx) {
+        let request: RunRequest = request_with(manager.program(), &[], &args);
+        let outcome = privileges::with_launched_root(|| return run_announced(ctx, &request))?;
+        if !outcome.succeeded() {
+            return Err(format!(
+                "the distribution package {package} could not be installed by {}: {}\ninstall it by running: {copy}",
+                request.line(),
+                outcome.failure_text()
+            ));
+        }
+        installed = true;
+    } else {
+        let sudo_probe: RunRequest = RunRequest::new("sudo", &["--non-interactive", "true"]);
+        let probe = run_announced(ctx, &sudo_probe);
+        if probe.succeeded() {
+            let request: RunRequest = request_with("sudo", &["--non-interactive"], &suffix);
+            let outcome = run_announced(ctx, &request);
+            if !outcome.succeeded() {
+                return Err(format!(
+                    "the distribution package {package} could not be installed by {}: {}\ninstall it by running: {copy}",
+                    request.line(),
+                    outcome.failure_text()
+                ));
+            }
+            installed = true;
+        } else {
+            let mut prompt_failure: Option<String> = None;
+            let mut prompted: bool = false;
+            if !inside_an_agent_run(ctx) && has_desktop_session(ctx) {
+                prompted = true;
+                let request: RunRequest = request_with("pkexec", &[], &suffix);
+                let outcome = run_announced(ctx, &request);
+                if outcome.succeeded() {
+                    installed = true;
+                } else {
+                    prompt_failure = Some(format!(
+                        "the desktop authorization of {} failed: {}",
+                        request.line(),
+                        outcome.failure_text()
+                    ));
+                    installed = false;
+                }
+            } else {
+                installed = false;
+            }
+            if !installed {
+                let reason: String = match prompt_failure {
+                    Some(failure) => failure,
+                    None if prompted => "the desktop authorization did not run".to_string(),
+                    None if inside_an_agent_run(ctx) => {
+                        "the desktop authorization prompt is skipped inside an agent run".to_string()
+                    }
+                    None => {
+                        "the desktop authorization prompt is skipped because there is no desktop session".to_string()
+                    }
+                };
+                crate::notices::report_line(&format!(
+                    "chromapm install: install the distribution package {package} by running:"
+                ));
+                crate::notices::report_line(&copy);
+                return Err(format!(
+                    "this mutable Linux has no {} and installing the distribution package {package} needs a person: {reason}; install it by running: {copy}",
+                    tool.declaration.bins.join(", ")
+                ));
+            }
+        }
+    }
+    if installed {
+        let refreshed = for_install_or_list(ctx);
+        if !refreshed.system_tools.contains_key(&tool.declaration.id) {
+            return Err(format!(
+                "the distribution package {package} was installed but /usr/bin does not hold {} from that package, so no archive was installed",
+                tool.declaration.bins.join(", ")
+            ));
+        }
+    }
+    return Ok(());
+}
+
+/// What:
 /// Ensures every applicable row with `options.systemPackage` has its package executable,
 /// installing the distribution package when it is missing.
 /// Why:
-/// Returns one failure per row that stopped the run;
-/// a non-empty answer stops the install before any managed archive could be chosen.
+/// Answers one failure per row that stayed unavailable,
+/// and checks every such row so one failed package never hides another;
+/// the caller reports each of them and chooses no managed archive for those rows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -129,6 +241,7 @@ pub(super) fn install_missing(ctx: &Context) -> Vec<(String, String)> {
     if ctx.host.family != Some(OsFamily::Linux) || !mutable_root(root) {
         return Vec::new();
     }
+    let mut failures: Vec<(String, String)> = Vec::new();
     for tool in ctx.tools {
         if !applies_to_family(&tool.declaration.os, Some(OsFamily::Linux)) {
             continue;
@@ -140,116 +253,11 @@ pub(super) fn install_missing(ctx: &Context) -> Vec<(String, String)> {
         if current.system_tools.contains_key(&tool.declaration.id) {
             continue;
         }
-        let Some(manager) = package_manager(root) else {
-            return vec![(
-                tool.declaration.id.clone(),
-                format!(
-                    "this mutable Linux has no {} under /usr/bin and no supported distribution package manager was found; install the distribution package {package}, then run install again",
-                    tool.declaration.bins.join(", ")
-                ),
-            )];
-        };
-        let args: Vec<String> = manager.install_args(&package);
-        let mut suffix: Vec<String> = vec![manager.program().to_string()];
-        suffix.extend(args.iter().cloned());
-        let copy: String = copy_command(&suffix);
-        let installed: bool;
-        if runs_as_launched_root(ctx) {
-            let request: RunRequest = request_with(manager.program(), &[], &args);
-            let outcome =
-                match privileges::with_launched_root(|| return run_announced(ctx, &request)) {
-                    Ok(outcome) => outcome,
-                    Err(problem) => {
-                        return vec![(tool.declaration.id.clone(), problem)];
-                    }
-                };
-            if !outcome.succeeded() {
-                return vec![(
-                    tool.declaration.id.clone(),
-                    format!(
-                        "the distribution package {package} could not be installed by {}: {}\ninstall it by running: {copy}",
-                        request.line(),
-                        outcome.failure_text()
-                    ),
-                )];
-            }
-            installed = true;
-        } else {
-            let sudo_probe: RunRequest = RunRequest::new("sudo", &["--non-interactive", "true"]);
-            let probe = run_announced(ctx, &sudo_probe);
-            if probe.succeeded() {
-                let request: RunRequest = request_with("sudo", &["--non-interactive"], &suffix);
-                let outcome = run_announced(ctx, &request);
-                if !outcome.succeeded() {
-                    return vec![(
-                        tool.declaration.id.clone(),
-                        format!(
-                            "the distribution package {package} could not be installed by {}: {}\ninstall it by running: {copy}",
-                            request.line(),
-                            outcome.failure_text()
-                        ),
-                    )];
-                }
-                installed = true;
-            } else {
-                let mut prompt_failure: Option<String> = None;
-                let mut prompted: bool = false;
-                if !inside_an_agent_run(ctx) && has_desktop_session(ctx) {
-                    prompted = true;
-                    let request: RunRequest = request_with("pkexec", &[], &suffix);
-                    let outcome = run_announced(ctx, &request);
-                    if outcome.succeeded() {
-                        installed = true;
-                    } else {
-                        prompt_failure = Some(format!(
-                            "the desktop authorization of {} failed: {}",
-                            request.line(),
-                            outcome.failure_text()
-                        ));
-                        installed = false;
-                    }
-                } else {
-                    installed = false;
-                }
-                if !installed {
-                    let reason: String = match prompt_failure {
-                        Some(failure) => failure,
-                        None if prompted => "the desktop authorization did not run".to_string(),
-                        None if inside_an_agent_run(ctx) => {
-                            "the desktop authorization prompt is skipped inside an agent run".to_string()
-                        }
-                        None => {
-                            "the desktop authorization prompt is skipped because there is no desktop session".to_string()
-                        }
-                    };
-                    crate::notices::report_line(&format!(
-                        "chromapm install: install the distribution package {package} by running:"
-                    ));
-                    crate::notices::report_line(&copy);
-                    return vec![(
-                        tool.declaration.id.clone(),
-                        format!(
-                            "this mutable Linux has no {} and installing the distribution package {package} needs a person: {reason}; install it by running: {copy}",
-                            tool.declaration.bins.join(", ")
-                        ),
-                    )];
-                }
-            }
-        }
-        if installed {
-            let refreshed = for_install_or_list(ctx);
-            if !refreshed.system_tools.contains_key(&tool.declaration.id) {
-                return vec![(
-                    tool.declaration.id.clone(),
-                    format!(
-                        "the distribution package {package} was installed but /usr/bin does not hold {} from that package, so no archive was installed",
-                        tool.declaration.bins.join(", ")
-                    ),
-                )];
-            }
+        if let Err(message) = install_one(ctx, root, tool, &package) {
+            failures.push((tool.declaration.id.clone(), message));
         }
     }
-    return Vec::new();
+    return failures;
 }
 
 /// The unit tests of the cgroup patterns.
