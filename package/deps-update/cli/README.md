@@ -48,6 +48,11 @@ and starts a local stand-in registry server on `127.0.0.1:8123`;
 both return sample data.
 
 **Known issues**:
+pnpm's `ERR_PNPM_STRICT_MIN_RELEASE_AGE_REQUIRES_SAVE` names no package,
+which is why this command exists
+([issue 557](https://github.com/Aquaticats/Monochromatic/issues/557));
+the package itself is still listed for audit
+([issue 1803](https://github.com/Aquaticats/Monochromatic/issues/1803));
 every recording writes tagged `[info]` log lines to standard output
 ([issue 7226](https://github.com/Aquaticats/Monochromatic/issues/7226)),
 prints the report or failure message inside an uncaught Node.js error with a stack trace
