@@ -39,6 +39,7 @@ import {
   isSharedSizeRefusal,
   ownerNotificationArguments,
   OWNER_NOTIFICATION_TITLE,
+  printListing,
   type Backend,
   type CreatedMachine,
   type LocalContainerToolchainCheck,
@@ -1440,6 +1441,31 @@ await describe({
           return;
         }
         throw new Error('an incomplete provider list was treated as proof of absence',);
+      },
+    },),
+    it({
+      name: 'prints only the requested prefix on partial success and leaves absence undecided',
+      fn: async ctx => {
+        await using world = await buildWorld({},);
+        world.local.machines.set('yd-01', { name: 'yd-01', state: 'running', },);
+        world.gcloud.machines.set('yz-02', { name: 'yz-02', state: 'running', },);
+        world.beam.scenario.listError = new Error('cannot read yz-03',);
+        const log = ctx.sinon.stub(console, 'log',);
+        const error = ctx.sinon.stub(console, 'error',);
+        const reason = await thrownBy(() => printListing({ backend: world.backend, prefix: 'yd-', },),);
+        expect(log.calledOnce,).toBe(true,);
+        expect(log.firstCall.args[0],).toContain('yd-01',);
+        expect(log.firstCall.args[0],).not.toContain('yz-',);
+        expect(error.calledOnce,).toBe(true,);
+        expect(error.firstCall.args[0],).toContain('1 left out',);
+        expect(reason,).toContain('Beam (beam)',);
+        expect(reason,).not.toContain('yz-',);
+        log.resetHistory();
+        error.resetHistory();
+        const missing = await thrownBy(() => printListing({ backend: world.backend, prefix: 'zz-', },),);
+        expect(missing,).toContain('incomplete',);
+        expect(log.called,).toBe(false,);
+        expect(error.called,).toBe(false,);
       },
     },),
     it({
