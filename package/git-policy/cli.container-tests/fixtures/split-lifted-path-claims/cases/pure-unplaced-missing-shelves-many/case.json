@@ -1,0 +1,24 @@
+{
+  "request": {
+    "operation": "unplacedFilesSentenceOf",
+    "library": "disposable-test-folders",
+    "expected": {
+      "paths": [],
+      "count": 0,
+      "missingShelves": [
+        "a/one",
+        "b/two",
+        "c/three",
+        "d/four"
+      ]
+    },
+    "pathsNoFileStandsAt": [],
+    "shelfReadable": true
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "sentence": "the file that names each target folder's shelf holds no row for a/one, b/two, c/three, ..., so the place of that folder inside its package is unknown"
+    }
+  }
+}

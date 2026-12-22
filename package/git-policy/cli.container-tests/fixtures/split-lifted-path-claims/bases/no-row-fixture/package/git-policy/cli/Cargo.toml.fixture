@@ -1,0 +1,9 @@
+[package]
+name = "monochromatic-git-policy-cli"
+version = "0.0.0"
+
+[dependencies]
+serde = "1"
+
+[profile.release]
+opt-level = 3

@@ -1,0 +1,24 @@
+{
+  "request": {
+    "operation": "libraryTargetPathOf",
+    "row": {
+      "crate": "cli",
+      "folder": "reading_the_command",
+      "file": "one_module"
+    },
+    "key": "one_module",
+    "level": "",
+    "stands": {
+      "shelves": {
+        "cli/reading_the_command": "command_reading"
+      },
+      "liftedCrates": []
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "path": "src/command_reading/reading_the_command/one_module.rs"
+    }
+  }
+}

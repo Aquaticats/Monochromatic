@@ -1,0 +1,19 @@
+{
+  "request": {
+    "operation": "liftedLibraryReadingsOf",
+    "libraries": [
+      "disposable-test-folders",
+      "parallel-work-within-a-budget",
+      "dependent-version-bump-check"
+    ],
+    "base": "reading-left",
+    "hasOverlay": true
+  },
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "SyntaxError",
+      "message": "<json-parse-error>"
+    }
+  }
+}

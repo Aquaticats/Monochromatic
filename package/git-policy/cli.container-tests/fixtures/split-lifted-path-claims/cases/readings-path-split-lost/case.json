@@ -1,0 +1,100 @@
+{
+  "request": {
+    "operation": "liftedLibraryReadingsOf",
+    "libraries": [
+      "disposable-test-folders",
+      "parallel-work-within-a-budget",
+      "a-library-whose-planning-row-names-no-file",
+      "a-library-whose-decided-row-names-no-file"
+    ],
+    "base": "path-fixture",
+    "remove": [
+      "package/parallel-work-within-a-budget/core-rust/src/running_jobs_side_by_side/a_jobs_module_step.rs"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "library": "disposable-test-folders",
+        "manifest": "package/disposable-test-folders/core-rust/Cargo.toml",
+        "manifestStands": true,
+        "packageSources": 3,
+        "namedPlaces": 1,
+        "stillStanding": [],
+        "pathsNoFileStandsAt": [],
+        "filesExpected": 2,
+        "programFilesNaming": [],
+        "manifestNames": false,
+        "readmeStands": true,
+        "buildStands": true,
+        "unpinnedDependencies": [],
+        "programDependencies": [],
+        "programPaths": [],
+        "lifted": true,
+        "why": []
+      },
+      {
+        "library": "parallel-work-within-a-budget",
+        "manifest": "package/parallel-work-within-a-budget/core-rust/Cargo.toml",
+        "manifestStands": true,
+        "packageSources": 3,
+        "namedPlaces": 1,
+        "stillStanding": [],
+        "pathsNoFileStandsAt": [
+          "package/parallel-work-within-a-budget/core-rust/src/running_jobs_side_by_side/a_jobs_module_step.rs"
+        ],
+        "filesExpected": 2,
+        "programFilesNaming": [],
+        "manifestNames": false,
+        "readmeStands": true,
+        "buildStands": true,
+        "unpinnedDependencies": [],
+        "programDependencies": [],
+        "programPaths": [],
+        "lifted": false,
+        "why": [
+          "no file stands at 1 of the 2 paths the placing names for parallel-work-within-a-budget inside its package, first package/parallel-work-within-a-budget/core-rust/src/running_jobs_side_by_side/a_jobs_module_step.rs"
+        ]
+      },
+      {
+        "library": "a-library-whose-planning-row-names-no-file",
+        "manifest": "package/a-library-whose-planning-row-names-no-file/core-rust/Cargo.toml",
+        "manifestStands": true,
+        "packageSources": 2,
+        "namedPlaces": 1,
+        "stillStanding": [],
+        "pathsNoFileStandsAt": [],
+        "filesExpected": 1,
+        "programFilesNaming": [],
+        "manifestNames": false,
+        "readmeStands": true,
+        "buildStands": true,
+        "unpinnedDependencies": [],
+        "programDependencies": [],
+        "programPaths": [],
+        "lifted": true,
+        "why": []
+      },
+      {
+        "library": "a-library-whose-decided-row-names-no-file",
+        "manifest": "package/a-library-whose-decided-row-names-no-file/core-rust/Cargo.toml",
+        "manifestStands": true,
+        "packageSources": 2,
+        "namedPlaces": 1,
+        "stillStanding": [],
+        "pathsNoFileStandsAt": [],
+        "filesExpected": 1,
+        "programFilesNaming": [],
+        "manifestNames": false,
+        "readmeStands": true,
+        "buildStands": true,
+        "unpinnedDependencies": [],
+        "programDependencies": [],
+        "programPaths": [],
+        "lifted": true,
+        "why": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "native/repairing_a_package/a_decided_row_named_by_its_key.rs": {
+    "crate": "a-library-whose-decided-row-names-no-file",
+    "folder": "repairing_a_package",
+    "file": "",
+    "why": "the fixture's own row, which keeps the file name its key carries"
+  }
+}

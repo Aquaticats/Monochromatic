@@ -1,0 +1,3 @@
+//! A library module the move has not carried out of the program crate yet.
+
+pub const HELD: u8 = 1;

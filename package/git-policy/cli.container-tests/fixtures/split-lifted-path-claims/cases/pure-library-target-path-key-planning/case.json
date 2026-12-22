@@ -1,0 +1,26 @@
+{
+  "request": {
+    "operation": "libraryTargetPathOf",
+    "row": {
+      "crate": "a-library-whose-planning-row-names-no-file",
+      "folder": "reading_a_version",
+      "file": ""
+    },
+    "key": "a_row_named_by_its_key",
+    "level": "native",
+    "stands": {
+      "shelves": {
+        "a-library-whose-planning-row-names-no-file/reading_a_version": "reading_a_version"
+      },
+      "liftedCrates": [
+        "a-library-whose-planning-row-names-no-file"
+      ]
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "path": "src/reading_a_version/a_row_named_by_its_key.rs"
+    }
+  }
+}

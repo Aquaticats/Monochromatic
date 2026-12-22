@@ -1,0 +1,82 @@
+{
+  "request": {
+    "operation": "liftedLibraryReadingsOf",
+    "libraries": [
+      "disposable-test-folders",
+      "parallel-work-within-a-budget",
+      "dependent-version-bump-check"
+    ],
+    "base": "reading-left",
+    "remove": [
+      "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "library": "disposable-test-folders",
+        "manifest": "package/disposable-test-folders/core-rust/Cargo.toml",
+        "manifestStands": true,
+        "packageSources": 2,
+        "namedPlaces": 1,
+        "stillStanding": [],
+        "pathsNoFileStandsAt": [],
+        "filesExpected": 0,
+        "programFilesNaming": [],
+        "manifestNames": false,
+        "readmeStands": true,
+        "buildStands": true,
+        "unpinnedDependencies": [],
+        "programDependencies": [],
+        "programPaths": [],
+        "lifted": false,
+        "why": [
+          "the file that names each target folder's shelf could not be read, so no path inside its package is known: no file names the shelf of each target folder at package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json"
+        ]
+      },
+      {
+        "library": "parallel-work-within-a-budget",
+        "manifest": "package/parallel-work-within-a-budget/core-rust/Cargo.toml",
+        "manifestStands": true,
+        "packageSources": 2,
+        "namedPlaces": 1,
+        "stillStanding": [],
+        "pathsNoFileStandsAt": [],
+        "filesExpected": 0,
+        "programFilesNaming": [],
+        "manifestNames": false,
+        "readmeStands": true,
+        "buildStands": true,
+        "unpinnedDependencies": [],
+        "programDependencies": [],
+        "programPaths": [],
+        "lifted": false,
+        "why": [
+          "the file that names each target folder's shelf could not be read, so no path inside its package is known: no file names the shelf of each target folder at package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json"
+        ]
+      },
+      {
+        "library": "dependent-version-bump-check",
+        "manifest": "package/dependent-version-bump-check/core-rust/Cargo.toml",
+        "manifestStands": true,
+        "packageSources": 2,
+        "namedPlaces": 1,
+        "stillStanding": [],
+        "pathsNoFileStandsAt": [],
+        "filesExpected": 0,
+        "programFilesNaming": [],
+        "manifestNames": false,
+        "readmeStands": true,
+        "buildStands": true,
+        "unpinnedDependencies": [],
+        "programDependencies": [],
+        "programPaths": [],
+        "lifted": false,
+        "why": [
+          "the file that names each target folder's shelf could not be read, so no path inside its package is known: no file names the shelf of each target folder at package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json"
+        ]
+      }
+    ]
+  }
+}

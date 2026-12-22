@@ -1,0 +1,19 @@
+{
+  "request": {
+    "operation": "unplacedFilesSentenceOf",
+    "library": "disposable-test-folders",
+    "expected": {
+      "paths": [
+        "a"
+      ],
+      "count": 1,
+      "missingShelves": []
+    },
+    "pathsNoFileStandsAt": [],
+    "shelfReadable": true
+  },
+  "expected": {
+    "ok": true,
+    "value": {}
+  }
+}
