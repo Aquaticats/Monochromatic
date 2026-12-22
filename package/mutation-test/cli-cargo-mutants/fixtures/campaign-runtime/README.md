@@ -37,7 +37,7 @@ The captured modules are:
   `SIGINT` and `SIGHUP` stop handling,
   stderr notices and nonzero stop result allowance.
 
-The covering TypeScript tests are
+The covering TypeScript tests are:
 `campaign-baseline.unit.test.ts`,
 `campaign-resume.unit.test.ts`,
 `campaign-passes.unit.test.ts` and the campaign scenarios of `golden.unit.test.ts`.
@@ -80,16 +80,24 @@ its `input` and its `expected` outcome.
 A `runCampaignScenario` case carries input runs with their environment
 and expected per-run results:
 
-- `outcome`: `ok`,
+- `outcome`:
+  `ok`,
   or the error `name`,
   optional Node `code` and `message`.
-- `calls`: the new inert `podman` argument vectors in that run.
-- `containerfiles`: new copied Containerfile texts in that run.
-- `scoredLog`: new lines the stand-in cargo-mutants appended in that run.
-- `evidenceFiles`: the evidence under `target` after that run.
-- `scratchFiles`: the throwaway build-context directory under `scratch` after that run.
-- `beforeBuild`: the hook contexts that run received.
-- `afterReport`: the evidence paths the hook received.
+- `calls`:
+  the new inert `podman` argument vectors in that run.
+- `containerfiles`:
+  new copied Containerfile texts in that run.
+- `scoredLog`:
+  new lines the stand-in cargo-mutants appended in that run.
+- `evidenceFiles`:
+  the evidence under `target` after that run.
+- `scratchFiles`:
+  the throwaway build-context directory under `scratch` after that run.
+- `beforeBuild`:
+  the hook contexts that run received.
+- `afterReport`:
+  the evidence paths the hook received.
 
 `startAttachedCancellation` records the child result,
 captured stderr and the recorded `start` and `stop` calls.
@@ -101,8 +109,7 @@ Only these values were normalized:
 - The disposable fixture root becomes `<root>` in paths,
   calls and hook contexts.
 - The `mkdtemp` suffix after `fixture-context-` becomes `<random>`.
-- Claim files named `campaign.owner.*` and private claim temporary files are omitted from
-  the evidence tree.
+- Claim files named `campaign.owner.*` and private claim temporary files are omitted from the evidence tree.
 - A non-application operating-system error message is recorded as `<system error message>`,
   while its JavaScript `name` and Node `code` stay captured.
 - Console output from the runner is not part of the corpus.
