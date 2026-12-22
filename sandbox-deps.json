@@ -5857,6 +5857,10 @@
         "kind": "workspace",
         "path": "package/search-fetch/core"
       },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
