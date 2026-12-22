@@ -179,6 +179,9 @@ and is not a real commit.
 
 ## Limitations
 
+- Filesystem rejection messages are stored in Node's wording (`EISDIR: ...`).
+  Rust's standard filesystem errors use the operating-system wording,
+  so the Rust controls match those rows by the directory error number and compare other rejection messages exactly.
 - The stand-in does not run Git or the commit service,
   so it creates no real commits,
   work records or service claims.
