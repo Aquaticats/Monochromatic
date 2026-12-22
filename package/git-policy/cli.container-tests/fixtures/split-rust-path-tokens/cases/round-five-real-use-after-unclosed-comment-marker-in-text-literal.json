@@ -1,0 +1,23 @@
+{
+  "expected": {
+    "paths": [
+      {
+        "beginning": "crate",
+        "inBraceList": false,
+        "segments": [
+          "b",
+          "TWO"
+        ],
+        "upSteps": 0
+      }
+    ],
+    "spelled": [
+      "crate::b::TWO"
+    ]
+  },
+  "name": "round-five-real-use-after-unclosed-comment-marker-in-text-literal",
+  "request": {
+    "operation": "pathsIn",
+    "text": "let s = \"/*\";\nuse crate::b::TWO;\n"
+  }
+}

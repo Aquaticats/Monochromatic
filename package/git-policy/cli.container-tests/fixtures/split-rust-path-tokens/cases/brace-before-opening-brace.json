@@ -1,0 +1,16 @@
+{
+  "expected": {
+    "end": 5,
+    "entries": [
+      [
+        "A"
+      ]
+    ]
+  },
+  "name": "brace-before-opening-brace",
+  "request": {
+    "at": 2,
+    "operation": "braceListFrom",
+    "text": "  {A}  "
+  }
+}

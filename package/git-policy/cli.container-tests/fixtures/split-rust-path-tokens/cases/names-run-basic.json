@@ -1,0 +1,15 @@
+{
+  "expected": {
+    "end": 10,
+    "segments": [
+      "names",
+      "TAG"
+    ]
+  },
+  "name": "names-run-basic",
+  "request": {
+    "from": 0,
+    "operation": "namesFrom",
+    "text": "names::TAG;"
+  }
+}

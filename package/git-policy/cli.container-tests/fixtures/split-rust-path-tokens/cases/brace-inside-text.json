@@ -1,0 +1,19 @@
+{
+  "expected": {
+    "end": 8,
+    "entries": [
+      [
+        "A"
+      ],
+      [
+        "B"
+      ]
+    ]
+  },
+  "name": "brace-inside-text",
+  "request": {
+    "at": 2,
+    "operation": "braceListFrom",
+    "text": "x {A, B}"
+  }
+}

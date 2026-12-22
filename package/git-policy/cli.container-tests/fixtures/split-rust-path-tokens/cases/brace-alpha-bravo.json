@@ -1,0 +1,20 @@
+{
+  "expected": {
+    "end": 20,
+    "entries": [
+      [
+        "Alpha"
+      ],
+      [
+        "bravo",
+        "Zulu"
+      ]
+    ]
+  },
+  "name": "brace-alpha-bravo",
+  "request": {
+    "at": 0,
+    "operation": "braceListFrom",
+    "text": "{Alpha, bravo::Zulu}"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "expected": {
+    "paths": [
+      {
+        "beginning": "crate",
+        "inBraceList": false,
+        "segments": [
+          "a",
+          "B"
+        ],
+        "upSteps": 0
+      }
+    ],
+    "spelled": [
+      "crate::a::B"
+    ]
+  },
+  "name": "empty-brace-list-after-crate",
+  "request": {
+    "operation": "pathsIn",
+    "text": "use crate::{ }; use crate::a::B;\n"
+  }
+}

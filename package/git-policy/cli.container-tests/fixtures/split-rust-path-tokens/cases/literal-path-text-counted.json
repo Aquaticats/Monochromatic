@@ -1,0 +1,33 @@
+{
+  "expected": {
+    "paths": [
+      {
+        "beginning": "crate",
+        "inBraceList": false,
+        "segments": [
+          "a",
+          "B"
+        ],
+        "upSteps": 0
+      },
+      {
+        "beginning": "crate",
+        "inBraceList": false,
+        "segments": [
+          "b",
+          "T"
+        ],
+        "upSteps": 0
+      }
+    ],
+    "spelled": [
+      "crate::a::B",
+      "crate::b::T"
+    ]
+  },
+  "name": "literal-path-text-counted",
+  "request": {
+    "operation": "pathsIn",
+    "text": "let s = \"crate::a::B\"; use crate::b::T;\n"
+  }
+}

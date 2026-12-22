@@ -1,0 +1,17 @@
+{
+  "expected": {
+    "end": 6,
+    "entries": [
+      [],
+      [
+        "B"
+      ]
+    ]
+  },
+  "name": "brace-glob-first",
+  "request": {
+    "at": 0,
+    "operation": "braceListFrom",
+    "text": "{*, B}"
+  }
+}

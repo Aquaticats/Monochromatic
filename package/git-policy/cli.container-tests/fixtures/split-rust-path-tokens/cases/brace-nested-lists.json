@@ -1,0 +1,22 @@
+{
+  "expected": {
+    "end": 11,
+    "entries": [
+      [
+        "A"
+      ],
+      [
+        "B"
+      ],
+      [
+        "C"
+      ]
+    ]
+  },
+  "name": "brace-nested-lists",
+  "request": {
+    "at": 0,
+    "operation": "braceListFrom",
+    "text": "{{A, B}, C}"
+  }
+}

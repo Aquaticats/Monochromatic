@@ -1,0 +1,8 @@
+{
+  "expected": "super::",
+  "name": "beginning-text-super",
+  "request": {
+    "beginning": "super",
+    "operation": "beginningText"
+  }
+}

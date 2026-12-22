@@ -1,0 +1,9 @@
+{
+  "expected": true,
+  "name": "touches-after-digit",
+  "request": {
+    "at": 2,
+    "operation": "nameTouches",
+    "text": "a1crate::thing"
+  }
+}

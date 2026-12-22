@@ -1,0 +1,19 @@
+{
+  "expected": {
+    "end": 8,
+    "entries": [
+      [
+        "A"
+      ],
+      [
+        "B"
+      ]
+    ]
+  },
+  "name": "brace-after-unicode",
+  "request": {
+    "at": 2,
+    "operation": "braceListFrom",
+    "text": "é {A, B}"
+  }
+}

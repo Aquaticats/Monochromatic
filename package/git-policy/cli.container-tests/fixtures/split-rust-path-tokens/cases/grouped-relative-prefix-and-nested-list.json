@@ -1,0 +1,49 @@
+{
+  "expected": {
+    "paths": [
+      {
+        "beginning": "super",
+        "inBraceList": true,
+        "segments": [
+          "Alpha"
+        ],
+        "upSteps": 1
+      },
+      {
+        "beginning": "super",
+        "inBraceList": true,
+        "segments": [
+          "bravo",
+          "Zulu"
+        ],
+        "upSteps": 1
+      },
+      {
+        "beginning": "super",
+        "inBraceList": true,
+        "segments": [
+          "bravo",
+          "Delta"
+        ],
+        "upSteps": 1
+      },
+      {
+        "beginning": "super",
+        "inBraceList": true,
+        "segments": [],
+        "upSteps": 1
+      }
+    ],
+    "spelled": [
+      "super::Alpha in a brace list",
+      "super::bravo::Zulu in a brace list",
+      "super::bravo::Delta in a brace list",
+      "super:: in a brace list"
+    ]
+  },
+  "name": "grouped-relative-prefix-and-nested-list",
+  "request": {
+    "operation": "pathsIn",
+    "text": "use super::{Alpha, bravo::{Zulu, Delta}, *};\n"
+  }
+}

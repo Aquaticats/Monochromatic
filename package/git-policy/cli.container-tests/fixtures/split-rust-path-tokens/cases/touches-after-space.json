@@ -1,0 +1,9 @@
+{
+  "expected": false,
+  "name": "touches-after-space",
+  "request": {
+    "at": 2,
+    "operation": "nameTouches",
+    "text": "a crate::thing"
+  }
+}
