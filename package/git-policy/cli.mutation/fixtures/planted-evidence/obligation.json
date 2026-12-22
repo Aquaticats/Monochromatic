@@ -1,0 +1,1973 @@
+{
+  "about": "Campaign obligations validated from manifests, records and unit inspection, with finalization checks.",
+  "captureRevision": "392d0f685a746ea3f5407dd1d0f78d623cc1c1",
+  "sources": [
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-outcome.ts",
+      "sha256": "717041d58bf3feea5619f211754872ee4ad31881d21f3596d2a9882fac22da1d",
+      "bytes": 4035
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-proof.ts",
+      "sha256": "2344a83cfe14a2c502b6d3a53206b4294df0fb62f15364cb251131ae342b2067",
+      "bytes": 9223
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-obligation.ts",
+      "sha256": "ea2edf3d8e48f00ab1917e41c3a19460cc9c099d19fb7bb62a64dae8b7cfcdb1",
+      "bytes": 13298
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-key-parts.ts",
+      "sha256": "6027f3630b125b29cfd6822f616b3031a28017e5e0bb21d31d8f784f60ab167f",
+      "bytes": 1458
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-record.ts",
+      "sha256": "8859eaea6c993c64954af7fa08bbc7e4ae9c8fcf42b01298293e78de56dd0798",
+      "bytes": 7710
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-manifest.ts",
+      "sha256": "2fb391d905f0462422f3c314e92d192e359d874ce3e2d67b8de75e06f13683f4",
+      "bytes": 13388
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-ensure.ts",
+      "sha256": "3320e7277cf3245262caad370e749ef75c24472a4842ec3b1dbca26190d7e266",
+      "bytes": 8652
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-harness.ts",
+      "sha256": "050a4d77fefb0d52c8eee052b5f1c2050fd91a1934874d27abd0db3200549bd1",
+      "bytes": 3171
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-unit.ts",
+      "sha256": "36fb528c50c11c8a24bd263f19e98fd27ec8884ca6ef06def2be4b58f9af1391",
+      "bytes": 2492
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-units.ts",
+      "sha256": "ffea1a9f0533fb9011834c224bc99246eee9df847e56bcfbfb4fa6934ce37033",
+      "bytes": 3540
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls.ts",
+      "sha256": "9fa5b90b64493b371e4dea0a140b5bd54a0b35e5d055ca9be5693875ff060b9a",
+      "bytes": 9452
+    }
+  ],
+  "normalizedFields": [
+    "<root> replaces the disposable root path in directories, records, reasons and descriptions.",
+    "The runtime detail inside a JSON parse refusal is recorded as <runtime-error>.",
+    "Diagnostic stderr lines written directly by reused record readers are omitted."
+  ],
+  "cases": [
+    {
+      "name": "no manifest defers nothing",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign"
+        ],
+        "files": {},
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": []
+      },
+      "expected": {
+        "validations": [],
+        "descriptions": []
+      }
+    },
+    {
+      "name": "manifest without the field defers nothing",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign"
+        ],
+        "files": {
+          "native-mutation-campaign/manifest.json": "{\"baseImage\":\"x\"}"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": []
+      },
+      "expected": {
+        "validations": [],
+        "descriptions": []
+      }
+    },
+    {
+      "name": "validates a deferred campaign naming the record",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign",
+          "native-mutation-unit"
+        ],
+        "files": {
+          "native-mutation-campaign/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}",
+          "native-mutation-unit/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": [
+          {
+            "state": "active",
+            "invocation": "invocation-1"
+          }
+        ]
+      },
+      "expected": {
+        "validations": [
+          {
+            "directory": "<root>/native-mutation-campaign",
+            "state": "validated",
+            "obligation": {
+              "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "unit": "unit-x",
+              "log": "/logs/unit-x.log.1",
+              "invocation": "invocation-1",
+              "harness": "harness-a",
+              "limits": {
+                "memory": "2g",
+                "pidsLimit": 512
+              },
+              "controls": {
+                "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+                "names": [
+                  "first guard",
+                  "second guard"
+                ]
+              }
+            },
+            "record": "<root>/native-mutation-unit/planted-controls-passed.json"
+          }
+        ],
+        "descriptions": [
+          "Planted controls of <root>/native-mutation-campaign: validated by <root>/native-mutation-unit/planted-controls-passed.json."
+        ]
+      }
+    },
+    {
+      "name": "is pending while the deferred invocation runs without a record",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign"
+        ],
+        "files": {
+          "native-mutation-campaign/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": [
+          {
+            "state": "active",
+            "invocation": "invocation-1"
+          }
+        ]
+      },
+      "expected": {
+        "validations": [
+          {
+            "directory": "<root>/native-mutation-campaign",
+            "state": "pending",
+            "obligation": {
+              "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "unit": "unit-x",
+              "log": "/logs/unit-x.log.1",
+              "invocation": "invocation-1",
+              "harness": "harness-a",
+              "limits": {
+                "memory": "2g",
+                "pidsLimit": 512
+              },
+              "controls": {
+                "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+                "names": [
+                  "first guard",
+                  "second guard"
+                ]
+              }
+            }
+          }
+        ],
+        "descriptions": [
+          "Planted controls of <root>/native-mutation-campaign: no record yet; unit unit-x (invocation invocation-1), log /logs/unit-x.log.1 still runs, so the mutant results hold only once it leaves a record."
+        ]
+      }
+    },
+    {
+      "name": "is unvalidated when that invocation ended without a record",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign"
+        ],
+        "files": {
+          "native-mutation-campaign/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": [
+          {
+            "state": "",
+            "invocation": ""
+          }
+        ]
+      },
+      "expected": {
+        "validations": [
+          {
+            "directory": "<root>/native-mutation-campaign",
+            "state": "unvalidated",
+            "obligation": {
+              "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "unit": "unit-x",
+              "log": "/logs/unit-x.log.1",
+              "invocation": "invocation-1",
+              "harness": "harness-a",
+              "limits": {
+                "memory": "2g",
+                "pidsLimit": 512
+              },
+              "controls": {
+                "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+                "names": [
+                  "first guard",
+                  "second guard"
+                ]
+              }
+            }
+          }
+        ],
+        "descriptions": [
+          "Planted controls of <root>/native-mutation-campaign: unvalidated; unit unit-x (invocation invocation-1), log /logs/unit-x.log.1 ended without a matching record."
+        ]
+      }
+    },
+    {
+      "name": "validates when the record exists after the unit ended",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign",
+          "native-mutation-unit"
+        ],
+        "files": {
+          "native-mutation-campaign/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}",
+          "native-mutation-unit/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": [
+          {
+            "state": "",
+            "invocation": ""
+          }
+        ]
+      },
+      "expected": {
+        "validations": [
+          {
+            "directory": "<root>/native-mutation-campaign",
+            "state": "validated",
+            "obligation": {
+              "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "unit": "unit-x",
+              "log": "/logs/unit-x.log.1",
+              "invocation": "invocation-1",
+              "harness": "harness-a",
+              "limits": {
+                "memory": "2g",
+                "pidsLimit": 512
+              },
+              "controls": {
+                "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+                "names": [
+                  "first guard",
+                  "second guard"
+                ]
+              }
+            },
+            "record": "<root>/native-mutation-unit/planted-controls-passed.json"
+          }
+        ],
+        "descriptions": [
+          "Planted controls of <root>/native-mutation-campaign: validated by <root>/native-mutation-unit/planted-controls-passed.json."
+        ]
+      }
+    },
+    {
+      "name": "does not let another invocation keep a failed dependency pending",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign"
+        ],
+        "files": {
+          "native-mutation-campaign/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": [
+          {
+            "state": "active",
+            "invocation": "invocation-2"
+          }
+        ]
+      },
+      "expected": {
+        "validations": [
+          {
+            "directory": "<root>/native-mutation-campaign",
+            "state": "unvalidated",
+            "obligation": {
+              "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "unit": "unit-x",
+              "log": "/logs/unit-x.log.1",
+              "invocation": "invocation-1",
+              "harness": "harness-a",
+              "limits": {
+                "memory": "2g",
+                "pidsLimit": 512
+              },
+              "controls": {
+                "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+                "names": [
+                  "first guard",
+                  "second guard"
+                ]
+              }
+            }
+          }
+        ],
+        "descriptions": [
+          "Planted controls of <root>/native-mutation-campaign: unvalidated; unit unit-x (invocation invocation-1), log /logs/unit-x.log.1 ended without a matching record."
+        ]
+      }
+    },
+    {
+      "name": "failed state is not running",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign"
+        ],
+        "files": {
+          "native-mutation-campaign/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": [
+          {
+            "state": "failed",
+            "invocation": "invocation-1"
+          }
+        ]
+      },
+      "expected": {
+        "validations": [
+          {
+            "directory": "<root>/native-mutation-campaign",
+            "state": "unvalidated",
+            "obligation": {
+              "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "unit": "unit-x",
+              "log": "/logs/unit-x.log.1",
+              "invocation": "invocation-1",
+              "harness": "harness-a",
+              "limits": {
+                "memory": "2g",
+                "pidsLimit": 512
+              },
+              "controls": {
+                "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+                "names": [
+                  "first guard",
+                  "second guard"
+                ]
+              }
+            }
+          }
+        ],
+        "descriptions": [
+          "Planted controls of <root>/native-mutation-campaign: unvalidated; unit unit-x (invocation invocation-1), log /logs/unit-x.log.1 ended without a matching record."
+        ]
+      }
+    },
+    {
+      "name": "looks for the record once more after the unit is seen to have ended",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign",
+          "native-mutation-unit"
+        ],
+        "files": {
+          "native-mutation-campaign/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": [
+          {
+            "state": "",
+            "invocation": "",
+            "publish": {
+              "path": "native-mutation-unit/planted-controls-passed.json",
+              "text": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "validations": [
+          {
+            "directory": "<root>/native-mutation-campaign",
+            "state": "validated",
+            "obligation": {
+              "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "unit": "unit-x",
+              "log": "/logs/unit-x.log.1",
+              "invocation": "invocation-1",
+              "harness": "harness-a",
+              "limits": {
+                "memory": "2g",
+                "pidsLimit": 512
+              },
+              "controls": {
+                "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+                "names": [
+                  "first guard",
+                  "second guard"
+                ]
+              }
+            },
+            "record": "<root>/native-mutation-unit/planted-controls-passed.json"
+          }
+        ],
+        "descriptions": [
+          "Planted controls of <root>/native-mutation-campaign: validated by <root>/native-mutation-unit/planted-controls-passed.json."
+        ]
+      }
+    },
+    {
+      "name": "matches records against the obligation controls, not the asking process table",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign",
+          "native-mutation-unit"
+        ],
+        "files": {
+          "native-mutation-campaign/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"e6f81548e6cc87af4d16566728cfd2c1bb75f7cf380a70afc77692a874520d1c\",\"names\":[\"first guard\"]},\"harness\":\"harness-a\"}}",
+          "native-mutation-unit/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": [
+          {
+            "state": "",
+            "invocation": ""
+          }
+        ]
+      },
+      "expected": {
+        "validations": [
+          {
+            "directory": "<root>/native-mutation-campaign",
+            "state": "unvalidated",
+            "obligation": {
+              "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "unit": "unit-x",
+              "log": "/logs/unit-x.log.1",
+              "invocation": "invocation-1",
+              "harness": "harness-a",
+              "limits": {
+                "memory": "2g",
+                "pidsLimit": 512
+              },
+              "controls": {
+                "sha256": "e6f81548e6cc87af4d16566728cfd2c1bb75f7cf380a70afc77692a874520d1c",
+                "names": [
+                  "first guard"
+                ]
+              }
+            }
+          }
+        ],
+        "descriptions": [
+          "Planted controls of <root>/native-mutation-campaign: unvalidated; unit unit-x (invocation invocation-1), log /logs/unit-x.log.1 ended without a matching record."
+        ]
+      }
+    },
+    {
+      "name": "matches records against the obligation harness",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign",
+          "native-mutation-unit"
+        ],
+        "files": {
+          "native-mutation-campaign/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-b\"}}",
+          "native-mutation-unit/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": [
+          {
+            "state": "",
+            "invocation": ""
+          }
+        ]
+      },
+      "expected": {
+        "validations": [
+          {
+            "directory": "<root>/native-mutation-campaign",
+            "state": "unvalidated",
+            "obligation": {
+              "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "unit": "unit-x",
+              "log": "/logs/unit-x.log.1",
+              "invocation": "invocation-1",
+              "harness": "harness-b",
+              "limits": {
+                "memory": "2g",
+                "pidsLimit": 512
+              },
+              "controls": {
+                "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+                "names": [
+                  "first guard",
+                  "second guard"
+                ]
+              }
+            }
+          }
+        ],
+        "descriptions": [
+          "Planted controls of <root>/native-mutation-campaign: unvalidated; unit unit-x (invocation invocation-1), log /logs/unit-x.log.1 ended without a matching record."
+        ]
+      }
+    },
+    {
+      "name": "matches records against obligations with more limits",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign",
+          "native-mutation-unit"
+        ],
+        "files": {
+          "native-mutation-campaign/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"4g\",\"pidsLimit\":1024},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}",
+          "native-mutation-unit/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": [
+          {
+            "state": "",
+            "invocation": ""
+          }
+        ]
+      },
+      "expected": {
+        "validations": [
+          {
+            "directory": "<root>/native-mutation-campaign",
+            "state": "validated",
+            "obligation": {
+              "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "unit": "unit-x",
+              "log": "/logs/unit-x.log.1",
+              "invocation": "invocation-1",
+              "harness": "harness-a",
+              "limits": {
+                "memory": "4g",
+                "pidsLimit": 1024
+              },
+              "controls": {
+                "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+                "names": [
+                  "first guard",
+                  "second guard"
+                ]
+              }
+            },
+            "record": "<root>/native-mutation-unit/planted-controls-passed.json"
+          }
+        ],
+        "descriptions": [
+          "Planted controls of <root>/native-mutation-campaign: validated by <root>/native-mutation-unit/planted-controls-passed.json."
+        ]
+      }
+    },
+    {
+      "name": "refuses records against obligations with less limits",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign",
+          "native-mutation-unit"
+        ],
+        "files": {
+          "native-mutation-campaign/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"1g\",\"pidsLimit\":64},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}",
+          "native-mutation-unit/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": [
+          {
+            "state": "",
+            "invocation": ""
+          }
+        ]
+      },
+      "expected": {
+        "validations": [
+          {
+            "directory": "<root>/native-mutation-campaign",
+            "state": "unvalidated",
+            "obligation": {
+              "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "unit": "unit-x",
+              "log": "/logs/unit-x.log.1",
+              "invocation": "invocation-1",
+              "harness": "harness-a",
+              "limits": {
+                "memory": "1g",
+                "pidsLimit": 64
+              },
+              "controls": {
+                "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+                "names": [
+                  "first guard",
+                  "second guard"
+                ]
+              }
+            }
+          }
+        ],
+        "descriptions": [
+          "Planted controls of <root>/native-mutation-campaign: unvalidated; unit unit-x (invocation invocation-1), log /logs/unit-x.log.1 ended without a matching record."
+        ]
+      }
+    },
+    {
+      "name": "invalid torn manifest",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign"
+        ],
+        "files": {
+          "native-mutation-campaign/manifest.json": "{\"baseImage\": \"x\""
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": []
+      },
+      "expected": {
+        "validations": [
+          {
+            "directory": "<root>/native-mutation-campaign",
+            "state": "invalid",
+            "reason": "<root>/native-mutation-campaign/manifest.json cannot be read as a JSON object (<runtime-error>)"
+          }
+        ],
+        "descriptions": [
+          "Planted controls of <root>/native-mutation-campaign: invalid, <root>/native-mutation-campaign/manifest.json cannot be read as a JSON object (SyntaxError: Expected ',' or '}' after property value in JSON at position 17 (line 1 column 18))."
+        ]
+      }
+    },
+    {
+      "name": "invalid null obligation field",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign"
+        ],
+        "files": {
+          "native-mutation-campaign/manifest.json": "{\"plantedControlsDeferred\":null}"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": []
+      },
+      "expected": {
+        "validations": [
+          {
+            "directory": "<root>/native-mutation-campaign",
+            "state": "invalid",
+            "reason": "<root>/native-mutation-campaign/manifest.json holds a plantedControlsDeferred that is not a complete obligation (image, unit, log, invocation, limits, controls, harness)"
+          }
+        ],
+        "descriptions": [
+          "Planted controls of <root>/native-mutation-campaign: invalid, <root>/native-mutation-campaign/manifest.json holds a plantedControlsDeferred that is not a complete obligation (image, unit, log, invocation, limits, controls, harness)."
+        ]
+      }
+    },
+    {
+      "name": "invalid string obligation field",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign"
+        ],
+        "files": {
+          "native-mutation-campaign/manifest.json": "{\"plantedControlsDeferred\":\"unit-x\"}"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": []
+      },
+      "expected": {
+        "validations": [
+          {
+            "directory": "<root>/native-mutation-campaign",
+            "state": "invalid",
+            "reason": "<root>/native-mutation-campaign/manifest.json holds a plantedControlsDeferred that is not a complete obligation (image, unit, log, invocation, limits, controls, harness)"
+          }
+        ],
+        "descriptions": [
+          "Planted controls of <root>/native-mutation-campaign: invalid, <root>/native-mutation-campaign/manifest.json holds a plantedControlsDeferred that is not a complete obligation (image, unit, log, invocation, limits, controls, harness)."
+        ]
+      }
+    },
+    {
+      "name": "invalid array obligation field",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign"
+        ],
+        "files": {
+          "native-mutation-campaign/manifest.json": "{\"plantedControlsDeferred\":[{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}]}"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": []
+      },
+      "expected": {
+        "validations": [
+          {
+            "directory": "<root>/native-mutation-campaign",
+            "state": "invalid",
+            "reason": "<root>/native-mutation-campaign/manifest.json holds a plantedControlsDeferred that is not a complete obligation (image, unit, log, invocation, limits, controls, harness)"
+          }
+        ],
+        "descriptions": [
+          "Planted controls of <root>/native-mutation-campaign: invalid, <root>/native-mutation-campaign/manifest.json holds a plantedControlsDeferred that is not a complete obligation (image, unit, log, invocation, limits, controls, harness)."
+        ]
+      }
+    },
+    {
+      "name": "invalid obligation limits array",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign"
+        ],
+        "files": {
+          "native-mutation-campaign/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":[\"--memory=2g\"],\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": []
+      },
+      "expected": {
+        "validations": [
+          {
+            "directory": "<root>/native-mutation-campaign",
+            "state": "invalid",
+            "reason": "<root>/native-mutation-campaign/manifest.json holds a plantedControlsDeferred that is not a complete obligation (image, unit, log, invocation, limits, controls, harness)"
+          }
+        ],
+        "descriptions": [
+          "Planted controls of <root>/native-mutation-campaign: invalid, <root>/native-mutation-campaign/manifest.json holds a plantedControlsDeferred that is not a complete obligation (image, unit, log, invocation, limits, controls, harness)."
+        ]
+      }
+    },
+    {
+      "name": "invalid obligation negative pids",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign"
+        ],
+        "files": {
+          "native-mutation-campaign/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":-1},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": []
+      },
+      "expected": {
+        "validations": [
+          {
+            "directory": "<root>/native-mutation-campaign",
+            "state": "invalid",
+            "reason": "<root>/native-mutation-campaign/manifest.json holds a plantedControlsDeferred that is not a complete obligation (image, unit, log, invocation, limits, controls, harness)"
+          }
+        ],
+        "descriptions": [
+          "Planted controls of <root>/native-mutation-campaign: invalid, <root>/native-mutation-campaign/manifest.json holds a plantedControlsDeferred that is not a complete obligation (image, unit, log, invocation, limits, controls, harness)."
+        ]
+      }
+    },
+    {
+      "name": "invalid obligation zero pids",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign"
+        ],
+        "files": {
+          "native-mutation-campaign/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":0},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": []
+      },
+      "expected": {
+        "validations": [
+          {
+            "directory": "<root>/native-mutation-campaign",
+            "state": "invalid",
+            "reason": "<root>/native-mutation-campaign/manifest.json holds a plantedControlsDeferred that is not a complete obligation (image, unit, log, invocation, limits, controls, harness)"
+          }
+        ],
+        "descriptions": [
+          "Planted controls of <root>/native-mutation-campaign: invalid, <root>/native-mutation-campaign/manifest.json holds a plantedControlsDeferred that is not a complete obligation (image, unit, log, invocation, limits, controls, harness)."
+        ]
+      }
+    },
+    {
+      "name": "invalid obligation fractional pids",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign"
+        ],
+        "files": {
+          "native-mutation-campaign/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":1.5},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": []
+      },
+      "expected": {
+        "validations": [
+          {
+            "directory": "<root>/native-mutation-campaign",
+            "state": "invalid",
+            "reason": "<root>/native-mutation-campaign/manifest.json holds a plantedControlsDeferred that is not a complete obligation (image, unit, log, invocation, limits, controls, harness)"
+          }
+        ],
+        "descriptions": [
+          "Planted controls of <root>/native-mutation-campaign: invalid, <root>/native-mutation-campaign/manifest.json holds a plantedControlsDeferred that is not a complete obligation (image, unit, log, invocation, limits, controls, harness)."
+        ]
+      }
+    },
+    {
+      "name": "invalid obligation zero memory",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign"
+        ],
+        "files": {
+          "native-mutation-campaign/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"0\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": []
+      },
+      "expected": {
+        "validations": [
+          {
+            "directory": "<root>/native-mutation-campaign",
+            "state": "invalid",
+            "reason": "<root>/native-mutation-campaign/manifest.json holds a plantedControlsDeferred that is not a complete obligation (image, unit, log, invocation, limits, controls, harness)"
+          }
+        ],
+        "descriptions": [
+          "Planted controls of <root>/native-mutation-campaign: invalid, <root>/native-mutation-campaign/manifest.json holds a plantedControlsDeferred that is not a complete obligation (image, unit, log, invocation, limits, controls, harness)."
+        ]
+      }
+    },
+    {
+      "name": "invalid obligation controls names",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign"
+        ],
+        "files": {
+          "native-mutation-campaign/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"x\",\"names\":[\"a\",1]},\"harness\":\"harness-a\"}}"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": []
+      },
+      "expected": {
+        "validations": [
+          {
+            "directory": "<root>/native-mutation-campaign",
+            "state": "invalid",
+            "reason": "<root>/native-mutation-campaign/manifest.json holds a plantedControlsDeferred that is not a complete obligation (image, unit, log, invocation, limits, controls, harness)"
+          }
+        ],
+        "descriptions": [
+          "Planted controls of <root>/native-mutation-campaign: invalid, <root>/native-mutation-campaign/manifest.json holds a plantedControlsDeferred that is not a complete obligation (image, unit, log, invocation, limits, controls, harness)."
+        ]
+      }
+    },
+    {
+      "name": "invalid obligation missing invocation",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign"
+        ],
+        "files": {
+          "native-mutation-campaign/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": []
+      },
+      "expected": {
+        "validations": [
+          {
+            "directory": "<root>/native-mutation-campaign",
+            "state": "invalid",
+            "reason": "<root>/native-mutation-campaign/manifest.json holds a plantedControlsDeferred that is not a complete obligation (image, unit, log, invocation, limits, controls, harness)"
+          }
+        ],
+        "descriptions": [
+          "Planted controls of <root>/native-mutation-campaign: invalid, <root>/native-mutation-campaign/manifest.json holds a plantedControlsDeferred that is not a complete obligation (image, unit, log, invocation, limits, controls, harness)."
+        ]
+      }
+    },
+    {
+      "name": "invalid obligation number log",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign"
+        ],
+        "files": {
+          "native-mutation-campaign/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":7,\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": []
+      },
+      "expected": {
+        "validations": [
+          {
+            "directory": "<root>/native-mutation-campaign",
+            "state": "invalid",
+            "reason": "<root>/native-mutation-campaign/manifest.json holds a plantedControlsDeferred that is not a complete obligation (image, unit, log, invocation, limits, controls, harness)"
+          }
+        ],
+        "descriptions": [
+          "Planted controls of <root>/native-mutation-campaign: invalid, <root>/native-mutation-campaign/manifest.json holds a plantedControlsDeferred that is not a complete obligation (image, unit, log, invocation, limits, controls, harness)."
+        ]
+      }
+    },
+    {
+      "name": "an attempt opened and seeded by a marker-aware runner owes nothing",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign/attempt-001/mutants.out"
+        ],
+        "files": {
+          "native-mutation-campaign/attempt-001/attempt-protocol.json": "{\"version\":1}",
+          "native-mutation-campaign/attempt-001/mutants.out/previously_caught.txt": "a\n"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": []
+      },
+      "expected": {
+        "validations": [],
+        "descriptions": []
+      }
+    },
+    {
+      "name": "a started container without a manifest is invalid",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign"
+        ],
+        "files": {
+          "native-mutation-campaign/container-started.json": "{}"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": []
+      },
+      "expected": {
+        "validations": [
+          {
+            "directory": "<root>/native-mutation-campaign",
+            "state": "invalid",
+            "reason": "<root>/native-mutation-campaign holds a campaign that started a container (container-started.json) or finished (exit.json) or scored mutants but no manifest, so what it deferred cannot be known"
+          }
+        ],
+        "descriptions": [
+          "Planted controls of <root>/native-mutation-campaign: invalid, <root>/native-mutation-campaign holds a campaign that started a container (container-started.json) or finished (exit.json) or scored mutants but no manifest, so what it deferred cannot be known."
+        ]
+      }
+    },
+    {
+      "name": "a manifest beside a started marker defers nothing",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign"
+        ],
+        "files": {
+          "native-mutation-campaign/container-started.json": "{}",
+          "native-mutation-campaign/manifest.json": "{\"baseImage\":\"x\"}"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": []
+      },
+      "expected": {
+        "validations": [],
+        "descriptions": []
+      }
+    },
+    {
+      "name": "a markerless pass-2 attempt root is invalid",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign/pass-1",
+          "native-mutation-campaign/attempt-001/mutants.out"
+        ],
+        "files": {
+          "native-mutation-campaign/pass-1/manifest.json": "{\"baseImage\":\"x\"}",
+          "native-mutation-campaign/exit.json": "{}",
+          "native-mutation-campaign/attempt-001/mutants.out/previously_caught.txt": "a\n"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": []
+      },
+      "expected": {
+        "validations": [
+          {
+            "directory": "<root>/native-mutation-campaign",
+            "state": "invalid",
+            "reason": "<root>/native-mutation-campaign holds an attempt and no manifest, and no attempt record shows that its runner wrote the started marker (container-started.json) before every start (attempt-protocol.json); a run of an older runner killed before it scored anything looks the same, so whether it deferred anything cannot be known"
+          }
+        ],
+        "descriptions": [
+          "Planted controls of <root>/native-mutation-campaign: invalid, <root>/native-mutation-campaign holds an attempt and no manifest, and no attempt record shows that its runner wrote the started marker (container-started.json) before every start (attempt-protocol.json); a run of an older runner killed before it scored anything looks the same, so whether it deferred anything cannot be known."
+        ]
+      }
+    },
+    {
+      "name": "the same layout with the attempt protocol is not started",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign/pass-1",
+          "native-mutation-campaign/attempt-001/mutants.out"
+        ],
+        "files": {
+          "native-mutation-campaign/pass-1/manifest.json": "{\"baseImage\":\"x\"}",
+          "native-mutation-campaign/exit.json": "{}",
+          "native-mutation-campaign/attempt-001/attempt-protocol.json": "{\"version\":1}",
+          "native-mutation-campaign/attempt-001/mutants.out/previously_caught.txt": "a\n"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": []
+      },
+      "expected": {
+        "validations": [],
+        "descriptions": []
+      }
+    },
+    {
+      "name": "a torn protocol record in an attempt is invalid",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign/pass-1",
+          "native-mutation-campaign/attempt-001/mutants.out"
+        ],
+        "files": {
+          "native-mutation-campaign/pass-1/manifest.json": "{\"baseImage\":\"x\"}",
+          "native-mutation-campaign/exit.json": "{}",
+          "native-mutation-campaign/attempt-001/attempt-protocol.json": "{torn"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": []
+      },
+      "expected": {
+        "validations": [
+          {
+            "directory": "<root>/native-mutation-campaign",
+            "state": "invalid",
+            "reason": "<root>/native-mutation-campaign holds an attempt and no manifest, and no attempt record shows that its runner wrote the started marker (container-started.json) before every start (attempt-protocol.json); a run of an older runner killed before it scored anything looks the same, so whether it deferred anything cannot be known"
+          }
+        ],
+        "descriptions": [
+          "Planted controls of <root>/native-mutation-campaign: invalid, <root>/native-mutation-campaign holds an attempt and no manifest, and no attempt record shows that its runner wrote the started marker (container-started.json) before every start (attempt-protocol.json); a run of an older runner killed before it scored anything looks the same, so whether it deferred anything cannot be known."
+        ]
+      }
+    },
+    {
+      "name": "one protocol attempt does not certify a later markerless attempt",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign/attempt-001/mutants.out",
+          "native-mutation-campaign/attempt-002/mutants.out"
+        ],
+        "files": {
+          "native-mutation-campaign/attempt-001/attempt-protocol.json": "{\"version\":1}",
+          "native-mutation-campaign/attempt-002/mutants.out/previously_caught.txt": "a\n"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": []
+      },
+      "expected": {
+        "validations": [
+          {
+            "directory": "<root>/native-mutation-campaign",
+            "state": "invalid",
+            "reason": "<root>/native-mutation-campaign holds an attempt and no manifest, and no attempt record shows that its runner wrote the started marker (container-started.json) before every start (attempt-protocol.json); a run of an older runner killed before it scored anything looks the same, so whether it deferred anything cannot be known"
+          }
+        ],
+        "descriptions": [
+          "Planted controls of <root>/native-mutation-campaign: invalid, <root>/native-mutation-campaign holds an attempt and no manifest, and no attempt record shows that its runner wrote the started marker (container-started.json) before every start (attempt-protocol.json); a run of an older runner killed before it scored anything looks the same, so whether it deferred anything cannot be known."
+        ]
+      }
+    },
+    {
+      "name": "a pass-1 attempt without protocol is invalid",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign/pass-1/attempt-001/mutants.out"
+        ],
+        "files": {
+          "native-mutation-campaign/pass-1/attempt-001/mutants.out/previously_caught.txt": "a\n"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": []
+      },
+      "expected": {
+        "validations": [
+          {
+            "directory": "<root>/native-mutation-campaign/pass-1",
+            "state": "invalid",
+            "reason": "<root>/native-mutation-campaign/pass-1 holds an attempt and no manifest, and no attempt record shows that its runner wrote the started marker (container-started.json) before every start (attempt-protocol.json); a run of an older runner killed before it scored anything looks the same, so whether it deferred anything cannot be known"
+          }
+        ],
+        "descriptions": [
+          "Planted controls of <root>/native-mutation-campaign/pass-1: invalid, <root>/native-mutation-campaign/pass-1 holds an attempt and no manifest, and no attempt record shows that its runner wrote the started marker (container-started.json) before every start (attempt-protocol.json); a run of an older runner killed before it scored anything looks the same, so whether it deferred anything cannot be known."
+        ]
+      }
+    },
+    {
+      "name": "a pass-1 attempt with protocol owes nothing",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign/pass-1/attempt-001/mutants.out"
+        ],
+        "files": {
+          "native-mutation-campaign/pass-1/attempt-001/attempt-protocol.json": "{\"version\":1}"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": []
+      },
+      "expected": {
+        "validations": [],
+        "descriptions": []
+      }
+    },
+    {
+      "name": "a scored attempt after the protocol is started",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign/attempt-001/mutants.out"
+        ],
+        "files": {
+          "native-mutation-campaign/attempt-001/attempt-protocol.json": "{\"version\":1}",
+          "native-mutation-campaign/attempt-001/mutants.out/caught.txt": "a\n"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": []
+      },
+      "expected": {
+        "validations": [
+          {
+            "directory": "<root>/native-mutation-campaign",
+            "state": "invalid",
+            "reason": "<root>/native-mutation-campaign holds a campaign that started a container (container-started.json) or finished (exit.json) or scored mutants but no manifest, so what it deferred cannot be known"
+          }
+        ],
+        "descriptions": [
+          "Planted controls of <root>/native-mutation-campaign: invalid, <root>/native-mutation-campaign holds a campaign that started a container (container-started.json) or finished (exit.json) or scored mutants but no manifest, so what it deferred cannot be known."
+        ]
+      }
+    },
+    {
+      "name": "a completed pass 2 outcome list without a manifest is invalid",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign/pass-1",
+          "native-mutation-campaign/attempt-001/mutants.out"
+        ],
+        "files": {
+          "native-mutation-campaign/pass-1/manifest.json": "{\"baseImage\":\"x\"}",
+          "native-mutation-campaign/exit.json": "{}",
+          "native-mutation-campaign/attempt-001/attempt-protocol.json": "{\"version\":1}",
+          "native-mutation-campaign/attempt-001/mutants.out/missed.txt": ""
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": []
+      },
+      "expected": {
+        "validations": [
+          {
+            "directory": "<root>/native-mutation-campaign",
+            "state": "invalid",
+            "reason": "<root>/native-mutation-campaign holds a campaign that started a container (container-started.json) or finished (exit.json) or scored mutants but no manifest, so what it deferred cannot be known"
+          }
+        ],
+        "descriptions": [
+          "Planted controls of <root>/native-mutation-campaign: invalid, <root>/native-mutation-campaign holds a campaign that started a container (container-started.json) or finished (exit.json) or scored mutants but no manifest, so what it deferred cannot be known."
+        ]
+      }
+    },
+    {
+      "name": "a container that failed before scoring is invalid",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign"
+        ],
+        "files": {
+          "native-mutation-campaign/container-started.json": "{}",
+          "native-mutation-campaign/exit.json": "{}"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": []
+      },
+      "expected": {
+        "validations": [
+          {
+            "directory": "<root>/native-mutation-campaign",
+            "state": "invalid",
+            "reason": "<root>/native-mutation-campaign holds a campaign that started a container (container-started.json) or finished (exit.json) or scored mutants but no manifest, so what it deferred cannot be known"
+          }
+        ],
+        "descriptions": [
+          "Planted controls of <root>/native-mutation-campaign: invalid, <root>/native-mutation-campaign holds a campaign that started a container (container-started.json) or finished (exit.json) or scored mutants but no manifest, so what it deferred cannot be known."
+        ]
+      }
+    },
+    {
+      "name": "a single-pass exit record is invalid",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign"
+        ],
+        "files": {
+          "native-mutation-campaign/exit.json": "{}"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": []
+      },
+      "expected": {
+        "validations": [
+          {
+            "directory": "<root>/native-mutation-campaign",
+            "state": "invalid",
+            "reason": "<root>/native-mutation-campaign holds a campaign that started a container (container-started.json) or finished (exit.json) or scored mutants but no manifest, so what it deferred cannot be known"
+          }
+        ],
+        "descriptions": [
+          "Planted controls of <root>/native-mutation-campaign: invalid, <root>/native-mutation-campaign holds a campaign that started a container (container-started.json) or finished (exit.json) or scored mutants but no manifest, so what it deferred cannot be known."
+        ]
+      }
+    },
+    {
+      "name": "a two-pass aggregate root with pass 1 only owes nothing",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign/pass-1"
+        ],
+        "files": {
+          "native-mutation-campaign/pass-1/container-started.json": "{}",
+          "native-mutation-campaign/pass-1/manifest.json": "{\"baseImage\":\"x\"}"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": []
+      },
+      "expected": {
+        "validations": [],
+        "descriptions": []
+      }
+    },
+    {
+      "name": "a seeded but unstarted pass 2 owes nothing",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign/pass-1",
+          "native-mutation-campaign/attempt-001/mutants.out"
+        ],
+        "files": {
+          "native-mutation-campaign/pass-1/container-started.json": "{}",
+          "native-mutation-campaign/pass-1/manifest.json": "{\"baseImage\":\"x\"}",
+          "native-mutation-campaign/attempt-001/attempt-protocol.json": "{\"version\":1}",
+          "native-mutation-campaign/attempt-001/mutants.out/previously_caught.txt": "a\n"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": []
+      },
+      "expected": {
+        "validations": [],
+        "descriptions": []
+      }
+    },
+    {
+      "name": "a started pass 2 without a root manifest is invalid",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign/pass-1"
+        ],
+        "files": {
+          "native-mutation-campaign/pass-1/container-started.json": "{}",
+          "native-mutation-campaign/pass-1/manifest.json": "{\"baseImage\":\"x\"}",
+          "native-mutation-campaign/container-started.json": "{}"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": []
+      },
+      "expected": {
+        "validations": [
+          {
+            "directory": "<root>/native-mutation-campaign",
+            "state": "invalid",
+            "reason": "<root>/native-mutation-campaign holds a campaign that started a container (container-started.json) or finished (exit.json) or scored mutants but no manifest, so what it deferred cannot be known"
+          }
+        ],
+        "descriptions": [
+          "Planted controls of <root>/native-mutation-campaign: invalid, <root>/native-mutation-campaign holds a campaign that started a container (container-started.json) or finished (exit.json) or scored mutants but no manifest, so what it deferred cannot be known."
+        ]
+      }
+    },
+    {
+      "name": "validates the pass-1 directory of a two-pass campaign",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign/pass-1"
+        ],
+        "files": {
+          "native-mutation-campaign/pass-1/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": [
+          {
+            "state": "",
+            "invocation": ""
+          }
+        ]
+      },
+      "expected": {
+        "validations": [
+          {
+            "directory": "<root>/native-mutation-campaign/pass-1",
+            "state": "unvalidated",
+            "obligation": {
+              "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "unit": "unit-x",
+              "log": "/logs/unit-x.log.1",
+              "invocation": "invocation-1",
+              "harness": "harness-a",
+              "limits": {
+                "memory": "2g",
+                "pidsLimit": 512
+              },
+              "controls": {
+                "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+                "names": [
+                  "first guard",
+                  "second guard"
+                ]
+              }
+            }
+          }
+        ],
+        "descriptions": [
+          "Planted controls of <root>/native-mutation-campaign/pass-1: unvalidated; unit unit-x (invocation invocation-1), log /logs/unit-x.log.1 ended without a matching record."
+        ]
+      }
+    },
+    {
+      "name": "validates root and pass-1 each by its own manifest",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign/pass-1"
+        ],
+        "files": {
+          "native-mutation-campaign/pass-1/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}",
+          "native-mutation-campaign/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-y\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": [
+          {
+            "state": "",
+            "invocation": ""
+          },
+          {
+            "state": "",
+            "invocation": ""
+          }
+        ]
+      },
+      "expected": {
+        "validations": [
+          {
+            "directory": "<root>/native-mutation-campaign",
+            "state": "unvalidated",
+            "obligation": {
+              "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "unit": "unit-y",
+              "log": "/logs/unit-x.log.1",
+              "invocation": "invocation-1",
+              "harness": "harness-a",
+              "limits": {
+                "memory": "2g",
+                "pidsLimit": 512
+              },
+              "controls": {
+                "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+                "names": [
+                  "first guard",
+                  "second guard"
+                ]
+              }
+            }
+          },
+          {
+            "directory": "<root>/native-mutation-campaign/pass-1",
+            "state": "unvalidated",
+            "obligation": {
+              "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "unit": "unit-x",
+              "log": "/logs/unit-x.log.1",
+              "invocation": "invocation-1",
+              "harness": "harness-a",
+              "limits": {
+                "memory": "2g",
+                "pidsLimit": 512
+              },
+              "controls": {
+                "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+                "names": [
+                  "first guard",
+                  "second guard"
+                ]
+              }
+            }
+          }
+        ],
+        "descriptions": [
+          "Planted controls of <root>/native-mutation-campaign: unvalidated; unit unit-y (invocation invocation-1), log /logs/unit-x.log.1 ended without a matching record.",
+          "Planted controls of <root>/native-mutation-campaign/pass-1: unvalidated; unit unit-x (invocation invocation-1), log /logs/unit-x.log.1 ended without a matching record."
+        ]
+      }
+    },
+    {
+      "name": "a pass without the field leaves the other pass alone",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign/pass-1"
+        ],
+        "files": {
+          "native-mutation-campaign/pass-1/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}",
+          "native-mutation-campaign/manifest.json": "{\"baseImage\":\"x\"}"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": [
+          {
+            "state": "",
+            "invocation": ""
+          }
+        ]
+      },
+      "expected": {
+        "validations": [
+          {
+            "directory": "<root>/native-mutation-campaign/pass-1",
+            "state": "unvalidated",
+            "obligation": {
+              "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "unit": "unit-x",
+              "log": "/logs/unit-x.log.1",
+              "invocation": "invocation-1",
+              "harness": "harness-a",
+              "limits": {
+                "memory": "2g",
+                "pidsLimit": 512
+              },
+              "controls": {
+                "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+                "names": [
+                  "first guard",
+                  "second guard"
+                ]
+              }
+            }
+          }
+        ],
+        "descriptions": [
+          "Planted controls of <root>/native-mutation-campaign/pass-1: unvalidated; unit unit-x (invocation invocation-1), log /logs/unit-x.log.1 ended without a matching record."
+        ]
+      }
+    },
+    {
+      "name": "earlier pass owes: earlier pass has no manifest",
+      "operation": "earlier-pass-owes",
+      "input": {
+        "directories": [],
+        "files": {},
+        "evidence": "native-mutation-campaign"
+      },
+      "expected": false
+    },
+    {
+      "name": "earlier pass owes: earlier pass has no obligation",
+      "operation": "earlier-pass-owes",
+      "input": {
+        "directories": [
+          "native-mutation-campaign/pass-1"
+        ],
+        "files": {
+          "native-mutation-campaign/pass-1/manifest.json": "{\"baseImage\":\"x\"}"
+        },
+        "evidence": "native-mutation-campaign"
+      },
+      "expected": false
+    },
+    {
+      "name": "earlier pass owes: earlier pass has an obligation",
+      "operation": "earlier-pass-owes",
+      "input": {
+        "directories": [
+          "native-mutation-campaign/pass-1"
+        ],
+        "files": {
+          "native-mutation-campaign/pass-1/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}"
+        },
+        "evidence": "native-mutation-campaign"
+      },
+      "expected": true
+    },
+    {
+      "name": "earlier pass owes: earlier pass manifest is torn",
+      "operation": "earlier-pass-owes",
+      "input": {
+        "directories": [
+          "native-mutation-campaign/pass-1"
+        ],
+        "files": {
+          "native-mutation-campaign/pass-1/manifest.json": "{torn"
+        },
+        "evidence": "native-mutation-campaign"
+      },
+      "expected": true
+    },
+    {
+      "name": "assertNotUnmet: pending does not throw",
+      "operation": "assert-not-unmet",
+      "input": {
+        "validations": [
+          {
+            "directory": "/d",
+            "state": "pending",
+            "obligation": {
+              "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "unit": "unit-x",
+              "log": "/logs/unit-x.log.1",
+              "invocation": "invocation-1",
+              "limits": {
+                "memory": "2g",
+                "pidsLimit": 512
+              },
+              "controls": {
+                "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+                "names": [
+                  "first guard",
+                  "second guard"
+                ]
+              },
+              "harness": "harness-a"
+            }
+          }
+        ],
+        "expected": []
+      },
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "assertNotUnmet: unvalidated throws with its sentence",
+      "operation": "assert-not-unmet",
+      "input": {
+        "validations": [
+          {
+            "directory": "/d",
+            "state": "unvalidated",
+            "obligation": {
+              "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "unit": "unit-x",
+              "log": "/logs/unit-x.log.1",
+              "invocation": "invocation-1",
+              "limits": {
+                "memory": "2g",
+                "pidsLimit": 512
+              },
+              "controls": {
+                "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+                "names": [
+                  "first guard",
+                  "second guard"
+                ]
+              },
+              "harness": "harness-a"
+            }
+          }
+        ],
+        "expected": []
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "The mutants of this campaign were scored while a controls unit was to prove the planted controls, and that is not established. Planted controls of /d: unvalidated; unit unit-x (invocation invocation-1), log /logs/unit-x.log.1 ended without a matching record. The results are not validated; inspect the controls unit's log, then start this campaign again (it resumes) once a record exists."
+        },
+        "throwsContains": "ended without a matching record"
+      }
+    },
+    {
+      "name": "assertNotUnmet: invalid throws with its reason",
+      "operation": "assert-not-unmet",
+      "input": {
+        "validations": [
+          {
+            "directory": "/d",
+            "state": "invalid",
+            "reason": "torn"
+          }
+        ],
+        "expected": []
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "The mutants of this campaign were scored while a controls unit was to prove the planted controls, and that is not established. Planted controls of /d: invalid, torn. The results are not validated; inspect the controls unit's log, then start this campaign again (it resumes) once a record exists."
+        },
+        "throwsContains": "torn"
+      }
+    },
+    {
+      "name": "assertNotUnmet: validated does not throw",
+      "operation": "assert-not-unmet",
+      "input": {
+        "validations": [
+          {
+            "directory": "/d",
+            "state": "validated",
+            "obligation": {
+              "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "unit": "unit-x",
+              "log": "/logs/unit-x.log.1",
+              "invocation": "invocation-1",
+              "limits": {
+                "memory": "2g",
+                "pidsLimit": 512
+              },
+              "controls": {
+                "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+                "names": [
+                  "first guard",
+                  "second guard"
+                ]
+              },
+              "harness": "harness-a"
+            },
+            "record": "/r"
+          }
+        ],
+        "expected": []
+      },
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "assertNotUnmet: empty validations do not throw",
+      "operation": "assert-not-unmet",
+      "input": {
+        "validations": [],
+        "expected": []
+      },
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "assertNotUnmet expected: expected obligation missing throws naming unit",
+      "operation": "assert-not-unmet",
+      "input": {
+        "validations": [
+          {
+            "directory": "/d",
+            "state": "pending",
+            "obligation": {
+              "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "unit": "unit-x",
+              "log": "/logs/unit-x.log.1",
+              "invocation": "invocation-1",
+              "limits": {
+                "memory": "2g",
+                "pidsLimit": 512
+              },
+              "controls": {
+                "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+                "names": [
+                  "first guard",
+                  "second guard"
+                ]
+              },
+              "harness": "harness-a"
+            }
+          }
+        ],
+        "expected": [
+          {
+            "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "unit": "unit-y",
+            "log": "/logs/unit-x.log.1",
+            "invocation": "invocation-1",
+            "limits": {
+              "memory": "2g",
+              "pidsLimit": 512
+            },
+            "controls": {
+              "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+              "names": [
+                "first guard",
+                "second guard"
+              ]
+            },
+            "harness": "harness-a"
+          }
+        ]
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "The mutants of this campaign were scored while a controls unit was to prove the planted controls, and that is not established.  The manifest no longer holds the obligation on unit unit-y (log /logs/unit-x.log.1). The results are not validated; inspect the controls unit's log, then start this campaign again (it resumes) once a record exists."
+        },
+        "throwsContains": "no longer holds the obligation on unit unit-y"
+      }
+    },
+    {
+      "name": "assertNotUnmet expected: expected obligation held does not throw",
+      "operation": "assert-not-unmet",
+      "input": {
+        "validations": [
+          {
+            "directory": "/d",
+            "state": "pending",
+            "obligation": {
+              "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "unit": "unit-x",
+              "log": "/logs/unit-x.log.1",
+              "invocation": "invocation-1",
+              "limits": {
+                "memory": "2g",
+                "pidsLimit": 512
+              },
+              "controls": {
+                "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+                "names": [
+                  "first guard",
+                  "second guard"
+                ]
+              },
+              "harness": "harness-a"
+            }
+          }
+        ],
+        "expected": [
+          {
+            "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "unit": "unit-x",
+            "log": "/logs/unit-x.log.1",
+            "invocation": "invocation-1",
+            "limits": {
+              "memory": "2g",
+              "pidsLimit": 512
+            },
+            "controls": {
+              "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+              "names": [
+                "first guard",
+                "second guard"
+              ]
+            },
+            "harness": "harness-a"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "assertNotUnmet expected: reordered expected obligation is still held",
+      "operation": "assert-not-unmet",
+      "input": {
+        "validations": [
+          {
+            "directory": "/d",
+            "state": "validated",
+            "obligation": {
+              "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "unit": "unit-x",
+              "log": "/logs/unit-x.log.1",
+              "invocation": "invocation-1",
+              "limits": {
+                "memory": "2g",
+                "pidsLimit": 512
+              },
+              "controls": {
+                "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+                "names": [
+                  "first guard",
+                  "second guard"
+                ]
+              },
+              "harness": "harness-a"
+            },
+            "record": "/r"
+          }
+        ],
+        "expected": [
+          {
+            "harness": "harness-a",
+            "controls": {
+              "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+              "names": [
+                "first guard",
+                "second guard"
+              ]
+            },
+            "limits": {
+              "memory": "2g",
+              "pidsLimit": 512
+            },
+            "invocation": "invocation-1",
+            "log": "/logs/unit-x.log.1",
+            "unit": "unit-x",
+            "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true
+      }
+    }
+  ]
+}

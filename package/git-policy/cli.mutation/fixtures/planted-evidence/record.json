@@ -1,0 +1,725 @@
+{
+  "about": "Planted control digest, key, passed record shape, atomic writer and exported record constants.",
+  "captureRevision": "392d0f685a746ea3f5407dd1d0f78d623cc1c1",
+  "sources": [
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-outcome.ts",
+      "sha256": "717041d58bf3feea5619f211754872ee4ad31881d21f3596d2a9882fac22da1d",
+      "bytes": 4035
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-proof.ts",
+      "sha256": "2344a83cfe14a2c502b6d3a53206b4294df0fb62f15364cb251131ae342b2067",
+      "bytes": 9223
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-obligation.ts",
+      "sha256": "ea2edf3d8e48f00ab1917e41c3a19460cc9c099d19fb7bb62a64dae8b7cfcdb1",
+      "bytes": 13298
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-key-parts.ts",
+      "sha256": "6027f3630b125b29cfd6822f616b3031a28017e5e0bb21d31d8f784f60ab167f",
+      "bytes": 1458
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-record.ts",
+      "sha256": "8859eaea6c993c64954af7fa08bbc7e4ae9c8fcf42b01298293e78de56dd0798",
+      "bytes": 7710
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-manifest.ts",
+      "sha256": "2fb391d905f0462422f3c314e92d192e359d874ce3e2d67b8de75e06f13683f4",
+      "bytes": 13388
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-ensure.ts",
+      "sha256": "3320e7277cf3245262caad370e749ef75c24472a4842ec3b1dbca26190d7e266",
+      "bytes": 8652
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-harness.ts",
+      "sha256": "050a4d77fefb0d52c8eee052b5f1c2050fd91a1934874d27abd0db3200549bd1",
+      "bytes": 3171
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-unit.ts",
+      "sha256": "36fb528c50c11c8a24bd263f19e98fd27ec8884ca6ef06def2be4b58f9af1391",
+      "bytes": 2492
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-units.ts",
+      "sha256": "ffea1a9f0533fb9011834c224bc99246eee9df847e56bcfbfb4fa6934ce37033",
+      "bytes": 3540
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls.ts",
+      "sha256": "9fa5b90b64493b371e4dea0a140b5bd54a0b35e5d055ca9be5693875ff060b9a",
+      "bytes": 9452
+    }
+  ],
+  "normalizedFields": [
+    "A temporary sibling path of a written record is normalized to <target>.<temp>.tmp.",
+    "Node filesystem errors are recorded by name and code, and the path in their message is <runtime-error>.",
+    "Sync invocation arguments name the temporary file as <target>.<temp>.tmp."
+  ],
+  "constants": {
+    "plantedControlsRecordName": "planted-controls-passed.json",
+    "syncDeadlineMilliseconds": 60000
+  },
+  "cases": [
+    {
+      "name": "two controls",
+      "operation": "planted-controls-digest",
+      "input": {
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ]
+      },
+      "expected": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3"
+    },
+    {
+      "name": "two controls in reverse order have the same digest",
+      "operation": "planted-controls-digest",
+      "input": {
+        "controls": [
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          },
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          }
+        ]
+      },
+      "expected": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3"
+    },
+    {
+      "name": "one control",
+      "operation": "planted-controls-digest",
+      "input": {
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          }
+        ]
+      },
+      "expected": "e6f81548e6cc87af4d16566728cfd2c1bb75f7cf380a70afc77692a874520d1c"
+    },
+    {
+      "name": "a control added changes the digest",
+      "operation": "planted-controls-digest",
+      "input": {
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          },
+          {
+            "name": "third",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          }
+        ]
+      },
+      "expected": "3de98afa57ec50cc8d9e59d4d9f0b9f6a5cc1c7c3307361f9286b1a5408dcdfc"
+    },
+    {
+      "name": "a changed from text changes the digest",
+      "operation": "planted-controls-digest",
+      "input": {
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if changed {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ]
+      },
+      "expected": "05b2e4e653a51e37bcc85ff9cfdf0b3dc73f17a508a9ffccdf6b9cd78cdd56d8"
+    },
+    {
+      "name": "a changed to text changes the digest",
+      "operation": "planted-controls-digest",
+      "input": {
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if true {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ]
+      },
+      "expected": "61bff5978b224de9b67a34623b4f7e39830124295b0878b29a0ae4f66c10d78c"
+    },
+    {
+      "name": "a changed file changes the digest",
+      "operation": "planted-controls-digest",
+      "input": {
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/other.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ]
+      },
+      "expected": "7702be0415eaab0bc83ba5d43741289e334604a1aa49d4dc9374fd9409c0d1ca"
+    },
+    {
+      "name": "a changed failing name changes the digest",
+      "operation": "planted-controls-digest",
+      "input": {
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::other"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ]
+      },
+      "expected": "4a940b1e985adda1292d362eb25befb961d5398ede45b48b528f67ade8a014c9"
+    },
+    {
+      "name": "quotes and newlines are JSON escaped in the digest input",
+      "operation": "planted-controls-digest",
+      "input": {
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "a\"b\\c\nd",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ]
+      },
+      "expected": "c0c483dfd411889b2c535f620bd597820dd55317881492fb6d0ce397a6950aeb"
+    },
+    {
+      "name": "controls key: two controls names sorted",
+      "operation": "controls-key",
+      "input": {
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ]
+      },
+      "expected": {
+        "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+        "names": [
+          "first guard",
+          "second guard"
+        ]
+      }
+    },
+    {
+      "name": "controls key: reverse input names sorted",
+      "operation": "controls-key",
+      "input": {
+        "controls": [
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          },
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          }
+        ]
+      },
+      "expected": {
+        "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+        "names": [
+          "first guard",
+          "second guard"
+        ]
+      }
+    },
+    {
+      "name": "controls key: case and punctuation follow localeCompare",
+      "operation": "controls-key",
+      "input": {
+        "controls": [
+          {
+            "name": "a-b",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "a B",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          },
+          {
+            "name": "ab",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "x"
+          }
+        ]
+      },
+      "expected": {
+        "sha256": "8e6324923aafb79de5b24d4fdaf7cee30816663578f20e1eca7840fa965091b4",
+        "names": [
+          "a B",
+          "a-b",
+          "ab"
+        ]
+      }
+    },
+    {
+      "name": "passed record names every field in insertion order",
+      "operation": "planted-controls-passed-record",
+      "input": {
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": [
+          "--init",
+          "--memory=2g",
+          "--pids-limit=512"
+        ],
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a"
+      },
+      "expected": {
+        "plantedControls": true,
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": [
+          "--init",
+          "--memory=2g",
+          "--pids-limit=512"
+        ],
+        "controls": [
+          "first guard",
+          "second guard"
+        ],
+        "controlsSha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+        "harnessId": "harness-a"
+      }
+    },
+    {
+      "name": "passed record with fixed container arguments",
+      "operation": "planted-controls-passed-record",
+      "input": {
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": [
+          "--rm",
+          "--init",
+          "--network=none",
+          "--memory=2g",
+          "--cpus=2",
+          "--pids-limit=512",
+          "--blkio-weight=10",
+          "--cgroup-conf=io.weight=10"
+        ],
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a"
+      },
+      "expected": {
+        "plantedControls": true,
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": [
+          "--rm",
+          "--init",
+          "--network=none",
+          "--memory=2g",
+          "--cpus=2",
+          "--pids-limit=512",
+          "--blkio-weight=10",
+          "--cgroup-conf=io.weight=10"
+        ],
+        "controls": [
+          "first guard",
+          "second guard"
+        ],
+        "controlsSha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+        "harnessId": "harness-a"
+      }
+    },
+    {
+      "name": "passed record with one control",
+      "operation": "planted-controls-passed-record",
+      "input": {
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": [
+          "--memory=2g",
+          "--pids-limit=512"
+        ],
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          }
+        ],
+        "harness": "harness-a"
+      },
+      "expected": {
+        "plantedControls": true,
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": [
+          "--memory=2g",
+          "--pids-limit=512"
+        ],
+        "controls": [
+          "first guard"
+        ],
+        "controlsSha256": "e6f81548e6cc87af4d16566728cfd2c1bb75f7cf380a70afc77692a874520d1c",
+        "harnessId": "harness-a"
+      }
+    },
+    {
+      "name": "write passed record through default sync and leave no temporary file",
+      "operation": "write-planted-controls-record",
+      "input": {
+        "directories": [
+          "evidence"
+        ],
+        "files": {
+          "evidence/planted-controls-passed.json": "{\"stale\":true}\n"
+        },
+        "evidence": "evidence",
+        "record": {
+          "plantedControls": true,
+          "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "limits": [
+            "--rm",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "--blkio-weight=10",
+            "--cgroup-conf=io.weight=10"
+          ],
+          "controls": [
+            "first guard",
+            "second guard"
+          ],
+          "controlsSha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+          "harnessId": "harness-a"
+        },
+        "useDefaultSync": true
+      },
+      "expected": {
+        "path": "<root>/evidence/planted-controls-passed.json",
+        "text": "{\n  \"plantedControls\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=2g\",\n    \"--cpus=2\",\n    \"--pids-limit=512\",\n    \"--blkio-weight=10\",\n    \"--cgroup-conf=io.weight=10\"\n  ],\n  \"controls\": [\n    \"first guard\",\n    \"second guard\"\n  ],\n  \"controlsSha256\": \"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\n  \"harnessId\": \"harness-a\"\n}\n",
+        "entries": [
+          "planted-controls-passed.json"
+        ]
+      }
+    },
+    {
+      "name": "writing a record to a missing evidence directory rejects and leaves no file",
+      "operation": "write-planted-controls-record",
+      "input": {
+        "directories": [],
+        "files": {},
+        "evidence": "missing",
+        "record": {},
+        "useDefaultSync": true
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "code": "ENOENT",
+          "message": "ENOENT: no such file or directory, open '<runtime-error>'"
+        },
+        "entries": []
+      }
+    },
+    {
+      "name": "an injected sync receives --data -- with a temporary path and the 60 second deadline",
+      "operation": "write-file-atomically",
+      "input": {
+        "directories": [
+          "evidence"
+        ],
+        "files": {},
+        "fileRelative": "evidence/planted-controls-passed.json",
+        "text": "{}\n",
+        "syncMode": "inspect"
+      },
+      "expected": {
+        "entries": [
+          "planted-controls-passed.json"
+        ],
+        "text": "{}\n",
+        "invocation": {
+          "command": "sync",
+          "args": [
+            "--data",
+            "--",
+            "<root>/evidence/planted-controls-passed.json.<temp>.tmp"
+          ],
+          "capture": true,
+          "deadlineMilliseconds": 60000
+        }
+      }
+    },
+    {
+      "name": "a missing sync command is wrapped and keeps the prior record",
+      "operation": "write-file-atomically",
+      "input": {
+        "directories": [
+          "evidence"
+        ],
+        "files": {
+          "evidence/planted-controls-passed.json": "{\"prior\":true}\n"
+        },
+        "fileRelative": "evidence/planted-controls-passed.json",
+        "text": "{\"replacement\":true}\n",
+        "syncMode": "error",
+        "syncDetail": "sync --data could not start or its output could not be read. spawn sync ENOENT"
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Cannot sync <root>/evidence/planted-controls-passed.json.<temp>.tmp with GNU coreutils: NativeVerificationError: sync --data could not start or its output could not be read. spawn sync ENOENT"
+        },
+        "entries": [
+          "planted-controls-passed.json"
+        ],
+        "priorText": "{\"prior\":true}\n"
+      }
+    },
+    {
+      "name": "a sync with status 1 is wrapped and keeps the prior record",
+      "operation": "write-file-atomically",
+      "input": {
+        "directories": [
+          "evidence"
+        ],
+        "files": {
+          "evidence/planted-controls-passed.json": "{\"prior\":true}\n"
+        },
+        "fileRelative": "evidence/planted-controls-passed.json",
+        "text": "{\"replacement\":true}\n",
+        "syncMode": "error",
+        "syncDetail": "sync --data failed (status 1, signal none). "
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Cannot sync <root>/evidence/planted-controls-passed.json.<temp>.tmp with GNU coreutils: NativeVerificationError: sync --data failed (status 1, signal none). "
+        },
+        "entries": [
+          "planted-controls-passed.json"
+        ],
+        "priorText": "{\"prior\":true}\n"
+      }
+    },
+    {
+      "name": "a stalled sync reports its deadline and keeps the prior record",
+      "operation": "write-file-atomically",
+      "input": {
+        "directories": [
+          "evidence"
+        ],
+        "files": {
+          "evidence/planted-controls-passed.json": "{\"prior\":true}\n"
+        },
+        "fileRelative": "evidence/planted-controls-passed.json",
+        "text": "{\"replacement\":true}\n",
+        "syncMode": "error",
+        "syncDetail": "sync --data was still running after 400 ms, the bound it is given, so it and everything it started were stopped."
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Cannot sync <root>/evidence/planted-controls-passed.json.<temp>.tmp with GNU coreutils: NativeVerificationError: sync --data was still running after 400 ms, the bound it is given, so it and everything it started were stopped."
+        },
+        "entries": [
+          "planted-controls-passed.json"
+        ],
+        "priorText": "{\"prior\":true}\n"
+      }
+    },
+    {
+      "name": "a crowded option-like evidence name is passed after -- and leaves only the record",
+      "operation": "write-file-atomically",
+      "input": {
+        "directories": [
+          "-evidence 'one' \"two\"\nnext"
+        ],
+        "files": {},
+        "fileRelative": "-evidence 'one' \"two\"\nnext/planted-controls-passed.json",
+        "text": "{}\n",
+        "syncMode": "inspect"
+      },
+      "expected": {
+        "entries": [
+          "planted-controls-passed.json"
+        ],
+        "text": "{}\n",
+        "invocation": {
+          "command": "sync",
+          "args": [
+            "--data",
+            "--",
+            "<root>/-evidence 'one' \"two\"\nnext/planted-controls-passed.json.<temp>.tmp"
+          ],
+          "capture": true,
+          "deadlineMilliseconds": 60000
+        }
+      }
+    },
+    {
+      "name": "a destination that is a directory rejects and removes the temporary record",
+      "operation": "write-file-atomically",
+      "input": {
+        "directories": [
+          "evidence/planted-controls-passed.json"
+        ],
+        "files": {},
+        "fileRelative": "evidence/planted-controls-passed.json",
+        "text": "{}\n",
+        "syncMode": "inspect"
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "code": "EISDIR",
+          "message": "EISDIR: illegal operation on a directory, rename '<root>/evidence/planted-controls-passed.json.<temp>.tmp' -> '<root>/evidence/planted-controls-passed.json'"
+        },
+        "entries": [
+          "planted-controls-passed.json/"
+        ]
+      }
+    }
+  ]
+}

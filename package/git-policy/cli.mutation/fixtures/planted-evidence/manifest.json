@@ -1,0 +1,1556 @@
+{
+  "about": "Planted controls manifest obligations, identities, presented manifests and start evidence states.",
+  "captureRevision": "392d0f685a746ea3f5407dd1d0f78d623cc1c1",
+  "sources": [
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-outcome.ts",
+      "sha256": "717041d58bf3feea5619f211754872ee4ad31881d21f3596d2a9882fac22da1d",
+      "bytes": 4035
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-proof.ts",
+      "sha256": "2344a83cfe14a2c502b6d3a53206b4294df0fb62f15364cb251131ae342b2067",
+      "bytes": 9223
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-obligation.ts",
+      "sha256": "ea2edf3d8e48f00ab1917e41c3a19460cc9c099d19fb7bb62a64dae8b7cfcdb1",
+      "bytes": 13298
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-key-parts.ts",
+      "sha256": "6027f3630b125b29cfd6822f616b3031a28017e5e0bb21d31d8f784f60ab167f",
+      "bytes": 1458
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-record.ts",
+      "sha256": "8859eaea6c993c64954af7fa08bbc7e4ae9c8fcf42b01298293e78de56dd0798",
+      "bytes": 7710
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-manifest.ts",
+      "sha256": "2fb391d905f0462422f3c314e92d192e359d874ce3e2d67b8de75e06f13683f4",
+      "bytes": 13388
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-ensure.ts",
+      "sha256": "3320e7277cf3245262caad370e749ef75c24472a4842ec3b1dbca26190d7e266",
+      "bytes": 8652
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-harness.ts",
+      "sha256": "050a4d77fefb0d52c8eee052b5f1c2050fd91a1934874d27abd0db3200549bd1",
+      "bytes": 3171
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-unit.ts",
+      "sha256": "36fb528c50c11c8a24bd263f19e98fd27ec8884ca6ef06def2be4b58f9af1391",
+      "bytes": 2492
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-units.ts",
+      "sha256": "ffea1a9f0533fb9011834c224bc99246eee9df847e56bcfbfb4fa6934ce37033",
+      "bytes": 3540
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls.ts",
+      "sha256": "9fa5b90b64493b371e4dea0a140b5bd54a0b35e5d055ca9be5693875ff060b9a",
+      "bytes": 9452
+    }
+  ],
+  "normalizedFields": [
+    "<root> replaces the disposable root path in every recorded path and message.",
+    "The runtime detail inside a JSON parse refusal is recorded as <runtime-error>."
+  ],
+  "constants": {
+    "obligationField": "plantedControlsDeferred",
+    "passOneDirectoryName": "pass-1",
+    "attemptProtocolFile": "attempt-protocol.json",
+    "containerStartedFile": "container-started.json",
+    "startedMarkerProtocolVersion": 1
+  },
+  "cases": [
+    {
+      "name": "accepts a complete obligation",
+      "operation": "obligation-of",
+      "input": {
+        "value": {
+          "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "unit": "unit-x",
+          "log": "/logs/unit-x.log.1",
+          "invocation": "invocation-1",
+          "limits": {
+            "memory": "2g",
+            "pidsLimit": 512
+          },
+          "controls": {
+            "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+            "names": [
+              "first guard",
+              "second guard"
+            ]
+          },
+          "harness": "harness-a"
+        }
+      },
+      "expected": {
+        "result": [
+          {
+            "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "unit": "unit-x",
+            "log": "/logs/unit-x.log.1",
+            "invocation": "invocation-1",
+            "harness": "harness-a",
+            "limits": {
+              "memory": "2g",
+              "pidsLimit": 512
+            },
+            "controls": {
+              "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+              "names": [
+                "first guard",
+                "second guard"
+              ]
+            }
+          }
+        ],
+        "stderr": []
+      }
+    },
+    {
+      "name": "accepts extra fields",
+      "operation": "obligation-of",
+      "input": {
+        "value": {
+          "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "unit": "unit-x",
+          "log": "/logs/unit-x.log.1",
+          "invocation": "invocation-1",
+          "limits": {
+            "memory": "2g",
+            "pidsLimit": 512
+          },
+          "controls": {
+            "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+            "names": [
+              "first guard",
+              "second guard"
+            ]
+          },
+          "harness": "harness-a",
+          "extra": {
+            "kept": false
+          }
+        }
+      },
+      "expected": {
+        "result": [
+          {
+            "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "unit": "unit-x",
+            "log": "/logs/unit-x.log.1",
+            "invocation": "invocation-1",
+            "harness": "harness-a",
+            "limits": {
+              "memory": "2g",
+              "pidsLimit": 512
+            },
+            "controls": {
+              "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+              "names": [
+                "first guard",
+                "second guard"
+              ]
+            }
+          }
+        ],
+        "stderr": []
+      }
+    },
+    {
+      "name": "accepts empty names and empty texts",
+      "operation": "obligation-of",
+      "input": {
+        "value": {
+          "image": "",
+          "unit": "",
+          "log": "",
+          "invocation": "",
+          "limits": {
+            "memory": "2g",
+            "pidsLimit": 512
+          },
+          "controls": {
+            "sha256": "",
+            "names": []
+          },
+          "harness": ""
+        }
+      },
+      "expected": {
+        "result": [
+          {
+            "image": "",
+            "unit": "",
+            "log": "",
+            "invocation": "",
+            "harness": "",
+            "limits": {
+              "memory": "2g",
+              "pidsLimit": 512
+            },
+            "controls": {
+              "sha256": "",
+              "names": []
+            }
+          }
+        ],
+        "stderr": []
+      }
+    },
+    {
+      "name": "accepts fractional-looking whole pids? rejects 1.0? JSON numbers are numbers",
+      "operation": "obligation-of",
+      "input": {
+        "value": {
+          "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "unit": "unit-x",
+          "log": "/logs/unit-x.log.1",
+          "invocation": "invocation-1",
+          "limits": {
+            "memory": "2048m",
+            "pidsLimit": 1
+          },
+          "controls": {
+            "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+            "names": [
+              "first guard",
+              "second guard"
+            ]
+          },
+          "harness": "harness-a"
+        }
+      },
+      "expected": {
+        "result": [
+          {
+            "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "unit": "unit-x",
+            "log": "/logs/unit-x.log.1",
+            "invocation": "invocation-1",
+            "harness": "harness-a",
+            "limits": {
+              "memory": "2048m",
+              "pidsLimit": 1
+            },
+            "controls": {
+              "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+              "names": [
+                "first guard",
+                "second guard"
+              ]
+            }
+          }
+        ],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejects null",
+      "operation": "obligation-of",
+      "input": {
+        "value": null
+      },
+      "expected": {
+        "result": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejects a string",
+      "operation": "obligation-of",
+      "input": {
+        "value": "unit-x"
+      },
+      "expected": {
+        "result": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejects an array",
+      "operation": "obligation-of",
+      "input": {
+        "value": [
+          {
+            "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "unit": "unit-x",
+            "log": "/logs/unit-x.log.1",
+            "invocation": "invocation-1",
+            "limits": {
+              "memory": "2g",
+              "pidsLimit": 512
+            },
+            "controls": {
+              "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+              "names": [
+                "first guard",
+                "second guard"
+              ]
+            },
+            "harness": "harness-a"
+          }
+        ]
+      },
+      "expected": {
+        "result": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejects missing image",
+      "operation": "obligation-of",
+      "input": {
+        "value": {
+          "unit": "unit-x",
+          "log": "/logs/unit-x.log.1",
+          "invocation": "invocation-1",
+          "limits": {
+            "memory": "2g",
+            "pidsLimit": 512
+          },
+          "controls": {
+            "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+            "names": [
+              "first guard",
+              "second guard"
+            ]
+          },
+          "harness": "harness-a"
+        }
+      },
+      "expected": {
+        "result": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejects missing unit",
+      "operation": "obligation-of",
+      "input": {
+        "value": {
+          "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "log": "/logs/unit-x.log.1",
+          "invocation": "invocation-1",
+          "limits": {
+            "memory": "2g",
+            "pidsLimit": 512
+          },
+          "controls": {
+            "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+            "names": [
+              "first guard",
+              "second guard"
+            ]
+          },
+          "harness": "harness-a"
+        }
+      },
+      "expected": {
+        "result": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejects missing log",
+      "operation": "obligation-of",
+      "input": {
+        "value": {
+          "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "unit": "unit-x",
+          "invocation": "invocation-1",
+          "limits": {
+            "memory": "2g",
+            "pidsLimit": 512
+          },
+          "controls": {
+            "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+            "names": [
+              "first guard",
+              "second guard"
+            ]
+          },
+          "harness": "harness-a"
+        }
+      },
+      "expected": {
+        "result": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejects missing invocation",
+      "operation": "obligation-of",
+      "input": {
+        "value": {
+          "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "unit": "unit-x",
+          "log": "/logs/unit-x.log.1",
+          "limits": {
+            "memory": "2g",
+            "pidsLimit": 512
+          },
+          "controls": {
+            "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+            "names": [
+              "first guard",
+              "second guard"
+            ]
+          },
+          "harness": "harness-a"
+        }
+      },
+      "expected": {
+        "result": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejects missing harness",
+      "operation": "obligation-of",
+      "input": {
+        "value": {
+          "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "unit": "unit-x",
+          "log": "/logs/unit-x.log.1",
+          "invocation": "invocation-1",
+          "limits": {
+            "memory": "2g",
+            "pidsLimit": 512
+          },
+          "controls": {
+            "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+            "names": [
+              "first guard",
+              "second guard"
+            ]
+          }
+        }
+      },
+      "expected": {
+        "result": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejects limits as an array",
+      "operation": "obligation-of",
+      "input": {
+        "value": {
+          "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "unit": "unit-x",
+          "log": "/logs/unit-x.log.1",
+          "invocation": "invocation-1",
+          "limits": [
+            "--memory=2g"
+          ],
+          "controls": {
+            "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+            "names": [
+              "first guard",
+              "second guard"
+            ]
+          },
+          "harness": "harness-a"
+        }
+      },
+      "expected": {
+        "result": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejects limits null",
+      "operation": "obligation-of",
+      "input": {
+        "value": {
+          "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "unit": "unit-x",
+          "log": "/logs/unit-x.log.1",
+          "invocation": "invocation-1",
+          "limits": null,
+          "controls": {
+            "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+            "names": [
+              "first guard",
+              "second guard"
+            ]
+          },
+          "harness": "harness-a"
+        }
+      },
+      "expected": {
+        "result": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejects controls as an array",
+      "operation": "obligation-of",
+      "input": {
+        "value": {
+          "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "unit": "unit-x",
+          "log": "/logs/unit-x.log.1",
+          "invocation": "invocation-1",
+          "limits": {
+            "memory": "2g",
+            "pidsLimit": 512
+          },
+          "controls": [
+            {
+              "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+              "names": [
+                "first guard",
+                "second guard"
+              ]
+            }
+          ],
+          "harness": "harness-a"
+        }
+      },
+      "expected": {
+        "result": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejects non-string memory",
+      "operation": "obligation-of",
+      "input": {
+        "value": {
+          "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "unit": "unit-x",
+          "log": "/logs/unit-x.log.1",
+          "invocation": "invocation-1",
+          "limits": {
+            "memory": 2,
+            "pidsLimit": 512
+          },
+          "controls": {
+            "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+            "names": [
+              "first guard",
+              "second guard"
+            ]
+          },
+          "harness": "harness-a"
+        }
+      },
+      "expected": {
+        "result": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejects zero pids limit",
+      "operation": "obligation-of",
+      "input": {
+        "value": {
+          "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "unit": "unit-x",
+          "log": "/logs/unit-x.log.1",
+          "invocation": "invocation-1",
+          "limits": {
+            "memory": "2g",
+            "pidsLimit": 0
+          },
+          "controls": {
+            "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+            "names": [
+              "first guard",
+              "second guard"
+            ]
+          },
+          "harness": "harness-a"
+        }
+      },
+      "expected": {
+        "result": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejects negative pids limit",
+      "operation": "obligation-of",
+      "input": {
+        "value": {
+          "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "unit": "unit-x",
+          "log": "/logs/unit-x.log.1",
+          "invocation": "invocation-1",
+          "limits": {
+            "memory": "2g",
+            "pidsLimit": -1
+          },
+          "controls": {
+            "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+            "names": [
+              "first guard",
+              "second guard"
+            ]
+          },
+          "harness": "harness-a"
+        }
+      },
+      "expected": {
+        "result": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejects fractional pids limit",
+      "operation": "obligation-of",
+      "input": {
+        "value": {
+          "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "unit": "unit-x",
+          "log": "/logs/unit-x.log.1",
+          "invocation": "invocation-1",
+          "limits": {
+            "memory": "2g",
+            "pidsLimit": 1.5
+          },
+          "controls": {
+            "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+            "names": [
+              "first guard",
+              "second guard"
+            ]
+          },
+          "harness": "harness-a"
+        }
+      },
+      "expected": {
+        "result": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejects string pids limit",
+      "operation": "obligation-of",
+      "input": {
+        "value": {
+          "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "unit": "unit-x",
+          "log": "/logs/unit-x.log.1",
+          "invocation": "invocation-1",
+          "limits": {
+            "memory": "2g",
+            "pidsLimit": "512"
+          },
+          "controls": {
+            "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+            "names": [
+              "first guard",
+              "second guard"
+            ]
+          },
+          "harness": "harness-a"
+        }
+      },
+      "expected": {
+        "result": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejects non-string controls sha256",
+      "operation": "obligation-of",
+      "input": {
+        "value": {
+          "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "unit": "unit-x",
+          "log": "/logs/unit-x.log.1",
+          "invocation": "invocation-1",
+          "limits": {
+            "memory": "2g",
+            "pidsLimit": 512
+          },
+          "controls": {
+            "sha256": 7,
+            "names": [
+              "a"
+            ]
+          },
+          "harness": "harness-a"
+        }
+      },
+      "expected": {
+        "result": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejects controls names not an array",
+      "operation": "obligation-of",
+      "input": {
+        "value": {
+          "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "unit": "unit-x",
+          "log": "/logs/unit-x.log.1",
+          "invocation": "invocation-1",
+          "limits": {
+            "memory": "2g",
+            "pidsLimit": 512
+          },
+          "controls": {
+            "sha256": "x",
+            "names": "a"
+          },
+          "harness": "harness-a"
+        }
+      },
+      "expected": {
+        "result": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejects a non-string controls name",
+      "operation": "obligation-of",
+      "input": {
+        "value": {
+          "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "unit": "unit-x",
+          "log": "/logs/unit-x.log.1",
+          "invocation": "invocation-1",
+          "limits": {
+            "memory": "2g",
+            "pidsLimit": 512
+          },
+          "controls": {
+            "sha256": "x",
+            "names": [
+              "a",
+              1
+            ]
+          },
+          "harness": "harness-a"
+        }
+      },
+      "expected": {
+        "result": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejects an unparseable memory text and reports it",
+      "operation": "obligation-of",
+      "input": {
+        "value": {
+          "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "unit": "unit-x",
+          "log": "/logs/unit-x.log.1",
+          "invocation": "invocation-1",
+          "limits": {
+            "memory": "two",
+            "pidsLimit": 512
+          },
+          "controls": {
+            "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+            "names": [
+              "first guard",
+              "second guard"
+            ]
+          },
+          "harness": "harness-a"
+        }
+      },
+      "expected": {
+        "result": [],
+        "stderr": [
+          "The recorded memory limit two is not a memory size: CargoMutantsToolingError: two is not a memory size: a whole number of bytes with an optional unit b, k, m or g."
+        ]
+      }
+    },
+    {
+      "name": "rejects zero memory text and reports it",
+      "operation": "obligation-of",
+      "input": {
+        "value": {
+          "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "unit": "unit-x",
+          "log": "/logs/unit-x.log.1",
+          "invocation": "invocation-1",
+          "limits": {
+            "memory": "0",
+            "pidsLimit": 512
+          },
+          "controls": {
+            "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+            "names": [
+              "first guard",
+              "second guard"
+            ]
+          },
+          "harness": "harness-a"
+        }
+      },
+      "expected": {
+        "result": [],
+        "stderr": [
+          "The recorded memory limit 0 is not a memory size: CargoMutantsToolingError: 0 is not a memory size: a whole number of bytes with an optional unit b, k, m or g."
+        ]
+      }
+    },
+    {
+      "name": "identity of a complete obligation",
+      "operation": "obligation-identity",
+      "input": {
+        "obligation": {
+          "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "unit": "unit-x",
+          "log": "/logs/unit-x.log.1",
+          "invocation": "invocation-1",
+          "limits": {
+            "memory": "2g",
+            "pidsLimit": 512
+          },
+          "controls": {
+            "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+            "names": [
+              "first guard",
+              "second guard"
+            ]
+          },
+          "harness": "harness-a"
+        }
+      },
+      "expected": "[\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit-x\",\"/logs/unit-x.log.1\",\"invocation-1\",\"harness-a\",\"2g\",512,\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",[\"first guard\",\"second guard\"]]"
+    },
+    {
+      "name": "identity is independent of field order",
+      "operation": "obligation-identity",
+      "input": {
+        "obligation": {
+          "harness": "harness-a",
+          "controls": {
+            "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+            "names": [
+              "first guard",
+              "second guard"
+            ]
+          },
+          "limits": {
+            "memory": "2g",
+            "pidsLimit": 512
+          },
+          "invocation": "invocation-1",
+          "log": "/logs/unit-x.log.1",
+          "unit": "unit-x",
+          "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "expected": "[\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit-x\",\"/logs/unit-x.log.1\",\"invocation-1\",\"harness-a\",\"2g\",512,\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",[\"first guard\",\"second guard\"]]"
+    },
+    {
+      "name": "identity escapes quotes newlines and unicode",
+      "operation": "obligation-identity",
+      "input": {
+        "obligation": {
+          "image": "i\"m\nage",
+          "unit": "u\té",
+          "log": "/l\\og",
+          "invocation": "invocation-1",
+          "limits": {
+            "memory": "2g",
+            "pidsLimit": 512
+          },
+          "controls": {
+            "sha256": "abc",
+            "names": [
+              "a\"b",
+              "c\nd"
+            ]
+          },
+          "harness": "harness-a"
+        }
+      },
+      "expected": "[\"i\\\"m\\nage\",\"u\\té\",\"/l\\\\og\",\"invocation-1\",\"harness-a\",\"2g\",512,\"abc\",[\"a\\\"b\",\"c\\nd\"]]"
+    },
+    {
+      "name": "absent when the manifest does not exist",
+      "operation": "manifested",
+      "input": {
+        "directories": [
+          "campaign"
+        ],
+        "files": {},
+        "directory": "campaign"
+      },
+      "expected": {
+        "kind": "absent"
+      }
+    },
+    {
+      "name": "absent when the directory does not exist",
+      "operation": "manifested",
+      "input": {
+        "directories": [],
+        "files": {},
+        "directory": "missing"
+      },
+      "expected": {
+        "kind": "absent"
+      }
+    },
+    {
+      "name": "no obligations when the field is missing",
+      "operation": "manifested",
+      "input": {
+        "directories": [
+          "campaign"
+        ],
+        "files": {
+          "campaign/manifest.json": "{\"baseImage\":\"x\"}"
+        },
+        "directory": "campaign"
+      },
+      "expected": {
+        "kind": "obligations",
+        "list": []
+      }
+    },
+    {
+      "name": "valid obligation list",
+      "operation": "manifested",
+      "input": {
+        "directories": [
+          "campaign"
+        ],
+        "files": {
+          "campaign/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}"
+        },
+        "directory": "campaign"
+      },
+      "expected": {
+        "kind": "obligations",
+        "list": [
+          {
+            "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "unit": "unit-x",
+            "log": "/logs/unit-x.log.1",
+            "invocation": "invocation-1",
+            "harness": "harness-a",
+            "limits": {
+              "memory": "2g",
+              "pidsLimit": 512
+            },
+            "controls": {
+              "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+              "names": [
+                "first guard",
+                "second guard"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "invalid torn JSON",
+      "operation": "manifested",
+      "input": {
+        "directories": [
+          "campaign"
+        ],
+        "files": {
+          "campaign/manifest.json": "{\"baseImage\": \"x\""
+        },
+        "directory": "campaign"
+      },
+      "expected": {
+        "kind": "invalid",
+        "reason": "<root>/campaign/manifest.json cannot be read as a JSON object (<runtime-error>)"
+      }
+    },
+    {
+      "name": "invalid JSON array",
+      "operation": "manifested",
+      "input": {
+        "directories": [
+          "campaign"
+        ],
+        "files": {
+          "campaign/manifest.json": "[]"
+        },
+        "directory": "campaign"
+      },
+      "expected": {
+        "kind": "invalid",
+        "reason": "<root>/campaign/manifest.json cannot be read as a JSON object (<runtime-error>)"
+      }
+    },
+    {
+      "name": "invalid JSON string",
+      "operation": "manifested",
+      "input": {
+        "directories": [
+          "campaign"
+        ],
+        "files": {
+          "campaign/manifest.json": "\"x\""
+        },
+        "directory": "campaign"
+      },
+      "expected": {
+        "kind": "invalid",
+        "reason": "<root>/campaign/manifest.json cannot be read as a JSON object (<runtime-error>)"
+      }
+    },
+    {
+      "name": "invalid null obligation",
+      "operation": "manifested",
+      "input": {
+        "directories": [
+          "campaign"
+        ],
+        "files": {
+          "campaign/manifest.json": "{\"plantedControlsDeferred\":null}"
+        },
+        "directory": "campaign"
+      },
+      "expected": {
+        "kind": "invalid",
+        "reason": "<root>/campaign/manifest.json holds a plantedControlsDeferred that is not a complete obligation (image, unit, log, invocation, limits, controls, harness)"
+      }
+    },
+    {
+      "name": "invalid string obligation",
+      "operation": "manifested",
+      "input": {
+        "directories": [
+          "campaign"
+        ],
+        "files": {
+          "campaign/manifest.json": "{\"plantedControlsDeferred\":\"unit-x\"}"
+        },
+        "directory": "campaign"
+      },
+      "expected": {
+        "kind": "invalid",
+        "reason": "<root>/campaign/manifest.json holds a plantedControlsDeferred that is not a complete obligation (image, unit, log, invocation, limits, controls, harness)"
+      }
+    },
+    {
+      "name": "invalid array obligation",
+      "operation": "manifested",
+      "input": {
+        "directories": [
+          "campaign"
+        ],
+        "files": {
+          "campaign/manifest.json": "{\"plantedControlsDeferred\":[{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}]}"
+        },
+        "directory": "campaign"
+      },
+      "expected": {
+        "kind": "invalid",
+        "reason": "<root>/campaign/manifest.json holds a plantedControlsDeferred that is not a complete obligation (image, unit, log, invocation, limits, controls, harness)"
+      }
+    },
+    {
+      "name": "invalid limits array",
+      "operation": "manifested",
+      "input": {
+        "directories": [
+          "campaign"
+        ],
+        "files": {
+          "campaign/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":[\"--memory=2g\"],\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}"
+        },
+        "directory": "campaign"
+      },
+      "expected": {
+        "kind": "invalid",
+        "reason": "<root>/campaign/manifest.json holds a plantedControlsDeferred that is not a complete obligation (image, unit, log, invocation, limits, controls, harness)"
+      }
+    },
+    {
+      "name": "invalid negative pids",
+      "operation": "manifested",
+      "input": {
+        "directories": [
+          "campaign"
+        ],
+        "files": {
+          "campaign/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":-1},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}"
+        },
+        "directory": "campaign"
+      },
+      "expected": {
+        "kind": "invalid",
+        "reason": "<root>/campaign/manifest.json holds a plantedControlsDeferred that is not a complete obligation (image, unit, log, invocation, limits, controls, harness)"
+      }
+    },
+    {
+      "name": "invalid fractional pids",
+      "operation": "manifested",
+      "input": {
+        "directories": [
+          "campaign"
+        ],
+        "files": {
+          "campaign/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":1.5},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}"
+        },
+        "directory": "campaign"
+      },
+      "expected": {
+        "kind": "invalid",
+        "reason": "<root>/campaign/manifest.json holds a plantedControlsDeferred that is not a complete obligation (image, unit, log, invocation, limits, controls, harness)"
+      }
+    },
+    {
+      "name": "invalid zero memory",
+      "operation": "manifested",
+      "input": {
+        "directories": [
+          "campaign"
+        ],
+        "files": {
+          "campaign/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"0\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}"
+        },
+        "directory": "campaign"
+      },
+      "expected": {
+        "kind": "invalid",
+        "reason": "<root>/campaign/manifest.json holds a plantedControlsDeferred that is not a complete obligation (image, unit, log, invocation, limits, controls, harness)"
+      }
+    },
+    {
+      "name": "invalid controls names entry",
+      "operation": "manifested",
+      "input": {
+        "directories": [
+          "campaign"
+        ],
+        "files": {
+          "campaign/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"x\",\"names\":[\"a\",1]},\"harness\":\"harness-a\"}}"
+        },
+        "directory": "campaign"
+      },
+      "expected": {
+        "kind": "invalid",
+        "reason": "<root>/campaign/manifest.json holds a plantedControlsDeferred that is not a complete obligation (image, unit, log, invocation, limits, controls, harness)"
+      }
+    },
+    {
+      "name": "invalid missing invocation",
+      "operation": "manifested",
+      "input": {
+        "directories": [
+          "campaign"
+        ],
+        "files": {
+          "campaign/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}"
+        },
+        "directory": "campaign"
+      },
+      "expected": {
+        "kind": "invalid",
+        "reason": "<root>/campaign/manifest.json holds a plantedControlsDeferred that is not a complete obligation (image, unit, log, invocation, limits, controls, harness)"
+      }
+    },
+    {
+      "name": "invalid number log",
+      "operation": "manifested",
+      "input": {
+        "directories": [
+          "campaign"
+        ],
+        "files": {
+          "campaign/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":7,\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}"
+        },
+        "directory": "campaign"
+      },
+      "expected": {
+        "kind": "invalid",
+        "reason": "<root>/campaign/manifest.json holds a plantedControlsDeferred that is not a complete obligation (image, unit, log, invocation, limits, controls, harness)"
+      }
+    },
+    {
+      "name": "empty campaign directory is not started",
+      "operation": "start-evidence-of",
+      "input": {
+        "directories": [
+          "campaign"
+        ],
+        "files": {},
+        "directory": "campaign"
+      },
+      "expected": {
+        "result": "not-started"
+      }
+    },
+    {
+      "name": "missing directory is not started",
+      "operation": "start-evidence-of",
+      "input": {
+        "directories": [],
+        "files": {},
+        "directory": "campaign"
+      },
+      "expected": {
+        "result": "not-started"
+      }
+    },
+    {
+      "name": "a container-started marker is started",
+      "operation": "start-evidence-of",
+      "input": {
+        "directories": [
+          "campaign"
+        ],
+        "files": {
+          "campaign/container-started.json": "{}"
+        },
+        "directory": "campaign"
+      },
+      "expected": {
+        "result": "started"
+      }
+    },
+    {
+      "name": "a single-pass exit record is started",
+      "operation": "start-evidence-of",
+      "input": {
+        "directories": [
+          "campaign"
+        ],
+        "files": {
+          "campaign/exit.json": "{}"
+        },
+        "directory": "campaign"
+      },
+      "expected": {
+        "result": "started"
+      }
+    },
+    {
+      "name": "an aggregate exit record beside pass-1 is not started",
+      "operation": "start-evidence-of",
+      "input": {
+        "directories": [
+          "campaign/pass-1"
+        ],
+        "files": {
+          "campaign/exit.json": "{}"
+        },
+        "directory": "campaign"
+      },
+      "expected": {
+        "result": "not-started"
+      }
+    },
+    {
+      "name": "a seed-only marker-aware attempt is not started",
+      "operation": "start-evidence-of",
+      "input": {
+        "directories": [
+          "campaign/attempt-001/mutants.out"
+        ],
+        "files": {
+          "campaign/attempt-001/attempt-protocol.json": "{\"version\":1}",
+          "campaign/attempt-001/mutants.out/previously_caught.txt": "a\n"
+        },
+        "directory": "campaign"
+      },
+      "expected": {
+        "result": "not-started"
+      }
+    },
+    {
+      "name": "a seed-only markerless attempt is unknown",
+      "operation": "start-evidence-of",
+      "input": {
+        "directories": [
+          "campaign/attempt-001/mutants.out"
+        ],
+        "files": {
+          "campaign/attempt-001/mutants.out/previously_caught.txt": "a\n"
+        },
+        "directory": "campaign"
+      },
+      "expected": {
+        "result": "unknown"
+      }
+    },
+    {
+      "name": "a torn protocol record is unknown",
+      "operation": "start-evidence-of",
+      "input": {
+        "directories": [
+          "campaign/attempt-001/mutants.out"
+        ],
+        "files": {
+          "campaign/attempt-001/attempt-protocol.json": "{torn",
+          "campaign/attempt-001/mutants.out/previously_caught.txt": "a\n"
+        },
+        "directory": "campaign"
+      },
+      "expected": {
+        "result": "unknown"
+      }
+    },
+    {
+      "name": "a later protocol version is unknown",
+      "operation": "start-evidence-of",
+      "input": {
+        "directories": [
+          "campaign/attempt-001/mutants.out"
+        ],
+        "files": {
+          "campaign/attempt-001/attempt-protocol.json": "{\"version\":2}",
+          "campaign/attempt-001/mutants.out/previously_caught.txt": "a\n"
+        },
+        "directory": "campaign"
+      },
+      "expected": {
+        "result": "unknown"
+      }
+    },
+    {
+      "name": "a non-object protocol record is unknown",
+      "operation": "start-evidence-of",
+      "input": {
+        "directories": [
+          "campaign/attempt-001/mutants.out"
+        ],
+        "files": {
+          "campaign/attempt-001/attempt-protocol.json": "1",
+          "campaign/attempt-001/mutants.out/previously_caught.txt": "a\n"
+        },
+        "directory": "campaign"
+      },
+      "expected": {
+        "result": "unknown"
+      }
+    },
+    {
+      "name": "a caught outcome list is started",
+      "operation": "start-evidence-of",
+      "input": {
+        "directories": [
+          "campaign/attempt-001/mutants.out"
+        ],
+        "files": {
+          "campaign/attempt-001/mutants.out/caught.txt": "a\n"
+        },
+        "directory": "campaign"
+      },
+      "expected": {
+        "result": "started"
+      }
+    },
+    {
+      "name": "an empty missed outcome list is started",
+      "operation": "start-evidence-of",
+      "input": {
+        "directories": [
+          "campaign/attempt-001/mutants.out"
+        ],
+        "files": {
+          "campaign/attempt-001/mutants.out/missed.txt": ""
+        },
+        "directory": "campaign"
+      },
+      "expected": {
+        "result": "started"
+      }
+    },
+    {
+      "name": "a timeout outcome list is started",
+      "operation": "start-evidence-of",
+      "input": {
+        "directories": [
+          "campaign/attempt-001/mutants.out"
+        ],
+        "files": {
+          "campaign/attempt-001/mutants.out/timeout.txt": ""
+        },
+        "directory": "campaign"
+      },
+      "expected": {
+        "result": "started"
+      }
+    },
+    {
+      "name": "an unviable outcome list is started",
+      "operation": "start-evidence-of",
+      "input": {
+        "directories": [
+          "campaign/attempt-001/mutants.out"
+        ],
+        "files": {
+          "campaign/attempt-001/mutants.out/unviable.txt": ""
+        },
+        "directory": "campaign"
+      },
+      "expected": {
+        "result": "started"
+      }
+    },
+    {
+      "name": "two protocol attempts are not started",
+      "operation": "start-evidence-of",
+      "input": {
+        "directories": [
+          "campaign/attempt-001/mutants.out",
+          "campaign/attempt-002/mutants.out"
+        ],
+        "files": {
+          "campaign/attempt-001/attempt-protocol.json": "{\"version\":1}",
+          "campaign/attempt-002/attempt-protocol.json": "{\"version\":1}"
+        },
+        "directory": "campaign"
+      },
+      "expected": {
+        "result": "not-started"
+      }
+    },
+    {
+      "name": "one markerless attempt makes the answer unknown",
+      "operation": "start-evidence-of",
+      "input": {
+        "directories": [
+          "campaign/attempt-001/mutants.out",
+          "campaign/attempt-002/mutants.out"
+        ],
+        "files": {
+          "campaign/attempt-001/attempt-protocol.json": "{\"version\":1}"
+        },
+        "directory": "campaign"
+      },
+      "expected": {
+        "result": "unknown"
+      }
+    },
+    {
+      "name": "one scored attempt wins over a markerless attempt",
+      "operation": "start-evidence-of",
+      "input": {
+        "directories": [
+          "campaign/attempt-001/mutants.out",
+          "campaign/attempt-002/mutants.out"
+        ],
+        "files": {
+          "campaign/attempt-002/mutants.out/caught.txt": ""
+        },
+        "directory": "campaign"
+      },
+      "expected": {
+        "result": "started"
+      }
+    },
+    {
+      "name": "an attempt that is a file rejects when its outcome path cannot be examined",
+      "operation": "start-evidence-of",
+      "input": {
+        "directories": [
+          "campaign"
+        ],
+        "files": {
+          "campaign/attempt-001": "x"
+        },
+        "directory": "campaign"
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "code": "ENOTDIR",
+          "message": "ENOTDIR: not a directory, stat '<root>/campaign/attempt-001/mutants.out/caught.txt'"
+        }
+      }
+    },
+    {
+      "name": "a container-started directory still exists",
+      "operation": "start-evidence-of",
+      "input": {
+        "directories": [
+          "campaign/container-started.json"
+        ],
+        "files": {},
+        "directory": "campaign"
+      },
+      "expected": {
+        "result": "started"
+      }
+    },
+    {
+      "name": "a pass-1 path that is a file still counts as existing",
+      "operation": "start-evidence-of",
+      "input": {
+        "directories": [
+          "campaign"
+        ],
+        "files": {
+          "campaign/exit.json": "{}",
+          "campaign/pass-1": "x"
+        },
+        "directory": "campaign"
+      },
+      "expected": {
+        "result": "not-started"
+      }
+    },
+    {
+      "name": "exists for a file",
+      "operation": "exists",
+      "input": {
+        "directories": [
+          "campaign"
+        ],
+        "files": {
+          "campaign/a": "x"
+        },
+        "relative": "campaign/a"
+      },
+      "expected": true
+    },
+    {
+      "name": "exists for a directory",
+      "operation": "exists",
+      "input": {
+        "directories": [
+          "campaign/d"
+        ],
+        "files": {},
+        "relative": "campaign/d"
+      },
+      "expected": true
+    },
+    {
+      "name": "missing file is absent",
+      "operation": "exists",
+      "input": {
+        "directories": [
+          "campaign"
+        ],
+        "files": {},
+        "relative": "campaign/missing"
+      },
+      "expected": false
+    },
+    {
+      "name": "a file inside a missing parent is absent",
+      "operation": "exists",
+      "input": {
+        "directories": [],
+        "files": {},
+        "relative": "campaign/a"
+      },
+      "expected": false
+    }
+  ]
+}

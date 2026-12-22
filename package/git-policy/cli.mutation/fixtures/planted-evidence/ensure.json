@@ -1,0 +1,1347 @@
+{
+  "about": "The decision to skip, defer to a controls unit, or run and record the planted controls.",
+  "captureRevision": "392d0f685a746ea3f5407dd1d0f78d623cc1c1",
+  "sources": [
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-outcome.ts",
+      "sha256": "717041d58bf3feea5619f211754872ee4ad31881d21f3596d2a9882fac22da1d",
+      "bytes": 4035
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-proof.ts",
+      "sha256": "2344a83cfe14a2c502b6d3a53206b4294df0fb62f15364cb251131ae342b2067",
+      "bytes": 9223
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-obligation.ts",
+      "sha256": "ea2edf3d8e48f00ab1917e41c3a19460cc9c099d19fb7bb62a64dae8b7cfcdb1",
+      "bytes": 13298
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-key-parts.ts",
+      "sha256": "6027f3630b125b29cfd6822f616b3031a28017e5e0bb21d31d8f784f60ab167f",
+      "bytes": 1458
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-record.ts",
+      "sha256": "8859eaea6c993c64954af7fa08bbc7e4ae9c8fcf42b01298293e78de56dd0798",
+      "bytes": 7710
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-manifest.ts",
+      "sha256": "2fb391d905f0462422f3c314e92d192e359d874ce3e2d67b8de75e06f13683f4",
+      "bytes": 13388
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-ensure.ts",
+      "sha256": "3320e7277cf3245262caad370e749ef75c24472a4842ec3b1dbca26190d7e266",
+      "bytes": 8652
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-harness.ts",
+      "sha256": "050a4d77fefb0d52c8eee052b5f1c2050fd91a1934874d27abd0db3200549bd1",
+      "bytes": 3171
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-unit.ts",
+      "sha256": "36fb528c50c11c8a24bd263f19e98fd27ec8884ca6ef06def2be4b58f9af1391",
+      "bytes": 2492
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-units.ts",
+      "sha256": "ffea1a9f0533fb9011834c224bc99246eee9df847e56bcfbfb4fa6934ce37033",
+      "bytes": 3540
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls.ts",
+      "sha256": "9fa5b90b64493b371e4dea0a140b5bd54a0b35e5d055ca9be5693875ff060b9a",
+      "bytes": 9452
+    }
+  ],
+  "normalizedFields": [
+    "<root> replaces the disposable root path in decisions, log lines, errors and file listings.",
+    "The runtime detail of a record write failure is recorded as <runtime-error>.",
+    "Non-throwing stderr lines emitted by reused container limit and record readers are omitted; lines emitted by the planted evidence module remain."
+  ],
+  "constants": {
+    "syncDeadlineMilliseconds": 60000
+  },
+  "cases": [
+    {
+      "name": "defers to a controls unit that still runs",
+      "operation": "ensure-planted-controls",
+      "input": {
+        "directories": [
+          "native-mutation-one"
+        ],
+        "files": {},
+        "setting": {
+          "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "limits": [
+            "--rm",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "--blkio-weight=10",
+            "--cgroup-conf=io.weight=10"
+          ],
+          "context": "native-mutation-one",
+          "evidence": "native-mutation-one"
+        },
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "skipRequested": false,
+        "beside": {
+          "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "unit": "unit-x",
+          "log": "/logs/unit-x.log.1",
+          "invocation": "invocation-1"
+        },
+        "inspect": {
+          "state": "active",
+          "invocation": "invocation-1"
+        },
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a",
+        "run": "ok",
+        "requirePublished": false
+      },
+      "expected": {
+        "result": {
+          "decision": {
+            "kind": "deferred",
+            "obligation": {
+              "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "unit": "unit-x",
+              "log": "/logs/unit-x.log.1",
+              "invocation": "invocation-1",
+              "limits": {
+                "memory": "2g",
+                "pidsLimit": 512
+              },
+              "controls": {
+                "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+                "names": [
+                  "first guard",
+                  "second guard"
+                ]
+              },
+              "harness": "harness-a"
+            }
+          },
+          "ran": 0
+        },
+        "lines": [
+          "Planted controls skipped here, without proof: unit unit-x (invocation invocation-1) runs them for image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa beside this campaign and has not recorded a pass. The results of this campaign hold only once that unit leaves a planted-controls-passed.json for this image; its log /logs/unit-x.log.1 ends with the record path or with the control that was not noticed. This campaign's manifest keeps the obligation, and finalization and native:mutation:reconcile look for the record and fail when that invocation ended without one."
+        ],
+        "stderr": [],
+        "files": {
+          "native-mutation-one": []
+        }
+      }
+    },
+    {
+      "name": "runs when the beside unit is gone without a record",
+      "operation": "ensure-planted-controls",
+      "input": {
+        "directories": [
+          "native-mutation-one"
+        ],
+        "files": {},
+        "setting": {
+          "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "limits": [
+            "--rm",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "--blkio-weight=10",
+            "--cgroup-conf=io.weight=10"
+          ],
+          "context": "native-mutation-one",
+          "evidence": "native-mutation-one"
+        },
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "skipRequested": false,
+        "beside": {
+          "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "unit": "unit-x",
+          "log": "/logs/unit-x.log.1",
+          "invocation": "invocation-1"
+        },
+        "inspect": {
+          "state": "",
+          "invocation": ""
+        },
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a",
+        "run": "ok",
+        "requirePublished": false
+      },
+      "expected": {
+        "result": {
+          "decision": {
+            "kind": "ran",
+            "record": "<root>/native-mutation-one/planted-controls-passed.json"
+          },
+          "ran": 1
+        },
+        "lines": [
+          "Planted controls: unit unit-x is no longer running and left no record for this image, so this campaign runs them itself.",
+          "Planted controls passed; recorded in <root>/native-mutation-one/planted-controls-passed.json."
+        ],
+        "stderr": [],
+        "files": {
+          "native-mutation-one": [
+            "planted-controls-passed.json"
+          ]
+        }
+      }
+    },
+    {
+      "name": "reports a proving record as proved ahead of a running beside unit",
+      "operation": "ensure-planted-controls",
+      "input": {
+        "directories": [
+          "native-mutation-one"
+        ],
+        "files": {
+          "native-mutation-one/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}"
+        },
+        "setting": {
+          "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "limits": [
+            "--rm",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "--blkio-weight=10",
+            "--cgroup-conf=io.weight=10"
+          ],
+          "context": "native-mutation-one",
+          "evidence": "native-mutation-one"
+        },
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "skipRequested": false,
+        "beside": {
+          "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "unit": "unit-x",
+          "log": "/logs/unit-x.log.1",
+          "invocation": "invocation-1"
+        },
+        "inspect": {
+          "state": "active",
+          "invocation": "invocation-1"
+        },
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a",
+        "run": "ok",
+        "requirePublished": false
+      },
+      "expected": {
+        "result": {
+          "decision": {
+            "kind": "proved",
+            "record": "<root>/native-mutation-one/planted-controls-passed.json"
+          },
+          "ran": 0
+        },
+        "lines": [
+          "Planted controls skipped, because <root>/native-mutation-one/planted-controls-passed.json proves they already passed on this image."
+        ],
+        "stderr": [],
+        "files": {
+          "native-mutation-one": [
+            "planted-controls-passed.json"
+          ]
+        }
+      }
+    },
+    {
+      "name": "does not defer to another invocation under the same unit name",
+      "operation": "ensure-planted-controls",
+      "input": {
+        "directories": [
+          "native-mutation-one"
+        ],
+        "files": {},
+        "setting": {
+          "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "limits": [
+            "--rm",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "--blkio-weight=10",
+            "--cgroup-conf=io.weight=10"
+          ],
+          "context": "native-mutation-one",
+          "evidence": "native-mutation-one"
+        },
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "skipRequested": false,
+        "beside": {
+          "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "unit": "unit-x",
+          "log": "/logs/unit-x.log.1",
+          "invocation": "invocation-1"
+        },
+        "inspect": {
+          "state": "active",
+          "invocation": "invocation-7"
+        },
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a",
+        "run": "ok",
+        "requirePublished": false
+      },
+      "expected": {
+        "result": {
+          "decision": {
+            "kind": "ran",
+            "record": "<root>/native-mutation-one/planted-controls-passed.json"
+          },
+          "ran": 1
+        },
+        "lines": [
+          "Planted controls: unit unit-x is no longer running and left no record for this image, so this campaign runs them itself.",
+          "Planted controls passed; recorded in <root>/native-mutation-one/planted-controls-passed.json."
+        ],
+        "stderr": [],
+        "files": {
+          "native-mutation-one": [
+            "planted-controls-passed.json"
+          ]
+        }
+      }
+    },
+    {
+      "name": "reports a requested skip",
+      "operation": "ensure-planted-controls",
+      "input": {
+        "directories": [
+          "native-mutation-one"
+        ],
+        "files": {},
+        "setting": {
+          "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "limits": [
+            "--rm",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "--blkio-weight=10",
+            "--cgroup-conf=io.weight=10"
+          ],
+          "context": "native-mutation-one",
+          "evidence": "native-mutation-one"
+        },
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "skipRequested": true,
+        "beside": null,
+        "inspect": null,
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a",
+        "run": "ok",
+        "requirePublished": false
+      },
+      "expected": {
+        "result": {
+          "decision": {
+            "kind": "requested"
+          },
+          "ran": 0
+        },
+        "lines": [
+          "Planted controls skipped: another campaign over this snapshot ran them."
+        ],
+        "stderr": [],
+        "files": {
+          "native-mutation-one": []
+        }
+      }
+    },
+    {
+      "name": "runs and records when nothing proves them",
+      "operation": "ensure-planted-controls",
+      "input": {
+        "directories": [
+          "native-mutation-one"
+        ],
+        "files": {},
+        "setting": {
+          "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "limits": [
+            "--rm",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "--blkio-weight=10",
+            "--cgroup-conf=io.weight=10"
+          ],
+          "context": "native-mutation-one",
+          "evidence": "native-mutation-one"
+        },
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "skipRequested": false,
+        "beside": null,
+        "inspect": null,
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a",
+        "run": "ok",
+        "requirePublished": false
+      },
+      "expected": {
+        "result": {
+          "decision": {
+            "kind": "ran",
+            "record": "<root>/native-mutation-one/planted-controls-passed.json"
+          },
+          "ran": 1
+        },
+        "lines": [
+          "Planted controls: run, because no campaign evidence proves they already passed on this image.",
+          "Planted controls passed; recorded in <root>/native-mutation-one/planted-controls-passed.json."
+        ],
+        "stderr": [],
+        "files": {
+          "native-mutation-one": [
+            "planted-controls-passed.json"
+          ]
+        }
+      }
+    },
+    {
+      "name": "skips a later campaign over the same image",
+      "operation": "ensure-planted-controls",
+      "input": {
+        "directories": [
+          "native-mutation-one"
+        ],
+        "files": {
+          "native-mutation-one/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}"
+        },
+        "setting": {
+          "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "limits": [
+            "--rm",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "--blkio-weight=10",
+            "--cgroup-conf=io.weight=10"
+          ],
+          "context": "native-mutation-one",
+          "evidence": "native-mutation-one"
+        },
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "skipRequested": false,
+        "beside": null,
+        "inspect": null,
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a",
+        "run": "ok",
+        "requirePublished": false
+      },
+      "expected": {
+        "result": {
+          "decision": {
+            "kind": "proved",
+            "record": "<root>/native-mutation-one/planted-controls-passed.json"
+          },
+          "ran": 0
+        },
+        "lines": [
+          "Planted controls skipped, because <root>/native-mutation-one/planted-controls-passed.json proves they already passed on this image."
+        ],
+        "stderr": [],
+        "files": {
+          "native-mutation-one": [
+            "planted-controls-passed.json"
+          ]
+        }
+      }
+    },
+    {
+      "name": "runs a campaign with less memory than the record",
+      "operation": "ensure-planted-controls",
+      "input": {
+        "directories": [
+          "native-mutation-one",
+          "native-mutation-old"
+        ],
+        "files": {
+          "native-mutation-old/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}"
+        },
+        "setting": {
+          "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "limits": [
+            "--rm",
+            "--init",
+            "--network=none",
+            "--memory=1g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "--blkio-weight=10",
+            "--cgroup-conf=io.weight=10"
+          ],
+          "context": "native-mutation-one",
+          "evidence": "native-mutation-one"
+        },
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "skipRequested": false,
+        "beside": null,
+        "inspect": null,
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a",
+        "run": "ok",
+        "requirePublished": false
+      },
+      "expected": {
+        "result": {
+          "decision": {
+            "kind": "ran",
+            "record": "<root>/native-mutation-one/planted-controls-passed.json"
+          },
+          "ran": 1
+        },
+        "lines": [
+          "Planted controls: run, because no campaign evidence proves they already passed on this image.",
+          "Planted controls passed; recorded in <root>/native-mutation-one/planted-controls-passed.json."
+        ],
+        "stderr": [],
+        "files": {
+          "native-mutation-one": [
+            "planted-controls-passed.json"
+          ]
+        }
+      }
+    },
+    {
+      "name": "writes no record when a control was not noticed",
+      "operation": "ensure-planted-controls",
+      "input": {
+        "directories": [
+          "native-mutation-one"
+        ],
+        "files": {},
+        "setting": {
+          "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "limits": [
+            "--rm",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "--blkio-weight=10",
+            "--cgroup-conf=io.weight=10"
+          ],
+          "context": "native-mutation-one",
+          "evidence": "native-mutation-one"
+        },
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "skipRequested": false,
+        "beside": null,
+        "inspect": null,
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a",
+        "run": "error",
+        "requirePublished": false
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "message": "Planted guard removals were not noticed"
+        },
+        "ran": 1,
+        "lines": [
+          "Planted controls: run, because no campaign evidence proves they already passed on this image."
+        ],
+        "stderr": [],
+        "files": {}
+      }
+    },
+    {
+      "name": "runs a resumed campaign with scored mutants and no record",
+      "operation": "ensure-planted-controls",
+      "input": {
+        "directories": [
+          "native-mutation-one"
+        ],
+        "files": {
+          "native-mutation-one/scored.txt": "caught\n"
+        },
+        "setting": {
+          "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "limits": [
+            "--rm",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "--blkio-weight=10",
+            "--cgroup-conf=io.weight=10"
+          ],
+          "context": "native-mutation-one",
+          "evidence": "native-mutation-one"
+        },
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "skipRequested": false,
+        "beside": null,
+        "inspect": null,
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a",
+        "run": "ok",
+        "requirePublished": false
+      },
+      "expected": {
+        "result": {
+          "decision": {
+            "kind": "ran",
+            "record": "<root>/native-mutation-one/planted-controls-passed.json"
+          },
+          "ran": 1
+        },
+        "lines": [
+          "Planted controls: run, because no campaign evidence proves they already passed on this image.",
+          "Planted controls passed; recorded in <root>/native-mutation-one/planted-controls-passed.json."
+        ],
+        "stderr": [],
+        "files": {
+          "native-mutation-one": [
+            "planted-controls-passed.json",
+            "scored.txt"
+          ]
+        }
+      }
+    },
+    {
+      "name": "runs a resumed campaign whose record names a smaller table",
+      "operation": "ensure-planted-controls",
+      "input": {
+        "directories": [
+          "native-mutation-one"
+        ],
+        "files": {
+          "native-mutation-one/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\"],\"controlsSha256\":\"e6f81548e6cc87af4d16566728cfd2c1bb75f7cf380a70afc77692a874520d1c\",\"harnessId\":\"harness-a\"}"
+        },
+        "setting": {
+          "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "limits": [
+            "--rm",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "--blkio-weight=10",
+            "--cgroup-conf=io.weight=10"
+          ],
+          "context": "native-mutation-one",
+          "evidence": "native-mutation-one"
+        },
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "skipRequested": false,
+        "beside": null,
+        "inspect": null,
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a",
+        "run": "ok",
+        "requirePublished": false
+      },
+      "expected": {
+        "result": {
+          "decision": {
+            "kind": "ran",
+            "record": "<root>/native-mutation-one/planted-controls-passed.json"
+          },
+          "ran": 1
+        },
+        "lines": [
+          "Planted controls: run, because no campaign evidence proves they already passed on this image.",
+          "Planted controls passed; recorded in <root>/native-mutation-one/planted-controls-passed.json."
+        ],
+        "stderr": [],
+        "files": {
+          "native-mutation-one": [
+            "planted-controls-passed.json"
+          ]
+        }
+      }
+    },
+    {
+      "name": "runs controls but writes no record when limits are unreadable",
+      "operation": "ensure-planted-controls",
+      "input": {
+        "directories": [
+          "native-mutation-one"
+        ],
+        "files": {},
+        "setting": {
+          "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "limits": [
+            "--init"
+          ],
+          "context": "native-mutation-one",
+          "evidence": "native-mutation-one"
+        },
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "skipRequested": false,
+        "beside": null,
+        "inspect": null,
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a",
+        "run": "ok",
+        "requirePublished": false
+      },
+      "expected": {
+        "result": {
+          "decision": {
+            "kind": "ran"
+          },
+          "ran": 1
+        },
+        "lines": [],
+        "stderr": [
+          "The planted controls passed, but their container arguments hold no readable --memory and --pids-limit, so no record was written."
+        ],
+        "files": {
+          "native-mutation-one": []
+        }
+      }
+    },
+    {
+      "name": "producer mode throws when limits are unreadable",
+      "operation": "ensure-planted-controls",
+      "input": {
+        "directories": [
+          "native-mutation-one"
+        ],
+        "files": {},
+        "setting": {
+          "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "limits": [
+            "--init"
+          ],
+          "context": "native-mutation-one",
+          "evidence": "native-mutation-one"
+        },
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "skipRequested": false,
+        "beside": null,
+        "inspect": null,
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a",
+        "run": "ok",
+        "requirePublished": true
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "The planted controls passed, but their container arguments hold no readable --memory and --pids-limit, so no record could be written."
+        },
+        "ran": 1,
+        "lines": [],
+        "stderr": [],
+        "files": {}
+      }
+    },
+    {
+      "name": "keeps the pass when the record cannot be written",
+      "operation": "ensure-planted-controls",
+      "input": {
+        "directories": [],
+        "files": {},
+        "setting": {
+          "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "limits": [
+            "--rm",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "--blkio-weight=10",
+            "--cgroup-conf=io.weight=10"
+          ],
+          "context": "missing",
+          "evidence": "missing"
+        },
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "skipRequested": false,
+        "beside": null,
+        "inspect": null,
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a",
+        "run": "ok",
+        "requirePublished": false
+      },
+      "expected": {
+        "result": {
+          "decision": {
+            "kind": "ran"
+          },
+          "ran": 1
+        },
+        "lines": [
+          "Planted controls: run, because no campaign evidence proves they already passed on this image."
+        ],
+        "stderr": [
+          "The planted controls passed, but their record could not be written, so a later campaign runs them again: Error: ENOENT: no such file or directory, open '<runtime-error>'"
+        ],
+        "files": {}
+      }
+    },
+    {
+      "name": "producer mode throws when the record cannot be written",
+      "operation": "ensure-planted-controls",
+      "input": {
+        "directories": [],
+        "files": {},
+        "setting": {
+          "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "limits": [
+            "--rm",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "--blkio-weight=10",
+            "--cgroup-conf=io.weight=10"
+          ],
+          "context": "missing",
+          "evidence": "missing"
+        },
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "skipRequested": false,
+        "beside": null,
+        "inspect": null,
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a",
+        "run": "ok",
+        "requirePublished": true
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "The planted controls passed, but their record could not be written, so the campaigns that wait for it never get it: Error: ENOENT: no such file or directory, open '<runtime-error>'"
+        },
+        "ran": 1,
+        "lines": [
+          "Planted controls: run, because no campaign evidence proves they already passed on this image."
+        ],
+        "stderr": [],
+        "files": {}
+      }
+    },
+    {
+      "name": "producer mode throws when the record path is a directory",
+      "operation": "ensure-planted-controls",
+      "input": {
+        "directories": [
+          "native-mutation-one/planted-controls-passed.json"
+        ],
+        "files": {},
+        "setting": {
+          "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "limits": [
+            "--rm",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "--blkio-weight=10",
+            "--cgroup-conf=io.weight=10"
+          ],
+          "context": "native-mutation-one",
+          "evidence": "native-mutation-one"
+        },
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "skipRequested": false,
+        "beside": null,
+        "inspect": null,
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a",
+        "run": "ok",
+        "requirePublished": true
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "The planted controls passed, but their record could not be written, so the campaigns that wait for it never get it: Error: EISDIR: illegal operation on a directory, rename '<root>/native-mutation-one/planted-controls-passed.json.<temp>.tmp' -> '<root>/native-mutation-one/planted-controls-passed.json'"
+        },
+        "ran": 1,
+        "lines": [
+          "Planted controls: run, because no campaign evidence proves they already passed on this image."
+        ],
+        "stderr": [],
+        "files": {}
+      }
+    },
+    {
+      "name": "producer mode counts the run before the record failure",
+      "operation": "ensure-planted-controls",
+      "input": {
+        "directories": [
+          "native-mutation-one/planted-controls-passed.json"
+        ],
+        "files": {},
+        "setting": {
+          "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "limits": [
+            "--rm",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "--blkio-weight=10",
+            "--cgroup-conf=io.weight=10"
+          ],
+          "context": "native-mutation-one",
+          "evidence": "native-mutation-one"
+        },
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "skipRequested": false,
+        "beside": null,
+        "inspect": null,
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a",
+        "run": "count",
+        "requirePublished": true
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "The planted controls passed, but their record could not be written, so the campaigns that wait for it never get it: Error: EISDIR: illegal operation on a directory, rename '<root>/native-mutation-one/planted-controls-passed.json.<temp>.tmp' -> '<root>/native-mutation-one/planted-controls-passed.json'"
+        },
+        "ran": 1,
+        "lines": [
+          "Planted controls: run, because no campaign evidence proves they already passed on this image."
+        ],
+        "stderr": [],
+        "files": {}
+      }
+    },
+    {
+      "name": "runs when the evidence root has a record for a different image",
+      "operation": "ensure-planted-controls",
+      "input": {
+        "directories": [
+          "native-mutation-one",
+          "native-mutation-other"
+        ],
+        "files": {
+          "native-mutation-other/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}"
+        },
+        "setting": {
+          "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "limits": [
+            "--rm",
+            "--init",
+            "--network=none",
+            "--memory=2g",
+            "--cpus=2",
+            "--pids-limit=512",
+            "--blkio-weight=10",
+            "--cgroup-conf=io.weight=10"
+          ],
+          "context": "native-mutation-one",
+          "evidence": "native-mutation-one"
+        },
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "skipRequested": false,
+        "beside": null,
+        "inspect": null,
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a",
+        "run": "ok",
+        "requirePublished": false
+      },
+      "expected": {
+        "result": {
+          "decision": {
+            "kind": "ran",
+            "record": "<root>/native-mutation-one/planted-controls-passed.json"
+          },
+          "ran": 1
+        },
+        "lines": [
+          "Planted controls: run, because no campaign evidence proves they already passed on this image.",
+          "Planted controls passed; recorded in <root>/native-mutation-one/planted-controls-passed.json."
+        ],
+        "stderr": [],
+        "files": {
+          "native-mutation-one": [
+            "planted-controls-passed.json"
+          ],
+          "native-mutation-other": [
+            "planted-controls-passed.json"
+          ]
+        }
+      }
+    },
+    {
+      "name": "two campaigns started together both run the controls and record their own pass",
+      "operation": "ensure-concurrent",
+      "input": {
+        "directories": [
+          "native-mutation-one",
+          "native-mutation-two"
+        ],
+        "files": {},
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a",
+        "limits": [
+          "--rm",
+          "--init",
+          "--network=none",
+          "--memory=2g",
+          "--cpus=2",
+          "--pids-limit=512",
+          "--blkio-weight=10",
+          "--cgroup-conf=io.weight=10"
+        ],
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "prefix": "native-mutation-"
+      },
+      "expected": {
+        "started": 2,
+        "one": {
+          "kind": "ran",
+          "record": "<root>/native-mutation-one/planted-controls-passed.json"
+        },
+        "two": {
+          "kind": "ran",
+          "record": "<root>/native-mutation-two/planted-controls-passed.json"
+        },
+        "oneEntries": [
+          "planted-controls-passed.json"
+        ],
+        "twoEntries": [
+          "planted-controls-passed.json"
+        ]
+      }
+    }
+  ]
+}
