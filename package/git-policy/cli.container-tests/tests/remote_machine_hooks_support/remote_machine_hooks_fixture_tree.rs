@@ -1,4 +1,5 @@
-//! Disposable fixture folders, normalization and JSON value helpers.
+//! Disposable fixture folders,
+//! normalization and JSON value helpers.
 
 use super::remote_machine_hooks_fixture_runner::{
     FixtureRunner,

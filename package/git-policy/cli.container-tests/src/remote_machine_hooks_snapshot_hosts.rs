@@ -4,7 +4,8 @@
 //!  The worktree snapshot helper asks for tar,
 //!  shared-folder preparation and mvm push through one typed seam.
 //!  Production binds that seam to the same program runner a rented machine
-//!  call already uses, while tests inject recorded answers.
+//!  call already uses,
+//!  while tests inject recorded answers.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
