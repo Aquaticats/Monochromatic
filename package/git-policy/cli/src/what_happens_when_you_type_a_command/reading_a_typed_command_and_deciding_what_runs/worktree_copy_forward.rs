@@ -397,7 +397,7 @@ fn run_served(
         if let (Some(target), Some(common)) =
             (facts.removal_target.as_deref(), facts.common_dir.as_deref())
         {
-            record_the_removal_git_will_perform(real_git, overlay, common, target);
+            record_the_removal_git_will_perform(real_git, arguments, overlay, common, target);
         }
         return ServedAnswer::with_the_name_open(run_plain_of(
             StartOwner::Person,
@@ -417,14 +417,14 @@ fn run_served(
         return answered;
     }
     #[cfg(target_os = "linux")]
-    if let Some(served) = remove_by_subvolume(real_git, overlay, facts) {
+    if let Some(served) = remove_by_subvolume(real_git, arguments, overlay, facts) {
         return served;
     }
     if facts.remove_plan.is_none()
         && let (Some(target), Some(common)) =
             (facts.removal_target.as_deref(), facts.common_dir.as_deref())
     {
-        record_the_removal_git_will_perform(real_git, overlay, common, target);
+        record_the_removal_git_will_perform(real_git, arguments, overlay, common, target);
     }
     return ServedAnswer::with_the_name_open(run_settled(real_git, arguments, overlay, facts));
 }
@@ -438,10 +438,11 @@ fn run_served(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// recordTheRemovalGitWillPerform(realGit, overlay, common, target);
+/// recordTheRemovalGitWillPerform(realGit, args, overlay, common, target);
 /// ```
 pub(super) fn record_the_removal_git_will_perform(
     real_git: &Path,
+    arguments: &[OsString],
     overlay: &[(OsString, OsString)],
     common: &Path,
     target: &Path,
@@ -449,7 +450,7 @@ pub(super) fn record_the_removal_git_will_perform(
     let context: GitContext = GitContext {
         real_git: real_git.to_path_buf(),
         overlay: overlay.to_vec(),
-        global_prefix: Vec::new(),
+        global_prefix: crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::configuration_for_another_worktree(arguments),
         common_dir: Some(common.to_path_buf()),
         step_record: CurrentStepRecord::nothing(),
     };

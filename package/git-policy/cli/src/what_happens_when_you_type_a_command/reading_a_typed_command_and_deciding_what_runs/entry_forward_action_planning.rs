@@ -258,6 +258,7 @@ pub(crate) fn forward_action(
             if let Some(removal_target) = target {
                 record_the_removal_git_will_perform(
                     real_git.as_path(),
+                    &forwarded_arguments,
                     overlay.as_slice(),
                     common,
                     removal_target.as_path(),
@@ -376,7 +377,13 @@ pub(crate) fn forward_action(
     if !copy_would_carry_it
         && let (Some(target), Some(common)) = (removal_target.as_deref(), common_dir.as_deref())
     {
-        record_the_removal_git_will_perform(real_git.as_path(), overlay.as_slice(), common, target);
+        record_the_removal_git_will_perform(
+            real_git.as_path(),
+            &forwarded_arguments,
+            overlay.as_slice(),
+            common,
+            target,
+        );
     }
     let copy: Option<CopyFacts> = if copy_would_carry_it {
         Some(CopyFacts {

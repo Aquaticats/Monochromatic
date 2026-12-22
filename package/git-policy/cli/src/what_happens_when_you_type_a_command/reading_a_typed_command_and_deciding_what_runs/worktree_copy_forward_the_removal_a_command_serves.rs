@@ -199,6 +199,7 @@ pub(crate) fn a_typed_removal_of_git_work_refused(
 #[cfg(all(unix, target_os = "linux"))]
 pub(super) fn remove_by_subvolume(
     real_git: &Path,
+    arguments: &[OsString],
     overlay: &[(OsString, OsString)],
     facts: &CopyFacts,
 ) -> Option<ServedAnswer> {
@@ -212,7 +213,7 @@ pub(super) fn remove_by_subvolume(
         crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext {
             real_git: real_git.to_path_buf(),
             overlay: overlay.to_vec(),
-            global_prefix: Vec::new(),
+            global_prefix: crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::configuration_for_another_worktree(arguments),
             common_dir: None,
             step_record: CurrentStepRecord::nothing(),
         };

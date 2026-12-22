@@ -122,9 +122,12 @@ pub(crate) fn record_the_entries_a_removal_takes(
     admin: &Path,
     target: &Path,
 ) {
+    // The linked directory and its own index are authoritative. Only settings travel with this query.
+    let mut arguments = crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::configuration_for_another_worktree(&context.global_prefix);
+    arguments.extend(IGNORED_WORDS.iter().copied().map(OsString::from));
     let request: GitRequest = GitRequest {
         cwd: target.to_path_buf(),
-        arguments: IGNORED_WORDS.iter().copied().map(OsString::from).collect(),
+        arguments,
         without_prefix: true,
         environment: crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_ladder_target::checkout_environment(admin, target),
         ..GitRequest::default()
