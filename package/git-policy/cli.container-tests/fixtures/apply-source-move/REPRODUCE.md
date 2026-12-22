@@ -15,7 +15,7 @@ Run them through the package test target:
 
 ```sh
 # package/git-policy/cli.container-tests/fixtures/apply-source-move/REPRODUCE.md
-pants --no-pantsd export-codegen //package/git-policy/cli.container-tests:test.selected -- apply_source_move
+pants --no-pantsd run //package/git-policy/cli.container-tests:test.selected -- apply_source_move
 ```
 
 The live TypeScript unit suites at the same revision are:
