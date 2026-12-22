@@ -81,5 +81,5 @@ Run the committed corpus through the package test target:
 
 ```sh
 # package/git-policy/cli.container-tests/fixtures/source-move-indexes/REPRODUCE.md
-pants --no-pantsd export-codegen //package/git-policy/cli.container-tests:test.selected -- source_move_index
+pants --no-pantsd run //package/git-policy/cli.container-tests:test.selected -- --test source_move_index_cases
 ```
