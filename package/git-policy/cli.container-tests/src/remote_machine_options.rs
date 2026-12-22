@@ -1,0 +1,161 @@
+//! Options and account wrapping for one rented machine call.
+
+use crate::guest_options_backend::GuestBackend;
+use crate::remote_machine_error::RentedMachineError;
+use crate::remote_machine_layout::RENTED_MACHINE_ACCOUNT;
+use std::path::Path;
+
+/// What one command line asks for: an action or destroy.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum RentedStep {
+    Check,
+    Clippy,
+    Test,
+    TestBinary,
+    Destroy,
+}
+
+impl RentedStep {
+    /// The step's word on the command line.
+    pub fn as_str(self) -> &'static str {
+        return match self {
+            RentedStep::Check => "check",
+            RentedStep::Clippy => "clippy",
+            RentedStep::Test => "test",
+            RentedStep::TestBinary => "test-binary",
+            RentedStep::Destroy => "destroy",
+        };
+    }
+
+    /// Read one accepted step word, or nothing.
+    pub fn parse(word: &str) -> Option<RentedStep> {
+        return match word {
+            "check" => Some(RentedStep::Check),
+            "clippy" => Some(RentedStep::Clippy),
+            "test" => Some(RentedStep::Test),
+            "test-binary" => Some(RentedStep::TestBinary),
+            "destroy" => Some(RentedStep::Destroy),
+            _ => None,
+        };
+    }
+
+    /// Whether this step takes test-name filters after the machine name.
+    pub fn takes_filters(self) -> bool {
+        return matches!(self, RentedStep::Test | RentedStep::TestBinary);
+    }
+
+    /// The action behind this step, absent for destroy.
+    pub fn action(self) -> Option<crate::remote_machine_action_words::RentedAction> {
+        return match self {
+            RentedStep::Check => Some(crate::remote_machine_action_words::RentedAction::Check),
+            RentedStep::Clippy => Some(crate::remote_machine_action_words::RentedAction::Clippy),
+            RentedStep::Test => Some(crate::remote_machine_action_words::RentedAction::Test),
+            RentedStep::TestBinary => {
+                Some(crate::remote_machine_action_words::RentedAction::TestBinary)
+            }
+            RentedStep::Destroy => None,
+        };
+    }
+}
+
+/// Every step word a round's command line accepts.
+pub const RENTED_STEPS: [&str; 5] = ["check", "clippy", "test", "test-binary", "destroy"];
+
+/// Milliseconds one action's own script may take inside the machine.
+pub const ACTION_TIMEOUT_MS: i64 = 2_400_000;
+
+/// What one command line asks for.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct RentedOptions {
+    pub step: RentedStep,
+    pub name: String,
+    pub filter_words: Vec<String>,
+}
+
+/// The host log folder a call writes to.
+pub fn default_log_dir() -> String {
+    let manifest: &Path = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let parent: &Path = manifest.parent().expect("package parent exists");
+    return parent
+        .join("cli/target/rented-machine-logs")
+        .to_string_lossy()
+        .into_owned();
+}
+
+/// The repository root four folders below the TypeScript bin folder.
+pub fn worktree_root() -> String {
+    let manifest: &Path = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let root: &Path = manifest
+        .ancestors()
+        .nth(3)
+        .expect("repo root is three parents above the sidecar");
+    return root.to_string_lossy().into_owned();
+}
+
+fn without_the_backend_word(words: &[String]) -> Vec<String> {
+    let Some(at) = words.iter().position(|word| return word == "--backend") else {
+        return words.to_vec();
+    };
+    let mut kept: Vec<String> = words[..at].to_vec();
+    let after: usize = at.saturating_add(2);
+    if after < words.len() {
+        kept.extend(words[after..].iter().cloned());
+    }
+    return kept;
+}
+
+/// Read one command line into the action, machine name and filter words.
+pub fn rented_options_of(argv: &[String]) -> Result<RentedOptions, RentedMachineError> {
+    let step_word: &str = argv.first().map(String::as_str).unwrap_or("");
+    let Some(step) = RentedStep::parse(step_word) else {
+        return Err(RentedMachineError::new(format!(
+            "'{step_word}' is no action: a rented machine runs check, clippy, test, test-binary or destroy, and the machine's name follows it"
+        )));
+    };
+    let after_step: &[String] = if argv.is_empty() { &[] } else { &argv[1..] };
+    let positionals: Vec<String> = without_the_backend_word(after_step);
+    let name: String = positionals.first().cloned().unwrap_or_default();
+    if name.is_empty() {
+        return Err(RentedMachineError::new(format!(
+            "no machine named: give the machine after the action, as 'native:rented:{} -- <machine>' does",
+            step.as_str()
+        )));
+    }
+    let after_name: Vec<String> = if positionals.len() > 1 {
+        positionals[1..].to_vec()
+    } else {
+        Vec::new()
+    };
+    if !step.takes_filters() && !after_name.is_empty() {
+        let quoted: Vec<String> = after_name
+            .iter()
+            .map(|word| return format!("'{word}'"))
+            .collect();
+        return Err(RentedMachineError::new(format!(
+            "{} takes no words after the machine's name, and this call gave {}",
+            step.as_str(),
+            quoted.join(", ")
+        )));
+    }
+    return Ok(RentedOptions {
+        step,
+        name,
+        filter_words: after_name,
+    });
+}
+
+/// Wrap a backend so its commands reach the machine as the account.
+pub fn as_the_account(backend: &GuestBackend) -> GuestBackend {
+    let mut account_words: Vec<String> = backend.root_words.clone();
+    account_words.push(String::from("runuser"));
+    account_words.push(String::from("--user"));
+    account_words.push(String::from(RENTED_MACHINE_ACCOUNT));
+    account_words.push(String::from("--"));
+    let mut wrapped: GuestBackend = backend.clone();
+    if backend.commands_run_as_root == Some(true) {
+        wrapped.action_words = Some(account_words);
+        return wrapped;
+    }
+    wrapped.root_words = account_words;
+    return wrapped;
+}

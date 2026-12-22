@@ -1024,3 +1024,63 @@ pub mod guest_script_detached_start;
 
 /// Waiting for a detached guest script and judging its pulled log.
 pub mod guest_script_detached_await;
+
+/// Error types shared by the rented machine controls.
+pub mod remote_machine_error;
+
+/// Host and machine path layout used by rented machine action scripts.
+pub mod remote_machine_layout;
+
+/// Action words, fail modes and shell word lines.
+pub mod remote_machine_action_words;
+
+/// Guest action script, tree manifests and memory sampler lines.
+pub mod remote_machine_script;
+
+/// Log page lines, memory sample lines and peak memory.
+pub mod remote_machine_log_pages;
+
+/// Per-call log names inside a machine's shared folder.
+pub mod remote_machine_log_names;
+
+/// Deletion request lines and the interrupt notice watch.
+pub mod remote_machine_interrupt_notice;
+
+/// Rented machine options and account wrapping.
+pub mod remote_machine_options;
+
+/// Machine prefix checks and printed round sentences.
+pub mod remote_machine_machines_of_a_round;
+
+/// Injected external program runner and its bounded CLI adapter.
+pub mod remote_machine_program_runner;
+
+/// Backend listing reads and listing refusal sentences.
+pub mod remote_machine_listing;
+
+/// One guest recipe step through the injected runner.
+pub mod remote_machine_recipe_step;
+
+/// One round's create over the injected runner.
+pub mod remote_machine_create;
+
+/// One round's destroy over the injected runner.
+pub mod remote_machine_destroy;
+
+/// Pinned tool releases read from the repository lockfile.
+pub mod remote_machine_pins;
+
+/// Log page reading and the bounded follow wait.
+pub mod remote_machine_log_follow;
+
+/// Detached script start through the injected runner.
+pub mod remote_machine_detached;
+
+/// Per-step orchestration of one rented machine call.
+pub mod remote_machine_steps;
+
+/// Peak memory reading from the machine samples.
+pub mod remote_machine_peak_memory;
+
+/// One complete rented machine call and its integration hooks.
+pub mod remote_machine_main;
