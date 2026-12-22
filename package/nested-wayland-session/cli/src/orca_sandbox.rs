@@ -1,8 +1,8 @@
 //! Builds the `bubblewrap` command line that isolates Orca.
 //!
 //! Orca refuses to start while another Orca runs for the same user (`pgrep -u <uid> -x orca`).
-//! Running Orca under `bubblewrap --unshare-pid` gives it a process namespace that holds only
-//!  the sandbox's own processes,
+//! Running Orca under `bubblewrap --unshare-user --unshare-pid` gives it a user and process
+//!  namespace that holds only the sandbox's own processes,
 //!  so that check cannot see a desktop Orca or another session and Orca never stops one.
 //! The sandbox also gets a private mount view with a fresh `/dev` (no audio devices),
 //!  read-only system directories,
@@ -311,7 +311,7 @@ fn sorted_by_depth(directories: BTreeSet<PathBuf>) -> Vec<PathBuf> {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function buildBubblewrapArguments(ctx, orcaProgram, mountProc): string[] {
-///   return ["--die-with-parent", "--new-session", "--unshare-pid", ...systemBinds, "--dev", "/dev", ...(mountProc ? ["--proc", "/proc"] : []), "--tmpfs", "/tmp",
+///   return ["--die-with-parent", "--new-session", "--unshare-user", "--unshare-pid", ...systemBinds, "--dev", "/dev", ...(mountProc ? ["--proc", "/proc"] : []), "--tmpfs", "/tmp",
 ///     ...dirOptions, ...binds, "--clearenv", ...envOptions, "--chdir", "/", "--", orcaProgram, "--debug-file", ctx.layout.debugLog()];
 /// }
 /// ```
@@ -324,6 +324,7 @@ pub fn build_bubblewrap_arguments(
     let mut arguments: Vec<OsString> = Vec::new();
     push_argument(&mut arguments, "--die-with-parent");
     push_argument(&mut arguments, "--new-session");
+    push_argument(&mut arguments, "--unshare-user");
     push_argument(&mut arguments, "--unshare-pid");
     add_system_binds(&mut arguments);
     push_path_option(&mut arguments, "--dev", Path::new("/dev"));
