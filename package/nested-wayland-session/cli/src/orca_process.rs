@@ -400,6 +400,25 @@ impl OrcaProcess {
         return Ok(process);
     }
 
+    /// Returns the host process numbers of this Orca sandbox's supervisor and `bwrap`.
+    ///
+    /// What:
+    ///      `pub fn host_process_roots(&self) -> Vec<u32>`.
+    ///  The ordered pair `[helper_pid, supervisor_pid]` in an owned vector.
+    /// Why:
+    ///       The keyboard monitor accepts only processes whose parent chain reaches one of these
+    ///  session-owned roots,
+    ///  so no Orca from another session or the host can use it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// hostProcessRoots(): number[] { return [this.helperPid, this.supervisor.pid]; }
+    /// ```
+    #[must_use]
+    pub fn host_process_roots(&self) -> Vec<u32> {
+        return vec![self.helper_pid, self.supervisor.id()];
+    }
+
     /// Fails when `bwrap` or Orca exited.
     ///
     /// What:

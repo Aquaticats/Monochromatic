@@ -2304,7 +2304,8 @@ The `orca` control command calls the installed Orca 51 D-Bus interface:
 - `orca speak MESSAGE` calls `org.gnome.Orca1.Service.SpeakMessage`.
 - `orca present MESSAGE` calls `org.gnome.Orca1.Service.PresentMessage`.
 - `orca version` and `orca atspi-version` call `GetVersion` and `GetAtspiVersion`.
-- `orca quit` calls `Quit`, which stops Orca.
+- `orca quit` calls `Quit`,
+  which stops Orca.
 - `orca command MODULE COMMAND [notify-user=true|false]` calls the method `COMMAND`
   on `org.gnome.Orca1.MODULE` at `/org/gnome/Orca1/Service/MODULE`,
   with Orca's `notify_user` boolean argument (default `true`).
