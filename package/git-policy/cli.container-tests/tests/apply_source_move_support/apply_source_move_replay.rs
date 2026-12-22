@@ -74,7 +74,8 @@ fn binary_for_entry(entry: &str) -> &'static str {
 ///  Copy the native stand-in program into a disposable tools directory as `git`.
 ///  Its sibling invoking it under its own name would not be found by `PATH` as Git.
 /// Why:
-///  The move starts the plain word `git`, so the stand-in must answer that program name first.
+///  The move starts the plain word `git`,
+///  so the stand-in must answer that program name first.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -20,7 +20,8 @@ use git_policy_cli_container_tests::source_move_sweep_binary::{
 use std::process::ExitCode;
 
 /// What:
-///  `main` reads the command words, runs the folder adapter and prints its outcome.
+///  `main` reads the command words,
+///  runs the folder adapter and prints its outcome.
 ///  Its sibling the library adapter returns the outcome without owning process streams.
 /// Why:
 ///  The BUILD task runs this binary as the source-folder command.

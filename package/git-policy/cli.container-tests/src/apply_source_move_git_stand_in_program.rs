@@ -51,7 +51,8 @@ struct LoggedGitCall {
 }
 
 /// What:
-///  Append one recorded call line to the log named by `FIXTURE_GIT_LOG`, when that variable is set.
+///  Append one recorded call line to the log named by `FIXTURE_GIT_LOG`,
+///  when that variable is set.
 ///  Its sibling returning the text would duplicate the file-open work at every call site.
 /// Why:
 ///  Every test case compares the exact Git command arrays the move passed to the stand-in.
@@ -110,7 +111,9 @@ fn record_call(args: &[String]) -> Result<(), String> {
 }
 
 /// What:
-///  The stand-in's whole answer: record the call, then reply to the Git words the move uses.
+///  The stand-in's whole answer:
+///  record the call,
+///  then reply to the Git words the move uses.
 ///  Its sibling a library function returning records would leave the binary exit status unowned.
 /// Why:
 ///  Production code keeps a process `main` thin and tests share this typed behavior.

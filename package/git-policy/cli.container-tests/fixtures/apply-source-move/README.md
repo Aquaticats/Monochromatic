@@ -1,6 +1,7 @@
 # Apply source move command reference fixtures
 
-Status: unapproved and non-final.
+Status:
+unapproved and non-final.
 Captured from the live TypeScript commands named by the four `native.move.*` BUILD targets before the Rust command adapters existed.
 
 ## Boundary and source commit
@@ -9,10 +10,14 @@ The captured source revision is `b2d331183bd3312fb277dc2ac5c9ea1e42f05fec`.
 
 The boundary covers the four CLI entry points under `package/git-policy/cli/bin/`:
 
-- `native-move-source-folder.ts` (`native.move.source-folder`, entry `source-folder`).
-- `native-move-every-source-folder.ts` (`native.move.every-source-folder`, entry `every-source-folder`).
-- `native-move-source-file.ts` (`native.move.source-file`, entry `source-file`).
-- `native-move-source-file.ts --every-file` (`native.move.every-source-file`, entry `every-source-file`).
+- `native-move-source-folder.ts` (`native.move.source-folder`,
+  entry `source-folder`).
+- `native-move-every-source-folder.ts` (`native.move.every-source-folder`,
+  entry `every-source-folder`).
+- `native-move-source-file.ts` (`native.move.source-file`,
+  entry `source-file`).
+- `native-move-source-file.ts --every-file` (`native.move.every-source-file`,
+  entry `every-source-file`).
 
 The corpus holds one JSON file per case under `cases/`.
 Each case records the entry name,
@@ -34,7 +39,8 @@ and every manifest as `Cargo.toml.fixture` so formatters and discovery do not re
 
 ## Cases
 
-- `source-folder-*`: dry run,
+- `source-folder-*`:
+  dry run,
   real move with check and commit,
   failed check with rollback,
   dirty tree refusal,
@@ -45,7 +51,8 @@ and every manifest as `Cargo.toml.fixture` so formatters and discovery do not re
   refused unplaced file,
   missing `--source-folder`,
   and missing commit message.
-- `source-file-*`: named file dry run,
+- `source-file-*`:
+  named file dry run,
   real named file move with check and commit,
   dirty tree refusal,
   every-file nothing to move,
@@ -53,11 +60,13 @@ and every manifest as `Cargo.toml.fixture` so formatters and discovery do not re
   missing choice,
   both choices,
   and files of two folders.
-- `every-source-file-*`: dry run,
+- `every-source-file-*`:
+  dry run,
   real move of every misplaced file,
   nothing to move,
   and both choices.
-- `every-source-folder-*`: dry run,
+- `every-source-folder-*`:
+  dry run,
   real folder sweep,
   dirty tree refusals,
   taken target refusal in a dry run,

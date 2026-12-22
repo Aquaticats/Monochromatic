@@ -22,7 +22,8 @@ use tempfile::TempDir;
 ///  The root of the committed apply-source-move fixtures.
 ///  Its sibling a relative path would depend on the test process's directory.
 /// Why:
-///  Every case, base and snapshot is found beneath this fixture folder.
+///  Every case,
+///  base and snapshot is found beneath this fixture folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

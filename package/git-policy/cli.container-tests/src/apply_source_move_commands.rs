@@ -1,6 +1,7 @@
 //! What:
 //!  The command adapters that connect the four Git source-move CLI entry points
-//!  to the existing composition, layout and sweep modules.
+//!  to the existing composition,
+//!  layout and sweep modules.
 //! Why:
 //!  Each entry point parses one TypeScript command line,
 //!  connects the concrete layout reader,

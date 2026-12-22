@@ -21,7 +21,8 @@ use git_policy_cli_container_tests::source_move_sweep_binary::{
 use std::process::ExitCode;
 
 /// What:
-///  `main` reads the command words, runs the every-file adapter and prints its outcome.
+///  `main` reads the command words,
+///  runs the every-file adapter and prints its outcome.
 ///  Its sibling the named-file binary keeps the caller's `--file` or `--every-file` choice.
 /// Why:
 ///  The BUILD task runs this binary as the every-source-file command.
