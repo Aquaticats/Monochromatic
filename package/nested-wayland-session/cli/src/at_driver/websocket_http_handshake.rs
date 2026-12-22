@@ -2,7 +2,7 @@
 //!
 //! The listener reads one HTTP request head,
 //! checks the secret and origin policy before upgrading,
-//! and computes `Sec-WebSocket-Accept` with the RFC 6455 GUID.
+//! and computes `Sec-WebSocket-Accept` with the RFC 6455 GUID through `sha1` and `base64`.
 
 /// Standard I/O traits and error kinds for the TCP stream.
 use std::io::{
@@ -12,10 +12,44 @@ use std::io::{
 };
 /// The loopback TCP stream type.
 use std::net::TcpStream;
-/// The SHA-1 and base64 helpers used by the accept value.
-use super::random_secret_and_identifiers::{
-    base64_encode,
-    sha1,
+/// What:
+///      `use base64::Engine;` imports the trait that gives the standard base64 engine its `encode` method.
+/// Why:
+///      `Sec-WebSocket-Accept` is base64 text as RFC 6455 specifies,
+///      and the library implements the encoding instead of hand-written alphabet code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Buffer } from 'node:buffer';
+/// ```
+use base64::Engine;
+/// What:
+///      `use base64::engine::general_purpose::STANDARD;` imports the RFC 4648 standard padded engine.
+/// Why:
+///      The WebSocket accept value uses the standard alphabet with padding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const encoding = 'base64';
+/// ```
+use base64::engine::general_purpose::STANDARD;
+/// What:
+///      `use sha1::{Digest, Sha1};` imports the published SHA-1 hasher and its `Digest` trait.
+///      `Sha1` computes the digest,
+///      and `Digest` gives it `new`,
+///      `update`,
+///      and `finalize`.
+/// Why:
+///      RFC 6455 defines `Sec-WebSocket-Accept` from SHA-1 of the client key and GUID,
+///      and the published crate replaces the hand-written round function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { createHash } from 'node:crypto';
+/// ```
+use sha1::{
+    Digest,
+    Sha1,
 };
 
 /// The RFC 6455 GUID appended to `Sec-WebSocket-Key`.
@@ -225,11 +259,32 @@ fn find_head_end(buffer: &[u8]) -> Option<usize> {
 /// ```
 #[must_use]
 pub fn websocket_accept(key: &str) -> String {
-    let mut input: Vec<u8> = Vec::with_capacity(key.len() + WEBSOCKET_GUID.len());
-    input.extend_from_slice(key.as_bytes());
-    input.extend_from_slice(WEBSOCKET_GUID.as_bytes());
-    let digest = sha1(&input);
-    return base64_encode(&digest);
+    // What: `Sha1::new()` starts a fresh SHA-1 hasher from the published `sha1` crate.
+    // Why: RFC 6455 derives the accept value from SHA-1 over the key and GUID.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const hasher = createHash('sha1');
+    // ```
+    let mut hasher: Sha1 = Sha1::new();
+    // What: `hasher.update(...)` feeds each borrowed byte slice into the hasher in order.
+    // Why: Hashing the key then the GUID matches `SHA-1(key + GUID)` without building a joined buffer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // hasher.update(key, 'utf8');
+    // hasher.update(WEBSOCKET_GUID, 'utf8');
+    // ```
+    hasher.update(key.as_bytes());
+    hasher.update(WEBSOCKET_GUID.as_bytes());
+    // What: `hasher.finalize()` returns the 20-byte digest, and `STANDARD.encode(...)` returns its padded base64 text.
+    // Why: The library provides both RFC-compliant steps instead of hand-written digest and alphabet code.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return hasher.digest('base64');
+    // ```
+    return STANDARD.encode(hasher.finalize().as_slice());
 }
 
 /// Writes a plain HTTP refusal response and closes the write side.

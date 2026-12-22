@@ -5,7 +5,7 @@
 //! These types are shared by message validation and the compositor-thread command runner.
 
 /// The JSON value stored in setting changes.
-use super::json_values_and_text::JsonValue;
+use super::bounded_json_parsing::JsonValue;
 
 /// The method name that creates a session.
 ///

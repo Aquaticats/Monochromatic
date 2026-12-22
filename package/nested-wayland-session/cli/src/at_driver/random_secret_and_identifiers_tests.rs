@@ -1,28 +1,7 @@
-//! Unit tests for the AT Driver handshake encodings and random identifiers.
+//! Unit tests for the AT Driver random identifiers.
 
 /// The production helpers under test.
 use super::*;
-
-/// SHA-1 matches the published test vector for "abc".
-#[test]
-fn sha1_matches_the_abc_vector() {
-    let digest = sha1(b"abc");
-    let mut hex = String::new();
-    for byte in digest {
-        hex.push_str(&format!("{byte:02x}"));
-    }
-    assert_eq!(hex, "a9993e364706816aba3e25717850c26c9cd0d89d");
-}
-
-/// Base64 pads one and two trailing bytes as RFC 4648 specifies.
-#[test]
-fn base64_encodes_padded_groups() {
-    assert_eq!(base64_encode(b""), "");
-    assert_eq!(base64_encode(b"f"), "Zg==");
-    assert_eq!(base64_encode(b"fo"), "Zm8=");
-    assert_eq!(base64_encode(b"foo"), "Zm9v");
-    assert_eq!(base64_encode(b"hello"), "aGVsbG8=");
-}
 
 /// Secrets are long hexadecimal strings and sessions are UUID v4 strings.
 #[test]

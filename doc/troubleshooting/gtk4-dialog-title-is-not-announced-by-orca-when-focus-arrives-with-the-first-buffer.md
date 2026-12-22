@@ -78,6 +78,20 @@ all passed and contained both `Question%20dialogue` and `Yes%20button` in the
 speech records,
 and the Orca debug log contained `SPEECH OUTPUT` for the title.
 
+A full package test run on 2026-12-22T06:33:46-0500,
+with the 100 ms focus delay and the other real-Orca tests running in parallel,
+still produced the missing-title transcript:
+`Screen reader on.`,
+`Yes button`,
+`Y`,
+and `Alt+Y`.
+The Orca debug log showed the active event for the live dialog queued at `06:33:46.756`,
+the focused event processed at `06:33:46.773`,
+and the active event dequeued at `06:33:46.813`,
+after the focus manager had already inferred the dialog as active.
+An immediate rerun of the same test target passed all 426 tests,
+so the delay narrows the race but does not remove it when the two events arrive together.
+
 Failing catalog:
 with immediate focus at the first buffer commit,
 the speech transcript held `Screen reader on.`,

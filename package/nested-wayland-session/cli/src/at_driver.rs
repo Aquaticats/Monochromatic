@@ -39,17 +39,9 @@ use crate::state::Compositor;
 /// The lazy error wrapper avoids a closure when inserting loop sources.
 use crate::lazy_error_text::failed_error;
 
-/// The JSON value type,
-///  serializer,
-///  and re-exported parser entry point.
-mod json_values_and_text;
-/// The bounded JSON document parser.
-mod json_parser;
-/// JSON string and number scalar parsers.
-mod json_text_scalars;
-/// The random secret,
-/// identifier,
-/// and handshake encoding helpers.
+/// The bounded JSON reader over `serde_json`'s value type.
+mod bounded_json_parsing;
+/// The random secret and identifier helpers.
 mod random_secret_and_identifiers;
 /// AT Driver method names,
 /// error codes,

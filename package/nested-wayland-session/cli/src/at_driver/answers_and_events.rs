@@ -4,11 +4,8 @@
 
 /// The captured-output event method name.
 use super::at_driver_commands::EVENT_CAPTURED_OUTPUT;
-/// The JSON value and object builder shared with the command layer.
-use super::json_values_and_text::{
-    JsonValue,
-    object,
-};
+/// The JSON value type shared with the command layer.
+use super::bounded_json_parsing::JsonValue;
 
 /// Builds an error response message.
 ///
@@ -31,7 +28,7 @@ pub fn error_response(
     message: &str,
 ) -> String {
     let id_value = match id {
-        Some(value) => JsonValue::Number(value.to_string()),
+        Some(value) => JsonValue::from(value),
         None => JsonValue::Null,
     };
     let response = object(vec![
@@ -39,7 +36,7 @@ pub fn error_response(
         ("error", JsonValue::String(code.to_string())),
         ("message", JsonValue::String(message.to_string())),
     ]);
-    return response.serialize();
+    return response.to_string();
 }
 
 /// Builds a success response message.
@@ -59,10 +56,10 @@ pub fn success_response(
     result: JsonValue,
 ) -> String {
     let response = object(vec![
-        ("id", JsonValue::Number(id.to_string())),
+        ("id", JsonValue::from(id)),
         ("result", result),
     ]);
-    return response.serialize();
+    return response.to_string();
 }
 
 /// Builds the empty result object used by setters and key intents.
@@ -78,7 +75,7 @@ pub fn success_response(
 /// ```
 #[must_use]
 pub fn empty_result() -> JsonValue {
-    return JsonValue::Object(Vec::new());
+    return object(Vec::new());
 }
 
 /// Builds one `interaction.capturedOutput` event message.
@@ -100,7 +97,7 @@ pub fn captured_output_event(data: &str) -> String {
         ("method", JsonValue::String(EVENT_CAPTURED_OUTPUT.to_string())),
         ("params", params),
     ]);
-    return event.serialize();
+    return event.to_string();
 }
 
 /// Builds the `session.new` result body.
@@ -155,4 +152,25 @@ pub fn settings_result(items: &[(&str, JsonValue)]) -> JsonValue {
         ]));
     }
     return object(vec![("settings", JsonValue::Array(entries))]);
+}
+
+/// Builds a JSON object from borrowed keys and owned values.
+///
+/// What:
+///      `fn object(entries: Vec<(&str, JsonValue)>) -> JsonValue`.
+///  `serde_json::Map` is the library's ordered object map behind `JsonValue::Object`.
+/// Why:
+///      Response builders can list fields without inserting each key into a map by hand,
+///      and `preserve_order` keeps the listed field order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const object = (entries: [string, unknown][]) => Object.fromEntries(entries);
+/// ```
+fn object(entries: Vec<(&str, JsonValue)>) -> JsonValue {
+    let mut map = serde_json::Map::with_capacity(entries.len());
+    for (key, value) in entries {
+        map.insert(key.to_string(), value);
+    }
+    return JsonValue::Object(map);
 }

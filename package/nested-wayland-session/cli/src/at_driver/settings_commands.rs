@@ -31,7 +31,7 @@ use super::driver_connection_answers::{
     send_text,
 };
 /// The JSON value type used for setting values.
-use super::json_values_and_text::JsonValue;
+use super::bounded_json_parsing::JsonValue;
 /// The screen-reader helper health check.
 use super::screen_reader_health::check_driver_helpers;
 

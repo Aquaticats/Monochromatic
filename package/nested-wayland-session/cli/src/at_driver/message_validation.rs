@@ -2,8 +2,8 @@
 //!
 //! Shape errors answer the draft error codes with the command id whenever one was readable.
 
-/// The JSON parser and value type shared with the command layer.
-use super::json_values_and_text::{
+/// The bounded JSON parser and value type shared with the command layer.
+use super::bounded_json_parsing::{
     JsonValue,
     parse_json,
 };
@@ -94,7 +94,7 @@ pub fn parse_incoming(text: &str) -> IncomingMessage {
             message: "command params must be a JSON object".to_string(),
         });
     };
-    if params.as_entries().is_none() {
+    if !params.is_object() {
         return IncomingMessage::Error(IncomingError {
             id: Some(id),
             code: ERROR_INVALID_ARGUMENT,
@@ -131,7 +131,6 @@ pub fn parse_incoming(text: &str) -> IncomingMessage {
 ///     ? value.id : undefined;
 /// ```
 fn object_id(value: &JsonValue) -> Option<u64> {
-    value.as_entries()?;
     return value.get("id").and_then(JsonValue::as_u64);
 }
 
@@ -231,7 +230,7 @@ fn parse_capabilities(params: &JsonValue) -> Result<CapabilitiesRequest, String>
             always_match: Vec::new(),
         });
     };
-    if capabilities.as_entries().is_none() {
+    if !capabilities.is_object() {
         return Err("session.new capabilities must be a JSON object".to_string());
     }
     let Some(always_match) = capabilities.get("alwaysMatch") else {
@@ -239,7 +238,7 @@ fn parse_capabilities(params: &JsonValue) -> Result<CapabilitiesRequest, String>
             always_match: Vec::new(),
         });
     };
-    let Some(entries) = always_match.as_entries() else {
+    let Some(entries) = always_match.as_object() else {
         return Err("session.new capabilities.alwaysMatch must be a JSON object".to_string());
     };
     let mut requested: Vec<RequestedCapability> = Vec::new();
@@ -320,7 +319,7 @@ fn parse_set_settings(params: &JsonValue) -> Result<Vec<SettingChange>, String> 
     }
     let mut settings: Vec<SettingChange> = Vec::with_capacity(items.len());
     for item in items {
-        if item.as_entries().is_none() {
+        if !item.is_object() {
             return Err("each settings.setSettings item must be a JSON object".to_string());
         }
         let Some(name) = item.get("name").and_then(JsonValue::as_str) else {
@@ -362,7 +361,7 @@ fn parse_get_settings(params: &JsonValue) -> Result<Vec<String>, String> {
     }
     let mut names: Vec<String> = Vec::with_capacity(items.len());
     for item in items {
-        if item.as_entries().is_none() {
+        if !item.is_object() {
             return Err("each settings.getSettings item must be a JSON object".to_string());
         }
         let Some(name) = item.get("name").and_then(JsonValue::as_str) else {

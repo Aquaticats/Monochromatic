@@ -156,12 +156,12 @@ fn builds_responses_and_events() {
     );
     let result = session_result("uuid", "orca", "51.2", "linux");
     assert_eq!(
-        result.serialize(),
+        result.to_string(),
         r#"{"sessionId":"uuid","capabilities":{"atName":"orca","atVersion":"51.2","platformName":"linux"}}"#
     );
     let settings = settings_result(&[("speech.verbosityLevel", JsonValue::String("brief".to_string()))]);
     assert_eq!(
-        settings.serialize(),
+        settings.to_string(),
         r#"{"settings":[{"name":"speech.verbosityLevel","value":"brief"}]}"#
     );
 }
