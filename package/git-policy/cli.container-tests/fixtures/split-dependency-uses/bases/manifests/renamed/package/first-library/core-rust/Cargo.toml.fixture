@@ -1,0 +1,6 @@
+[package]
+name = "monochromatic-first-library"
+version = "0.0.0"
+
+[dependencies]
+program = { package = "monochromatic-git-policy-cli", path = "../../git-policy/cli" }

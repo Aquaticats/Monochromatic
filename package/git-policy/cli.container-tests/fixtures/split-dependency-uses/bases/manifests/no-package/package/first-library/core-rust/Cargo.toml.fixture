@@ -1,0 +1,2 @@
+[dependencies]
+monochromatic-git-policy-cli = { path = "../../git-policy/cli" }

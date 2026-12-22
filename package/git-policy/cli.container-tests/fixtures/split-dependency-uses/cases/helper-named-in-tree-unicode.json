@@ -1,0 +1,12 @@
+{
+  "name": "helper-named-in-tree-unicode",
+  "operation": "namedInTree",
+  "request": {
+    "root": "/répo",
+    "path": "/répo/папка/файл.rs"
+  },
+  "expected": {
+    "ok": true,
+    "value": "папка/файл.rs"
+  }
+}

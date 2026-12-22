@@ -1,0 +1,4 @@
+//! A library file, standing in the library's own package, that names a program module and one of its own crate.
+
+use crate::another_library_module::AnotherThing;
+use monochromatic_git_policy_cli::running_every_check_in_order::checking_version_bumps_in_a_commit::a_program_module::AThing;

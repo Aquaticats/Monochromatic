@@ -1,0 +1,12 @@
+{
+  "name": "helper-library-manifest-of-trailing-slash-root",
+  "operation": "libraryManifestOf",
+  "request": {
+    "root": "/repo/",
+    "library": "safe-file-saving"
+  },
+  "expected": {
+    "ok": true,
+    "value": "/repo/package/safe-file-saving/core-rust/Cargo.toml"
+  }
+}

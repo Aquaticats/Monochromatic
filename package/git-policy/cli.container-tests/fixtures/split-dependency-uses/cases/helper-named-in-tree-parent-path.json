@@ -1,0 +1,12 @@
+{
+  "name": "helper-named-in-tree-parent-path",
+  "operation": "namedInTree",
+  "request": {
+    "root": "/repo",
+    "path": "/other/file.rs"
+  },
+  "expected": {
+    "ok": true,
+    "value": "../other/file.rs"
+  }
+}

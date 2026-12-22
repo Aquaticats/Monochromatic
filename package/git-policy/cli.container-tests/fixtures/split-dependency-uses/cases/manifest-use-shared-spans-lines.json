@@ -1,0 +1,28 @@
+{
+  "name": "manifest-use-shared-spans-lines",
+  "operation": "libraryManifestUsesOf",
+  "request": {
+    "base": "manifests/shared-spans",
+    "lifted": [
+      "first-library"
+    ],
+    "folded": [],
+    "order": [
+      "first-library",
+      "cli"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "key": "program",
+        "manifest": "package/first-library/core-rust/Cargo.toml",
+        "package": "program",
+        "table": "dependencies",
+        "use": "unplaced"
+      }
+    ]
+  },
+  "sourceTest": "package/git-policy/cli/bin/the-crate-split-rounds-left-round-five-reads-a-lifted-librarys-manifest.unit.test.ts::round 5 does not read done when the shared entry a `workspace = true` key points at is spread over several lines"
+}

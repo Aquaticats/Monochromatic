@@ -1,0 +1,14 @@
+//! The crate root of alpha-library.
+
+mod inner;
+mod model;
+
+#[path = "renamed.rs"]
+mod alias_name;
+
+/// A root item.
+pub struct RootItem;
+
+pub fn root_call() -> u8 {
+    return inner::inner_call();
+}

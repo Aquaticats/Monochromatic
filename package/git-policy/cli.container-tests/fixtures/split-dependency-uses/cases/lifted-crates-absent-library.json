@@ -1,0 +1,49 @@
+{
+  "name": "lifted-crates-absent-library",
+  "operation": "liftedCratesOf",
+  "request": {
+    "base": "lifted/absent-library",
+    "programRoots": [
+      "program_root"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "chainsOfFiles": [
+        [
+          "<root>/package/alpha-library/core-rust/src/lib.rs",
+          [
+            "lib"
+          ]
+        ]
+      ],
+      "crates": [
+        [
+          "alpha-library",
+          {
+            "chains": [
+              "lib"
+            ],
+            "items": [
+              "ALPHA"
+            ],
+            "programRoots": [
+              "program_root"
+            ]
+          }
+        ],
+        [
+          "missing-library",
+          {
+            "chains": [],
+            "items": [],
+            "programRoots": [
+              "program_root"
+            ]
+          }
+        ]
+      ]
+    }
+  }
+}

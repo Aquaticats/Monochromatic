@@ -1,0 +1,18 @@
+{
+  "name": "lifted-crates-typescript-version-bump-no-library-file",
+  "operation": "liftedCratesOf",
+  "request": {
+    "base": "lifted/empty",
+    "programRoots": [
+      "running_every_check_in_order"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "chainsOfFiles": [],
+      "crates": []
+    }
+  },
+  "sourceTest": "package/git-policy/cli/bin/the-version-bump-library-names-no-program-file.unit.test.ts::reads no library file in a tree that holds none, which the first case refuses"
+}

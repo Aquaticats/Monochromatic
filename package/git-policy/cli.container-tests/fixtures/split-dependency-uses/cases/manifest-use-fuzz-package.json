@@ -1,0 +1,20 @@
+{
+  "name": "manifest-use-fuzz-package",
+  "operation": "libraryManifestUsesOf",
+  "request": {
+    "base": "manifests/fuzz",
+    "lifted": [
+      "first-library"
+    ],
+    "folded": [],
+    "order": [
+      "first-library",
+      "cli"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": []
+  },
+  "sourceTest": "package/git-policy/cli/bin/the-crate-split-rounds-left-round-five-reads-a-lifted-librarys-manifest.unit.test.ts::round 5 reads done when a lifted library's manifest lists a crate whose name only begins with the program's"
+}

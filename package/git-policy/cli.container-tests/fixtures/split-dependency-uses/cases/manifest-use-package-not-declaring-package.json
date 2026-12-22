@@ -1,0 +1,19 @@
+{
+  "name": "manifest-use-package-not-declaring-package",
+  "operation": "libraryManifestUsesOf",
+  "request": {
+    "base": "manifests/no-package",
+    "lifted": [
+      "first-library"
+    ],
+    "folded": [],
+    "order": [
+      "first-library",
+      "cli"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": []
+  }
+}

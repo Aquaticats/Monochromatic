@@ -1,0 +1,9 @@
+{
+  "lifted, in the order of the lifts": [
+    "alpha-library"
+  ],
+  "folded into the program": [
+    "alpha-folded"
+  ],
+  "decided": "fixture decision"
+}

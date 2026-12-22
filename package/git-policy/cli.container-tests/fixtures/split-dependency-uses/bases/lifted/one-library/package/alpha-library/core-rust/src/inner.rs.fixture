@@ -1,0 +1,19 @@
+//! An inner module.
+
+// This comment holds a declaration that must not be counted: pub struct CommentedOut;
+/* This block comment holds another: pub fn hidden_fn() {} */
+
+/// A real item.
+pub struct InnerItem;
+
+pub fn inner_call() -> u8 {
+    let _ = (ROOT_TEXT, LITERAL_TEXT);
+    return 1;
+}
+
+const ROOT_TEXT: &str = "pub struct LiteralItem;";
+const LITERAL_TEXT: &str = "pub enum LiteralChoice { One }";
+
+#[cfg(test)]
+#[path = "inner_tests.rs"]
+mod inner_tests;

@@ -1,0 +1,12 @@
+{
+  "name": "helper-library-manifest-of-library-with-segments",
+  "operation": "libraryManifestOf",
+  "request": {
+    "root": "/repo",
+    "library": "a/b"
+  },
+  "expected": {
+    "ok": true,
+    "value": "/repo/package/a/b/core-rust/Cargo.toml"
+  }
+}
