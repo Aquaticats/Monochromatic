@@ -1024,3 +1024,42 @@ pub mod guest_script_detached_start;
 
 /// Waiting for a detached guest script and judging its pulled log.
 pub mod guest_script_detached_await;
+
+/// Typed visibility, link and refusal inputs and answers.
+pub mod source_move_visibility_types;
+
+/// Regex-free visibility, declaration and word-boundary scanners.
+pub mod source_move_visibility_rust_scanner;
+
+/// POSIX path arithmetic and link-target resolution.
+pub mod source_move_visibility_source_paths;
+
+/// Narrow Rust item declarations read from one text.
+pub mod source_move_visibility_narrow_items;
+
+/// Restricted Rust fields and their owning types.
+pub mod source_move_visibility_restricted_fields;
+
+/// A moved file text with proved narrow items widened.
+pub mod source_move_visibility_widened_text;
+
+/// Every widening read from a crate tree and its summary.
+pub mod source_move_visibility_widenings_of_move;
+
+/// Source-root folders and folder entry names without following links.
+pub mod source_move_visibility_source_tree;
+
+/// Folders used by rewritten source text.
+pub mod source_move_visibility_links_of_a_move;
+
+/// Links of a standing folder whose files partly leave.
+pub mod source_move_visibility_links_of_files_leaving;
+
+/// Links a move renames, makes and removes.
+pub mod source_move_visibility_link_moves;
+
+/// Collisions and retired-index refusals before a first write.
+pub mod source_move_visibility_taken_targets;
+
+/// Already-aimed links, taken link names and symlink tests.
+pub mod source_move_visibility_link_targets;
