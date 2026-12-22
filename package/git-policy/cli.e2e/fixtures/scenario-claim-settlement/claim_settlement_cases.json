@@ -217,42 +217,91 @@
   "stateTransitions": [
     {
       "name": "one record moves across states and leaves the wait when done",
+      "initialFiles": [
+        {
+          "state": "pending",
+          "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374",
+          "content": "{\"tries\":1}\n"
+        }
+      ],
       "steps": [
         {
           "action": "wait",
+          "deadlineMilliseconds": 0,
           "output": [
             "pending/push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374"
           ]
         },
         {
-          "action": "rename pending to claimed with holder token",
+          "action": "rename",
+          "from": {
+            "state": "pending",
+            "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374"
+          },
+          "to": {
+            "state": "claimed",
+            "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374~83T9Ia"
+          },
+          "deadlineMilliseconds": 0,
           "output": [
             "claimed/push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374~83T9Ia"
           ]
         },
         {
-          "action": "rename claimed to recovering",
+          "action": "rename",
+          "from": {
+            "state": "claimed",
+            "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374~83T9Ia"
+          },
+          "to": {
+            "state": "recovering",
+            "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374~83T9Ia"
+          },
+          "deadlineMilliseconds": 0,
           "output": [
             "recovering/push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374~83T9Ia"
           ]
         },
         {
-          "action": "rename recovering to done",
+          "action": "rename",
+          "from": {
+            "state": "recovering",
+            "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374~83T9Ia"
+          },
+          "to": {
+            "state": "done",
+            "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374"
+          },
+          "deadlineMilliseconds": 0,
           "output": []
         }
       ]
     },
     {
       "name": "adding a staging file beside a claimed record does not hide or add records",
+      "initialFiles": [
+        {
+          "state": "claimed",
+          "name": "maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06~83T9Ia",
+          "content": "{\"tries\":0}\n"
+        }
+      ],
       "steps": [
         {
-          "action": "initial claimed record",
+          "action": "wait",
+          "deadlineMilliseconds": 0,
           "output": [
             "claimed/maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06~83T9Ia"
           ]
         },
         {
-          "action": "staging file written in pending",
+          "action": "write",
+          "file": {
+            "state": "pending",
+            "name": ".maintenance-0a1b.83T9Ia.partial",
+            "content": "{\"tries\":0}\n"
+          },
+          "deadlineMilliseconds": 0,
           "output": [
             "claimed/maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06~83T9Ia"
           ]
