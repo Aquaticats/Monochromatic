@@ -1024,3 +1024,61 @@ pub mod guest_script_detached_start;
 
 /// Waiting for a detached guest script and judging its pulled log.
 pub mod guest_script_detached_await;
+
+/// The verification refusal type shared by the ported gate checks modules.
+pub mod gate_checks_error;
+
+/// Bounded gate command runs,
+/// outcomes and refusal sentences.
+pub mod gate_checks_command;
+
+/// The gate's two checks started and judged together.
+pub mod gate_checks_pair;
+
+/// The shared gate command exit path and line printer.
+pub mod gate_checks_main;
+
+/// Scope caps validation for a gate's checks unit.
+pub mod gate_checks_caps;
+
+/// Starting a gate's checks unit beside a gate.
+pub mod gate_checks_start;
+
+/// Pass one test selection for a two-pass mutation campaign.
+pub mod gate_checks_pass_one;
+
+/// Injected layers,
+/// build context and path layout for the test base images.
+pub mod gate_checks_test_base_layers;
+
+/// Test base image pull,
+/// inspect,
+/// build and reuse decisions.
+pub mod gate_checks_test_base_image;
+
+/// The gate and end-to-end base image entry points and lock lookup.
+pub mod gate_checks_test_base;
+
+/// The gate base image download-step control runner.
+pub mod gate_checks_test_base_download_control;
+
+/// Clap command line types of the gate checks wrapper.
+pub mod gate_checks_wrapper_cli;
+
+/// The unbound wrapper layers that refuse every operation.
+pub mod gate_checks_wrapper_unbound;
+
+/// Parse and dispatch adapter for the ported gate checks operations.
+pub mod gate_checks_wrapper;
+
+/// Shared readers and scratch folders for the gate checks fixture tests.
+#[cfg(test)]
+pub(crate) mod gate_checks_fixture_support;
+
+/// Scripted test base command layers for the captured test base controls.
+#[cfg(test)]
+pub(crate) mod gate_checks_test_base_fixture_support;
+
+/// Disposable repository mirrors and assertions for the test base controls.
+#[cfg(test)]
+pub(crate) mod gate_checks_test_base_mirror_support;
