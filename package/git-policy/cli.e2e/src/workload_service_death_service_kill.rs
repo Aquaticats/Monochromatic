@@ -13,7 +13,9 @@
 /// Import the ledger,
 /// seeded source and scenario context types.
 /// What:
-///     `WorkloadLedger`, `SeededRandom`, `ScenarioContext` and `Expectations` are the shared workload shapes.
+///     `WorkloadLedger`,
+/// `SeededRandom`,
+/// `ScenarioContext` and `Expectations` are the shared workload shapes.
 /// Why:
 ///     The service-kill flows write seeded files and settle attempts in the caller's ledger.
 ///
@@ -27,7 +29,9 @@ use crate::concurrent_catalog_scenario_types::{
 };
 /// Import the queue helpers and request type.
 /// What:
-///     `QueuedAttempt`, `QueuedAttemptLauncher`, `queued_expectation` and `start_queued` pin queue order.
+///     `QueuedAttempt`,
+/// `QueuedAttemptLauncher`,
+/// `queued_expectation` and `start_queued` pin queue order.
 /// Why:
 ///     The offset scenario starts every commit under a frozen service and checks that each connected.
 ///
@@ -54,9 +58,13 @@ use crate::concurrent_catalog_scenario_queue::{
 use crate::commit_invariants_observation::ExpectationObservation;
 /// Import the work-record readers and wait helpers.
 /// What:
-///     `WorkRecordRepository`, `PushRecordObservation`, `PushRecordWait`,
-///     `wait_for_push_record`, `read_branch_tip` and `claims_at_kill`,
-///     `claims_run_expectation`, `wait_for_service_work`.
+///     `WorkRecordRepository`,
+/// `PushRecordObservation`,
+/// `PushRecordWait`,
+///     `wait_for_push_record`,
+/// `read_branch_tip` and `claims_at_kill`,
+///     `claims_run_expectation`,
+/// `wait_for_service_work`.
 /// Why:
 ///     The during-work kill observes the claim,
 ///     the branch tip and the successor settlement.
@@ -83,7 +91,9 @@ use crate::scenario_claim_settlement::{
 };
 /// Import the worker helpers and plan helpers.
 /// What:
-///     `disjoint_plans`, `rewrite_paths`, `finish_all` and `plan_fault_offset`.
+///     `disjoint_plans`,
+/// `rewrite_paths`,
+/// `finish_all` and `plan_fault_offset`.
 /// Why:
 ///     The offset flow rewrites six disjoint worker files and settles every queued attempt.
 ///

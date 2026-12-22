@@ -23,7 +23,8 @@
 /// import type { SeededRandom } from './seeded-random-fixture.ts';
 /// ```
 use crate::concurrent_report_ledger::WorkloadLedger;
-/// Import the attempt mode, expectation type and scenario context.
+/// Import the attempt mode,
+/// expectation type and scenario context.
 /// What:
 ///     `AttemptMode::Explicit`,
 /// `ExpectationObservation`,

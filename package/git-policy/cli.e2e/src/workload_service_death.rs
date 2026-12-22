@@ -11,9 +11,11 @@
 //! import { SERVICE_KILL_SCENARIOS } from './scenario-service-kill-fixture.ts';
 //! ```
 
-/// Import the scenario entry, context and expectation types.
+/// Import the scenario entry,
+/// context and expectation types.
 /// What:
-///     `ScenarioDefinition`, `ScenarioContext` and `Expectations` are the catalog and workload shapes.
+///     `ScenarioDefinition`,
+/// `ScenarioContext` and `Expectations` are the catalog and workload shapes.
 /// Why:
 ///     This module exposes definitions and runs one named workload through the shared context type.
 ///
@@ -89,7 +91,10 @@ use crate::concurrent_repository_model::{
 use crate::concurrent_service::ScenarioService;
 /// Import the seeded source and worker helpers used by each scenario.
 /// What:
-///     `SeededRandom`, `worker_paths`, `repository_options`, `seed_texts`,
+///     `SeededRandom`,
+/// `worker_paths`,
+/// `repository_options`,
+/// `seed_texts`,
 ///     `WatchedRealGitRunner` and the operation runner are the shared building blocks.
 /// Why:
 ///     This entry keeps only names,

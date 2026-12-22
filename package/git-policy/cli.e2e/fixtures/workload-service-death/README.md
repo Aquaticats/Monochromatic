@@ -49,11 +49,16 @@ Captured from the checked-out tree at commit
 `63a2f3e1edf08e978d3cb8f015de90bc5863381d`.
 The last change to each captured TypeScript file is:
 
-- `scenario-phase-kill-fixture.ts`: `46b78f5adbd50e757b75de4217700770d33d14e3`
-- `scenario-service-kill-fixture.ts`: `e705439a390c703a24ceb7042530f7fe01a65c9f`
-- `service-kill-lease.unit.test.ts`: `54bf3b28ce8b8d5ec1af048ac16c4e39516048c4`
-- `scenario-phase-kill-fixture.unit.test.ts`: `46b78f5adbd50e757b75de4217700770d33d14e3`
-- `scenario-helper-fixture.ts`: `f4c77274de734c29dd1312445c296ce586c7693d`
+- `scenario-phase-kill-fixture.ts`:
+  `46b78f5adbd50e757b75de4217700770d33d14e3`
+- `scenario-service-kill-fixture.ts`:
+  `e705439a390c703a24ceb7042530f7fe01a65c9f`
+- `service-kill-lease.unit.test.ts`:
+  `54bf3b28ce8b8d5ec1af048ac16c4e39516048c4`
+- `scenario-phase-kill-fixture.unit.test.ts`:
+  `46b78f5adbd50e757b75de4217700770d33d14e3`
+- `scenario-helper-fixture.ts`:
+  `f4c77274de734c29dd1312445c296ce586c7693d`
 
 The capture ran with Node v26.15.1 and Git 2.56.1.
 The scenario labels use the fixed Git version input `2.56.1`,

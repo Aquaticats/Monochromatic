@@ -43,7 +43,8 @@ pub(crate) const KEEP_LINE: &str = "monochromatic-git-policy-cli-service: batch 
 pub(crate) enum ServiceCall {
     /// Armed or clean restart.
     Restart {
-        /// Armed fault point, null for a clean restart.
+        /// Armed fault point,
+        /// null for a clean restart.
         fault: Option<String>,
     },
     /// Restart after the current service exits.
