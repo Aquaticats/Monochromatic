@@ -336,3 +336,12 @@ run_shell_command(
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
+
+# Verify real user scopes from a Linux login, with the workspace's own monitor.
+run_shell_command(
+    name="verify.systemd",
+    command="exec node src/verify-systemd.ts",
+    execution_dependencies=[":sources", "//:gitignore", ":build"],
+    workdir=".",
+    tags=["manual"],
+)
