@@ -9,7 +9,42 @@
   "cases": [
     {
       "name": "metadata-invalid-object",
-      "input": {},
+      "input": {
+        "responses": {
+          "cargoMetadata": {
+            "status": 0,
+            "stdout": "null",
+            "stderr": ""
+          },
+          "cargoVendor": {
+            "status": 0,
+            "stdout": "[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.vendored-sources]\ndirectory = <VENDOR_JSON>\n",
+            "stderr": ""
+          },
+          "podmanImages": [
+            {
+              "status": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "podmanBuild": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanInspect": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanRm": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      },
       "outcome": {
         "error": {
           "message": "Cargo metadata did not return an object.",
@@ -35,7 +70,42 @@
     },
     {
       "name": "metadata-missing-package-list",
-      "input": {},
+      "input": {
+        "responses": {
+          "cargoMetadata": {
+            "status": 0,
+            "stdout": "{}",
+            "stderr": ""
+          },
+          "cargoVendor": {
+            "status": 0,
+            "stdout": "[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.vendored-sources]\ndirectory = <VENDOR_JSON>\n",
+            "stderr": ""
+          },
+          "podmanImages": [
+            {
+              "status": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "podmanBuild": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanInspect": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanRm": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      },
       "outcome": {
         "error": {
           "message": "Cargo metadata did not return a package list.",
@@ -61,7 +131,42 @@
     },
     {
       "name": "metadata-target-invalid",
-      "input": {},
+      "input": {
+        "responses": {
+          "cargoMetadata": {
+            "status": 0,
+            "stdout": "{\"packages\":[{\"targets\":[{\"kind\":[\"lib\"]}]}]}",
+            "stderr": ""
+          },
+          "cargoVendor": {
+            "status": 0,
+            "stdout": "[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.vendored-sources]\ndirectory = <VENDOR_JSON>\n",
+            "stderr": ""
+          },
+          "podmanImages": [
+            {
+              "status": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "podmanBuild": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanInspect": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanRm": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      },
       "outcome": {
         "error": {
           "message": "Cargo metadata returned a target without kind and source path.",
@@ -87,7 +192,42 @@
     },
     {
       "name": "metadata-target-outside-crate",
-      "input": {},
+      "input": {
+        "responses": {
+          "cargoMetadata": {
+            "status": 0,
+            "stdout": "{\"packages\":[{\"targets\":[{\"kind\":[\"lib\"],\"src_path\":\"/outside/lib.rs\"}]}]}",
+            "stderr": ""
+          },
+          "cargoVendor": {
+            "status": 0,
+            "stdout": "[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.vendored-sources]\ndirectory = <VENDOR_JSON>\n",
+            "stderr": ""
+          },
+          "podmanImages": [
+            {
+              "status": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "podmanBuild": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanInspect": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanRm": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      },
       "outcome": {
         "error": {
           "message": "Target /outside/lib.rs of git-policy/cli lies outside the crate.",
@@ -113,7 +253,42 @@
     },
     {
       "name": "metadata-target-unknown-kind",
-      "input": {},
+      "input": {
+        "responses": {
+          "cargoMetadata": {
+            "status": 0,
+            "stdout": "{\"packages\":[{\"targets\":[{\"kind\":[\"weird\"],\"src_path\":\"<CONTEXT>/package/git-policy/cli/src/lib.rs\"}]}]}",
+            "stderr": ""
+          },
+          "cargoVendor": {
+            "status": 0,
+            "stdout": "[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.vendored-sources]\ndirectory = <VENDOR_JSON>\n",
+            "stderr": ""
+          },
+          "podmanImages": [
+            {
+              "status": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "podmanBuild": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanInspect": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanRm": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      },
       "outcome": {
         "error": {
           "message": "Target src/lib.rs of git-policy/cli has kinds weird, none with a stand-in.",
@@ -139,7 +314,42 @@
     },
     {
       "name": "metadata-cargo-nonzero",
-      "input": {},
+      "input": {
+        "responses": {
+          "cargoMetadata": {
+            "status": 1,
+            "stdout": "",
+            "stderr": "metadata failed here\n"
+          },
+          "cargoVendor": {
+            "status": 0,
+            "stdout": "[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.vendored-sources]\ndirectory = <VENDOR_JSON>\n",
+            "stderr": ""
+          },
+          "podmanImages": [
+            {
+              "status": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "podmanBuild": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanInspect": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanRm": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      },
       "outcome": {
         "error": {
           "message": "cargo metadata failed (status 1, signal none). metadata failed here\n",
@@ -165,7 +375,43 @@
     },
     {
       "name": "metadata-cargo-start-failure",
-      "input": {},
+      "input": {
+        "responses": {
+          "cargoMetadata": {
+            "status": 0,
+            "stdout": "{\"packages\":[{\"targets\":[{\"kind\":[\"lib\"],\"src_path\":\"<CONTEXT>/package/<CRATE>/src/lib.rs\"},{\"kind\":[\"bin\"],\"src_path\":\"<CONTEXT>/package/<CRATE>/src/main.rs\"}]}]}",
+            "stderr": ""
+          },
+          "cargoVendor": {
+            "status": 0,
+            "stdout": "[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.vendored-sources]\ndirectory = <VENDOR_JSON>\n",
+            "stderr": ""
+          },
+          "podmanImages": [
+            {
+              "status": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "podmanBuild": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanInspect": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanRm": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        },
+        "emptyPath": true
+      },
       "outcome": {
         "error": {
           "message": "cargo metadata could not start or its output could not be read.",
@@ -177,7 +423,42 @@
     },
     {
       "name": "vendor-missing-mapping",
-      "input": {},
+      "input": {
+        "responses": {
+          "cargoMetadata": {
+            "status": 0,
+            "stdout": "{\"packages\":[{\"targets\":[{\"kind\":[\"lib\"],\"src_path\":\"<CONTEXT>/package/<CRATE>/src/lib.rs\"},{\"kind\":[\"bin\"],\"src_path\":\"<CONTEXT>/package/<CRATE>/src/main.rs\"}]}]}",
+            "stderr": ""
+          },
+          "cargoVendor": {
+            "status": 0,
+            "stdout": "[source.vendored-sources]\ndirectory = \"/somewhere/else\"\n",
+            "stderr": ""
+          },
+          "podmanImages": [
+            {
+              "status": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "podmanBuild": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanInspect": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanRm": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      },
       "outcome": {
         "error": {
           "message": "Cargo vendor did not provide the expected offline source mapping.",
@@ -202,7 +483,42 @@
     },
     {
       "name": "vendor-cargo-nonzero",
-      "input": {},
+      "input": {
+        "responses": {
+          "cargoMetadata": {
+            "status": 0,
+            "stdout": "{\"packages\":[{\"targets\":[{\"kind\":[\"lib\"],\"src_path\":\"<CONTEXT>/package/<CRATE>/src/lib.rs\"},{\"kind\":[\"bin\"],\"src_path\":\"<CONTEXT>/package/<CRATE>/src/main.rs\"}]}]}",
+            "stderr": ""
+          },
+          "cargoVendor": {
+            "status": 1,
+            "stdout": "",
+            "stderr": "vendor failed here\n"
+          },
+          "podmanImages": [
+            {
+              "status": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "podmanBuild": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanInspect": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanRm": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      },
       "outcome": {
         "error": {
           "message": "cargo vendor failed (status 1, signal none). vendor failed here\n",
@@ -227,7 +543,43 @@
     },
     {
       "name": "vendor-cargo-start-failure",
-      "input": {},
+      "input": {
+        "responses": {
+          "cargoMetadata": {
+            "status": 0,
+            "stdout": "{\"packages\":[{\"targets\":[{\"kind\":[\"lib\"],\"src_path\":\"<CONTEXT>/package/<CRATE>/src/lib.rs\"},{\"kind\":[\"bin\"],\"src_path\":\"<CONTEXT>/package/<CRATE>/src/main.rs\"}]}]}",
+            "stderr": ""
+          },
+          "cargoVendor": {
+            "status": 0,
+            "stdout": "[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.vendored-sources]\ndirectory = <VENDOR_JSON>\n",
+            "stderr": ""
+          },
+          "podmanImages": [
+            {
+              "status": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "podmanBuild": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanInspect": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanRm": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        },
+        "emptyPath": true
+      },
       "outcome": {
         "error": {
           "message": "cargo vendor could not start or its output could not be read.",

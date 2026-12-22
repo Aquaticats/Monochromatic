@@ -74,14 +74,14 @@
   ],
   "fixtures": [
     {
-      "path": "live-path.json",
-      "bytes": 98860,
-      "sha256": "45ca8c6bdaf009a3a1c1372d2f25097ba1efa1a59d2c78234c17b78271a06a0f"
-    },
-    {
       "path": "README.md",
       "bytes": 4544,
       "sha256": "041e53c426221c9c8abcc58f1f71b5a919a0382a610d6acaf01c7eaeea55de62"
+    },
+    {
+      "path": "live-path.json",
+      "bytes": 98860,
+      "sha256": "45ca8c6bdaf009a3a1c1372d2f25097ba1efa1a59d2c78234c17b78271a06a0f"
     },
     {
       "path": "replaced-image.json",
@@ -95,8 +95,8 @@
     },
     {
       "path": "steps.json",
-      "bytes": 6033,
-      "sha256": "195c4a937f7768619a9bce35c62b4ed2c18b4d7afea6f5f50c2e6eafe50c60df"
+      "bytes": 15796,
+      "sha256": "1a065faba2a42ff5635a00813dd33e8baa16a64f6ee0a0aaf2027ff460d2223b"
     },
     {
       "path": "tag.json",
