@@ -1298,3 +1298,86 @@ fn a_service_push_uses_the_linked_worktrees_own_remote() {
 fn a_service_push_keeps_a_relative_address_relative_to_its_worktree() {
     push_using_worktree_configuration("relative-linked-push-url", true);
 }
+
+/// Hold the upload that must precede the Git push, remove the checkout,
+/// and require the same remote to receive the original object after the gate opens.
+#[test]
+fn the_service_push_survives_removal_while_the_lfs_upload_is_still_held() {
+    let setup = setup("remove-during-lfs");
+    git(
+        &setup.fixture,
+        &setup.repo,
+        &["config", "lfs.url", "http://127.0.0.1:9/never-contacted"],
+    );
+    super::support::decline_in_process_lfs_scan(&setup.fixture, &setup.repo);
+    let linked = linked_worktree(&setup, "feature");
+    let own = linked_git_dir(&setup, &linked);
+    setup.service.serve(&setup.fixture, &own);
+
+    // Use the same bounded local gate as the pre-receive test.
+    // This time only the LFS stand-in has it and no request reaches the network.
+    let gate = setup.fixture.root.join("upload-held");
+    let started = setup.fixture.root.join("upload-started");
+    let helper = setup.fixture.root.join("helper");
+    std::fs::write(&gate, b"").expect("hold the upload");
+    hold_pushes_at_the_remote(
+        &helper,
+        &gate,
+        &started,
+        &helper.join("nothing-on-stdin"),
+    );
+    let programs = setup.fixture.root.join("bin");
+    std::fs::create_dir_all(&programs).expect("helper folder");
+    std::fs::hard_link(helper.join("hooks/pre-receive"), programs.join("git-lfs"))
+        .expect("the gate is the LFS helper");
+    let commit = commit_through_service_in(&setup, &linked, "second\n");
+    wait_until("the LFS upload started", &|| return started.exists());
+    let removed = run_wrapped(
+        &setup.fixture,
+        &setup.repo,
+        &["worktree", "remove", linked.to_str().expect("UTF-8")],
+    );
+    std::fs::remove_file(&gate).expect("release the LFS helper");
+    assert_eq!(removed.code, Some(0), "{}", stderr_text(&removed));
+    assert!(!linked.exists() && !own.exists());
+    wait_until("Git delivered the same object after the LFS helper exited", &|| {
+        let seen = run_direct(
+            &setup.fixture,
+            &setup.remote,
+            &["rev-parse", "--verify", "refs/heads/feature"],
+        );
+        return seen.code == Some(0)
+            && String::from_utf8_lossy(&seen.stdout).trim() == commit.as_str();
+    });
+    remove_settled(&setup.fixture);
+}
+
+/// A repository can keep its own relative receiver command even for an absolute remote.
+/// Starting in a different directory must never select a different program.
+#[test]
+fn an_absolute_remote_can_need_the_checkout_for_its_receive_program() {
+    let setup = setup("relative-receive-program");
+    let linked = linked_worktree(&setup, "feature");
+    let own = linked_git_dir(&setup, &linked);
+    let root = git(&setup.fixture, &linked, &["--exec-path"]);
+    let executable = PathBuf::from(String::from_utf8_lossy(&root.stdout).trim())
+        .join("git-receive-pack");
+    std::os::unix::fs::symlink(executable, linked.join("git-receive-pack"))
+        .expect("receiver in this checkout only");
+    git(
+        &setup.fixture,
+        &linked,
+        &["config", "remote.origin.receivepack", "./git-receive-pack"],
+    );
+    setup.service.serve(&setup.fixture, &own);
+    let commit = commit_through_service_in(&setup, &linked, "relative receiver\n");
+    wait_until_settled_in(&own, "refs/heads/feature", &commit);
+    let result = run_direct(
+        &setup.fixture,
+        &setup.remote,
+        &["rev-parse", "--verify", "refs/heads/feature"],
+    );
+    assert_eq!(result.code, Some(0), "the configured receiver must be found");
+    assert_eq!(String::from_utf8_lossy(&result.stdout).trim(), commit);
+    remove_settled(&setup.fixture);
+}
