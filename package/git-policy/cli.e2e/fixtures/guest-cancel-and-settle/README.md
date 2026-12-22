@@ -42,6 +42,7 @@ files) and the normalized observed result:
 - standard output and standard error,
 - ordered program calls (`program` and complete `args`),
 - the log folder path, existence and permission mode,
+  with the path coming from the live TypeScript `guestDriverOptions` answer for that case's argv,
 - whether the snapshot folder and its removed stale entry exist,
 - every remaining file under the log folder with its mode and text,
   excluding the copied `snapshot` contents except for the two existence facts.
@@ -77,6 +78,8 @@ Only these normalizations were applied:
 - The case-run home, runtime and temporary folders appear as
   `<home>`, `<runtime>` and `<tmp>`.
 - The disposable stand-in `PATH` folder appears as `<standin-bin>`.
+- Each case starts with the default log folder absent, so a case that creates it
+  cannot leak existence into a later refusal case.
 - No process identifier, clock value, host name, machine address or random value
   appears in any expected record.
 - File modes were captured under the capture environment's `022` umask.
@@ -103,7 +106,8 @@ From the repository root:
    `package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts`.
 3. Put inert stand-ins named `node`, `mvm` and `tar` in one fixed `PATH`
    folder.
-4. Run the copied driver with `/usr/bin/node` and a cleaned environment holding
+4. Remove the copy's default log folder before each case, then run the copied
+   driver with `/usr/bin/node` and a cleaned environment holding
    only `PATH`, disposable `HOME`, `XDG_RUNTIME_DIR`, `TMPDIR`, `LANG=C`,
    `LC_ALL=C` and the stand-in case variable.
 5. Write the observed records as JSON with two-space indentation and a trailing
