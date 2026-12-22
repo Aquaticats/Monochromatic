@@ -180,8 +180,8 @@
     },
     {
       "path": "cases/pure-inputs.json",
-      "sha256": "4ab71856e2db331f9c55a6b3d8ca1433bb72574de8ded6b61b8a88ae3d8a214b",
-      "bytes": 18236
+      "sha256": "61ef92793dd381eeec8eba0de52d17506c42ebd15336902ac6435b632261a4b7",
+      "bytes": 19041
     },
     {
       "path": "cases/pure-results.json",

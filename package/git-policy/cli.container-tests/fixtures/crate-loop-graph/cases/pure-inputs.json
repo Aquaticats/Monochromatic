@@ -674,6 +674,59 @@
       ]
     ]
   },
+  "fewest_direct": [
+    {
+      "first": [
+        "a/one.rs"
+      ],
+      "second": [
+        "b/two.rs"
+      ],
+      "uses": [
+        {
+          "from": "a/one.rs",
+          "to": "b/two.rs"
+        }
+      ]
+    },
+    {
+      "first": [
+        "a/one.rs",
+        "a/three.rs"
+      ],
+      "second": [
+        "b/two.rs"
+      ],
+      "uses": [
+        {
+          "from": "a/one.rs",
+          "to": "b/two.rs"
+        },
+        {
+          "from": "b/two.rs",
+          "to": "a/one.rs"
+        },
+        {
+          "from": "a/one.rs",
+          "to": "a/three.rs"
+        }
+      ]
+    },
+    {
+      "first": [],
+      "second": [
+        "b/two.rs"
+      ],
+      "uses": []
+    },
+    {
+      "first": [
+        "a/one.rs"
+      ],
+      "second": [],
+      "uses": []
+    }
+  ],
   "folders": {
     "folder_ids": [
       {
