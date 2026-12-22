@@ -3891,11 +3891,15 @@ then waits,
 for at most forty minutes,
 until every round it names has started or has failed to start,
 and prints which.
-A round has started when its unit is active or it has one more run folder than it had before the start:
-an earlier shape took any run folder as a start,
+A round has started when its unit is active,
+or when it has one more run folder than it had before the start and no failure log was written since this start began:
+a failed start recorded for this attempt is evidence of failure that folder growth alone cannot override,
+while an active unit stays started and a failure log written before this start began is no evidence about it.
+An earlier shape took any run folder as a start,
 so a round resumed from a finished run,
 whose first folder already stood,
-read as started when its start had failed.
+read as started when its start had failed,
+and a failed start that allocated its run folder before it failed read as started too.
 A start that failed leaves `<name>-start-failure.log`,
 and one written after this start began counts as this start's.
 
