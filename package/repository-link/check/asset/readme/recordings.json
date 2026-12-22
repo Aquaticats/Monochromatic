@@ -1,0 +1,14 @@
+{
+  "command": "repository-link-check",
+  "entry": "dist/final/node/check.mjs",
+  "build": [
+    {
+      "program": "pants",
+      "arguments": [
+        "--no-pantsd",
+        "export-codegen",
+        "//package/repository-link/check:build"
+      ]
+    }
+  ]
+}
