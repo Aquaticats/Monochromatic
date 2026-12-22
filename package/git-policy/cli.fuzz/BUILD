@@ -72,9 +72,9 @@ adhoc_tool(
 
 adhoc_tool(
     name="_test.planted_step_1",
-    runnable="//:node",
-    args=["bin/planted-controls.ts"],
-    execution_dependencies=[":sources", "//:gitignore", ":_test.planted_step_0"],
+    runnable="//:cargo",
+    args=["run", "--locked", "--offline", "--quiet", "--manifest-path", "../cli.container-tests/Cargo.toml", "--bin", "run_fuzz_controls", "--"],
+    execution_dependencies=[":sources", "//:gitignore", ":_test.planted_step_0", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -277,10 +277,10 @@ shell_command(
 
 shell_command(
     name="_build_step_1",
-    command="exec node bin/container.ts --build-only",
-    execution_dependencies=[":sources", "//:gitignore", ":_build_step_0"],
+    command="exec cargo run --locked --offline --quiet --manifest-path ../cli.container-tests/Cargo.toml --bin run_fuzz_container -- --build-only",
+    execution_dependencies=[":sources", "//:gitignore", ":_build_step_0", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
-    runnable_dependencies=["//:node", "//:podman"],
+    runnable_dependencies=["//:cargo", "//:podman"],
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
@@ -329,9 +329,9 @@ adhoc_tool(
 
 adhoc_tool(
     name="_smoke_step_1",
-    runnable="//:node",
-    args=["bin/container.ts"],
-    execution_dependencies=[":sources", "//:gitignore", ":_smoke_step_0"],
+    runnable="//:cargo",
+    args=["run", "--locked", "--offline", "--quiet", "--manifest-path", "../cli.container-tests/Cargo.toml", "--bin", "run_fuzz_container", "--"],
+    execution_dependencies=[":sources", "//:gitignore", ":_smoke_step_0", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
     runnable_dependencies=["//:podman"],
     environment="workspace",
@@ -345,8 +345,8 @@ adhoc_tool(
 
 run_shell_command(
     name="smoke",
-    command="exec node bin/container.ts \"$@\"",
-    execution_dependencies=[":sources", "//:gitignore", ":_smoke_step_0"],
+    command="exec cargo run --locked --offline --quiet --manifest-path ../cli.container-tests/Cargo.toml --bin run_fuzz_container -- \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore", ":_smoke_step_0", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
 )
 
