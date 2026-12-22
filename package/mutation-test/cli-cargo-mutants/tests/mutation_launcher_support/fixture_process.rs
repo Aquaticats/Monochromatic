@@ -2,7 +2,8 @@
 //!  Disposable fixture trees and native stand-in installation for launcher tests.
 //! Why:
 //!  Tests run the real launcher executable with a private folder and copied native stand-ins,
-//!  never the system temporary directory, real Podman or real systemd.
+//!  never the system temporary directory,
+//!  real Podman or real systemd.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -136,7 +137,8 @@ pub fn materialize_setup(
 }
 
 /// What:
-///  Describe a path as `directory`, `file` or `missing`.
+///  Describe a path as `directory`,
+///  `file` or `missing`.
 /// Why:
 ///  Fixture rows compare whether the launcher created log and temporary directories.
 pub fn path_kind(path: &Path) -> &'static str {

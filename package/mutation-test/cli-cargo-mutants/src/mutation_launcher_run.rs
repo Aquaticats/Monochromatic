@@ -116,7 +116,8 @@ pub struct LauncherRunEffects<'state> {
     pub starter: &'state dyn UnitStarter,
     /// Directory creator for the log and temporary directories.
     pub create_directory: &'state mut dyn FnMut(&str) -> Result<(), LauncherRunError>,
-    /// Prints one output line, such as an image or unit line.
+    /// Prints one output line,
+    /// such as an image or unit line.
     pub print_line: &'state mut dyn FnMut(&str),
 }
 

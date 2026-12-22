@@ -82,9 +82,11 @@ use std::time::{
 /// ```
 #[derive(Debug)]
 pub struct Observed {
-    /// Process exit code, or absent when a signal ended the launcher.
+    /// Process exit code,
+    /// or absent when a signal ended the launcher.
     pub exit_code: Option<i32>,
-    /// Signal name that ended the launcher, or absent for a normal exit.
+    /// Signal name that ended the launcher,
+    /// or absent for a normal exit.
     pub signal: Option<String>,
     /// Standard output text normalized with `<root>`.
     pub stdout: String,

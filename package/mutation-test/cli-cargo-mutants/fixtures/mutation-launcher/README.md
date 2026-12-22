@@ -8,7 +8,8 @@ with inert stand-ins and native test helpers.
 
 Unapproved and non-final:
 the capture ran twice with byte-equal output,
-the Rust replay reads these rows without starting real units, images or Podman,
+the Rust replay reads these rows without starting real units,
+images or Podman,
 and no owner acceptance is recorded.
 
 ## Source commit
@@ -106,7 +107,8 @@ and answered with fixed statuses and text.
   and a boolean saying whether Node printed a stack frame.
   The Rust binary prints its unexpected error on the first line without JavaScript stack frames.
 - Parser refusal rows keep only the first `TypeError` line and its Node code,
-  without the Node preamble, stack frames or version banner.
+  without the Node preamble,
+  stack frames or version banner.
   The Rust binary uses `clap` and reports a parser error as `TypeError: ...`,
   so its wording differs as recorded for `fixtures/mutation-arguments/README.md`.
 - The launcher interruption row records the process ending by `SIGTERM`,
@@ -114,7 +116,8 @@ and answered with fixed statuses and text.
   the recorded stand-in call,
   the created directories,
   and that the sleeping stand-in child was still running just after the launcher ended.
-  The stand-in then exits on its own; no signal is sent to that child.
+  The stand-in then exits on its own;
+  no signal is sent to that child.
   No clocks or durations are recorded.
 - The stand-in call environments include only the fixed launcher environment,
   the inspection replacement environment and the case root replacement.
