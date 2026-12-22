@@ -1,10 +1,14 @@
 {
   "extends": "@monochromatic-dev/config-typescript/dom",
   "compilerOptions": {
+    // The machine preparation imports the shared running-release kernel source lines from the ZFS package, so the
+    // project root has to contain both packages.
+    "rootDir": "../..",
   },
   "include": [
     "e2e/**/*.ts",
     "bin/**/*.ts",
     "perf/**/*.ts",
+    "../../zfs/request-to-openzfs-kernel-device/e2e/linux-kernel-source-modules-for-a-running-release.ts",
   ],
 }

@@ -5,6 +5,7 @@
 
 import {
   lineMatchText,
+  lineWithoutLeadingControl,
 } from './comparison-line-text.ts';
 import type {
   CastDifference,
@@ -17,6 +18,12 @@ import {
   defectGapDifference,
   type DefectStat,
 } from './compare-defect-gap.ts';
+import {
+  compareEveryScenarioKnownDefects,
+  EVERY_SCENARIO_KNOWN_DEFECT_LINES,
+  normalizedEveryScenarioDefects,
+  type EveryScenarioDefectLine,
+} from './every-scenario-known-defect-lines.ts';
 import {
   differenceFromSurplus,
   entriesByKey,
@@ -54,6 +61,9 @@ export type DeclaredSessionComparison = {
 
  @param knownDefectLines - scenario-declared known-defect lines
 
+ @param everyScenarioKnownDefectLines - known-defect lines that hold for
+   every scenario
+
  @returns session differences and the known-defect lines absent in the right side
 
  @example
@@ -70,11 +80,13 @@ export function compareSessionLinesWithDeclaredLines({
   rightText,
   unorderedLines = [],
   knownDefectLines = [],
+  everyScenarioKnownDefectLines = EVERY_SCENARIO_KNOWN_DEFECT_LINES,
 }: {
   readonly leftText: string;
   readonly rightText: string;
   readonly unorderedLines?: readonly string[];
   readonly knownDefectLines?: readonly ScenarioDefectLine[];
+  readonly everyScenarioKnownDefectLines?: readonly EveryScenarioDefectLine[];
 },): DeclaredSessionComparison {
   /**
    Normalized unordered line texts.
@@ -101,6 +113,16 @@ export function compareSessionLinesWithDeclaredLines({
     return entry.normalized;
   },),);
   /**
+   Every-scenario declarations the scenario did not declare itself.
+   */
+  const everyScenario = normalizedEveryScenarioDefects({
+    declarations: everyScenarioKnownDefectLines,
+    excludedTexts: new Set([
+      ...unorderedTexts,
+      ...defectTexts,
+    ],),
+  },);
+  /**
    Left session lines in order.
    */
   const leftLines = leftText.split('\n',);
@@ -115,6 +137,7 @@ export function compareSessionLinesWithDeclaredLines({
     lines: leftLines,
     unorderedTexts,
     defectTexts,
+    globalDefectTexts: everyScenario.normalizedSet,
   },);
   /**
    Keyed right session lines.
@@ -123,7 +146,22 @@ export function compareSessionLinesWithDeclaredLines({
     lines: rightLines,
     unorderedTexts,
     defectTexts,
+    globalDefectTexts: everyScenario.normalizedSet,
   },);
+  /**
+   Every-scenario defect count comparison result.
+   */
+  const everyScenarioComparison = compareEveryScenarioKnownDefects({
+    declarations: everyScenario.declarations,
+    leftKeyed,
+    rightKeyed,
+  },);
+  if (everyScenarioComparison.difference !== undefined) {
+    return {
+      differences: [everyScenarioComparison.difference,],
+      absentDefectLines: [],
+    };
+  }
   /**
    Left defect occurrences grouped by normalized text.
    */
@@ -205,13 +243,13 @@ export function compareSessionLinesWithDeclaredLines({
    Left non-defect lines for exact count checks.
    */
   const leftExact = leftKeyed.filter(function notDefect(line,): boolean {
-    return line.kind !== 'defect';
+    return (line.kind !== 'defect') && (line.kind !== 'global');
   },);
   /**
    Right non-defect lines for exact count checks.
    */
   const rightExact = rightKeyed.filter(function notDefect(line,): boolean {
-    return line.kind !== 'defect';
+    return (line.kind !== 'defect') && (line.kind !== 'global');
   },);
   /**
    Exact count difference for anchors and unordered lines.
@@ -233,6 +271,7 @@ export function compareSessionLinesWithDeclaredLines({
     lines: leftLines,
     unorderedTexts,
     defectTexts,
+    globalDefectTexts: everyScenario.normalizedSet,
   },);
   /**
    Right session split into anchors and declared gaps.
@@ -241,6 +280,7 @@ export function compareSessionLinesWithDeclaredLines({
     lines: rightLines,
     unorderedTexts,
     defectTexts,
+    globalDefectTexts: everyScenario.normalizedSet,
   },);
   /**
    Left anchor lines.
@@ -333,7 +373,8 @@ export function compareSessionLinesWithDeclaredLines({
         absentDefectLines: [],
       };
     }
-    if (leftAnchor.text !== rightAnchor.text) {
+    if (lineWithoutLeadingControl(leftAnchor.text,)
+      !== lineWithoutLeadingControl(rightAnchor.text,)) {
       return {
         differences: [{
           region: 'session',
@@ -387,6 +428,9 @@ export function compareSessionLinesWithDeclaredLines({
     },);
   return {
     differences: [],
-    absentDefectLines,
+    absentDefectLines: [
+      ...absentDefectLines,
+      ...everyScenarioComparison.absentDefectLines,
+    ],
   };
 }

@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/env-local-json-core",
   "description": "Read requested keys from the repository's sops/age-encrypted .env.local.json without mutating process.env, plus an internal identity resolver, atomic value writer, and edit CLI.",
   "type": "module",
-  "version": "0.0.99",
+  "version": "0.0.100",
   "private": true,
   "module": "dist/final/node/index.mjs",
   "exports": {

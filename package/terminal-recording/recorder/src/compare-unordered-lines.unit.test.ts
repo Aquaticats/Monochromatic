@@ -174,11 +174,22 @@ await describe({
           },
         },),
         it({
-          name: 'reports the same reordered lines when the scenario declares none',
+          name: 'reports reordered undeclared lines when the scenario declares none',
           fn: async () => {
+            const right = `${[
+              'recorder@recording:~$ wg-quicker up wg0.conf\r',
+              `\u001B[?2004l\r${FALLBACK}\r`,
+              FALLBACK,
+              errorLine({
+                stamp: '09-18-35.122Z',
+                identity: '4b529c4d-6c94-4067-aed7-d3ae0e56c3bd',
+              },),
+              `${NOTICE}\r`,
+              'recorder@recording:~$ wg show wg0\r',
+            ].join('\n',)}\n`;
             const result = compareCasts({
               left: castText(noticeFirstOutput(),),
-              right: castText(loggerFirstOutput(),),
+              right: castText(right,),
             },);
             expect(result.equal,).toBe(false,);
             expect(result.differences[0],).toMatchObject({

@@ -20,13 +20,13 @@
   "sourceFiles": [
     {
       "path": "package/git-policy/cli/bin/test-native-container.ts",
-      "bytes": 14743,
-      "sha256": "29c7d59875f284cfb3de56e82f320a0c1ebe46dd4862b15ef40345c9a04135de"
+      "bytes": 14863,
+      "sha256": "5087f333b2f50374e693c0b4728f6b552b8b7ce242ebbd86e6c375c8c741a9fc"
     },
     {
-      "path": "package/git-policy/cli/bin/native-container-scratch.ts",
-      "bytes": 1256,
-      "sha256": "6984ad864cb31baa2f113b9bfca3d10195c8593eb7b914cdec6ab5ebd3f4ac67"
+      "path": "package/test-container/core/src/native-container-scratch.ts",
+      "bytes": 1258,
+      "sha256": "18dffca47b32439382cce104886bcfa12b67f6ca4a693360d3ee246330009292"
     },
     {
       "path": "package/git-policy/cli/bin/container-limits.ts",
@@ -40,18 +40,18 @@
     },
     {
       "path": "package/git-policy/cli/bin/native-gate-checks.ts",
-      "bytes": 11081,
-      "sha256": "1cb55ae9b446fcace02eeaa86ff38a7fb67e290bb18d6abdef3c1daa617d4df4"
+      "bytes": 11121,
+      "sha256": "c822870f1cdad0fcc6f143afc0f84401d75a13b7c577f2dffe156b2e4adfbfe0"
     },
     {
       "path": "package/git-policy/cli/bin/native-gate-clippy-toolchain.ts",
-      "bytes": 12510,
-      "sha256": "feba614931ad54238dcd414da591fad87181b4aaf959594a3793bc7dd0982727"
+      "bytes": 12550,
+      "sha256": "0807dd060b7dcc0a6a699ce0ba033820ea2a13a3dce8935ab7252be64b03fb63"
     },
     {
       "path": "package/git-policy/cli/bin/native-gate-container.ts",
-      "bytes": 9529,
-      "sha256": "f04771cb757cc10da2c8f81afd0b4862e56c357836a5acdc170ded03db657b9c"
+      "bytes": 9569,
+      "sha256": "083ccf8d728f6c4daeefa1a7439adf394d3b8296f7112b9a6b503e6eddf5bcd6"
     },
     {
       "path": "package/git-policy/cli/bin/native-gate-container-identity.ts",
@@ -60,8 +60,8 @@
     },
     {
       "path": "package/git-policy/cli/bin/native-gate-container-id-file.ts",
-      "bytes": 8463,
-      "sha256": "8cf0d49f8cc5ffee9a81adfbabe55958b51fde55986432547f0c582f6027d83e"
+      "bytes": 8503,
+      "sha256": "bf82974d074b6e4636a8871c06fcf04242fcb030cbf07353b722663a265a1f94"
     },
     {
       "path": "package/git-policy/cli/bin/native-gate-error.ts",
@@ -70,8 +70,8 @@
     },
     {
       "path": "package/git-policy/cli/bin/native-gate-test-filter.ts",
-      "bytes": 9037,
-      "sha256": "5005472126f253c0ba37d5c7b2f32f1f7039656f1d77a9862aa8bedb7bea4b80"
+      "bytes": 9105,
+      "sha256": "9077250b0debdae57b21867a3289513afc081510d053deb628e5879f46267746"
     },
     {
       "path": "package/git-policy/cli/bin/native-gate-run-containers.ts",
@@ -110,53 +110,53 @@
     },
     {
       "path": "package/git-policy/cli/bin/native-gate-replaced-image.ts",
-      "bytes": 1788,
-      "sha256": "509fd87bd851a961df4dab18aad0c42e99af6155094e3e58925abdba51cfa0df"
+      "bytes": 1828,
+      "sha256": "656086ae232ca788f670703fd243cc7f66b28385222ecc763a7ad56b0ddafc57"
     },
     {
       "path": "package/git-policy/cli/bin/native-gate-syscall-profile.ts",
-      "bytes": 8765,
-      "sha256": "de38bfa1b691dcbefb693fb440b49cb62a50bd1cd7dfc6567ee6c338a0954365"
+      "bytes": 8805,
+      "sha256": "73bd876c3c3febe867fc200313986436931df890945f61b9a839a0a9fa77203e"
     },
     {
       "path": "package/git-policy/cli/bin/native-gate-syscall-profile-the-profile-rules.ts",
-      "bytes": 13869,
-      "sha256": "bee66cc09846c1bb8b0de90c6bdc4ad1f2f1f3c1ee356220867ac30cb3ecad7c"
+      "bytes": 13909,
+      "sha256": "16a36588c83651d4e8103abfe842b8602cad39088ee0e3d750051bd1d126616b"
     },
     {
       "path": "package/git-policy/cli/bin/native-layered-build.ts",
-      "bytes": 11129,
-      "sha256": "f0d0ce9f52fba60c4c9fa00afe6cb5cacb0771baf02e0cab3de515bd9b166728"
+      "bytes": 11169,
+      "sha256": "d547b39fb8b86819d16b428adcb83a605dd05a60f92c5923f2c222f3728e7ec2"
     },
     {
-      "path": "package/git-policy/cli/bin/native-test-base.ts",
-      "bytes": 10521,
-      "sha256": "1b96e90e39c046fd1563facdebe6043d82bf76d959296e09dced2d55c1a3bd41"
+      "path": "package/test-container/core/src/native-test-base.ts",
+      "bytes": 10573,
+      "sha256": "8dcbf8a1cd4f057ceacdcc7d4c496041def86bb1a666eeaf993de93377721696"
     },
     {
-      "path": "package/git-policy/cli/bin/native-test-base-the-base-image.ts",
-      "bytes": 9577,
-      "sha256": "888e693811106289d34a6b395b9b804ad9c130b54aca01a08e322348573463a9"
+      "path": "package/test-container/core/src/native-test-base-the-base-image.ts",
+      "bytes": 9699,
+      "sha256": "a2b3f1a132a308c64cdcf02d2d8445b1659c11eb640f3a65f5f984fbfbd0a7c9"
     },
     {
       "path": "package/git-policy/cli/bin/native-scanner-snapshot.ts",
-      "bytes": 3149,
-      "sha256": "bef4b53253118d738c6e35a0392e67e4c4f2d428a544dd52e7fced195b4bcdfa"
+      "bytes": 3189,
+      "sha256": "66f9722cee12bbc67c170a4920fd463b46a236a671bf4d3792747a9952d0d76c"
     },
     {
       "path": "package/git-policy/cli/bin/native-sidecar-lock-check.ts",
-      "bytes": 5680,
-      "sha256": "f26f23531c08d4503740800aab40a309f4043f19228a4814ebb3da889a5ecc63"
+      "bytes": 5720,
+      "sha256": "bc3b7828741dd688a583b65f1cfc696b9d5192869a5e34bc8952e85489f8fba9"
     },
     {
       "path": "package/git-policy/cli/bin/native-sidecar-lock-check-the-lock-reading.ts",
-      "bytes": 11885,
-      "sha256": "0e89dbbf85edcbab39708c1c8b97705e54f4d803ebec1eeef76e7d43d90c89b6"
+      "bytes": 11925,
+      "sha256": "88f5d429ca43f64e78fcc43e906f212ec8bef6168de8af7b1bd185be843a92f6"
     },
     {
       "path": "package/git-policy/cli/bin/native-image-retention.ts",
-      "bytes": 6182,
-      "sha256": "f350e191a999631abd1ca9c0bfecd8db8f37a08b441177c799590a8c27d5158a"
+      "bytes": 6222,
+      "sha256": "b414d58e7b097687521d22a9dd3ba1c067121620d61e4917c34b18dfe6e7896b"
     },
     {
       "path": "package/git-policy/cli/bin/native-test-containerfile.ts",
@@ -174,24 +174,24 @@
       "sha256": "1174c45d13810def5e70815d995173784b98af3bf0c29ac3fd665a029a2facf5"
     },
     {
-      "path": "package/git-policy/cli/bin/native-verification-process.ts",
-      "bytes": 17526,
-      "sha256": "9a7a3914142a66bc04c0a7b88499192c3afbd8c91a1f697cbf32a2703760d23d"
+      "path": "package/test-container/core/src/native-verification-process.ts",
+      "bytes": 17509,
+      "sha256": "f2a64e118ca78adbee672df6350fc2be2a3a3c69b538b156bd0d27010ff3d233"
     },
     {
       "path": "package/git-policy/cli/bin/native-wrapper-snapshot.ts",
-      "bytes": 10649,
-      "sha256": "93dcf47177d141e1e9d794e1aefe6f5572042723cf71b80477f347dde32abbfc"
+      "bytes": 10689,
+      "sha256": "9d24205c36a05f49195f538b1daf0b165875f7cec75c9653b44f82492f2a6752"
     },
     {
-      "path": "package/git-policy/cli/bin/command-deadline.ts",
+      "path": "package/test-container/core/src/command-deadline.ts",
       "bytes": 4090,
       "sha256": "c5694274dc018058884a7e366bfe5da4acdb34cf65afc37a2060bfb30668ac0d"
     },
     {
-      "path": "package/git-policy/cli/bin/process-group-stop.ts",
-      "bytes": 1835,
-      "sha256": "9fac34ce9183dfe7058b37aab4e83fcbf7985b57e21379fe468a66775c43b6e3"
+      "path": "package/test-container/core/src/process-group-stop.ts",
+      "bytes": 1854,
+      "sha256": "1c016b7b48ec33faf0ac2aa20cfb07b365533f3c730b598547372b3b5c914e49"
     }
   ],
   "fixtureFiles": [

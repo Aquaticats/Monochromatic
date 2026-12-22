@@ -17,9 +17,15 @@ import {
 } from 'node:path';
 
 import {
+  isAbortSignalAborted,
+} from './abort-signal-state.ts';
+import {
   createPodmanRecordingEnvironment,
   type RecordingEnvironment,
 } from './environment.ts';
+import {
+  RecordingInterruptedError,
+} from './errors.ts';
 import {
   assertNoPrivateData,
   type PrivateDataScanOptions,
@@ -48,6 +54,7 @@ export type ReplayScenarioRequest = {
   readonly environment?: RecordingEnvironment;
   readonly scanOptions?: PrivateDataScanOptions;
   readonly installInHome?: boolean;
+  readonly signal?: AbortSignal;
 };
 
 /**
@@ -90,6 +97,11 @@ export async function replayScenarioToCastText(
    Name of the staged cast file.
    */
   const castFileName = basename(request.committedCastPath,);
+  if (isAbortSignalAborted(request.signal,)) {
+    throw new RecordingInterruptedError(
+      `replay of ${castFileName} was interrupted before it started`,
+    );
+  }
   /**
    Validated scenario loaded from the committed module, or supplied by replay.
    */
@@ -104,6 +116,11 @@ export async function replayScenarioToCastText(
   const environment = request.environment
     ?? createPodmanRecordingEnvironment();
   try {
+    if (isAbortSignalAborted(request.signal,)) {
+      throw new RecordingInterruptedError(
+        `replay of ${castFileName} was interrupted before its container started`,
+      );
+    }
     /**
      Environment result naming the staged cast file.
      */
@@ -117,7 +134,13 @@ export async function replayScenarioToCastText(
       stagingDirectory,
       recorderBundlePath: resolve(request.recorderBundlePath,),
       ...request.installInHome === undefined ? {} : { installInHome: request.installInHome, },
+      ...request.signal === undefined ? {} : { signal: request.signal, },
     },);
+    if (isAbortSignalAborted(request.signal,)) {
+      throw new RecordingInterruptedError(
+        `replay of ${castFileName} was interrupted after its container ended`,
+      );
+    }
     /**
      Raw cast text written by the replay environment.
      */

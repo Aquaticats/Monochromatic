@@ -76,7 +76,7 @@ The packages that are here are the ones the crate's build and its controls use: 
 import {
   KERNEL_SOURCE_SITE,
   runningReleaseKernelSourceLines,
-} from './linux-kernel-source-modules-for-a-running-release.ts';
+} from '../../../zfs/request-to-openzfs-kernel-device/e2e/linux-kernel-source-modules-for-a-running-release.ts';
 import type { RentedMachinePins, } from './native-rented-machine-pins.ts';
 import {
   gitLfsLinesOf,

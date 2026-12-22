@@ -37,11 +37,11 @@ import { useTheHomeACheckWritesUnder, } from './fixture.the-home-a-check-writes-
 const THE_CLAIM_IT_BREAKS = 'the gate image no longer serves an offline check';
 
 /**
- The shared container limits and the two argument builders of `package/git-policy/cli`, loaded at run time because this
+ The shared container limits and the two argument builders of `package/mutation-test/cli-cargo-mutants`, loaded at run time because this
  package's TypeScript project holds only its own files, as `build-gate-image.ts` loads them.
  */
 const { defaultContainerLimits, runLimitArguments } = await import(
-  new URL('../../../git-policy/cli/bin/container-limits.ts', import.meta.url,).href,
+  new URL('../../../mutation-test/cli-cargo-mutants/src/container-limits.ts', import.meta.url,).href,
 ) as {
   readonly defaultContainerLimits: {
     readonly memory: string;

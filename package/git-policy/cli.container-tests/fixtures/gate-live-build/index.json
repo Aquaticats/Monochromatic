@@ -7,9 +7,9 @@
       "sha256": "ff672b459af64be8ed454c5b8c9b9a7f742e88f865d14c5d0bec7de0ce3e083e"
     },
     {
-      "path": "package/git-policy/cli/bin/native-container-scratch.ts",
-      "bytes": 1256,
-      "sha256": "6984ad864cb31baa2f113b9bfca3d10195c8593eb7b914cdec6ab5ebd3f4ac67"
+      "path": "package/test-container/core/src/native-container-scratch.ts",
+      "bytes": 1258,
+      "sha256": "18dffca47b32439382cce104886bcfa12b67f6ca4a693360d3ee246330009292"
     },
     {
       "path": "package/git-policy/cli/bin/native-gate-container-limits.ts",
@@ -23,23 +23,23 @@
     },
     {
       "path": "package/git-policy/cli/bin/native-gate-replaced-image.ts",
-      "bytes": 1788,
-      "sha256": "509fd87bd851a961df4dab18aad0c42e99af6155094e3e58925abdba51cfa0df"
+      "bytes": 1828,
+      "sha256": "656086ae232ca788f670703fd243cc7f66b28385222ecc763a7ad56b0ddafc57"
     },
     {
       "path": "package/git-policy/cli/bin/native-image-retention.ts",
-      "bytes": 6182,
-      "sha256": "f350e191a999631abd1ca9c0bfecd8db8f37a08b441177c799590a8c27d5158a"
+      "bytes": 6222,
+      "sha256": "b414d58e7b097687521d22a9dd3ba1c067121620d61e4917c34b18dfe6e7896b"
     },
     {
       "path": "package/git-policy/cli/bin/native-layered-build.ts",
-      "bytes": 11129,
-      "sha256": "f0d0ce9f52fba60c4c9fa00afe6cb5cacb0771baf02e0cab3de515bd9b166728"
+      "bytes": 11169,
+      "sha256": "d547b39fb8b86819d16b428adcb83a605dd05a60f92c5923f2c222f3728e7ec2"
     },
     {
       "path": "package/git-policy/cli/bin/native-scanner-snapshot.ts",
-      "bytes": 3149,
-      "sha256": "bef4b53253118d738c6e35a0392e67e4c4f2d428a544dd52e7fced195b4bcdfa"
+      "bytes": 3189,
+      "sha256": "66f9722cee12bbc67c170a4920fd463b46a236a671bf4d3792747a9952d0d76c"
     },
     {
       "path": "package/git-policy/cli/bin/native-test-containerfile.ts",
@@ -57,19 +57,19 @@
       "sha256": "1174c45d13810def5e70815d995173784b98af3bf0c29ac3fd665a029a2facf5"
     },
     {
-      "path": "package/git-policy/cli/bin/native-verification-process.ts",
-      "bytes": 17526,
-      "sha256": "9a7a3914142a66bc04c0a7b88499192c3afbd8c91a1f697cbf32a2703760d23d"
+      "path": "package/test-container/core/src/native-verification-process.ts",
+      "bytes": 17509,
+      "sha256": "f2a64e118ca78adbee672df6350fc2be2a3a3c69b538b156bd0d27010ff3d233"
     },
     {
       "path": "package/git-policy/cli/bin/native-wrapper-snapshot.ts",
-      "bytes": 10649,
-      "sha256": "93dcf47177d141e1e9d794e1aefe6f5572042723cf71b80477f347dde32abbfc"
+      "bytes": 10689,
+      "sha256": "9d24205c36a05f49195f538b1daf0b165875f7cec75c9653b44f82492f2a6752"
     },
     {
       "path": "package/git-policy/cli/bin/test-native-container.ts",
-      "bytes": 14743,
-      "sha256": "29c7d59875f284cfb3de56e82f320a0c1ebe46dd4862b15ef40345c9a04135de"
+      "bytes": 14863,
+      "sha256": "5087f333b2f50374e693c0b4728f6b552b8b7ce242ebbd86e6c375c8c741a9fc"
     }
   ],
   "fixtures": [
