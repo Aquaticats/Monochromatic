@@ -3351,6 +3351,9 @@ pub mod concurrent_image_layers;
 ///  The Rust equivalent of the host runner starts its suite consumer through a typed choice.
 pub mod concurrent_image_actions;
 
+/// Share the image build, command environment and process exit path between consumers.
+pub mod concurrent_image_host;
+
 /// What:
 ///  The typed refusals of the program dependency lines and round thirteen
 ///  readers.

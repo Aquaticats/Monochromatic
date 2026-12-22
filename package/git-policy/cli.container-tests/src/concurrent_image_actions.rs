@@ -250,9 +250,9 @@ const IMAGE_CONTEXT_PREFIX: &str = "cli-git-e2e-native-";
 /// ```ts
 /// usage_seed; usage_scenario; usage_git
 /// ```
-const USAGE_SEED_VARIABLE: &str = "usage_seed";
-const USAGE_SCENARIO_VARIABLE: &str = "usage_scenario";
-const USAGE_GIT_VARIABLE: &str = "usage_git";
+pub const USAGE_SEED_VARIABLE: &str = "usage_seed";
+pub const USAGE_SCENARIO_VARIABLE: &str = "usage_scenario";
+pub const USAGE_GIT_VARIABLE: &str = "usage_git";
 
 /// Ensure the end-to-end base image exists and print its built or found line.
 ///

@@ -131,3 +131,12 @@ run_shell_command(
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
+
+# Run in a workspace so Podman sees the actual files compiled by Cargo.
+run_shell_command(
+    name="suite",
+    command="exec target/debug/run_commit_suite \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore", ":build"],
+    workdir=".",
+    tags=["manual"],
+)
