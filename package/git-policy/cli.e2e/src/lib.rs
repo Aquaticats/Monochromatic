@@ -2243,3 +2243,66 @@ mod check_guest_cancel_and_settle_steps;
 /// import { run } from './cancel-and-settle-commands-guest.ts';
 /// ```
 pub mod check_guest_cancel_and_settle;
+
+/// What:
+///  The deferred-origin guest driver's fixed guest scripts and required arm markers.
+/// Why:
+///  The build and arm scripts are one shared text the driver and its controls compare.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const build = [...].join('\n');
+/// const arm = [...EXPECTED_MARKERS.map(marker => `grep ... ${shellQuote(marker)}`)].join('\n');
+/// ```
+pub mod check_guest_deferred_origin_script_text;
+
+/// What:
+///  The process environment facts and provider-aware guest script execution.
+/// Why:
+///  A virtual-provider guest's hostname comes from its concrete provider record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const words = executionBackendWordsWithProvider(backend, recordedProviderOf({ name }));
+/// await guest({ chosen, script, log, timeoutMilliseconds });
+/// ```
+pub mod check_guest_deferred_origin_environment;
+
+/// What:
+///  The snapshot,
+///  push,
+///  build,
+///  arm,
+///  pull and marker-check steps of the driver.
+/// Why:
+///  The guest evidence must be produced and judged in the TypeScript driver's order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function run(chosen) { /* snapshot, push, guest build, guest arm, pull, verify */ }
+/// ```
+pub mod check_guest_deferred_origin_run;
+
+/// What:
+///  The clap command line of the deferred-origin guest driver.
+/// Why:
+///  Flags parse with clap while `--backend` keeps the shared resolver's refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const chosen = guestDriverOptions({ argv, defaultName, defaultLogDir });
+/// ```
+pub mod check_guest_deferred_origin_command;
+
+/// What:
+///  The reusable deferred-origin guest driver and its default paths.
+/// Why:
+///  The executable and the fixture controls exercise one validation and step order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const chosen = guestDriverOptions({ argv, defaultName: 'deferred-origin-check', defaultLogDir });
+/// await mkdir(chosen.logDir, { recursive: true, mode: FOLDER_MODE });
+/// await steps[chosen.step](chosen);
+/// ```
+pub mod check_guest_deferred_origin;

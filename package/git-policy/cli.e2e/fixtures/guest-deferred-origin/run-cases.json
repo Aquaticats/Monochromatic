@@ -1,0 +1,2943 @@
+{
+  "about": "Deferred-origin guest driver run order, guest scripts, markers, failures and multi-failure output",
+  "captureRevision": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+  "cases": [
+    {
+      "name": "all-libvirt-keep-guest",
+      "operation": "deferred-origin-guest-driver",
+      "sourceCommit": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+      "input": {
+        "argv": [
+          "all",
+          "--backend",
+          "libvirt",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs",
+          "--keep-guest"
+        ],
+        "env": {},
+        "preexisting": {},
+        "defaultLogDir": false,
+        "standin": {
+          "answers": {
+            "node": [
+              {}
+            ],
+            "tar": [
+              {}
+            ],
+            "mvm": [
+              {},
+              {},
+              {},
+              {
+                "writeLastArgument": "DEFERRED planned=proceed mark=0\nDEFERRED marked counts clones=1 holds=Counted(0)\nDEFERRED marked=refused step=origin-mark\nDEFERRED reaped=gone origin=\nDEFERRED promoted=refused\nDEFERRED done\n"
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "exitCode": 0,
+        "stdout": "deferred origin check guest: --keep-guest kept 'guest-a' to inspect and destroy\n",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "<recipe-driver>",
+              "create",
+              "--backend",
+              "libvirt",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<recipe-driver>",
+              "prepare",
+              "--backend",
+              "libvirt",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          },
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/subject.tar.gz",
+              "/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "test \"$(hostname)\" = guest-a && timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1\ntail --lines=3 /root/deferred-origin-build.log'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "test \"$(hostname)\" = guest-a && timeout 840 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_GUEST=guest-a\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_POOL=zfsstep15\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_PREFIX=/opt/openzfs-2.4.4\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_ROOT=/var/lib/zfs-step-15-fixture\ncd /opt/deferred-origin-check/package/git-policy/cli\nif cargo nextest run --release --locked --features test-only-switches --lib --run-ignored all --no-capture --status-level all --filterset \"test(the_deferred_origin_guest_arms)\" > /root/deferred-origin-arm.log 2>&1; then status=0; else status=$?; fi\ntail --lines=40 /root/deferred-origin-arm.log\ntest \"$status\" = 0\nif grep --quiet '\\''^SKIPPED'\\'' /root/deferred-origin-arm.log; then echo '\\''the arm returned without running'\\''; exit 1; fi\ngrep --quiet --fixed-strings '\\''DEFERRED planned=proceed mark=0'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED marked counts clones=1 holds=Counted(0)'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED marked=refused step=origin-mark'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED reaped=gone origin='\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED promoted=refused'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED done'\\'' /root/deferred-origin-arm.log\ncp /root/deferred-origin-arm.log /mnt/shared/deferred-origin-arm.log\nzpool destroy -f zfsstep15 2>/dev/null || true\nrm --force /var/lib/zfs-step-15-fixture/pool.img 2>/dev/null || true'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "pull",
+              "guest-a",
+              "/mnt/shared/deferred-origin-arm.log",
+              "<case>/logs/deferred-origin-arm.log"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "logFiles": [
+          {
+            "path": "<case>/logs/deferred-origin-arm.log",
+            "exists": true,
+            "mode": 384,
+            "content": "DEFERRED planned=proceed mark=0\nDEFERRED marked counts clones=1 holds=Counted(0)\nDEFERRED marked=refused step=origin-mark\nDEFERRED reaped=gone origin=\nDEFERRED promoted=refused\nDEFERRED done\n"
+          },
+          {
+            "path": "<case>/logs/guest-crate-build.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/guest-deferred-origin.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/guest-push.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/host-package.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/host-pull-arm.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          }
+        ],
+        "snapshot": {
+          "exists": true,
+          "hasWrapperCargoToml": true,
+          "hasDriverSource": true,
+          "mode": 448
+        }
+      }
+    },
+    {
+      "name": "all-ovh-full-order",
+      "operation": "deferred-origin-guest-driver",
+      "sourceCommit": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+      "input": {
+        "argv": [
+          "all",
+          "--backend",
+          "ovh",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "preexisting": {},
+        "defaultLogDir": false,
+        "standin": {
+          "answers": {
+            "node": [
+              {},
+              {}
+            ],
+            "tar": [
+              {}
+            ],
+            "mvm": [
+              {},
+              {},
+              {},
+              {},
+              {
+                "writeLastArgument": "DEFERRED planned=proceed mark=0\nDEFERRED marked counts clones=1 holds=Counted(0)\nDEFERRED marked=refused step=origin-mark\nDEFERRED reaped=gone origin=\nDEFERRED promoted=refused\nDEFERRED done\n"
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "exitCode": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "<recipe-driver>",
+              "create",
+              "--backend",
+              "ovh",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<recipe-driver>",
+              "prepare",
+              "--backend",
+              "ovh",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          },
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/subject.tar.gz",
+              "/mnt/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "test \"$(hostname)\" = mvm-guest-a && sudo --non-interactive -- timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1\ntail --lines=3 /root/deferred-origin-build.log'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "test \"$(hostname)\" = mvm-guest-a && sudo --non-interactive -- timeout 840 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_GUEST=mvm-guest-a\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_POOL=zfsstep15\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_PREFIX=/opt/openzfs-2.4.4\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_ROOT=/var/lib/zfs-step-15-fixture\ncd /opt/deferred-origin-check/package/git-policy/cli\nif cargo nextest run --release --locked --features test-only-switches --lib --run-ignored all --no-capture --status-level all --filterset \"test(the_deferred_origin_guest_arms)\" > /root/deferred-origin-arm.log 2>&1; then status=0; else status=$?; fi\ntail --lines=40 /root/deferred-origin-arm.log\ntest \"$status\" = 0\nif grep --quiet '\\''^SKIPPED'\\'' /root/deferred-origin-arm.log; then echo '\\''the arm returned without running'\\''; exit 1; fi\ngrep --quiet --fixed-strings '\\''DEFERRED planned=proceed mark=0'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED marked counts clones=1 holds=Counted(0)'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED marked=refused step=origin-mark'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED reaped=gone origin='\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED promoted=refused'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED done'\\'' /root/deferred-origin-arm.log\ncp /root/deferred-origin-arm.log /mnt/shared/deferred-origin-arm.log\nzpool destroy -f zfsstep15 2>/dev/null || true\nrm --force /var/lib/zfs-step-15-fixture/pool.img 2>/dev/null || true'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "guest-a",
+              "/mnt/shared/deferred-origin-arm.log",
+              "<case>/logs/deferred-origin-arm.log"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<recipe-driver>",
+              "destroy",
+              "--backend",
+              "ovh",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "logFiles": [
+          {
+            "path": "<case>/logs/deferred-origin-arm.log",
+            "exists": true,
+            "mode": 384,
+            "content": "DEFERRED planned=proceed mark=0\nDEFERRED marked counts clones=1 holds=Counted(0)\nDEFERRED marked=refused step=origin-mark\nDEFERRED reaped=gone origin=\nDEFERRED promoted=refused\nDEFERRED done\n"
+          },
+          {
+            "path": "<case>/logs/guest-crate-build.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/guest-deferred-origin.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/guest-push.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/guest-shared-folder.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/host-package.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/host-pull-arm.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          }
+        ],
+        "snapshot": {
+          "exists": true,
+          "hasWrapperCargoToml": true,
+          "hasDriverSource": true,
+          "mode": 448
+        }
+      }
+    },
+    {
+      "name": "run-beam-scripts",
+      "operation": "deferred-origin-guest-driver",
+      "sourceCommit": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+      "input": {
+        "argv": [
+          "run",
+          "--backend",
+          "beam",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "preexisting": {},
+        "defaultLogDir": false,
+        "standin": {
+          "answers": {
+            "tar": [
+              {}
+            ],
+            "mvm": [
+              {},
+              {},
+              {},
+              {},
+              {
+                "writeLastArgument": "DEFERRED planned=proceed mark=0\nDEFERRED marked counts clones=1 holds=Counted(0)\nDEFERRED marked=refused step=origin-mark\nDEFERRED reaped=gone origin=\nDEFERRED promoted=refused\nDEFERRED done\n"
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "exitCode": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "beam",
+              "exec",
+              "guest-a",
+              "--",
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "beam",
+              "push",
+              "guest-a",
+              "<case>/logs/subject.tar.gz",
+              "/mnt/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "beam",
+              "exec",
+              "guest-a",
+              "--",
+              "test \"$(hostname)\" = mvm-guest-a && timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1\ntail --lines=3 /root/deferred-origin-build.log'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "beam",
+              "exec",
+              "guest-a",
+              "--",
+              "test \"$(hostname)\" = mvm-guest-a && timeout 840 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_GUEST=mvm-guest-a\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_POOL=zfsstep15\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_PREFIX=/opt/openzfs-2.4.4\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_ROOT=/var/lib/zfs-step-15-fixture\ncd /opt/deferred-origin-check/package/git-policy/cli\nif cargo nextest run --release --locked --features test-only-switches --lib --run-ignored all --no-capture --status-level all --filterset \"test(the_deferred_origin_guest_arms)\" > /root/deferred-origin-arm.log 2>&1; then status=0; else status=$?; fi\ntail --lines=40 /root/deferred-origin-arm.log\ntest \"$status\" = 0\nif grep --quiet '\\''^SKIPPED'\\'' /root/deferred-origin-arm.log; then echo '\\''the arm returned without running'\\''; exit 1; fi\ngrep --quiet --fixed-strings '\\''DEFERRED planned=proceed mark=0'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED marked counts clones=1 holds=Counted(0)'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED marked=refused step=origin-mark'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED reaped=gone origin='\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED promoted=refused'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED done'\\'' /root/deferred-origin-arm.log\ncp /root/deferred-origin-arm.log /mnt/shared/deferred-origin-arm.log\nzpool destroy -f zfsstep15 2>/dev/null || true\nrm --force /var/lib/zfs-step-15-fixture/pool.img 2>/dev/null || true'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "beam",
+              "pull",
+              "guest-a",
+              "/mnt/shared/deferred-origin-arm.log",
+              "<case>/logs/deferred-origin-arm.log"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "logFiles": [
+          {
+            "path": "<case>/logs/deferred-origin-arm.log",
+            "exists": true,
+            "mode": 384,
+            "content": "DEFERRED planned=proceed mark=0\nDEFERRED marked counts clones=1 holds=Counted(0)\nDEFERRED marked=refused step=origin-mark\nDEFERRED reaped=gone origin=\nDEFERRED promoted=refused\nDEFERRED done\n"
+          },
+          {
+            "path": "<case>/logs/guest-crate-build.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/guest-deferred-origin.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/guest-push.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/guest-shared-folder.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/host-package.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/host-pull-arm.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          }
+        ],
+        "snapshot": {
+          "exists": true,
+          "hasWrapperCargoToml": true,
+          "hasDriverSource": true,
+          "mode": 448
+        }
+      }
+    },
+    {
+      "name": "run-gcloud-scripts",
+      "operation": "deferred-origin-guest-driver",
+      "sourceCommit": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+      "input": {
+        "argv": [
+          "run",
+          "--backend",
+          "gcloud",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "preexisting": {},
+        "defaultLogDir": false,
+        "standin": {
+          "answers": {
+            "tar": [
+              {}
+            ],
+            "mvm": [
+              {},
+              {},
+              {},
+              {},
+              {
+                "writeLastArgument": "DEFERRED planned=proceed mark=0\nDEFERRED marked counts clones=1 holds=Counted(0)\nDEFERRED marked=refused step=origin-mark\nDEFERRED reaped=gone origin=\nDEFERRED promoted=refused\nDEFERRED done\n"
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "exitCode": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "gcloud",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "gcloud",
+              "push",
+              "guest-a",
+              "<case>/logs/subject.tar.gz",
+              "/mnt/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "gcloud",
+              "exec",
+              "guest-a",
+              "--",
+              "test \"$(hostname)\" = mvm-guest-a && sudo --non-interactive -- timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1\ntail --lines=3 /root/deferred-origin-build.log'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "gcloud",
+              "exec",
+              "guest-a",
+              "--",
+              "test \"$(hostname)\" = mvm-guest-a && sudo --non-interactive -- timeout 840 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_GUEST=mvm-guest-a\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_POOL=zfsstep15\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_PREFIX=/opt/openzfs-2.4.4\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_ROOT=/var/lib/zfs-step-15-fixture\ncd /opt/deferred-origin-check/package/git-policy/cli\nif cargo nextest run --release --locked --features test-only-switches --lib --run-ignored all --no-capture --status-level all --filterset \"test(the_deferred_origin_guest_arms)\" > /root/deferred-origin-arm.log 2>&1; then status=0; else status=$?; fi\ntail --lines=40 /root/deferred-origin-arm.log\ntest \"$status\" = 0\nif grep --quiet '\\''^SKIPPED'\\'' /root/deferred-origin-arm.log; then echo '\\''the arm returned without running'\\''; exit 1; fi\ngrep --quiet --fixed-strings '\\''DEFERRED planned=proceed mark=0'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED marked counts clones=1 holds=Counted(0)'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED marked=refused step=origin-mark'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED reaped=gone origin='\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED promoted=refused'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED done'\\'' /root/deferred-origin-arm.log\ncp /root/deferred-origin-arm.log /mnt/shared/deferred-origin-arm.log\nzpool destroy -f zfsstep15 2>/dev/null || true\nrm --force /var/lib/zfs-step-15-fixture/pool.img 2>/dev/null || true'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "gcloud",
+              "pull",
+              "guest-a",
+              "/mnt/shared/deferred-origin-arm.log",
+              "<case>/logs/deferred-origin-arm.log"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "logFiles": [
+          {
+            "path": "<case>/logs/deferred-origin-arm.log",
+            "exists": true,
+            "mode": 384,
+            "content": "DEFERRED planned=proceed mark=0\nDEFERRED marked counts clones=1 holds=Counted(0)\nDEFERRED marked=refused step=origin-mark\nDEFERRED reaped=gone origin=\nDEFERRED promoted=refused\nDEFERRED done\n"
+          },
+          {
+            "path": "<case>/logs/guest-crate-build.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/guest-deferred-origin.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/guest-push.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/guest-shared-folder.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/host-package.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/host-pull-arm.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          }
+        ],
+        "snapshot": {
+          "exists": true,
+          "hasWrapperCargoToml": true,
+          "hasDriverSource": true,
+          "mode": 448
+        }
+      }
+    },
+    {
+      "name": "run-local-beam-gcloud-recorded-libvirt",
+      "operation": "deferred-origin-guest-driver",
+      "sourceCommit": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+      "input": {
+        "argv": [
+          "run",
+          "--backend",
+          "local-beam-gcloud",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {
+          "MVM_PROVIDER_RECORDS_DIR": "<case>/records"
+        },
+        "preexisting": {
+          "records/guest-a.json": "{\"provider\":\"libvirt\"}\n"
+        },
+        "defaultLogDir": false,
+        "standin": {
+          "answers": {
+            "tar": [
+              {}
+            ],
+            "mvm": [
+              {},
+              {},
+              {},
+              {},
+              {
+                "writeLastArgument": "DEFERRED planned=proceed mark=0\nDEFERRED marked counts clones=1 holds=Counted(0)\nDEFERRED marked=refused step=origin-mark\nDEFERRED reaped=gone origin=\nDEFERRED promoted=refused\nDEFERRED done\n"
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "exitCode": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "push",
+              "guest-a",
+              "<case>/logs/subject.tar.gz",
+              "/mnt/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "exec",
+              "guest-a",
+              "--",
+              "test \"$(hostname)\" = guest-a && sudo --non-interactive -- timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1\ntail --lines=3 /root/deferred-origin-build.log'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "exec",
+              "guest-a",
+              "--",
+              "test \"$(hostname)\" = guest-a && sudo --non-interactive -- timeout 840 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_GUEST=guest-a\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_POOL=zfsstep15\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_PREFIX=/opt/openzfs-2.4.4\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_ROOT=/var/lib/zfs-step-15-fixture\ncd /opt/deferred-origin-check/package/git-policy/cli\nif cargo nextest run --release --locked --features test-only-switches --lib --run-ignored all --no-capture --status-level all --filterset \"test(the_deferred_origin_guest_arms)\" > /root/deferred-origin-arm.log 2>&1; then status=0; else status=$?; fi\ntail --lines=40 /root/deferred-origin-arm.log\ntest \"$status\" = 0\nif grep --quiet '\\''^SKIPPED'\\'' /root/deferred-origin-arm.log; then echo '\\''the arm returned without running'\\''; exit 1; fi\ngrep --quiet --fixed-strings '\\''DEFERRED planned=proceed mark=0'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED marked counts clones=1 holds=Counted(0)'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED marked=refused step=origin-mark'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED reaped=gone origin='\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED promoted=refused'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED done'\\'' /root/deferred-origin-arm.log\ncp /root/deferred-origin-arm.log /mnt/shared/deferred-origin-arm.log\nzpool destroy -f zfsstep15 2>/dev/null || true\nrm --force /var/lib/zfs-step-15-fixture/pool.img 2>/dev/null || true'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "pull",
+              "guest-a",
+              "/mnt/shared/deferred-origin-arm.log",
+              "<case>/logs/deferred-origin-arm.log"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "logFiles": [
+          {
+            "path": "<case>/logs/deferred-origin-arm.log",
+            "exists": true,
+            "mode": 384,
+            "content": "DEFERRED planned=proceed mark=0\nDEFERRED marked counts clones=1 holds=Counted(0)\nDEFERRED marked=refused step=origin-mark\nDEFERRED reaped=gone origin=\nDEFERRED promoted=refused\nDEFERRED done\n"
+          },
+          {
+            "path": "<case>/logs/guest-crate-build.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/guest-deferred-origin.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/guest-push.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/guest-shared-folder.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/host-package.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/host-pull-arm.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          }
+        ],
+        "snapshot": {
+          "exists": true,
+          "hasWrapperCargoToml": true,
+          "hasDriverSource": true,
+          "mode": 448
+        }
+      }
+    },
+    {
+      "name": "run-missing-first-marker",
+      "operation": "deferred-origin-guest-driver",
+      "sourceCommit": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+      "input": {
+        "argv": [
+          "run",
+          "--backend",
+          "libvirt",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "preexisting": {},
+        "defaultLogDir": false,
+        "standin": {
+          "answers": {
+            "tar": [
+              {}
+            ],
+            "mvm": [
+              {},
+              {},
+              {},
+              {
+                "writeLastArgument": "DEFERRED marked counts clones=1 holds=Counted(0)\nDEFERRED marked=refused step=origin-mark\nDEFERRED reaped=gone origin=\nDEFERRED promoted=refused\nDEFERRED done\n"
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "Error: the pulled arm log lacks DEFERRED planned=proceed mark=0; the guest ran the arm without performing it",
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/subject.tar.gz",
+              "/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "test \"$(hostname)\" = guest-a && timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1\ntail --lines=3 /root/deferred-origin-build.log'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "test \"$(hostname)\" = guest-a && timeout 840 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_GUEST=guest-a\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_POOL=zfsstep15\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_PREFIX=/opt/openzfs-2.4.4\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_ROOT=/var/lib/zfs-step-15-fixture\ncd /opt/deferred-origin-check/package/git-policy/cli\nif cargo nextest run --release --locked --features test-only-switches --lib --run-ignored all --no-capture --status-level all --filterset \"test(the_deferred_origin_guest_arms)\" > /root/deferred-origin-arm.log 2>&1; then status=0; else status=$?; fi\ntail --lines=40 /root/deferred-origin-arm.log\ntest \"$status\" = 0\nif grep --quiet '\\''^SKIPPED'\\'' /root/deferred-origin-arm.log; then echo '\\''the arm returned without running'\\''; exit 1; fi\ngrep --quiet --fixed-strings '\\''DEFERRED planned=proceed mark=0'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED marked counts clones=1 holds=Counted(0)'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED marked=refused step=origin-mark'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED reaped=gone origin='\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED promoted=refused'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED done'\\'' /root/deferred-origin-arm.log\ncp /root/deferred-origin-arm.log /mnt/shared/deferred-origin-arm.log\nzpool destroy -f zfsstep15 2>/dev/null || true\nrm --force /var/lib/zfs-step-15-fixture/pool.img 2>/dev/null || true'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "pull",
+              "guest-a",
+              "/mnt/shared/deferred-origin-arm.log",
+              "<case>/logs/deferred-origin-arm.log"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "logFiles": [
+          {
+            "path": "<case>/logs/deferred-origin-arm.log",
+            "exists": true,
+            "mode": 384,
+            "content": "DEFERRED marked counts clones=1 holds=Counted(0)\nDEFERRED marked=refused step=origin-mark\nDEFERRED reaped=gone origin=\nDEFERRED promoted=refused\nDEFERRED done\n"
+          },
+          {
+            "path": "<case>/logs/guest-crate-build.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/guest-deferred-origin.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/guest-push.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/host-package.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/host-pull-arm.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          }
+        ],
+        "snapshot": {
+          "exists": true,
+          "hasWrapperCargoToml": true,
+          "hasDriverSource": true,
+          "mode": 448
+        }
+      }
+    },
+    {
+      "name": "run-missing-later-marker-names-first-missing",
+      "operation": "deferred-origin-guest-driver",
+      "sourceCommit": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+      "input": {
+        "argv": [
+          "run",
+          "--backend",
+          "libvirt",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "preexisting": {},
+        "defaultLogDir": false,
+        "standin": {
+          "answers": {
+            "tar": [
+              {}
+            ],
+            "mvm": [
+              {},
+              {},
+              {},
+              {
+                "writeLastArgument": "DEFERRED planned=proceed mark=0\nDEFERRED marked counts clones=1 holds=Counted(0)\nDEFERRED marked=refused step=origin-mark\nDEFERRED promoted=refused\n"
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "Error: the pulled arm log lacks DEFERRED reaped=gone origin=; the guest ran the arm without performing it",
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/subject.tar.gz",
+              "/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "test \"$(hostname)\" = guest-a && timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1\ntail --lines=3 /root/deferred-origin-build.log'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "test \"$(hostname)\" = guest-a && timeout 840 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_GUEST=guest-a\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_POOL=zfsstep15\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_PREFIX=/opt/openzfs-2.4.4\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_ROOT=/var/lib/zfs-step-15-fixture\ncd /opt/deferred-origin-check/package/git-policy/cli\nif cargo nextest run --release --locked --features test-only-switches --lib --run-ignored all --no-capture --status-level all --filterset \"test(the_deferred_origin_guest_arms)\" > /root/deferred-origin-arm.log 2>&1; then status=0; else status=$?; fi\ntail --lines=40 /root/deferred-origin-arm.log\ntest \"$status\" = 0\nif grep --quiet '\\''^SKIPPED'\\'' /root/deferred-origin-arm.log; then echo '\\''the arm returned without running'\\''; exit 1; fi\ngrep --quiet --fixed-strings '\\''DEFERRED planned=proceed mark=0'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED marked counts clones=1 holds=Counted(0)'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED marked=refused step=origin-mark'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED reaped=gone origin='\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED promoted=refused'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED done'\\'' /root/deferred-origin-arm.log\ncp /root/deferred-origin-arm.log /mnt/shared/deferred-origin-arm.log\nzpool destroy -f zfsstep15 2>/dev/null || true\nrm --force /var/lib/zfs-step-15-fixture/pool.img 2>/dev/null || true'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "pull",
+              "guest-a",
+              "/mnt/shared/deferred-origin-arm.log",
+              "<case>/logs/deferred-origin-arm.log"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "logFiles": [
+          {
+            "path": "<case>/logs/deferred-origin-arm.log",
+            "exists": true,
+            "mode": 384,
+            "content": "DEFERRED planned=proceed mark=0\nDEFERRED marked counts clones=1 holds=Counted(0)\nDEFERRED marked=refused step=origin-mark\nDEFERRED promoted=refused\n"
+          },
+          {
+            "path": "<case>/logs/guest-crate-build.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/guest-deferred-origin.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/guest-push.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/host-package.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/host-pull-arm.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          }
+        ],
+        "snapshot": {
+          "exists": true,
+          "hasWrapperCargoToml": true,
+          "hasDriverSource": true,
+          "mode": 448
+        }
+      }
+    },
+    {
+      "name": "run-skipped-line-refuses",
+      "operation": "deferred-origin-guest-driver",
+      "sourceCommit": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+      "input": {
+        "argv": [
+          "run",
+          "--backend",
+          "libvirt",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "preexisting": {},
+        "defaultLogDir": false,
+        "standin": {
+          "answers": {
+            "tar": [
+              {}
+            ],
+            "mvm": [
+              {},
+              {},
+              {},
+              {
+                "writeLastArgument": "DEFERRED planned=proceed mark=0\nDEFERRED marked counts clones=1 holds=Counted(0)\nDEFERRED marked=refused step=origin-mark\nDEFERRED reaped=gone origin=\nDEFERRED promoted=refused\nDEFERRED done\nSKIPPED the arm did not run\n"
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "Error: the pulled arm log holds a SKIPPED line, so the arm did not run",
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/subject.tar.gz",
+              "/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "test \"$(hostname)\" = guest-a && timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1\ntail --lines=3 /root/deferred-origin-build.log'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "test \"$(hostname)\" = guest-a && timeout 840 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_GUEST=guest-a\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_POOL=zfsstep15\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_PREFIX=/opt/openzfs-2.4.4\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_ROOT=/var/lib/zfs-step-15-fixture\ncd /opt/deferred-origin-check/package/git-policy/cli\nif cargo nextest run --release --locked --features test-only-switches --lib --run-ignored all --no-capture --status-level all --filterset \"test(the_deferred_origin_guest_arms)\" > /root/deferred-origin-arm.log 2>&1; then status=0; else status=$?; fi\ntail --lines=40 /root/deferred-origin-arm.log\ntest \"$status\" = 0\nif grep --quiet '\\''^SKIPPED'\\'' /root/deferred-origin-arm.log; then echo '\\''the arm returned without running'\\''; exit 1; fi\ngrep --quiet --fixed-strings '\\''DEFERRED planned=proceed mark=0'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED marked counts clones=1 holds=Counted(0)'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED marked=refused step=origin-mark'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED reaped=gone origin='\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED promoted=refused'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED done'\\'' /root/deferred-origin-arm.log\ncp /root/deferred-origin-arm.log /mnt/shared/deferred-origin-arm.log\nzpool destroy -f zfsstep15 2>/dev/null || true\nrm --force /var/lib/zfs-step-15-fixture/pool.img 2>/dev/null || true'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "pull",
+              "guest-a",
+              "/mnt/shared/deferred-origin-arm.log",
+              "<case>/logs/deferred-origin-arm.log"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "logFiles": [
+          {
+            "path": "<case>/logs/deferred-origin-arm.log",
+            "exists": true,
+            "mode": 384,
+            "content": "DEFERRED planned=proceed mark=0\nDEFERRED marked counts clones=1 holds=Counted(0)\nDEFERRED marked=refused step=origin-mark\nDEFERRED reaped=gone origin=\nDEFERRED promoted=refused\nDEFERRED done\nSKIPPED the arm did not run\n"
+          },
+          {
+            "path": "<case>/logs/guest-crate-build.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/guest-deferred-origin.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/guest-push.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/host-package.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/host-pull-arm.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          }
+        ],
+        "snapshot": {
+          "exists": true,
+          "hasWrapperCargoToml": true,
+          "hasDriverSource": true,
+          "mode": 448
+        }
+      }
+    },
+    {
+      "name": "run-skipped-word-inside-line-passes",
+      "operation": "deferred-origin-guest-driver",
+      "sourceCommit": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+      "input": {
+        "argv": [
+          "run",
+          "--backend",
+          "libvirt",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "preexisting": {},
+        "defaultLogDir": false,
+        "standin": {
+          "answers": {
+            "tar": [
+              {}
+            ],
+            "mvm": [
+              {},
+              {},
+              {},
+              {
+                "writeLastArgument": "DEFERRED planned=proceed mark=0\nDEFERRED marked counts clones=1 holds=Counted(0)\nDEFERRED marked=refused step=origin-mark\nDEFERRED reaped=gone origin=\nDEFERRED promoted=refused\nDEFERRED done\nthe arm printed SKIPPED once\n  SKIPPED indented\n"
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "exitCode": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/subject.tar.gz",
+              "/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "test \"$(hostname)\" = guest-a && timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1\ntail --lines=3 /root/deferred-origin-build.log'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "test \"$(hostname)\" = guest-a && timeout 840 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_GUEST=guest-a\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_POOL=zfsstep15\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_PREFIX=/opt/openzfs-2.4.4\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_ROOT=/var/lib/zfs-step-15-fixture\ncd /opt/deferred-origin-check/package/git-policy/cli\nif cargo nextest run --release --locked --features test-only-switches --lib --run-ignored all --no-capture --status-level all --filterset \"test(the_deferred_origin_guest_arms)\" > /root/deferred-origin-arm.log 2>&1; then status=0; else status=$?; fi\ntail --lines=40 /root/deferred-origin-arm.log\ntest \"$status\" = 0\nif grep --quiet '\\''^SKIPPED'\\'' /root/deferred-origin-arm.log; then echo '\\''the arm returned without running'\\''; exit 1; fi\ngrep --quiet --fixed-strings '\\''DEFERRED planned=proceed mark=0'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED marked counts clones=1 holds=Counted(0)'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED marked=refused step=origin-mark'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED reaped=gone origin='\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED promoted=refused'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED done'\\'' /root/deferred-origin-arm.log\ncp /root/deferred-origin-arm.log /mnt/shared/deferred-origin-arm.log\nzpool destroy -f zfsstep15 2>/dev/null || true\nrm --force /var/lib/zfs-step-15-fixture/pool.img 2>/dev/null || true'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "pull",
+              "guest-a",
+              "/mnt/shared/deferred-origin-arm.log",
+              "<case>/logs/deferred-origin-arm.log"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "logFiles": [
+          {
+            "path": "<case>/logs/deferred-origin-arm.log",
+            "exists": true,
+            "mode": 384,
+            "content": "DEFERRED planned=proceed mark=0\nDEFERRED marked counts clones=1 holds=Counted(0)\nDEFERRED marked=refused step=origin-mark\nDEFERRED reaped=gone origin=\nDEFERRED promoted=refused\nDEFERRED done\nthe arm printed SKIPPED once\n  SKIPPED indented\n"
+          },
+          {
+            "path": "<case>/logs/guest-crate-build.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/guest-deferred-origin.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/guest-push.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/host-package.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/host-pull-arm.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          }
+        ],
+        "snapshot": {
+          "exists": true,
+          "hasWrapperCargoToml": true,
+          "hasDriverSource": true,
+          "mode": 448
+        }
+      }
+    },
+    {
+      "name": "run-build-step-fails",
+      "operation": "deferred-origin-guest-driver",
+      "sourceCommit": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+      "input": {
+        "argv": [
+          "run",
+          "--backend",
+          "ovh",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "preexisting": {},
+        "defaultLogDir": false,
+        "standin": {
+          "answers": {
+            "tar": [
+              {}
+            ],
+            "mvm": [
+              {},
+              {},
+              {
+                "status": 7,
+                "stderr": "compile stopped here\n"
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "GuestDriverError: mvm exec exited 7; see guest-crate-build.log",
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/subject.tar.gz",
+              "/mnt/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "test \"$(hostname)\" = mvm-guest-a && sudo --non-interactive -- timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1\ntail --lines=3 /root/deferred-origin-build.log'"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "logFiles": [
+          {
+            "path": "<case>/logs/guest-crate-build.log",
+            "exists": true,
+            "mode": 384,
+            "content": "compile stopped here\n"
+          },
+          {
+            "path": "<case>/logs/guest-push.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/guest-shared-folder.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/host-package.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          }
+        ],
+        "snapshot": {
+          "exists": true,
+          "hasWrapperCargoToml": true,
+          "hasDriverSource": true,
+          "mode": 448
+        }
+      }
+    },
+    {
+      "name": "run-shared-folder-fails",
+      "operation": "deferred-origin-guest-driver",
+      "sourceCommit": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+      "input": {
+        "argv": [
+          "run",
+          "--backend",
+          "ovh",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "preexisting": {},
+        "defaultLogDir": false,
+        "standin": {
+          "answers": {
+            "tar": [
+              {}
+            ],
+            "mvm": [
+              {
+                "status": 5,
+                "stderr": "provider said no\n"
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "Error: mvm --backend ovh exec guest-a -- sudo --non-interactive -- install --directory --owner ubuntu --group ubuntu --mode 0755 /mnt/shared exited 5: the machine did not make /mnt/shared, so no pushed file could reach it; mvm said: provider said no; 'guest-a' stands, so running the same command again is what a read the provider did not answer asks for",
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "logFiles": [
+          {
+            "path": "<case>/logs/guest-shared-folder.log",
+            "exists": true,
+            "mode": 384,
+            "content": "provider said no\n"
+          },
+          {
+            "path": "<case>/logs/host-package.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          }
+        ],
+        "snapshot": {
+          "exists": true,
+          "hasWrapperCargoToml": true,
+          "hasDriverSource": true,
+          "mode": 448
+        }
+      }
+    },
+    {
+      "name": "run-tar-fails",
+      "operation": "deferred-origin-guest-driver",
+      "sourceCommit": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+      "input": {
+        "argv": [
+          "run",
+          "--backend",
+          "libvirt",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "preexisting": {},
+        "defaultLogDir": false,
+        "standin": {
+          "answers": {
+            "tar": [
+              {
+                "status": 2,
+                "stderr": "tar: cannot write\n"
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "GuestDriverError: tar --create --gzip --file <case>/logs/subject.tar.gz --exclude=target --directory <case>/logs/snapshot . exited 2, and the last lines it wrote are:\ntar: cannot write\nits whole output is kept in <case>/logs/host-package.log.failed, which a later call cannot write over;\nhost-package.log holds this call's output alone, and the next call of this task opens it again",
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "logFiles": [
+          {
+            "path": "<case>/logs/host-package.log",
+            "exists": true,
+            "mode": 384,
+            "content": "tar: cannot write\n"
+          },
+          {
+            "path": "<case>/logs/host-package.log.failed",
+            "exists": true,
+            "mode": 384,
+            "content": "tar: cannot write\n"
+          }
+        ],
+        "snapshot": {
+          "exists": true,
+          "hasWrapperCargoToml": true,
+          "hasDriverSource": true,
+          "mode": 448
+        }
+      }
+    },
+    {
+      "name": "run-push-fails",
+      "operation": "deferred-origin-guest-driver",
+      "sourceCommit": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+      "input": {
+        "argv": [
+          "run",
+          "--backend",
+          "ovh",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "preexisting": {},
+        "defaultLogDir": false,
+        "standin": {
+          "answers": {
+            "tar": [
+              {}
+            ],
+            "mvm": [
+              {},
+              {
+                "status": 1,
+                "stderr": "push refused\n"
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "GuestDriverError: mvm --backend ovh push guest-a <case>/logs/subject.tar.gz /mnt/shared/subject.tar.gz exited 1, and the last lines it wrote are:\npush refused\nits whole output is kept in <case>/logs/guest-push.log.failed, which a later call cannot write over;\nguest-push.log holds this call's output alone, and the next call of this task opens it again",
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/subject.tar.gz",
+              "/mnt/shared/subject.tar.gz"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "logFiles": [
+          {
+            "path": "<case>/logs/guest-push.log",
+            "exists": true,
+            "mode": 384,
+            "content": "push refused\n"
+          },
+          {
+            "path": "<case>/logs/guest-push.log.failed",
+            "exists": true,
+            "mode": 384,
+            "content": "push refused\n"
+          },
+          {
+            "path": "<case>/logs/guest-shared-folder.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/host-package.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          }
+        ],
+        "snapshot": {
+          "exists": true,
+          "hasWrapperCargoToml": true,
+          "hasDriverSource": true,
+          "mode": 448
+        }
+      }
+    },
+    {
+      "name": "run-pull-fails",
+      "operation": "deferred-origin-guest-driver",
+      "sourceCommit": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+      "input": {
+        "argv": [
+          "run",
+          "--backend",
+          "libvirt",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "preexisting": {},
+        "defaultLogDir": false,
+        "standin": {
+          "answers": {
+            "tar": [
+              {}
+            ],
+            "mvm": [
+              {},
+              {},
+              {},
+              {
+                "status": 4,
+                "stderr": "cat: no such file\n"
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "GuestDriverError: mvm --backend libvirt pull guest-a /mnt/shared/deferred-origin-arm.log <case>/logs/deferred-origin-arm.log exited 4, and the last lines it wrote are:\ncat: no such file\nits whole output is kept in <case>/logs/host-pull-arm.log.failed, which a later call cannot write over;\nhost-pull-arm.log holds this call's output alone, and the next call of this task opens it again",
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/subject.tar.gz",
+              "/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "test \"$(hostname)\" = guest-a && timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1\ntail --lines=3 /root/deferred-origin-build.log'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "test \"$(hostname)\" = guest-a && timeout 840 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_GUEST=guest-a\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_POOL=zfsstep15\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_PREFIX=/opt/openzfs-2.4.4\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_ROOT=/var/lib/zfs-step-15-fixture\ncd /opt/deferred-origin-check/package/git-policy/cli\nif cargo nextest run --release --locked --features test-only-switches --lib --run-ignored all --no-capture --status-level all --filterset \"test(the_deferred_origin_guest_arms)\" > /root/deferred-origin-arm.log 2>&1; then status=0; else status=$?; fi\ntail --lines=40 /root/deferred-origin-arm.log\ntest \"$status\" = 0\nif grep --quiet '\\''^SKIPPED'\\'' /root/deferred-origin-arm.log; then echo '\\''the arm returned without running'\\''; exit 1; fi\ngrep --quiet --fixed-strings '\\''DEFERRED planned=proceed mark=0'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED marked counts clones=1 holds=Counted(0)'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED marked=refused step=origin-mark'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED reaped=gone origin='\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED promoted=refused'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED done'\\'' /root/deferred-origin-arm.log\ncp /root/deferred-origin-arm.log /mnt/shared/deferred-origin-arm.log\nzpool destroy -f zfsstep15 2>/dev/null || true\nrm --force /var/lib/zfs-step-15-fixture/pool.img 2>/dev/null || true'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "pull",
+              "guest-a",
+              "/mnt/shared/deferred-origin-arm.log",
+              "<case>/logs/deferred-origin-arm.log"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "logFiles": [
+          {
+            "path": "<case>/logs/guest-crate-build.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/guest-deferred-origin.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/guest-push.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/host-package.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/host-pull-arm.log",
+            "exists": true,
+            "mode": 384,
+            "content": "cat: no such file\n"
+          },
+          {
+            "path": "<case>/logs/host-pull-arm.log.failed",
+            "exists": true,
+            "mode": 384,
+            "content": "cat: no such file\n"
+          }
+        ],
+        "snapshot": {
+          "exists": true,
+          "hasWrapperCargoToml": true,
+          "hasDriverSource": true,
+          "mode": 448
+        }
+      }
+    },
+    {
+      "name": "run-pulled-log-absent",
+      "operation": "deferred-origin-guest-driver",
+      "sourceCommit": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+      "input": {
+        "argv": [
+          "run",
+          "--backend",
+          "libvirt",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "preexisting": {},
+        "defaultLogDir": false,
+        "standin": {
+          "answers": {
+            "tar": [
+              {}
+            ],
+            "mvm": [
+              {},
+              {},
+              {},
+              {}
+            ]
+          }
+        }
+      },
+      "expected": {
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "Error: ENOENT: no such file or directory, open '<case>/logs/deferred-origin-arm.log'",
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/subject.tar.gz",
+              "/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "test \"$(hostname)\" = guest-a && timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1\ntail --lines=3 /root/deferred-origin-build.log'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "test \"$(hostname)\" = guest-a && timeout 840 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_GUEST=guest-a\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_POOL=zfsstep15\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_PREFIX=/opt/openzfs-2.4.4\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_ROOT=/var/lib/zfs-step-15-fixture\ncd /opt/deferred-origin-check/package/git-policy/cli\nif cargo nextest run --release --locked --features test-only-switches --lib --run-ignored all --no-capture --status-level all --filterset \"test(the_deferred_origin_guest_arms)\" > /root/deferred-origin-arm.log 2>&1; then status=0; else status=$?; fi\ntail --lines=40 /root/deferred-origin-arm.log\ntest \"$status\" = 0\nif grep --quiet '\\''^SKIPPED'\\'' /root/deferred-origin-arm.log; then echo '\\''the arm returned without running'\\''; exit 1; fi\ngrep --quiet --fixed-strings '\\''DEFERRED planned=proceed mark=0'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED marked counts clones=1 holds=Counted(0)'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED marked=refused step=origin-mark'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED reaped=gone origin='\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED promoted=refused'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED done'\\'' /root/deferred-origin-arm.log\ncp /root/deferred-origin-arm.log /mnt/shared/deferred-origin-arm.log\nzpool destroy -f zfsstep15 2>/dev/null || true\nrm --force /var/lib/zfs-step-15-fixture/pool.img 2>/dev/null || true'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "pull",
+              "guest-a",
+              "/mnt/shared/deferred-origin-arm.log",
+              "<case>/logs/deferred-origin-arm.log"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "logFiles": [
+          {
+            "path": "<case>/logs/guest-crate-build.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/guest-deferred-origin.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/guest-push.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/host-package.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/host-pull-arm.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          }
+        ],
+        "snapshot": {
+          "exists": true,
+          "hasWrapperCargoToml": true,
+          "hasDriverSource": true,
+          "mode": 448
+        }
+      }
+    },
+    {
+      "name": "all-work-fails-and-destroy-fails",
+      "operation": "deferred-origin-guest-driver",
+      "sourceCommit": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+      "input": {
+        "argv": [
+          "all",
+          "--backend",
+          "ovh",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "preexisting": {},
+        "defaultLogDir": false,
+        "standin": {
+          "answers": {
+            "node": [
+              {},
+              {},
+              {
+                "status": 9
+              }
+            ],
+            "tar": [
+              {}
+            ],
+            "mvm": [
+              {},
+              {},
+              {},
+              {},
+              {
+                "writeLastArgument": "DEFERRED planned=proceed mark=0\nDEFERRED marked counts clones=1 holds=Counted(0)\nDEFERRED marked=refused step=origin-mark\nDEFERRED reaped=gone origin=\nDEFERRED promoted=refused\n"
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "git-policy guest run: destroying 'guest-a' also failed: GuestDriverError: the guest recipe's destroy step exited 9\nError: the pulled arm log lacks DEFERRED done; the guest ran the arm without performing it",
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "<recipe-driver>",
+              "create",
+              "--backend",
+              "ovh",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<recipe-driver>",
+              "prepare",
+              "--backend",
+              "ovh",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          },
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/subject.tar.gz",
+              "/mnt/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "test \"$(hostname)\" = mvm-guest-a && sudo --non-interactive -- timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1\ntail --lines=3 /root/deferred-origin-build.log'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "test \"$(hostname)\" = mvm-guest-a && sudo --non-interactive -- timeout 840 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_GUEST=mvm-guest-a\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_POOL=zfsstep15\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_PREFIX=/opt/openzfs-2.4.4\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_ROOT=/var/lib/zfs-step-15-fixture\ncd /opt/deferred-origin-check/package/git-policy/cli\nif cargo nextest run --release --locked --features test-only-switches --lib --run-ignored all --no-capture --status-level all --filterset \"test(the_deferred_origin_guest_arms)\" > /root/deferred-origin-arm.log 2>&1; then status=0; else status=$?; fi\ntail --lines=40 /root/deferred-origin-arm.log\ntest \"$status\" = 0\nif grep --quiet '\\''^SKIPPED'\\'' /root/deferred-origin-arm.log; then echo '\\''the arm returned without running'\\''; exit 1; fi\ngrep --quiet --fixed-strings '\\''DEFERRED planned=proceed mark=0'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED marked counts clones=1 holds=Counted(0)'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED marked=refused step=origin-mark'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED reaped=gone origin='\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED promoted=refused'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED done'\\'' /root/deferred-origin-arm.log\ncp /root/deferred-origin-arm.log /mnt/shared/deferred-origin-arm.log\nzpool destroy -f zfsstep15 2>/dev/null || true\nrm --force /var/lib/zfs-step-15-fixture/pool.img 2>/dev/null || true'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "guest-a",
+              "/mnt/shared/deferred-origin-arm.log",
+              "<case>/logs/deferred-origin-arm.log"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<recipe-driver>",
+              "destroy",
+              "--backend",
+              "ovh",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "logFiles": [
+          {
+            "path": "<case>/logs/deferred-origin-arm.log",
+            "exists": true,
+            "mode": 384,
+            "content": "DEFERRED planned=proceed mark=0\nDEFERRED marked counts clones=1 holds=Counted(0)\nDEFERRED marked=refused step=origin-mark\nDEFERRED reaped=gone origin=\nDEFERRED promoted=refused\n"
+          },
+          {
+            "path": "<case>/logs/guest-crate-build.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/guest-deferred-origin.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/guest-push.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/guest-shared-folder.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/host-package.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/host-pull-arm.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          }
+        ],
+        "snapshot": {
+          "exists": true,
+          "hasWrapperCargoToml": true,
+          "hasDriverSource": true,
+          "mode": 448
+        }
+      }
+    },
+    {
+      "name": "all-keep-guest-work-fails",
+      "operation": "deferred-origin-guest-driver",
+      "sourceCommit": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+      "input": {
+        "argv": [
+          "all",
+          "--backend",
+          "libvirt",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs",
+          "--keep-guest"
+        ],
+        "env": {},
+        "preexisting": {},
+        "defaultLogDir": false,
+        "standin": {
+          "answers": {
+            "node": [
+              {}
+            ],
+            "tar": [
+              {}
+            ],
+            "mvm": [
+              {},
+              {},
+              {},
+              {
+                "writeLastArgument": "DEFERRED planned=proceed mark=0\nDEFERRED marked counts clones=1 holds=Counted(0)\nDEFERRED marked=refused step=origin-mark\nDEFERRED reaped=gone origin=\nDEFERRED promoted=refused\n"
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "exitCode": 1,
+        "stdout": "deferred origin check guest: --keep-guest kept 'guest-a' to inspect and destroy\n",
+        "stderr": "Error: the pulled arm log lacks DEFERRED done; the guest ran the arm without performing it",
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "<recipe-driver>",
+              "create",
+              "--backend",
+              "libvirt",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<recipe-driver>",
+              "prepare",
+              "--backend",
+              "libvirt",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          },
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/subject.tar.gz",
+              "/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "test \"$(hostname)\" = guest-a && timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1\ntail --lines=3 /root/deferred-origin-build.log'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "test \"$(hostname)\" = guest-a && timeout 840 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_GUEST=guest-a\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_POOL=zfsstep15\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_PREFIX=/opt/openzfs-2.4.4\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_ROOT=/var/lib/zfs-step-15-fixture\ncd /opt/deferred-origin-check/package/git-policy/cli\nif cargo nextest run --release --locked --features test-only-switches --lib --run-ignored all --no-capture --status-level all --filterset \"test(the_deferred_origin_guest_arms)\" > /root/deferred-origin-arm.log 2>&1; then status=0; else status=$?; fi\ntail --lines=40 /root/deferred-origin-arm.log\ntest \"$status\" = 0\nif grep --quiet '\\''^SKIPPED'\\'' /root/deferred-origin-arm.log; then echo '\\''the arm returned without running'\\''; exit 1; fi\ngrep --quiet --fixed-strings '\\''DEFERRED planned=proceed mark=0'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED marked counts clones=1 holds=Counted(0)'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED marked=refused step=origin-mark'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED reaped=gone origin='\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED promoted=refused'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED done'\\'' /root/deferred-origin-arm.log\ncp /root/deferred-origin-arm.log /mnt/shared/deferred-origin-arm.log\nzpool destroy -f zfsstep15 2>/dev/null || true\nrm --force /var/lib/zfs-step-15-fixture/pool.img 2>/dev/null || true'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "pull",
+              "guest-a",
+              "/mnt/shared/deferred-origin-arm.log",
+              "<case>/logs/deferred-origin-arm.log"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "logFiles": [
+          {
+            "path": "<case>/logs/deferred-origin-arm.log",
+            "exists": true,
+            "mode": 384,
+            "content": "DEFERRED planned=proceed mark=0\nDEFERRED marked counts clones=1 holds=Counted(0)\nDEFERRED marked=refused step=origin-mark\nDEFERRED reaped=gone origin=\nDEFERRED promoted=refused\n"
+          },
+          {
+            "path": "<case>/logs/guest-crate-build.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/guest-deferred-origin.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/guest-push.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/host-package.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/host-pull-arm.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          }
+        ],
+        "snapshot": {
+          "exists": true,
+          "hasWrapperCargoToml": true,
+          "hasDriverSource": true,
+          "mode": 448
+        }
+      }
+    },
+    {
+      "name": "all-prepare-fails-still-destroys",
+      "operation": "deferred-origin-guest-driver",
+      "sourceCommit": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+      "input": {
+        "argv": [
+          "all",
+          "--backend",
+          "ovh",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "preexisting": {},
+        "defaultLogDir": false,
+        "standin": {
+          "answers": {
+            "node": [
+              {},
+              {
+                "status": 5
+              },
+              {}
+            ]
+          }
+        }
+      },
+      "expected": {
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "GuestDriverError: the guest recipe's prepare step exited 5",
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "<recipe-driver>",
+              "create",
+              "--backend",
+              "ovh",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<recipe-driver>",
+              "prepare",
+              "--backend",
+              "ovh",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<recipe-driver>",
+              "destroy",
+              "--backend",
+              "ovh",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "logFiles": [],
+        "snapshot": {
+          "exists": false,
+          "hasWrapperCargoToml": false,
+          "hasDriverSource": false
+        }
+      }
+    },
+    {
+      "name": "all-work-fails-destroy-succeeds",
+      "operation": "deferred-origin-guest-driver",
+      "sourceCommit": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+      "input": {
+        "argv": [
+          "all",
+          "--backend",
+          "libvirt",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "preexisting": {},
+        "defaultLogDir": false,
+        "standin": {
+          "answers": {
+            "node": [
+              {}
+            ],
+            "tar": [
+              {}
+            ],
+            "mvm": [
+              {},
+              {},
+              {},
+              {
+                "writeLastArgument": "DEFERRED planned=proceed mark=0\nDEFERRED marked counts clones=1 holds=Counted(0)\nDEFERRED marked=refused step=origin-mark\nDEFERRED reaped=gone origin=\nDEFERRED promoted=refused\n"
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "Error: the pulled arm log lacks DEFERRED done; the guest ran the arm without performing it",
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "<recipe-driver>",
+              "create",
+              "--backend",
+              "libvirt",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<recipe-driver>",
+              "prepare",
+              "--backend",
+              "libvirt",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          },
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/subject.tar.gz",
+              "/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "test \"$(hostname)\" = guest-a && timeout 2340 sh -ec 'set -eu\nif test -f /root/subject.tar.gz; then :; else cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/deferred-origin-check\nmkdir --parents /opt/deferred-origin-check\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/deferred-origin-check\ncd /opt/deferred-origin-check/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1\ntail --lines=3 /root/deferred-origin-build.log'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "test \"$(hostname)\" = guest-a && timeout 840 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_GUEST=guest-a\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_POOL=zfsstep15\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_PREFIX=/opt/openzfs-2.4.4\nexport CLI_GIT_ZFS_DEFERRED_ORIGIN_ROOT=/var/lib/zfs-step-15-fixture\ncd /opt/deferred-origin-check/package/git-policy/cli\nif cargo nextest run --release --locked --features test-only-switches --lib --run-ignored all --no-capture --status-level all --filterset \"test(the_deferred_origin_guest_arms)\" > /root/deferred-origin-arm.log 2>&1; then status=0; else status=$?; fi\ntail --lines=40 /root/deferred-origin-arm.log\ntest \"$status\" = 0\nif grep --quiet '\\''^SKIPPED'\\'' /root/deferred-origin-arm.log; then echo '\\''the arm returned without running'\\''; exit 1; fi\ngrep --quiet --fixed-strings '\\''DEFERRED planned=proceed mark=0'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED marked counts clones=1 holds=Counted(0)'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED marked=refused step=origin-mark'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED reaped=gone origin='\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED promoted=refused'\\'' /root/deferred-origin-arm.log\ngrep --quiet --fixed-strings '\\''DEFERRED done'\\'' /root/deferred-origin-arm.log\ncp /root/deferred-origin-arm.log /mnt/shared/deferred-origin-arm.log\nzpool destroy -f zfsstep15 2>/dev/null || true\nrm --force /var/lib/zfs-step-15-fixture/pool.img 2>/dev/null || true'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "pull",
+              "guest-a",
+              "/mnt/shared/deferred-origin-arm.log",
+              "<case>/logs/deferred-origin-arm.log"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<recipe-driver>",
+              "destroy",
+              "--backend",
+              "libvirt",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "logFiles": [
+          {
+            "path": "<case>/logs/deferred-origin-arm.log",
+            "exists": true,
+            "mode": 384,
+            "content": "DEFERRED planned=proceed mark=0\nDEFERRED marked counts clones=1 holds=Counted(0)\nDEFERRED marked=refused step=origin-mark\nDEFERRED reaped=gone origin=\nDEFERRED promoted=refused\n"
+          },
+          {
+            "path": "<case>/logs/guest-crate-build.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/guest-deferred-origin.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/guest-push.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/host-package.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "<case>/logs/host-pull-arm.log",
+            "exists": true,
+            "mode": 384,
+            "content": ""
+          }
+        ],
+        "snapshot": {
+          "exists": true,
+          "hasWrapperCargoToml": true,
+          "hasDriverSource": true,
+          "mode": 448
+        }
+      }
+    }
+  ]
+}
