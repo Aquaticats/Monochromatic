@@ -29,6 +29,7 @@ fn as_read_back(n: &crate::backend::NewRule) -> Rule {
         action: n.action,
         profiles: n.profiles,
         enabled: n.enabled,
+        detail: Default::default(),
     }
 }
 

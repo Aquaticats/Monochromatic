@@ -40,6 +40,12 @@ pub struct SweepReport {
 
 /// Walk, diff, and produce a plan. Reads the firewall; changes nothing.
 pub fn sweep(firewall: &dyn FirewallBackend, cfg: &WatchConfig) -> Result<SweepReport> {
+    // A switched-off folder rule counts as absent: its rules are removed and files fall to any outer folder.
+    let active = WatchConfig {
+        version: cfg.version,
+        watches: cfg.watches.iter().filter(|w| return w.enabled).cloned().collect(),
+    };
+    let cfg = &active;
     let mut report = SweepReport::default();
 
     // A set, because nested watches mean the same file is found more than once —

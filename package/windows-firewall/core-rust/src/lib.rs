@@ -32,13 +32,32 @@
 // an `unsafe fn` is implicitly an unsafe block, which hides which operation is
 // actually the dangerous one.
 #![deny(unsafe_op_in_unsafe_fn)]
+
 #![warn(clippy::all)]
 
+#[cfg(not(windows))]
+compile_error!("wfwc manages the Windows Firewall and builds for Windows only; on another system pass --target x86_64-pc-windows-gnu");
+
 pub mod backend;
+pub mod system_text;
+pub mod rule_lookup;
+pub mod reach;
+pub mod network;
+pub mod listeners;
+pub mod journal;
+pub mod history;
+pub mod event_xml;
+pub mod event_log;
+pub mod blocked;
+pub mod audit;
+pub mod backend_com;
+mod backend_com_enum;
+mod backend_com_properties;
 pub mod backend_fake;
 pub mod compose;
 pub mod config;
 pub mod config_store;
+pub mod elevation;
 pub mod error;
 pub mod guard;
 pub mod identity;
@@ -54,19 +73,6 @@ pub mod scan_path;
 pub mod scan_pe;
 pub mod sweep;
 
-// The COM backend only exists on Windows. On any other host the crate still
-// compiles and its tests still run against `backend_fake`, which keeps the pure
-// logic (reconciler, precedence, guards) portable.
-//
-// TS map: closest to a conditional export in package.json, but resolved by the
-// compiler rather than the module loader, so non-Windows builds never even
-// parse the COM code.
-#[cfg(windows)]
-pub mod backend_com;
-#[cfg(windows)]
-mod backend_com_enum;
-#[cfg(windows)]
-pub mod elevation;
 
 pub use error::{Result, WfwcError};
 

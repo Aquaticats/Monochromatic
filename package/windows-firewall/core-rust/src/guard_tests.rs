@@ -22,6 +22,7 @@ fn plan_with_adds(n: usize) -> Plan {
                 action: Action::Block,
                 profiles: Profiles::ALL,
                 enabled: true,
+                detail: Default::default(),
             },
             "",
         );

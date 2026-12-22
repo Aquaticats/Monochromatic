@@ -19,15 +19,21 @@ use windows::Win32::System::Ole::IEnumVARIANT;
 use windows::Win32::System::Variant::VARIANT;
 use windows::core::{IUnknown, Interface};
 
-use crate::backend_com::{ComFirewall, com_err, opt_string, vbool_to_bool};
+use crate::backend_com::{ComFirewall, com_err};
+use crate::backend_com_properties::read_rule;
 use crate::error::{Result, WfwcError};
-use crate::model::{Action, Direction, Profiles, Rule};
+use crate::model::Rule;
 
 /// Read every rule in the local policy store.
 ///
 /// Returns rules in the order the firewall yields them, which is not documented
 /// to be stable — callers that care about order must sort.
 pub(crate) fn enumerate(firewall: &ComFirewall) -> Result<Vec<Rule>> {
+    return Ok(objects(firewall)?.into_iter().map(|(_, rule)| return rule).collect());
+}
+
+/// Every rule with the COM object it was read from, so one of several same-named rules can be changed.
+pub(crate) fn objects(firewall: &ComFirewall) -> Result<Vec<(INetFwRule, Rule)>> {
     let rules = firewall.rules()?;
 
     // Count() is advisory: it is read before iteration and the collection can
@@ -84,65 +90,9 @@ pub(crate) fn enumerate(firewall: &ComFirewall) -> Result<Vec<Rule>> {
             .cast()
             .map_err(|e| com_err("QueryInterface(INetFwRule)", &e))?;
 
-        out.push(read_rule(&rule)?);
+        let read = read_rule(&rule)?;
+        out.push((rule, read));
     }
 
     Ok(out)
-}
-
-/// Copy one `INetFwRule`'s properties into our plain-data [`Rule`].
-///
-/// Every getter is a COM call that can fail independently, so this is verbose by
-/// necessity. Note that it reads only the properties wfwc models — ports,
-/// protocols, and address lists are deliberately ignored, because wfwc never
-/// writes them and never diffs on them.
-fn read_rule(r: &INetFwRule) -> Result<Rule> {
-    let name = unsafe { r.Name() }
-        .map_err(|e| com_err("INetFwRule::Name", &e))?
-        .display()
-        .to_string();
-
-    // Description and Grouping are optional in the API and commonly empty on
-    // third-party rules, so an empty BSTR is normal, not an error.
-    let description = unsafe { r.Description() }
-        .map(|b| b.display().to_string())
-        .unwrap_or_default();
-    let grouping = unsafe { r.Grouping() }
-        .map(|b| b.display().to_string())
-        .unwrap_or_default();
-
-    let program = unsafe { r.ApplicationName() }.ok().and_then(opt_string);
-    let service = unsafe { r.ServiceName() }.ok().and_then(opt_string);
-
-    let dir_raw = unsafe { r.Direction() }.map_err(|e| com_err("INetFwRule::Direction", &e))?;
-    let act_raw = unsafe { r.Action() }.map_err(|e| com_err("INetFwRule::Action", &e))?;
-    let profiles = unsafe { r.Profiles() }.map_err(|e| com_err("INetFwRule::Profiles", &e))?;
-    let enabled = unsafe { r.Enabled() }.map_err(|e| com_err("INetFwRule::Enabled", &e))?;
-
-    // A rule whose direction or action we cannot interpret is a hard error
-    // rather than a skipped entry: silently dropping rules from `rule list`
-    // would make the count disagree with `wf.msc` for no visible reason.
-    let direction = Direction::from_com(dir_raw.0).ok_or_else(|| WfwcError::Malformed {
-        what: "rule direction".into(),
-        detail: format!("rule {name:?} reported NET_FW_RULE_DIRECTION {}", dir_raw.0),
-    })?;
-    let action = Action::from_com(act_raw.0).ok_or_else(|| WfwcError::Malformed {
-        what: "rule action".into(),
-        detail: format!("rule {name:?} reported NET_FW_ACTION {}", act_raw.0),
-    })?;
-
-    Ok(Rule {
-        // Identity is decoded from the name by `identity.rs`, not here — this
-        // module's job is a faithful transcription of what COM reported.
-        id: None,
-        name,
-        description,
-        grouping,
-        program,
-        service,
-        direction,
-        action,
-        profiles: Profiles(profiles),
-        enabled: vbool_to_bool(enabled),
-    })
 }

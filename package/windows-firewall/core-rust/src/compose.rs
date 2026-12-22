@@ -7,7 +7,7 @@
 use crate::backend::NewRule;
 use crate::error::Result;
 use crate::identity::{Meta, make_name, new_id};
-use crate::model::{Action, Direction, Origin, Profiles};
+use crate::model::{Action, Direction, Origin, Profiles, RuleDetail};
 use crate::scan_path::program_stem;
 
 /// Everything needed to create one rule.
@@ -54,7 +54,34 @@ pub fn build_with_id(spec: &RuleSpec, id: &str) -> Result<NewRule> {
         action: spec.action,
         profiles: spec.profiles,
         enabled: true,
+        detail: Default::default(),
     })
+}
+
+/// A rule a person asked for, which may name a program, a port, or both.
+///
+/// `what` is the readable part of the rule's name.
+pub fn build_manual(
+    what: &str,
+    program: Option<String>,
+    direction: Direction,
+    action: Action,
+    profiles: Profiles,
+    detail: RuleDetail,
+) -> Result<NewRule> {
+    let meta = Meta::new(Origin::Manual, program.clone());
+    return Ok(NewRule {
+        name: make_name(&new_id()?, what, direction, action),
+        description: meta.encode()?,
+        grouping: crate::GROUP.to_string(),
+        program,
+        service: None,
+        direction,
+        action,
+        profiles,
+        enabled: true,
+        detail,
+    });
 }
 
 /// A service-scoped rule, used only by `wfwc policy bootstrap`.
@@ -80,6 +107,7 @@ pub fn build_service_rule(
         action,
         profiles: Profiles::ALL,
         enabled: true,
+        detail: Default::default(),
     })
 }
 

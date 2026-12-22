@@ -154,13 +154,79 @@ pub enum Origin {
     Watch { w: String },
 }
 
-/// A firewall rule as wfwc understands it.
+/// IP protocol number the firewall uses for "any protocol".
+pub const PROTOCOL_ANY: i32 = 256;
+/// IP protocol number of TCP.
+pub const PROTOCOL_TCP: i32 = 6;
+/// IP protocol number of UDP.
+pub const PROTOCOL_UDP: i32 = 17;
+
+/// Everything a rule can restrict beyond program, direction and action.
 ///
-/// This is intentionally narrower than `INetFwRule`: wfwc only ever writes
-/// program-scoped rules, so ports, protocols, and address lists are absent.
-/// Reading a rule that *does* set them is fine — we simply do not model the
-/// fields, because we never write them and never diff on them.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// Every field is kept so that `wfwc undo` can rebuild a removed rule as it was.
+/// An empty string means the rule does not restrict that property.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct RuleDetail {
+    /// IP protocol number, or `PROTOCOL_ANY`.
+    pub protocol: i32,
+    /// Ports on this computer, such as `22,6739` or `5000-5010`.
+    pub local_ports: String,
+    /// Ports on the other computer.
+    pub remote_ports: String,
+    /// Addresses of this computer.
+    pub local_addresses: String,
+    /// Addresses of the other computer, such as `LocalSubnet`.
+    pub remote_addresses: String,
+    /// ICMP type and code list.
+    pub icmp: String,
+    /// Interface kinds, such as `Wireless` or `All`.
+    pub interface_types: String,
+    /// Named network adapters.
+    pub interfaces: Vec<String>,
+    /// Whether unsolicited traffic may cross a router to reach the program.
+    pub edge_traversal: bool,
+    /// The finer edge traversal setting.
+    pub edge_traversal_options: i32,
+    /// Store app the rule is limited to.
+    pub package_id: String,
+    /// Account that owns the rule.
+    pub user_owner: String,
+    /// Accounts the rule applies to, as a security descriptor.
+    pub user_authorized: String,
+    /// Remote computers the rule applies to.
+    pub remote_users_authorized: String,
+    /// Remote machines the rule applies to.
+    pub remote_machines_authorized: String,
+    /// Required connection security level.
+    pub secure_flags: i32,
+}
+
+impl Default for RuleDetail {
+    fn default() -> Self {
+        return Self {
+            protocol: PROTOCOL_ANY,
+            local_ports: String::new(),
+            remote_ports: String::new(),
+            local_addresses: String::new(),
+            remote_addresses: String::new(),
+            icmp: String::new(),
+            interface_types: String::new(),
+            interfaces: Vec::new(),
+            edge_traversal: false,
+            edge_traversal_options: 0,
+            package_id: String::new(),
+            user_owner: String::new(),
+            user_authorized: String::new(),
+            remote_users_authorized: String::new(),
+            remote_machines_authorized: String::new(),
+            secure_flags: 0,
+        };
+    }
+}
+
+/// A firewall rule as wfwc understands it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Rule {
     /// The 12-hex-character identity wfwc embeds in the rule name. `None` for
     /// rules wfwc did not create (visible via `rule list --all`).
@@ -185,9 +251,16 @@ pub struct Rule {
     pub action: Action,
     pub profiles: Profiles,
     pub enabled: bool,
+    /// Protocol, ports, addresses and the other restrictions.
+    pub detail: RuleDetail,
 }
 
 impl Rule {
+    /// True for rules Windows ships: their group is a reference into a system file, such as `@FirewallAPI.dll,-1`.
+    pub fn is_windows_builtin(&self) -> bool {
+        return self.grouping.starts_with('@') && !self.grouping.starts_with("@{");
+    }
+
     /// True when this rule carries wfwc's group tag. A cheap first-pass filter
     /// before the more expensive description parse — most of the ~500 rules on
     /// a real machine are rejected by this one string compare.

@@ -15,6 +15,7 @@ fn rule(name: &str) -> NewRule {
         action: Action::Block,
         profiles: Profiles::ALL,
         enabled: true,
+        detail: Default::default(),
     }
 }
 

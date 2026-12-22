@@ -24,7 +24,16 @@ Stated by the owner on 2026-12-21.
   for rules a person names in a command.
   Watches and the service still change only wfwc's own rules.
 
-## Commands to add
+## One kind of rule
+
+A rule targets a port, a program or a folder
+(owner, 2026-12-21: "The original rule and watch should be unified.").
+A folder rule keeps one Windows rule on every program inside the folder.
+Listing, showing, switching, editing, removing and undoing work the same on all of them.
+
+The old command shapes need not be kept (owner, 2026-12-21).
+
+## Commands
 
 - `status`: profiles, defaults, network type, service and recent blocks on one screen.
 - `blocked`: connections Windows refused, with the program, and `blocked allow`.

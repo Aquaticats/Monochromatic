@@ -100,6 +100,7 @@ fn rule_group_tagging_is_an_exact_match_not_a_prefix() {
         action: Action::Block,
         profiles: Profiles::ALL,
         enabled: true,
+        detail: Default::default(),
     };
     assert!(r.is_wfwc_grouped());
 

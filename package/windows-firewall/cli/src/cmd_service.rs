@@ -29,12 +29,8 @@ fn manager(access: ServiceManagerAccess) -> Result<ServiceManager> {
 /// Both binaries ship together, so `wfwc-svc.exe` sits beside `wfwc.exe`.
 /// Deriving it means `service install` works from a build directory without
 /// anything being on PATH.
-fn service_binary() -> Result<std::path::PathBuf> {
-    let exe = std::env::current_exe()?;
-    let candidate = exe
-        .parent()
-        .ok_or_else(|| WfwcError::Invalid("cannot locate the wfwc executable".into()))?
-        .join("wfwc-svc.exe");
+fn service_binary(folder: &std::path::Path) -> Result<std::path::PathBuf> {
+    let candidate = folder.join("wfwc-svc.exe");
 
     if !candidate.exists() {
         return Err(WfwcError::Invalid(format!(
@@ -82,6 +78,18 @@ fn under_user_profiles(path: &std::path::Path) -> bool {
     key.starts_with(&format!("{}\\users\\", profiles.to_lowercase()))
 }
 
+/// Dispatch the service subcommands.
+pub fn run(args: &crate::args::ServiceArgs, json: bool) -> Result<()> {
+    use crate::args::ServiceCommand;
+    return match args.action.unwrap_or(ServiceCommand::Status) {
+        ServiceCommand::Status => status(json),
+        ServiceCommand::Install => install(),
+        ServiceCommand::Uninstall => uninstall(),
+        ServiceCommand::Start => start(),
+        ServiceCommand::Stop => stop(),
+    };
+}
+
 /// Is the service registered with the SCM?
 ///
 /// Needs no elevation, so the readiness gate in `policy set-default` can consult
@@ -101,9 +109,16 @@ fn require_elevation(operation: &'static str) -> Result<()> {
     }
 }
 
-pub fn install() -> Result<()> {
+pub(crate) fn install() -> Result<()> {
+    let exe = std::env::current_exe()?;
+    let folder = exe.parent().ok_or_else(|| WfwcError::Invalid("cannot locate the wfwc executable".into()))?;
+    return install_from(folder);
+}
+
+/// Register the service program found in `folder`.
+pub(crate) fn install_from(folder: &std::path::Path) -> Result<()> {
     require_elevation("installing the wfwc service")?;
-    let binary = service_binary()?;
+    let binary = service_binary(folder)?;
 
     let manager = manager(ServiceManagerAccess::CONNECT | ServiceManagerAccess::CREATE_SERVICE)?;
 
@@ -188,7 +203,7 @@ pub fn install() -> Result<()> {
     Ok(())
 }
 
-pub fn uninstall() -> Result<()> {
+pub(crate) fn uninstall() -> Result<()> {
     require_elevation("uninstalling the wfwc service")?;
     let manager = manager(ServiceManagerAccess::CONNECT)?;
 
@@ -220,12 +235,12 @@ pub fn uninstall() -> Result<()> {
     outln!("uninstalled service `{SERVICE_NAME}`");
     outln!(
         "\nthe watch list and any rules it created are untouched;\n\
-         `wfwc watch list` still shows them and `wfwc watch sync` still applies them"
+         `wfwc rules` still shows them and `wfwc sync` still applies them"
     );
     Ok(())
 }
 
-pub fn start() -> Result<()> {
+pub(crate) fn start() -> Result<()> {
     require_elevation("starting the wfwc service")?;
     let manager = manager(ServiceManagerAccess::CONNECT)?;
     let service = manager
@@ -268,7 +283,7 @@ pub fn start() -> Result<()> {
     Ok(())
 }
 
-pub fn stop() -> Result<()> {
+fn stop() -> Result<()> {
     require_elevation("stopping the wfwc service")?;
     let manager = manager(ServiceManagerAccess::CONNECT)?;
     let service = manager
@@ -290,7 +305,7 @@ pub fn stop() -> Result<()> {
     Ok(())
 }
 
-pub fn status(json: bool) -> Result<()> {
+fn status(json: bool) -> Result<()> {
     // Querying does not need elevation, so `wfwc service status` works from any
     // shell — which is the point of a status command.
     let manager = manager(ServiceManagerAccess::CONNECT)?;
@@ -302,8 +317,8 @@ pub fn status(json: bool) -> Result<()> {
                 outln!(r#"{{"installed":false}}"#);
             } else {
                 outln!("service `{SERVICE_NAME}` is not installed ({e})");
-                outln!("\n`wfwc service install` registers it (needs an elevated shell)");
-                outln!("without it, `wfwc watch sync` still reconciles on demand");
+                outln!("\n`wfwc setup` installs it");
+                outln!("without it, `wfwc sync` still reconciles on demand");
             }
             return Ok(());
         }

@@ -16,6 +16,7 @@ fn watch(id: &str, root: &str, action: Action) -> Watch {
         directions: vec![Direction::Out],
         action,
         profiles: Profiles::ALL,
+        enabled: true,
         recursive: true,
         max_depth: None,
         exclude: Vec::new(),

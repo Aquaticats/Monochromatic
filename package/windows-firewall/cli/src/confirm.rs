@@ -1,83 +1,78 @@
-//! Applying a plan, with the dry-run and confirmation gates in front of it.
-//!
-//! Every mutating command funnels through [`execute`], so `--dry-run` and the
-//! large-change prompt cannot be forgotten by a command that adds them later.
+//! Asking before risky changes, and making changes that `undo` can take back.
 
 use std::io::{IsTerminal, Write};
 
 use wfwc_core::Result;
-use wfwc_core::backend::FirewallBackend;
-use wfwc_core::elevation::is_elevated;
-use wfwc_core::error::WfwcError;
-use wfwc_core::guard;
-use wfwc_core::plan::{Applied, Plan, apply};
+use wfwc_core::backend::{FirewallBackend, NewRule};
+use wfwc_core::config::Watch;
+use wfwc_core::journal::{self, Change};
+use wfwc_core::model::Rule;
 
-use crate::cli::ApplyOptions;
-
-/// Run a plan, honouring `--dry-run` and prompting when it is large.
-///
-/// Returns `None` when nothing was applied (dry run, empty plan, or the user
-/// declined), so the caller can word its summary accordingly.
-pub fn execute(
-    firewall: &dyn FirewallBackend,
-    plan: &Plan,
-    apply_options: &ApplyOptions,
-    operation: &'static str,
-) -> Result<Option<Applied>> {
-    if plan.is_empty() {
-        outln!("nothing to do");
-        return Ok(None);
-    }
-
-    outln!("{}", plan.describe());
-
-    if apply_options.dry_run {
-        outln!("\n(dry run — nothing was changed)");
-        return Ok(None);
-    }
-
-    // Checked here rather than left to an E_ACCESSDENIED partway through. A plan
-    // that fails at rule 40 of 120 leaves the firewall in a state nobody asked
-    // for and nobody saw coming.
-    if !is_elevated() {
-        return Err(WfwcError::NotElevated(operation));
-    }
-
-    if guard::needs_confirmation(plan)
-        && !apply_options.yes
-        && !prompt(&format!(
-            "\napply {} change(s) to the Windows Firewall?",
-            plan.len()
-        ))?
-    {
-        outln!("aborted — nothing was changed");
-        return Ok(None);
-    }
-
-    let applied = apply(firewall, plan)?;
-    outln!(
-        "\napplied: {} added, {} removed",
-        applied.added, applied.removed
-    );
-    Ok(Some(applied))
-}
-
-/// Ask a yes/no question on the terminal.
-///
-/// Returns `false` when stdin is not a terminal — a piped or scheduled
-/// invocation cannot answer, and silently proceeding with a large firewall
-/// change because nobody was there to object is the wrong default. Scripts pass
-/// `--yes` to say so explicitly.
-fn prompt(question: &str) -> Result<bool> {
+/// Ask a yes or no question. Without a terminal the answer is no.
+pub fn ask(question: &str) -> Result<bool> {
     if !std::io::stdin().is_terminal() {
-        outln!("{question} [not a terminal — refusing; pass --yes to proceed]");
+        outln!("{question} Not asking without a terminal; pass --yes to go ahead.");
         return Ok(false);
     }
-
-    out!("{question} [y/N] ");
-    std::io::stdout().flush()?;
-
+    let mut out = anstream::stdout();
+    write!(out, "{question} [y/N] ")?;
+    out.flush()?;
     let mut line = String::new();
     std::io::stdin().read_line(&mut line)?;
-    Ok(matches!(line.trim().to_lowercase().as_str(), "y" | "yes"))
+    return Ok(matches!(line.trim().to_lowercase().as_str(), "y" | "yes"));
+}
+
+/// Ask for confirmation when any of the rules ships with Windows.
+pub fn allow_builtin_change(rules: &[Rule], yes: bool) -> Result<bool> {
+    let builtin = rules.iter().filter(|r| return r.is_windows_builtin()).count();
+    if builtin == 0 || yes {
+        return Ok(true);
+    }
+    return ask(&format!(
+        "{builtin} of these rules ship with Windows; changing them can stop networking features. Continue?"
+    ));
+}
+
+/// Delete `removed`, create `added`, and record both so `undo` can reverse it.
+pub fn change(firewall: &dyn FirewallBackend, what: String, removed: Vec<Rule>, added: Vec<NewRule>) -> Result<Vec<Rule>> {
+    for rule in &removed {
+        firewall.delete_rule(rule)?;
+    }
+    for rule in &added {
+        firewall.add_rule(rule)?;
+    }
+    // Read back what Windows stored, which can differ in spelling from what was asked.
+    let names: Vec<&str> = added.iter().map(|r| return r.name.as_str()).collect();
+    let stored: Vec<Rule> = firewall
+        .list_rules()?
+        .into_iter()
+        .filter(|r| return names.contains(&r.name.as_str()))
+        .collect();
+    record(what, removed, stored.clone())?;
+    return Ok(stored);
+}
+
+/// Record a change to rules so `undo` can reverse it.
+pub fn record(what: String, removed: Vec<Rule>, added: Vec<Rule>) -> Result<()> {
+    return append(what, removed, added, None);
+}
+
+/// Record a change to folder rules, keeping the list as it was.
+pub fn record_folders(what: String, before: Vec<Watch>) -> Result<()> {
+    return append(what, Vec::new(), Vec::new(), Some(before));
+}
+
+/// Add one entry to the change record.
+fn append(what: String, removed: Vec<Rule>, added: Vec<Rule>, folders: Option<Vec<Watch>>) -> Result<()> {
+    wfwc_core::config_store::ensure_data_dir()?;
+    return journal::record(
+        &journal::path(),
+        &Change {
+            at: jiff::Timestamp::now().to_string(),
+            what,
+            removed,
+            added,
+            folders,
+        },
+    );
 }

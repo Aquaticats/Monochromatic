@@ -18,6 +18,7 @@ fn watch(id: &str, root: &str, action: Action) -> Watch {
         directions: vec![Direction::Out],
         action,
         profiles: Profiles::ALL,
+        enabled: true,
         recursive: true,
         max_depth: None,
         exclude: Vec::new(),
@@ -53,6 +54,7 @@ fn as_read_back(n: &NewRule) -> Rule {
         action: n.action,
         profiles: n.profiles,
         enabled: n.enabled,
+        detail: Default::default(),
     }
 }
 
@@ -261,6 +263,7 @@ fn foreign_rules_are_never_touched_by_a_sweep() {
         action: Action::Allow,
         profiles: Profiles::ALL,
         enabled: true,
+        detail: Default::default(),
     };
 
     let plan = reconcile(&ws, &[], &[foreign]).unwrap();

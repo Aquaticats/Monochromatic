@@ -15,7 +15,7 @@
 use std::cell::RefCell;
 
 use crate::backend::{FirewallBackend, ModifyState, NewRule, ProfilePolicy};
-use crate::error::Result;
+use crate::error::{Result, WfwcError};
 use crate::model::{Action, Direction, Profiles, Rule};
 
 /// In-memory firewall.
@@ -43,6 +43,17 @@ pub enum Call {
     Add(String),
     Remove(String),
     SetDefault(Profiles, Direction, Action),
+    /// A rule was switched on or off.
+    SetEnabled(String, bool),
+    /// One specific rule was deleted.
+    Delete(String),
+    /// A profile's firewall was switched on or off.
+    SetProfileEnabled(Profiles, bool),
+}
+
+/// Error for a rule that is no longer there.
+fn missing(rule: &Rule) -> WfwcError {
+    return WfwcError::Invalid(format!("the rule {:?} no longer exists", rule.name));
 }
 
 impl FakeFirewall {
@@ -114,6 +125,7 @@ impl FirewallBackend for FakeFirewall {
             action: new.action,
             profiles: new.profiles,
             enabled: new.enabled,
+            detail: new.detail.clone(),
         });
         Ok(())
     }
@@ -126,6 +138,32 @@ impl FirewallBackend for FakeFirewall {
         let before = rules.len();
         rules.retain(|r| r.name != name);
         Ok(before - rules.len())
+    }
+
+    fn set_enabled(&self, rule: &Rule, enabled: bool) -> Result<()> {
+        self.calls.borrow_mut().push(Call::SetEnabled(rule.name.clone(), enabled));
+        let mut rules = self.rules.borrow_mut();
+        let found = rules.iter_mut().find(|r| return *r == rule).ok_or_else(|| return missing(rule))?;
+        found.enabled = enabled;
+        return Ok(());
+    }
+
+    fn delete_rule(&self, rule: &Rule) -> Result<()> {
+        self.calls.borrow_mut().push(Call::Delete(rule.name.clone()));
+        let mut rules = self.rules.borrow_mut();
+        let index = rules.iter().position(|r| return r == rule).ok_or_else(|| return missing(rule))?;
+        rules.remove(index);
+        return Ok(());
+    }
+
+    fn set_profile_enabled(&self, profile: Profiles, enabled: bool) -> Result<()> {
+        self.calls.borrow_mut().push(Call::SetProfileEnabled(profile, enabled));
+        for p in self.policy.borrow_mut().iter_mut() {
+            if p.profile == profile {
+                p.enabled = enabled;
+            }
+        }
+        return Ok(());
     }
 
     fn policy(&self) -> Result<Vec<ProfilePolicy>> {

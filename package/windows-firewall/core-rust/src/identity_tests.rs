@@ -19,6 +19,7 @@ fn rule_with(name: &str, description: &str, group: &str) -> Rule {
         action: Action::Block,
         profiles: Profiles::ALL,
         enabled: true,
+        detail: Default::default(),
     }
 }
 

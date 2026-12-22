@@ -13,13 +13,12 @@ homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/window
 name = "wfwc_core"
 
 [dependencies]
+quick-xml = { workspace = true }
 getrandom = { workspace = true }
 globset = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 
-# The `windows` crate ships almost everything behind features; each one below gates a module this crate uses.
-[target.'cfg(windows)'.dependencies]
 windows = { workspace = true, features = [
   # INetFwPolicy2 / INetFwRule / INetFwRules and the NetFwPolicy2 + NetFwRule
   # coclass GUIDs. This is the whole point of the crate.
@@ -48,6 +47,19 @@ windows = { workspace = true, features = [
   # housekeeping: if unprivileged users can write the watch list they can drive
   # a LocalSystem service into creating arbitrary firewall rules.
   "Win32_Security_Authorization",
+  # AuditQuerySystemPolicy and AuditSetSystemPolicy: whether refused connections are recorded.
+  "Win32_Security_Authentication_Identity",
+  # EvtQuery and EvtRender: refused connections, rule history and service events.
+  "Win32_System_EventLog",
+  # GetExtendedTcpTable and GetExtendedUdpTable: which program listens on a port.
+  "Win32_NetworkManagement_IpHelper",
+  "Win32_Networking_WinSock",
+  # INetworkListManager: whether each network is public or private.
+  "Win32_Networking_NetworkListManager",
+  # QueryDosDeviceW: turns the device paths in audit events into drive-letter paths.
+  "Win32_Storage_FileSystem",
+  # SHLoadIndirectString: readable names for Windows' own rules.
+  "Win32_UI_Shell",
 ] }
 
 # Canonical lint policy, enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
@@ -68,6 +80,7 @@ shadow_unrelated = "deny"
 [workspace.dependencies]
 getrandom = ">=0.4.4"
 globset = ">=0.4.22"
+quick-xml = ">=0.42.0"
 serde = ">=1.0.230"
 serde_json = ">=1.0.157"
 windows = ">=0.101.0"

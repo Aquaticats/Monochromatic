@@ -16,7 +16,7 @@ use std::mem::ManuallyDrop;
 use windows::Win32::Foundation::VARIANT_BOOL;
 use windows::Win32::NetworkManagement::WindowsFirewall::{
     INetFwPolicy2, INetFwRule, INetFwRules, NET_FW_ACTION, NET_FW_MODIFY_STATE_GP_OVERRIDE,
-    NET_FW_MODIFY_STATE_INBOUND_BLOCKED, NET_FW_PROFILE_TYPE2, NET_FW_RULE_DIRECTION, NetFwPolicy2,
+    NET_FW_MODIFY_STATE_INBOUND_BLOCKED, NET_FW_PROFILE_TYPE2, NetFwPolicy2,
     NetFwRule,
 };
 use windows::Win32::System::Com::{
@@ -139,6 +139,25 @@ impl Drop for ComFirewall {
     }
 }
 
+impl ComFirewall {
+    /// The COM object behind one rule, matched on every property.
+    fn object(&self, rule: &Rule) -> Result<INetFwRule> {
+        return crate::backend_com_enum::objects(self)?
+            .into_iter()
+            .find(|(_, read)| return read == rule)
+            .map(|(object, _)| return object)
+            .ok_or_else(|| return WfwcError::Invalid(format!("the rule {:?} no longer exists", rule.name)));
+    }
+}
+
+/// "Run as administrator" for an access error, otherwise the COM error itself.
+fn denied_or(doing: &'static str, operation: &str, error: &windows::core::Error) -> WfwcError {
+    if error.code().0 == HRESULT_ACCESS_DENIED {
+        return WfwcError::NotElevated(doing);
+    }
+    return com_err(operation, error);
+}
+
 /// Fold a `windows::core::Error` into our error type, tagging it with the
 /// operation that produced it. Without the tag, an `E_ACCESSDENIED` is
 /// uninterpretable: from `Rules.Add` it means "not elevated", from
@@ -184,41 +203,7 @@ impl FirewallBackend for ComFirewall {
         let rule: INetFwRule = unsafe { CoCreateInstance(&NetFwRule, None, CLSCTX_INPROC_SERVER) }
             .map_err(|e| com_err("CoCreateInstance(NetFwRule)", &e))?;
 
-        // Property order is not arbitrary. The firewall commits and validates
-        // the rule on EVERY property set, not once at Add time, so a property
-        // that is invalid given the current partial state is rejected outright.
-        // Name and Action first, then the scoping properties.
-        //
-        // (wfwc never writes Protocol or ports, which is where the ordering
-        // constraint usually bites — the documented trap is that ports must be
-        // cleared before Protocol changes. Keeping to program-scoped rules
-        // sidesteps it entirely.)
-        unsafe {
-            rule.SetName(&BSTR::from(new.name.as_str()))
-                .map_err(|e| com_err("INetFwRule::SetName", &e))?;
-            rule.SetDescription(&BSTR::from(new.description.as_str()))
-                .map_err(|e| com_err("INetFwRule::SetDescription", &e))?;
-            rule.SetGrouping(&BSTR::from(new.grouping.as_str()))
-                .map_err(|e| com_err("INetFwRule::SetGrouping", &e))?;
-
-            if let Some(p) = &new.program {
-                rule.SetApplicationName(&BSTR::from(p.as_str()))
-                    .map_err(|e| com_err("INetFwRule::SetApplicationName", &e))?;
-            }
-            if let Some(s) = &new.service {
-                rule.SetServiceName(&BSTR::from(s.as_str()))
-                    .map_err(|e| com_err("INetFwRule::SetServiceName", &e))?;
-            }
-
-            rule.SetDirection(NET_FW_RULE_DIRECTION(new.direction.as_com()))
-                .map_err(|e| com_err("INetFwRule::SetDirection", &e))?;
-            rule.SetAction(NET_FW_ACTION(new.action.as_com()))
-                .map_err(|e| com_err("INetFwRule::SetAction", &e))?;
-            rule.SetProfiles(new.profiles.0)
-                .map_err(|e| com_err("INetFwRule::SetProfiles", &e))?;
-            rule.SetEnabled(vbool(new.enabled))
-                .map_err(|e| com_err("INetFwRule::SetEnabled", &e))?;
-        }
+        crate::backend_com_properties::write_rule(&rule, new)?;
 
         let rules = self.rules()?;
         unsafe { rules.Add(&rule) }.map_err(|e| {
@@ -268,6 +253,38 @@ impl FirewallBackend for ComFirewall {
                 "more than {MAX_DUPLICATES} rules named {name:?} — refusing to keep removing"
             ),
         })
+    }
+
+    fn set_enabled(&self, rule: &Rule, enabled: bool) -> Result<()> {
+        let object = self.object(rule)?;
+        // SAFETY: property setter on a live interface.
+        return unsafe { object.SetEnabled(vbool(enabled)) }
+            .map_err(|e| return denied_or("changing a firewall rule", "INetFwRule::SetEnabled", &e));
+    }
+
+    fn delete_rule(&self, rule: &Rule) -> Result<()> {
+        // The collection deletes by display name only, and names repeat.
+        // Renaming this one object to a name nothing else has makes the delete hit it alone.
+        let object = self.object(rule)?;
+        let temporary = BSTR::from(format!("wfwc-deleting-{}", crate::identity::new_id()?).as_str());
+        // SAFETY: property setter on a live interface.
+        unsafe { object.SetName(&temporary) }
+            .map_err(|e| return denied_or("removing a firewall rule", "INetFwRule::SetName", &e))?;
+        let rules = self.rules()?;
+        // SAFETY: removal by name from the live collection.
+        if let Err(error) = unsafe { rules.Remove(&temporary) } {
+            // SAFETY: restores the name changed above.
+            unsafe { object.SetName(&BSTR::from(rule.name.as_str())) }
+                .map_err(|e| return com_err("INetFwRule::SetName", &e))?;
+            return Err(denied_or("removing a firewall rule", "INetFwRules::Remove", &error));
+        }
+        return Ok(());
+    }
+
+    fn set_profile_enabled(&self, profile: Profiles, enabled: bool) -> Result<()> {
+        // SAFETY: parameterised property setter for one concrete profile.
+        return unsafe { self.policy.put_FirewallEnabled(NET_FW_PROFILE_TYPE2(profile.0), vbool(enabled)) }
+            .map_err(|e| return denied_or("turning the firewall on or off", "INetFwPolicy2::put_FirewallEnabled", &e));
     }
 
     fn policy(&self) -> Result<Vec<ProfilePolicy>> {

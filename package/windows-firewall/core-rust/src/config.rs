@@ -29,6 +29,10 @@ pub struct Watch {
     pub action: Action,
     pub profiles: Profiles,
 
+    /// A switched-off folder rule keeps its settings and covers nothing.
+    #[serde(default = "default_true")]
+    pub enabled: bool,
+
     /// Cover subdirectories. Defaults to true — a flat application directory is
     /// the exception, not the rule.
     #[serde(default = "default_true")]

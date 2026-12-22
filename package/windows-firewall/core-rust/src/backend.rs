@@ -9,7 +9,7 @@
 //!    dropped in behind the same trait without touching the reconciler.
 
 use crate::error::Result;
-use crate::model::{Action, Direction, Profiles, Rule};
+use crate::model::{Action, Direction, Profiles, Rule, RuleDetail};
 
 /// A rule about to be created. Separate from [`Rule`] because a rule that does
 /// not exist yet has no identity assigned and no `enabled` history — modelling
@@ -28,6 +28,25 @@ pub struct NewRule {
     pub action: Action,
     pub profiles: Profiles,
     pub enabled: bool,
+    /// Protocol, ports, addresses and the other restrictions.
+    pub detail: RuleDetail,
+}
+
+impl From<&Rule> for NewRule {
+    fn from(rule: &Rule) -> Self {
+        return Self {
+            name: rule.name.clone(),
+            description: rule.description.clone(),
+            grouping: rule.grouping.clone(),
+            program: rule.program.clone(),
+            service: rule.service.clone(),
+            direction: rule.direction,
+            action: rule.action,
+            profiles: rule.profiles,
+            enabled: rule.enabled,
+            detail: rule.detail.clone(),
+        };
+    }
 }
 
 /// The machine's default action for unmatched traffic, per profile. Read by
@@ -86,6 +105,17 @@ pub trait FirewallBackend {
     /// the contract here is "make no rule with this name exist", which an
     /// implementation satisfies by looping until lookup fails.
     fn remove_by_name(&self, name: &str) -> Result<usize>;
+
+    /// Turn one specific rule on or off.
+    ///
+    /// `rule` is matched on every property, because display names repeat.
+    fn set_enabled(&self, rule: &Rule, enabled: bool) -> Result<()>;
+
+    /// Delete one specific rule, leaving others with the same name in place.
+    fn delete_rule(&self, rule: &Rule) -> Result<()>;
+
+    /// Turn the whole firewall on or off for one profile.
+    fn set_profile_enabled(&self, profile: Profiles, enabled: bool) -> Result<()>;
 
     /// Per-profile enabled state and default actions.
     fn policy(&self) -> Result<Vec<ProfilePolicy>>;

@@ -10,6 +10,7 @@ fn sample() -> Watch {
         directions: vec![Direction::Out],
         action: Action::Block,
         profiles: Profiles::ALL,
+        enabled: true,
         recursive: true,
         max_depth: None,
         exclude: vec!["Trusted/**".into()],
