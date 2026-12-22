@@ -1,0 +1,60 @@
+{
+  "about": "Deterministic reference corpus for e2e/sanoid-coverage-guest.ts captured from live TypeScript",
+  "captureCommit": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+  "sourceFiles": [
+    {
+      "path": "package/git-policy/cli/e2e/sanoid-coverage-guest.ts",
+      "sha256": "0ae1bc3f19d591333e866e074f96aa69d84e382a08a050d6add43c05353f55d6"
+    },
+    {
+      "path": "package/git-policy/cli/bin/mvm-guest-backend.ts",
+      "sha256": "af973996c77444af495e4442b62598a42af3398b57de4eb5cb46907e683a524d"
+    },
+    {
+      "path": "package/git-policy/cli/bin/mvm-guest-arm-log.ts",
+      "sha256": "0f9391aed872a7db6f873b74abae07e41892abfe5f855d04528415976c393415"
+    },
+    {
+      "path": "package/git-policy/cli/bin/mvm-guest-bounds.ts",
+      "sha256": "5bbcba92ee0761bf2d01067f5e230584b69559b5756519e573f067b15cbb0e9a"
+    },
+    {
+      "path": "package/git-policy/cli/bin/mvm-guest-error.ts",
+      "sha256": "5cb355e69485d208be4fcc28ec2eddc86e8d41e4d7469cc76f00d1d3a3ff2a6c"
+    },
+    {
+      "path": "package/git-policy/cli/bin/mvm-guest-guest-facts.ts",
+      "sha256": "28e8d9a5daa487b37fec22b34299a71472135c25dc2a67776b47cfee9b1eeed5"
+    },
+    {
+      "path": "package/git-policy/cli/bin/mvm-guest-host-command.ts",
+      "sha256": "642154ba30ef60c1377ef6e0c9bb65558ee9324c81fb7d3beff49cc4364ca1d1"
+    },
+    {
+      "path": "package/git-policy/cli/bin/mvm-guest-options.ts",
+      "sha256": "ee1ca61729add793b807c059e6a6d86dd69bd53fdbccfbc30338f13e654f60f8"
+    },
+    {
+      "path": "package/git-policy/cli/bin/mvm-guest-script.ts",
+      "sha256": "2048e6c0c859ef12fa70af0b052efca2d534593954b46b233a062fd2f0751210"
+    },
+    {
+      "path": "package/git-policy/cli/bin/mvm-guest-whole-run.ts",
+      "sha256": "15157c8a225e3196a05496cff93832ad1ce63a951c4813ecf3cac3e962d5e104"
+    },
+    {
+      "path": "package/git-policy/cli/bin/mvm-guest-listing.ts",
+      "sha256": "4f31f4aaeed1edac9d7f571fd1d946c9fa6da77e367970a38575cf8e6661b2ad"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-rented-machine-listing.ts",
+      "sha256": "56d62573749eb8275bff63041274993d0bf9da0138dc0582db08b9d2a4ebff42"
+    }
+  ],
+  "fixtures": [
+    {
+      "path": "cases.json",
+      "sha256": "9a680c7ecf6ed55c7243d3517d24cc60b091171617d641afa0cc702d959fe492"
+    }
+  ]
+}
