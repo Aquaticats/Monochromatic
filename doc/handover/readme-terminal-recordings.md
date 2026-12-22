@@ -18,7 +18,6 @@ their `README.md`,
 - `package/cargo-shadow/cli`.
 - `package/chromapm/cli`.
 - `package/env-local-json/core`.
-- `package/git-clone-size/cli`.
 
 The branches also add entries to `pnpm-lock.yaml` and `sandbox-deps.json`,
 and may change `package/terminal-recording`.
@@ -41,7 +40,8 @@ and may change `package/terminal-recording`.
 `package/pnpm-shadow/cli`,
 `package/fy/cli`,
 `package/before-enter/cli`,
-`package/search-shadow/cli` and `package/environment/launcher`.
+`package/search-shadow/cli`,
+`package/environment/launcher` and `package/git-clone-size/cli`.
 
 ## When you change the output of a recorded tool
 
