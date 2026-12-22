@@ -9,11 +9,13 @@ commit `6e6ed82e785153f75c33eebc1f583f51b9fa46b2`.
 2. Link the package's `node_modules` beside the copied package and create inert
    files for every wrapper snapshot entry the copied
    `mvm-guest-host-command.ts` reads.
-3. Write inert Node stand-ins named `mvm`, `node` and `tar` in a fixed
+3. Write inert Node stand-ins named `mvm`,
+   `node` and `tar` in a fixed
    `PATH` folder.
    Each records its argument array and answers from the case's JSON config.
 4. Run the copied driver once per case as a child with a disposable `HOME`,
-   `XDG_RUNTIME_DIR`, `TMPDIR` and no `DBUS_SESSION_BUS_ADDRESS`.
+   `XDG_RUNTIME_DIR`,
+   `TMPDIR` and no `DBUS_SESSION_BUS_ADDRESS`.
    A disposable wrapper catches an uncaught error and writes
    `Name: message` with status 1.
 5. Record exit status,
@@ -22,7 +24,8 @@ commit `6e6ed82e785153f75c33eebc1f583f51b9fa46b2`.
    the log directory,
    every file under the logs folder except the snapshot contents,
    and the snapshot folder existence and stale entry removal.
-6. Normalize `<case>`, `<repo>` and `<default-log-dir>`.
+6. Normalize `<case>`,
+   `<repo>` and `<default-log-dir>`.
    Run the capture twice into separate output folders and compare both files
    with `diff -rq`.
    Both runs matched byte for byte.

@@ -100,7 +100,9 @@ use git_policy_cli_e2e::check_guest_snapshot_schedule_run::run_check_guest_snaps
 /// // spawn with the case environment
 /// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::SupervisorProgramRunner;
-/// Import JSON, filesystem, I/O and path types.
+/// Import JSON,
+/// filesystem,
+/// I/O and path types.
 /// What:
 ///     `Value` holds fixture records,
 ///     `fs` reads copied snapshot files,

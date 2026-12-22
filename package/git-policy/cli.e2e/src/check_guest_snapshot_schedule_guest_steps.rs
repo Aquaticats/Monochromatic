@@ -120,7 +120,8 @@ use crate::check_guest_snapshot_schedule_context::CheckGuestSnapshotScheduleRunC
 ///     `backend_words_for_run` reads a virtual provider record when needed,
 ///     `facts_of_chosen` builds the host facts,
 ///     and `run_guest_script_with_provider_words` builds the hostname check,
-///     runs `mvm exec`, checks status and reads the log;
+///     runs `mvm exec`,
+/// checks status and reads the log;
 ///     the sibling `run_guest_script` ignores the provider record.
 /// Why:
 ///     Every script step needs the provider-aware command line.

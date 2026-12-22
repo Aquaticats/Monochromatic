@@ -46,14 +46,16 @@ use git_policy_cli_e2e::check_guest_snapshot_schedule_run::run_check_guest_snaps
 ///     process's environment;
 ///     the sibling recording runners answer scripted outputs.
 /// Why:
-///     A real driver starts `mvm`, the recipe `node` and `tar`.
+///     A real driver starts `mvm`,
+/// the recipe `node` and `tar`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // every spawn uses PATH and process.env.
 /// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::SupervisorProgramRunner;
-/// Import standard I/O, path and exit code types.
+/// Import standard I/O,
+/// path and exit code types.
 /// What:
 ///     `stdout` and `stderr` carry the driver's printed lines,
 ///     `Path`/`PathBuf` name the package folders,
@@ -115,7 +117,8 @@ const ARGUMENT_SENTINEL: &str = "check-guest-snapshot-schedule-first-word";
     disable_version_flag = true
 )]
 struct CheckGuestSnapshotScheduleWords {
-    /// Every word after the executable name, in order.
+    /// Every word after the executable name,
+    /// in order.
     #[arg(trailing_var_arg = true, allow_hyphen_values = true, value_name = "WORDS")]
     words: Vec<String>,
 }

@@ -197,7 +197,8 @@ pub struct CheckGuestSnapshotScheduleReporter<
     pub stdout: &'stdout CheckGuestSnapshotScheduleStdout<'writer, Writer>,
     /// The standard-error writer the failure lines go to.
     pub stderr: &'error mut ErrorWriter,
-    /// The first failed write, kept until the lifecycle returns.
+    /// The first failed write,
+    /// kept until the lifecycle returns.
     pub error: Option<GuestScriptRefusal>,
 }
 
@@ -347,7 +348,8 @@ struct CheckGuestSnapshotScheduleLifecycle<
 > {
     /// The runner every step starts its commands through.
     runner: &'runner mut Runner,
-    /// The borrowed backend, package root and environment values.
+    /// The borrowed backend,
+    /// package root and environment values.
     context: CheckGuestSnapshotScheduleRunContext<'context>,
     /// The shared stdout writer the arm claim line goes to.
     stdout: &'stdout CheckGuestSnapshotScheduleStdout<'writer, Writer>,

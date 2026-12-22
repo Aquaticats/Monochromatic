@@ -35,7 +35,9 @@ use git_policy_cli_container_tests::guest_options_backend_resolution::{
 };
 /// Import the shared option scanner and typed options record.
 /// What:
-///     `guest_driver_options` reads the step, name, log folder and keep flag
+///     `guest_driver_options` reads the step,
+/// name,
+/// log folder and keep flag
 ///     from an argument list;
 ///     `GuestDriverOptions` owns those four answers.
 /// Why:
@@ -91,15 +93,20 @@ use crate::check_guest_snapshot_schedule_constants::DEFAULT_LOG_DIRECTORY_NAME;
 pub enum CheckGuestSnapshotScheduleStep {
     /// Create the throwaway guest after reading the backend listing.
     Create,
-    /// Prepare OpenZFS, Rust and both Sanoid releases inside the guest.
+    /// Prepare OpenZFS,
+    /// Rust and both Sanoid releases inside the guest.
     Prepare,
     /// Push a snapshot and build the wrapper test binary inside the guest.
     Build,
     /// Run the Sanoid coverage arm and judge its printed markers.
     Arm,
-    /// Destroy the guest, or keep it when `--keep-guest` was given.
+    /// Destroy the guest,
+    /// or keep it when `--keep-guest` was given.
     Destroy,
-    /// Run create, prepare, build, arm and destroy in order.
+    /// Run create,
+    /// prepare,
+    /// build,
+    /// arm and destroy in order.
     All,
 }
 
@@ -128,7 +135,8 @@ pub const CHECK_GUEST_SNAPSHOT_SCHEDULE_STEP_WORDS: [&str; 6] = [
 ///  the result owns the folder text because it becomes an option value.
 /// Why:
 ///  A run that names no `--log-dir` writes beside the wrapper's own target
-///  folder, as the TypeScript driver does.
+///  folder,
+///  as the TypeScript driver does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -160,7 +168,9 @@ pub fn default_check_guest_snapshot_schedule_log_directory(
 }
 
 /// What:
-///  Read the step, guest name, log folder and keep flag from one command line.
+///  Read the step,
+///  guest name,
+///  log folder and keep flag from one command line.
 ///  `argv` and the default texts are borrowed;
 ///  the returned `GuestDriverOptions` owns every parsed value.
 /// Why:

@@ -52,7 +52,8 @@ use git_policy_cli_e2e::check_guest_snapshot_schedule_constants::{
     DEFAULT_GUEST_NAME,
     GREEN_MARKERS,
 };
-/// Import JSON, filesystem and permission types.
+/// Import JSON,
+/// filesystem and permission types.
 /// What:
 ///     `Value` builds and reads JSON records,
 ///     `fs` reads the written arm log,

@@ -222,7 +222,8 @@ impl CheckGuestSnapshotScheduleFailure {
 
 impl fmt::Display for CheckGuestSnapshotScheduleFailure {
     /// What:
-    ///  Print the failure as `name: message`, matching JavaScript's error
+    ///  Print the failure as `name: message`,
+    ///  matching JavaScript's error
     ///  string conversion.
     ///  `formatter` is the borrowed formatting sink and the result reports a
     ///  formatting failure.

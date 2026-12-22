@@ -24,7 +24,8 @@
 /// import { CRATE_ENTRIES } from './native-wrapper-snapshot.ts';
 /// ```
 use git_policy_cli_container_tests::fuzz_options_snapshot::CRATE_ENTRIES;
-/// Import filesystem, permission and symlink helpers.
+/// Import filesystem,
+/// permission and symlink helpers.
 /// What:
 ///     `fs` creates folders and writes config files,
 ///     `PermissionsExt` sets owner-only modes,
@@ -88,7 +89,8 @@ pub fn make_owner_only_directory(path: &Path) {
 /// What:
 ///  Install one symlink to the native stand-in under a program name.
 /// Why:
-///  The fixture's fixed PATH finds `mvm`, `node` and `tar` stand-ins.
+///  The fixture's fixed PATH finds `mvm`,
+///  `node` and `tar` stand-ins.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -127,7 +129,8 @@ pub fn install_stand_in_link(
 /// What:
 ///  Install the three stand-in names in one case folder.
 /// Why:
-///  `mvm`, `node` and `tar` are the only programs a driver step starts.
+///  `mvm`,
+///  `node` and `tar` are the only programs a driver step starts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

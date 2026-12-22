@@ -69,7 +69,8 @@ pub const CLI_CHILD_BOUND: Duration = Duration::from_secs(30);
 /// type CliOutcome = { status: number; stdout: string; stderr: string };
 /// ```
 pub struct CliOutcome {
-    /// The exit status, or minus one when a signal ended the child.
+    /// The exit status,
+    /// or minus one when a signal ended the child.
     pub status: i32,
     /// Standard output text.
     pub stdout: String,

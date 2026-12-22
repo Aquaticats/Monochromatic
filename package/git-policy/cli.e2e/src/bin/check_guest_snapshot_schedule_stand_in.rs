@@ -124,7 +124,8 @@ const STAND_IN_DIRECTORY_VARIABLE: &str = "CHECK_GUEST_SNAPSHOT_SCHEDULE_STAND_I
 ///  `Option` fields keep absent fields distinct from empty strings;
 ///  the sibling defaulted fields would lose whether stderr was given.
 /// Why:
-///  A case may set only status, only standard output or both streams.
+///  A case may set only status,
+///  only standard output or both streams.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -132,11 +133,14 @@ const STAND_IN_DIRECTORY_VARIABLE: &str = "CHECK_GUEST_SNAPSHOT_SCHEDULE_STAND_I
 /// ```
 #[derive(Clone, Debug, Default, Deserialize)]
 struct StandInAnswer {
-    /// The exit status, zero when absent.
+    /// The exit status,
+    /// zero when absent.
     status: Option<i32>,
-    /// Standard output text, absent when the answer writes none.
+    /// Standard output text,
+    /// absent when the answer writes none.
     stdout: Option<String>,
-    /// Standard error text, absent when the answer writes none.
+    /// Standard error text,
+    /// absent when the answer writes none.
     stderr: Option<String>,
 }
 
@@ -395,7 +399,8 @@ fn give_answer(answer: &StandInAnswer) -> Result<ExitCode, String> {
 ///  Read this process's invoked program name and argument words.
 ///  `arguments` owns lossy text copies of the process words.
 /// Why:
-///  The stand-in is installed under the names `mvm`, `node` and `tar`.
+///  The stand-in is installed under the names `mvm`,
+///  `node` and `tar`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

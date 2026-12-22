@@ -23,7 +23,8 @@
 /// import { DEFAULT_GUEST_NAME } from './constants';
 /// ```
 use git_policy_cli_e2e::check_guest_snapshot_schedule_constants::DEFAULT_GUEST_NAME;
-/// Import the option, backend and default folder helpers under test.
+/// Import the option,
+/// backend and default folder helpers under test.
 /// What:
 ///     `default_check_guest_snapshot_schedule_log_directory` resolves the
 ///     default folder,

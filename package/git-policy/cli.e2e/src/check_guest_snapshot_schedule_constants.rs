@@ -1,5 +1,7 @@
 //! What:
-//!  The fixed words, time bounds, marker lines and guest scripts of the
+//!  The fixed words,
+//!  time bounds,
+//!  marker lines and guest scripts of the
 //!  Sanoid snapshot schedule guest driver.
 //! Why:
 //!  The TypeScript driver prints and sends these exact texts,
@@ -228,7 +230,8 @@ pub const CRATE_BUILD_LOG: &str = "guest-crate-build.log";
 pub const ARM_LOG: &str = "guest-arm.log";
 
 /// What:
-///  The lines a green arm must print, one per claim it makes.
+///  The lines a green arm must print,
+///  one per claim it makes.
 ///  `[&str; 13]` is a fixed list borrowed from the executable;
 ///  the siblings `Vec<String>` and `&[String]` would allocate at compile time.
 /// Why:

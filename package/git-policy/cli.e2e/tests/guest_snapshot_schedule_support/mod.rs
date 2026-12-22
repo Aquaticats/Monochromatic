@@ -364,7 +364,8 @@ pub fn materialize_path_text(
 }
 
 /// What:
-///  Replace disposable case, default log and repository root paths with their
+///  Replace disposable case,
+///  default log and repository root paths with their
 ///  fixture placeholders.
 /// Why:
 ///  Only those documented paths vary between capture runs and tests.

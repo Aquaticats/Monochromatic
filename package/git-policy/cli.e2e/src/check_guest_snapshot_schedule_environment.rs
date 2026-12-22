@@ -47,12 +47,14 @@ use git_policy_cli_container_tests::guest_options_backend::{
 /// import { executionBackendWordsWithProvider } from './mvm-guest-backend.ts';
 /// ```
 use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::execution_backend_words_with_provider;
-/// Import the injectable program runner, its host outcome and the step request
+/// Import the injectable program runner,
+/// its host outcome and the step request
 /// records.
 /// What:
 ///     `ProgramRunner` runs one complete command array,
 ///     `GuestHostCommandOutcome` carries a host query's streams and status,
-///     and the request records name the log, program and timeout;
+///     and the request records name the log,
+/// program and timeout;
 ///     the sibling remote machine runner speaks a different outcome type.
 /// Why:
 ///     The module reuses the shared supervisor-backed runner seam.
@@ -70,7 +72,10 @@ use git_policy_cli_container_tests::guest_script_step_ending::{
     GuestHostCommandRequest,
     GuestStepCommandRequest,
 };
-/// Import the guest facts, chosen run, refusal, paths and script text helpers.
+/// Import the guest facts,
+/// chosen run,
+/// refusal,
+/// paths and script text helpers.
 /// What:
 ///     `GuestFacts` names the guest and log folder,
 ///     `GuestChosen` is the smaller name-and-folder record,
@@ -142,7 +147,8 @@ use std::path::PathBuf;
 pub struct CheckGuestSnapshotScheduleEnvironment {
     /// The account home directory for default provider record lookup.
     pub home: PathBuf,
-    /// The `MVM_PROVIDER_RECORDS_DIR` override value, when the variable is set.
+    /// The `MVM_PROVIDER_RECORDS_DIR` override value,
+    /// when the variable is set.
     pub provider_records_override: Option<String>,
 }
 
@@ -404,8 +410,9 @@ pub fn run_guest_script_with_provider_words<Runner: ProgramRunner>(
 ///  `runner` is borrowed mutably for one listing call;
 ///  the adapter owns no process state.
 /// Why:
-///  `machineListing` reads a failed listing's status, both streams, timeout and
-///  start problem through that trait.
+///  `machineListing` reads a failed listing's status,
+///  both streams,
+///  timeout and start problem through that trait.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -448,7 +455,8 @@ impl<'runner, Runner: ProgramRunner> RemoteMachineProgramRunner
 {
     /// What:
     ///  Run one host command through the guest runner and answer its outcome.
-    ///  The program, arguments and timeout are borrowed;
+    ///  The program,
+    ///  arguments and timeout are borrowed;
     ///  the returned outcome owns both streams.
     /// Why:
     ///  The shared listing reader asks its question through this method.

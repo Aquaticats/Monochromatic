@@ -19,7 +19,8 @@
 /// Import the machine listing reader and its refusal sentence builder.
 /// What:
 ///     `machine_listing` runs `mvm list` through the injected runner and returns
-///     listed, not listed or unreadable with the command and what it said;
+///     listed,
+/// not listed or unreadable with the command and what it said;
 ///     `refusal_of_a_listing_that_could_not_be_read` formats the create refusal;
 ///     the sibling `holds_guest_name` reads only the text answer.
 /// Why:
@@ -77,7 +78,8 @@ use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunne
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 
-/// Import the borrowed run context, environment helpers and listing adapter.
+/// Import the borrowed run context,
+/// environment helpers and listing adapter.
 /// What:
 ///     `CheckGuestSnapshotScheduleRunContext` carries the backend and paths,
 ///     `facts_of_chosen` builds the recipe facts,
