@@ -1,0 +1,413 @@
+{
+  "schemaVersion": 1,
+  "capture": "branch-aware TypeScript at main",
+  "pushBranchSuffix": [
+    {
+      "input": "main",
+      "output": "-f921bd05e68b0374"
+    },
+    {
+      "input": "topic",
+      "output": "-7cbb6a07f819d611"
+    },
+    {
+      "input": "feature/with/slash",
+      "output": "-cb6642e446901a13"
+    },
+    {
+      "input": "",
+      "output": "-2f45e9004837ac63"
+    },
+    {
+      "input": "é",
+      "output": "-559a834b4756eebc"
+    },
+    {
+      "input": "refs/heads/main",
+      "output": "-78d824db4af4f2c9"
+    }
+  ],
+  "pushRecordId": [
+    {
+      "branch": "main",
+      "commit": "4a421bca2e84385637e743c7a7717c8302bd0d06",
+      "output": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374"
+    },
+    {
+      "branch": "topic",
+      "commit": "4a421bca2e84385637e743c7a7717c8302bd0d06",
+      "output": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-7cbb6a07f819d611"
+    },
+    {
+      "branch": "main",
+      "commit": "abc",
+      "output": "push-abc-f921bd05e68b0374"
+    },
+    {
+      "branch": "feature/with/slash",
+      "commit": "4a421bca2e84385637e743c7a7717c8302bd0d06",
+      "output": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-cb6642e446901a13"
+    }
+  ],
+  "pushRecordNames": [
+    {
+      "name": "current branch listing includes exact and claimed names only",
+      "setup": {
+        "branch": "main",
+        "files": [
+          {
+            "state": "pending",
+            "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374",
+            "content": "{\"tries\":0}\n"
+          },
+          {
+            "state": "pending",
+            "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-7cbb6a07f819d611",
+            "content": "{\"tries\":0}\n"
+          },
+          {
+            "state": "pending",
+            "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06",
+            "content": "{\"tries\":0}\n"
+          },
+          {
+            "state": "pending",
+            "name": "maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06",
+            "content": "{\"tries\":0}\n"
+          },
+          {
+            "state": "claimed",
+            "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374~h1",
+            "content": "{\"tries\":0}\n"
+          },
+          {
+            "state": "done",
+            "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-7cbb6a07f819d611",
+            "content": "{\"tries\":0}\n"
+          },
+          {
+            "state": "failed",
+            "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-7cbb6a07f819d611~h2",
+            "content": "{\"tries\":0}\n"
+          }
+        ]
+      },
+      "output": [
+        "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374",
+        "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374~h1"
+      ]
+    },
+    {
+      "name": "other branch listing includes that branch names only",
+      "setup": {
+        "branch": "topic",
+        "files": [
+          {
+            "state": "pending",
+            "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374",
+            "content": "{\"tries\":0}\n"
+          },
+          {
+            "state": "pending",
+            "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-7cbb6a07f819d611",
+            "content": "{\"tries\":0}\n"
+          },
+          {
+            "state": "pending",
+            "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06",
+            "content": "{\"tries\":0}\n"
+          },
+          {
+            "state": "pending",
+            "name": "maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06",
+            "content": "{\"tries\":0}\n"
+          },
+          {
+            "state": "claimed",
+            "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374~h1",
+            "content": "{\"tries\":0}\n"
+          },
+          {
+            "state": "done",
+            "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-7cbb6a07f819d611",
+            "content": "{\"tries\":0}\n"
+          },
+          {
+            "state": "failed",
+            "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-7cbb6a07f819d611~h2",
+            "content": "{\"tries\":0}\n"
+          }
+        ]
+      },
+      "output": [
+        "push-4a421bca2e84385637e743c7a7717c8302bd0d06-7cbb6a07f819d611",
+        "push-4a421bca2e84385637e743c7a7717c8302bd0d06-7cbb6a07f819d611",
+        "push-4a421bca2e84385637e743c7a7717c8302bd0d06-7cbb6a07f819d611~h2"
+      ]
+    },
+    {
+      "name": "selected state order is preserved",
+      "setup": {
+        "branch": "main",
+        "files": [
+          {
+            "state": "pending",
+            "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374",
+            "content": "{\"tries\":0}\n"
+          },
+          {
+            "state": "pending",
+            "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-7cbb6a07f819d611",
+            "content": "{\"tries\":0}\n"
+          },
+          {
+            "state": "pending",
+            "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06",
+            "content": "{\"tries\":0}\n"
+          },
+          {
+            "state": "pending",
+            "name": "maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06",
+            "content": "{\"tries\":0}\n"
+          },
+          {
+            "state": "claimed",
+            "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374~h1",
+            "content": "{\"tries\":0}\n"
+          },
+          {
+            "state": "done",
+            "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-7cbb6a07f819d611",
+            "content": "{\"tries\":0}\n"
+          },
+          {
+            "state": "failed",
+            "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-7cbb6a07f819d611~h2",
+            "content": "{\"tries\":0}\n"
+          }
+        ]
+      },
+      "states": [
+        "done",
+        "pending"
+      ],
+      "output": [
+        "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374"
+      ]
+    },
+    {
+      "name": "absent directories list nothing",
+      "setup": {
+        "branch": "main",
+        "files": []
+      },
+      "output": []
+    },
+    {
+      "name": "legacy id without branch suffix is excluded",
+      "setup": {
+        "branch": "main",
+        "files": [
+          {
+            "state": "pending",
+            "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06",
+            "content": "{\"tries\":0}\n"
+          }
+        ]
+      },
+      "output": []
+    }
+  ],
+  "waitForPushRecord": [
+    {
+      "name": "running variant with pending current branch record returns record",
+      "setup": {
+        "branch": "main",
+        "files": [
+          {
+            "state": "pending",
+            "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374",
+            "content": "{\"tries\":0}\n"
+          }
+        ]
+      },
+      "observation": {
+        "kind": "running",
+        "settled": false
+      },
+      "output": "record"
+    },
+    {
+      "name": "running variant ignores wrong branch record and returns settled",
+      "setup": {
+        "branch": "main",
+        "files": [
+          {
+            "state": "done",
+            "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-7cbb6a07f819d611",
+            "content": "{\"tries\":0}\n"
+          }
+        ]
+      },
+      "observation": {
+        "kind": "running",
+        "settled": true
+      },
+      "output": "settled"
+    },
+    {
+      "name": "until claimed returns record for claimed current branch",
+      "setup": {
+        "branch": "main",
+        "files": [
+          {
+            "state": "claimed",
+            "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374~h",
+            "content": "{\"tries\":0}\n"
+          }
+        ]
+      },
+      "observation": {
+        "kind": "until-claimed"
+      },
+      "output": "record"
+    },
+    {
+      "name": "until claimed returns settled when only done exists",
+      "setup": {
+        "branch": "main",
+        "files": [
+          {
+            "state": "done",
+            "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374",
+            "content": "{\"tries\":0}\n"
+          }
+        ]
+      },
+      "observation": {
+        "kind": "until-claimed"
+      },
+      "output": "settled"
+    },
+    {
+      "name": "until claimed returns record when both done and claimed exist",
+      "setup": {
+        "branch": "main",
+        "files": [
+          {
+            "state": "done",
+            "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374",
+            "content": "{\"tries\":0}\n"
+          },
+          {
+            "state": "claimed",
+            "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374~h",
+            "content": "{\"tries\":0}\n"
+          }
+        ]
+      },
+      "observation": {
+        "kind": "until-claimed"
+      },
+      "output": "record"
+    }
+  ],
+  "waitForBranchMove": [
+    {
+      "name": "different tip returns moved even when settled",
+      "setup": {
+        "branch": "main",
+        "files": [
+          {
+            "path": "refs/heads/main",
+            "content": "bbb\n"
+          }
+        ]
+      },
+      "from": "aaa",
+      "settled": true,
+      "output": "moved"
+    },
+    {
+      "name": "same tip and settled returns settled",
+      "setup": {
+        "branch": "main",
+        "files": [
+          {
+            "path": "refs/heads/main",
+            "content": "aaa\n"
+          }
+        ]
+      },
+      "from": "aaa",
+      "settled": true,
+      "output": "settled"
+    }
+  ],
+  "workRecordPlacements": [
+    {
+      "name": "current branch placements include permitted claim and torn rows and ignore wrong branch",
+      "setup": {
+        "branch": "main",
+        "files": [
+          {
+            "state": "pending",
+            "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374",
+            "content": "{\"tries\":1}\n"
+          },
+          {
+            "state": "pending",
+            "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-7cbb6a07f819d611",
+            "content": "{\"tries\":9}\n"
+          },
+          {
+            "state": "claimed",
+            "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374~holder",
+            "content": "{\"tries\":0}\n"
+          },
+          {
+            "state": "done",
+            "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374",
+            "content": "{\"tries\":2}\n"
+          },
+          {
+            "state": "failed",
+            "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374",
+            "content": "{\"tries\":"
+          }
+        ]
+      },
+      "id": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374",
+      "output": [
+        {
+          "state": "pending",
+          "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374",
+          "tries": 1
+        },
+        {
+          "state": "claimed",
+          "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374~holder",
+          "tries": 0
+        },
+        {
+          "state": "done",
+          "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374",
+          "tries": 2
+        },
+        {
+          "state": "failed",
+          "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374"
+        }
+      ]
+    },
+    {
+      "name": "absent directories",
+      "setup": {
+        "branch": "main",
+        "files": []
+      },
+      "id": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374",
+      "output": []
+    }
+  ]
+}

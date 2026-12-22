@@ -1,0 +1,406 @@
+{
+  "schemaVersion": 1,
+  "extractPolicyEvents": [
+    {
+      "name": "keeps events between real Git output lines and ignores trust warnings",
+      "input": "fatal: something human\n{\"schemaVersion\":1,\"sequence\":0,\"type\":\"finding\",\"severity\":\"warn\",\"code\":\"final-newline/missing\"}\n{\"schemaVersion\":1,\"type\":\"trust-warning\",\"code\":\"relaxed-entry-malformed\"}\n{\"schemaVersion\":1,\"sequence\":1,\"type\":\"commit-landed\",\"oid\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}\n",
+      "output": {
+        "events": [
+          {
+            "sequence": 0,
+            "type": "finding",
+            "severity": "warn",
+            "code": "final-newline/missing"
+          },
+          {
+            "sequence": 1,
+            "type": "commit-landed",
+            "oid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "issues": []
+      }
+    },
+    {
+      "name": "reports malformed lines missing schema and sequence gaps",
+      "input": "{not json\n{\"sequence\":0,\"type\":\"finding\"}\n{\"schemaVersion\":1,\"type\":\"finding\"}\n{\"schemaVersion\":1,\"sequence\":3,\"type\":\"finding\"}\n[1]",
+      "output": {
+        "events": [
+          {
+            "sequence": 3,
+            "type": "finding"
+          }
+        ],
+        "issues": [
+          "malformed JSONL line (<JSON.parse error>): {not json",
+          "JSONL line has no schemaVersion 1: {\"sequence\":0,\"type\":\"finding\"}",
+          "JSONL event lacks sequence or type: {\"schemaVersion\":1,\"type\":\"finding\"}",
+          "event 0 has sequence 3"
+        ]
+      }
+    },
+    {
+      "name": "schema check precedes trust warning and optional fields keep types",
+      "input": "{\"schemaVersion\":1,\"type\":\"trust-warning\"}\n{\"schemaVersion\":1,\"type\":\"trust-warning\",\"sequence\":9}\n{\"schemaVersion\":1,\"sequence\":0,\"type\":\"finding\",\"severity\":3,\"code\":false,\"oid\":null,\"extra\":\"ignored\"}\n{\"schemaVersion\":2,\"sequence\":0,\"type\":\"finding\"}\n{\"schemaVersion\":1,\"sequence\":\"1\",\"type\":\"finding\"}\n{\"schemaVersion\":1,\"sequence\":1,\"type\":7}\n{\"schemaVersion\":1,\"sequence\":0,\"type\":\"finding\"}\n{\"schemaVersion\":1,\"sequence\":2.5,\"type\":\"finding\"}",
+      "output": {
+        "events": [
+          {
+            "sequence": 0,
+            "type": "finding"
+          },
+          {
+            "sequence": 0,
+            "type": "finding"
+          },
+          {
+            "sequence": 2.5,
+            "type": "finding"
+          }
+        ],
+        "issues": [
+          "JSONL line has no schemaVersion 1: {\"schemaVersion\":2,\"sequence\":0,\"type\":\"finding\"}",
+          "JSONL event lacks sequence or type: {\"schemaVersion\":1,\"sequence\":\"1\",\"type\":\"finding\"}",
+          "JSONL event lacks sequence or type: {\"schemaVersion\":1,\"sequence\":1,\"type\":7}",
+          "event 1 has sequence 0",
+          "event 2 has sequence 2.5"
+        ]
+      }
+    },
+    {
+      "name": "malformed JSON variants and line filtering",
+      "input": "{\"schemaVersion\":1,\"sequence\":0,\"type\":\"finding\"}\n {\"schemaVersion\":1,\"sequence\":1,\"type\":\"finding\"}\n{\n{}x\n{\"a\":1,}\n{\"schemaVersion\":1,\"sequence\":1.0,\"type\":\"finding\"}",
+      "output": {
+        "events": [
+          {
+            "sequence": 0,
+            "type": "finding"
+          },
+          {
+            "sequence": 1,
+            "type": "finding"
+          }
+        ],
+        "issues": [
+          "malformed JSONL line (<JSON.parse error>): {",
+          "malformed JSONL line (<JSON.parse error>): {}x",
+          "malformed JSONL line (<JSON.parse error>): {\"a\":1,}"
+        ]
+      }
+    },
+    {
+      "name": "empty stderr and CRLF event line",
+      "input": "",
+      "output": {
+        "events": [],
+        "issues": []
+      }
+    },
+    {
+      "name": "CRLF event line is parsed",
+      "input": "{\"schemaVersion\":1,\"sequence\":0,\"type\":\"finding\"}\r\n",
+      "output": {
+        "events": [
+          {
+            "sequence": 0,
+            "type": "finding"
+          }
+        ],
+        "issues": []
+      }
+    }
+  ],
+  "checkExitConsistency": [
+    {
+      "name": "exit 0 with no events",
+      "input": {
+        "exitCode": 0,
+        "events": []
+      },
+      "output": []
+    },
+    {
+      "name": "exit 0 with warning",
+      "input": {
+        "exitCode": 0,
+        "events": [
+          {
+            "sequence": 0,
+            "type": "finding",
+            "severity": "warn"
+          }
+        ]
+      },
+      "output": []
+    },
+    {
+      "name": "exit 1 with error finding",
+      "input": {
+        "exitCode": 1,
+        "events": [
+          {
+            "sequence": 0,
+            "type": "finding",
+            "severity": "error",
+            "code": "x/y"
+          }
+        ]
+      },
+      "output": []
+    },
+    {
+      "name": "exit 1 with core finding",
+      "input": {
+        "exitCode": 1,
+        "events": [
+          {
+            "sequence": 0,
+            "type": "core-finding"
+          }
+        ]
+      },
+      "output": []
+    },
+    {
+      "name": "exit 2 with engine failure",
+      "input": {
+        "exitCode": 2,
+        "events": [
+          {
+            "sequence": 0,
+            "type": "engine-failure"
+          }
+        ]
+      },
+      "output": []
+    },
+    {
+      "name": "exit 2 with finding before landed",
+      "input": {
+        "exitCode": 2,
+        "events": [
+          {
+            "sequence": 0,
+            "type": "finding",
+            "severity": "error",
+            "code": "x/y"
+          },
+          {
+            "sequence": 1,
+            "type": "commit-landed",
+            "oid": "a"
+          }
+        ]
+      },
+      "output": []
+    },
+    {
+      "name": "exit 128 with no events passes through",
+      "input": {
+        "exitCode": 128,
+        "events": []
+      },
+      "output": []
+    },
+    {
+      "name": "exit 0 with error finding reports two breaches",
+      "input": {
+        "exitCode": 0,
+        "events": [
+          {
+            "sequence": 0,
+            "type": "finding",
+            "severity": "error",
+            "code": "x/y"
+          }
+        ]
+      },
+      "output": [
+        "blocking finding with exit 0",
+        "exit 0 with a blocking event"
+      ]
+    },
+    {
+      "name": "exit 1 with engine failure",
+      "input": {
+        "exitCode": 1,
+        "events": [
+          {
+            "sequence": 0,
+            "type": "engine-failure"
+          }
+        ]
+      },
+      "output": [
+        "engine-failure event with exit 1"
+      ]
+    },
+    {
+      "name": "exit 0 with landed then warning reports three breaches",
+      "input": {
+        "exitCode": 0,
+        "events": [
+          {
+            "sequence": 0,
+            "type": "commit-landed",
+            "oid": "a"
+          },
+          {
+            "sequence": 1,
+            "type": "finding",
+            "severity": "warn"
+          }
+        ]
+      },
+      "output": [
+        "commit-landed event with exit 0",
+        "commit-landed is not the final event",
+        "exit 0 with a blocking event"
+      ]
+    },
+    {
+      "name": "exit 0 with engine failure reports both rules",
+      "input": {
+        "exitCode": 0,
+        "events": [
+          {
+            "sequence": 0,
+            "type": "engine-failure"
+          }
+        ]
+      },
+      "output": [
+        "engine-failure event with exit 0",
+        "exit 0 with a blocking event"
+      ]
+    },
+    {
+      "name": "exit 2 with landed not final",
+      "input": {
+        "exitCode": 2,
+        "events": [
+          {
+            "sequence": 0,
+            "type": "commit-landed",
+            "oid": "a"
+          },
+          {
+            "sequence": 1,
+            "type": "finding",
+            "severity": "warn"
+          }
+        ]
+      },
+      "output": [
+        "commit-landed is not the final event"
+      ]
+    },
+    {
+      "name": "exit 2 with blocking finding and no engine or landing",
+      "input": {
+        "exitCode": 2,
+        "events": [
+          {
+            "sequence": 0,
+            "type": "finding",
+            "severity": "error",
+            "code": "x/y"
+          }
+        ]
+      },
+      "output": [
+        "blocking finding with exit 2"
+      ]
+    },
+    {
+      "name": "exit 1 with landed reports exit mismatch",
+      "input": {
+        "exitCode": 1,
+        "events": [
+          {
+            "sequence": 0,
+            "type": "commit-landed",
+            "oid": "a"
+          }
+        ]
+      },
+      "output": [
+        "commit-landed event with exit 1"
+      ]
+    },
+    {
+      "name": "exit 0 with core finding reports two breaches",
+      "input": {
+        "exitCode": 0,
+        "events": [
+          {
+            "sequence": 0,
+            "type": "core-finding"
+          }
+        ]
+      },
+      "output": [
+        "blocking finding with exit 0",
+        "exit 0 with a blocking event"
+      ]
+    },
+    {
+      "name": "exit 1 with engine failure suppresses blocking finding rule",
+      "input": {
+        "exitCode": 1,
+        "events": [
+          {
+            "sequence": 0,
+            "type": "finding",
+            "severity": "error",
+            "code": "x/y"
+          },
+          {
+            "sequence": 1,
+            "type": "engine-failure"
+          }
+        ]
+      },
+      "output": [
+        "engine-failure event with exit 1"
+      ]
+    },
+    {
+      "name": "exit 128 with blocking finding reports exit mismatch",
+      "input": {
+        "exitCode": 128,
+        "events": [
+          {
+            "sequence": 0,
+            "type": "finding",
+            "severity": "error",
+            "code": "x/y"
+          }
+        ]
+      },
+      "output": [
+        "blocking finding with exit 128"
+      ]
+    },
+    {
+      "name": "first landed event position decides finality",
+      "input": {
+        "exitCode": 2,
+        "events": [
+          {
+            "sequence": 0,
+            "type": "commit-landed",
+            "oid": "a"
+          },
+          {
+            "sequence": 1,
+            "type": "commit-landed",
+            "oid": "b"
+          }
+        ]
+      },
+      "output": [
+        "commit-landed is not the final event"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,655 @@
+{
+  "schemaVersion": 1,
+  "formatResult": [
+    {
+      "name": "fail with one violation and killed attempt",
+      "input": {
+        "name": "concurrent-disjoint-paths",
+        "group": "concurrency",
+        "gitVersion": "2.55.0",
+        "status": "fail",
+        "violations": [
+          {
+            "invariant": "all-commits-succeed",
+            "subject": "scenario",
+            "detail": "w1 exited 2"
+          }
+        ],
+        "durationMs": 12,
+        "attempts": [
+          {
+            "label": "w0",
+            "exitCode": 0,
+            "killed": false
+          },
+          {
+            "label": "w1",
+            "exitCode": -1,
+            "killed": true
+          }
+        ]
+      },
+      "output": [
+        "FAIL  git 2.55.0 concurrent-disjoint-paths (12 ms) exits: w0=0 w1=killed",
+        "      all-commits-succeed [scenario]: w1 exited 2"
+      ]
+    },
+    {
+      "name": "pass with note and failed attempt",
+      "input": {
+        "name": "concurrent-disjoint-paths",
+        "group": "concurrency",
+        "gitVersion": "2.55.0",
+        "status": "pass",
+        "violations": [],
+        "durationMs": 12,
+        "attempts": [
+          {
+            "label": "w0",
+            "exitCode": 0,
+            "killed": false
+          },
+          {
+            "label": "w1",
+            "exitCode": 1,
+            "killed": false,
+            "note": "nothing to commit"
+          }
+        ]
+      },
+      "output": [
+        "PASS  git 2.55.0 concurrent-disjoint-paths (12 ms) exits: w0=0 w1=1",
+        "      w1: nothing to commit"
+      ]
+    },
+    {
+      "name": "error with workload detail empty lines and two violations",
+      "input": {
+        "name": "scenario-with-detail",
+        "group": "concurrency",
+        "gitVersion": "2.55.0",
+        "status": "error",
+        "violations": [
+          {
+            "invariant": "first-rule",
+            "subject": "attempt",
+            "detail": "one"
+          },
+          {
+            "invariant": "second-rule",
+            "subject": "path",
+            "detail": "two"
+          }
+        ],
+        "durationMs": 1234,
+        "attempts": [],
+        "workload": "0123456789abcdef0123456789abcdef",
+        "detail": "line one\nline two\n\nline four\nline five\nline six\nline seven\nline eight\nline nine\n"
+      },
+      "output": [
+        "ERROR git 2.55.0 scenario-with-detail (1234 ms) workload 0123456789ab",
+        "      first-rule [attempt]: one",
+        "      second-rule [path]: two",
+        "      line one",
+        "      line two",
+        "      ",
+        "      line four",
+        "      line five",
+        "      line six",
+        "      line seven",
+        "      line eight"
+      ]
+    },
+    {
+      "name": "skip with detail and no attempts",
+      "input": {
+        "name": "concurrent-disjoint-paths",
+        "group": "concurrency",
+        "gitVersion": "2.55.0",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "attempts": [],
+        "detail": "requires Git 2.55.0"
+      },
+      "output": [
+        "SKIP  git 2.55.0 concurrent-disjoint-paths (0 ms)",
+        "      requires Git 2.55.0"
+      ]
+    },
+    {
+      "name": "detail empty string keeps its prefixed line",
+      "input": {
+        "name": "concurrent-disjoint-paths",
+        "group": "concurrency",
+        "gitVersion": "2.55.0",
+        "status": "pass",
+        "violations": [],
+        "durationMs": 3,
+        "attempts": [],
+        "detail": ""
+      },
+      "output": [
+        "PASS  git 2.55.0 concurrent-disjoint-paths (3 ms)",
+        "      "
+      ]
+    },
+    {
+      "name": "short workload and negative non-killed exit",
+      "input": {
+        "name": "short-workload",
+        "group": "concurrency",
+        "gitVersion": "2.55.0",
+        "status": "pass",
+        "violations": [],
+        "durationMs": 7,
+        "attempts": [
+          {
+            "label": "a",
+            "exitCode": -5,
+            "killed": false
+          }
+        ],
+        "workload": "abc123"
+      },
+      "output": [
+        "PASS  git 2.55.0 short-workload (7 ms) workload abc123 exits: a=-5"
+      ]
+    },
+    {
+      "name": "empty workload is still printed before exits",
+      "input": {
+        "name": "concurrent-disjoint-paths",
+        "group": "concurrency",
+        "gitVersion": "2.55.0",
+        "status": "pass",
+        "violations": [],
+        "durationMs": 0,
+        "attempts": [],
+        "workload": ""
+      },
+      "output": [
+        "PASS  git 2.55.0 concurrent-disjoint-paths (0 ms) workload "
+      ]
+    }
+  ],
+  "summarize": [
+    {
+      "name": "orders groups and statuses",
+      "input": [
+        {
+          "name": "concurrent-disjoint-paths",
+          "group": "concurrency",
+          "gitVersion": "2.55.0",
+          "status": "fail",
+          "violations": [
+            {
+              "invariant": "all-commits-succeed",
+              "subject": "scenario",
+              "detail": "w1 exited 2"
+            }
+          ],
+          "durationMs": 12,
+          "attempts": [
+            {
+              "label": "w0",
+              "exitCode": 0,
+              "killed": false
+            },
+            {
+              "label": "w1",
+              "exitCode": -1,
+              "killed": true
+            }
+          ]
+        },
+        {
+          "name": "concurrent-disjoint-paths",
+          "group": "concurrency",
+          "gitVersion": "2.55.0",
+          "status": "pass",
+          "violations": [
+            {
+              "invariant": "all-commits-succeed",
+              "subject": "scenario",
+              "detail": "w1 exited 2"
+            }
+          ],
+          "durationMs": 12,
+          "attempts": [
+            {
+              "label": "w0",
+              "exitCode": 0,
+              "killed": false
+            },
+            {
+              "label": "w1",
+              "exitCode": -1,
+              "killed": true
+            }
+          ]
+        },
+        {
+          "name": "concurrent-disjoint-paths",
+          "group": "baseline",
+          "gitVersion": "2.55.0",
+          "status": "skip",
+          "violations": [
+            {
+              "invariant": "all-commits-succeed",
+              "subject": "scenario",
+              "detail": "w1 exited 2"
+            }
+          ],
+          "durationMs": 12,
+          "attempts": [
+            {
+              "label": "w0",
+              "exitCode": 0,
+              "killed": false
+            },
+            {
+              "label": "w1",
+              "exitCode": -1,
+              "killed": true
+            }
+          ]
+        }
+      ],
+      "output": [
+        "summary: 3 scenario runs",
+        "  baseline skip: 1",
+        "  concurrency fail: 1",
+        "  concurrency pass: 1"
+      ]
+    },
+    {
+      "name": "empty results",
+      "input": [],
+      "output": [
+        "summary: 0 scenario runs"
+      ]
+    },
+    {
+      "name": "collapses repeated keys and includes all statuses",
+      "input": [
+        {
+          "name": "concurrent-disjoint-paths",
+          "group": "baseline",
+          "gitVersion": "2.55.0",
+          "status": "error",
+          "violations": [
+            {
+              "invariant": "all-commits-succeed",
+              "subject": "scenario",
+              "detail": "w1 exited 2"
+            }
+          ],
+          "durationMs": 12,
+          "attempts": [
+            {
+              "label": "w0",
+              "exitCode": 0,
+              "killed": false
+            },
+            {
+              "label": "w1",
+              "exitCode": -1,
+              "killed": true
+            }
+          ]
+        },
+        {
+          "name": "concurrent-disjoint-paths",
+          "group": "baseline",
+          "gitVersion": "2.55.0",
+          "status": "error",
+          "violations": [
+            {
+              "invariant": "all-commits-succeed",
+              "subject": "scenario",
+              "detail": "w1 exited 2"
+            }
+          ],
+          "durationMs": 12,
+          "attempts": [
+            {
+              "label": "w0",
+              "exitCode": 0,
+              "killed": false
+            },
+            {
+              "label": "w1",
+              "exitCode": -1,
+              "killed": true
+            }
+          ]
+        },
+        {
+          "name": "concurrent-disjoint-paths",
+          "group": "baseline",
+          "gitVersion": "2.55.0",
+          "status": "pass",
+          "violations": [
+            {
+              "invariant": "all-commits-succeed",
+              "subject": "scenario",
+              "detail": "w1 exited 2"
+            }
+          ],
+          "durationMs": 12,
+          "attempts": [
+            {
+              "label": "w0",
+              "exitCode": 0,
+              "killed": false
+            },
+            {
+              "label": "w1",
+              "exitCode": -1,
+              "killed": true
+            }
+          ]
+        },
+        {
+          "name": "concurrent-disjoint-paths",
+          "group": "concurrency",
+          "gitVersion": "2.55.0",
+          "status": "skip",
+          "violations": [
+            {
+              "invariant": "all-commits-succeed",
+              "subject": "scenario",
+              "detail": "w1 exited 2"
+            }
+          ],
+          "durationMs": 12,
+          "attempts": [
+            {
+              "label": "w0",
+              "exitCode": 0,
+              "killed": false
+            },
+            {
+              "label": "w1",
+              "exitCode": -1,
+              "killed": true
+            }
+          ]
+        },
+        {
+          "name": "concurrent-disjoint-paths",
+          "group": "concurrency",
+          "gitVersion": "2.55.0",
+          "status": "skip",
+          "violations": [
+            {
+              "invariant": "all-commits-succeed",
+              "subject": "scenario",
+              "detail": "w1 exited 2"
+            }
+          ],
+          "durationMs": 12,
+          "attempts": [
+            {
+              "label": "w0",
+              "exitCode": 0,
+              "killed": false
+            },
+            {
+              "label": "w1",
+              "exitCode": -1,
+              "killed": true
+            }
+          ]
+        },
+        {
+          "name": "concurrent-disjoint-paths",
+          "group": "concurrency",
+          "gitVersion": "2.55.0",
+          "status": "skip",
+          "violations": [
+            {
+              "invariant": "all-commits-succeed",
+              "subject": "scenario",
+              "detail": "w1 exited 2"
+            }
+          ],
+          "durationMs": 12,
+          "attempts": [
+            {
+              "label": "w0",
+              "exitCode": 0,
+              "killed": false
+            },
+            {
+              "label": "w1",
+              "exitCode": -1,
+              "killed": true
+            }
+          ]
+        },
+        {
+          "name": "concurrent-disjoint-paths",
+          "group": "concurrency",
+          "gitVersion": "2.55.0",
+          "status": "fail",
+          "violations": [
+            {
+              "invariant": "all-commits-succeed",
+              "subject": "scenario",
+              "detail": "w1 exited 2"
+            }
+          ],
+          "durationMs": 12,
+          "attempts": [
+            {
+              "label": "w0",
+              "exitCode": 0,
+              "killed": false
+            },
+            {
+              "label": "w1",
+              "exitCode": -1,
+              "killed": true
+            }
+          ]
+        }
+      ],
+      "output": [
+        "summary: 7 scenario runs",
+        "  baseline error: 2",
+        "  baseline pass: 1",
+        "  concurrency fail: 1",
+        "  concurrency skip: 3"
+      ]
+    }
+  ],
+  "runPassed": [
+    {
+      "name": "empty list passes",
+      "input": [],
+      "output": true
+    },
+    {
+      "name": "pass and skip pass",
+      "input": [
+        {
+          "name": "concurrent-disjoint-paths",
+          "group": "concurrency",
+          "gitVersion": "2.55.0",
+          "status": "pass",
+          "violations": [
+            {
+              "invariant": "all-commits-succeed",
+              "subject": "scenario",
+              "detail": "w1 exited 2"
+            }
+          ],
+          "durationMs": 12,
+          "attempts": [
+            {
+              "label": "w0",
+              "exitCode": 0,
+              "killed": false
+            },
+            {
+              "label": "w1",
+              "exitCode": -1,
+              "killed": true
+            }
+          ]
+        },
+        {
+          "name": "concurrent-disjoint-paths",
+          "group": "concurrency",
+          "gitVersion": "2.55.0",
+          "status": "skip",
+          "violations": [
+            {
+              "invariant": "all-commits-succeed",
+              "subject": "scenario",
+              "detail": "w1 exited 2"
+            }
+          ],
+          "durationMs": 12,
+          "attempts": [
+            {
+              "label": "w0",
+              "exitCode": 0,
+              "killed": false
+            },
+            {
+              "label": "w1",
+              "exitCode": -1,
+              "killed": true
+            }
+          ]
+        }
+      ],
+      "output": true
+    },
+    {
+      "name": "fail fails",
+      "input": [
+        {
+          "name": "concurrent-disjoint-paths",
+          "group": "concurrency",
+          "gitVersion": "2.55.0",
+          "status": "fail",
+          "violations": [
+            {
+              "invariant": "all-commits-succeed",
+              "subject": "scenario",
+              "detail": "w1 exited 2"
+            }
+          ],
+          "durationMs": 12,
+          "attempts": [
+            {
+              "label": "w0",
+              "exitCode": 0,
+              "killed": false
+            },
+            {
+              "label": "w1",
+              "exitCode": -1,
+              "killed": true
+            }
+          ]
+        }
+      ],
+      "output": false
+    },
+    {
+      "name": "error fails",
+      "input": [
+        {
+          "name": "concurrent-disjoint-paths",
+          "group": "concurrency",
+          "gitVersion": "2.55.0",
+          "status": "error",
+          "violations": [
+            {
+              "invariant": "all-commits-succeed",
+              "subject": "scenario",
+              "detail": "w1 exited 2"
+            }
+          ],
+          "durationMs": 12,
+          "attempts": [
+            {
+              "label": "w0",
+              "exitCode": 0,
+              "killed": false
+            },
+            {
+              "label": "w1",
+              "exitCode": -1,
+              "killed": true
+            }
+          ]
+        }
+      ],
+      "output": false
+    },
+    {
+      "name": "mixed pass and error fails",
+      "input": [
+        {
+          "name": "concurrent-disjoint-paths",
+          "group": "concurrency",
+          "gitVersion": "2.55.0",
+          "status": "pass",
+          "violations": [
+            {
+              "invariant": "all-commits-succeed",
+              "subject": "scenario",
+              "detail": "w1 exited 2"
+            }
+          ],
+          "durationMs": 12,
+          "attempts": [
+            {
+              "label": "w0",
+              "exitCode": 0,
+              "killed": false
+            },
+            {
+              "label": "w1",
+              "exitCode": -1,
+              "killed": true
+            }
+          ]
+        },
+        {
+          "name": "concurrent-disjoint-paths",
+          "group": "concurrency",
+          "gitVersion": "2.55.0",
+          "status": "error",
+          "violations": [
+            {
+              "invariant": "all-commits-succeed",
+              "subject": "scenario",
+              "detail": "w1 exited 2"
+            }
+          ],
+          "durationMs": 12,
+          "attempts": [
+            {
+              "label": "w0",
+              "exitCode": 0,
+              "killed": false
+            },
+            {
+              "label": "w1",
+              "exitCode": -1,
+              "killed": true
+            }
+          ]
+        }
+      ],
+      "output": false
+    }
+  ]
+}
