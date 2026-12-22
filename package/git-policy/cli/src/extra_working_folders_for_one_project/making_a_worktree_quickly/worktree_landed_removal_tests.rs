@@ -4497,7 +4497,8 @@ fn merge_for_retry(landed: &Landed) {
 /// What:
 ///  A kept worktree stays when the original destination loses the merge.
 /// Why:
-///  The source branch, checkout and recorded tip can all look unchanged
+///  The source branch,
+///  checkout and recorded tip can all look unchanged
 ///  after somebody undoes the merge on the other branch.
 #[test]
 fn a_kept_worktree_is_not_removed_after_the_landing_was_undone() {

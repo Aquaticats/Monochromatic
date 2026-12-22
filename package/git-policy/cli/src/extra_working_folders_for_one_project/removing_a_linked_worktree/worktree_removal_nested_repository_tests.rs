@@ -20,7 +20,8 @@ use super::{
 };
 
 /// What:
-///  The time a control's line carries, quoted as the record writes it.
+///  The time a control's line carries,
+///  quoted as the record writes it.
 /// Why:
 ///  Every control gives the writer the same time,
 ///  so a failing assertion reads the words under test and not a clock,
