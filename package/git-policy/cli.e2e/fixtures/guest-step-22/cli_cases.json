@@ -1,0 +1,4904 @@
+{
+  "cases": [
+    {
+      "name": "create-libvirt-defaults",
+      "input": {
+        "argv": [
+          "create"
+        ],
+        "checkHome": false,
+        "backend": "libvirt",
+        "recipeFailures": null,
+        "scenario": null,
+        "launch": null,
+        "setup": null
+      },
+      "expected": {
+        "result": {
+          "ok": true
+        },
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "/step-22-capture-inert/run-fixture.ts",
+              "create",
+              "--backend",
+              "libvirt",
+              "--name",
+              "zfs-step-22-measurements",
+              "--log-dir",
+              "<case>/package/git-policy/cli/target/step-22-guest-logs",
+              "--needs-vm",
+              "kernel-modules"
+            ]
+          }
+        ],
+        "logDir": {
+          "exists": true,
+          "entries": [],
+          "mode": "0700",
+          "path": "<case>/package/git-policy/cli/target/step-22-guest-logs"
+        },
+        "hostSharedFiles": {
+          "exists": false,
+          "entries": []
+        },
+        "machineFiles": {
+          "exists": false,
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "create-ovh-explicit",
+      "input": {
+        "argv": [
+          "create",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs",
+          "--backend",
+          "ovh"
+        ],
+        "checkHome": false,
+        "backend": null,
+        "recipeFailures": null,
+        "scenario": null,
+        "launch": null,
+        "setup": null
+      },
+      "expected": {
+        "result": {
+          "ok": true
+        },
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "/step-22-capture-inert/run-fixture.ts",
+              "create",
+              "--backend",
+              "ovh",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ]
+          }
+        ],
+        "logDir": {
+          "exists": true,
+          "entries": [],
+          "mode": "0700",
+          "path": "<case>/logs"
+        },
+        "hostSharedFiles": {
+          "exists": false,
+          "entries": []
+        },
+        "machineFiles": {
+          "exists": false,
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "create-check-home",
+      "input": {
+        "argv": [
+          "create",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "checkHome": true,
+        "backend": "libvirt",
+        "recipeFailures": null,
+        "scenario": null,
+        "launch": null,
+        "setup": null
+      },
+      "expected": {
+        "result": {
+          "ok": true
+        },
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "/step-22-capture-inert/run-fixture.ts",
+              "create",
+              "--backend",
+              "libvirt",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ]
+          }
+        ],
+        "logDir": {
+          "exists": true,
+          "entries": [],
+          "mode": "0700",
+          "path": "<case>/logs"
+        },
+        "hostSharedFiles": {
+          "exists": false,
+          "entries": []
+        },
+        "machineFiles": {
+          "exists": false,
+          "entries": []
+        },
+        "checkHome": {
+          "exists": true,
+          "folders": [
+            {
+              "path": "cache"
+            },
+            {
+              "path": "config"
+            },
+            {
+              "path": "data"
+            },
+            {
+              "path": "home"
+            },
+            {
+              "path": "runtime",
+              "mode": "0700"
+            },
+            {
+              "path": "state"
+            },
+            {
+              "path": "tmp"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "create-recipe-fails",
+      "input": {
+        "argv": [
+          "create",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "checkHome": false,
+        "backend": "libvirt",
+        "recipeFailures": {
+          "create guest-a": 7
+        },
+        "scenario": null,
+        "launch": null,
+        "setup": null
+      },
+      "expected": {
+        "result": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "the guest recipe's create step exited 7"
+          }
+        },
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "/step-22-capture-inert/run-fixture.ts",
+              "create",
+              "--backend",
+              "libvirt",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ]
+          }
+        ],
+        "logDir": {
+          "exists": true,
+          "entries": [],
+          "mode": "0700",
+          "path": "<case>/logs"
+        },
+        "hostSharedFiles": {
+          "exists": false,
+          "entries": []
+        },
+        "machineFiles": {
+          "exists": false,
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "prepare-libvirt",
+      "input": {
+        "argv": [
+          "prepare",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "checkHome": false,
+        "backend": "libvirt",
+        "recipeFailures": null,
+        "scenario": null,
+        "launch": null,
+        "setup": null
+      },
+      "expected": {
+        "result": {
+          "ok": true
+        },
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "/step-22-capture-inert/run-fixture.ts",
+              "prepare",
+              "--backend",
+              "libvirt",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          }
+        ],
+        "logDir": {
+          "exists": true,
+          "entries": [],
+          "mode": "0700",
+          "path": "<case>/logs"
+        },
+        "hostSharedFiles": {
+          "exists": false,
+          "entries": []
+        },
+        "machineFiles": {
+          "exists": false,
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "destroy-ovh",
+      "input": {
+        "argv": [
+          "destroy",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "checkHome": false,
+        "backend": "ovh",
+        "recipeFailures": null,
+        "scenario": null,
+        "launch": null,
+        "setup": null
+      },
+      "expected": {
+        "result": {
+          "ok": true
+        },
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "/step-22-capture-inert/run-fixture.ts",
+              "destroy",
+              "--backend",
+              "ovh",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          }
+        ],
+        "logDir": {
+          "exists": true,
+          "entries": [],
+          "mode": "0700",
+          "path": "<case>/logs"
+        },
+        "hostSharedFiles": {
+          "exists": false,
+          "entries": []
+        },
+        "machineFiles": {
+          "exists": false,
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "all-success-libvirt",
+      "input": {
+        "argv": [
+          "all",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "checkHome": false,
+        "backend": "libvirt",
+        "recipeFailures": null,
+        "scenario": null,
+        "launch": null,
+        "setup": null
+      },
+      "expected": {
+        "result": {
+          "ok": true
+        },
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "/step-22-capture-inert/run-fixture.ts",
+              "create",
+              "--backend",
+              "libvirt",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "/step-22-capture-inert/run-fixture.ts",
+              "prepare",
+              "--backend",
+              "libvirt",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          },
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/subject.tar.gz",
+              "/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-crate-build.log.step.sh",
+              "/shared/guest-crate-build.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-crate-build.log.launch.sh",
+              "/shared/guest-crate-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/guest-crate-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-pool.log.step.sh",
+              "/shared/guest-pool.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-pool.log.launch.sh",
+              "/shared/guest-pool.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/guest-pool.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-arm.log.step.sh",
+              "/shared/guest-arm.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-arm.log.launch.sh",
+              "/shared/guest-arm.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/guest-arm.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-holder-scan.log.step.sh",
+              "/shared/guest-holder-scan.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-holder-scan.log.launch.sh",
+              "/shared/guest-holder-scan.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/guest-holder-scan.log.launch.sh"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "/step-22-capture-inert/run-fixture.ts",
+              "destroy",
+              "--backend",
+              "libvirt",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          }
+        ],
+        "logDir": {
+          "exists": true,
+          "entries": [
+            {
+              "name": "guest-arm.log",
+              "kind": "file",
+              "text": "DONE=0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-arm.log.launch.sh",
+              "kind": "file",
+              "text": "rm --force /mnt/shared/guest-arm.log.started\nsetsid nohup sh /mnt/shared/guest-arm.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/guest-arm.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/guest-arm.log.started ] || exit 3\nexit 0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-arm.log.step.sh",
+              "kind": "file",
+              "text": "echo \"$$\" > /mnt/shared/guest-arm.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/guest-arm.log; exit 1; }\ntimeout 3540 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nexport CLI_GIT_ZFS_STEP22_GUEST=guest-a\nexport CLI_GIT_ZFS_STEP22_POOL=zfsstep22\nexport CLI_GIT_ZFS_STEP22_SBIN=/opt/openzfs-2.4.4/sbin\nexport CLI_GIT_ZFS_STEP22_ROOT=/root/step22-checkout\nexport CLI_GIT_ZFS_STEP22_WORKLOAD=/opt/step22-measurement/package/git-policy/cli/src\ncd /opt/step22-measurement/package/git-policy/cli\nif cargo nextest run --release --locked --test native_binary --no-capture --status-level all --filterset \"test(the_step_22_guest_measurements)\" > /root/step-22-measurements-arm.log 2>&1; then status=0; else status=$?; fi\ncp /root/step-22-measurements-arm.log /mnt/shared/step-22-measurements-arm.log || true\ntail --lines=120 /root/step-22-measurements-arm.log\ntest \"$status\" = 0' > /mnt/shared/guest-arm.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/guest-arm.log\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-crate-build.log",
+              "kind": "file",
+              "text": "DONE=0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-crate-build.log.launch.sh",
+              "kind": "file",
+              "text": "rm --force /mnt/shared/guest-crate-build.log.started\nsetsid nohup sh /mnt/shared/guest-crate-build.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/guest-crate-build.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/guest-crate-build.log.started ] || exit 3\nexit 0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-crate-build.log.step.sh",
+              "kind": "file",
+              "text": "echo \"$$\" > /mnt/shared/guest-crate-build.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/guest-crate-build.log; exit 1; }\ntimeout 7140 sh -ec 'set -eu\ntest -f /mnt/shared/subject.tar.gz\ncp /mnt/shared/subject.tar.gz /root/subject.tar.gz\nmkdir --parents /opt/step22-measurement\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/step22-measurement\ncd /opt/step22-measurement/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ndf --human-readable / /mnt/shared\nfree\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nfree\nCARGO_BUILD_JOBS=1 cargo build --release --test native_binary --locked > /root/step22-build.log 2>&1\ntail --lines=3 /root/step22-build.log' > /mnt/shared/guest-crate-build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/guest-crate-build.log\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-holder-scan.log",
+              "kind": "file",
+              "text": "DONE=0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-holder-scan.log.launch.sh",
+              "kind": "file",
+              "text": "rm --force /mnt/shared/guest-holder-scan.log.started\nsetsid nohup sh /mnt/shared/guest-holder-scan.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/guest-holder-scan.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/guest-holder-scan.log.started ] || exit 3\nexit 0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-holder-scan.log.step.sh",
+              "kind": "file",
+              "text": "echo \"$$\" > /mnt/shared/guest-holder-scan.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/guest-holder-scan.log; exit 1; }\ntimeout 3540 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nmkdir --parents /root/holder-scan-checkout\ncd /opt/step22-measurement/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_SCAN_GUEST=guest-a\nexport CLI_GIT_ZFS_SCAN_POOL=git-policy-cli-store\nexport CLI_GIT_ZFS_SCAN_SBIN=/opt/openzfs-2.4.4/sbin\nexport CLI_GIT_ZFS_SCAN_CHECKOUT=/root/holder-scan-checkout\nif cargo nextest run --release --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_holder_scan_guest)\" > /root/holder-scan-arm.log 2>&1; then status=0; else status=$?; fi\ncp /root/holder-scan-arm.log /mnt/shared/holder-scan-arm.log || true\ntail --lines=40 /root/holder-scan-arm.log\ntest \"$status\" = 0' > /mnt/shared/guest-holder-scan.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/guest-holder-scan.log\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-pool.log",
+              "kind": "file",
+              "text": "DONE=0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-pool.log.launch.sh",
+              "kind": "file",
+              "text": "rm --force /mnt/shared/guest-pool.log.started\nsetsid nohup sh /mnt/shared/guest-pool.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/guest-pool.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/guest-pool.log.started ] || exit 3\nexit 0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-pool.log.step.sh",
+              "kind": "file",
+              "text": "echo \"$$\" > /mnt/shared/guest-pool.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/guest-pool.log; exit 1; }\ntimeout 240 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nmkdir --parents /var/lib/step22-fixture\nmkdir --parents /root/step22-checkout\nif ! zpool list -H -o name zfsstep22 > /dev/null 2>&1; then truncate --size 2G /var/lib/step22-fixture/pool.img; zpool create -f -O mountpoint=none zfsstep22 /var/lib/step22-fixture/pool.img; fi\nif ! zpool list -H -o name git-policy-cli-store > /dev/null 2>&1; then truncate --size 512M /var/lib/step22-fixture/scan-pool.img; zpool create -f -O mountpoint=none git-policy-cli-store /var/lib/step22-fixture/scan-pool.img; fi\nzpool list -H -o name,size zfsstep22\nzpool list -H -o name,size git-policy-cli-store' > /mnt/shared/guest-pool.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/guest-pool.log\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push-guest-arm.log.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push-guest-crate-build.log.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push-guest-holder-scan.log.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push-guest-pool.log.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "holder-scan-arm.log",
+              "kind": "file",
+              "text": "MEASUREMENT holder-scan-ms=12\n",
+              "mode": "0600"
+            },
+            {
+              "name": "host-package.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "snapshot",
+              "kind": "dir",
+              "mode": "0700"
+            },
+            {
+              "name": "step-22-measurements-arm.log",
+              "kind": "file",
+              "text": "STEP22 pool=\nSTEP22 add arm=git round=0\nSTEP22 add arm=clone round=0\nSTEP22 add-total control-ms=\nSTEP22 sweep clones=1\nSTEP22 sweep clones=64\nSTEP22 parent-sweep spread run=0 clones=64\nSTEP22 parent-sweep round=0 clones=512\nSTEP22 parent-sweep times clones=512\nSTEP22 parent-sweep done\nSTEP22 unmount holder=none\nSTEP22 forced-arm t-wait-ms=\nSTEP22 forced-arm t-stop-ms=\nSTEP22 retention after-removal=\nSTEP22 pinned case=incompressible stage=after-expiry\nSTEP22 pinned case=incompressible readings snapshot-used-at-snapshot=\nSTEP22 pinned case=incompressible frees freed-by-removal-clone-used=\nfreed-by-expiry-dataset=\nSTEP22 pinned case=repeated-byte stage=after-expiry\nSTEP22 pinned case=repeated-byte readings snapshot-used-at-snapshot=\nSTEP22 pinned case=repeated-byte frees freed-by-removal-clone-used=\nSTEP22 request-budget names=2048\nSTEP22 done\n",
+              "mode": "0600"
+            }
+          ],
+          "mode": "0700",
+          "path": "<case>/logs"
+        },
+        "hostSharedFiles": {
+          "exists": true,
+          "entries": [
+            {
+              "name": "guest-arm.log",
+              "kind": "file",
+              "text": "DONE=0\n"
+            },
+            {
+              "name": "guest-crate-build.log",
+              "kind": "file",
+              "text": "DONE=0\n"
+            },
+            {
+              "name": "guest-holder-scan.log",
+              "kind": "file",
+              "text": "DONE=0\n"
+            },
+            {
+              "name": "guest-pool.log",
+              "kind": "file",
+              "text": "DONE=0\n"
+            },
+            {
+              "name": "holder-scan-arm.log",
+              "kind": "file",
+              "text": "MEASUREMENT holder-scan-ms=12\n"
+            },
+            {
+              "name": "step-22-measurements-arm.log",
+              "kind": "file",
+              "text": "STEP22 pool=\nSTEP22 add arm=git round=0\nSTEP22 add arm=clone round=0\nSTEP22 add-total control-ms=\nSTEP22 sweep clones=1\nSTEP22 sweep clones=64\nSTEP22 parent-sweep spread run=0 clones=64\nSTEP22 parent-sweep round=0 clones=512\nSTEP22 parent-sweep times clones=512\nSTEP22 parent-sweep done\nSTEP22 unmount holder=none\nSTEP22 forced-arm t-wait-ms=\nSTEP22 forced-arm t-stop-ms=\nSTEP22 retention after-removal=\nSTEP22 pinned case=incompressible stage=after-expiry\nSTEP22 pinned case=incompressible readings snapshot-used-at-snapshot=\nSTEP22 pinned case=incompressible frees freed-by-removal-clone-used=\nfreed-by-expiry-dataset=\nSTEP22 pinned case=repeated-byte stage=after-expiry\nSTEP22 pinned case=repeated-byte readings snapshot-used-at-snapshot=\nSTEP22 pinned case=repeated-byte frees freed-by-removal-clone-used=\nSTEP22 request-budget names=2048\nSTEP22 done\n"
+            }
+          ]
+        },
+        "machineFiles": {
+          "exists": false,
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "all-prepare-and-destroy-fail",
+      "input": {
+        "argv": [
+          "all",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "checkHome": false,
+        "backend": "libvirt",
+        "recipeFailures": {
+          "prepare guest-a": 5,
+          "destroy guest-a": 6
+        },
+        "scenario": null,
+        "launch": null,
+        "setup": null
+      },
+      "expected": {
+        "result": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "the guest recipe's prepare step exited 5"
+          }
+        },
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "git-policy guest run: destroying 'guest-a' also failed: GuestDriverError: the guest recipe's destroy step exited 6\n",
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "/step-22-capture-inert/run-fixture.ts",
+              "create",
+              "--backend",
+              "libvirt",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "/step-22-capture-inert/run-fixture.ts",
+              "prepare",
+              "--backend",
+              "libvirt",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "/step-22-capture-inert/run-fixture.ts",
+              "destroy",
+              "--backend",
+              "libvirt",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          }
+        ],
+        "logDir": {
+          "exists": true,
+          "entries": [],
+          "mode": "0700",
+          "path": "<case>/logs"
+        },
+        "hostSharedFiles": {
+          "exists": false,
+          "entries": []
+        },
+        "machineFiles": {
+          "exists": false,
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "all-create-fails",
+      "input": {
+        "argv": [
+          "all",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "checkHome": false,
+        "backend": "libvirt",
+        "recipeFailures": {
+          "create guest-a": 4
+        },
+        "scenario": null,
+        "launch": null,
+        "setup": null
+      },
+      "expected": {
+        "result": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "the guest recipe's create step exited 4"
+          }
+        },
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "git-policy step 22 guest: no guest was destroyed, because this run did not create 'guest-a'\n",
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "/step-22-capture-inert/run-fixture.ts",
+              "create",
+              "--backend",
+              "libvirt",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ]
+          }
+        ],
+        "logDir": {
+          "exists": true,
+          "entries": [],
+          "mode": "0700",
+          "path": "<case>/logs"
+        },
+        "hostSharedFiles": {
+          "exists": false,
+          "entries": []
+        },
+        "machineFiles": {
+          "exists": false,
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "all-work-push-fails",
+      "input": {
+        "argv": [
+          "all",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "checkHome": false,
+        "backend": "libvirt",
+        "recipeFailures": null,
+        "scenario": {
+          "pushStatuses": [
+            1
+          ],
+          "pushStderr": "push refused\n"
+        },
+        "launch": null,
+        "setup": null
+      },
+      "expected": {
+        "result": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "mvm --backend libvirt push guest-a <case>/logs/subject.tar.gz /shared/subject.tar.gz exited 1, and the last lines it wrote are:\npush refused\nits whole output is kept in <case>/logs/guest-push.log.failed, which a later call cannot write over;\nguest-push.log holds this call's output alone, and the next call of this task opens it again"
+          }
+        },
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "/step-22-capture-inert/run-fixture.ts",
+              "create",
+              "--backend",
+              "libvirt",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "/step-22-capture-inert/run-fixture.ts",
+              "prepare",
+              "--backend",
+              "libvirt",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          },
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/subject.tar.gz",
+              "/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "/step-22-capture-inert/run-fixture.ts",
+              "destroy",
+              "--backend",
+              "libvirt",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          }
+        ],
+        "logDir": {
+          "exists": true,
+          "entries": [
+            {
+              "name": "guest-push.log",
+              "kind": "file",
+              "text": "push refused\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push.log.failed",
+              "kind": "file",
+              "text": "push refused\n",
+              "mode": "0600"
+            },
+            {
+              "name": "host-package.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "snapshot",
+              "kind": "dir",
+              "mode": "0700"
+            }
+          ],
+          "mode": "0700",
+          "path": "<case>/logs"
+        },
+        "hostSharedFiles": {
+          "exists": false,
+          "entries": []
+        },
+        "machineFiles": {
+          "exists": false,
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "all-keep-guest-flag-ignored",
+      "input": {
+        "argv": [
+          "all",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs",
+          "--keep-guest"
+        ],
+        "checkHome": false,
+        "backend": "libvirt",
+        "recipeFailures": {
+          "prepare guest-a": 5
+        },
+        "scenario": null,
+        "launch": null,
+        "setup": null
+      },
+      "expected": {
+        "result": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "the guest recipe's prepare step exited 5"
+          }
+        },
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "/step-22-capture-inert/run-fixture.ts",
+              "create",
+              "--backend",
+              "libvirt",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "/step-22-capture-inert/run-fixture.ts",
+              "prepare",
+              "--backend",
+              "libvirt",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "/step-22-capture-inert/run-fixture.ts",
+              "destroy",
+              "--backend",
+              "libvirt",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          }
+        ],
+        "logDir": {
+          "exists": true,
+          "entries": [],
+          "mode": "0700",
+          "path": "<case>/logs"
+        },
+        "hostSharedFiles": {
+          "exists": false,
+          "entries": []
+        },
+        "machineFiles": {
+          "exists": false,
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "run-libvirt-success",
+      "input": {
+        "argv": [
+          "run",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "checkHome": false,
+        "backend": "libvirt",
+        "recipeFailures": null,
+        "scenario": null,
+        "launch": null,
+        "setup": null
+      },
+      "expected": {
+        "result": {
+          "ok": true
+        },
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/subject.tar.gz",
+              "/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-crate-build.log.step.sh",
+              "/shared/guest-crate-build.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-crate-build.log.launch.sh",
+              "/shared/guest-crate-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/guest-crate-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-pool.log.step.sh",
+              "/shared/guest-pool.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-pool.log.launch.sh",
+              "/shared/guest-pool.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/guest-pool.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-arm.log.step.sh",
+              "/shared/guest-arm.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-arm.log.launch.sh",
+              "/shared/guest-arm.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/guest-arm.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-holder-scan.log.step.sh",
+              "/shared/guest-holder-scan.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-holder-scan.log.launch.sh",
+              "/shared/guest-holder-scan.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/guest-holder-scan.log.launch.sh"
+            ]
+          }
+        ],
+        "logDir": {
+          "exists": true,
+          "entries": [
+            {
+              "name": "guest-arm.log",
+              "kind": "file",
+              "text": "DONE=0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-arm.log.launch.sh",
+              "kind": "file",
+              "text": "rm --force /mnt/shared/guest-arm.log.started\nsetsid nohup sh /mnt/shared/guest-arm.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/guest-arm.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/guest-arm.log.started ] || exit 3\nexit 0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-arm.log.step.sh",
+              "kind": "file",
+              "text": "echo \"$$\" > /mnt/shared/guest-arm.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/guest-arm.log; exit 1; }\ntimeout 3540 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nexport CLI_GIT_ZFS_STEP22_GUEST=guest-a\nexport CLI_GIT_ZFS_STEP22_POOL=zfsstep22\nexport CLI_GIT_ZFS_STEP22_SBIN=/opt/openzfs-2.4.4/sbin\nexport CLI_GIT_ZFS_STEP22_ROOT=/root/step22-checkout\nexport CLI_GIT_ZFS_STEP22_WORKLOAD=/opt/step22-measurement/package/git-policy/cli/src\ncd /opt/step22-measurement/package/git-policy/cli\nif cargo nextest run --release --locked --test native_binary --no-capture --status-level all --filterset \"test(the_step_22_guest_measurements)\" > /root/step-22-measurements-arm.log 2>&1; then status=0; else status=$?; fi\ncp /root/step-22-measurements-arm.log /mnt/shared/step-22-measurements-arm.log || true\ntail --lines=120 /root/step-22-measurements-arm.log\ntest \"$status\" = 0' > /mnt/shared/guest-arm.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/guest-arm.log\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-crate-build.log",
+              "kind": "file",
+              "text": "DONE=0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-crate-build.log.launch.sh",
+              "kind": "file",
+              "text": "rm --force /mnt/shared/guest-crate-build.log.started\nsetsid nohup sh /mnt/shared/guest-crate-build.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/guest-crate-build.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/guest-crate-build.log.started ] || exit 3\nexit 0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-crate-build.log.step.sh",
+              "kind": "file",
+              "text": "echo \"$$\" > /mnt/shared/guest-crate-build.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/guest-crate-build.log; exit 1; }\ntimeout 7140 sh -ec 'set -eu\ntest -f /mnt/shared/subject.tar.gz\ncp /mnt/shared/subject.tar.gz /root/subject.tar.gz\nmkdir --parents /opt/step22-measurement\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/step22-measurement\ncd /opt/step22-measurement/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ndf --human-readable / /mnt/shared\nfree\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nfree\nCARGO_BUILD_JOBS=1 cargo build --release --test native_binary --locked > /root/step22-build.log 2>&1\ntail --lines=3 /root/step22-build.log' > /mnt/shared/guest-crate-build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/guest-crate-build.log\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-holder-scan.log",
+              "kind": "file",
+              "text": "DONE=0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-holder-scan.log.launch.sh",
+              "kind": "file",
+              "text": "rm --force /mnt/shared/guest-holder-scan.log.started\nsetsid nohup sh /mnt/shared/guest-holder-scan.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/guest-holder-scan.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/guest-holder-scan.log.started ] || exit 3\nexit 0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-holder-scan.log.step.sh",
+              "kind": "file",
+              "text": "echo \"$$\" > /mnt/shared/guest-holder-scan.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/guest-holder-scan.log; exit 1; }\ntimeout 3540 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nmkdir --parents /root/holder-scan-checkout\ncd /opt/step22-measurement/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_SCAN_GUEST=guest-a\nexport CLI_GIT_ZFS_SCAN_POOL=git-policy-cli-store\nexport CLI_GIT_ZFS_SCAN_SBIN=/opt/openzfs-2.4.4/sbin\nexport CLI_GIT_ZFS_SCAN_CHECKOUT=/root/holder-scan-checkout\nif cargo nextest run --release --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_holder_scan_guest)\" > /root/holder-scan-arm.log 2>&1; then status=0; else status=$?; fi\ncp /root/holder-scan-arm.log /mnt/shared/holder-scan-arm.log || true\ntail --lines=40 /root/holder-scan-arm.log\ntest \"$status\" = 0' > /mnt/shared/guest-holder-scan.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/guest-holder-scan.log\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-pool.log",
+              "kind": "file",
+              "text": "DONE=0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-pool.log.launch.sh",
+              "kind": "file",
+              "text": "rm --force /mnt/shared/guest-pool.log.started\nsetsid nohup sh /mnt/shared/guest-pool.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/guest-pool.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/guest-pool.log.started ] || exit 3\nexit 0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-pool.log.step.sh",
+              "kind": "file",
+              "text": "echo \"$$\" > /mnt/shared/guest-pool.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/guest-pool.log; exit 1; }\ntimeout 240 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nmkdir --parents /var/lib/step22-fixture\nmkdir --parents /root/step22-checkout\nif ! zpool list -H -o name zfsstep22 > /dev/null 2>&1; then truncate --size 2G /var/lib/step22-fixture/pool.img; zpool create -f -O mountpoint=none zfsstep22 /var/lib/step22-fixture/pool.img; fi\nif ! zpool list -H -o name git-policy-cli-store > /dev/null 2>&1; then truncate --size 512M /var/lib/step22-fixture/scan-pool.img; zpool create -f -O mountpoint=none git-policy-cli-store /var/lib/step22-fixture/scan-pool.img; fi\nzpool list -H -o name,size zfsstep22\nzpool list -H -o name,size git-policy-cli-store' > /mnt/shared/guest-pool.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/guest-pool.log\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push-guest-arm.log.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push-guest-crate-build.log.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push-guest-holder-scan.log.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push-guest-pool.log.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "holder-scan-arm.log",
+              "kind": "file",
+              "text": "MEASUREMENT holder-scan-ms=12\n",
+              "mode": "0600"
+            },
+            {
+              "name": "host-package.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "snapshot",
+              "kind": "dir",
+              "mode": "0700"
+            },
+            {
+              "name": "step-22-measurements-arm.log",
+              "kind": "file",
+              "text": "STEP22 pool=\nSTEP22 add arm=git round=0\nSTEP22 add arm=clone round=0\nSTEP22 add-total control-ms=\nSTEP22 sweep clones=1\nSTEP22 sweep clones=64\nSTEP22 parent-sweep spread run=0 clones=64\nSTEP22 parent-sweep round=0 clones=512\nSTEP22 parent-sweep times clones=512\nSTEP22 parent-sweep done\nSTEP22 unmount holder=none\nSTEP22 forced-arm t-wait-ms=\nSTEP22 forced-arm t-stop-ms=\nSTEP22 retention after-removal=\nSTEP22 pinned case=incompressible stage=after-expiry\nSTEP22 pinned case=incompressible readings snapshot-used-at-snapshot=\nSTEP22 pinned case=incompressible frees freed-by-removal-clone-used=\nfreed-by-expiry-dataset=\nSTEP22 pinned case=repeated-byte stage=after-expiry\nSTEP22 pinned case=repeated-byte readings snapshot-used-at-snapshot=\nSTEP22 pinned case=repeated-byte frees freed-by-removal-clone-used=\nSTEP22 request-budget names=2048\nSTEP22 done\n",
+              "mode": "0600"
+            }
+          ],
+          "mode": "0700",
+          "path": "<case>/logs"
+        },
+        "hostSharedFiles": {
+          "exists": true,
+          "entries": [
+            {
+              "name": "guest-arm.log",
+              "kind": "file",
+              "text": "DONE=0\n"
+            },
+            {
+              "name": "guest-crate-build.log",
+              "kind": "file",
+              "text": "DONE=0\n"
+            },
+            {
+              "name": "guest-holder-scan.log",
+              "kind": "file",
+              "text": "DONE=0\n"
+            },
+            {
+              "name": "guest-pool.log",
+              "kind": "file",
+              "text": "DONE=0\n"
+            },
+            {
+              "name": "holder-scan-arm.log",
+              "kind": "file",
+              "text": "MEASUREMENT holder-scan-ms=12\n"
+            },
+            {
+              "name": "step-22-measurements-arm.log",
+              "kind": "file",
+              "text": "STEP22 pool=\nSTEP22 add arm=git round=0\nSTEP22 add arm=clone round=0\nSTEP22 add-total control-ms=\nSTEP22 sweep clones=1\nSTEP22 sweep clones=64\nSTEP22 parent-sweep spread run=0 clones=64\nSTEP22 parent-sweep round=0 clones=512\nSTEP22 parent-sweep times clones=512\nSTEP22 parent-sweep done\nSTEP22 unmount holder=none\nSTEP22 forced-arm t-wait-ms=\nSTEP22 forced-arm t-stop-ms=\nSTEP22 retention after-removal=\nSTEP22 pinned case=incompressible stage=after-expiry\nSTEP22 pinned case=incompressible readings snapshot-used-at-snapshot=\nSTEP22 pinned case=incompressible frees freed-by-removal-clone-used=\nfreed-by-expiry-dataset=\nSTEP22 pinned case=repeated-byte stage=after-expiry\nSTEP22 pinned case=repeated-byte readings snapshot-used-at-snapshot=\nSTEP22 pinned case=repeated-byte frees freed-by-removal-clone-used=\nSTEP22 request-budget names=2048\nSTEP22 done\n"
+            }
+          ]
+        },
+        "machineFiles": {
+          "exists": false,
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "run-ovh-success",
+      "input": {
+        "argv": [
+          "run",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "checkHome": false,
+        "backend": "ovh",
+        "recipeFailures": null,
+        "scenario": null,
+        "launch": null,
+        "setup": null
+      },
+      "expected": {
+        "result": {
+          "ok": true
+        },
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/subject.tar.gz",
+              "/mnt/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "rm",
+              "--force",
+              "/mnt/shared/guest-crate-build.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-crate-build.log.step.sh",
+              "/mnt/shared/guest-crate-build.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-crate-build.log.launch.sh",
+              "/mnt/shared/guest-crate-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "sh",
+              "/mnt/shared/guest-crate-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/guest-crate-build.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "guest-a",
+              "/mnt/shared/guest-crate-build.log",
+              "<case>/logs/guest-crate-build.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "rm",
+              "--force",
+              "/mnt/shared/guest-pool.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-pool.log.step.sh",
+              "/mnt/shared/guest-pool.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-pool.log.launch.sh",
+              "/mnt/shared/guest-pool.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "sh",
+              "/mnt/shared/guest-pool.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/guest-pool.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "guest-a",
+              "/mnt/shared/guest-pool.log",
+              "<case>/logs/guest-pool.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "rm",
+              "--force",
+              "/mnt/shared/guest-arm.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-arm.log.step.sh",
+              "/mnt/shared/guest-arm.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-arm.log.launch.sh",
+              "/mnt/shared/guest-arm.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "sh",
+              "/mnt/shared/guest-arm.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/guest-arm.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "guest-a",
+              "/mnt/shared/guest-arm.log",
+              "<case>/logs/guest-arm.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "guest-a",
+              "/mnt/shared/step-22-measurements-arm.log",
+              "<case>/logs/step-22-measurements-arm.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "rm",
+              "--force",
+              "/mnt/shared/guest-holder-scan.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-holder-scan.log.step.sh",
+              "/mnt/shared/guest-holder-scan.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-holder-scan.log.launch.sh",
+              "/mnt/shared/guest-holder-scan.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "sh",
+              "/mnt/shared/guest-holder-scan.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/guest-holder-scan.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "guest-a",
+              "/mnt/shared/guest-holder-scan.log",
+              "<case>/logs/guest-holder-scan.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "guest-a",
+              "/mnt/shared/holder-scan-arm.log",
+              "<case>/logs/holder-scan-arm.log"
+            ]
+          }
+        ],
+        "logDir": {
+          "exists": true,
+          "entries": [
+            {
+              "name": "guest-arm.log",
+              "kind": "file",
+              "text": "DONE=0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-arm.log.launch.sh",
+              "kind": "file",
+              "text": "rm --force /mnt/shared/guest-arm.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/guest-arm.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/guest-arm.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/guest-arm.log.started ] || exit 3\nexit 0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-arm.log.step.sh",
+              "kind": "file",
+              "text": "echo \"$$\" > /mnt/shared/guest-arm.log.started\ntest \"$(hostname)\" = mvm-guest-a || { echo \"DONE=1\" >> /mnt/shared/guest-arm.log; exit 1; }\nsudo --non-interactive -- timeout 3540 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nexport CLI_GIT_ZFS_STEP22_GUEST=mvm-guest-a\nexport CLI_GIT_ZFS_STEP22_POOL=zfsstep22\nexport CLI_GIT_ZFS_STEP22_SBIN=/opt/openzfs-2.4.4/sbin\nexport CLI_GIT_ZFS_STEP22_ROOT=/root/step22-checkout\nexport CLI_GIT_ZFS_STEP22_WORKLOAD=/opt/step22-measurement/package/git-policy/cli/src\ncd /opt/step22-measurement/package/git-policy/cli\nif cargo nextest run --release --locked --test native_binary --no-capture --status-level all --filterset \"test(the_step_22_guest_measurements)\" > /root/step-22-measurements-arm.log 2>&1; then status=0; else status=$?; fi\ncp /root/step-22-measurements-arm.log /mnt/shared/step-22-measurements-arm.log || true\ntail --lines=120 /root/step-22-measurements-arm.log\ntest \"$status\" = 0' > /mnt/shared/guest-arm.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/guest-arm.log\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-crate-build.log",
+              "kind": "file",
+              "text": "DONE=0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-crate-build.log.launch.sh",
+              "kind": "file",
+              "text": "rm --force /mnt/shared/guest-crate-build.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/guest-crate-build.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/guest-crate-build.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/guest-crate-build.log.started ] || exit 3\nexit 0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-crate-build.log.step.sh",
+              "kind": "file",
+              "text": "echo \"$$\" > /mnt/shared/guest-crate-build.log.started\ntest \"$(hostname)\" = mvm-guest-a || { echo \"DONE=1\" >> /mnt/shared/guest-crate-build.log; exit 1; }\nsudo --non-interactive -- timeout 7140 sh -ec 'set -eu\ntest -f /mnt/shared/subject.tar.gz\ncp /mnt/shared/subject.tar.gz /root/subject.tar.gz\nmkdir --parents /opt/step22-measurement\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/step22-measurement\ncd /opt/step22-measurement/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ndf --human-readable / /mnt/shared\nfree\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nfree\nCARGO_BUILD_JOBS=1 cargo build --release --test native_binary --locked > /root/step22-build.log 2>&1\ntail --lines=3 /root/step22-build.log' > /mnt/shared/guest-crate-build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/guest-crate-build.log\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-holder-scan.log",
+              "kind": "file",
+              "text": "DONE=0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-holder-scan.log.launch.sh",
+              "kind": "file",
+              "text": "rm --force /mnt/shared/guest-holder-scan.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/guest-holder-scan.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/guest-holder-scan.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/guest-holder-scan.log.started ] || exit 3\nexit 0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-holder-scan.log.step.sh",
+              "kind": "file",
+              "text": "echo \"$$\" > /mnt/shared/guest-holder-scan.log.started\ntest \"$(hostname)\" = mvm-guest-a || { echo \"DONE=1\" >> /mnt/shared/guest-holder-scan.log; exit 1; }\nsudo --non-interactive -- timeout 3540 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nmkdir --parents /root/holder-scan-checkout\ncd /opt/step22-measurement/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_SCAN_GUEST=mvm-guest-a\nexport CLI_GIT_ZFS_SCAN_POOL=git-policy-cli-store\nexport CLI_GIT_ZFS_SCAN_SBIN=/opt/openzfs-2.4.4/sbin\nexport CLI_GIT_ZFS_SCAN_CHECKOUT=/root/holder-scan-checkout\nif cargo nextest run --release --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_holder_scan_guest)\" > /root/holder-scan-arm.log 2>&1; then status=0; else status=$?; fi\ncp /root/holder-scan-arm.log /mnt/shared/holder-scan-arm.log || true\ntail --lines=40 /root/holder-scan-arm.log\ntest \"$status\" = 0' > /mnt/shared/guest-holder-scan.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/guest-holder-scan.log\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-pool.log",
+              "kind": "file",
+              "text": "DONE=0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-pool.log.launch.sh",
+              "kind": "file",
+              "text": "rm --force /mnt/shared/guest-pool.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/guest-pool.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/guest-pool.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/guest-pool.log.started ] || exit 3\nexit 0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-pool.log.step.sh",
+              "kind": "file",
+              "text": "echo \"$$\" > /mnt/shared/guest-pool.log.started\ntest \"$(hostname)\" = mvm-guest-a || { echo \"DONE=1\" >> /mnt/shared/guest-pool.log; exit 1; }\nsudo --non-interactive -- timeout 240 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nmkdir --parents /var/lib/step22-fixture\nmkdir --parents /root/step22-checkout\nif ! zpool list -H -o name zfsstep22 > /dev/null 2>&1; then truncate --size 2G /var/lib/step22-fixture/pool.img; zpool create -f -O mountpoint=none zfsstep22 /var/lib/step22-fixture/pool.img; fi\nif ! zpool list -H -o name git-policy-cli-store > /dev/null 2>&1; then truncate --size 512M /var/lib/step22-fixture/scan-pool.img; zpool create -f -O mountpoint=none git-policy-cli-store /var/lib/step22-fixture/scan-pool.img; fi\nzpool list -H -o name,size zfsstep22\nzpool list -H -o name,size git-policy-cli-store' > /mnt/shared/guest-pool.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/guest-pool.log\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push-guest-arm.log.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push-guest-crate-build.log.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push-guest-holder-scan.log.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push-guest-pool.log.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-shared-folder.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "holder-scan-arm.log",
+              "kind": "file",
+              "text": "MEASUREMENT holder-scan-ms=12\n",
+              "mode": "0600"
+            },
+            {
+              "name": "host-package.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "host-pull-guest-arm.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "host-pull-guest-crate-build.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "host-pull-guest-holder-scan.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "host-pull-guest-pool.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "host-pull-holder-scan-arm.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "host-pull-step-22-measurements-arm.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "snapshot",
+              "kind": "dir",
+              "mode": "0700"
+            },
+            {
+              "name": "step-22-measurements-arm.log",
+              "kind": "file",
+              "text": "STEP22 pool=\nSTEP22 add arm=git round=0\nSTEP22 add arm=clone round=0\nSTEP22 add-total control-ms=\nSTEP22 sweep clones=1\nSTEP22 sweep clones=64\nSTEP22 parent-sweep spread run=0 clones=64\nSTEP22 parent-sweep round=0 clones=512\nSTEP22 parent-sweep times clones=512\nSTEP22 parent-sweep done\nSTEP22 unmount holder=none\nSTEP22 forced-arm t-wait-ms=\nSTEP22 forced-arm t-stop-ms=\nSTEP22 retention after-removal=\nSTEP22 pinned case=incompressible stage=after-expiry\nSTEP22 pinned case=incompressible readings snapshot-used-at-snapshot=\nSTEP22 pinned case=incompressible frees freed-by-removal-clone-used=\nfreed-by-expiry-dataset=\nSTEP22 pinned case=repeated-byte stage=after-expiry\nSTEP22 pinned case=repeated-byte readings snapshot-used-at-snapshot=\nSTEP22 pinned case=repeated-byte frees freed-by-removal-clone-used=\nSTEP22 request-budget names=2048\nSTEP22 done\n",
+              "mode": "0600"
+            }
+          ],
+          "mode": "0700",
+          "path": "<case>/logs"
+        },
+        "hostSharedFiles": {
+          "exists": false,
+          "entries": []
+        },
+        "machineFiles": {
+          "exists": true,
+          "entries": [
+            {
+              "name": "guest-arm.log",
+              "kind": "file",
+              "text": "DONE=0\n"
+            },
+            {
+              "name": "guest-crate-build.log",
+              "kind": "file",
+              "text": "DONE=0\n"
+            },
+            {
+              "name": "guest-holder-scan.log",
+              "kind": "file",
+              "text": "DONE=0\n"
+            },
+            {
+              "name": "guest-pool.log",
+              "kind": "file",
+              "text": "DONE=0\n"
+            },
+            {
+              "name": "holder-scan-arm.log",
+              "kind": "file",
+              "text": "MEASUREMENT holder-scan-ms=12\n"
+            },
+            {
+              "name": "step-22-measurements-arm.log",
+              "kind": "file",
+              "text": "STEP22 pool=\nSTEP22 add arm=git round=0\nSTEP22 add arm=clone round=0\nSTEP22 add-total control-ms=\nSTEP22 sweep clones=1\nSTEP22 sweep clones=64\nSTEP22 parent-sweep spread run=0 clones=64\nSTEP22 parent-sweep round=0 clones=512\nSTEP22 parent-sweep times clones=512\nSTEP22 parent-sweep done\nSTEP22 unmount holder=none\nSTEP22 forced-arm t-wait-ms=\nSTEP22 forced-arm t-stop-ms=\nSTEP22 retention after-removal=\nSTEP22 pinned case=incompressible stage=after-expiry\nSTEP22 pinned case=incompressible readings snapshot-used-at-snapshot=\nSTEP22 pinned case=incompressible frees freed-by-removal-clone-used=\nfreed-by-expiry-dataset=\nSTEP22 pinned case=repeated-byte stage=after-expiry\nSTEP22 pinned case=repeated-byte readings snapshot-used-at-snapshot=\nSTEP22 pinned case=repeated-byte frees freed-by-removal-clone-used=\nSTEP22 request-budget names=2048\nSTEP22 done\n"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "run-local-beam-gcloud-provider-libvirt",
+      "input": {
+        "argv": [
+          "run",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "checkHome": false,
+        "backend": "local-beam-gcloud",
+        "recipeFailures": null,
+        "scenario": null,
+        "launch": null,
+        "setup": {
+          "driverHomeFiles": {
+            ".local/share/mvm/provider-records/guest-a.json": "{\"provider\":\"libvirt\"}\n"
+          }
+        }
+      },
+      "expected": {
+        "result": {
+          "ok": true
+        },
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "push",
+              "guest-a",
+              "<case>/logs/subject.tar.gz",
+              "/mnt/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "rm",
+              "--force",
+              "/mnt/shared/guest-crate-build.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-crate-build.log.step.sh",
+              "/mnt/shared/guest-crate-build.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-crate-build.log.launch.sh",
+              "/mnt/shared/guest-crate-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "sh",
+              "/mnt/shared/guest-crate-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "exec",
+              "guest-a",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/guest-crate-build.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "pull",
+              "guest-a",
+              "/mnt/shared/guest-crate-build.log",
+              "<case>/logs/guest-crate-build.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "rm",
+              "--force",
+              "/mnt/shared/guest-pool.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-pool.log.step.sh",
+              "/mnt/shared/guest-pool.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-pool.log.launch.sh",
+              "/mnt/shared/guest-pool.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "sh",
+              "/mnt/shared/guest-pool.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "exec",
+              "guest-a",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/guest-pool.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "pull",
+              "guest-a",
+              "/mnt/shared/guest-pool.log",
+              "<case>/logs/guest-pool.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "rm",
+              "--force",
+              "/mnt/shared/guest-arm.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-arm.log.step.sh",
+              "/mnt/shared/guest-arm.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-arm.log.launch.sh",
+              "/mnt/shared/guest-arm.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "sh",
+              "/mnt/shared/guest-arm.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "exec",
+              "guest-a",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/guest-arm.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "pull",
+              "guest-a",
+              "/mnt/shared/guest-arm.log",
+              "<case>/logs/guest-arm.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "pull",
+              "guest-a",
+              "/mnt/shared/step-22-measurements-arm.log",
+              "<case>/logs/step-22-measurements-arm.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "rm",
+              "--force",
+              "/mnt/shared/guest-holder-scan.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-holder-scan.log.step.sh",
+              "/mnt/shared/guest-holder-scan.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-holder-scan.log.launch.sh",
+              "/mnt/shared/guest-holder-scan.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "sh",
+              "/mnt/shared/guest-holder-scan.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "exec",
+              "guest-a",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/guest-holder-scan.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "pull",
+              "guest-a",
+              "/mnt/shared/guest-holder-scan.log",
+              "<case>/logs/guest-holder-scan.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "pull",
+              "guest-a",
+              "/mnt/shared/holder-scan-arm.log",
+              "<case>/logs/holder-scan-arm.log"
+            ]
+          }
+        ],
+        "logDir": {
+          "exists": true,
+          "entries": [
+            {
+              "name": "guest-arm.log",
+              "kind": "file",
+              "text": "DONE=0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-arm.log.launch.sh",
+              "kind": "file",
+              "text": "rm --force /mnt/shared/guest-arm.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/guest-arm.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/guest-arm.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/guest-arm.log.started ] || exit 3\nexit 0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-arm.log.step.sh",
+              "kind": "file",
+              "text": "echo \"$$\" > /mnt/shared/guest-arm.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/guest-arm.log; exit 1; }\nsudo --non-interactive -- timeout 3540 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nexport CLI_GIT_ZFS_STEP22_GUEST=guest-a\nexport CLI_GIT_ZFS_STEP22_POOL=zfsstep22\nexport CLI_GIT_ZFS_STEP22_SBIN=/opt/openzfs-2.4.4/sbin\nexport CLI_GIT_ZFS_STEP22_ROOT=/root/step22-checkout\nexport CLI_GIT_ZFS_STEP22_WORKLOAD=/opt/step22-measurement/package/git-policy/cli/src\ncd /opt/step22-measurement/package/git-policy/cli\nif cargo nextest run --release --locked --test native_binary --no-capture --status-level all --filterset \"test(the_step_22_guest_measurements)\" > /root/step-22-measurements-arm.log 2>&1; then status=0; else status=$?; fi\ncp /root/step-22-measurements-arm.log /mnt/shared/step-22-measurements-arm.log || true\ntail --lines=120 /root/step-22-measurements-arm.log\ntest \"$status\" = 0' > /mnt/shared/guest-arm.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/guest-arm.log\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-crate-build.log",
+              "kind": "file",
+              "text": "DONE=0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-crate-build.log.launch.sh",
+              "kind": "file",
+              "text": "rm --force /mnt/shared/guest-crate-build.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/guest-crate-build.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/guest-crate-build.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/guest-crate-build.log.started ] || exit 3\nexit 0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-crate-build.log.step.sh",
+              "kind": "file",
+              "text": "echo \"$$\" > /mnt/shared/guest-crate-build.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/guest-crate-build.log; exit 1; }\nsudo --non-interactive -- timeout 7140 sh -ec 'set -eu\ntest -f /mnt/shared/subject.tar.gz\ncp /mnt/shared/subject.tar.gz /root/subject.tar.gz\nmkdir --parents /opt/step22-measurement\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/step22-measurement\ncd /opt/step22-measurement/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ndf --human-readable / /mnt/shared\nfree\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nfree\nCARGO_BUILD_JOBS=1 cargo build --release --test native_binary --locked > /root/step22-build.log 2>&1\ntail --lines=3 /root/step22-build.log' > /mnt/shared/guest-crate-build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/guest-crate-build.log\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-holder-scan.log",
+              "kind": "file",
+              "text": "DONE=0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-holder-scan.log.launch.sh",
+              "kind": "file",
+              "text": "rm --force /mnt/shared/guest-holder-scan.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/guest-holder-scan.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/guest-holder-scan.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/guest-holder-scan.log.started ] || exit 3\nexit 0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-holder-scan.log.step.sh",
+              "kind": "file",
+              "text": "echo \"$$\" > /mnt/shared/guest-holder-scan.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/guest-holder-scan.log; exit 1; }\nsudo --non-interactive -- timeout 3540 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nmkdir --parents /root/holder-scan-checkout\ncd /opt/step22-measurement/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_SCAN_GUEST=guest-a\nexport CLI_GIT_ZFS_SCAN_POOL=git-policy-cli-store\nexport CLI_GIT_ZFS_SCAN_SBIN=/opt/openzfs-2.4.4/sbin\nexport CLI_GIT_ZFS_SCAN_CHECKOUT=/root/holder-scan-checkout\nif cargo nextest run --release --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_holder_scan_guest)\" > /root/holder-scan-arm.log 2>&1; then status=0; else status=$?; fi\ncp /root/holder-scan-arm.log /mnt/shared/holder-scan-arm.log || true\ntail --lines=40 /root/holder-scan-arm.log\ntest \"$status\" = 0' > /mnt/shared/guest-holder-scan.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/guest-holder-scan.log\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-pool.log",
+              "kind": "file",
+              "text": "DONE=0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-pool.log.launch.sh",
+              "kind": "file",
+              "text": "rm --force /mnt/shared/guest-pool.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/guest-pool.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/guest-pool.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/guest-pool.log.started ] || exit 3\nexit 0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-pool.log.step.sh",
+              "kind": "file",
+              "text": "echo \"$$\" > /mnt/shared/guest-pool.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/guest-pool.log; exit 1; }\nsudo --non-interactive -- timeout 240 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nmkdir --parents /var/lib/step22-fixture\nmkdir --parents /root/step22-checkout\nif ! zpool list -H -o name zfsstep22 > /dev/null 2>&1; then truncate --size 2G /var/lib/step22-fixture/pool.img; zpool create -f -O mountpoint=none zfsstep22 /var/lib/step22-fixture/pool.img; fi\nif ! zpool list -H -o name git-policy-cli-store > /dev/null 2>&1; then truncate --size 512M /var/lib/step22-fixture/scan-pool.img; zpool create -f -O mountpoint=none git-policy-cli-store /var/lib/step22-fixture/scan-pool.img; fi\nzpool list -H -o name,size zfsstep22\nzpool list -H -o name,size git-policy-cli-store' > /mnt/shared/guest-pool.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/guest-pool.log\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push-guest-arm.log.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push-guest-crate-build.log.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push-guest-holder-scan.log.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push-guest-pool.log.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-shared-folder.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "holder-scan-arm.log",
+              "kind": "file",
+              "text": "MEASUREMENT holder-scan-ms=12\n",
+              "mode": "0600"
+            },
+            {
+              "name": "host-package.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "host-pull-guest-arm.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "host-pull-guest-crate-build.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "host-pull-guest-holder-scan.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "host-pull-guest-pool.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "host-pull-holder-scan-arm.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "host-pull-step-22-measurements-arm.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "snapshot",
+              "kind": "dir",
+              "mode": "0700"
+            },
+            {
+              "name": "step-22-measurements-arm.log",
+              "kind": "file",
+              "text": "STEP22 pool=\nSTEP22 add arm=git round=0\nSTEP22 add arm=clone round=0\nSTEP22 add-total control-ms=\nSTEP22 sweep clones=1\nSTEP22 sweep clones=64\nSTEP22 parent-sweep spread run=0 clones=64\nSTEP22 parent-sweep round=0 clones=512\nSTEP22 parent-sweep times clones=512\nSTEP22 parent-sweep done\nSTEP22 unmount holder=none\nSTEP22 forced-arm t-wait-ms=\nSTEP22 forced-arm t-stop-ms=\nSTEP22 retention after-removal=\nSTEP22 pinned case=incompressible stage=after-expiry\nSTEP22 pinned case=incompressible readings snapshot-used-at-snapshot=\nSTEP22 pinned case=incompressible frees freed-by-removal-clone-used=\nfreed-by-expiry-dataset=\nSTEP22 pinned case=repeated-byte stage=after-expiry\nSTEP22 pinned case=repeated-byte readings snapshot-used-at-snapshot=\nSTEP22 pinned case=repeated-byte frees freed-by-removal-clone-used=\nSTEP22 request-budget names=2048\nSTEP22 done\n",
+              "mode": "0600"
+            }
+          ],
+          "mode": "0700",
+          "path": "<case>/logs"
+        },
+        "hostSharedFiles": {
+          "exists": false,
+          "entries": []
+        },
+        "machineFiles": {
+          "exists": true,
+          "entries": [
+            {
+              "name": "guest-arm.log",
+              "kind": "file",
+              "text": "DONE=0\n"
+            },
+            {
+              "name": "guest-crate-build.log",
+              "kind": "file",
+              "text": "DONE=0\n"
+            },
+            {
+              "name": "guest-holder-scan.log",
+              "kind": "file",
+              "text": "DONE=0\n"
+            },
+            {
+              "name": "guest-pool.log",
+              "kind": "file",
+              "text": "DONE=0\n"
+            },
+            {
+              "name": "holder-scan-arm.log",
+              "kind": "file",
+              "text": "MEASUREMENT holder-scan-ms=12\n"
+            },
+            {
+              "name": "step-22-measurements-arm.log",
+              "kind": "file",
+              "text": "STEP22 pool=\nSTEP22 add arm=git round=0\nSTEP22 add arm=clone round=0\nSTEP22 add-total control-ms=\nSTEP22 sweep clones=1\nSTEP22 sweep clones=64\nSTEP22 parent-sweep spread run=0 clones=64\nSTEP22 parent-sweep round=0 clones=512\nSTEP22 parent-sweep times clones=512\nSTEP22 parent-sweep done\nSTEP22 unmount holder=none\nSTEP22 forced-arm t-wait-ms=\nSTEP22 forced-arm t-stop-ms=\nSTEP22 retention after-removal=\nSTEP22 pinned case=incompressible stage=after-expiry\nSTEP22 pinned case=incompressible readings snapshot-used-at-snapshot=\nSTEP22 pinned case=incompressible frees freed-by-removal-clone-used=\nfreed-by-expiry-dataset=\nSTEP22 pinned case=repeated-byte stage=after-expiry\nSTEP22 pinned case=repeated-byte readings snapshot-used-at-snapshot=\nSTEP22 pinned case=repeated-byte frees freed-by-removal-clone-used=\nSTEP22 request-budget names=2048\nSTEP22 done\n"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "run-measure-marker-missing",
+      "input": {
+        "argv": [
+          "run",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "checkHome": false,
+        "backend": "libvirt",
+        "recipeFailures": null,
+        "scenario": null,
+        "launch": {
+          "guest-arm.log": {
+            "log": "DONE=0\n",
+            "files": {
+              "step-22-measurements-arm.log": "STEP22 pool=zfsstep22\n"
+            }
+          }
+        },
+        "setup": null
+      },
+      "expected": {
+        "result": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "the pulled arm log lacks STEP22 add arm=git round=0; the guest ran the arm without performing it"
+          }
+        },
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/subject.tar.gz",
+              "/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-crate-build.log.step.sh",
+              "/shared/guest-crate-build.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-crate-build.log.launch.sh",
+              "/shared/guest-crate-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/guest-crate-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-pool.log.step.sh",
+              "/shared/guest-pool.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-pool.log.launch.sh",
+              "/shared/guest-pool.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/guest-pool.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-arm.log.step.sh",
+              "/shared/guest-arm.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-arm.log.launch.sh",
+              "/shared/guest-arm.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/guest-arm.log.launch.sh"
+            ]
+          }
+        ],
+        "logDir": {
+          "exists": true,
+          "entries": [
+            {
+              "name": "guest-arm.log",
+              "kind": "file",
+              "text": "DONE=0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-arm.log.launch.sh",
+              "kind": "file",
+              "text": "rm --force /mnt/shared/guest-arm.log.started\nsetsid nohup sh /mnt/shared/guest-arm.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/guest-arm.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/guest-arm.log.started ] || exit 3\nexit 0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-arm.log.step.sh",
+              "kind": "file",
+              "text": "echo \"$$\" > /mnt/shared/guest-arm.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/guest-arm.log; exit 1; }\ntimeout 3540 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nexport CLI_GIT_ZFS_STEP22_GUEST=guest-a\nexport CLI_GIT_ZFS_STEP22_POOL=zfsstep22\nexport CLI_GIT_ZFS_STEP22_SBIN=/opt/openzfs-2.4.4/sbin\nexport CLI_GIT_ZFS_STEP22_ROOT=/root/step22-checkout\nexport CLI_GIT_ZFS_STEP22_WORKLOAD=/opt/step22-measurement/package/git-policy/cli/src\ncd /opt/step22-measurement/package/git-policy/cli\nif cargo nextest run --release --locked --test native_binary --no-capture --status-level all --filterset \"test(the_step_22_guest_measurements)\" > /root/step-22-measurements-arm.log 2>&1; then status=0; else status=$?; fi\ncp /root/step-22-measurements-arm.log /mnt/shared/step-22-measurements-arm.log || true\ntail --lines=120 /root/step-22-measurements-arm.log\ntest \"$status\" = 0' > /mnt/shared/guest-arm.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/guest-arm.log\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-crate-build.log",
+              "kind": "file",
+              "text": "DONE=0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-crate-build.log.launch.sh",
+              "kind": "file",
+              "text": "rm --force /mnt/shared/guest-crate-build.log.started\nsetsid nohup sh /mnt/shared/guest-crate-build.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/guest-crate-build.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/guest-crate-build.log.started ] || exit 3\nexit 0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-crate-build.log.step.sh",
+              "kind": "file",
+              "text": "echo \"$$\" > /mnt/shared/guest-crate-build.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/guest-crate-build.log; exit 1; }\ntimeout 7140 sh -ec 'set -eu\ntest -f /mnt/shared/subject.tar.gz\ncp /mnt/shared/subject.tar.gz /root/subject.tar.gz\nmkdir --parents /opt/step22-measurement\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/step22-measurement\ncd /opt/step22-measurement/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ndf --human-readable / /mnt/shared\nfree\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nfree\nCARGO_BUILD_JOBS=1 cargo build --release --test native_binary --locked > /root/step22-build.log 2>&1\ntail --lines=3 /root/step22-build.log' > /mnt/shared/guest-crate-build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/guest-crate-build.log\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-pool.log",
+              "kind": "file",
+              "text": "DONE=0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-pool.log.launch.sh",
+              "kind": "file",
+              "text": "rm --force /mnt/shared/guest-pool.log.started\nsetsid nohup sh /mnt/shared/guest-pool.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/guest-pool.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/guest-pool.log.started ] || exit 3\nexit 0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-pool.log.step.sh",
+              "kind": "file",
+              "text": "echo \"$$\" > /mnt/shared/guest-pool.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/guest-pool.log; exit 1; }\ntimeout 240 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nmkdir --parents /var/lib/step22-fixture\nmkdir --parents /root/step22-checkout\nif ! zpool list -H -o name zfsstep22 > /dev/null 2>&1; then truncate --size 2G /var/lib/step22-fixture/pool.img; zpool create -f -O mountpoint=none zfsstep22 /var/lib/step22-fixture/pool.img; fi\nif ! zpool list -H -o name git-policy-cli-store > /dev/null 2>&1; then truncate --size 512M /var/lib/step22-fixture/scan-pool.img; zpool create -f -O mountpoint=none git-policy-cli-store /var/lib/step22-fixture/scan-pool.img; fi\nzpool list -H -o name,size zfsstep22\nzpool list -H -o name,size git-policy-cli-store' > /mnt/shared/guest-pool.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/guest-pool.log\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push-guest-arm.log.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push-guest-crate-build.log.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push-guest-pool.log.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "host-package.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "snapshot",
+              "kind": "dir",
+              "mode": "0700"
+            },
+            {
+              "name": "step-22-measurements-arm.log",
+              "kind": "file",
+              "text": "STEP22 pool=zfsstep22\n",
+              "mode": "0600"
+            }
+          ],
+          "mode": "0700",
+          "path": "<case>/logs"
+        },
+        "hostSharedFiles": {
+          "exists": true,
+          "entries": [
+            {
+              "name": "guest-arm.log",
+              "kind": "file",
+              "text": "DONE=0\n"
+            },
+            {
+              "name": "guest-crate-build.log",
+              "kind": "file",
+              "text": "DONE=0\n"
+            },
+            {
+              "name": "guest-pool.log",
+              "kind": "file",
+              "text": "DONE=0\n"
+            },
+            {
+              "name": "step-22-measurements-arm.log",
+              "kind": "file",
+              "text": "STEP22 pool=zfsstep22\n"
+            }
+          ]
+        },
+        "machineFiles": {
+          "exists": false,
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "run-measure-skip-line",
+      "input": {
+        "argv": [
+          "run",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "checkHome": false,
+        "backend": "libvirt",
+        "recipeFailures": null,
+        "scenario": null,
+        "launch": {
+          "guest-arm.log": {
+            "log": "DONE=0\n",
+            "files": {
+              "step-22-measurements-arm.log": "STEP22 pool=\nSTEP22 add arm=git round=0\nSTEP22 add arm=clone round=0\nSTEP22 add-total control-ms=\nSTEP22 sweep clones=1\nSTEP22 sweep clones=64\nSTEP22 parent-sweep spread run=0 clones=64\nSTEP22 parent-sweep round=0 clones=512\nSTEP22 parent-sweep times clones=512\nSTEP22 parent-sweep done\nSTEP22 unmount holder=none\nSTEP22 forced-arm t-wait-ms=\nSTEP22 forced-arm t-stop-ms=\nSTEP22 retention after-removal=\nSTEP22 pinned case=incompressible stage=after-expiry\nSTEP22 pinned case=incompressible readings snapshot-used-at-snapshot=\nSTEP22 pinned case=incompressible frees freed-by-removal-clone-used=\nfreed-by-expiry-dataset=\nSTEP22 pinned case=repeated-byte stage=after-expiry\nSTEP22 pinned case=repeated-byte readings snapshot-used-at-snapshot=\nSTEP22 pinned case=repeated-byte frees freed-by-removal-clone-used=\nSTEP22 request-budget names=2048\nSTEP22 done\nSKIP arm did not run\n"
+            }
+          }
+        },
+        "setup": null
+      },
+      "expected": {
+        "result": {
+          "ok": false,
+          "error": {
+            "name": "Error",
+            "message": "the pulled arm log holds a SKIP line, so the arm did not run"
+          }
+        },
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/subject.tar.gz",
+              "/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-crate-build.log.step.sh",
+              "/shared/guest-crate-build.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-crate-build.log.launch.sh",
+              "/shared/guest-crate-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/guest-crate-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-pool.log.step.sh",
+              "/shared/guest-pool.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-pool.log.launch.sh",
+              "/shared/guest-pool.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/guest-pool.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-arm.log.step.sh",
+              "/shared/guest-arm.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-arm.log.launch.sh",
+              "/shared/guest-arm.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/guest-arm.log.launch.sh"
+            ]
+          }
+        ],
+        "logDir": {
+          "exists": true,
+          "entries": [
+            {
+              "name": "guest-arm.log",
+              "kind": "file",
+              "text": "DONE=0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-arm.log.launch.sh",
+              "kind": "file",
+              "text": "rm --force /mnt/shared/guest-arm.log.started\nsetsid nohup sh /mnt/shared/guest-arm.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/guest-arm.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/guest-arm.log.started ] || exit 3\nexit 0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-arm.log.step.sh",
+              "kind": "file",
+              "text": "echo \"$$\" > /mnt/shared/guest-arm.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/guest-arm.log; exit 1; }\ntimeout 3540 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nexport CLI_GIT_ZFS_STEP22_GUEST=guest-a\nexport CLI_GIT_ZFS_STEP22_POOL=zfsstep22\nexport CLI_GIT_ZFS_STEP22_SBIN=/opt/openzfs-2.4.4/sbin\nexport CLI_GIT_ZFS_STEP22_ROOT=/root/step22-checkout\nexport CLI_GIT_ZFS_STEP22_WORKLOAD=/opt/step22-measurement/package/git-policy/cli/src\ncd /opt/step22-measurement/package/git-policy/cli\nif cargo nextest run --release --locked --test native_binary --no-capture --status-level all --filterset \"test(the_step_22_guest_measurements)\" > /root/step-22-measurements-arm.log 2>&1; then status=0; else status=$?; fi\ncp /root/step-22-measurements-arm.log /mnt/shared/step-22-measurements-arm.log || true\ntail --lines=120 /root/step-22-measurements-arm.log\ntest \"$status\" = 0' > /mnt/shared/guest-arm.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/guest-arm.log\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-crate-build.log",
+              "kind": "file",
+              "text": "DONE=0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-crate-build.log.launch.sh",
+              "kind": "file",
+              "text": "rm --force /mnt/shared/guest-crate-build.log.started\nsetsid nohup sh /mnt/shared/guest-crate-build.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/guest-crate-build.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/guest-crate-build.log.started ] || exit 3\nexit 0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-crate-build.log.step.sh",
+              "kind": "file",
+              "text": "echo \"$$\" > /mnt/shared/guest-crate-build.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/guest-crate-build.log; exit 1; }\ntimeout 7140 sh -ec 'set -eu\ntest -f /mnt/shared/subject.tar.gz\ncp /mnt/shared/subject.tar.gz /root/subject.tar.gz\nmkdir --parents /opt/step22-measurement\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/step22-measurement\ncd /opt/step22-measurement/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ndf --human-readable / /mnt/shared\nfree\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nfree\nCARGO_BUILD_JOBS=1 cargo build --release --test native_binary --locked > /root/step22-build.log 2>&1\ntail --lines=3 /root/step22-build.log' > /mnt/shared/guest-crate-build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/guest-crate-build.log\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-pool.log",
+              "kind": "file",
+              "text": "DONE=0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-pool.log.launch.sh",
+              "kind": "file",
+              "text": "rm --force /mnt/shared/guest-pool.log.started\nsetsid nohup sh /mnt/shared/guest-pool.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/guest-pool.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/guest-pool.log.started ] || exit 3\nexit 0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-pool.log.step.sh",
+              "kind": "file",
+              "text": "echo \"$$\" > /mnt/shared/guest-pool.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/guest-pool.log; exit 1; }\ntimeout 240 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nmkdir --parents /var/lib/step22-fixture\nmkdir --parents /root/step22-checkout\nif ! zpool list -H -o name zfsstep22 > /dev/null 2>&1; then truncate --size 2G /var/lib/step22-fixture/pool.img; zpool create -f -O mountpoint=none zfsstep22 /var/lib/step22-fixture/pool.img; fi\nif ! zpool list -H -o name git-policy-cli-store > /dev/null 2>&1; then truncate --size 512M /var/lib/step22-fixture/scan-pool.img; zpool create -f -O mountpoint=none git-policy-cli-store /var/lib/step22-fixture/scan-pool.img; fi\nzpool list -H -o name,size zfsstep22\nzpool list -H -o name,size git-policy-cli-store' > /mnt/shared/guest-pool.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/guest-pool.log\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push-guest-arm.log.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push-guest-crate-build.log.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push-guest-pool.log.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "host-package.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "snapshot",
+              "kind": "dir",
+              "mode": "0700"
+            },
+            {
+              "name": "step-22-measurements-arm.log",
+              "kind": "file",
+              "text": "STEP22 pool=\nSTEP22 add arm=git round=0\nSTEP22 add arm=clone round=0\nSTEP22 add-total control-ms=\nSTEP22 sweep clones=1\nSTEP22 sweep clones=64\nSTEP22 parent-sweep spread run=0 clones=64\nSTEP22 parent-sweep round=0 clones=512\nSTEP22 parent-sweep times clones=512\nSTEP22 parent-sweep done\nSTEP22 unmount holder=none\nSTEP22 forced-arm t-wait-ms=\nSTEP22 forced-arm t-stop-ms=\nSTEP22 retention after-removal=\nSTEP22 pinned case=incompressible stage=after-expiry\nSTEP22 pinned case=incompressible readings snapshot-used-at-snapshot=\nSTEP22 pinned case=incompressible frees freed-by-removal-clone-used=\nfreed-by-expiry-dataset=\nSTEP22 pinned case=repeated-byte stage=after-expiry\nSTEP22 pinned case=repeated-byte readings snapshot-used-at-snapshot=\nSTEP22 pinned case=repeated-byte frees freed-by-removal-clone-used=\nSTEP22 request-budget names=2048\nSTEP22 done\nSKIP arm did not run\n",
+              "mode": "0600"
+            }
+          ],
+          "mode": "0700",
+          "path": "<case>/logs"
+        },
+        "hostSharedFiles": {
+          "exists": true,
+          "entries": [
+            {
+              "name": "guest-arm.log",
+              "kind": "file",
+              "text": "DONE=0\n"
+            },
+            {
+              "name": "guest-crate-build.log",
+              "kind": "file",
+              "text": "DONE=0\n"
+            },
+            {
+              "name": "guest-pool.log",
+              "kind": "file",
+              "text": "DONE=0\n"
+            },
+            {
+              "name": "step-22-measurements-arm.log",
+              "kind": "file",
+              "text": "STEP22 pool=\nSTEP22 add arm=git round=0\nSTEP22 add arm=clone round=0\nSTEP22 add-total control-ms=\nSTEP22 sweep clones=1\nSTEP22 sweep clones=64\nSTEP22 parent-sweep spread run=0 clones=64\nSTEP22 parent-sweep round=0 clones=512\nSTEP22 parent-sweep times clones=512\nSTEP22 parent-sweep done\nSTEP22 unmount holder=none\nSTEP22 forced-arm t-wait-ms=\nSTEP22 forced-arm t-stop-ms=\nSTEP22 retention after-removal=\nSTEP22 pinned case=incompressible stage=after-expiry\nSTEP22 pinned case=incompressible readings snapshot-used-at-snapshot=\nSTEP22 pinned case=incompressible frees freed-by-removal-clone-used=\nfreed-by-expiry-dataset=\nSTEP22 pinned case=repeated-byte stage=after-expiry\nSTEP22 pinned case=repeated-byte readings snapshot-used-at-snapshot=\nSTEP22 pinned case=repeated-byte frees freed-by-removal-clone-used=\nSTEP22 request-budget names=2048\nSTEP22 done\nSKIP arm did not run\n"
+            }
+          ]
+        },
+        "machineFiles": {
+          "exists": false,
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "run-holder-missing-timing",
+      "input": {
+        "argv": [
+          "run",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "checkHome": false,
+        "backend": "libvirt",
+        "recipeFailures": null,
+        "scenario": null,
+        "launch": {
+          "guest-holder-scan.log": {
+            "log": "DONE=0\n",
+            "files": {
+              "holder-scan-arm.log": "no timing\n"
+            }
+          }
+        },
+        "setup": null
+      },
+      "expected": {
+        "result": {
+          "ok": false,
+          "error": {
+            "name": "Error",
+            "message": "the pulled holder-scan log lacks its timing line; the arm ran without timing the scan"
+          }
+        },
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/subject.tar.gz",
+              "/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-crate-build.log.step.sh",
+              "/shared/guest-crate-build.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-crate-build.log.launch.sh",
+              "/shared/guest-crate-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/guest-crate-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-pool.log.step.sh",
+              "/shared/guest-pool.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-pool.log.launch.sh",
+              "/shared/guest-pool.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/guest-pool.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-arm.log.step.sh",
+              "/shared/guest-arm.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-arm.log.launch.sh",
+              "/shared/guest-arm.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/guest-arm.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-holder-scan.log.step.sh",
+              "/shared/guest-holder-scan.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-holder-scan.log.launch.sh",
+              "/shared/guest-holder-scan.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/guest-holder-scan.log.launch.sh"
+            ]
+          }
+        ],
+        "logDir": {
+          "exists": true,
+          "entries": [
+            {
+              "name": "guest-arm.log",
+              "kind": "file",
+              "text": "DONE=0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-arm.log.launch.sh",
+              "kind": "file",
+              "text": "rm --force /mnt/shared/guest-arm.log.started\nsetsid nohup sh /mnt/shared/guest-arm.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/guest-arm.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/guest-arm.log.started ] || exit 3\nexit 0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-arm.log.step.sh",
+              "kind": "file",
+              "text": "echo \"$$\" > /mnt/shared/guest-arm.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/guest-arm.log; exit 1; }\ntimeout 3540 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nexport CLI_GIT_ZFS_STEP22_GUEST=guest-a\nexport CLI_GIT_ZFS_STEP22_POOL=zfsstep22\nexport CLI_GIT_ZFS_STEP22_SBIN=/opt/openzfs-2.4.4/sbin\nexport CLI_GIT_ZFS_STEP22_ROOT=/root/step22-checkout\nexport CLI_GIT_ZFS_STEP22_WORKLOAD=/opt/step22-measurement/package/git-policy/cli/src\ncd /opt/step22-measurement/package/git-policy/cli\nif cargo nextest run --release --locked --test native_binary --no-capture --status-level all --filterset \"test(the_step_22_guest_measurements)\" > /root/step-22-measurements-arm.log 2>&1; then status=0; else status=$?; fi\ncp /root/step-22-measurements-arm.log /mnt/shared/step-22-measurements-arm.log || true\ntail --lines=120 /root/step-22-measurements-arm.log\ntest \"$status\" = 0' > /mnt/shared/guest-arm.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/guest-arm.log\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-crate-build.log",
+              "kind": "file",
+              "text": "DONE=0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-crate-build.log.launch.sh",
+              "kind": "file",
+              "text": "rm --force /mnt/shared/guest-crate-build.log.started\nsetsid nohup sh /mnt/shared/guest-crate-build.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/guest-crate-build.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/guest-crate-build.log.started ] || exit 3\nexit 0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-crate-build.log.step.sh",
+              "kind": "file",
+              "text": "echo \"$$\" > /mnt/shared/guest-crate-build.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/guest-crate-build.log; exit 1; }\ntimeout 7140 sh -ec 'set -eu\ntest -f /mnt/shared/subject.tar.gz\ncp /mnt/shared/subject.tar.gz /root/subject.tar.gz\nmkdir --parents /opt/step22-measurement\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/step22-measurement\ncd /opt/step22-measurement/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ndf --human-readable / /mnt/shared\nfree\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nfree\nCARGO_BUILD_JOBS=1 cargo build --release --test native_binary --locked > /root/step22-build.log 2>&1\ntail --lines=3 /root/step22-build.log' > /mnt/shared/guest-crate-build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/guest-crate-build.log\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-holder-scan.log",
+              "kind": "file",
+              "text": "DONE=0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-holder-scan.log.launch.sh",
+              "kind": "file",
+              "text": "rm --force /mnt/shared/guest-holder-scan.log.started\nsetsid nohup sh /mnt/shared/guest-holder-scan.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/guest-holder-scan.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/guest-holder-scan.log.started ] || exit 3\nexit 0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-holder-scan.log.step.sh",
+              "kind": "file",
+              "text": "echo \"$$\" > /mnt/shared/guest-holder-scan.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/guest-holder-scan.log; exit 1; }\ntimeout 3540 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nmkdir --parents /root/holder-scan-checkout\ncd /opt/step22-measurement/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_SCAN_GUEST=guest-a\nexport CLI_GIT_ZFS_SCAN_POOL=git-policy-cli-store\nexport CLI_GIT_ZFS_SCAN_SBIN=/opt/openzfs-2.4.4/sbin\nexport CLI_GIT_ZFS_SCAN_CHECKOUT=/root/holder-scan-checkout\nif cargo nextest run --release --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_holder_scan_guest)\" > /root/holder-scan-arm.log 2>&1; then status=0; else status=$?; fi\ncp /root/holder-scan-arm.log /mnt/shared/holder-scan-arm.log || true\ntail --lines=40 /root/holder-scan-arm.log\ntest \"$status\" = 0' > /mnt/shared/guest-holder-scan.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/guest-holder-scan.log\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-pool.log",
+              "kind": "file",
+              "text": "DONE=0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-pool.log.launch.sh",
+              "kind": "file",
+              "text": "rm --force /mnt/shared/guest-pool.log.started\nsetsid nohup sh /mnt/shared/guest-pool.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/guest-pool.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/guest-pool.log.started ] || exit 3\nexit 0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-pool.log.step.sh",
+              "kind": "file",
+              "text": "echo \"$$\" > /mnt/shared/guest-pool.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/guest-pool.log; exit 1; }\ntimeout 240 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nmkdir --parents /var/lib/step22-fixture\nmkdir --parents /root/step22-checkout\nif ! zpool list -H -o name zfsstep22 > /dev/null 2>&1; then truncate --size 2G /var/lib/step22-fixture/pool.img; zpool create -f -O mountpoint=none zfsstep22 /var/lib/step22-fixture/pool.img; fi\nif ! zpool list -H -o name git-policy-cli-store > /dev/null 2>&1; then truncate --size 512M /var/lib/step22-fixture/scan-pool.img; zpool create -f -O mountpoint=none git-policy-cli-store /var/lib/step22-fixture/scan-pool.img; fi\nzpool list -H -o name,size zfsstep22\nzpool list -H -o name,size git-policy-cli-store' > /mnt/shared/guest-pool.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/guest-pool.log\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push-guest-arm.log.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push-guest-crate-build.log.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push-guest-holder-scan.log.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push-guest-pool.log.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "holder-scan-arm.log",
+              "kind": "file",
+              "text": "no timing\n",
+              "mode": "0600"
+            },
+            {
+              "name": "host-package.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "snapshot",
+              "kind": "dir",
+              "mode": "0700"
+            },
+            {
+              "name": "step-22-measurements-arm.log",
+              "kind": "file",
+              "text": "STEP22 pool=\nSTEP22 add arm=git round=0\nSTEP22 add arm=clone round=0\nSTEP22 add-total control-ms=\nSTEP22 sweep clones=1\nSTEP22 sweep clones=64\nSTEP22 parent-sweep spread run=0 clones=64\nSTEP22 parent-sweep round=0 clones=512\nSTEP22 parent-sweep times clones=512\nSTEP22 parent-sweep done\nSTEP22 unmount holder=none\nSTEP22 forced-arm t-wait-ms=\nSTEP22 forced-arm t-stop-ms=\nSTEP22 retention after-removal=\nSTEP22 pinned case=incompressible stage=after-expiry\nSTEP22 pinned case=incompressible readings snapshot-used-at-snapshot=\nSTEP22 pinned case=incompressible frees freed-by-removal-clone-used=\nfreed-by-expiry-dataset=\nSTEP22 pinned case=repeated-byte stage=after-expiry\nSTEP22 pinned case=repeated-byte readings snapshot-used-at-snapshot=\nSTEP22 pinned case=repeated-byte frees freed-by-removal-clone-used=\nSTEP22 request-budget names=2048\nSTEP22 done\n",
+              "mode": "0600"
+            }
+          ],
+          "mode": "0700",
+          "path": "<case>/logs"
+        },
+        "hostSharedFiles": {
+          "exists": true,
+          "entries": [
+            {
+              "name": "guest-arm.log",
+              "kind": "file",
+              "text": "DONE=0\n"
+            },
+            {
+              "name": "guest-crate-build.log",
+              "kind": "file",
+              "text": "DONE=0\n"
+            },
+            {
+              "name": "guest-holder-scan.log",
+              "kind": "file",
+              "text": "DONE=0\n"
+            },
+            {
+              "name": "guest-pool.log",
+              "kind": "file",
+              "text": "DONE=0\n"
+            },
+            {
+              "name": "holder-scan-arm.log",
+              "kind": "file",
+              "text": "no timing\n"
+            },
+            {
+              "name": "step-22-measurements-arm.log",
+              "kind": "file",
+              "text": "STEP22 pool=\nSTEP22 add arm=git round=0\nSTEP22 add arm=clone round=0\nSTEP22 add-total control-ms=\nSTEP22 sweep clones=1\nSTEP22 sweep clones=64\nSTEP22 parent-sweep spread run=0 clones=64\nSTEP22 parent-sweep round=0 clones=512\nSTEP22 parent-sweep times clones=512\nSTEP22 parent-sweep done\nSTEP22 unmount holder=none\nSTEP22 forced-arm t-wait-ms=\nSTEP22 forced-arm t-stop-ms=\nSTEP22 retention after-removal=\nSTEP22 pinned case=incompressible stage=after-expiry\nSTEP22 pinned case=incompressible readings snapshot-used-at-snapshot=\nSTEP22 pinned case=incompressible frees freed-by-removal-clone-used=\nfreed-by-expiry-dataset=\nSTEP22 pinned case=repeated-byte stage=after-expiry\nSTEP22 pinned case=repeated-byte readings snapshot-used-at-snapshot=\nSTEP22 pinned case=repeated-byte frees freed-by-removal-clone-used=\nSTEP22 request-budget names=2048\nSTEP22 done\n"
+            }
+          ]
+        },
+        "machineFiles": {
+          "exists": false,
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "run-detached-status-nonzero",
+      "input": {
+        "argv": [
+          "run",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "checkHome": false,
+        "backend": "libvirt",
+        "recipeFailures": null,
+        "scenario": null,
+        "launch": {
+          "guest-crate-build.log": {
+            "log": "build failed\nDONE=1\n"
+          }
+        },
+        "setup": null
+      },
+      "expected": {
+        "result": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "guest-crate-build.log: the guest script ended 1; see guest-crate-build.log"
+          }
+        },
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/subject.tar.gz",
+              "/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-crate-build.log.step.sh",
+              "/shared/guest-crate-build.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-crate-build.log.launch.sh",
+              "/shared/guest-crate-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/guest-crate-build.log.launch.sh"
+            ]
+          }
+        ],
+        "logDir": {
+          "exists": true,
+          "entries": [
+            {
+              "name": "guest-crate-build.log",
+              "kind": "file",
+              "text": "build failed\nDONE=1\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-crate-build.log.launch.sh",
+              "kind": "file",
+              "text": "rm --force /mnt/shared/guest-crate-build.log.started\nsetsid nohup sh /mnt/shared/guest-crate-build.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/guest-crate-build.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/guest-crate-build.log.started ] || exit 3\nexit 0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-crate-build.log.step.sh",
+              "kind": "file",
+              "text": "echo \"$$\" > /mnt/shared/guest-crate-build.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/guest-crate-build.log; exit 1; }\ntimeout 7140 sh -ec 'set -eu\ntest -f /mnt/shared/subject.tar.gz\ncp /mnt/shared/subject.tar.gz /root/subject.tar.gz\nmkdir --parents /opt/step22-measurement\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/step22-measurement\ncd /opt/step22-measurement/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ndf --human-readable / /mnt/shared\nfree\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nfree\nCARGO_BUILD_JOBS=1 cargo build --release --test native_binary --locked > /root/step22-build.log 2>&1\ntail --lines=3 /root/step22-build.log' > /mnt/shared/guest-crate-build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/guest-crate-build.log\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push-guest-crate-build.log.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "host-package.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "snapshot",
+              "kind": "dir",
+              "mode": "0700"
+            }
+          ],
+          "mode": "0700",
+          "path": "<case>/logs"
+        },
+        "hostSharedFiles": {
+          "exists": true,
+          "entries": [
+            {
+              "name": "guest-crate-build.log",
+              "kind": "file",
+              "text": "build failed\nDONE=1\n"
+            }
+          ]
+        },
+        "machineFiles": {
+          "exists": false,
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "run-detached-without-status",
+      "input": {
+        "argv": [
+          "run",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "checkHome": false,
+        "backend": "libvirt",
+        "recipeFailures": null,
+        "scenario": null,
+        "launch": {
+          "guest-crate-build.log": {
+            "log": "DONE=x\n"
+          }
+        },
+        "setup": null
+      },
+      "expected": {
+        "result": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "guest-crate-build.log: the guest script ended without a status; see guest-crate-build.log"
+          }
+        },
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/subject.tar.gz",
+              "/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-crate-build.log.step.sh",
+              "/shared/guest-crate-build.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-crate-build.log.launch.sh",
+              "/shared/guest-crate-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/guest-crate-build.log.launch.sh"
+            ]
+          }
+        ],
+        "logDir": {
+          "exists": true,
+          "entries": [
+            {
+              "name": "guest-crate-build.log",
+              "kind": "file",
+              "text": "DONE=x\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-crate-build.log.launch.sh",
+              "kind": "file",
+              "text": "rm --force /mnt/shared/guest-crate-build.log.started\nsetsid nohup sh /mnt/shared/guest-crate-build.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/guest-crate-build.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/guest-crate-build.log.started ] || exit 3\nexit 0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-crate-build.log.step.sh",
+              "kind": "file",
+              "text": "echo \"$$\" > /mnt/shared/guest-crate-build.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/guest-crate-build.log; exit 1; }\ntimeout 7140 sh -ec 'set -eu\ntest -f /mnt/shared/subject.tar.gz\ncp /mnt/shared/subject.tar.gz /root/subject.tar.gz\nmkdir --parents /opt/step22-measurement\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/step22-measurement\ncd /opt/step22-measurement/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ndf --human-readable / /mnt/shared\nfree\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nfree\nCARGO_BUILD_JOBS=1 cargo build --release --test native_binary --locked > /root/step22-build.log 2>&1\ntail --lines=3 /root/step22-build.log' > /mnt/shared/guest-crate-build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/guest-crate-build.log\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push-guest-crate-build.log.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "host-package.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "snapshot",
+              "kind": "dir",
+              "mode": "0700"
+            }
+          ],
+          "mode": "0700",
+          "path": "<case>/logs"
+        },
+        "hostSharedFiles": {
+          "exists": true,
+          "entries": [
+            {
+              "name": "guest-crate-build.log",
+              "kind": "file",
+              "text": "DONE=x\n"
+            }
+          ]
+        },
+        "machineFiles": {
+          "exists": false,
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "run-launcher-refused",
+      "input": {
+        "argv": [
+          "run",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "checkHome": false,
+        "backend": "libvirt",
+        "recipeFailures": null,
+        "scenario": {
+          "launchStatus": {
+            "guest-crate-build.log": 3
+          }
+        },
+        "launch": null,
+        "setup": null
+      },
+      "expected": {
+        "result": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "mvm --backend libvirt exec guest-a -- sh /mnt/shared/guest-crate-build.log.launch.sh exited 3: the launcher returned, but /mnt/shared/guest-crate-build.log.started never appeared, so 'guest-a' started none of guest-crate-build.log.step.sh and nothing will write guest-crate-build.log"
+          }
+        },
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/subject.tar.gz",
+              "/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-crate-build.log.step.sh",
+              "/shared/guest-crate-build.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-crate-build.log.launch.sh",
+              "/shared/guest-crate-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/guest-crate-build.log.launch.sh"
+            ]
+          }
+        ],
+        "logDir": {
+          "exists": true,
+          "entries": [
+            {
+              "name": "guest-crate-build.log.launch.sh",
+              "kind": "file",
+              "text": "rm --force /mnt/shared/guest-crate-build.log.started\nsetsid nohup sh /mnt/shared/guest-crate-build.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/guest-crate-build.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/guest-crate-build.log.started ] || exit 3\nexit 0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-crate-build.log.step.sh",
+              "kind": "file",
+              "text": "echo \"$$\" > /mnt/shared/guest-crate-build.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/guest-crate-build.log; exit 1; }\ntimeout 7140 sh -ec 'set -eu\ntest -f /mnt/shared/subject.tar.gz\ncp /mnt/shared/subject.tar.gz /root/subject.tar.gz\nmkdir --parents /opt/step22-measurement\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/step22-measurement\ncd /opt/step22-measurement/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ndf --human-readable / /mnt/shared\nfree\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nfree\nCARGO_BUILD_JOBS=1 cargo build --release --test native_binary --locked > /root/step22-build.log 2>&1\ntail --lines=3 /root/step22-build.log' > /mnt/shared/guest-crate-build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/guest-crate-build.log\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push-guest-crate-build.log.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "host-package.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "snapshot",
+              "kind": "dir",
+              "mode": "0700"
+            }
+          ],
+          "mode": "0700",
+          "path": "<case>/logs"
+        },
+        "hostSharedFiles": {
+          "exists": false,
+          "entries": []
+        },
+        "machineFiles": {
+          "exists": false,
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "run-shared-folder-fails",
+      "input": {
+        "argv": [
+          "run",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "checkHome": false,
+        "backend": "ovh",
+        "recipeFailures": null,
+        "scenario": {
+          "ensureFolderStatus": 1,
+          "ensureFolderStderr": "install: permission denied\n"
+        },
+        "launch": null,
+        "setup": null
+      },
+      "expected": {
+        "result": {
+          "ok": false,
+          "error": {
+            "name": "Error",
+            "message": "mvm --backend ovh exec guest-a -- sudo --non-interactive -- install --directory --owner ubuntu --group ubuntu --mode 0755 /mnt/shared exited 1: the machine did not make /mnt/shared, so no pushed file could reach it; mvm said: install: permission denied; 'guest-a' stands, so running the same command again is what a read the provider did not answer asks for"
+          }
+        },
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/subject.tar.gz",
+              "/mnt/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "rm",
+              "--force",
+              "/mnt/shared/guest-crate-build.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ]
+          }
+        ],
+        "logDir": {
+          "exists": true,
+          "entries": [
+            {
+              "name": "guest-crate-build.log.launch.sh",
+              "kind": "file",
+              "text": "rm --force /mnt/shared/guest-crate-build.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/guest-crate-build.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/guest-crate-build.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/guest-crate-build.log.started ] || exit 3\nexit 0\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-crate-build.log.step.sh",
+              "kind": "file",
+              "text": "echo \"$$\" > /mnt/shared/guest-crate-build.log.started\ntest \"$(hostname)\" = mvm-guest-a || { echo \"DONE=1\" >> /mnt/shared/guest-crate-build.log; exit 1; }\nsudo --non-interactive -- timeout 7140 sh -ec 'set -eu\ntest -f /mnt/shared/subject.tar.gz\ncp /mnt/shared/subject.tar.gz /root/subject.tar.gz\nmkdir --parents /opt/step22-measurement\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/step22-measurement\ncd /opt/step22-measurement/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ndf --human-readable / /mnt/shared\nfree\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nfree\nCARGO_BUILD_JOBS=1 cargo build --release --test native_binary --locked > /root/step22-build.log 2>&1\ntail --lines=3 /root/step22-build.log' > /mnt/shared/guest-crate-build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/guest-crate-build.log\n",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-push.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "guest-shared-folder.log",
+              "kind": "file",
+              "text": "install: permission denied\n",
+              "mode": "0600"
+            },
+            {
+              "name": "host-package.log",
+              "kind": "file",
+              "text": "",
+              "mode": "0600"
+            },
+            {
+              "name": "snapshot",
+              "kind": "dir",
+              "mode": "0700"
+            }
+          ],
+          "mode": "0700",
+          "path": "<case>/logs"
+        },
+        "hostSharedFiles": {
+          "exists": false,
+          "entries": []
+        },
+        "machineFiles": {
+          "exists": false,
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "unknown-step",
+      "input": {
+        "argv": [
+          "nope",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "checkHome": false,
+        "backend": "libvirt",
+        "recipeFailures": null,
+        "scenario": null,
+        "launch": null,
+        "setup": null
+      },
+      "expected": {
+        "result": {
+          "ok": false,
+          "error": {
+            "name": "Error",
+            "message": "unknown step 'nope'; use create, prepare, run, destroy or all"
+          }
+        },
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [],
+        "logDir": {
+          "exists": false,
+          "entries": [],
+          "path": "<case>/logs"
+        },
+        "hostSharedFiles": {
+          "exists": false,
+          "entries": []
+        },
+        "machineFiles": {
+          "exists": false,
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "missing-step",
+      "input": {
+        "argv": [],
+        "checkHome": false,
+        "backend": "libvirt",
+        "recipeFailures": null,
+        "scenario": null,
+        "launch": null,
+        "setup": null
+      },
+      "expected": {
+        "result": {
+          "ok": false,
+          "error": {
+            "name": "Error",
+            "message": "unknown step ''; use create, prepare, run, destroy or all"
+          }
+        },
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [],
+        "logDir": {
+          "exists": false,
+          "entries": [],
+          "path": "<case>/package/git-policy/cli/target/step-22-guest-logs"
+        },
+        "hostSharedFiles": {
+          "exists": false,
+          "entries": []
+        },
+        "machineFiles": {
+          "exists": false,
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "unknown-step-with-check-home",
+      "input": {
+        "argv": [
+          "nope",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "checkHome": true,
+        "backend": "libvirt",
+        "recipeFailures": null,
+        "scenario": null,
+        "launch": null,
+        "setup": null
+      },
+      "expected": {
+        "result": {
+          "ok": false,
+          "error": {
+            "name": "Error",
+            "message": "unknown step 'nope'; use create, prepare, run, destroy or all"
+          }
+        },
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [],
+        "logDir": {
+          "exists": false,
+          "entries": [],
+          "path": "<case>/logs"
+        },
+        "hostSharedFiles": {
+          "exists": false,
+          "entries": []
+        },
+        "machineFiles": {
+          "exists": false,
+          "entries": []
+        },
+        "checkHome": {
+          "exists": true,
+          "folders": [
+            {
+              "path": "cache"
+            },
+            {
+              "path": "config"
+            },
+            {
+              "path": "data"
+            },
+            {
+              "path": "home"
+            },
+            {
+              "path": "runtime",
+              "mode": "0700"
+            },
+            {
+              "path": "state"
+            },
+            {
+              "path": "tmp"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "missing-backend",
+      "input": {
+        "argv": [
+          "create",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "checkHome": true,
+        "backend": null,
+        "recipeFailures": null,
+        "scenario": null,
+        "launch": null,
+        "setup": null
+      },
+      "expected": {
+        "result": {
+          "ok": false,
+          "error": {
+            "name": "Error",
+            "message": "no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those"
+          }
+        },
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [],
+        "logDir": {
+          "exists": false,
+          "entries": [],
+          "path": "<case>/logs"
+        },
+        "hostSharedFiles": {
+          "exists": false,
+          "entries": []
+        },
+        "machineFiles": {
+          "exists": false,
+          "entries": []
+        },
+        "checkHome": {
+          "exists": false,
+          "folders": []
+        }
+      }
+    },
+    {
+      "name": "unknown-backend",
+      "input": {
+        "argv": [
+          "create",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "checkHome": false,
+        "backend": "hetzner",
+        "recipeFailures": null,
+        "scenario": null,
+        "launch": null,
+        "setup": null
+      },
+      "expected": {
+        "result": {
+          "ok": false,
+          "error": {
+            "name": "Error",
+            "message": "unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those"
+          }
+        },
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [],
+        "logDir": {
+          "exists": false,
+          "entries": [],
+          "path": "<case>/logs"
+        },
+        "hostSharedFiles": {
+          "exists": false,
+          "entries": []
+        },
+        "machineFiles": {
+          "exists": false,
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "create-first-flag-is-step",
+      "input": {
+        "argv": [
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs",
+          "create"
+        ],
+        "checkHome": false,
+        "backend": "libvirt",
+        "recipeFailures": null,
+        "scenario": null,
+        "launch": null,
+        "setup": null
+      },
+      "expected": {
+        "result": {
+          "ok": false,
+          "error": {
+            "name": "Error",
+            "message": "unknown step '--name'; use create, prepare, run, destroy or all"
+          }
+        },
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [],
+        "logDir": {
+          "exists": false,
+          "entries": [],
+          "path": "<case>/logs"
+        },
+        "hostSharedFiles": {
+          "exists": false,
+          "entries": []
+        },
+        "machineFiles": {
+          "exists": false,
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "duplicate-flags-first-wins",
+      "input": {
+        "argv": [
+          "create",
+          "--name",
+          "first",
+          "--name",
+          "second",
+          "--log-dir",
+          "<case>/logs-one",
+          "--log-dir",
+          "<case>/logs-two"
+        ],
+        "checkHome": false,
+        "backend": "libvirt",
+        "recipeFailures": null,
+        "scenario": null,
+        "launch": null,
+        "setup": null
+      },
+      "expected": {
+        "result": {
+          "ok": true
+        },
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "/step-22-capture-inert/run-fixture.ts",
+              "create",
+              "--backend",
+              "libvirt",
+              "--name",
+              "first",
+              "--log-dir",
+              "<case>/logs-one",
+              "--needs-vm",
+              "kernel-modules"
+            ]
+          }
+        ],
+        "logDir": {
+          "exists": true,
+          "entries": [],
+          "mode": "0700",
+          "path": "<case>/logs-one"
+        },
+        "hostSharedFiles": {
+          "exists": false,
+          "entries": []
+        },
+        "machineFiles": {
+          "exists": false,
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "last-word-flag-keeps-default",
+      "input": {
+        "argv": [
+          "create",
+          "--name",
+          "guest-a",
+          "--log-dir"
+        ],
+        "checkHome": false,
+        "backend": "libvirt",
+        "recipeFailures": null,
+        "scenario": null,
+        "launch": null,
+        "setup": null
+      },
+      "expected": {
+        "result": {
+          "ok": true
+        },
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "/step-22-capture-inert/run-fixture.ts",
+              "create",
+              "--backend",
+              "libvirt",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/package/git-policy/cli/target/step-22-guest-logs",
+              "--needs-vm",
+              "kernel-modules"
+            ]
+          }
+        ],
+        "logDir": {
+          "exists": true,
+          "entries": [],
+          "mode": "0700",
+          "path": "<case>/package/git-policy/cli/target/step-22-guest-logs"
+        },
+        "hostSharedFiles": {
+          "exists": false,
+          "entries": []
+        },
+        "machineFiles": {
+          "exists": false,
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "unknown-flag-ignored",
+      "input": {
+        "argv": [
+          "create",
+          "--name",
+          "guest-a",
+          "--keep-guest",
+          "--log-dir",
+          "<case>/logs",
+          "--other",
+          "x"
+        ],
+        "checkHome": false,
+        "backend": "libvirt",
+        "recipeFailures": null,
+        "scenario": null,
+        "launch": null,
+        "setup": null
+      },
+      "expected": {
+        "result": {
+          "ok": true
+        },
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "/step-22-capture-inert/run-fixture.ts",
+              "create",
+              "--backend",
+              "libvirt",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ]
+          }
+        ],
+        "logDir": {
+          "exists": true,
+          "entries": [],
+          "mode": "0700",
+          "path": "<case>/logs"
+        },
+        "hostSharedFiles": {
+          "exists": false,
+          "entries": []
+        },
+        "machineFiles": {
+          "exists": false,
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "backend-flag-duplicate-first",
+      "input": {
+        "argv": [
+          "create",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs",
+          "--backend",
+          "ovh",
+          "--backend",
+          "libvirt"
+        ],
+        "checkHome": false,
+        "backend": null,
+        "recipeFailures": null,
+        "scenario": null,
+        "launch": null,
+        "setup": null
+      },
+      "expected": {
+        "result": {
+          "ok": true
+        },
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "/step-22-capture-inert/run-fixture.ts",
+              "create",
+              "--backend",
+              "ovh",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ]
+          }
+        ],
+        "logDir": {
+          "exists": true,
+          "entries": [],
+          "mode": "0700",
+          "path": "<case>/logs"
+        },
+        "hostSharedFiles": {
+          "exists": false,
+          "entries": []
+        },
+        "machineFiles": {
+          "exists": false,
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "backend-empty-flag-falls-to-env",
+      "input": {
+        "argv": [
+          "create",
+          "--backend",
+          "",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "checkHome": false,
+        "backend": "beam",
+        "recipeFailures": null,
+        "scenario": null,
+        "launch": null,
+        "setup": null
+      },
+      "expected": {
+        "result": {
+          "ok": true
+        },
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "/step-22-capture-inert/run-fixture.ts",
+              "create",
+              "--backend",
+              "beam",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ]
+          }
+        ],
+        "logDir": {
+          "exists": true,
+          "entries": [],
+          "mode": "0700",
+          "path": "<case>/logs"
+        },
+        "hostSharedFiles": {
+          "exists": false,
+          "entries": []
+        },
+        "machineFiles": {
+          "exists": false,
+          "entries": []
+        }
+      }
+    }
+  ]
+}
