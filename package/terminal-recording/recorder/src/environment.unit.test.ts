@@ -17,6 +17,7 @@ import {
   environmentWithoutGithubToken,
   GITHUB_TOKEN_VARIABLE,
   INVENTED_IDENTITY,
+  INVENTED_RUNTIME_DIRECTORY,
   isSafeCommandName,
   RECORDED_SHELL_COMMAND,
   type Scenario,
@@ -110,6 +111,11 @@ await describe({
             expect(envValues,).toContain(`HOME=${INVENTED_IDENTITY.home}`,);
             expect(envValues,).toContain(`USER=${INVENTED_IDENTITY.user}`,);
             expect(envValues,).toContain(`SHELL=${INVENTED_IDENTITY.shell}`,);
+            expect(envValues,).toContain(
+              `XDG_RUNTIME_DIR=${INVENTED_RUNTIME_DIRECTORY}`,
+            );
+            expect(INVENTED_RUNTIME_DIRECTORY.startsWith(`${INVENTED_IDENTITY.home}/`,),)
+              .toBe(true,);
             expect(
               envValues.some(function mentionsRecordingImage(value,): boolean {
                 return value.startsWith('RECORDING_IMAGE=',);
@@ -118,7 +124,7 @@ await describe({
             const forbiddenHostMarkers = [
               '/home/elsewhere',
               '/tmp',
-              'XDG_RUNTIME_DIR',
+              '/run/user',
               'DISPLAY',
               'WAYLAND_DISPLAY',
               'DBUS_SESSION_BUS_ADDRESS',

@@ -6721,3 +6721,29 @@ owner @{HOME}/temp/agent/** rw,
 
 The denial and tradeoff are in
 [the `pdfunite` record](apparmor-pdfunite-cannot-read-pdfs-outside-the-xdg-user-folders.md).
+
+## Recording container's `/home/recorder` needs a local `git` rule, proposed 2026-12-22T02:55:04-05:00
+
+The terminal-recording container's invented home is `/home/recorder`,
+and a scenario repository under it made `/usr/bin/git --no-optional-locks status --porcelain=v2 --branch --show-stash`
+print `fatal: not a git repository (or any parent up to mount point /home)` with exit 128.
+A copy of the same binary at `/home/recorder/git` printed `# branch.oid (initial)` and exit 0;
+the shell's `/proc/self/attr/current` read `unconfined`.
+`/etc/apparmor.d/git:16` attaches the `git` profile to `/usr/bin/git` inside the container,
+and its grants at `/etc/apparmor.d/git:56-58` cover only `@{user_projects_dirs}` under the home.
+
+This run could not write `/etc/apparmor.d/local/git` or reload the profile.
+The proposed rule,
+syntax-checked offline with `apparmor_parser --skip-kernel-load --skip-cache --skip-read-cache --stdout`,
+is not loaded:
+
+```apparmor
+# /etc/apparmor.d/local/git (proposed, not loaded)
+  owner /home/recorder/ rw,
+  owner /home/recorder/** rwlk,
+```
+
+The denial,
+binary-path control,
+tradeoffs and the recording that changed around it are in
+[the recording-home record](apparmor-git-profile-denies-the-recordings-invented-home.md).

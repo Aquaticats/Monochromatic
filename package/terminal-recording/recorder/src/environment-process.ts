@@ -34,6 +34,7 @@ import {
 } from './cli-dependencies.ts';
 import {
   INVENTED_PROMPT,
+  INVENTED_RUNTIME_DIRECTORY,
   isSafeCommandName,
   STAGED_COMMAND_MODE,
   type EnvironmentRecordingRequest,
@@ -361,7 +362,7 @@ export async function stageInputs(request: EnvironmentRecordingRequest,): Promis
       inputDirectory,
       'recording-bashrc',
     ),
-    `# Invented shell start-up for the recording: sets the invented prompt and\n# keeps shell history out of the throwaway home.\nPS1='${INVENTED_PROMPT}'\nHISTFILE=\n`,
+    `# Invented shell start-up for the recording: sets the invented prompt,\n# prepares the invented runtime folder, keeps shell history out of the\n# throwaway home, and sources a scenario's own ~/.bashrc when it has one.\nPS1='${INVENTED_PROMPT}'\nHISTFILE=\nif [[ -n "$XDG_RUNTIME_DIR" && ! -d "$XDG_RUNTIME_DIR" ]]; then\n  mkdir --parents -- "$XDG_RUNTIME_DIR"\n  chmod 700 -- "$XDG_RUNTIME_DIR"\nfi\nif [[ -f "$HOME/.bashrc" ]]; then\n  source "$HOME/.bashrc"\nfi\n`,
     'utf8',
   );
   /**

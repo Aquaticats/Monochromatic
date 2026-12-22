@@ -204,6 +204,26 @@ await describe({
           },);
         },),
         it({
+          name: 'masks a prompt clock directly after an ANSI style sequence',
+          fn: async () => {
+            const left = castText({
+              output: '\u001B[1;36m~\u001B[0m \u001B[1;33m07:39:32\u001B[0m\r\n',
+            },);
+            const right = castText({
+              output: '\u001B[1;36m~\u001B[0m \u001B[1;33m07:49:12\u001B[0m\r\n',
+            },);
+            const result = compareCasts({
+              left,
+              right,
+              masks: [CLOCK_MASK,],
+            },);
+            expect(result.equal,).toBe(true,);
+            expect(CLOCK_MASK.apply('\u001B[1;33m07:39:32\u001B[0m',),).toBe(
+              '\u001B[1;33m<clock>\u001B[0m',
+            );
+          },
+        },),
+        it({
           name: 'ignores the cast header timestamp while reporting other header changes',
           fn: async () => {
             const timestampOnly = compareCasts({

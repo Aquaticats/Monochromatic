@@ -1,0 +1,18 @@
+{
+  "license": "LGPL-3.0-or-later",
+  "name": "@monochromatic-dev/async-prompt-cli",
+  "description": "Terminal recording scenarios for the async-prompt shell prompt.",
+  "type": "module",
+  "private": true,
+  "devDependencies": {
+    "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/terminal-recording-recorder": "workspace:*"
+  },
+  "version": "0.0.1",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
+    "directory": "package/async-prompt/cli"
+  },
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/async-prompt/cli"
+}

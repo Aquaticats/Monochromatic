@@ -48,6 +48,9 @@ jobs:
       - name: Build the recording image
         run: pants --no-pantsd export-codegen //package/terminal-recording/recorder:image.build
 
+      - name: Install the pinned Rust toolchain
+        uses: ./.github/actions/rust-toolchain-setup
+
       - name: Replay recordings and update the issue
         env:
           GITHUB_TOKEN: ${{ github.token }}
