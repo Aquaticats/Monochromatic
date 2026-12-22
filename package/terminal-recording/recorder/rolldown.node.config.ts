@@ -10,7 +10,7 @@ import {
  (`src/cli.ts`, the `terminal-recorder` bin and the in-container entry the
  host command stages as `recorder.mjs`). Workspace packages are bundled;
  `node-pty` stays external and is loaded at run time inside the recording
- container from `/node_modules/node-pty`.
+ container from `/recording/node_modules/node-pty`.
  */
 const config: NodeFlavorConfigs = perEntryNodeConfig({
   entries: [
