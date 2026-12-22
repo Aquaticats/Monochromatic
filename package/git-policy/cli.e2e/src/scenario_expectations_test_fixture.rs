@@ -1,7 +1,8 @@
 //! What:
 //!  Typed loading of the committed scenario expectation reference corpus.
 //! Why:
-//!  Fixture controls share one parser for recipes, inputs and expected outcomes.
+//!  Fixture controls share one parser for recipes,
+//!  inputs and expected outcomes.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -111,7 +112,8 @@ pub(crate) struct FixtureDocument {
 /// What:
 ///  One captured `amendLandedSafely` call.
 /// Why:
-///  It carries the repository recipe, amend input and expected result or error.
+///  It carries the repository recipe,
+///  amend input and expected result or error.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -171,7 +173,8 @@ pub(crate) enum FixtureExpected {
 /// What:
 ///  Expected expectation record for a successful call.
 /// Why:
-///  The test compares name, holds and detail exactly.
+///  The test compares name,
+///  holds and detail exactly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -231,7 +234,10 @@ pub(crate) enum FixtureRepository {
 /// What:
 ///  One repository recipe operation.
 /// Why:
-///  Materialization replays the same writes, commits, branches, checkouts and merges.
+///  Materialization replays the same writes,
+///  commits,
+///  branches,
+///  checkouts and merges.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

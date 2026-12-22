@@ -2,7 +2,8 @@
 //!  Test-only materialization of the scenario expectation repository recipes.
 //! Why:
 //!  Each captured case runs real Git commands in an isolated disposable repository,
-//!  then compares exact bytes, commits and error text through the expectation boundary.
+//!  then compares exact bytes,
+//!  commits and error text through the expectation boundary.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
