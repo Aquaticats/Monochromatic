@@ -152,7 +152,8 @@ pub struct LauncherOptions {
 
 /// What:
 ///  Inputs of the launcher option parser.
-///  `argv` is a borrowed slice (`&[String]`, sibling of owned `Vec<String>`);
+///  `argv` is a borrowed slice (`&[String]`,
+///  sibling of owned `Vec<String>`);
 ///  the environment and path strings are borrowed `&str` values.
 /// Why:
 ///  Passing every environment value in keeps parsing pure and lets tests vary the working directory.

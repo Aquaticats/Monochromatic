@@ -13,7 +13,8 @@
 
 /// What:
 ///  Check that a text is non-empty and every character is in one allowed set.
-///  `allowed` is a borrowed string (`&str`, sibling of owned `String`);
+///  `allowed` is a borrowed string (`&str`,
+///  sibling of owned `String`);
 ///  the function only reads it and returns a `bool`.
 /// Why:
 ///  Validators ask whether a value stays inside a fixed character set,
@@ -112,7 +113,8 @@ pub fn hyphenate_outside(
 /// What:
 ///  Check for a positive whole number without a sign,
 ///  leading zero or fraction.
-///  `maximum_digits` is an `Option<usize>` (some digit limit, or `None` for no limit)
+///  `maximum_digits` is an `Option<usize>` (some digit limit,
+///  or `None` for no limit)
 ///  because campaign options allow any number of digits while launcher options cap it.
 /// Why:
 ///  The accepted grammar is shared by launcher and campaign option parsers.

@@ -39,7 +39,8 @@ use serde::Serialize;
 
 /// Characters a mutation scope glob may contain between prefix and suffix.
 const SCOPE_NAME_CHARACTERS: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_*?.-";
-/// Characters of an `--examine` pattern: names,
+/// Characters of an `--examine` pattern:
+/// names,
 /// alternation,
 /// grouping and wildcards.
 const EXAMINE_CHARACTERS: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_|:.*?()\\ -";

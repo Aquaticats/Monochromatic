@@ -17,23 +17,28 @@ The capture ran on the TypeScript sources at
 
 ## Files
 
-- `options.json`: calls of `parseLauncherOptions` with the input arguments,
+- `options.json`:
+  calls of `parseLauncherOptions` with the input arguments,
   environment,
   home,
   package directory,
   fixed working directory and outcome.
 - `validate.ts` cases live in `validate.json` for every exported validator.
-- `names.json`: calls of `stemOf`,
+- `names.json`:
+  calls of `stemOf`,
   `buildUnitName`,
   `buildLogBase` and
   `buildImageTag`.
-- `task-arguments.json`: calls of `buildTaskArguments`.
-- `campaign-options.json`: calls of `examinePatternOf`,
+- `task-arguments.json`:
+  calls of `buildTaskArguments`.
+- `campaign-options.json`:
+  calls of `examinePatternOf`,
   `passesOf`,
   `parseTimeoutAndExamine`,
   `parseFileScopes` and
   `baselineSkipArguments`.
-- `launcher-usage.json`: the exact usage text exported by `launcher-usage.ts`.
+- `launcher-usage.json`:
+  the exact usage text exported by `launcher-usage.ts`.
 
 Every row records an `id`,
 its inputs and its `expected` outcome.

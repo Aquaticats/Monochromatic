@@ -11,7 +11,8 @@
 
 /// What:
 ///  Join path parts with `/` and normalize the result.
-///  `parts` is a borrowed slice (`&[&str]`, sibling of `Vec<String>`);
+///  `parts` is a borrowed slice (`&[&str]`,
+///  sibling of `Vec<String>`);
 ///  empty parts are skipped as Node's `path.join` skips them.
 /// Why:
 ///  Default log,

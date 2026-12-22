@@ -45,7 +45,8 @@ pub const PASSES_FLAG: &str = "--passes";
 pub const TAG_LABEL_PLACEHOLDER: &str = "{label}";
 /// Template placeholder standing for the zero-based file index.
 pub const TAG_INDEX_PLACEHOLDER: &str = "{index}";
-/// Default image-tag template: label followed by index.
+/// Default image-tag template:
+/// label followed by index.
 pub const DEFAULT_TAG_TEMPLATE: &str = "{label}{index}";
 /// Default prefix of systemd unit and log file names.
 pub const DEFAULT_NAME_PREFIX: &str = "mutpar";
@@ -87,5 +88,7 @@ pub const DECIMAL_DIGITS: &str = "0123456789";
 pub const ALPHANUMERIC_CHARACTERS: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 /// Letters and underscore accepted as a first character of an environment variable.
 pub const WORD_START_CHARACTERS: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_";
-/// First characters allowed in an image tag: letters, digits and underscore.
+/// First characters allowed in an image tag:
+/// letters,
+/// digits and underscore.
 pub const IMAGE_TAG_FIRST_CHARACTERS: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_";

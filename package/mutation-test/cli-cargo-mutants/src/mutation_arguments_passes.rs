@@ -34,7 +34,9 @@ use serde::Serializer;
 pub enum Passes {
     /// One pass over every mutant.
     One,
-    /// Two passes: filtered tests first, then the whole suite for survivors.
+    /// Two passes:
+    /// filtered tests first,
+    /// then the whole suite for survivors.
     Two,
 }
 
@@ -64,7 +66,8 @@ impl Passes {
         };
     }
 
-    /// Read the exact `--passes` value, accepting only `1` or `2`.
+    /// Read the exact `--passes` value,
+    /// accepting only `1` or `2`.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

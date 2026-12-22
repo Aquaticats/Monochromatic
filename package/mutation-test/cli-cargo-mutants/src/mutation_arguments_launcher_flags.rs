@@ -123,10 +123,12 @@ pub struct LauncherFlags {
     /// Value of `--gate-slot`.
     #[arg(long = "gate-slot")]
     pub gate_slot: Option<String>,
-    /// First positional argument: the campaign label.
+    /// First positional argument:
+    /// the campaign label.
     #[arg(value_name = "label")]
     pub label: Option<String>,
-    /// Remaining positional arguments: one or more files.
+    /// Remaining positional arguments:
+    /// one or more files.
     #[arg(value_name = "file")]
     pub files: Vec<String>,
 }
