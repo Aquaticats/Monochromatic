@@ -188,6 +188,44 @@ await describe({
           },
         },),
         it({
+          name: 'stages sibling chunks the built entry imports',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(scratchRoot(), 'cli-dependencies-chunk-',),
+            );
+            const packageDirectory = join(directory.path, 'pkg',);
+            const cliPath = join(packageDirectory, 'dist', 'final', 'node', 'cli.mjs',);
+            await mkdir(join(packageDirectory, 'dist', 'final', 'node',), { recursive: true, },);
+            await writeFile(
+              join(packageDirectory, 'package.json',),
+              JSON.stringify({ name: 'chunk-cli', dependencies: {}, },),
+              'utf8',
+            );
+            await writeFile(
+              cliPath,
+              'import { value } from "./chunk-AbCd1234.mjs";\nconsole.log(value);\n',
+              'utf8',
+            );
+            await writeFile(
+              join(packageDirectory, 'dist', 'final', 'node', 'chunk-AbCd1234.mjs',),
+              'export const value = "chunk";\n',
+              'utf8',
+            );
+            const binDirectory = join(directory.path, 'input', 'bin',);
+            await mkdir(binDirectory, { recursive: true, },);
+            await stageCliDependencies({
+              cliExecutablePath: cliPath,
+              binDirectory,
+            },);
+            expect(
+              await exists(join(binDirectory, 'chunk-AbCd1234.mjs',),),
+            ).toBe(true,);
+            const stagedCli = join(binDirectory, 'fake-cli',);
+            await copyFile(cliPath, stagedCli,);
+            expect(await runNode(stagedCli,),).toBe('chunk\n',);
+          },
+        },),
+        it({
           name: 'stages present optional dependencies and skips absent ones',
           fn: async () => {
             await using directory = await mkdtempDisposable(

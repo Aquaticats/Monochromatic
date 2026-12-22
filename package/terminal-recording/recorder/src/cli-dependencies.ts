@@ -1,14 +1,17 @@
 /**
- Staging the installed packages a built CLI imports from node_modules into
- the recording input folder.
+ Staging the built CLI's sibling modules and the installed packages it
+ imports from node_modules into the recording input folder.
 
  The container has no host folders mounted, so the staged CLI must carry the
- packages its built entry imports. Only packages reached from the built
- entry's bare imports are copied, with their installed runtime dependencies,
- dereferenced into a self-contained `node_modules` beside the command.
+ modules and packages its built entry imports. Sibling `.mjs` modules in the
+ build output folder are copied beside the command, and packages reached from
+ the built entry's bare imports are copied, with their installed runtime
+ dependencies, dereferenced into a self-contained `node_modules` beside the
+ command.
  */
 
 import {
+  copyFile,
   cp,
   mkdir,
   readFile,
@@ -16,6 +19,7 @@ import {
   realpath,
 } from 'node:fs/promises';
 import {
+  basename,
   dirname,
   join,
   relative,
@@ -322,13 +326,68 @@ async function installedPackageOrSkip(entry: {
 }
 
 /**
- Stages the packages a built CLI imports, and their runtime dependencies,
- into `<binDirectory>/node_modules` so Node resolves them inside the
- recording container without mounting any host folder.
+ Copies the `.mjs` files in the built output folder, other than the entry
+ file itself, beside the staged command so split chunks resolve there.
 
  @param cliExecutablePath - host path of the built CLI entry
 
- @param binDirectory - staged input bin folder that receives node_modules
+ @param binDirectory - staged input bin folder beside the command
+ */
+async function stageSiblingModules({
+  cliExecutablePath,
+  binDirectory,
+}: {
+  readonly cliExecutablePath: string;
+  readonly binDirectory: string;
+},): Promise<void> {
+  /**
+   Folder holding the built entry and its split chunks.
+   */
+  const outputDirectory = dirname(resolve(cliExecutablePath,),);
+  /**
+   File name of the built entry, which the caller stages under the command name.
+   */
+  const entryName = basename(resolve(cliExecutablePath,),);
+  /**
+   Entries of the built output folder.
+   */
+  const entries = await readdir(
+    outputDirectory,
+    { withFileTypes: true, },
+  );
+  for (const entry of entries) {
+    if (!entry.isFile())
+      continue;
+    /**
+     Name of this entry in the built output folder.
+     */
+    const fileName = entry.name;
+    if (!fileName.endsWith('.mjs',))
+      continue;
+    if (fileName === entryName)
+      continue;
+    // oxlint-disable-next-line eslint/no-await-in-loop -- copies each sibling module in discovery order.
+    await copyFile(
+      join(
+        outputDirectory,
+        fileName,
+      ),
+      join(
+        binDirectory,
+        fileName,
+      ),
+    );
+  }
+}
+
+/**
+ Stages the built CLI's sibling modules and the packages it imports, with
+ their runtime dependencies, into the staged bin folder so Node resolves
+ them inside the recording container without mounting any host folder.
+
+ @param cliExecutablePath - host path of the built CLI entry
+
+ @param binDirectory - staged input bin folder that receives sibling modules and node_modules
 
  @throws RecordingEnvironmentError when an imported package is missing or a
    package name resolves to two different installed folders
@@ -345,6 +404,10 @@ export async function stageCliDependencies({
   readonly cliExecutablePath: string;
   readonly binDirectory: string;
 },): Promise<void> {
+  await stageSiblingModules({
+    cliExecutablePath,
+    binDirectory,
+  },);
   /**
    Folder of the built CLI's own package manifest.
    */
