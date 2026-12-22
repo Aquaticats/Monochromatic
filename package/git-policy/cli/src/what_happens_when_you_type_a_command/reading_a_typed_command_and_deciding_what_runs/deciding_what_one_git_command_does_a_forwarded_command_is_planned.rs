@@ -307,9 +307,9 @@ pub(super) fn plan_with_real_git(
         );
         for (option, variable) in [("--git-dir", "GIT_DIR"), ("--work-tree", "GIT_WORK_TREE")] {
             let mut value = environment_value(environment, variable);
-            for pair in selected.chunks_exact(2) {
-                if pair[0] == option {
-                    value = Some(pair[1].clone());
+            for [key, path] in selected.as_chunks::<2>().0 {
+                if key == option {
+                    value = Some(path.clone());
                     break;
                 }
             }
