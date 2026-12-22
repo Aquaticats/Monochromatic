@@ -1,0 +1,1202 @@
+{
+  "about": "Answers and answer records of the package check commands, captured from the TypeScript modules.",
+  "captureRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "cases": {
+    "scopeLabelOfTask": [
+      {
+        "name": "scope-label-\"//package/git-policy/cli:test.unit\"",
+        "input": {
+          "task": "//package/git-policy/cli:test.unit"
+        },
+        "outcome": {
+          "kind": "label",
+          "label": "package-git-policy-cli-test-unit"
+        }
+      },
+      {
+        "name": "scope-label-\"//a::b\"",
+        "input": {
+          "task": "//a::b"
+        },
+        "outcome": {
+          "kind": "label",
+          "label": "a-b"
+        }
+      },
+      {
+        "name": "scope-label-\"///\"",
+        "input": {
+          "task": "///"
+        },
+        "outcome": {
+          "kind": "refused",
+          "message": "the task \"///\" holds nothing a scope name can be made of, so the check cannot be named."
+        }
+      },
+      {
+        "name": "scope-label-\"//A::B\"",
+        "input": {
+          "task": "//A::B"
+        },
+        "outcome": {
+          "kind": "label",
+          "label": "a-b"
+        }
+      },
+      {
+        "name": "scope-label-\"//xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+        "input": {
+          "task": "//xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        "outcome": {
+          "kind": "label",
+          "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      },
+      {
+        "name": "scope-label-\"//xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-tail\"",
+        "input": {
+          "task": "//xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-tail"
+        },
+        "outcome": {
+          "kind": "label",
+          "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      },
+      {
+        "name": "scope-label-\"//a-İ-b\"",
+        "input": {
+          "task": "//a-İ-b"
+        },
+        "outcome": {
+          "kind": "label",
+          "label": "a-b"
+        }
+      },
+      {
+        "name": "scope-label-\"//a_b.c\"",
+        "input": {
+          "task": "//a_b.c"
+        },
+        "outcome": {
+          "kind": "label",
+          "label": "a-b-c"
+        }
+      },
+      {
+        "name": "scope-label-\"-\"",
+        "input": {
+          "task": "-"
+        },
+        "outcome": {
+          "kind": "refused",
+          "message": "the task \"-\" holds nothing a scope name can be made of, so the check cannot be named."
+        }
+      },
+      {
+        "name": "scope-label-\"\"",
+        "input": {
+          "task": ""
+        },
+        "outcome": {
+          "kind": "refused",
+          "message": "the task \"\" holds nothing a scope name can be made of, so the check cannot be named."
+        }
+      }
+    ],
+    "namedChecks": [
+      {
+        "name": "named-checks-[\"//a:b\",\"//a:b\",\"//a:c\"]",
+        "input": {
+          "tasks": [
+            "//a:b",
+            "//a:b",
+            "//a:c"
+          ]
+        },
+        "outcome": {
+          "kind": "checks",
+          "checks": [
+            {
+              "task": "//a:b",
+              "label": "a-b"
+            },
+            {
+              "task": "//a:b",
+              "label": "a-b-2"
+            },
+            {
+              "task": "//a:c",
+              "label": "a-c"
+            }
+          ]
+        }
+      },
+      {
+        "name": "named-checks-[\"//package/git-policy/cli:test.unit\",\"//package/git-policy/cli:lint.types\",\"//package/git-policy/cli:lint.oxlint\"]",
+        "input": {
+          "tasks": [
+            "//package/git-policy/cli:test.unit",
+            "//package/git-policy/cli:lint.types",
+            "//package/git-policy/cli:lint.oxlint"
+          ]
+        },
+        "outcome": {
+          "kind": "checks",
+          "checks": [
+            {
+              "task": "//package/git-policy/cli:test.unit",
+              "label": "package-git-policy-cli-test-unit"
+            },
+            {
+              "task": "//package/git-policy/cli:lint.types",
+              "label": "package-git-policy-cli-lint-types"
+            },
+            {
+              "task": "//package/git-policy/cli:lint.oxlint",
+              "label": "package-git-policy-cli-lint-oxlint"
+            }
+          ]
+        }
+      },
+      {
+        "name": "named-checks-[\"//xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"//xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxy\",\"//a:b\",\"//A:B\",\"//a:b-2\"]",
+        "input": {
+          "tasks": [
+            "//xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "//xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxy",
+            "//a:b",
+            "//A:B",
+            "//a:b-2"
+          ]
+        },
+        "outcome": {
+          "kind": "checks",
+          "checks": [
+            {
+              "task": "//xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+              "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            },
+            {
+              "task": "//xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxy",
+              "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-2"
+            },
+            {
+              "task": "//a:b",
+              "label": "a-b"
+            },
+            {
+              "task": "//A:B",
+              "label": "a-b-2"
+            },
+            {
+              "task": "//a:b-2",
+              "label": "a-b-2"
+            }
+          ]
+        }
+      },
+      {
+        "name": "named-checks-[]",
+        "input": {
+          "tasks": []
+        },
+        "outcome": {
+          "kind": "checks",
+          "checks": []
+        }
+      }
+    ],
+    "answersDirectoryOf": [
+      {
+        "name": "answers-directory-\"/l/gpc-gate-under-test-on-0123456789-20261130T101500-0500.log\"",
+        "input": {
+          "logPath": "/l/gpc-gate-under-test-on-0123456789-20261130T101500-0500.log"
+        },
+        "output": "/l/gpc-gate-under-test-on-0123456789-20261130T101500-0500-ts-checks"
+      },
+      {
+        "name": "answers-directory-\"/l/gate\"",
+        "input": {
+          "logPath": "/l/gate"
+        },
+        "output": "/l/gate-ts-checks"
+      },
+      {
+        "name": "answers-directory-\"/l/a.log.log\"",
+        "input": {
+          "logPath": "/l/a.log.log"
+        },
+        "output": "/l/a.log-ts-checks"
+      },
+      {
+        "name": "answers-directory-\"\"",
+        "input": {
+          "logPath": ""
+        },
+        "output": "-ts-checks"
+      },
+      {
+        "name": "answers-directory-\"/logs/name.log\"",
+        "input": {
+          "logPath": "/logs/name.log"
+        },
+        "output": "/logs/name-ts-checks"
+      }
+    ],
+    "checksLogPathOf": [
+      {
+        "name": "checks-log-path-\"/l/gpc-gate-under-test-on-0123456789-20261130T101500-0500.log\"",
+        "input": {
+          "logPath": "/l/gpc-gate-under-test-on-0123456789-20261130T101500-0500.log"
+        },
+        "output": "/l/gpc-gate-under-test-on-0123456789-20261130T101500-0500-ts-checks.log"
+      },
+      {
+        "name": "checks-log-path-\"/l/gate\"",
+        "input": {
+          "logPath": "/l/gate"
+        },
+        "output": "/l/gate-ts-checks.log"
+      },
+      {
+        "name": "checks-log-path-\"/l/a.log.log\"",
+        "input": {
+          "logPath": "/l/a.log.log"
+        },
+        "output": "/l/a.log-ts-checks.log"
+      },
+      {
+        "name": "checks-log-path-\"\"",
+        "input": {
+          "logPath": ""
+        },
+        "output": "-ts-checks.log"
+      },
+      {
+        "name": "checks-log-path-\"/logs/name.log\"",
+        "input": {
+          "logPath": "/logs/name.log"
+        },
+        "output": "/logs/name-ts-checks.log"
+      }
+    ],
+    "checksUnitNameOf": [
+      {
+        "name": "checks-unit-\"gpc-gate-under-test-on-0123456789-20261130T101500-0500\"",
+        "input": {
+          "gateUnit": "gpc-gate-under-test-on-0123456789-20261130T101500-0500"
+        },
+        "output": "gpc-gate-under-test-on-0123456789-20261130T101500-0500-ts-checks"
+      },
+      {
+        "name": "checks-unit-\"\"",
+        "input": {
+          "gateUnit": ""
+        },
+        "output": "-ts-checks"
+      },
+      {
+        "name": "checks-unit-\"gate\"",
+        "input": {
+          "gateUnit": "gate"
+        },
+        "output": "gate-ts-checks"
+      }
+    ],
+    "answerFileNameOf": [
+      {
+        "name": "answer-file-name-\"package-git-policy-cli-test-unit\"",
+        "input": {
+          "label": "package-git-policy-cli-test-unit"
+        },
+        "output": "package-git-policy-cli-test-unit.json"
+      },
+      {
+        "name": "answer-file-name-\"\"",
+        "input": {
+          "label": ""
+        },
+        "output": ".json"
+      },
+      {
+        "name": "answer-file-name-\"a-b-2\"",
+        "input": {
+          "label": "a-b-2"
+        },
+        "output": "a-b-2.json"
+      }
+    ],
+    "recordedCheckTasks": [
+      "//package/git-policy/cli:test.unit",
+      "//package/git-policy/cli:lint.types",
+      "//package/git-policy/cli:lint.oxlint"
+    ],
+    "checkAnswersSchemaVersion": 1,
+    "answersDirectorySuffix": "-ts-checks",
+    "startedAnswerFileName": "started.json",
+    "endedAnswerFileName": "ended.json",
+    "writeRoundTrip": [
+      {
+        "name": "write-round-trip-all-records",
+        "input": {
+          "logPath": "logs/gate.log",
+          "started": {
+            "gate": "gate",
+            "unit": "gate-ts-checks",
+            "commit": "0123456789",
+            "worktree": "/w",
+            "tasks": [
+              "//package/a:test.unit",
+              "//package/a:lint.types",
+              "//package/a:test.unit"
+            ]
+          },
+          "answers": [
+            {
+              "task": "//package/a:test.unit",
+              "scope": "scope-a",
+              "passed": true,
+              "lines": [
+                "//package/a:test.unit: exit 0",
+                "2 unit test files, and 3 suites reported [PASS]"
+              ]
+            },
+            {
+              "task": "//package/a:lint.types",
+              "scope": "scope-b",
+              "passed": false,
+              "lines": [
+                "//package/a:lint.types: exit 2",
+                "error TS2322: Type string is not assignable"
+              ]
+            }
+          ],
+          "endedStatus": 2
+        },
+        "expected": {
+          "files": {
+            "gate-ts-checks/ended.json": "{\n  \"schemaVersion\": 1,\n  \"status\": 2\n}\n",
+            "gate-ts-checks/package-a-lint-types.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/a:lint.types\",\n  \"scope\": \"scope-b\",\n  \"passed\": false,\n  \"lines\": [\n    \"//package/a:lint.types: exit 2\",\n    \"error TS2322: Type string is not assignable\"\n  ]\n}\n",
+            "gate-ts-checks/package-a-test-unit.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/a:test.unit\",\n  \"scope\": \"scope-a\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/a:test.unit: exit 0\",\n    \"2 unit test files, and 3 suites reported [PASS]\"\n  ]\n}\n",
+            "gate-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gate\",\n  \"unit\": \"gate-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/w\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:test.unit\",\n      \"label\": \"package-a-test-unit\"\n    },\n    {\n      \"task\": \"//package/a:lint.types\",\n      \"label\": \"package-a-lint-types\"\n    },\n    {\n      \"task\": \"//package/a:test.unit\",\n      \"label\": \"package-a-test-unit-2\"\n    }\n  ]\n}\n"
+          },
+          "read": {
+            "kind": "started",
+            "gate": "gate",
+            "unit": "gate-ts-checks",
+            "commit": "0123456789",
+            "worktree": "/w",
+            "checks": [
+              {
+                "task": "//package/a:test.unit",
+                "label": "package-a-test-unit"
+              },
+              {
+                "task": "//package/a:lint.types",
+                "label": "package-a-lint-types"
+              },
+              {
+                "task": "//package/a:test.unit",
+                "label": "package-a-test-unit-2"
+              }
+            ],
+            "end": {
+              "kind": "ended",
+              "status": 2
+            },
+            "answers": [
+              {
+                "task": "//package/a:test.unit",
+                "scope": "scope-a",
+                "passed": true,
+                "lines": [
+                  "//package/a:test.unit: exit 0",
+                  "2 unit test files, and 3 suites reported [PASS]"
+                ]
+              },
+              {
+                "task": "//package/a:lint.types",
+                "scope": "scope-b",
+                "passed": false,
+                "lines": [
+                  "//package/a:lint.types: exit 2",
+                  "error TS2322: Type string is not assignable"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "readGateCheckAnswers": [
+      {
+        "name": "not-started-folder-absent",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [],
+          "files": {}
+        },
+        "expected": {
+          "kind": "not-started"
+        }
+      },
+      {
+        "name": "not-started-folder-empty",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks"
+          ],
+          "files": {}
+        },
+        "expected": {
+          "kind": "not-started"
+        }
+      },
+      {
+        "name": "started-no-answers-running",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks"
+          ],
+          "files": {
+            "logs/gpc-gate-a-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a\",\n  \"unit\": \"gpc-gate-a-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/w\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:test.unit\",\n      \"label\": \"package-a-test-unit\"\n    },\n    {\n      \"task\": \"//package/a:lint.types\",\n      \"label\": \"package-a-lint-types\"\n    }\n  ]\n}\n"
+          }
+        },
+        "expected": {
+          "kind": "started",
+          "gate": "gpc-gate-a",
+          "unit": "gpc-gate-a-ts-checks",
+          "commit": "0123456789",
+          "worktree": "/w",
+          "checks": [
+            {
+              "task": "//package/a:test.unit",
+              "label": "package-a-test-unit"
+            },
+            {
+              "task": "//package/a:lint.types",
+              "label": "package-a-lint-types"
+            }
+          ],
+          "end": {
+            "kind": "running"
+          },
+          "answers": []
+        }
+      },
+      {
+        "name": "started-all-answers-ended-zero",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks"
+          ],
+          "files": {
+            "logs/gpc-gate-a-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a\",\n  \"unit\": \"gpc-gate-a-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/w\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:test.unit\",\n      \"label\": \"package-a-test-unit\"\n    },\n    {\n      \"task\": \"//package/a:lint.types\",\n      \"label\": \"package-a-lint-types\"\n    }\n  ]\n}\n",
+            "logs/gpc-gate-a-ts-checks/package-a-test-unit.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/a:test.unit\",\n  \"scope\": \"scope-a\",\n  \"passed\": true,\n  \"lines\": [\n    \"ok\"\n  ]\n}\n",
+            "logs/gpc-gate-a-ts-checks/package-a-lint-types.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/a:lint.types\",\n  \"scope\": \"scope-b\",\n  \"passed\": false,\n  \"lines\": []\n}\n",
+            "logs/gpc-gate-a-ts-checks/ended.json": "{\n  \"schemaVersion\": 1,\n  \"status\": 0\n}\n"
+          }
+        },
+        "expected": {
+          "kind": "started",
+          "gate": "gpc-gate-a",
+          "unit": "gpc-gate-a-ts-checks",
+          "commit": "0123456789",
+          "worktree": "/w",
+          "checks": [
+            {
+              "task": "//package/a:test.unit",
+              "label": "package-a-test-unit"
+            },
+            {
+              "task": "//package/a:lint.types",
+              "label": "package-a-lint-types"
+            }
+          ],
+          "end": {
+            "kind": "ended",
+            "status": 0
+          },
+          "answers": [
+            {
+              "task": "//package/a:test.unit",
+              "scope": "scope-a",
+              "passed": true,
+              "lines": [
+                "ok"
+              ]
+            },
+            {
+              "task": "//package/a:lint.types",
+              "scope": "scope-b",
+              "passed": false,
+              "lines": []
+            }
+          ]
+        }
+      },
+      {
+        "name": "started-answer-present-ended-missing",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks"
+          ],
+          "files": {
+            "logs/gpc-gate-a-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a\",\n  \"unit\": \"gpc-gate-a-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/w\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:test.unit\",\n      \"label\": \"package-a-test-unit\"\n    },\n    {\n      \"task\": \"//package/a:lint.types\",\n      \"label\": \"package-a-lint-types\"\n    }\n  ]\n}\n",
+            "logs/gpc-gate-a-ts-checks/package-a-test-unit.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/a:test.unit\",\n  \"scope\": \"scope-a\",\n  \"passed\": true,\n  \"lines\": [\n    \"ok\"\n  ]\n}\n"
+          }
+        },
+        "expected": {
+          "kind": "started",
+          "gate": "gpc-gate-a",
+          "unit": "gpc-gate-a-ts-checks",
+          "commit": "0123456789",
+          "worktree": "/w",
+          "checks": [
+            {
+              "task": "//package/a:test.unit",
+              "label": "package-a-test-unit"
+            },
+            {
+              "task": "//package/a:lint.types",
+              "label": "package-a-lint-types"
+            }
+          ],
+          "end": {
+            "kind": "running"
+          },
+          "answers": [
+            {
+              "task": "//package/a:test.unit",
+              "scope": "scope-a",
+              "passed": true,
+              "lines": [
+                "ok"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "other-gate-folder-is-not-read",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks",
+            "logs/gpc-gate-b-ts-checks"
+          ],
+          "files": {
+            "logs/gpc-gate-a-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a\",\n  \"unit\": \"gpc-gate-a-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/w\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:test.unit\",\n      \"label\": \"package-a-test-unit\"\n    },\n    {\n      \"task\": \"//package/a:lint.types\",\n      \"label\": \"package-a-lint-types\"\n    }\n  ]\n}\n",
+            "logs/gpc-gate-b-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-b\",\n  \"unit\": \"gpc-gate-b-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/w\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:test.unit\",\n      \"label\": \"package-a-test-unit\"\n    },\n    {\n      \"task\": \"//package/a:lint.types\",\n      \"label\": \"package-a-lint-types\"\n    }\n  ]\n}\n"
+          }
+        },
+        "expected": {
+          "kind": "started",
+          "gate": "gpc-gate-a",
+          "unit": "gpc-gate-a-ts-checks",
+          "commit": "0123456789",
+          "worktree": "/w",
+          "checks": [
+            {
+              "task": "//package/a:test.unit",
+              "label": "package-a-test-unit"
+            },
+            {
+              "task": "//package/a:lint.types",
+              "label": "package-a-lint-types"
+            }
+          ],
+          "end": {
+            "kind": "running"
+          },
+          "answers": []
+        }
+      },
+      {
+        "name": "started-record-invalid-json",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks"
+          ],
+          "files": {
+            "logs/gpc-gate-a-ts-checks/started.json": "not a record\n"
+          }
+        },
+        "expected": {
+          "kind": "refused",
+          "message": "the record <case>/logs/gpc-gate-a-ts-checks/started.json is not JSON, so what it says cannot be read: <runtime-error>"
+        }
+      },
+      {
+        "name": "started-record-truncated-json",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks"
+          ],
+          "files": {
+            "logs/gpc-gate-a-ts-checks/started.json": "{\"schemaVersion\":1,\"gate\":\"gpc"
+          }
+        },
+        "expected": {
+          "kind": "refused",
+          "message": "the record <case>/logs/gpc-gate-a-ts-checks/started.json is not JSON, so what it says cannot be read: <runtime-error>"
+        }
+      },
+      {
+        "name": "started-record-not-object",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks"
+          ],
+          "files": {
+            "logs/gpc-gate-a-ts-checks/started.json": "[]\n"
+          }
+        },
+        "expected": {
+          "kind": "refused",
+          "message": "the record <case>/logs/gpc-gate-a-ts-checks/started.json is not a JSON object, so what it says cannot be read."
+        }
+      },
+      {
+        "name": "started-record-directory",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks/started.json"
+          ],
+          "files": {}
+        },
+        "expected": {
+          "kind": "refused",
+          "message": "the record <case>/logs/gpc-gate-a-ts-checks/started.json is there and could not be read: <runtime-error>"
+        }
+      },
+      {
+        "name": "started-record-without-schema-version-reads",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks"
+          ],
+          "files": {
+            "logs/gpc-gate-a-ts-checks/started.json": "{\n  \"gate\": \"gpc-gate-a\",\n  \"unit\": \"gpc-gate-a-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/w\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:test.unit\",\n      \"label\": \"package-a-test-unit\"\n    },\n    {\n      \"task\": \"//package/a:lint.types\",\n      \"label\": \"package-a-lint-types\"\n    }\n  ]\n}\n",
+            "logs/gpc-gate-a-ts-checks/ended.json": "{\"schemaVersion\":1,\"status\":2.0}\n"
+          }
+        },
+        "expected": {
+          "kind": "started",
+          "gate": "gpc-gate-a",
+          "unit": "gpc-gate-a-ts-checks",
+          "commit": "0123456789",
+          "worktree": "/w",
+          "checks": [
+            {
+              "task": "//package/a:test.unit",
+              "label": "package-a-test-unit"
+            },
+            {
+              "task": "//package/a:lint.types",
+              "label": "package-a-lint-types"
+            }
+          ],
+          "end": {
+            "kind": "ended",
+            "status": 2
+          },
+          "answers": []
+        }
+      },
+      {
+        "name": "started-record-gate",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks"
+          ],
+          "files": {
+            "logs/gpc-gate-a-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"unit\": \"gpc-gate-a-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/w\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:test.unit\",\n      \"label\": \"package-a-test-unit\"\n    },\n    {\n      \"task\": \"//package/a:lint.types\",\n      \"label\": \"package-a-lint-types\"\n    }\n  ]\n}\n"
+          }
+        },
+        "expected": {
+          "kind": "refused",
+          "message": "the record <case>/logs/gpc-gate-a-ts-checks/started.json holds no text in its \"gate\" field, so what it says cannot be read."
+        }
+      },
+      {
+        "name": "started-record-unit",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks"
+          ],
+          "files": {
+            "logs/gpc-gate-a-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/w\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:test.unit\",\n      \"label\": \"package-a-test-unit\"\n    },\n    {\n      \"task\": \"//package/a:lint.types\",\n      \"label\": \"package-a-lint-types\"\n    }\n  ]\n}\n"
+          }
+        },
+        "expected": {
+          "kind": "refused",
+          "message": "the record <case>/logs/gpc-gate-a-ts-checks/started.json holds no text in its \"unit\" field, so what it says cannot be read."
+        }
+      },
+      {
+        "name": "started-record-commit",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks"
+          ],
+          "files": {
+            "logs/gpc-gate-a-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a\",\n  \"unit\": \"gpc-gate-a-ts-checks\",\n  \"worktree\": \"/w\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:test.unit\",\n      \"label\": \"package-a-test-unit\"\n    },\n    {\n      \"task\": \"//package/a:lint.types\",\n      \"label\": \"package-a-lint-types\"\n    }\n  ]\n}\n"
+          }
+        },
+        "expected": {
+          "kind": "refused",
+          "message": "the record <case>/logs/gpc-gate-a-ts-checks/started.json holds no text in its \"commit\" field, so what it says cannot be read."
+        }
+      },
+      {
+        "name": "started-record-worktree",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks"
+          ],
+          "files": {
+            "logs/gpc-gate-a-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a\",\n  \"unit\": \"gpc-gate-a-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:test.unit\",\n      \"label\": \"package-a-test-unit\"\n    },\n    {\n      \"task\": \"//package/a:lint.types\",\n      \"label\": \"package-a-lint-types\"\n    }\n  ]\n}\n"
+          }
+        },
+        "expected": {
+          "kind": "refused",
+          "message": "the record <case>/logs/gpc-gate-a-ts-checks/started.json holds no text in its \"worktree\" field, so what it says cannot be read."
+        }
+      },
+      {
+        "name": "started-record-checks-missing",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks"
+          ],
+          "files": {
+            "logs/gpc-gate-a-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a\",\n  \"unit\": \"gpc-gate-a-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/w\"\n}\n"
+          }
+        },
+        "expected": {
+          "kind": "refused",
+          "message": "the record <case>/logs/gpc-gate-a-ts-checks/started.json names no list of checks, so which checks it started cannot be read."
+        }
+      },
+      {
+        "name": "started-record-checks-not-list",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks"
+          ],
+          "files": {
+            "logs/gpc-gate-a-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a\",\n  \"unit\": \"gpc-gate-a-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/w\",\n  \"checks\": {}\n}\n"
+          }
+        },
+        "expected": {
+          "kind": "refused",
+          "message": "the record <case>/logs/gpc-gate-a-ts-checks/started.json names no list of checks, so which checks it started cannot be read."
+        }
+      },
+      {
+        "name": "started-record-check-entry-not-object",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks"
+          ],
+          "files": {
+            "logs/gpc-gate-a-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a\",\n  \"unit\": \"gpc-gate-a-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/w\",\n  \"checks\": [\n    {\n      \"task\": \"//a:b\",\n      \"label\": \"a-b\"\n    },\n    \"x\"\n  ]\n}\n"
+          }
+        },
+        "expected": {
+          "kind": "refused",
+          "message": "the record <case>/logs/gpc-gate-a-ts-checks/started.json names a check that is not an object, so what it started cannot be read."
+        }
+      },
+      {
+        "name": "started-record-check-missing-task",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks"
+          ],
+          "files": {
+            "logs/gpc-gate-a-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a\",\n  \"unit\": \"gpc-gate-a-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/w\",\n  \"checks\": [\n    {\n      \"label\": \"a-b\"\n    }\n  ]\n}\n"
+          }
+        },
+        "expected": {
+          "kind": "refused",
+          "message": "the record <case>/logs/gpc-gate-a-ts-checks/started.json holds no text in its \"task\" field, so what it says cannot be read."
+        }
+      },
+      {
+        "name": "started-record-check-missing-label",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks"
+          ],
+          "files": {
+            "logs/gpc-gate-a-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a\",\n  \"unit\": \"gpc-gate-a-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/w\",\n  \"checks\": [\n    {\n      \"task\": \"//a:b\"\n    }\n  ]\n}\n"
+          }
+        },
+        "expected": {
+          "kind": "refused",
+          "message": "the record <case>/logs/gpc-gate-a-ts-checks/started.json holds no text in its \"label\" field, so what it says cannot be read."
+        }
+      },
+      {
+        "name": "started-record-check-task-not-text",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks"
+          ],
+          "files": {
+            "logs/gpc-gate-a-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a\",\n  \"unit\": \"gpc-gate-a-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/w\",\n  \"checks\": [\n    {\n      \"task\": 1,\n      \"label\": \"a-b\"\n    }\n  ]\n}\n"
+          }
+        },
+        "expected": {
+          "kind": "refused",
+          "message": "the record <case>/logs/gpc-gate-a-ts-checks/started.json holds no text in its \"task\" field, so what it says cannot be read."
+        }
+      },
+      {
+        "name": "answer-invalid-json",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks"
+          ],
+          "files": {
+            "logs/gpc-gate-a-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a\",\n  \"unit\": \"gpc-gate-a-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/w\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:test.unit\",\n      \"label\": \"package-a-test-unit\"\n    },\n    {\n      \"task\": \"//package/a:lint.types\",\n      \"label\": \"package-a-lint-types\"\n    }\n  ]\n}\n",
+            "logs/gpc-gate-a-ts-checks/package-a-test-unit.json": "not json\n"
+          }
+        },
+        "expected": {
+          "kind": "refused",
+          "message": "the record <case>/logs/gpc-gate-a-ts-checks/package-a-test-unit.json is not JSON, so what it says cannot be read: <runtime-error>"
+        }
+      },
+      {
+        "name": "answer-truncated-json",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks"
+          ],
+          "files": {
+            "logs/gpc-gate-a-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a\",\n  \"unit\": \"gpc-gate-a-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/w\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:test.unit\",\n      \"label\": \"package-a-test-unit\"\n    },\n    {\n      \"task\": \"//package/a:lint.types\",\n      \"label\": \"package-a-lint-types\"\n    }\n  ]\n}\n",
+            "logs/gpc-gate-a-ts-checks/package-a-test-unit.json": "{\"schemaVersion\":1,\"task\":\"//a:b"
+          }
+        },
+        "expected": {
+          "kind": "refused",
+          "message": "the record <case>/logs/gpc-gate-a-ts-checks/package-a-test-unit.json is not JSON, so what it says cannot be read: <runtime-error>"
+        }
+      },
+      {
+        "name": "answer-not-object",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks"
+          ],
+          "files": {
+            "logs/gpc-gate-a-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a\",\n  \"unit\": \"gpc-gate-a-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/w\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:test.unit\",\n      \"label\": \"package-a-test-unit\"\n    },\n    {\n      \"task\": \"//package/a:lint.types\",\n      \"label\": \"package-a-lint-types\"\n    }\n  ]\n}\n",
+            "logs/gpc-gate-a-ts-checks/package-a-test-unit.json": "true\n"
+          }
+        },
+        "expected": {
+          "kind": "refused",
+          "message": "the record <case>/logs/gpc-gate-a-ts-checks/package-a-test-unit.json is not a JSON object, so what it says cannot be read."
+        }
+      },
+      {
+        "name": "answer-missing-passed",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks"
+          ],
+          "files": {
+            "logs/gpc-gate-a-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a\",\n  \"unit\": \"gpc-gate-a-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/w\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:test.unit\",\n      \"label\": \"package-a-test-unit\"\n    },\n    {\n      \"task\": \"//package/a:lint.types\",\n      \"label\": \"package-a-lint-types\"\n    }\n  ]\n}\n",
+            "logs/gpc-gate-a-ts-checks/package-a-test-unit.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/a:test.unit\",\n  \"scope\": \"s\",\n  \"lines\": []\n}\n"
+          }
+        },
+        "expected": {
+          "kind": "refused",
+          "message": "the answer <case>/logs/gpc-gate-a-ts-checks/package-a-test-unit.json holds no true or false in its \"passed\" field, so whether the check passed cannot be read."
+        }
+      },
+      {
+        "name": "answer-passed-not-bool",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks"
+          ],
+          "files": {
+            "logs/gpc-gate-a-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a\",\n  \"unit\": \"gpc-gate-a-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/w\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:test.unit\",\n      \"label\": \"package-a-test-unit\"\n    },\n    {\n      \"task\": \"//package/a:lint.types\",\n      \"label\": \"package-a-lint-types\"\n    }\n  ]\n}\n",
+            "logs/gpc-gate-a-ts-checks/package-a-test-unit.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/a:test.unit\",\n  \"scope\": \"s\",\n  \"passed\": \"yes\",\n  \"lines\": []\n}\n"
+          }
+        },
+        "expected": {
+          "kind": "refused",
+          "message": "the answer <case>/logs/gpc-gate-a-ts-checks/package-a-test-unit.json holds no true or false in its \"passed\" field, so whether the check passed cannot be read."
+        }
+      },
+      {
+        "name": "answer-lines-not-list",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks"
+          ],
+          "files": {
+            "logs/gpc-gate-a-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a\",\n  \"unit\": \"gpc-gate-a-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/w\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:test.unit\",\n      \"label\": \"package-a-test-unit\"\n    },\n    {\n      \"task\": \"//package/a:lint.types\",\n      \"label\": \"package-a-lint-types\"\n    }\n  ]\n}\n",
+            "logs/gpc-gate-a-ts-checks/package-a-test-unit.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/a:test.unit\",\n  \"scope\": \"s\",\n  \"passed\": true,\n  \"lines\": \"one line\"\n}\n"
+          }
+        },
+        "expected": {
+          "kind": "refused",
+          "message": "the answer <case>/logs/gpc-gate-a-ts-checks/package-a-test-unit.json holds no list of lines, so what the check printed cannot be read."
+        }
+      },
+      {
+        "name": "answer-lines-entry-not-text",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks"
+          ],
+          "files": {
+            "logs/gpc-gate-a-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a\",\n  \"unit\": \"gpc-gate-a-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/w\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:test.unit\",\n      \"label\": \"package-a-test-unit\"\n    },\n    {\n      \"task\": \"//package/a:lint.types\",\n      \"label\": \"package-a-lint-types\"\n    }\n  ]\n}\n",
+            "logs/gpc-gate-a-ts-checks/package-a-test-unit.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/a:test.unit\",\n  \"scope\": \"s\",\n  \"passed\": true,\n  \"lines\": [\n    \"ok\",\n    2\n  ]\n}\n"
+          }
+        },
+        "expected": {
+          "kind": "refused",
+          "message": "the answer <case>/logs/gpc-gate-a-ts-checks/package-a-test-unit.json holds no list of lines, so what the check printed cannot be read."
+        }
+      },
+      {
+        "name": "answer-missing-task",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks"
+          ],
+          "files": {
+            "logs/gpc-gate-a-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a\",\n  \"unit\": \"gpc-gate-a-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/w\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:test.unit\",\n      \"label\": \"package-a-test-unit\"\n    },\n    {\n      \"task\": \"//package/a:lint.types\",\n      \"label\": \"package-a-lint-types\"\n    }\n  ]\n}\n",
+            "logs/gpc-gate-a-ts-checks/package-a-test-unit.json": "{\n  \"schemaVersion\": 1,\n  \"scope\": \"s\",\n  \"passed\": true,\n  \"lines\": []\n}\n"
+          }
+        },
+        "expected": {
+          "kind": "refused",
+          "message": "the record <case>/logs/gpc-gate-a-ts-checks/package-a-test-unit.json holds no text in its \"task\" field, so what it says cannot be read."
+        }
+      },
+      {
+        "name": "answer-missing-scope",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks"
+          ],
+          "files": {
+            "logs/gpc-gate-a-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a\",\n  \"unit\": \"gpc-gate-a-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/w\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:test.unit\",\n      \"label\": \"package-a-test-unit\"\n    },\n    {\n      \"task\": \"//package/a:lint.types\",\n      \"label\": \"package-a-lint-types\"\n    }\n  ]\n}\n",
+            "logs/gpc-gate-a-ts-checks/package-a-test-unit.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/a:test.unit\",\n  \"passed\": true,\n  \"lines\": []\n}\n"
+          }
+        },
+        "expected": {
+          "kind": "refused",
+          "message": "the record <case>/logs/gpc-gate-a-ts-checks/package-a-test-unit.json holds no text in its \"scope\" field, so what it says cannot be read."
+        }
+      },
+      {
+        "name": "answer-task-not-text",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks"
+          ],
+          "files": {
+            "logs/gpc-gate-a-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a\",\n  \"unit\": \"gpc-gate-a-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/w\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:test.unit\",\n      \"label\": \"package-a-test-unit\"\n    },\n    {\n      \"task\": \"//package/a:lint.types\",\n      \"label\": \"package-a-lint-types\"\n    }\n  ]\n}\n",
+            "logs/gpc-gate-a-ts-checks/package-a-test-unit.json": "{\n  \"schemaVersion\": 1,\n  \"task\": null,\n  \"scope\": \"s\",\n  \"passed\": true,\n  \"lines\": []\n}\n"
+          }
+        },
+        "expected": {
+          "kind": "refused",
+          "message": "the record <case>/logs/gpc-gate-a-ts-checks/package-a-test-unit.json holds no text in its \"task\" field, so what it says cannot be read."
+        }
+      },
+      {
+        "name": "answer-path-is-directory",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks",
+            "logs/gpc-gate-a-ts-checks/package-a-test-unit.json"
+          ],
+          "files": {
+            "logs/gpc-gate-a-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a\",\n  \"unit\": \"gpc-gate-a-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/w\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:test.unit\",\n      \"label\": \"package-a-test-unit\"\n    },\n    {\n      \"task\": \"//package/a:lint.types\",\n      \"label\": \"package-a-lint-types\"\n    }\n  ]\n}\n"
+          }
+        },
+        "expected": {
+          "kind": "refused",
+          "message": "the record <case>/logs/gpc-gate-a-ts-checks/package-a-test-unit.json is there and could not be read: <runtime-error>"
+        }
+      },
+      {
+        "name": "ended-invalid-json",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks"
+          ],
+          "files": {
+            "logs/gpc-gate-a-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a\",\n  \"unit\": \"gpc-gate-a-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/w\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:test.unit\",\n      \"label\": \"package-a-test-unit\"\n    },\n    {\n      \"task\": \"//package/a:lint.types\",\n      \"label\": \"package-a-lint-types\"\n    }\n  ]\n}\n",
+            "logs/gpc-gate-a-ts-checks/ended.json": "not json\n"
+          }
+        },
+        "expected": {
+          "kind": "refused",
+          "message": "the record <case>/logs/gpc-gate-a-ts-checks/ended.json is not JSON, so what it says cannot be read: <runtime-error>"
+        }
+      },
+      {
+        "name": "ended-truncated-json",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks"
+          ],
+          "files": {
+            "logs/gpc-gate-a-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a\",\n  \"unit\": \"gpc-gate-a-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/w\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:test.unit\",\n      \"label\": \"package-a-test-unit\"\n    },\n    {\n      \"task\": \"//package/a:lint.types\",\n      \"label\": \"package-a-lint-types\"\n    }\n  ]\n}\n",
+            "logs/gpc-gate-a-ts-checks/ended.json": "{\"schemaVersion\":1,\"status\":"
+          }
+        },
+        "expected": {
+          "kind": "refused",
+          "message": "the record <case>/logs/gpc-gate-a-ts-checks/ended.json is not JSON, so what it says cannot be read: <runtime-error>"
+        }
+      },
+      {
+        "name": "ended-not-object",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks"
+          ],
+          "files": {
+            "logs/gpc-gate-a-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a\",\n  \"unit\": \"gpc-gate-a-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/w\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:test.unit\",\n      \"label\": \"package-a-test-unit\"\n    },\n    {\n      \"task\": \"//package/a:lint.types\",\n      \"label\": \"package-a-lint-types\"\n    }\n  ]\n}\n",
+            "logs/gpc-gate-a-ts-checks/ended.json": "[]\n"
+          }
+        },
+        "expected": {
+          "kind": "refused",
+          "message": "the record <case>/logs/gpc-gate-a-ts-checks/ended.json is not a JSON object, so what it says cannot be read."
+        }
+      },
+      {
+        "name": "ended-missing-status",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks"
+          ],
+          "files": {
+            "logs/gpc-gate-a-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a\",\n  \"unit\": \"gpc-gate-a-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/w\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:test.unit\",\n      \"label\": \"package-a-test-unit\"\n    },\n    {\n      \"task\": \"//package/a:lint.types\",\n      \"label\": \"package-a-lint-types\"\n    }\n  ]\n}\n",
+            "logs/gpc-gate-a-ts-checks/ended.json": "{\n  \"schemaVersion\": 1\n}\n"
+          }
+        },
+        "expected": {
+          "kind": "refused",
+          "message": "the record <case>/logs/gpc-gate-a-ts-checks/ended.json holds no whole-number status, so how the run ended cannot be read."
+        }
+      },
+      {
+        "name": "ended-status-string",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks"
+          ],
+          "files": {
+            "logs/gpc-gate-a-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a\",\n  \"unit\": \"gpc-gate-a-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/w\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:test.unit\",\n      \"label\": \"package-a-test-unit\"\n    },\n    {\n      \"task\": \"//package/a:lint.types\",\n      \"label\": \"package-a-lint-types\"\n    }\n  ]\n}\n",
+            "logs/gpc-gate-a-ts-checks/ended.json": "{\n  \"schemaVersion\": 1,\n  \"status\": \"two\"\n}\n"
+          }
+        },
+        "expected": {
+          "kind": "refused",
+          "message": "the record <case>/logs/gpc-gate-a-ts-checks/ended.json holds no whole-number status, so how the run ended cannot be read."
+        }
+      },
+      {
+        "name": "ended-status-fraction",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks"
+          ],
+          "files": {
+            "logs/gpc-gate-a-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a\",\n  \"unit\": \"gpc-gate-a-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/w\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:test.unit\",\n      \"label\": \"package-a-test-unit\"\n    },\n    {\n      \"task\": \"//package/a:lint.types\",\n      \"label\": \"package-a-lint-types\"\n    }\n  ]\n}\n",
+            "logs/gpc-gate-a-ts-checks/ended.json": "{\n  \"schemaVersion\": 1,\n  \"status\": 1.5\n}\n"
+          }
+        },
+        "expected": {
+          "kind": "refused",
+          "message": "the record <case>/logs/gpc-gate-a-ts-checks/ended.json holds no whole-number status, so how the run ended cannot be read."
+        }
+      },
+      {
+        "name": "ended-status-bool",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks"
+          ],
+          "files": {
+            "logs/gpc-gate-a-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a\",\n  \"unit\": \"gpc-gate-a-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/w\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:test.unit\",\n      \"label\": \"package-a-test-unit\"\n    },\n    {\n      \"task\": \"//package/a:lint.types\",\n      \"label\": \"package-a-lint-types\"\n    }\n  ]\n}\n",
+            "logs/gpc-gate-a-ts-checks/ended.json": "{\n  \"schemaVersion\": 1,\n  \"status\": true\n}\n"
+          }
+        },
+        "expected": {
+          "kind": "refused",
+          "message": "the record <case>/logs/gpc-gate-a-ts-checks/ended.json holds no whole-number status, so how the run ended cannot be read."
+        }
+      },
+      {
+        "name": "ended-path-is-directory",
+        "input": {
+          "logPath": "logs/gpc-gate-a.log",
+          "directories": [
+            "logs/gpc-gate-a-ts-checks",
+            "logs/gpc-gate-a-ts-checks/ended.json"
+          ],
+          "files": {
+            "logs/gpc-gate-a-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a\",\n  \"unit\": \"gpc-gate-a-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/w\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:test.unit\",\n      \"label\": \"package-a-test-unit\"\n    },\n    {\n      \"task\": \"//package/a:lint.types\",\n      \"label\": \"package-a-lint-types\"\n    }\n  ]\n}\n"
+          }
+        },
+        "expected": {
+          "kind": "refused",
+          "message": "the record <case>/logs/gpc-gate-a-ts-checks/ended.json is there and could not be read: <runtime-error>"
+        }
+      }
+    ]
+  }
+}
