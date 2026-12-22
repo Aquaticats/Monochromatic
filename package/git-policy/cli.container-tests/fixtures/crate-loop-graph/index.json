@@ -185,8 +185,8 @@
     },
     {
       "path": "cases/pure-results.json",
-      "sha256": "f72611e68d5cc68c96ab6716390124345608291b6d3abeb7c33b68238b5ab610",
-      "bytes": 25986
+      "sha256": "17b6a061862d88d857c46a923b285f706ef4fa8db78035c3974449b899a49470",
+      "bytes": 25785
     },
     {
       "path": "cases/readings/baseline.json",

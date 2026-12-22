@@ -1347,30 +1347,21 @@
     ],
     "uses_between": [
       {
-        "uses": [
+        "firstToSecond": [
           {
             "from": "a/one.rs",
             "written": "crate::b::two",
             "item": "two",
             "to": "b/two.rs"
-          },
+          }
+        ],
+        "secondToFirst": [
           {
             "from": "b/two.rs",
             "written": "crate::a::one",
             "item": "one",
             "to": "a/one.rs"
-          },
-          {
-            "from": "a/two.rs",
-            "written": "crate::a::one",
-            "item": "one",
-            "to": "a/one.rs"
           }
-        ],
-        "folderOfFile": {},
-        "pair": [
-          "cli/a",
-          "cli/b"
         ]
       }
     ]
