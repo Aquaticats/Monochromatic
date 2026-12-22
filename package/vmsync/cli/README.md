@@ -52,6 +52,11 @@ Sync changed blocks from a KVM boot overlay into the VHDX image:
 </a>
 
 **Known issue**:
+when the `/sys/block/nbdN/size` files cannot be read,
+sync treats every NBD device as free and connects both the overlay and the VHDX image to `/dev/nbd0`
+([issue 7240](https://github.com/Aquaticats/Monochromatic/issues/7240)).
+
+**Known issue**:
 every subcommand writes tagged `[info]` log lines to standard output before and after its result,
 and the recordings show them as they are
 ([issue 7233](https://github.com/Aquaticats/Monochromatic/issues/7233)).
