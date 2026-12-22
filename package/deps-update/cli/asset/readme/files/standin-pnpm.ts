@@ -21,7 +21,7 @@ import {
 const REGISTRY_URL = 'http://127.0.0.1:8123/\n';
 
 /**
- Exit status of the strict release-age and peer-dependency failures.
+ Exit status of the strict release-age refusal.
  */
 const FAILURE_EXIT_CODE = 1;
 
@@ -56,22 +56,20 @@ function writeJson(value: unknown,): void {
 const args = process.argv
   .slice(2,);
 /**
- Failure mode selected by the scenario shell start-up, when one does.
+ Update result selected by the scenario shell start-up.
  */
-const failure = process.env
-  .DEPS_UPDATE_STANDIN_FAILURE;
+const updateResult = process.env
+  .DEPS_UPDATE_STANDIN_RESULT;
 
 writeStderr('pnpm (stand-in): sample answers for this recording',);
 
 if ((args[0] === 'update') && args.includes('--recursive',)
   && args.includes('--no-save',)) {
-  if (failure === 'peer') {
-    // Copied from the real pnpm 12.4.2 failure captured in
-    // doc/troubleshooting/pnpm-update-no-save-strict-release-age.md, section
-    // "Verified workarounds", with the invented peer package name.
-    writeStderr('Progress: resolved 0, reused 688, downloaded 0, added 0, done',);
-    writeStderr('[ERR_PNPM_PEER_DEP_ISSUES] Unmet peer dependencies',);
-    writeStderr('\u2715 missing peer @invented/plume',);
+  if (updateResult === 'success') {
+    writeStderr('Progress: resolved 3, reused 0, downloaded 0, added 0, done',);
+    writeStderr('dependencies:',);
+    writeStderr('+ @invented/rocket 1.4.0',);
+    writeStderr('Done in 0.7s',);
   }
   else {
     // Copied from the real pnpm 12.4.2 refusal captured in
@@ -86,8 +84,8 @@ if ((args[0] === 'update') && args.includes('--recursive',)
     );
     writeStderr('      minimumReleaseAgeExclude in pnpm-workspace.yaml, which --no-save prevents.',);
     writeStderr('  help: Drop --no-save so the exclude list can be persisted, or set minimumReleaseAgeStrict: false.',);
+    process.exitCode = FAILURE_EXIT_CODE;
   }
-  process.exitCode = FAILURE_EXIT_CODE;
 }
 else if ((args[0] === 'list') && args.includes('--json',)) {
   writeJson([

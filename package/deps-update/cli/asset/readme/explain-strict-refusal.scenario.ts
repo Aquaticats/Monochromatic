@@ -23,7 +23,8 @@ const PROMPT = 'recorder@recording:~$ ';
  */
 function bashrcText(): string {
   return [
-    '# Invented shell start-up for the recording: puts the stand-in pnpm first on PATH and starts the stand-in registry on loopback.',
+    '# Invented shell start-up for the recording: puts the stand-in pnpm first on PATH, makes it return the strict refusal, and starts the stand-in registry on loopback.',
+    'export DEPS_UPDATE_STANDIN_RESULT=refusal',
     'mkdir --parents "$HOME/bin"',
     'chmod u+x "$HOME/stand-in/pnpm.ts"',
     'ln --symbolic --force -- "$HOME/stand-in/pnpm.ts" "$HOME/bin/pnpm"',

@@ -1,6 +1,6 @@
 /**
- Records `deps-update` showing pnpm's output and naming pnpm's exit status
- when pnpm fails for a reason other than the strict release-age refusal.
+ Records `deps-update` running pnpm's update and exiting successfully when
+ the stand-in pnpm answers that the workspace is updated.
 
  The recorder checks every field when it loads this file, see
  `package/terminal-recording/recorder/README.md`.
@@ -16,16 +16,15 @@ import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/t
 const PROMPT = 'recorder@recording:~$ ';
 
 /**
- Shell start-up that puts the stand-in `pnpm` first on `PATH`, starts the
- stand-in registry on loopback and makes the stand-in return a peer-dependency
- failure.
+ Shell start-up that puts the stand-in `pnpm` first on `PATH`, makes it update
+ successfully, and starts the stand-in registry on loopback.
 
  @returns `.bashrc` text for the sample file
  */
 function bashrcText(): string {
   return [
-    '# Invented shell start-up for the recording: puts the stand-in pnpm first on PATH, starts the stand-in registry on loopback and makes the stand-in return a peer-dependency failure.',
-    'export DEPS_UPDATE_STANDIN_FAILURE=peer',
+    '# Invented shell start-up for the recording: puts the stand-in pnpm first on PATH, makes it update successfully, and starts the stand-in registry on loopback.',
+    'export DEPS_UPDATE_STANDIN_RESULT=success',
     'mkdir --parents "$HOME/bin"',
     'chmod u+x "$HOME/stand-in/pnpm.ts"',
     'ln --symbolic --force -- "$HOME/stand-in/pnpm.ts" "$HOME/bin/pnpm"',
@@ -40,10 +39,10 @@ function bashrcText(): string {
  What the recorder types, waits for and changes.
  */
 const scenario: Scenario = {
-  name: 'report-another-failure',
-  title: 'deps-update reports a pnpm failure other than the strict refusal',
+  name: 'successful-update',
+  title: 'deps-update updates the workspace through pnpm',
   columns: 100,
-  rows: 21,
+  rows: 24,
   knownDefectLines: [
     {
       issue: 7_174,
@@ -110,7 +109,7 @@ const scenario: Scenario = {
     {
       kind: 'waitFor',
       text: PROMPT,
-      label: 'prompt after the failure message',
+      label: 'prompt after the successful update',
       readingPauseMs: 2_500,
     },
     {
@@ -119,7 +118,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'waitForExit',
-      code: 1,
+      code: 0,
     },
   ],
 };
