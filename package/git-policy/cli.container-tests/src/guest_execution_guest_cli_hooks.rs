@@ -316,7 +316,7 @@ pub fn execution_backend_words_of(backend: &GuestBackend) -> GuestScriptBackendW
     // ```
     let rule: GuestHostnameRule = match backend.kind {
         GuestBackendKind::Libvirt => GuestHostnameRule::TheNameItself,
-        GuestBackendKind::LocalBeamGcloud => GuestHostnameRule::FromProvider(String::new()),
+        GuestBackendKind::LocalBeamGcloud => GuestHostnameRule::FromMachineRecord,
         _ => GuestHostnameRule::PrefixedWithMvm,
     };
     return GuestScriptBackendWords {

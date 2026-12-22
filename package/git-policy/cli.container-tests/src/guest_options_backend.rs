@@ -642,15 +642,9 @@ impl GuestBackend {
     /// hostnameOf(name: string): string
     /// ```
     pub fn hostname_of(&self, name: &str) -> String {
-        // What: `self.hostname_of_with_provider(name, "")` uses empty
-        // provider text for a virtual provider with no readable record.
-        // Why: A concrete backend ignores the provider, and a virtual
-        // provider with no record falls back to the cloud hostname form.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return this.hostnameOfWithProvider(name, '');
-        // ```
+        if self.kind == GuestBackendKind::LocalBeamGcloud {
+            return hostname_from_machine_record(name);
+        }
         return self.hostname_of_with_provider(name, "");
     }
 
@@ -1143,6 +1137,30 @@ pub fn provider_records_folder(home: &Path, override_value: Option<&str>) -> Pat
     return folder;
 }
 
+/// A virtual guest may have been created since option parsing.
+/// Resolve the hostname each time the driver prepares a command for that machine.
+pub(crate) fn hostname_from_machine_record(name: &str) -> String {
+    let override_value = std::env::var(PROVIDER_RECORDS_DIR_ENV).ok();
+    let Some(home) = std::env::home_dir() else {
+        if let Some(directory) = override_value.as_deref().map(str::trim).filter(|text| return !text.is_empty()) {
+            return virtual_guest_hostname_of(name, &recorded_provider_of(name, Path::new(directory)));
+        }
+        return virtual_guest_hostname_of(name, "");
+    };
+    let records = provider_records_folder(&home, override_value.as_deref());
+    return virtual_guest_hostname_of(name, &recorded_provider_of(name, &records));
+}
+
+/// Show which machine record could not be used without copying its contents into the log.
+fn provider_diagnostic(path: &Path, reason: &dyn std::fmt::Display) {
+    use std::io::Write as _;
+    let _reported = writeln!(
+        std::io::stderr().lock(),
+        "the virtual provider record {} could not be read ({reason}). Using the cloud hostname until a readable record names the provider.",
+        path.display()
+    );
+}
+
 /// What:
 ///  The concrete provider a virtual machine's record names,
 ///  or empty text
@@ -1201,16 +1219,11 @@ pub fn recorded_provider_of(name: &str, records_directory: &Path) -> String {
         // const text = readFileSync(path, 'utf8');
         // ```
         Ok(contents) => contents,
-        // What: `Err(_)` is the unreadable-or-missing branch, where `_`
-        // discards the unused I/O error.
-        // Why: A missing or unreadable record answers empty text, as the
-        // TypeScript does for both.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // catch (error) { return ''; }
-        // ```
-        Err(_) => return String::new(),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return String::new(),
+        Err(error) => {
+            provider_diagnostic(&path, &error);
+            return String::new();
+        }
     };
     // What: `serde_json::from_str(&text)` borrows the JSON text and returns
     // a parsed `Value` or a parse error; match takes the value branch.
@@ -1229,14 +1242,10 @@ pub fn recorded_provider_of(name: &str, records_directory: &Path) -> String {
         // const parsed = JSON.parse(text);
         // ```
         Ok(value) => value,
-        // What: `Err(_)` is the malformed JSON branch.
-        // Why: A malformed record names no provider.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // catch (error) { return ''; }
-        // ```
-        Err(_) => return String::new(),
+        Err(error) => {
+            provider_diagnostic(&path, &error);
+            return String::new();
+        }
     };
     // What: `let Some(object) = parsed.as_object()` borrows the JSON object
     // when the value is an object (the Option branch).
