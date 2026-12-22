@@ -209,8 +209,8 @@
     },
     {
       "path": "sidecar-source-guard.json",
-      "sha256": "f9ffe6f48ce2c8053e911ba3394539ee6d2eb7d65721db741aa2211845838446",
-      "bytes": 7299
+      "sha256": "774016bb61d99cb765b2b86cc9cd88066d1eb7b1899a5dd690b4eb28bb2cccda",
+      "bytes": 7183
     },
     {
       "path": "source-sentinels.json",
