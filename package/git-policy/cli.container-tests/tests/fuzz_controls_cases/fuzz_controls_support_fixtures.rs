@@ -1,5 +1,6 @@
 //! What:
-//!  Disposable fixture repository materialization, override edits and stand-in program records.
+//!  Disposable fixture repository materialization,
+//!  override edits and stand-in program records.
 //! Why:
 //!  Every planted replay builds a fresh repository copy and an inert cargo program with recorded outcomes.
 //!

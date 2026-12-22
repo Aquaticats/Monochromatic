@@ -1,6 +1,9 @@
 //! What:
 //!  The repository inputs `planted-controls.ts` copies into its fresh disposable repository copy.
-//!  The list holds the wrapper and verification snapshot entries plus the cli.fuzz manifest, lock, src, fuzz_targets and seed.
+//!  The list holds the wrapper and verification snapshot entries plus the cli.fuzz manifest,
+//!  lock,
+//!  src,
+//!  fuzz_targets and seed.
 //! Why:
 //!  Every plant edits a module inside that copy and runs nextest against the copied sidecar,
 //!  so a missing input would make every plant unobservable.
@@ -45,7 +48,8 @@ use crate::fuzz_options_snapshot::wrapper_snapshot_entries;
 /// ```
 use crate::fuzz_verification_inputs::verification_snapshot_entries;
 /// What:
-///  `copy_tree` copies files, folders and verbatim symlinks with typed failures.
+///  `copy_tree` copies files,
+///  folders and verbatim symlinks with typed failures.
 /// Why:
 ///  The TypeScript snapshot copy keeps relative symlinks as links inside the copy.
 ///
@@ -71,7 +75,9 @@ use std::path::{
 /// What:
 ///  `OWN_INPUTS` lists the five cli.fuzz paths planted-controls copies itself.
 /// Why:
-///  The TypeScript `ownInputs` names the fuzz sidecar manifest, lock, sources,
+///  The TypeScript `ownInputs` names the fuzz sidecar manifest,
+///  lock,
+///  sources,
 ///  targets and seed corpus in that order.
 ///
 /// In TS you'd write (pseudocode):
@@ -246,8 +252,10 @@ fn failed_copy_count(entries: &[SnapshotEntry]) -> usize {
 
 /// What:
 ///  `copy_planted_inputs` copies the wrapper snapshot entries and five own inputs,
-///  then the verification-reader snapshot entries, into a fresh copy.
-///  It counts every failed copy in each batch before refusing, matching `copySnapshotEntries`.
+///  then the verification-reader snapshot entries,
+///  into a fresh copy.
+///  It counts every failed copy in each batch before refusing,
+///  matching `copySnapshotEntries`.
 /// Why:
 ///  The planted run must start from a complete repository-shaped copy,
 ///  while an older caller whose existing inputs are missing keeps the former refusal count.
