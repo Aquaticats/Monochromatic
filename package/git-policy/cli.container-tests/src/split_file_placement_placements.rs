@@ -80,8 +80,6 @@ pub struct PlacementsInput<'a> {
     /// The tree's prepared facts,
     /// and none to fall back on the data's tree.
     pub tree: Option<&'a PlacementTree>,
-    /// Each folder's files from the pending per-folder file reader.
-    pub files: Option<&'a PlacementFolderFiles>,
 }
 
 /// The placing of every file of one crate.
@@ -108,9 +106,9 @@ pub struct Placements<'a> {
     /// The mover's own reading of the data,
     /// when the data holds it.
     mover: Option<&'a TheMoversReading>,
-    /// The per-folder files,
-    /// when the caller prepared them.
-    files: Option<&'a PlacementFolderFiles>,
+    /// Files of the chosen tree,
+    /// including sidecars that have to follow the files they test.
+    files: Option<PlacementFolderFiles>,
     /// The folders the plan names as target folders.
     target_folders: BTreeMap<String, PlacementTargetFolder>,
 }
@@ -141,6 +139,12 @@ pub fn placements_in<'a>(
     let index: PlacementIndex = placement_index_in(&loop_data);
     // The tree's facts: the caller's own walk, otherwise the data's own.
     let facts: Option<&'a PlacementTree> = input.tree.or(data.tree.as_ref());
+    // The mover needs the same walk that supplied the placement rules.
+    // Compute the lists here so a caller cannot omit the module indexes and test files.
+    let files = facts.map(|tree| {
+        let targets = data.test_targets.clone().unwrap_or_default();
+        return crate::split_placement_tree::files_of_each_folder_of(tree, &targets);
+    });
     // The folders the plan names as target folders.
     let target_folders: BTreeMap<String, PlacementTargetFolder> =
         target_folders_of(data);
@@ -151,7 +155,7 @@ pub fn placements_in<'a>(
         tree: input.tree,
         facts,
         mover: data.mover.as_ref(),
-        files: input.files,
+        files,
         target_folders,
     });
 }
@@ -266,7 +270,7 @@ impl<'a> Placements<'a> {
             let answer: OneFilesPlacement = match (
                 self.facts,
                 self.mover,
-                self.files,
+                self.files.as_ref(),
             ) {
                 (Some(facts), Some(mover), Some(files)) => {
                     placement_of_one_file(
@@ -288,7 +292,7 @@ impl<'a> Placements<'a> {
                         path_under_source,
                         self.mover,
                         self.facts,
-                        self.files,
+                        self.files.as_ref(),
                     ) {
                         return Ok(PlacementOfFile::none());
                     }

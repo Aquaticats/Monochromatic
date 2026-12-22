@@ -101,7 +101,6 @@ fn placements_outcome(input: &Value) -> Value {
     let placements = match placements_in(PlacementsInput {
         data: &data,
         tree: tree.as_ref(),
-        files: None,
     }) {
         Ok(found) => found,
         Err(error) => {

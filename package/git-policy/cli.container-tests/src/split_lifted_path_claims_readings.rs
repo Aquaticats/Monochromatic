@@ -153,7 +153,6 @@ pub fn lifted_library_readings_of(
     let placements = placements_in(PlacementsInput {
         data: &data,
         tree: Some(&tree),
-        files: None,
     })?;
     // The files the placing gives each library,
     // by crate name,
