@@ -1,0 +1,11 @@
+{
+  "after_the_reformat": {
+    "placements": {
+      "broken": [
+        "cli",
+        "folder"
+      ]
+    },
+    "folder_placement": {}
+  }
+}

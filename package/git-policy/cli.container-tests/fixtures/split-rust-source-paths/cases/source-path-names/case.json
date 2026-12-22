@@ -1,0 +1,62 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "folderOf": [
+        "native/folder",
+        "native/folder",
+        "",
+        "",
+        "native",
+        "native/nested"
+      ],
+      "isOldIndexFile": [
+        false,
+        true,
+        true,
+        false,
+        false,
+        false
+      ],
+      "isPlacedByItsOwnRow": [
+        true,
+        false,
+        false,
+        true,
+        false,
+        false
+      ],
+      "isSidecar": [
+        false,
+        false,
+        false,
+        false,
+        true,
+        true
+      ],
+      "moduleOf": [
+        "file",
+        "folder",
+        "",
+        "plain",
+        "file_tests",
+        "file_tests"
+      ]
+    }
+  },
+  "name": "source-path-names",
+  "request": {
+    "base": "empty",
+    "childRequest": {
+      "paths": [
+        "native/folder/file.rs",
+        "native/folder/mod.rs",
+        "mod.rs",
+        "plain",
+        "native/file_tests.rs",
+        "native/nested/file_tests.rs"
+      ]
+    },
+    "operation": "sourcePathNames"
+  }
+}

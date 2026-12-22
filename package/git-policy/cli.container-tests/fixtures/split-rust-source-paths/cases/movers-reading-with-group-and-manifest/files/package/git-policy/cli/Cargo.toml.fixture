@@ -1,0 +1,12 @@
+[package]
+name = "monochromatic-git-policy-cli"
+version = "0.0.0"
+edition = "2024"
+
+[lib]
+name = "git_policy_cli"
+path = "src/native/lib.rs"
+
+[[bin]]
+name = "monochromatic-git-policy-cli"
+path = "src/native/main.rs"
