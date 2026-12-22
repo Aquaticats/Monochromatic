@@ -1,0 +1,170 @@
+{
+  "repair": {
+    "repair-program-names-level": {
+      "testFiles": 1,
+      "names": [
+        "a_library_test_file_tests"
+      ],
+      "programPaths": [
+        {
+          "file": "native/repair/a_library_test_file_tests.rs",
+          "path": "crate::foundation::a_program_module::AThing"
+        }
+      ]
+    },
+    "repair-program-names-up": {
+      "testFiles": 1,
+      "names": [
+        "a_library_test_file_tests"
+      ],
+      "programPaths": [
+        {
+          "file": "repair/a_library_test_file_tests.rs",
+          "path": "crate::foundation::a_program_module::AThing"
+        }
+      ]
+    },
+    "repair-no-program-level": {
+      "testFiles": 1,
+      "names": [
+        "a_library_test_file_tests"
+      ],
+      "programPaths": []
+    },
+    "repair-no-program-up": {
+      "testFiles": 1,
+      "names": [
+        "a_library_test_file_tests"
+      ],
+      "programPaths": []
+    },
+    "repair-none-up": {
+      "testFiles": 0,
+      "names": [],
+      "programPaths": []
+    },
+    "repair-lifted-up": {
+      "testFiles": 1,
+      "names": [
+        "a_lifted_library_test_file_tests"
+      ],
+      "programPaths": [
+        {
+          "file": "package/fix-packages-after-copying-a-folder/core-rust/src/a_lifted_library_test_file_tests.rs",
+          "path": "monochromatic_git_policy_cli::foundation::a_program_module::AThing"
+        }
+      ]
+    }
+  },
+  "version": {
+    "version-program-under-level": {
+      "libraryFiles": 2,
+      "programPaths": [
+        {
+          "file": "native/reading_a_version/a_library_reader.rs",
+          "path": "crate::checking_version_bumps_in_a_commit::a_program_module::AThing"
+        }
+      ]
+    },
+    "version-program-one-level-up": {
+      "libraryFiles": 2,
+      "programPaths": [
+        {
+          "file": "reading_a_version/a_library_reader.rs",
+          "path": "crate::checking_version_bumps_in_a_commit::a_program_module::AThing"
+        }
+      ]
+    },
+    "version-no-program-under-level": {
+      "libraryFiles": 2,
+      "programPaths": []
+    },
+    "version-no-program-one-level-up": {
+      "libraryFiles": 2,
+      "programPaths": []
+    },
+    "version-none-one-level-up": {
+      "libraryFiles": 0,
+      "programPaths": []
+    },
+    "version-lifted-one-level-up": {
+      "libraryFiles": 2,
+      "programPaths": [
+        {
+          "file": "package/dependent-version-bump-check/core-rust/src/a_library_reader.rs",
+          "path": "monochromatic_git_policy_cli::running_every_check_in_order::checking_version_bumps_in_a_commit::a_program_module::AThing"
+        }
+      ]
+    }
+  },
+  "placings": {
+    "version-program-under-level": {
+      "placings": [
+        {
+          "under": "native/reading_a_version/a_library_reader.rs",
+          "crate": "dependent-version-bump-check",
+          "folder": "reading_a_version"
+        }
+      ],
+      "unplaced": []
+    },
+    "version-program-one-level-up": {
+      "placings": [
+        {
+          "under": "reading_a_version/a_library_reader.rs",
+          "crate": "dependent-version-bump-check",
+          "folder": "reading_a_version"
+        }
+      ],
+      "unplaced": []
+    },
+    "version-no-program-under-level": {
+      "placings": [
+        {
+          "under": "native/reading_a_version/a_library_reader.rs",
+          "crate": "dependent-version-bump-check",
+          "folder": "reading_a_version"
+        }
+      ],
+      "unplaced": []
+    },
+    "version-no-program-one-level-up": {
+      "placings": [
+        {
+          "under": "reading_a_version/a_library_reader.rs",
+          "crate": "dependent-version-bump-check",
+          "folder": "reading_a_version"
+        }
+      ],
+      "unplaced": []
+    },
+    "version-none-one-level-up": {
+      "placings": [],
+      "unplaced": []
+    },
+    "version-lifted-one-level-up": {
+      "placings": [],
+      "unplaced": []
+    },
+    "version-differential-fixtures": {
+      "placings": [
+        {
+          "under": "native/dependent_version/dependent_version_fixture_cases.rs",
+          "crate": "cli",
+          "folder": "checking_version_bumps_in_a_commit"
+        },
+        {
+          "under": "native/dependent_version/dependent_version_fixture_json.rs",
+          "crate": "cli",
+          "folder": "checking_version_bumps_in_a_commit"
+        },
+        {
+          "under": "native/dependent_version/dependent_version_fixture_output.rs",
+          "crate": "cli",
+          "folder": "checking_version_bumps_in_a_commit"
+        }
+      ],
+      "unplaced": []
+    }
+  }
+}

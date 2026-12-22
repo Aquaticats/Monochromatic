@@ -1,0 +1,5 @@
+//! The awaited Git step whose control stands beside it.
+
+#[cfg(test)]
+#[path = "an_item_may_await_a_git_child_tests.rs"]
+mod an_item_may_await_a_git_child_tests;

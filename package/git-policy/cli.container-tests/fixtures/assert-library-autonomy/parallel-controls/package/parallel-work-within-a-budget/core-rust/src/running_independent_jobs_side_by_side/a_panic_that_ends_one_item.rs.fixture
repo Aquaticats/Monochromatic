@@ -1,0 +1,5 @@
+//! The subject whose panic control stands beside it.
+
+#[cfg(test)]
+#[path = "a_panic_that_ends_one_item_tests.rs"]
+mod a_panic_that_ends_one_item_tests;

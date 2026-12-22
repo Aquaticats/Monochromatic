@@ -1,0 +1,4 @@
+//! A library file that names no module the plan places in the program.
+
+use crate::reading_a_version::another_library_module::AnotherThing;
+use std::path::PathBuf;

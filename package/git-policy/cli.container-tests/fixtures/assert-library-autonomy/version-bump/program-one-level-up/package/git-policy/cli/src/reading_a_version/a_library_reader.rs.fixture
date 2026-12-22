@@ -1,0 +1,3 @@
+//! A library file that names a module the plan places in the program.
+
+use crate::checking_version_bumps_in_a_commit::a_program_module::AThing;

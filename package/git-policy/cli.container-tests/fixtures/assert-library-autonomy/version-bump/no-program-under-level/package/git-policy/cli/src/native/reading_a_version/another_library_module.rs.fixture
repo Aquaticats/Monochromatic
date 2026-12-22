@@ -1,0 +1,4 @@
+//! A module the plan places in the library.
+
+/// A shape the library's other file names.
+pub struct AnotherThing;

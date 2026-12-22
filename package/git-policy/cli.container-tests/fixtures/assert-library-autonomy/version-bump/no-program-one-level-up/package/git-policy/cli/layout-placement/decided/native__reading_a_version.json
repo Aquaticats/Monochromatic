@@ -1,0 +1,20 @@
+{
+  "native/reading_a_version/a_library_reader.rs": {
+    "crate": "dependent-version-bump-check",
+    "folder": "reading_a_version",
+    "file": "a_library_reader",
+    "why": "The fixture places this file by one decided row keyed with the level the crate's sources stood under."
+  },
+  "native/reading_a_version/another_library_module.rs": {
+    "crate": "dependent-version-bump-check",
+    "folder": "reading_a_version",
+    "file": "another_library_module",
+    "why": "The fixture places this file by one decided row keyed with the level the crate's sources stood under."
+  },
+  "native/running_every_check_in_order/checking_version_bumps_in_a_commit/a_program_module.rs": {
+    "crate": "cli",
+    "folder": "checking_version_bumps_in_a_commit",
+    "file": "a_program_module",
+    "why": "The fixture places this file by one decided row keyed with the level the crate's sources stood under."
+  }
+}

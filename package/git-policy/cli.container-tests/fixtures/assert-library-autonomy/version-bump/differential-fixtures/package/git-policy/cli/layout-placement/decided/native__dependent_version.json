@@ -1,0 +1,20 @@
+{
+  "native/dependent_version/dependent_version_fixture_cases.rs": {
+    "crate": "cli",
+    "folder": "checking_version_bumps_in_a_commit",
+    "file": "dependent_version_fixture_cases",
+    "why": "The fixture places this differential fixture in the program folder for the version-bump check."
+  },
+  "native/dependent_version/dependent_version_fixture_json.rs": {
+    "crate": "cli",
+    "folder": "checking_version_bumps_in_a_commit",
+    "file": "dependent_version_fixture_json",
+    "why": "The fixture places this differential fixture in the program folder for the version-bump check."
+  },
+  "native/dependent_version/dependent_version_fixture_output.rs": {
+    "crate": "cli",
+    "folder": "checking_version_bumps_in_a_commit",
+    "file": "dependent_version_fixture_output",
+    "why": "The fixture places this differential fixture in the program folder for the version-bump check."
+  }
+}
