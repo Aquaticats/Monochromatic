@@ -34,6 +34,12 @@
 //!   and the smallest additions and removals.
 //! - `store.rs`:
 //!   reading and atomically writing the one versioned JSON rules file.
+//! - `word_lookup_types.rs`:
+//!   the lookup inputs and results.
+//! - `word_lookup_text.rs`:
+//!   recognizing paths and numbers and comparing names.
+//! - `word_lookup.rs`:
+//!   finding which program file or folder one typed word means.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -44,6 +50,8 @@
 //! export { answersForFile } from './precedence.ts';
 //! export { DesiredRules, PresentFile, RuleChanges, RuleConflict, WindowsRule, computeWindowsRules, planChanges, reconcile } from './windows_rules.ts';
 //! export { StoredRules, StoreError, readRulesFile, writeRulesFile, RULES_FILE_VERSION } from './store.ts';
+//! export { ExistingKind, ExistingPath, LookupInput, ProgramFile, ProgramMatch, ProgramSource, RefusedProgram, ResolvedWord } from './word_lookup_types.ts';
+//! export { resolveWord } from './word_lookup.ts';
 //! ```
 
 /// What:
@@ -125,6 +133,40 @@ pub mod windows_path;
 /// export * as windows_rules from './windows_rules.ts';
 /// ```
 pub mod windows_rules;
+/// What:
+///     `mod word_lookup` declares the file `src/word_lookup.rs`,
+///     which finds which program file or folder one typed word means.
+/// Why:
+///     It is public so the command and the pop-up resolve a typed word the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as word_lookup from './word_lookup.ts';
+/// ```
+pub mod word_lookup;
+/// What:
+///     `mod word_lookup_text` declares the file `src/word_lookup_text.rs`,
+///     which recognizes paths and numbers and compares names.
+/// Why:
+///     It is public so the resolver and its tests reach the spelling checks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as word_lookup_text from './word_lookup_text.ts';
+/// ```
+pub mod word_lookup_text;
+/// What:
+///     `mod word_lookup_types` declares the file `src/word_lookup_types.rs`,
+///     which holds the lookup inputs,
+///     the result shapes and the internal candidate order.
+/// Why:
+///     It is public so the lookup result types keep one home beside their resolver.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as word_lookup_types from './word_lookup_types.ts';
+/// ```
+pub mod word_lookup_types;
 
 /// What:
 ///     `put_answer` puts a new answer into the stored rules,
@@ -227,4 +269,26 @@ pub use windows_rules::{
     compute_windows_rules,
     plan_changes,
     reconcile,
+};
+/// What:
+///     The lookup inputs,
+///     the result of resolving one word and the function that resolves it.
+/// Why:
+///     Commands and screens share these names to find what a typed word means.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { ExistingKind, ExistingPath, LookupInput, ProgramFile, ProgramMatch, ProgramSource, RefusedProgram, ResolvedWord } from './word_lookup_types.ts';
+/// export { resolveWord } from './word_lookup.ts';
+/// ```
+pub use word_lookup::{
+    ExistingKind,
+    ExistingPath,
+    LookupInput,
+    ProgramFile,
+    ProgramMatch,
+    ProgramSource,
+    RefusedProgram,
+    ResolvedWord,
+    resolve_word,
 };

@@ -4,7 +4,7 @@ The rule decisions of `wfwc`,
 with no Windows dependency,
 so they are tested on Linux before the Windows piece uses them.
 
-This crate holds piece one of the design G build:
+This crate holds pieces one and two of the design G build:
 [the build plan](../../../doc/planning/windows-firewall-wfwc-build-of-design-g.md).
 
 ## One kind of rule
@@ -107,8 +107,52 @@ then renames it over the old file,
 so a failed save leaves the old rules whole.
 [`StoredRules`](src/store.rs) and [`StoreError`](src/store.rs) carry the value and the refusal.
 
+## Finding what a word means
+
+[`resolve_word`](src/word_lookup.rs) decides what one word typed after `allow` or `block` means,
+from lists the caller passes in,
+with no Windows,
+file or clock read inside.
+A word can be a line number,
+a path,
+or a name:
+
+- A number picks the line of the last shown list passed in,
+  even when the sources have changed since.
+- A path means exactly the path the caller checked,
+  and the caller says whether it exists and whether it is a file or a folder.
+  A missing path and a file that is not a `.exe` program are results of their own.
+- A name matches a file name with or without `.exe`,
+  or a product name,
+  without regard to letter case.
+  Sources count in order:
+  refused programs,
+  running programs,
+  App Paths and Start menu shortcuts.
+  The same file from several sources is one match that keeps the best source,
+  adds up refusals and fills a missing product name.
+
+One match is `Program`.
+Several matches are `Choices`,
+best first by source,
+then more refusals first,
+then path,
+and the program never guesses between them.
+When nothing has the typed name,
+`Suggestions` offers the programs whose file or product name contains the word as choices only,
+and `NoMatch` says there are none.
+`svchost.exe` carries `runs_many_services` because allowing it allows every service it hosts.
+An empty word and a number outside the list each have their own result.
+This crate returns values only;
+the screens are piece three.
+
 ## Public functions
 
+- `resolve_word(input, word)`:
+  the program,
+  folder,
+  choice list or own result for one typed word,
+  using only the passed-in lists.
 - `follows_update(old_path, old_signer, new_path, new_signer)`:
   whether a signed update keeps a program rule.
 - `answers_for_file(rules, path, signer, now, current_boot_id)`:
@@ -124,7 +168,7 @@ so a failed save leaves the old rules whole.
   the exact Windows rules that must exist and the conflicts found.
 - `plan_changes(desired, existing)`:
   the smallest list of additions and removals.
-- `reconcile(rules, present, existing, now, current_boot_id)`: 
+- `reconcile(rules, present, existing, now, current_boot_id)`:
   both steps and the conflicts in one call.
 - `read_rules_file(path)`:
   reads the versioned JSON rules file.
