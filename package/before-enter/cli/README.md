@@ -27,6 +27,22 @@ $ claude --dangerously-skip-permissions
 
 fish shows the new line first and the message below it.
 
+The recordings use the bash hook loaded from `~/.bashrc`,
+the way [Install](#install) says.
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+
+A rule that rewrites `sort` to sort numbers numerically runs the rewritten line:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/before-enter/cli/asset/readme/rewrite-a-typed-line.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/rewrite-a-typed-line-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/rewrite-a-typed-line-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/rewrite-a-typed-line-still-light.svg">
+<img src="asset/readme/rewrite-a-typed-line-animated-light.svg" width="824" height="486" alt="Terminal recording: before-enter reads a sort rule, rewrites the typed sort numbers.txt line to sort --numeric-sort numbers.txt, and the numbers come out as 2, 10 and 31.">
+</picture>
+</a>
+
 A rule can also ask first.
 With `"hold": true` in the same rule you see this:
 
@@ -53,6 +69,24 @@ What you typed before the question appeared does not count,
 and a message tells you when some of it was thrown away.
 Long commands are wrapped,
 and on a small screen you see the rows in which they differ.
+
+The recording holds a `find ... -delete` line,
+moves the mark between the rewritten `-print` line and the typed one with the arrow keys,
+and runs the rewritten line so `old.tmp` stays:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/before-enter/cli/asset/readme/hold-a-line-and-choose.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/hold-a-line-and-choose-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/hold-a-line-and-choose-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/hold-a-line-and-choose-still-light.svg">
+<img src="asset/readme/hold-a-line-and-choose-animated-light.svg" width="824" height="442" alt="Terminal recording: before-enter holds a find delete line, shows a question with the rewritten -print line and the typed line, moves the mark with the arrow keys, and runs the -print line so old.tmp stays.">
+</picture>
+</a>
+
+**Known issue**:
+in bash the prompt row goes blank while the question is shown,
+so the typed line appears only as choice 0
+([issue 7212](https://github.com/Aquaticats/Monochromatic/issues/7212)).
 
 ## Install
 
@@ -111,6 +145,18 @@ To see what your rules do with a line without running it:
 echo 'claude --yolo' | before-enter explain --shell=fish
 ```
 
+The recording runs `explain` on `sort numbers.txt` in bash,
+after showing the rule file it reads:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/before-enter/cli/asset/readme/explain-a-line.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/explain-a-line-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/explain-a-line-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/explain-a-line-still-light.svg">
+<img src="asset/readme/explain-a-line-animated-light.svg" width="824" height="464" alt="Terminal recording: before-enter explain reads a sort rule and reports the pattern, the rewrite and the final line for sort numbers.txt without running it.">
+</picture>
+</a>
+
 ### Find your rules
 
 `before-enter info` prints the folder your rules are read from,
@@ -130,6 +176,17 @@ rule folder: ~/.config/monochromatic-dev/before-enter
   1 rule: atop-without-sudo
   1 named string: end-of-word
 ```
+
+The recording shows `before-enter info` with one rule file in the invented home:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/before-enter/cli/asset/readme/find-your-rules.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/find-your-rules-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/find-your-rules-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/find-your-rules-still-light.svg">
+<img src="asset/readme/find-your-rules-animated-light.svg" width="824" height="420" alt="Terminal recording: before-enter info prints the rule folder, the rule count and the rule file with its rule.">
+</picture>
+</a>
 
 ### The keys of a rule
 
