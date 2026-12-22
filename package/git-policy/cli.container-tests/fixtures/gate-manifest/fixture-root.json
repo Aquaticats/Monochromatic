@@ -1,0 +1,21 @@
+{
+  "about": "fixtureRootArguments builds the podman tmpfs mount and environment arguments of the test fixture root.",
+  "captureRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-fixture-root.ts"
+  ],
+  "normalizedFields": [],
+  "cases": [
+    {
+      "name": "accepted-fixture-root-arguments",
+      "operation": "fixture-root-arguments",
+      "input": {},
+      "expected": [
+        "--tmpfs",
+        "/work/package/git-policy/cli/target/gate-fixtures:rw,size=768m,mode=1777",
+        "--env",
+        "CLI_GIT_TEST_ROOT=/work/package/git-policy/cli/target/gate-fixtures"
+      ]
+    }
+  ]
+}
