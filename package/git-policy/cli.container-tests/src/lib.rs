@@ -2882,3 +2882,22 @@ pub mod split_rust_path_tokens_entries;
 /// `self::` and `super::` paths one text writes,
 /// including each brace list entry as its own path.
 pub mod split_rust_path_tokens_paths_in_text;
+
+/// Split placement destination target folder keys and standing paths.
+pub mod split_placement_destinations_target_folder_rules;
+
+/// Split placement destination index,
+/// split rule and one-target lookup.
+pub mod split_placement_destinations_placement_index;
+
+/// Split placement destination row lookup in the placement order.
+pub mod split_placement_destinations_row_lookup;
+
+/// Split placement destination reporting and crate folding.
+pub mod split_placement_destinations_reporting;
+
+/// Split placement destination row and doubled-place fault checks.
+pub mod split_placement_destinations_faults;
+
+/// Public facade of the split placement destination rules.
+pub mod split_placement_destinations;
