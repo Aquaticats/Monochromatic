@@ -1024,3 +1024,51 @@ pub mod guest_script_detached_start;
 
 /// Waiting for a detached guest script and judging its pulled log.
 pub mod guest_script_detached_await;
+
+/// Gate unit and container caps and their refusal sentences.
+pub mod gate_scope_caps;
+
+/// Gate worktree, log folder, checkout search and environment answers.
+pub mod gate_scope_paths;
+
+/// Gate option names, deadlines and caps read from a parsed command line.
+pub mod gate_scope_arguments;
+
+/// Gate labels, local stamps and systemd unit names.
+pub mod gate_scope_unit_name;
+
+/// The one gate unit's task, shell command and start arguments.
+pub mod gate_scope_unit;
+
+/// Bounded shell-free command starts and refusal sentences for gate commands.
+pub mod gate_scope_run;
+
+/// The injected unit-launch operation over the shared runner.
+pub mod gate_scope_unit_launcher;
+
+/// The package checks started beside one gate.
+pub mod gate_scope_checks_start;
+
+/// Image listing parsing and retention decisions for one gate build.
+pub mod gate_scope_image_retention;
+
+/// Removal of the gate image one build replaced.
+pub mod gate_scope_replaced_image;
+
+/// Starting one release gate as a transient systemd unit.
+pub mod gate_scope_start;
+
+/// Shared clap refusal wording for gate launch command lines.
+pub mod gate_scope_cli_options;
+
+/// The shared exit path of the gate commands.
+pub mod gate_scope_gate_main;
+
+/// The `native:gate` launch command.
+pub mod gate_scope_launch;
+
+/// Clap option table and refusal mapping for the main tip command.
+pub mod gate_scope_main_tip_options;
+
+/// The `native:gate:main-tip` command.
+pub mod gate_scope_main_tip;
