@@ -1,0 +1,195 @@
+{
+  "schemaVersion": 1,
+  "about": "Recorded TypeScript behavior of the fuzz base image resolver when a held pull or inspect ends at its deadline while the stand-in also starts a child process.",
+  "captureCommit": "0b697af5a5f776069bcaab1e25d8bbf6fbbafc9d",
+  "sourceFiles": [
+    "package/git-policy/cli/bin/native-fuzz-base-image.ts",
+    "package/git-policy/cli/bin/native-verification-process.ts",
+    "package/git-policy/cli/bin/command-deadline.ts",
+    "package/git-policy/cli/bin/process-group-stop.ts"
+  ],
+  "sourceTestFiles": [
+    "package/git-policy/cli/bin/native-fuzz-base-image-deadline.unit.test.ts"
+  ],
+  "normalizedFields": [
+    "The host-resolved CachyOS image reference is recorded as <cachyos-image> in results, sentences and calls.",
+    "The resolver's CPU-level reason is recorded as <resolver-reason> on standard output.",
+    "The stand-in directory path is recorded as <case-root>.",
+    "Logger lines before the base image line are omitted as the base image command corpus omits them.",
+    "Elapsed time is not recorded in the fixture; the Rust control checks its own shortened deadline bounds."
+  ],
+  "gaps": [
+    "The TypeScript capture compressed the production timers to 100 ms so the held cases ended quickly. The printed 120000 ms and 60000 ms bounds stayed the production constants.",
+    "The TypeScript stand-in answered inspect with one object, while the fixture config uses the repository Rust stand-in's inspect table with the <cachyos-image> wildcard for the same answer.",
+    "No live Podman, image, registry or container call was made. The stand-in is inert and spawns a sleeping child process only.",
+    "The fixture records no process identifier, timing or machine identity; the Rust control owns and checks its disposable child process."
+  ],
+  "cases": [
+    {
+      "name": "fuzz-base-image-held-pull-child-continues-with-copy",
+      "sourceTest": "native-fuzz-base-image-deadline.unit.test.ts:628 returns from a pull its deadline ended, naming the image and the deadline, and continues from the copy the host holds",
+      "args": [
+        {
+          "imageName": "git-policy-cli-fuzz"
+        }
+      ],
+      "config": {
+        "pull": {
+          "stdout": "",
+          "stderr": "",
+          "status": 0,
+          "holds": true,
+          "child": true
+        },
+        "inspect": {
+          "<cachyos-image>": {
+            "stdout": "sha256:f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+            "stderr": "",
+            "status": 0
+          },
+          "default": {
+            "stdout": "",
+            "stderr": "Error: image not known",
+            "status": 125
+          }
+        }
+      },
+      "result": {
+        "ok": true,
+        "value": {
+          "image": "<cachyos-image>",
+          "id": "f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+          "buildArguments": [
+            "--build-arg",
+            "CACHYOS_IMAGE=<cachyos-image>"
+          ]
+        }
+      },
+      "stdout": "Base image <cachyos-image> (f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41): <resolver-reason>\n",
+      "stderr": "Pulling <cachyos-image> was ended at its 120000 ms deadline, so the campaign continues from the copy the host holds (f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41), which may not be the registry's latest.\n",
+      "calls": [
+        [
+          "pull",
+          "--quiet",
+          "--policy=newer",
+          "<cachyos-image>"
+        ],
+        [
+          "image",
+          "inspect",
+          "<cachyos-image>",
+          "--format",
+          "{{.Id}}"
+        ]
+      ]
+    },
+    {
+      "name": "fuzz-base-image-held-pull-child-refuses-without-copy",
+      "sourceTest": "native-fuzz-base-image-deadline.unit.test.ts:703 stops the campaign when the pull was ended at its deadline and the host holds no copy, naming the image and the deadline",
+      "args": [
+        {
+          "imageName": "monochromatic-lint-fuzz"
+        }
+      ],
+      "config": {
+        "pull": {
+          "stdout": "",
+          "stderr": "",
+          "status": 0,
+          "holds": true,
+          "child": true
+        },
+        "inspect": {
+          "<cachyos-image>": {
+            "stdout": "",
+            "stderr": "Error: docker.io/cachyos/cachyos-does-not-exist:latest: image not known",
+            "status": 125
+          },
+          "default": {
+            "stdout": "",
+            "stderr": "Error: docker.io/cachyos/cachyos-does-not-exist:latest: image not known",
+            "status": 125
+          }
+        }
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Pulling <cachyos-image> was ended at its 120000 ms deadline, and the host holds no copy to continue from."
+        }
+      },
+      "stdout": "",
+      "stderr": "",
+      "calls": [
+        [
+          "pull",
+          "--quiet",
+          "--policy=newer",
+          "<cachyos-image>"
+        ],
+        [
+          "image",
+          "inspect",
+          "<cachyos-image>",
+          "--format",
+          "{{.Id}}"
+        ]
+      ]
+    },
+    {
+      "name": "fuzz-base-image-held-inspect-child-refuses",
+      "sourceTest": "native-fuzz-base-image-deadline.unit.test.ts:751 stops the campaign when the ID read was ended at its deadline, naming the image and the deadline",
+      "args": [
+        {
+          "imageName": "git-policy-cli-fuzz"
+        }
+      ],
+      "config": {
+        "pull": {
+          "stdout": "f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+          "stderr": "",
+          "status": 0
+        },
+        "inspect": {
+          "<cachyos-image>": {
+            "stdout": "",
+            "stderr": "",
+            "status": 0,
+            "holds": true,
+            "child": true
+          },
+          "default": {
+            "stdout": "",
+            "stderr": "Error: image not known",
+            "status": 125
+          }
+        }
+      },
+      "result": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Reading the ID of <cachyos-image> was ended at its 60000 ms deadline, so the campaign holds no ID to record for the base image it starts from."
+        }
+      },
+      "stdout": "",
+      "stderr": "",
+      "calls": [
+        [
+          "pull",
+          "--quiet",
+          "--policy=newer",
+          "<cachyos-image>"
+        ],
+        [
+          "image",
+          "inspect",
+          "<cachyos-image>",
+          "--format",
+          "{{.Id}}"
+        ]
+      ]
+    }
+  ]
+}
