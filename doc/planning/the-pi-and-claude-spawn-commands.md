@@ -5,7 +5,10 @@
 Pi compared the live sources and used disposable homes and a stand-in terminal.
 Codex checked the source paths and installed commands against the [existing plan][plan]
 and [issue 625](https://github.com/Aquaticats/Monochromatic/issues/625).
-This proposal cites no acceptance.
+The [owner chose the shared package, workspace commands and matching depth limits][choices].
+The comparison records the state before implementation.
+
+[choices]: ../decision/ownership-of-mvm-git-pi-chromapm-and-the-shadows.md
 
 Both command packages already use [session discovery](../../package/agent-harness-shared/session-discovery/README.md).
 The catches the October brief calls silent now log the caught error.

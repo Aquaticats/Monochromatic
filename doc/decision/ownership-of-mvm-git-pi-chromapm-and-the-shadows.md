@@ -184,3 +184,39 @@ It does not change what the Claude Code writer counts.
 [shell-path]: owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md
 [pi-entry]: ../planning/pi-resource-limited-execution.md
 [writers-off]: owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md#the-cost-dismissal-hook-and-the-pi-extension-stay-off
+
+## Spawn ownership, command setup and depth at 2026-12-21T19:28:06-05:00
+
+The [comparison](../planning/the-pi-and-claude-spawn-commands.md)
+separates current problems in [issue 625](https://github.com/Aquaticats/Monochromatic/issues/625)
+from findings already resolved.
+The owner accepted each of these changes.
+
+"A. Share launch, state updates and result formatting in `agent-harness-shared/agent-spawn`.
+Both hosts gain one dependency. (Recommended)"
+
+Keep pending results and the host-specific transcript fields, messages and missing-parent behavior.
+Pi can launch an unlinked child.
+Claude Code requires a parent.
+Only a confirmed launch may advertise an ID.
+Do not lose a claimed result or deliver the same child twice.
+
+"A. Use the workspace commands.
+Warn when one is missing and stop creating home links.
+Standalone users must put the command on PATH. (Recommended)"
+
+Both choices preserved existing files and links.
+The choice applies to `spawn-pi` and `spawn-claude`.
+Keep pnpm's workspace commands.
+Do not change existing home links during migration.
+
+"A. Use the same configurable limit for Pi, with separate Pi and Claude generation counters.
+This allows deeper chains by default. (Recommended)"
+
+Use the [Claude contract](../../package/claude-code-plugin/claude-spawn/README.md#nesting)
+with the existing default of three generations and `MONOCHROMATIC_SPAWN_MAX_DEPTH`.
+Keep the counters separate.
+The depth limit applies to chains and leaves the number of siblings unrestricted.
+
+Codex recorded the choices.
+This entry cites no acceptance of the implementation.
