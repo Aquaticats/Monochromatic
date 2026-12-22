@@ -202,21 +202,68 @@ fn with_install_identity<T>(
     work: impl FnOnce() -> T,
 ) -> Result<T, String> {
     first()?;
-    second()?;
-    // This local must live across the work call. Leaving scope runs the guard.
+    // Retain the ability to restore the original group even when the group change fails.
+    // From the first successful change, every return path goes through the guard.
     let _guard = RestoreTheSudoCaller { restore };
+    second()?;
     return Ok(work());
 }
 
-/// Return to the sudo caller after a distribution command.
+/// What:
+/// Check both results before returning to the next tool.
+/// Why:
+/// After an incomplete restoration, the account that would own new files is uncertain.
+/// Every following install, link and cleanup in this process relies on that identity.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (groupError || userError) throw new Error(describe(groupError, userError));
+/// ```
+#[cfg(target_os = "linux")]
+fn check_restoration(
+    group: rustix::io::Result<()>,
+    user: rustix::io::Result<()>,
+) -> Result<(), String> {
+    // Keep both diagnoses if the operating system refused both changes.
+    let mut failures: Vec<String> = Vec::new();
+    if let Err(error) = group {
+        failures.push(format!("group: {error}"));
+    }
+    if let Err(error) = user {
+        failures.push(format!("user: {error}"));
+    }
+    if failures.is_empty() {
+        return Ok(());
+    }
+    return Err(failures.join(", "));
+}
+
+/// Restore group IDs while the installer can still do so, then restore user IDs.
+/// Attempt both changes even if the first one fails.
 #[cfg(target_os = "linux")]
 fn restore_caller(caller: SudoCaller) {
-    use rustix::process::{Gid, Uid};
-    use rustix::thread::{set_thread_res_gid, set_thread_res_uid};
+    // The OS distinguishes group and user IDs even when their numbers match.
+    use rustix::process::{
+        Gid,
+        Uid,
+    };
+    // Only the thread that entered the temporary identity needs to change back.
+    use rustix::thread::{
+        set_thread_res_gid,
+        set_thread_res_uid,
+    };
     let group = Gid::from_raw(caller.gid);
     let user = Uid::from_raw(caller.uid);
-    let _ = set_thread_res_gid(group, group, Gid::ROOT);
-    let _ = set_thread_res_uid(user, user, Uid::ROOT);
+    let restored_group = set_thread_res_gid(group, group, Gid::ROOT);
+    let restored_user = set_thread_res_uid(user, user, Uid::ROOT);
+    if let Err(failure) = check_restoration(restored_group, restored_user) {
+        crate::notices::say(&format!(
+            "chromapm install: cannot restore the sudo caller (user {}, group {}): {failure}. Stopping before another tool or file is touched. Check the caller's account and retry the install from that account.",
+            caller.uid, caller.gid
+        ));
+        // Match run_cli's failure status when the initial drop fails. A row error would allow more writes.
+        std::process::exit(1);
+    }
 }
 
 /// What:
@@ -328,17 +375,8 @@ pub fn with_launched_root<T>(work: impl FnOnce() -> T) -> Result<T, String> {
     // const [realUid, effectiveUid, savedUid] = packageInstallUserIds();
     // ```
     let (real_uid, effective_uid, saved_uid): (u32, u32, u32) = package_install_user_ids();
+    // Set the user first so the group can always be restored while the root user is active.
     return with_install_identity(
-        || {
-            return set_thread_res_gid(
-                Gid::from_raw(real_gid),
-                Gid::from_raw(effective_gid),
-                Gid::from_raw(saved_gid),
-            )
-            .map_err(|error| {
-                return format!("cannot become root for the distribution package install: {error}");
-            });
-        },
         || {
             return set_thread_res_uid(
                 Uid::from_raw(real_uid),
@@ -346,7 +384,17 @@ pub fn with_launched_root<T>(work: impl FnOnce() -> T) -> Result<T, String> {
                 Uid::from_raw(saved_uid),
             )
             .map_err(|error| {
-                return format!("cannot become root for the distribution package install: {error}");
+                return format!("cannot set the root user for the distribution package install: {error}");
+            });
+        },
+        || {
+            return set_thread_res_gid(
+                Gid::from_raw(real_gid),
+                Gid::from_raw(effective_gid),
+                Gid::from_raw(saved_gid),
+            )
+            .map_err(|error| {
+                return format!("cannot set the root group for the distribution package install: {error}");
             });
         },
         || return restore_caller(caller),
@@ -401,6 +449,29 @@ mod privileges_tests {
         );
         assert_eq!(result, Err("second change refused".to_owned()));
         assert_eq!(steps.into_inner(), ["enter", "refusal", "restore"]);
+    }
+
+    /// Each refusal names the affected identity, and simultaneous failures keep both causes.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn neither_identity_can_be_skipped_when_returning_to_the_caller() {
+        // The test passes ordinary return values and changes no process identity.
+        use rustix::io::Errno;
+        assert_eq!(check_restoration(Ok(()), Ok(())), Ok(()));
+        let group = Err(Errno::PERM);
+        let user = Err(Errno::INVAL);
+        assert_eq!(
+            check_restoration(group, Ok(())),
+            Err(format!("group: {}", Errno::PERM))
+        );
+        assert_eq!(
+            check_restoration(Ok(()), user),
+            Err(format!("user: {}", Errno::INVAL))
+        );
+        assert_eq!(
+            check_restoration(group, user),
+            Err(format!("group: {}, user: {}", Errno::PERM, Errno::INVAL))
+        );
     }
 
     /// A failed first change leaves the original identity intact and never runs the installer.
