@@ -22,7 +22,9 @@
 use serde_json::Value;
 /// Import the committed boundary records the parsers construct.
 /// What:
-///     `TraceReplayTrace`, `TraceReplayCommitShape`, `TraceReplayShapeChange`,
+///     `TraceReplayTrace`,
+/// `TraceReplayCommitShape`,
+/// `TraceReplayShapeChange`,
 ///     `TraceReplayChangeKind` and `TraceReplayShapeMode` are the replay path records.
 /// Why:
 ///     Tests convert fixture JSON into the same typed records production functions take.
@@ -40,7 +42,9 @@ use crate::trace_replay_committed_shapes::{
 };
 /// Import the planning records the operation and plan parsers construct.
 /// What:
-///     `TraceOperation`, `TraceOperationChange`, `TraceReplayPlan` and `TraceReplaySeed`
+///     `TraceOperation`,
+/// `TraceOperationChange`,
+/// `TraceReplayPlan` and `TraceReplaySeed`
 ///     are the planned operation records in the fixture.
 /// Why:
 ///     Execution tests read carried operation rows from the corpus.
@@ -57,7 +61,10 @@ use crate::trace_replay_planning::{
 };
 /// Import the shared JSON and draw readers.
 /// What:
-///     `array`, `field`, `flag`, `number` and `text` read fixture values.
+///     `array`,
+/// `field`,
+/// `flag`,
+/// `number` and `text` read fixture values.
 /// Why:
 ///     Every parser reads fields through the shared readers with fixture diagnostics.
 ///

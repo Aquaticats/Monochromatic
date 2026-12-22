@@ -72,7 +72,8 @@ pub struct TraceOperationChange {
     /// ```
     pub path: String,
     /// What:
-    ///  Repository path of a rename source, when the change names one.
+    ///  Repository path of a rename source,
+    ///  when the change names one.
     /// Why:
     ///  A rename writes its destination and removes this source,
     ///  and the explicit commit selects both paths.
@@ -207,7 +208,8 @@ pub struct TraceReplayPlan {
     /// What:
     ///  Planned operations in window order.
     /// Why:
-    ///  Replay executes one operation per window commit, oldest first.
+    ///  Replay executes one operation per window commit,
+    ///  oldest first.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -238,7 +240,8 @@ pub struct TraceReplayPlan {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum FirstReferenceKind {
     /// What:
-    ///  The window adds the path, or renames another path onto it.
+    ///  The window adds the path,
+    ///  or renames another path onto it.
     /// Why:
     ///  An added path needs no seed file before the window.
     ///
@@ -293,7 +296,8 @@ struct FirstReference {
 }
 
 /// What:
-///  A path ID with its first reference, in map insertion order.
+///  A path ID with its first reference,
+///  in map insertion order.
 /// Why:
 ///  JavaScript `Map` preserves insertion order,
 ///  and seed order follows first-reference order.

@@ -1,5 +1,6 @@
 //! What:
-//!  Boundary records for trace replay: the shape of committed changes that this path reads.
+//!  Boundary records for trace replay:
+//!  the shape of committed changes that this path reads.
 //! Why:
 //!  The commit-shape miner owns log parsing,
 //!  trace validation and the document format,
@@ -149,7 +150,8 @@ pub struct TraceReplayShapeChange {
     /// What:
     ///  The replayed change kind.
     /// Why:
-    ///  Staging, removal and content branches all dispatch on this field.
+    ///  Staging,
+    ///  removal and content branches all dispatch on this field.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

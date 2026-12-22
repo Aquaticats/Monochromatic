@@ -3,7 +3,8 @@
 //! Why:
 //!  Workers touching a path an in-flight operation selected wait for that operation's capture,
 //!  or for its landing when the path is removed,
-//!  and those created, removed and blocker decisions are pure functions of planned operations.
+//!  and those created,
+//!  removed and blocker decisions are pure functions of planned operations.
 //!  Starting workers and awaiting their connections stay outside this module.
 //!
 //! In TS you'd write (pseudocode):
@@ -102,7 +103,8 @@ pub struct TraceReplayPathClaim {
 }
 
 /// What:
-///  Paths an operation creates: additions and rename destinations.
+///  Paths an operation creates:
+///  additions and rename destinations.
 /// Why:
 ///  Operations claim and stage these paths,
 ///  and an earlier in-flight creation decides whether a later removal waits for landing.
@@ -161,7 +163,8 @@ pub fn created_paths(operation: &TraceOperation) -> Vec<String> {
 }
 
 /// What:
-///  Paths an operation removes: deletions and rename sources.
+///  Paths an operation removes:
+///  deletions and rename sources.
 /// Why:
 ///  Operations claim these paths too,
 ///  and removal of a created path forces waiting for the claimant's landing.
