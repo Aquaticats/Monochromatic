@@ -1,0 +1,14 @@
+{
+  "name": "counted-by-every-beginning",
+  "request": {
+    "operation": "countedBy",
+    "counts": {
+      "crate": 5,
+      "crateName": 6,
+      "manifestEntry": 7,
+      "self": 8,
+      "super": 9
+    }
+  },
+  "expected": "crate::5, super::9, self::8, a crate name::6, a manifest entry::7"
+}

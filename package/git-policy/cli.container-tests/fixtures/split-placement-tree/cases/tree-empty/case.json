@@ -1,0 +1,25 @@
+{
+  "name": "tree-empty",
+  "request": {
+    "operation": "placementTreeOf",
+    "input": {
+      "sourceRoot": "/repo/src",
+      "sources": []
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "declarers": {},
+      "paths": [],
+      "sourceRoot": "/repo/src",
+      "sources": {
+        "files": [],
+        "sources": [],
+        "texts": {}
+      },
+      "standing": {},
+      "subjects": {}
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "shelves": {},
+  "libraries": {},
+  "target_folders": {
+    "cli/a_folder": {
+      "crate": "cli",
+      "folder": "a_folder",
+      "why": "Missing shelf."
+    }
+  }
+}

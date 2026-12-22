@@ -1,0 +1,8 @@
+{
+  "lifted, in the order of the lifts": [
+    "lifted-lib"
+  ],
+  "folded into the program": [
+    "folded-lib"
+  ]
+}

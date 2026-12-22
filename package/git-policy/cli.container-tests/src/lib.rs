@@ -2791,6 +2791,27 @@ pub mod split_placement_inputs_groups_of_program_folders;
 /// The public surface re-exporting the shared crate-split reader contracts.
 pub mod split_placement_inputs;
 
+/// The typed folder and command refusals of the split scan and linter rounds.
+pub mod split_scan_and_linter_rounds_error;
+
+/// The linter finding record and standard-output parser.
+pub mod split_scan_and_linter_rounds_linter_findings;
+
+/// The folders handed to the linter and the lifted Rust source count.
+pub mod split_scan_and_linter_rounds_linter_folders;
+
+/// Round four's call-shape reading.
+pub mod split_scan_and_linter_rounds_round_four;
+
+/// The typed linter runner seam and shared supervisor default.
+pub mod split_scan_and_linter_rounds_linter_runner;
+
+/// Round two's linter reading and its injected-runner entry.
+pub mod split_scan_and_linter_rounds_round_two;
+
+/// The public surface re-exporting the split scan and linter round contracts.
+pub mod split_scan_and_linter_rounds;
+
 /// Names,
 /// quotes,
 /// dotted paths and inline-table fields of a manifest.
@@ -2981,3 +3002,150 @@ pub mod split_rust_source_paths_placement_facts;
 /// Why:
 ///  One import reaches every reusable record and function this group ported.
 pub mod split_rust_source_paths;
+
+/// What:
+///  The refusal of reading the placement data and its tree facts.
+/// Why:
+///  Callers branch on the TypeScript error name,
+///  sentence,
+///  code and path.
+pub mod split_placement_tree_error;
+
+/// What:
+///  The planning placement rows and folder target strings readers.
+/// Why:
+///  The placement data reading keeps JavaScript entry order while it walks.
+pub mod split_placement_tree_placement_data_rows;
+
+/// What:
+///  The walked tree facts one placement reading is handed.
+/// Why:
+///  Standing modules,
+///  sidecar subjects and `#[path]` declarers come from one walk.
+pub mod split_placement_tree_tree_facts;
+
+/// What:
+///  Each source folder's own files and its files with every folder below it.
+/// Why:
+///  A sidecar subject reads a folder's own files and an index split reads its descendants.
+pub mod split_placement_tree_files_of_each_folder;
+
+/// What:
+///  The plan's placement data joined with the tree facts and mover reading.
+/// Why:
+///  One call reads every map and fact a placement reading is handed.
+pub mod split_placement_tree_placement_data;
+
+/// What:
+///  The public facade of the split placement tree modules.
+/// Why:
+///  Follow-up placement rules import one module for the tree and data readings.
+pub mod split_placement_tree;
+
+/// The level the plan's path keys carry and the key spelling checks.
+pub mod split_file_placement_level;
+
+/// The placement rule,
+/// answer,
+/// refusal and prepared folder file record.
+pub mod split_file_placement_types;
+
+/// The folders the plan names as target folders.
+pub mod split_file_placement_target_folders;
+
+/// The mover's one rule for an old index or a sidecar.
+pub mod split_file_placement_mover_rule;
+
+/// One file's placement over the plan's rows and the tree's facts.
+pub mod split_file_placement_placements;
+
+/// Public facade of the split file placement reading.
+pub mod split_file_placement;
+
+/// What:
+///  The crate order,
+///  crate spelling,
+///  program and order predicates and module path resolution.
+/// Why:
+///  Library use readings share these answers for crate names and module chains.
+pub mod split_library_code_uses_library_uses;
+
+/// What:
+///  The paths one text writes by a split crate's own name.
+/// Why:
+///  A lifted library's file reaches another crate through its written crate name.
+pub mod split_library_code_uses_crate_names_in_a_text;
+
+/// What:
+///  The use categories,
+///  path beginnings,
+///  labels and count readouts of the library code use reading.
+/// Why:
+///  Counted path records and their printed lines share one shape.
+pub mod split_library_code_uses_library_path_counts;
+
+/// What:
+///  The counted paths of one program-crate file and one lifted library file.
+/// Why:
+///  Round five assigns each path its use from the file's own place.
+pub mod split_library_code_uses_library_file_uses;
+
+/// What:
+///  The public facade of the split library code use modules.
+/// Why:
+///  One import reaches every reusable record and function this group ported.
+pub mod split_library_code_uses;
+
+/// The lifted libraries' own sources read with the shared crate-split readers.
+pub mod split_library_source_rounds_lifted_sources;
+
+/// Counting the re-export lines one file writes outside its inline bodies.
+pub mod split_library_source_rounds_re_export_lines;
+
+/// Round one:
+/// the named step 2 changes read as item declarations.
+pub mod split_library_source_rounds_round_one;
+
+/// Round six:
+/// re-export lines outside a mod.rs in crate and lifted packages.
+pub mod split_library_source_rounds_round_six;
+
+/// Round twelve:
+/// the unbounded wait ledger in program and lifted packages.
+pub mod split_library_source_rounds_round_twelve;
+
+/// Public facade of the split library source rounds group.
+pub mod split_library_source_rounds;
+
+/// What:
+///  The program package names a lifted package may not depend on.
+/// Why:
+///  Lifted package manifests and files are checked against names read from the
+///  program's own manifest and the plan's folded list.
+pub mod split_package_contents_program_packages;
+
+/// What:
+///  The page,
+///  task file,
+///  dependency checks and program path check of one lifted package.
+/// Why:
+///  Step ten of the crate split asks these package facts of every lift.
+pub mod split_package_contents_package_facts;
+
+/// What:
+///  How many Rust sources one lifted library's package holds.
+/// Why:
+///  A lift that wrote no source of its own is not done.
+pub mod split_package_contents_package_source_count;
+
+/// What:
+///  One sentence for each lifted package fact that does not hold.
+/// Why:
+///  Round lines print every package fault in one stable order.
+pub mod split_package_contents_why_package_falls_short;
+
+/// What:
+///  The public facade of the split package contents readers.
+/// Why:
+///  One import reaches every record and function this group ported.
+pub mod split_package_contents;

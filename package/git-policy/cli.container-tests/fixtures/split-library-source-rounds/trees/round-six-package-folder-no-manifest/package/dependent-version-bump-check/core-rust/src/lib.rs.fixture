@@ -1,0 +1,4 @@
+//! The library the fixture's decision lifts.
+
+/// One number this file names.
+pub const HELD: u8 = 1;

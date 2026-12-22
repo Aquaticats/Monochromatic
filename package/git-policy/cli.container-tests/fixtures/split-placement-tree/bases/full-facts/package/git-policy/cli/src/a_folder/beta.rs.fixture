@@ -1,0 +1,3 @@
+//! Beta.
+#[path = "beta_tests.rs"]
+mod tests;

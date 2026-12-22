@@ -1,0 +1,476 @@
+{
+  "cases": [
+    {
+      "name": "all_five_call_shapes_declared",
+      "operation": "roundFour",
+      "input": {
+        "files": [
+          "/repo/package/git-policy/cli/src/a.rs",
+          "/repo/package/git-policy/cli/src/b.rs"
+        ],
+        "sources": [
+          "/repo/package/git-policy/cli/src/a.rs",
+          "/repo/package/git-policy/cli/src/b.rs"
+        ],
+        "texts": [
+          [
+            "/repo/package/git-policy/cli/src/a.rs",
+            "//! The call shapes round four reads.\n\n/// What a command that only finishes hands back.\npub struct Finished {\n    pub code: u8,\n}\n\n/// The command a step hands the top level to run next.\npub struct NextCommand {\n    pub arguments: Vec<String>,\n}\n\n/// The step record this run is inside.\npub struct CurrentStepRecord {\n    pub step: String,\n}\n\n/// The step record on the git context.\npub struct ConversionEnvironment {\n    pub step_record: CurrentStepRecord,\n}\n\n/// The settings and attributes files a scope is built from.\npub fn from_variables(\n    system_default: Option<String>,\n    system_attributes: Option<String>,\n) -> ConversionEnvironment {\n    return ConversionEnvironment { step_record: CurrentStepRecord { step: system_default.unwrap_or_default() } };\n}\n\n/// The action a caller builds to run after a stopped step.\npub trait AfterTheStop {\n    fn after_the_stop(&self);\n}\n\npub fn watch(after_the_stop: Option<&dyn AfterTheStop>) {}\n"
+          ],
+          [
+            "/repo/package/git-policy/cli/src/b.rs",
+            "//! No call shape here.\n"
+          ]
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "number": 4,
+          "round": "split-call-changes",
+          "done": true,
+          "read": {
+            "count": 2,
+            "noun": "source files"
+          },
+          "reason": "5 call shapes are declared; it reads the after-stop action as either the trait or the parameter, and does not read that the watcher's signature lost its lock ledger or that its caller sweeps after the stop"
+        }
+      }
+    },
+    {
+      "name": "empty_sources_has_all_five_shapes_absent",
+      "operation": "roundFour",
+      "input": {
+        "files": [],
+        "sources": [],
+        "texts": []
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "number": 4,
+          "round": "split-call-changes",
+          "done": false,
+          "read": {
+            "count": 0,
+            "noun": "source files"
+          },
+          "reason": "5 of 5 call shapes are absent: Finished, NextCommand, the settings and attributes paths, the step record on the Git context, the after-stop action the caller builds; it reads the after-stop action as either the trait or the parameter, and does not read that the watcher's signature lost its lock ledger or that its caller sweeps after the stop"
+        }
+      }
+    },
+    {
+      "name": "missing_finished",
+      "operation": "roundFour",
+      "input": {
+        "files": [
+          "/repo/package/git-policy/cli/src/a.rs"
+        ],
+        "sources": [
+          "/repo/package/git-policy/cli/src/a.rs"
+        ],
+        "texts": [
+          [
+            "/repo/package/git-policy/cli/src/a.rs",
+            "pub struct NextCommand { pub arguments: Vec<String> }\npub fn from_variables(system_attributes: Option<String>) {}\npub struct Holder { pub step_record: CurrentStepRecord }\npub trait AfterTheStop { fn after_the_stop(&self); }\npub fn watch(after_the_stop: Option<&dyn AfterTheStop>) {}\n"
+          ]
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "number": 4,
+          "round": "split-call-changes",
+          "done": false,
+          "read": {
+            "count": 1,
+            "noun": "source files"
+          },
+          "reason": "1 of 5 call shapes are absent: Finished; it reads the after-stop action as either the trait or the parameter, and does not read that the watcher's signature lost its lock ledger or that its caller sweeps after the stop"
+        }
+      }
+    },
+    {
+      "name": "missing_next_command",
+      "operation": "roundFour",
+      "input": {
+        "files": [
+          "/repo/package/git-policy/cli/src/a.rs"
+        ],
+        "sources": [
+          "/repo/package/git-policy/cli/src/a.rs"
+        ],
+        "texts": [
+          [
+            "/repo/package/git-policy/cli/src/a.rs",
+            "pub struct Finished { pub code: u8 }\npub fn from_variables(system_attributes: Option<String>) {}\npub struct Holder { pub step_record: CurrentStepRecord }\npub trait AfterTheStop { fn after_the_stop(&self); }\npub fn watch(after_the_stop: Option<&dyn AfterTheStop>) {}\n"
+          ]
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "number": 4,
+          "round": "split-call-changes",
+          "done": false,
+          "read": {
+            "count": 1,
+            "noun": "source files"
+          },
+          "reason": "1 of 5 call shapes are absent: NextCommand; it reads the after-stop action as either the trait or the parameter, and does not read that the watcher's signature lost its lock ledger or that its caller sweeps after the stop"
+        }
+      }
+    },
+    {
+      "name": "missing_paths",
+      "operation": "roundFour",
+      "input": {
+        "files": [
+          "/repo/package/git-policy/cli/src/a.rs"
+        ],
+        "sources": [
+          "/repo/package/git-policy/cli/src/a.rs"
+        ],
+        "texts": [
+          [
+            "/repo/package/git-policy/cli/src/a.rs",
+            "pub struct Finished { pub code: u8 }\npub struct NextCommand { pub arguments: Vec<String> }\npub struct Holder { pub step_record: CurrentStepRecord }\npub trait AfterTheStop { fn after_the_stop(&self); }\npub fn watch(after_the_stop: Option<&dyn AfterTheStop>) {}\n"
+          ]
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "number": 4,
+          "round": "split-call-changes",
+          "done": false,
+          "read": {
+            "count": 1,
+            "noun": "source files"
+          },
+          "reason": "1 of 5 call shapes are absent: the settings and attributes paths; it reads the after-stop action as either the trait or the parameter, and does not read that the watcher's signature lost its lock ledger or that its caller sweeps after the stop"
+        }
+      }
+    },
+    {
+      "name": "missing_step_record",
+      "operation": "roundFour",
+      "input": {
+        "files": [
+          "/repo/package/git-policy/cli/src/a.rs"
+        ],
+        "sources": [
+          "/repo/package/git-policy/cli/src/a.rs"
+        ],
+        "texts": [
+          [
+            "/repo/package/git-policy/cli/src/a.rs",
+            "pub struct Finished { pub code: u8 }\npub struct NextCommand { pub arguments: Vec<String> }\npub fn from_variables(system_attributes: Option<String>) {}\npub trait AfterTheStop { fn after_the_stop(&self); }\npub fn watch(after_the_stop: Option<&dyn AfterTheStop>) {}\n"
+          ]
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "number": 4,
+          "round": "split-call-changes",
+          "done": false,
+          "read": {
+            "count": 1,
+            "noun": "source files"
+          },
+          "reason": "1 of 5 call shapes are absent: the step record on the Git context; it reads the after-stop action as either the trait or the parameter, and does not read that the watcher's signature lost its lock ledger or that its caller sweeps after the stop"
+        }
+      }
+    },
+    {
+      "name": "missing_after_stop",
+      "operation": "roundFour",
+      "input": {
+        "files": [
+          "/repo/package/git-policy/cli/src/a.rs"
+        ],
+        "sources": [
+          "/repo/package/git-policy/cli/src/a.rs"
+        ],
+        "texts": [
+          [
+            "/repo/package/git-policy/cli/src/a.rs",
+            "pub struct Finished { pub code: u8 }\npub struct NextCommand { pub arguments: Vec<String> }\npub fn from_variables(system_attributes: Option<String>) {}\npub struct Holder { pub step_record: CurrentStepRecord }\n"
+          ]
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "number": 4,
+          "round": "split-call-changes",
+          "done": false,
+          "read": {
+            "count": 1,
+            "noun": "source files"
+          },
+          "reason": "1 of 5 call shapes are absent: the after-stop action the caller builds; it reads the after-stop action as either the trait or the parameter, and does not read that the watcher's signature lost its lock ledger or that its caller sweeps after the stop"
+        }
+      }
+    },
+    {
+      "name": "shapes_only_in_comments_and_literals",
+      "operation": "roundFour",
+      "input": {
+        "files": [
+          "/repo/package/git-policy/cli/src/a.rs"
+        ],
+        "sources": [
+          "/repo/package/git-policy/cli/src/a.rs"
+        ],
+        "texts": [
+          [
+            "/repo/package/git-policy/cli/src/a.rs",
+            "//! pub struct Finished {}\n// pub struct NextCommand {}\n/* pub fn from_variables(system_attributes: Option<String>) {}\npub struct ConversionEnvironment { pub step_record: CurrentStepRecord }\npub trait AfterTheStop {}\nfn watch(after_the_stop: Option<&dyn AfterTheStop>) {}\n*/\npub const NOTE: &str = \"pub struct Finished {} pub trait AfterTheStop {}\";\npub fn later() {}\n"
+          ]
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "number": 4,
+          "round": "split-call-changes",
+          "done": false,
+          "read": {
+            "count": 1,
+            "noun": "source files"
+          },
+          "reason": "5 of 5 call shapes are absent: Finished, NextCommand, the settings and attributes paths, the step record on the Git context, the after-stop action the caller builds; it reads the after-stop action as either the trait or the parameter, and does not read that the watcher's signature lost its lock ledger or that its caller sweeps after the stop"
+        }
+      }
+    },
+    {
+      "name": "after_stop_trait_renamed_parameter_stands",
+      "operation": "roundFour",
+      "input": {
+        "files": [
+          "/repo/package/git-policy/cli/src/a.rs"
+        ],
+        "sources": [
+          "/repo/package/git-policy/cli/src/a.rs"
+        ],
+        "texts": [
+          [
+            "/repo/package/git-policy/cli/src/a.rs",
+            "pub struct Finished { pub code: u8 }\npub struct NextCommand { pub arguments: Vec<String> }\npub fn from_variables(system_attributes: Option<String>) {}\npub struct Holder { pub step_record: CurrentStepRecord }\npub trait AfterStopX { fn after_the_stop(&self); }\npub fn watch(after_the_stop: Option<&dyn AfterStopX>) {}\n"
+          ]
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "number": 4,
+          "round": "split-call-changes",
+          "done": true,
+          "read": {
+            "count": 1,
+            "noun": "source files"
+          },
+          "reason": "5 call shapes are declared; it reads the after-stop action as either the trait or the parameter, and does not read that the watcher's signature lost its lock ledger or that its caller sweeps after the stop"
+        }
+      }
+    },
+    {
+      "name": "after_stop_parameter_renamed_trait_stands",
+      "operation": "roundFour",
+      "input": {
+        "files": [
+          "/repo/package/git-policy/cli/src/a.rs"
+        ],
+        "sources": [
+          "/repo/package/git-policy/cli/src/a.rs"
+        ],
+        "texts": [
+          [
+            "/repo/package/git-policy/cli/src/a.rs",
+            "pub struct Finished { pub code: u8 }\npub struct NextCommand { pub arguments: Vec<String> }\npub fn from_variables(system_attributes: Option<String>) {}\npub struct Holder { pub step_record: CurrentStepRecord }\npub trait AfterTheStop { fn after_stop_x(&self); }\npub fn watch(after_stop_x: Option<&dyn AfterTheStop>) {}\n"
+          ]
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "number": 4,
+          "round": "split-call-changes",
+          "done": true,
+          "read": {
+            "count": 1,
+            "noun": "source files"
+          },
+          "reason": "5 call shapes are declared; it reads the after-stop action as either the trait or the parameter, and does not read that the watcher's signature lost its lock ledger or that its caller sweeps after the stop"
+        }
+      }
+    },
+    {
+      "name": "after_stop_trait_and_parameter_renamed",
+      "operation": "roundFour",
+      "input": {
+        "files": [
+          "/repo/package/git-policy/cli/src/a.rs"
+        ],
+        "sources": [
+          "/repo/package/git-policy/cli/src/a.rs"
+        ],
+        "texts": [
+          [
+            "/repo/package/git-policy/cli/src/a.rs",
+            "pub struct Finished { pub code: u8 }\npub struct NextCommand { pub arguments: Vec<String> }\npub fn from_variables(system_attributes: Option<String>) {}\npub struct Holder { pub step_record: CurrentStepRecord }\npub trait AfterStopX { fn after_stop_x(&self); }\npub fn watch(after_stop_x: Option<&dyn AfterStopX>) {}\n"
+          ]
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "number": 4,
+          "round": "split-call-changes",
+          "done": false,
+          "read": {
+            "count": 1,
+            "noun": "source files"
+          },
+          "reason": "1 of 5 call shapes are absent: the after-stop action the caller builds; it reads the after-stop action as either the trait or the parameter, and does not read that the watcher's signature lost its lock ledger or that its caller sweeps after the stop"
+        }
+      }
+    },
+    {
+      "name": "after_stop_longer_parameter_name_only",
+      "operation": "roundFour",
+      "input": {
+        "files": [
+          "/repo/package/git-policy/cli/src/a.rs"
+        ],
+        "sources": [
+          "/repo/package/git-policy/cli/src/a.rs"
+        ],
+        "texts": [
+          [
+            "/repo/package/git-policy/cli/src/a.rs",
+            "pub struct Finished { pub code: u8 }\npub struct NextCommand { pub arguments: Vec<String> }\npub fn from_variables(system_attributes: Option<String>) {}\npub struct Holder { pub step_record: CurrentStepRecord }\npub fn watch(after_the_stop_extra: u8) {}\n"
+          ]
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "number": 4,
+          "round": "split-call-changes",
+          "done": false,
+          "read": {
+            "count": 1,
+            "noun": "source files"
+          },
+          "reason": "1 of 5 call shapes are absent: the after-stop action the caller builds; it reads the after-stop action as either the trait or the parameter, and does not read that the watcher's signature lost its lock ledger or that its caller sweeps after the stop"
+        }
+      }
+    },
+    {
+      "name": "after_stop_only_in_comments",
+      "operation": "roundFour",
+      "input": {
+        "files": [
+          "/repo/package/git-policy/cli/src/a.rs"
+        ],
+        "sources": [
+          "/repo/package/git-policy/cli/src/a.rs"
+        ],
+        "texts": [
+          [
+            "/repo/package/git-policy/cli/src/a.rs",
+            "pub struct Finished { pub code: u8 }\npub struct NextCommand { pub arguments: Vec<String> }\npub fn from_variables(system_attributes: Option<String>) {}\npub struct Holder { pub step_record: CurrentStepRecord }\n// trait AfterTheStop\n// fn watch(after_the_stop: u8) {}\n"
+          ]
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "number": 4,
+          "round": "split-call-changes",
+          "done": false,
+          "read": {
+            "count": 1,
+            "noun": "source files"
+          },
+          "reason": "1 of 5 call shapes are absent: the after-stop action the caller builds; it reads the after-stop action as either the trait or the parameter, and does not read that the watcher's signature lost its lock ledger or that its caller sweeps after the stop"
+        }
+      }
+    },
+    {
+      "name": "count_uses_sources_not_texts",
+      "operation": "roundFour",
+      "input": {
+        "files": [
+          "/repo/package/git-policy/cli/src/a.rs",
+          "/repo/package/git-policy/cli/src/b.rs",
+          "/repo/package/git-policy/cli/src/c.rs"
+        ],
+        "sources": [
+          "/repo/package/git-policy/cli/src/a.rs",
+          "/repo/package/git-policy/cli/src/b.rs",
+          "/repo/package/git-policy/cli/src/c.rs"
+        ],
+        "texts": [
+          [
+            "/repo/package/git-policy/cli/src/a.rs",
+            "pub struct Finished { pub code: u8 }\npub struct NextCommand { pub arguments: Vec<String> }\npub fn from_variables(system_attributes: Option<String>) {}\npub struct Holder { pub step_record: CurrentStepRecord }\npub trait AfterTheStop { fn after_the_stop(&self); }\npub fn watch(after_the_stop: Option<&dyn AfterTheStop>) {}\n"
+          ]
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "number": 4,
+          "round": "split-call-changes",
+          "done": true,
+          "read": {
+            "count": 3,
+            "noun": "source files"
+          },
+          "reason": "5 call shapes are declared; it reads the after-stop action as either the trait or the parameter, and does not read that the watcher's signature lost its lock ledger or that its caller sweeps after the stop"
+        }
+      }
+    },
+    {
+      "name": "shapes_spread_over_two_sources",
+      "operation": "roundFour",
+      "input": {
+        "files": [
+          "/repo/package/git-policy/cli/src/a.rs",
+          "/repo/package/git-policy/cli/src/b.rs"
+        ],
+        "sources": [
+          "/repo/package/git-policy/cli/src/a.rs",
+          "/repo/package/git-policy/cli/src/b.rs"
+        ],
+        "texts": [
+          [
+            "/repo/package/git-policy/cli/src/a.rs",
+            "pub struct Finished { pub code: u8 }\npub struct NextCommand { pub arguments: Vec<String> }\n"
+          ],
+          [
+            "/repo/package/git-policy/cli/src/b.rs",
+            "pub fn from_variables(system_attributes: Option<String>) {}\npub struct Holder { pub step_record: CurrentStepRecord }\npub trait AfterTheStop { fn after_the_stop(&self); }\npub fn watch(after_the_stop: Option<&dyn AfterTheStop>) {}\n"
+          ]
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "number": 4,
+          "round": "split-call-changes",
+          "done": true,
+          "read": {
+            "count": 2,
+            "noun": "source files"
+          },
+          "reason": "5 call shapes are declared; it reads the after-stop action as either the trait or the parameter, and does not read that the watcher's signature lost its lock ledger or that its caller sweeps after the stop"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "round-twelve-package-empty-ledger",
+  "operation": "roundTwelve",
+  "expected": {
+    "ok": true,
+    "value": {
+      "number": 12,
+      "round": "split-test-waits-<folder>",
+      "done": true,
+      "read": {
+        "count": 5,
+        "noun": "files"
+      },
+      "reason": "the ledger of unbounded waits is empty and its guard stands; it does not read whether the guard's scan reaches the lifted packages' sources"
+    }
+  }
+}

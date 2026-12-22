@@ -1,0 +1,8 @@
+{
+  "name": "package-name-program",
+  "request": {
+    "operation": "crateOfPackage",
+    "packageName": "monochromatic-git-policy-cli"
+  },
+  "expected": "cli"
+}

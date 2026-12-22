@@ -1,0 +1,70 @@
+{
+  "name": "lifted-file-named-crates-all-uses",
+  "request": {
+    "operation": "countedPathsOfALiftedFile",
+    "text": "use monochromatic_git_policy_cli::x;\nuse monochromatic_folded_lib::x;\nuse monochromatic_own_library::x;\nuse monochromatic_above_lib::x;\nuse monochromatic_below_lib::x;\nuse monochromatic_unknown_lib::x;\n",
+    "ownChain": [
+      "own_module"
+    ],
+    "crate": {
+      "chains": [
+        "own_module",
+        "own_folder",
+        "own_folder::own_module",
+        "shared_name"
+      ],
+      "items": [
+        "OWN_CONST",
+        "owned_item",
+        "shared_name"
+      ],
+      "programRoots": [
+        "program_module",
+        "shared_name"
+      ]
+    },
+    "own": "own-library",
+    "order": [
+      "above-lib",
+      "own-library",
+      "below-lib",
+      "cli",
+      "folded-lib"
+    ],
+    "folded": [
+      "folded-lib"
+    ]
+  },
+  "expected": [
+    {
+      "use": "program",
+      "beginning": "crateName",
+      "written": "monochromatic_git_policy_cli::x",
+      "inBraceList": false
+    },
+    {
+      "use": "program",
+      "beginning": "crateName",
+      "written": "monochromatic_folded_lib::x",
+      "inBraceList": false
+    },
+    {
+      "use": "own",
+      "beginning": "crateName",
+      "written": "monochromatic_own_library::x",
+      "inBraceList": false
+    },
+    {
+      "use": "above",
+      "beginning": "crateName",
+      "written": "monochromatic_above_lib::x",
+      "inBraceList": false
+    },
+    {
+      "use": "below",
+      "beginning": "crateName",
+      "written": "monochromatic_below_lib::x",
+      "inBraceList": false
+    }
+  ]
+}

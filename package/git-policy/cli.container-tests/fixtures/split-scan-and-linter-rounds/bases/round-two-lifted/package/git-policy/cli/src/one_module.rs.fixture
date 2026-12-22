@@ -1,0 +1,4 @@
+//! A module the fixture writes inside the program crate.
+
+/// One number this module names.
+pub const ONE: u8 = 1;

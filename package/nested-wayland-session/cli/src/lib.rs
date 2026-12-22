@@ -189,6 +189,15 @@ pub mod helper_process_lifetime;
 /// The system at-spi2-registryd supervised on the private accessibility bus.
 pub mod registry_daemon;
 
+/// The private speech-dispatcher that records what a client asks it to say.
+pub mod speech_capture;
+
+/// The append-only event log shared by the recording module and its reader.
+mod speech_record_log;
+
+/// The hidden speech-dispatcher output module that writes the speech event log.
+pub mod speech_recording_module;
+
 /// What:
 ///      `pub mod dnd;`.
 ///  Declares the compositor-originated drag-and-drop module.

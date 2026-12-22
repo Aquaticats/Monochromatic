@@ -1,0 +1,22 @@
+{
+  "name": "crate-paths-unicode-before",
+  "request": {
+    "operation": "cratePathsIn",
+    "text": "ée\nuse monochromatic_a::x::{One, Two};\n",
+    "crates": [
+      "a"
+    ]
+  },
+  "expected": [
+    {
+      "crate": "a",
+      "written": "monochromatic_a::x::One",
+      "inBraceList": true
+    },
+    {
+      "crate": "a",
+      "written": "monochromatic_a::x::Two",
+      "inBraceList": true
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "request": {
+    "operation": "foldersHandedToTheLinter"
+  },
+  "base": "folders-mixed",
+  "links": [
+    {
+      "at": "package/standing-a/core-rust/link.rs",
+      "to": "src/lib.rs"
+    }
+  ],
+  "expected": {
+    "ok": true,
+    "value": {
+      "folders": [
+        "<root>/package/git-policy/cli/src",
+        "<root>/package/standing-a/core-rust",
+        "<root>/package/standing-z/core-rust"
+      ],
+      "liftedSources": 3
+    }
+  }
+}

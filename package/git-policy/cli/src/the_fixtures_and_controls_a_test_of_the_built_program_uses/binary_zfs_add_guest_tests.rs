@@ -337,6 +337,27 @@ struct Fixture {
     sbin: String,
 }
 
+/// Only the freshly allocated device and directory number may change between empty guest pools.
+/// The guest owner, permissions, dataset evidence and both ACLs remain mandatory.
+fn freshly_allocated_parent(empty: bool, changes: &[CloneFolderField]) -> bool {
+    return empty && !changes.is_empty() && changes.iter().all(|field| {
+        return matches!(field, CloneFolderField::Device | CloneFolderField::Inode);
+    });
+}
+
+/// The disposable guest retained its device and allocated a new inode on a real pool replacement.
+/// Never adopt a change in a nonempty checkout or one that also changes ownership.
+#[test]
+fn only_a_fresh_guest_checkout_accepts_reallocated_directory_numbers() {
+    use CloneFolderField::{Device, Inode, Owner};
+    assert!(freshly_allocated_parent(true, &[Device]));
+    assert!(freshly_allocated_parent(true, &[Inode]));
+    assert!(freshly_allocated_parent(true, &[Device, Inode]));
+    assert!(!freshly_allocated_parent(false, &[Inode]));
+    assert!(!freshly_allocated_parent(true, &[Inode, Owner]));
+    assert!(!freshly_allocated_parent(true, &[]));
+}
+
 impl Fixture {
     /// The fixture the driver prepared,
     /// with its repository and its handler readiness written.
@@ -391,12 +412,12 @@ impl Fixture {
             Err(StoreRefusal::ParentAlreadyRecorded {
                 fields,
                 ..
-            }) if fresh_checkout && fields.as_slice() == [CloneFolderField::Device] => {
+            }) if freshly_allocated_parent(fresh_checkout, &fields) => {
                 // The disposable guest's root disk keeps the record across a pool
-                // replacement. The checkout's newly assigned device can differ.
+                // replacement. Both the device and parent inode can be newly assigned.
                 // Use the explicit root handover and retain all slot records.
                 self.adopt_the_changed_worktrees_parent();
-                println!("adopted the new device for the fresh guest checkout");
+                println!("adopted the newly allocated parent for the fresh guest checkout");
             }
             Err(error) => panic!("the parent identity did not publish: {error:?}"),
         }
@@ -4493,4 +4514,74 @@ fn a_clone_mounted_before_the_add_can_record_its_receipt_can_be_removed() {
     assert!(!registration.exists(), "{out}{err}");
     assert!(fixture.binding(name).is_none(), "{out}{err}");
     fixture.clear_the_slot(name);
+}
+
+/// What:
+///  A refused proof can stop after the unmount but before the dataset goes away.
+/// Why:
+///  Issue 7191 reached ordinary folder cleanup through the indexless registration.
+///  The first call must leave a usable route for an explicit, verified removal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// unmount(afterProofRefusal);
+/// expectOrdinaryRemovalToPreserveBothPointers();
+/// expectManagedRemovalToFinish();
+/// ```
+#[test]
+fn an_unmounted_settling_clone_keeps_its_registration_until_explicit_removal() {
+    if !guest() {
+        return;
+    }
+    let fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    let name = "unmounted-settle";
+    let _refusal = fixture.leave_a_half_filled_worktree(name);
+    fixture.write_the_cache_pin();
+    let slot = fixture.slot(name);
+    let dataset = fixture.clone(name);
+    let binding = fixture.binding(name).expect("the settling record");
+    let registration = binding.registration_path().expect("the registered slot");
+    // An hourly snapshot keeps the head from being destroyed by the add. Let the handler do
+    // the unmount so its slot identity, staging evidence and receipt follow the real protocol.
+    let snapshot = format!("{dataset}@sanoid-hourly");
+    let saved = fixture.zfs(&["snapshot", &snapshot]);
+    assert!(saved.status.success(), "{}", String::from_utf8_lossy(&saved.stderr));
+    let resumed = fixture.run_add_with_the_real_handler(name);
+    let report = String::from_utf8_lossy(&resumed.stderr);
+    assert!(!resumed.status.success(), "the snapshot must interrupt the destroy: {report}");
+    assert!(report.contains("was not destroyed"), "{report}");
+    assert!(!fixture.mounted_at(&slot), "{report}");
+    assert_eq!(fixture.binding(name).expect("the interrupted add").phase, Phase::Settling);
+    assert!(fixture.intent_value(&dataset).ends_with(":unmount"));
+    let pointer = std::fs::read(slot.join(".git")).expect("the original pointer");
+    let registered = std::fs::read(registration.join("gitdir")).expect("back pointer");
+    let refused = fixture.run_wrapper_at_with_handler(
+        &fixture.root,
+        &["worktree", "remove", "--", slot.to_str().expect("the slot path")],
+    );
+    let diagnostic = String::from_utf8_lossy(&refused.stderr);
+    assert!(!refused.status.success(), "an ordinary removal lost the registration: {diagnostic}");
+    assert!(diagnostic.contains("is unmounted from its slot"), "{diagnostic}");
+    assert_eq!(std::fs::read(slot.join(".git")).expect("the slot pointer"), pointer);
+    assert_eq!(std::fs::read(registration.join("gitdir")).expect("the registration"), registered);
+    assert!(fixture.dataset_stands(&dataset));
+    let mut removal = fixture.remove_command(name);
+    let child = spawn_owned(&mut removal).expect("the managed removal starts");
+    fixture.serve_the_real_handler_until_end(&child);
+    let removed = output_of_the_started_child(child);
+    assert!(
+        removed.status.success(),
+        "the managed removal must finish: {}{}",
+        String::from_utf8_lossy(&removed.stdout),
+        String::from_utf8_lossy(&removed.stderr)
+    );
+    assert!(!fixture.dataset_stands(&dataset));
+    assert!(!fixture.snapshot_stands(&snapshot));
+    assert!(!slot.exists());
+    assert!(!registration.exists());
+    assert!(fixture.binding(name).is_none());
+    fixture.clear_the_slot(name);
+    fixture.restore_the_proof_retry_file();
+    fixture.write_the_cache_pin();
 }

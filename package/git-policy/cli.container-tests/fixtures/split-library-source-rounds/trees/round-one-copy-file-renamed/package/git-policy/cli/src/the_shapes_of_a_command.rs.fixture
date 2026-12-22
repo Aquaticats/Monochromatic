@@ -1,0 +1,18 @@
+//! The shapes step 2 of the crate split names.
+
+/// The facts a worktree command states.
+pub mod worktree_command_facts {}
+
+/// The copy of a file that never overwrites one.
+pub fn copy_a_file_that_never_overwrites() -> Result<(), std::io::Error> {
+    return Ok(());
+}
+
+/// The rename that refuses to replace what stands at the destination.
+pub fn rename_noreplace() {}
+
+/// The hint a failing engine gets.
+pub fn engine_failure_hint() {}
+
+/// The hint a push carries.
+pub fn push_hint_field() {}

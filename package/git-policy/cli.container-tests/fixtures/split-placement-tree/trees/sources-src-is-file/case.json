@@ -1,0 +1,16 @@
+{
+  "name": "sources-src-is-file",
+  "request": {
+    "base": "minimal",
+    "operation": "placementDataOf"
+  },
+  "expected": {
+    "error": {
+      "code": "ENOTDIR",
+      "message": "<os-error>",
+      "name": "Error",
+      "path": "<root>/package/git-policy/cli/src"
+    },
+    "ok": false
+  }
+}

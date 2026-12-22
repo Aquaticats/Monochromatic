@@ -1,0 +1,35 @@
+{
+  "request": {
+    "operation": "roundTwo",
+    "linterProgram": "stand-in-linter"
+  },
+  "base": "round-two-lifted",
+  "linter": {
+    "program": "stand-in-linter",
+    "arguments": [
+      "--config",
+      "<root>/monochromatic-lint.config.jsonc",
+      "<root>/package/git-policy/cli/src",
+      "<root>/package/dependent-version-bump-check/core-rust"
+    ],
+    "response": {
+      "status": 0,
+      "stdout": "{\"code\":\"rust/max-lines\",\"message\":\"x\"}\n",
+      "stderr": ""
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "number": 2,
+      "round": "split-oversized-files",
+      "done": false,
+      "read": {
+        "count": 3,
+        "noun": "source files"
+      },
+      "reason": "<root>/stand-in-linter could not answer this reading, so no count of the files over the code-line budget is known in package/git-policy/cli/src, package/dependent-version-bump-check/core-rust",
+      "toolFailure": "<root>/stand-in-linter wrote a line that is not a finding: a line the linter wrote names no file"
+    }
+  }
+}

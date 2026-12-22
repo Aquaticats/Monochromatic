@@ -1,0 +1,4 @@
+//! The guard that reads the ledger.
+
+/// One control of the ledger's reader.
+pub fn it_reads_the_ledger() {}

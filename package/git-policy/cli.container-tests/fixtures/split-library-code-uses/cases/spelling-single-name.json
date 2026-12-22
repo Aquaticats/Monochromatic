@@ -1,0 +1,8 @@
+{
+  "name": "spelling-single-name",
+  "request": {
+    "operation": "writtenNameOf",
+    "crate": "one"
+  },
+  "expected": "monochromatic_one"
+}

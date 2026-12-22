@@ -1,0 +1,10 @@
+{
+  "name": "is-above-empty-order",
+  "request": {
+    "operation": "isAbove",
+    "order": [],
+    "user": "user",
+    "named": "above"
+  },
+  "expected": false
+}

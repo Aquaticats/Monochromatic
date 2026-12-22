@@ -1,0 +1,21 @@
+{
+  "name": "order-lifted-then-program-then-folded",
+  "request": {
+    "operation": "orderOf",
+    "lifted": [
+      "parallel-work-within-a-budget",
+      "safe-file-saving"
+    ],
+    "folded": [
+      "folded-one",
+      "folded-two"
+    ]
+  },
+  "expected": [
+    "parallel-work-within-a-budget",
+    "safe-file-saving",
+    "cli",
+    "folded-one",
+    "folded-two"
+  ]
+}

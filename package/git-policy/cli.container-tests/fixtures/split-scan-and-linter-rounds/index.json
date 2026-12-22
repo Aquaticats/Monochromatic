@@ -1,0 +1,385 @@
+{
+  "about": "Deterministic reference corpus for round four call-shape readings and round two linter readings captured from the TypeScript implementation.",
+  "sourceCommit": "66113721af6f77512e14ffd87a215a8da8c31e95",
+  "normalization": [
+    "A disposable fixture root in a path, argument or message is recorded as <root>.",
+    "Operating system error detail is recorded as <os-error>; the Node error code and path remain.",
+    "A stand-in linter response placeholder <ROOT> becomes <root> in recorded linter responses.",
+    "No timings, temporary paths, host names, addresses or machine identifiers appear."
+  ],
+  "pureCaseCount": 15,
+  "treeCaseCount": 33,
+  "sources": [
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-call-and-byte-readings.ts",
+      "bytes": 6320,
+      "sha256": "5afd08006d8d69c639e107c0ea2026b3b63dfb0f67d1c2dcfb9b6f9e849fe298",
+      "lastChangedCommit": "13bad627c2fa8e8937f6544626c7765fee33100d"
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-linter-reading.ts",
+      "bytes": 15495,
+      "sha256": "01bd2892ad8f81b55f69dbdacc1072800fbd6c6db1e779b5bb1152371b81754c",
+      "lastChangedCommit": "f7c3fc660426fdeba01b03652d82f83e4130fec7"
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-round-two-over-the-lifted-packages.unit.test.ts",
+      "bytes": 18608,
+      "sha256": "a5cfcf24f7d8b50bd621b43461ff539c1740eb8fa38dbdb61096444667770f27",
+      "lastChangedCommit": "bff83255cb6fe60a7c8c9f3e5f27796958aa02ff"
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-read-from-the-tree.unit.test.ts",
+      "bytes": 105401,
+      "sha256": "3b5cc0eb90935702676f8b9435f4de48391ec23e7339285a61ca168266c21611",
+      "lastChangedCommit": "620864ef9052afb4ca69ff7abbe51b21b2e39c91"
+    }
+  ],
+  "fixtures": [
+    {
+      "path": "bases/folders-manifest-directory/package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json.fixture",
+      "bytes": 135,
+      "sha256": "177911da2f15a390f9d99f4409c2ec2714d4bbd76ee7f53b833509b365aed3d4"
+    },
+    {
+      "path": "bases/folders-manifest-directory/package/git-policy/cli/src/lib.rs.fixture",
+      "bytes": 20,
+      "sha256": "f5f236ba70e92d7ca7c3683384e11a4d3aa0d9145bb47ac30d27a55f61a1bb98"
+    },
+    {
+      "path": "bases/folders-mixed/package/empty/core-rust/Cargo.toml.fixture",
+      "bytes": 101,
+      "sha256": "b545d4b540e8fceeae4c089dcdf63aa2875fbe1a9336ab3be8aa94eef8d4c1ad"
+    },
+    {
+      "path": "bases/folders-mixed/package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json.fixture",
+      "bytes": 188,
+      "sha256": "17c4e0f946752d1a92d572f1ffa3db50ade7b20884d4e77fe8ca360e68cd6e64"
+    },
+    {
+      "path": "bases/folders-mixed/package/git-policy/cli/src/lib.rs.fixture",
+      "bytes": 20,
+      "sha256": "f5f236ba70e92d7ca7c3683384e11a4d3aa0d9145bb47ac30d27a55f61a1bb98"
+    },
+    {
+      "path": "bases/folders-mixed/package/missing/core-rust/src/ghost.rs.fixture",
+      "bytes": 36,
+      "sha256": "d92ffc9230be84f49eb5f7be2df062241f64ddb50c85b59ea1f8a007ee80b0bf"
+    },
+    {
+      "path": "bases/folders-mixed/package/standing-a/core-rust/Cargo.toml.fixture",
+      "bytes": 48,
+      "sha256": "4ef0a3a9bc77758544d58bac7b23972af56f6383ae863859bb1cb24b161ed02b"
+    },
+    {
+      "path": "bases/folders-mixed/package/standing-a/core-rust/src/lib.rs.fixture",
+      "bytes": 21,
+      "sha256": "69cc236a8fdda109b824150b4234456be98e17a4d8840644f365e542ff51dea4"
+    },
+    {
+      "path": "bases/folders-mixed/package/standing-a/core-rust/src/nested/inner.rs.fixture",
+      "bytes": 22,
+      "sha256": "e3de5bd8f484e275ec705a84b75ee950f67d4d01cf9d26b9eae7fb8f535a4eb2"
+    },
+    {
+      "path": "bases/folders-mixed/package/standing-a/core-rust/src/notes.txt.fixture",
+      "bytes": 18,
+      "sha256": "acf9426b52033238e73517af980f28e203fb35e1f5e3bffe2b7d17a7b42274e9"
+    },
+    {
+      "path": "bases/folders-mixed/package/standing-z/core-rust/Cargo.toml.fixture",
+      "bytes": 48,
+      "sha256": "0ed9032614e21f5375dea8524b0673e6b44f55fc52322f5b9198f7809771c1a1"
+    },
+    {
+      "path": "bases/folders-mixed/package/standing-z/core-rust/src/one.rs.fixture",
+      "bytes": 20,
+      "sha256": "fa0c8d9c880437584692cb3d3f450cc09e02dbe3b818cccf199f5a9bce09d0a4"
+    },
+    {
+      "path": "bases/folders-no-decision/package/git-policy/cli/src/alpha.rs.fixture",
+      "bytes": 11,
+      "sha256": "7aa4ee5e674a6642dd858793e915759d98c7fbfc30fdbbdd9380a4de5533dbd2"
+    },
+    {
+      "path": "bases/folders-no-decision/package/git-policy/cli/src/beta.rs.fixture",
+      "bytes": 10,
+      "sha256": "1564b65e6063bdda2b7850a51e56dbf21134713d65ac045fce94e92d28711e21"
+    },
+    {
+      "path": "bases/folders-unreadable-manifest/package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json.fixture",
+      "bytes": 135,
+      "sha256": "177911da2f15a390f9d99f4409c2ec2714d4bbd76ee7f53b833509b365aed3d4"
+    },
+    {
+      "path": "bases/folders-unreadable-manifest/package/git-policy/cli/src/lib.rs.fixture",
+      "bytes": 20,
+      "sha256": "f5f236ba70e92d7ca7c3683384e11a4d3aa0d9145bb47ac30d27a55f61a1bb98"
+    },
+    {
+      "path": "bases/folders-unreadable-manifest/package/lib/core-rust/Cargo.toml.fixture",
+      "bytes": 41,
+      "sha256": "2289ff4815679852c356f8453d878d5453f52e3a4ef3727aa2e8df910f773972"
+    },
+    {
+      "path": "bases/folders-unreadable-manifest/package/lib/core-rust/src/lib.rs.fixture",
+      "bytes": 20,
+      "sha256": "820d7c7e0eff6d1ef2c1323c2ad71e1039931fe087e54c5f7fb177490d289b5c"
+    },
+    {
+      "path": "bases/round-four-baseline/package/git-policy/cli/src/lib.rs.fixture",
+      "bytes": 944,
+      "sha256": "001d7f3f735f60aef74846dca13fd8d27bbfc470e2544fd1b112e42004650e67"
+    },
+    {
+      "path": "bases/round-four-baseline/package/git-policy/cli/src/nested/child.rs.fixture",
+      "bytes": 106,
+      "sha256": "37968453c21f991185e106b49be1ed375a0b3ef9f101853a82bb51a892bc7c4c"
+    },
+    {
+      "path": "bases/round-four-baseline/package/git-policy/cli/src/notes.txt.fixture",
+      "bytes": 18,
+      "sha256": "acf9426b52033238e73517af980f28e203fb35e1f5e3bffe2b7d17a7b42274e9"
+    },
+    {
+      "path": "bases/round-four-comments-only/package/git-policy/cli/src/lib.rs.fixture",
+      "bytes": 368,
+      "sha256": "c1a9b231d69d180ffba558106bdfa0beeb4db5dad4b1e376c7859ce193bb5b0a"
+    },
+    {
+      "path": "bases/round-two-empty/monochromatic-lint.config.jsonc.fixture",
+      "bytes": 139,
+      "sha256": "6b28bcbc994a6523f4f413545614d59f703ca2a79cf708241b88eddc6cdeab7c"
+    },
+    {
+      "path": "bases/round-two-empty/package/git-policy/cli/src/notes.txt.fixture",
+      "bytes": 18,
+      "sha256": "acf9426b52033238e73517af980f28e203fb35e1f5e3bffe2b7d17a7b42274e9"
+    },
+    {
+      "path": "bases/round-two-lifted/monochromatic-lint.config.jsonc.fixture",
+      "bytes": 139,
+      "sha256": "6b28bcbc994a6523f4f413545614d59f703ca2a79cf708241b88eddc6cdeab7c"
+    },
+    {
+      "path": "bases/round-two-lifted/package/dependent-version-bump-check/core-rust/Cargo.toml.fixture",
+      "bytes": 66,
+      "sha256": "7debd27eec0f786326a984effbe9dd42597053080b1d20fe4389a062c1ed9f66"
+    },
+    {
+      "path": "bases/round-two-lifted/package/dependent-version-bump-check/core-rust/src/an_oversized_module.rs.fixture",
+      "bytes": 9355,
+      "sha256": "89336945db02b27daadc2d0b66bdc886312efdabe9b63e81c973ac4bc4bbfe06"
+    },
+    {
+      "path": "bases/round-two-lifted/package/dependent-version-bump-check/core-rust/src/lib.rs.fixture",
+      "bytes": 117,
+      "sha256": "dd6bf1d3fdf344eb1f960832285bdb729e09ea2612887ef29a39dc9cfbfdf59a"
+    },
+    {
+      "path": "bases/round-two-lifted/package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json.fixture",
+      "bytes": 160,
+      "sha256": "66272348029858451157a77309f02a4a5b9239ac8ed7652acd8d354d7c001da4"
+    },
+    {
+      "path": "bases/round-two-lifted/package/git-policy/cli/src/one_module.rs.fixture",
+      "bytes": 116,
+      "sha256": "155eda01f9e58b22255eeafa086fe001e753921c02f75e9ad9c2de92dad2b491"
+    },
+    {
+      "path": "cases/folders-manifest-directory/case.json",
+      "bytes": 325,
+      "sha256": "1d07b9c8551b9a97a0a708c3de7352363e8b6011aed213f0b6dd71faf2b785fc"
+    },
+    {
+      "path": "cases/folders-mixed/case.json",
+      "bytes": 450,
+      "sha256": "f015525228e29865754cbf16b0a24cbb5f15f1e6fc074bfc53d43d3d8efabbf1"
+    },
+    {
+      "path": "cases/folders-no-decision/case.json",
+      "bytes": 255,
+      "sha256": "45bc21fb304cbf90a1460ac1af08285a07fc40a66316a2659263779544edbd5a"
+    },
+    {
+      "path": "cases/folders-unreadable-manifest/case.json",
+      "bytes": 363,
+      "sha256": "61ef0b3add9e59dce499464d456a55a378b994092480d0dce337ff8aba96c9c2"
+    },
+    {
+      "path": "cases/keeps-the-tool-failure-of-a-linter-that-exited-2-writing-nothing-and-names-the-folders-it-was-handed/case.json",
+      "bytes": 1116,
+      "sha256": "9dc06c18f84249f6f9d5d71cfafb7572a61ade09e096f24d300606c9d6f644b9"
+    },
+    {
+      "path": "cases/reads-a-package-whose-manifest-declares-no-package-as-not-there-and-counts-the-crate-alone/case.json",
+      "bytes": 733,
+      "sha256": "df846fcfe6f10308a0fa385a12088168b284b68aacc82135cdf2f8f4837d90c3"
+    },
+    {
+      "path": "cases/reads-a-package-whose-manifest-declares-no-package-as-not-there-and-counts-the-crate-alone/files/package/dependent-version-bump-check/core-rust/Cargo.toml.fixture",
+      "bytes": 101,
+      "sha256": "b545d4b540e8fceeae4c089dcdf63aa2875fbe1a9336ab3be8aa94eef8d4c1ad"
+    },
+    {
+      "path": "cases/reads-done-with-a-count-over-both-folders-when-the-lifted-package-holds-no-file-over-the-budget/case.json",
+      "bytes": 943,
+      "sha256": "2e9be004c7de6bd598ddbae7d8b8a2f29e8a9339b5a7e114032cc4d3e44e1ab4"
+    },
+    {
+      "path": "cases/round-2-does-not-read-done-when-the-linter-exits-2-with-nothing-on-its-output/case.json",
+      "bytes": 1116,
+      "sha256": "9dc06c18f84249f6f9d5d71cfafb7572a61ade09e096f24d300606c9d6f644b9"
+    },
+    {
+      "path": "cases/round-2-reads-the-linter-answering-with-a-processing-failure-which-is-the-shape-this-repository-has/case.json",
+      "bytes": 997,
+      "sha256": "48472e0aa272e16274e748743ab75f2b55aa5fd0a02ae695a9222068f7f378ce"
+    },
+    {
+      "path": "cases/round-2-says-the-count-is-unknown-when-the-linter-itself-failed-and-never-that-no-file-is-over-the-budget/case.json",
+      "bytes": 1116,
+      "sha256": "9dc06c18f84249f6f9d5d71cfafb7572a61ade09e096f24d300606c9d6f644b9"
+    },
+    {
+      "path": "cases/round-four-after-stop-renamed/case.json",
+      "bytes": 564,
+      "sha256": "1c89316db44207a67a41eb640403ba98ab8652f76a78a129ef7799badac598d0"
+    },
+    {
+      "path": "cases/round-four-after-stop-renamed/files/package/git-policy/cli/src/lib.rs.fixture",
+      "bytes": 936,
+      "sha256": "b6cb1fa915be5d602affdb2ed0fc56901cb4c1ff076e934cf5ea2da097a2de70"
+    },
+    {
+      "path": "cases/round-four-baseline/case.json",
+      "bytes": 519,
+      "sha256": "1d718c8cf84eceea53cfef4e136a33d50c2e385b9114dcdd8c997f6e3d1475ec"
+    },
+    {
+      "path": "cases/round-four-comments-only/case.json",
+      "bytes": 663,
+      "sha256": "af5d34c28b48b97d21ebc2edf495b002fef71f1c0e0d8da2a9b1aaf18ac1d4a7"
+    },
+    {
+      "path": "cases/round-four-parameter-renamed/case.json",
+      "bytes": 519,
+      "sha256": "1d718c8cf84eceea53cfef4e136a33d50c2e385b9114dcdd8c997f6e3d1475ec"
+    },
+    {
+      "path": "cases/round-four-parameter-renamed/files/package/git-policy/cli/src/lib.rs.fixture",
+      "bytes": 940,
+      "sha256": "11051885e7c39d29ee210a396e6fbae15e3a038f893e4b5e90e2a9b81ebbcae1"
+    },
+    {
+      "path": "cases/round-four-trait-renamed/case.json",
+      "bytes": 519,
+      "sha256": "1d718c8cf84eceea53cfef4e136a33d50c2e385b9114dcdd8c997f6e3d1475ec"
+    },
+    {
+      "path": "cases/round-four-trait-renamed/files/package/git-policy/cli/src/lib.rs.fixture",
+      "bytes": 940,
+      "sha256": "2391bd5a75319eee092aa922ef96cedbd862fc1fdf3caea2a57f20b20a4d4752"
+    },
+    {
+      "path": "cases/round-two-array-line/case.json",
+      "bytes": 1002,
+      "sha256": "cd1f3c9e6e6d2a489d4297f0c3a0c67766d5b8f0cffb4ee2ee784f737e05333d"
+    },
+    {
+      "path": "cases/round-two-four-over-budget-files/case.json",
+      "bytes": 1187,
+      "sha256": "d6bee78324188fdac478852b093894dc3b87d021de422e7986cf9d2bf5d69c63"
+    },
+    {
+      "path": "cases/round-two-invalid-json-line/case.json",
+      "bytes": 1030,
+      "sha256": "84fb18312d76f43c47066307dae928c92284a7a9eb99ca184fccf1d1b2a2084b"
+    },
+    {
+      "path": "cases/round-two-linter-start-failure/case.json",
+      "bytes": 415,
+      "sha256": "3433d76c50c49bb2de19b44d58c303dd47b89f200ba0eff1737419112a2310f6"
+    },
+    {
+      "path": "cases/round-two-manifest-unreadable/case.json",
+      "bytes": 523,
+      "sha256": "4b317083107f202048e48f3f3f4c9f8036ee7a82bec4fb0208fd15b675ee3153"
+    },
+    {
+      "path": "cases/round-two-missing-filename/case.json",
+      "bytes": 1047,
+      "sha256": "ff3e2a9ceed30f316fe33131663436fd83b5d4da4b36044525df5f42a7a78ebb"
+    },
+    {
+      "path": "cases/round-two-missing-message/case.json",
+      "bytes": 1050,
+      "sha256": "7abf714543d3d716e0b72433db423bd4beb169a40b94e13706058605a8a68fbd"
+    },
+    {
+      "path": "cases/round-two-mixed-valid-and-invalid-lines/case.json",
+      "bytes": 1108,
+      "sha256": "243de8b7c9965a9c552e810360e6e0f42f0000ae99c6b8f6f3bf0a8708f6afee"
+    },
+    {
+      "path": "cases/round-two-no-configuration/case.json",
+      "bytes": 855,
+      "sha256": "1e887ee62de80f1df4f0faf3ab3f2ef615a0e7cade888947b89786a9f5f48b40"
+    },
+    {
+      "path": "cases/round-two-no-decision/case.json",
+      "bytes": 752,
+      "sha256": "ac05bced9ef729ceb03c2f9aea968c772ccb2b6f41d51c792b2f0310a708ceb4"
+    },
+    {
+      "path": "cases/round-two-no-decision/files/package/git-policy/cli/src/one_module.rs.fixture",
+      "bytes": 116,
+      "sha256": "155eda01f9e58b22255eeafa086fe001e753921c02f75e9ad9c2de92dad2b491"
+    },
+    {
+      "path": "cases/round-two-no-sources/case.json",
+      "bytes": 868,
+      "sha256": "b9336b75d2be4f625f1ae1a3f037ad149876dfe46e472768e32b0638842ae954"
+    },
+    {
+      "path": "cases/round-two-non-string-code/case.json",
+      "bytes": 1052,
+      "sha256": "380e08dc66ee6df4654fa87d29cb3e69e21fd62113548c4b0031a9aadf4b7c24"
+    },
+    {
+      "path": "cases/round-two-null-line/case.json",
+      "bytes": 1011,
+      "sha256": "5aee53cd595ec18a415461b6df84b414a2eb6373014e7461aba5f2328540545a"
+    },
+    {
+      "path": "cases/round-two-over-budget-with-processing-failure/case.json",
+      "bytes": 1152,
+      "sha256": "9c06e1c444dd588b848e47b36cc5fee0a957387a30799f4e681a9cfc938eaac1"
+    },
+    {
+      "path": "cases/round-two-over-budget/case.json",
+      "bytes": 1193,
+      "sha256": "0a0d02b9bb9d77a1c7a41940fc2ba32c8e8d2e03065b36d00943a2465465e4ec"
+    },
+    {
+      "path": "cases/round-two-processing-failure-names-max-lines/case.json",
+      "bytes": 1104,
+      "sha256": "df5e04ba93255a283c03e47e086886e5c9844f7196600da135a469c1754ab6bb"
+    },
+    {
+      "path": "cases/round-two-signalled/case.json",
+      "bytes": 953,
+      "sha256": "c444447d71e47ce35afb525911fc6ec4b22e3ee0da2b947cf459ae04ea0abc5e"
+    },
+    {
+      "path": "cases/round-two-status-zero-two-other-findings/case.json",
+      "bytes": 1006,
+      "sha256": "73f83e5483e8ee7764a738f295a2b6a68ba762d96c3d5919b909624a9ee71387"
+    },
+    {
+      "path": "pure-cases.json",
+      "bytes": 19079,
+      "sha256": "c2961eb567beef11414269fdd39906cb325555030c646f7cf496ed2662be92a7"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "name": "crate-paths-nested-braces",
+  "request": {
+    "operation": "cratePathsIn",
+    "text": "use monochromatic_a::x::{y::{One, Two}, Three};",
+    "crates": [
+      "a"
+    ]
+  },
+  "expected": [
+    {
+      "crate": "a",
+      "written": "monochromatic_a::x::y::One",
+      "inBraceList": true
+    },
+    {
+      "crate": "a",
+      "written": "monochromatic_a::x::y::Two",
+      "inBraceList": true
+    },
+    {
+      "crate": "a",
+      "written": "monochromatic_a::x::Three",
+      "inBraceList": true
+    }
+  ]
+}

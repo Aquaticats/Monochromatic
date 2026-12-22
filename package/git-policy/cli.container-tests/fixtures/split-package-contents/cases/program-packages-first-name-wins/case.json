@@ -1,0 +1,19 @@
+{
+  "name": "program-packages-first-name-wins",
+  "request": {
+    "operation": "programPackagesIn",
+    "manifest": "package/git-policy/cli/Cargo.toml",
+    "folded": [],
+    "files": "files"
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "programPackage": "first-name",
+      "programCratePath": "first_name::",
+      "programPackages": [
+        "first-name"
+      ]
+    }
+  }
+}

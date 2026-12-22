@@ -1,0 +1,19 @@
+{
+  "request": {
+    "operation": "roundTwo",
+    "linterProgram": "missing-linter"
+  },
+  "base": "round-two-lifted",
+  "linter": {
+    "program": "missing-linter",
+    "arguments": null,
+    "response": null
+  },
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "NativeVerificationError",
+      "message": "<root>/missing-linter --config could not start or its output could not be read."
+    }
+  }
+}

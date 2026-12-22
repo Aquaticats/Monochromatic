@@ -1,0 +1,4 @@
+//! A child module that declares no call shape.
+
+/// One number this module names.
+pub const TWO: u8 = 2;

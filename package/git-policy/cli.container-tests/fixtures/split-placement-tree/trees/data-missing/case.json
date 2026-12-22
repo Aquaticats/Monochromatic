@@ -1,0 +1,19 @@
+{
+  "name": "data-missing",
+  "request": {
+    "base": "minimal",
+    "operation": "placementDataOf",
+    "remove": [
+      "doc/planning/cli-git-source-layout-groups.json"
+    ]
+  },
+  "expected": {
+    "error": {
+      "code": "ENOENT",
+      "message": "<os-error>",
+      "name": "Error",
+      "path": "<root>/doc/planning/cli-git-source-layout-groups.json"
+    },
+    "ok": false
+  }
+}

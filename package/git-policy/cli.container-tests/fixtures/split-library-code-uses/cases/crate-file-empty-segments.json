@@ -1,0 +1,143 @@
+{
+  "name": "crate-file-empty-segments",
+  "request": {
+    "operation": "countedPathsOfACrateFile",
+    "text": "use crate::;\n",
+    "ownChain": [
+      "root",
+      "branch",
+      "leaf"
+    ],
+    "chainsByName": [
+      [
+        "module_program",
+        [
+          "module_program"
+        ]
+      ],
+      [
+        "module_below",
+        [
+          "module_below"
+        ]
+      ],
+      [
+        "module_above",
+        [
+          "module_above"
+        ]
+      ],
+      [
+        "module_own",
+        [
+          "module_own"
+        ]
+      ],
+      [
+        "module_folded",
+        [
+          "module_folded"
+        ]
+      ],
+      [
+        "module_missing",
+        [
+          "module_missing"
+        ]
+      ],
+      [
+        "module_shallow",
+        [
+          "root",
+          "branch"
+        ]
+      ],
+      [
+        "module_deep",
+        [
+          "root",
+          "branch",
+          "leaf"
+        ]
+      ],
+      [
+        "leaf",
+        [
+          "root",
+          "branch",
+          "leaf"
+        ]
+      ],
+      [
+        "unknown",
+        [
+          "tree_only",
+          "unknown"
+        ]
+      ]
+    ],
+    "moduleChains": [
+      [
+        "module_program",
+        "cli"
+      ],
+      [
+        "module_below",
+        "below-lib"
+      ],
+      [
+        "module_above",
+        "above-lib"
+      ],
+      [
+        "module_own",
+        "own-library"
+      ],
+      [
+        "module_folded",
+        "folded-lib"
+      ],
+      [
+        "module_missing",
+        "missing-lib"
+      ],
+      [
+        "root",
+        "above-lib"
+      ],
+      [
+        "root::branch",
+        "own-library"
+      ],
+      [
+        "root::branch::leaf",
+        "own-library"
+      ]
+    ],
+    "treeChains": [
+      "tree_only",
+      "root::branch::ghost",
+      "root::ghost::Thing"
+    ],
+    "own": "own-library",
+    "order": [
+      "above-lib",
+      "own-library",
+      "cli",
+      "below-lib",
+      "folded-lib",
+      "other-top"
+    ],
+    "folded": [
+      "folded-lib"
+    ]
+  },
+  "expected": [
+    {
+      "use": "unplaced",
+      "beginning": "crate",
+      "written": "crate::",
+      "inBraceList": false
+    }
+  ]
+}

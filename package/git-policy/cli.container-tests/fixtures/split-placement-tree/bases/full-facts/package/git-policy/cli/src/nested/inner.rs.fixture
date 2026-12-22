@@ -1,0 +1,8 @@
+//! Inner.
+// A comment carrying #[path = "comment_name.rs"] which the declarer scan still reads.
+#[path = "plain_child.rs"]
+mod plain_child;
+#[path="no_space.rs"]
+mod no_space;
+#[path = ""]
+mod empty;

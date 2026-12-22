@@ -1,0 +1,8 @@
+{
+  "name": "package-name-nested-prefix",
+  "request": {
+    "operation": "crateOfPackage",
+    "packageName": "monochromatic-monochromatic-a"
+  },
+  "expected": "monochromatic-a"
+}

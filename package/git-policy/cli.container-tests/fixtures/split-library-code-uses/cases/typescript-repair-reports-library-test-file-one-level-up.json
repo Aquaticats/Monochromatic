@@ -1,0 +1,58 @@
+{
+  "name": "typescript-repair-reports-library-test-file-one-level-up",
+  "request": {
+    "operation": "countedPathsOfACrateFile",
+    "text": "//! A library test file that names a module the plan places in the program.\n\nuse crate::foundation::a_program_module::AThing;\n",
+    "ownChain": [
+      "repair",
+      "a_library_test_file_tests"
+    ],
+    "chainsByName": [
+      [
+        "a_program_module",
+        [
+          "foundation",
+          "a_program_module"
+        ]
+      ],
+      [
+        "a_library_module",
+        [
+          "repair",
+          "a_library_module"
+        ]
+      ]
+    ],
+    "moduleChains": [
+      [
+        "foundation::a_program_module",
+        "cli"
+      ],
+      [
+        "repair::a_library_module",
+        "fix-packages-after-copying-a-folder"
+      ]
+    ],
+    "treeChains": [
+      "repair::a_library_test_file",
+      "repair::a_library_test_file_tests",
+      "repair::a_library_module",
+      "foundation::a_program_module"
+    ],
+    "own": "fix-packages-after-copying-a-folder",
+    "order": [
+      "fix-packages-after-copying-a-folder",
+      "cli"
+    ],
+    "folded": []
+  },
+  "expected": [
+    {
+      "use": "program",
+      "beginning": "crate",
+      "written": "crate::foundation::a_program_module::AThing",
+      "inBraceList": false
+    }
+  ],
+  "sourceTest": "package/git-policy/cli/bin/the-repair-librarys-test-files-name-no-program-file.unit.test.ts::reports the library test file that names a program module, one level up"
+}

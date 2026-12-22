@@ -1,0 +1,64 @@
+{
+  "after_the_reformat": {
+    "placements": {
+      "a_bad_scalar": 42,
+      "b_short_row": [
+        "cli",
+        "folder_c",
+        7
+      ],
+      "c_array_row": [
+        "cli",
+        "folder_a",
+        "file_a"
+      ],
+      "d_object_row": {
+        "crate": "cli",
+        "folder": "folder_b",
+        "file": "file_b",
+        "why": "extra text ignored"
+      },
+      "e_long_row": [
+        "cli",
+        "folder_d",
+        "file_d",
+        "extra"
+      ]
+    },
+    "folder_placement": {
+      "a_folder": [
+        {
+          "target": "cli/a_folder",
+          "files": 1
+        },
+        {
+          "target": "cli/extra",
+          "files": 2
+        },
+        {
+          "target": 42,
+          "files": 1
+        },
+        {
+          "files": 1
+        },
+        [
+          "nested",
+          "array"
+        ],
+        "scalar",
+        null
+      ],
+      "not_array": "skip",
+      "array_holder": [
+        [
+          "nested"
+        ],
+        {
+          "target": "cli/array_folder",
+          "files": 1
+        }
+      ]
+    }
+  }
+}

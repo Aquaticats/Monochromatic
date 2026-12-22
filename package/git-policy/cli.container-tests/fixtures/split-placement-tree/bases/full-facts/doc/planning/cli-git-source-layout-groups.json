@@ -1,0 +1,63 @@
+{
+  "items": {
+    "a_module::Thing": "cli/a_folder",
+    "gone_module::Thing": "(removed)"
+  },
+  "after_the_reformat": {
+    "placements": {
+      "a_module": [
+        "cli",
+        "a_folder",
+        "a_file"
+      ],
+      "b_module": [
+        "lifted-lib",
+        "inside",
+        "b_file"
+      ],
+      "c_module": [
+        "folded-lib",
+        "folded_folder",
+        "c_file"
+      ],
+      "entry_module": [
+        "cli",
+        "an_entry",
+        "entry_file"
+      ]
+    },
+    "folder_placement": {
+      "a_folder": [
+        {
+          "target": "cli/a_folder",
+          "files": 1
+        }
+      ],
+      "b_folder": [
+        {
+          "target": "lifted-lib/inside",
+          "files": 1
+        }
+      ],
+      "c_folder": [
+        {
+          "target": "folded-lib/folded_folder",
+          "files": 1
+        }
+      ]
+    },
+    "new_target_folders": {
+      "cli/a_folder": "A folder that does a thing.",
+      "cli/an_entry": "An entry folder.",
+      "lifted-lib/inside": "One module of the lifted library.",
+      "not_text": 5
+    },
+    "rows_whose_file_is_gone": [
+      "gone_module",
+      7
+    ],
+    "program_groups": {
+      "old_group": "A group no reading asks about."
+    }
+  }
+}

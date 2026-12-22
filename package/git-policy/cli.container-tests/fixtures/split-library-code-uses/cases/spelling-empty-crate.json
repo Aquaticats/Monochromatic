@@ -1,0 +1,8 @@
+{
+  "name": "spelling-empty-crate",
+  "request": {
+    "operation": "writtenNameOf",
+    "crate": ""
+  },
+  "expected": "monochromatic_"
+}

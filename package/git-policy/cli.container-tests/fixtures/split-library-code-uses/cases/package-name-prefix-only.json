@@ -1,0 +1,8 @@
+{
+  "name": "package-name-prefix-only",
+  "request": {
+    "operation": "crateOfPackage",
+    "packageName": "monochromatic-"
+  },
+  "expected": ""
+}

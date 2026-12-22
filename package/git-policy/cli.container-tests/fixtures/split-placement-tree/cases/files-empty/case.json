@@ -1,0 +1,18 @@
+{
+  "name": "files-empty",
+  "request": {
+    "operation": "filesOfEachFolderOf",
+    "input": {
+      "sourceRoot": "/repo/src",
+      "sources": [],
+      "testTargets": []
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "below": {},
+      "own": {}
+    }
+  }
+}

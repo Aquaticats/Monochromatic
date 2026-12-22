@@ -1,0 +1,11 @@
+{
+  "name": "is-program-other",
+  "request": {
+    "operation": "isTheProgram",
+    "crate": "other",
+    "folded": [
+      "safe-file-saving"
+    ]
+  },
+  "expected": false
+}

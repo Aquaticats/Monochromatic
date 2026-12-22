@@ -1,0 +1,4 @@
+[package]
+name = "monochromatic-safe-file-saving"
+[dependencies]
+monochromatic-git-policy-cli = { path = "../.." }
