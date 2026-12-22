@@ -1,0 +1,71 @@
+{
+  "about": "Source texts whose behavior this corpus freezes.",
+  "sourceRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "capturedFiles": [
+    {
+      "path": "package/git-policy/cli.fuzz/bin/container.ts",
+      "bytes": 7170,
+      "sha256": "ae7a9e47463564dc970008462bd8eac99a442d47f1291da09aa10939a9d18729"
+    },
+    {
+      "path": "package/git-policy/cli.fuzz/bin/fuzz-build.ts",
+      "bytes": 9293,
+      "sha256": "3a1d5e743b5b71363a33c88323633d4a56d818985f3557ee1c5a9dfeee0c69cd"
+    },
+    {
+      "path": "package/git-policy/cli.fuzz/bin/fuzz-run.ts",
+      "bytes": 7337,
+      "sha256": "ee289599ddb7a3a2d89ddeaee0661003e4940199fa93560008f8dd2d8010971b"
+    },
+    {
+      "path": "package/git-policy/cli.fuzz/bin/fuzz-images.ts",
+      "bytes": 2580,
+      "sha256": "4cc0429c479d8212bb359c0e4203f76c4cac081eceae89efd4afc7b3b4a6c053"
+    },
+    {
+      "path": "package/git-policy/cli.fuzz/bin/fuzz-options.ts",
+      "bytes": 5740,
+      "sha256": "b9bad32ea07a6caab5b4977a42688e572716dcd68d7e7aa4dc0ec40914566407"
+    },
+    {
+      "path": "package/git-policy/cli.fuzz/bin/fuzz-inputs.ts",
+      "bytes": 4453,
+      "sha256": "8033a12c858b3845e4a20c5a2042e473c812a74a2c9cc65c541a02f7d20bb89b"
+    },
+    {
+      "path": "package/git-policy/cli/bin/container-limits.ts",
+      "bytes": 473,
+      "sha256": "ff672b459af64be8ed454c5b8c9b9a7f742e88f865d14c5d0bec7de0ce3e083e"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-fuzz-base-image.ts",
+      "bytes": 23594,
+      "sha256": "96dd9eb439adbef036dbe104644fb7805f5a31a65afa1576ec49b529e3dcd5e9"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-verification-process.ts",
+      "bytes": 17526,
+      "sha256": "9a7a3914142a66bc04c0a7b88499192c3afbd8c91a1f697cbf32a2703760d23d"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-nextest-snapshot.ts",
+      "bytes": 5352,
+      "sha256": "74ebef46f00a116b9be0aa2a84c17855ee8cffdad9893c8248a65f5798be4b19"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-wrapper-snapshot.ts",
+      "bytes": 10649,
+      "sha256": "93dcf47177d141e1e9d794e1aefe6f5572042723cf71b80477f347dde32abbfc"
+    },
+    {
+      "path": "package/git-policy/cli/bin/command-deadline.ts",
+      "bytes": 4090,
+      "sha256": "c5694274dc018058884a7e366bfe5da4acdb34cf65afc37a2060bfb30668ac0d"
+    },
+    {
+      "path": "package/git-policy/cli/bin/process-group-stop.ts",
+      "bytes": 1835,
+      "sha256": "9fac34ce9183dfe7058b37aab4e83fcbf7985b57e21379fe468a66775c43b6e3"
+    }
+  ]
+}
