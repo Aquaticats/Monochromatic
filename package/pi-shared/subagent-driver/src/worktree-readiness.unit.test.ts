@@ -378,11 +378,13 @@ await describe({
              Every entry of the worktree folder except the pointer.
              */
             const entries = await readdir(join(fixture.worktree,),);
-            for (const entry of entries) {
-              if (entry !== '.git') {
-                await rm(join(fixture.worktree, entry,), { recursive: true, force: true, },);
-              }
-            }
+            await Promise.all(entries
+              .filter(function isNotThePointer(entry,) {
+                return entry !== '.git';
+              },)
+              .map(function removeEntry(entry,) {
+                return rm(join(fixture.worktree, entry,), { recursive: true, force: true, },);
+              },));
             await rm(join(
               fixture.checkout,
               '.git',
