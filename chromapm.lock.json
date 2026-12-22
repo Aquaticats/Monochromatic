@@ -243,7 +243,7 @@
     },
     "dprint": {
       "request": "github:dprint/dprint@latest",
-      "version": "0.67.1",
+      "version": "0.67.2",
       "route": "bin-sourced",
       "bins": [
         "dprint"
@@ -252,24 +252,24 @@
       "options": {},
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/dprint/dprint/releases/download/0.67.1/dprint-aarch64-unknown-linux-gnu.zip",
-          "sha256": "dc0552cdc704d35a2e107ea6fcc4be29204f591186ac23db0b9c24c7c6e8addd"
+          "url": "https://github.com/dprint/dprint/releases/download/0.67.2/dprint-aarch64-unknown-linux-gnu.zip",
+          "sha256": "8044ecff93d4e2f1f4c1bc54eef59d2b2a6dbf04d2f7a1c363b7bc13726eaee6"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/dprint/dprint/releases/download/0.67.1/dprint-aarch64-unknown-linux-musl.zip",
-          "sha256": "5a6e9839d32578c2e723d847408343ca887c6c9795c7421b39384f9fe239112c"
+          "url": "https://github.com/dprint/dprint/releases/download/0.67.2/dprint-aarch64-unknown-linux-musl.zip",
+          "sha256": "24a602ae1701e611dfb1874535e5e0d59e0a6b22d005a6f07efc70b9230d8006"
         },
         "linux-x64": {
-          "url": "https://github.com/dprint/dprint/releases/download/0.67.1/dprint-x86_64-unknown-linux-gnu.zip",
-          "sha256": "86871d5d944a9bd8d8827226ccf9620aa02c8e8165f98c1e6199a301ebb6e44b"
+          "url": "https://github.com/dprint/dprint/releases/download/0.67.2/dprint-x86_64-unknown-linux-gnu.zip",
+          "sha256": "ad35291c4ebbb00541464f74ad47691e265e8d096f17d6a47ad32f853a75ab2b"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/dprint/dprint/releases/download/0.67.1/dprint-x86_64-unknown-linux-musl.zip",
-          "sha256": "a93bcc0748dbcbed274d123bbbee415247e06a118157963e54e069588ca8bbb0"
+          "url": "https://github.com/dprint/dprint/releases/download/0.67.2/dprint-x86_64-unknown-linux-musl.zip",
+          "sha256": "55a55786eda77ab603625169322bdc7d37c8de692adc70886724ee64fb78e269"
         },
         "macos-arm64": {
-          "url": "https://github.com/dprint/dprint/releases/download/0.67.1/dprint-aarch64-apple-darwin.zip",
-          "sha256": "49ff75bcaf8060fe291b9b10cb96ccf1e1aacaaf91e3a6c532a37620b0ef3dba"
+          "url": "https://github.com/dprint/dprint/releases/download/0.67.2/dprint-aarch64-apple-darwin.zip",
+          "sha256": "81af5adc3d9e5a18a039946b5f2e8ae2f3f429e91b908a7c42b9ef7a962d653e"
         }
       }
     },
@@ -474,10 +474,10 @@
     },
     "rust": {
       "request": "rust@nightly",
-      "version": "nightly-2026-12-21",
+      "version": "nightly-2026-12-22",
       "route": "rustup-toolchain",
       "manager": "rustup",
-      "packageId": "nightly-2026-12-21",
+      "packageId": "nightly-2026-12-22",
       "bins": [
         "cargo",
         "cargo-clippy",
@@ -491,7 +491,7 @@
         "rustfmt"
       ],
       "env": {
-        "RUSTUP_TOOLCHAIN": "nightly-2026-12-21"
+        "RUSTUP_TOOLCHAIN": "nightly-2026-12-22"
       },
       "options": {
         "rustComponents": [
@@ -1476,7 +1476,7 @@
     },
     "npm:socket": {
       "request": "npm:socket@latest",
-      "version": "1.24.0",
+      "version": "1.25.1",
       "route": "pnpm",
       "bins": [
         "socket",
@@ -1491,7 +1491,7 @@
     },
     "npm:wrangler": {
       "request": "npm:wrangler@latest",
-      "version": "4.176.0",
+      "version": "4.176.2",
       "route": "pnpm",
       "bins": [
         "cf-wrangler",
@@ -1723,5 +1723,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:fed8870a6da06eac053f735987782bf78232d1d2fbb8aeb58cabaff2e71f10cb"
+  "digest": "sha256:89c68d1cb789fd941f10911f414afa0d87f381550944b3e704d879d039e655c4"
 }
