@@ -100,7 +100,7 @@ impl Fixture {
             }
         };
         let guest: String = named.to_string_lossy().into_owned();
-        let here: String = std::fs::read_to_string("/etc/hostname")
+        let here: String = std::fs::read_to_string("/proc/sys/kernel/hostname")
             .map(|text| return text.trim().to_string())
             .unwrap_or_default();
         if here != guest {

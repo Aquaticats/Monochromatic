@@ -318,9 +318,9 @@ fn guest() -> bool {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const running = readFileOrEmpty('/etc/hostname').trim();
+    // const running = readFileOrEmpty('/proc/sys/kernel/hostname').trim();
     // ```
-    let running: String = std::fs::read_to_string("/etc/hostname")
+    let running: String = std::fs::read_to_string("/proc/sys/kernel/hostname")
         .map(|text| return text.trim().to_string())
         .unwrap_or_default();
     assert_eq!(running, name, "this arm runs only in the guest {name}");

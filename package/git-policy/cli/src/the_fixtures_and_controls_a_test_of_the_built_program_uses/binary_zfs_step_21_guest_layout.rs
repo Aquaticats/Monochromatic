@@ -93,7 +93,7 @@ pub(super) fn guest() -> bool {
         );
         return false;
     };
-    let running: String = std::fs::read_to_string("/etc/hostname")
+    let running: String = std::fs::read_to_string("/proc/sys/kernel/hostname")
         .map(|text| return text.trim().to_string())
         .unwrap_or_default();
     assert_eq!(running, name, "these arms run only in the guest {name}");

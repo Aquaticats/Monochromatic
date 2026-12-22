@@ -114,7 +114,7 @@ fn in_guest() -> bool {
         println!("SKIP M arms: {GUEST} unset");
         return false;
     };
-    let running = std::fs::read_to_string("/etc/hostname")
+    let running = std::fs::read_to_string("/proc/sys/kernel/hostname")
         .map(|t| return t.trim().to_string())
         .unwrap_or_default();
     assert_eq!(running, name);
