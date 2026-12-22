@@ -58,6 +58,12 @@ including a dotfile:
 </picture>
 </a>
 
+**Known issues** with `--all`:
+outside a Git repository it also scans files that `.gitignore` names
+([issue 7198](https://github.com/Aquaticats/Monochromatic/issues/7198)),
+and findings in several files can come in a different order each time
+([issue 7199](https://github.com/Aquaticats/Monochromatic/issues/7199)).
+
 Build the rules cache ahead of time,
 then scan without the cache warning:
 
