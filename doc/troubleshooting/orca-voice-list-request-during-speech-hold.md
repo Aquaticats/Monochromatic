@@ -88,8 +88,11 @@ while the Orca debug log stopped at the `Searching for language='en' dialect='GB
 and no further `SPEECH OUTPUT` line appeared during the 90-second run.
 
 After the module answered during a hold,
-the Chromium and Electron pages spoke the page title and `Speak Target button`
-with the default `auto-language-switching=true`.
+the Chromium and Electron pages spoke the page title and the focused button
+with the default `auto-language-switching=true`;
+Orca splits the button name and role at the voice change between them,
+as recorded in
+[`orca-automatic-language-switching-splits-a-name-and-role.md`](orca-automatic-language-switching-splits-a-name-and-role.md).
 The unit test `a_voice_list_request_during_a_hold_is_answered` in
 `package/nested-wayland-session/cli/src/speech_recording_module_tests.rs`
 sends `LIST VOICES` during a 2000 ms hold and checks for `200 OK VOICE LIST SENT` before the hold ends.

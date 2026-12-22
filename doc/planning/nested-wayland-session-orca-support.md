@@ -325,3 +325,9 @@ a host check added during implementation refused the second session.
   [`doc/troubleshooting/chromium-opens-window-before-page-title-reaches-orca.md`](../troubleshooting/chromium-opens-window-before-page-title-reaches-orca.md).
 - The container keeps one browser session in memory at a time by serializing tests whose binary or test name
   contains `orca` with `.config/nextest.toml`.
+- With automatic language switching restored,
+  Orca splits an accessible name and role at the voice change between them,
+  so the browser test harness joins adjacent speech records with `%20`
+  while keeping the exact phrase assertions;
+  see
+  [`doc/troubleshooting/orca-automatic-language-switching-splits-a-name-and-role.md`](../troubleshooting/orca-automatic-language-switching-splits-a-name-and-role.md).

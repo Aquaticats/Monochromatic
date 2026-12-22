@@ -371,6 +371,7 @@ pub fn read_speech_until(
     let deadline = Instant::now() + SPEECH_BOUND;
     let mut since: u64 = 0;
     let mut transcript = String::new();
+    let mut has_utterance = false;
     loop {
         let request =
             format!("speech --since {since} --quiet-ms {SPEECH_QUIET_MS} --timeout-ms {SPEECH_TIMEOUT_MS}");
@@ -390,8 +391,13 @@ pub fn read_speech_until(
                     since = since.max(value);
                 }
                 if let Some(text) = record.find("text=") {
+                    // Orca can split one phrase into adjacent records when the voice changes between name and role;
+                    // join records with the encoded space so a phrase spoken across them still matches.
+                    if has_utterance {
+                        transcript.push_str("%20");
+                    }
                     transcript.push_str(&record[text + 5..]);
-                    transcript.push('\n');
+                    has_utterance = true;
                 }
             }
             if expected.iter().all(|snippet| return transcript.contains(snippet)) {

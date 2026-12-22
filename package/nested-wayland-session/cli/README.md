@@ -2284,6 +2284,10 @@ also while it holds a spoken message,
 so Orca's automatic language switching cannot stall speech
 (see [`doc/troubleshooting/orca-voice-list-request-during-speech-hold.md`](
 ../../../doc/troubleshooting/orca-voice-list-request-during-speech-hold.md)).
+With language switching on,
+Orca can split an accessible name and its role at the voice change between them
+(see [`doc/troubleshooting/orca-automatic-language-switching-splits-a-name-and-role.md`](
+../../../doc/troubleshooting/orca-automatic-language-switching-splits-a-name-and-role.md)).
 `--screen-reader-settings PATH` copies the keys of another GLib keyfile into that session file,
 with the user's values overriding the defaults;
 GLib's keyfile group syntax is used as written,
