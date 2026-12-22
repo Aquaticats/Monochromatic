@@ -5,6 +5,22 @@
  */
 
 export {
+  containerFieldOf,
+  containerRequirementArguments,
+  isContainerCapability,
+  isContainerPackage,
+  isContainerSysctl,
+  KNOWN_CONTAINER_CAPABILITIES,
+  KNOWN_CONTAINER_PACKAGES,
+  KNOWN_CONTAINER_SYSCTLS,
+  NO_CONTAINER_REQUIREMENTS,
+  validateContainerRequirements,
+  type ContainerCapability,
+  type ContainerPackage,
+  type ContainerRequirements,
+  type ContainerSysctl,
+} from './container-requirements.ts';
+export {
   CastFormatError,
   CliUsageError,
   PrivateDataError,
@@ -27,6 +43,7 @@ export {
   CLOCK_MASK,
   COMPARISON_MASKS,
   DURATION_MASK,
+  LOG_FILE_MASK,
   PROCESS_MASK,
   VERSION_MASK,
   type TextMask,
@@ -113,15 +130,11 @@ export {
   type ResolvedScenarioSampleFile,
 } from './sample-files.ts';
 export {
-  DEFAULT_COLUMNS,
   DEFAULT_END_PAUSE_MS,
   DEFAULT_READING_PAUSE_MS,
-  DEFAULT_ROWS,
   DEFAULT_STEP_TIMEOUT_MS,
   DEFAULT_TYPE_CHARACTER_INTERVAL_MS,
   DEFAULT_TYPE_ENTER_PAUSE_MS,
-  scenarioColumns,
-  scenarioRows,
   validateScenario,
   type KeyStep,
   type Scenario,
@@ -132,6 +145,12 @@ export {
   type WaitForStep,
   type WriteFileStep,
 } from './scenario.ts';
+export {
+  DEFAULT_COLUMNS,
+  DEFAULT_ROWS,
+  scenarioColumns,
+  scenarioRows,
+} from './scenario-dimensions.ts';
 export {
   keyBytesOf,
   SCENARIO_KEYS,

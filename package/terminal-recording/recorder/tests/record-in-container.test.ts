@@ -245,6 +245,35 @@ await describe({
       },
     },),
     it({
+      name: 'grants a scenario only the named container rights and package it asks for',
+      timeout: 180_000,
+      fn: async () => {
+        const out = join(readmeDirectory, 'container-rights.cast',);
+        const result = await runCli({
+          cacheRoot,
+          args: [
+            'record',
+            join(fixturesDirectory, 'container-rights.scenario.ts',),
+            '--cli',
+            join(fixturesDirectory, 'container-rights-probe.ts',),
+            '--name',
+            'rights-probe',
+            '--out',
+            out,
+          ],
+        },);
+        expect(result.code,).toBe(0,);
+        const castText = await readFile(out, 'utf8',);
+        expect(castText,).toContain('rights probe ok',);
+        const scan = await runCli({
+          cacheRoot,
+          args: ['scan', out,],
+        },);
+        expect(scan.code,).toBe(0,);
+        expect(scan.stdout,).toContain(`clean: ${out}`,);
+      },
+    },),
+    it({
       name: 'reports a planted change in a cast',
       timeout: 60_000,
       fn: async () => {

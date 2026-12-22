@@ -14,6 +14,7 @@ import {
   compareCasts,
   COMPARISON_MASKS,
   DURATION_MASK,
+  LOG_FILE_MASK,
   parseCast,
   PROCESS_MASK,
   VERSION_MASK,
@@ -97,6 +98,11 @@ function maskCases(): readonly MaskCase[] {
       right: 'started at 2027-01-02T03:04:05+02:00 and ended 00:00:01',
     },
     {
+      mask: LOG_FILE_MASK,
+      left: 'open /home/recorder/.local/state/monochromatic/log/2026-12-22/2026-12-22T07-47-47.160Z.c68d140b-74e4-4445-aaa7-471588baa617.log.jsonl failed',
+      right: 'open /home/recorder/.local/state/monochromatic/log/2027-01-02/2027-01-02T00-00-01.000Z.00000000-0000-4000-8000-000000000000.log.jsonl failed',
+    },
+    {
       mask: DURATION_MASK,
       left: 'finished in 12 ms',
       right: 'finished in 1.5 seconds',
@@ -175,11 +181,12 @@ await describe({
             expect(result.report,).toContain('match',);
             expect(result.masks,).toEqual([
               'clock',
+              'log-file',
               'duration',
               'version',
               'process',
             ],);
-            expect(COMPARISON_MASKS,).toHaveLength(4,);
+            expect(COMPARISON_MASKS,).toHaveLength(5,);
           },
         },),
         ...maskCases().map(function makeMaskTest(entry,) {

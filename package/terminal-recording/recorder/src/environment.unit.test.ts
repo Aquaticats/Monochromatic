@@ -138,6 +138,37 @@ await describe({
             expect(args,).toContain('--cpus=2',);
             expect(args,).toContain('--memory=1g',);
             expect(args,).toContain('--pids-limit=256',);
+            expect(args,).not.toContain('--privileged',);
+            expect(args.some(function isCapability(argument,): boolean {
+              return argument.startsWith('--cap-add',);
+            },),).toBe(false,);
+            expect(args,).not.toContain('--sysctl',);
+          },
+        },),
+        it({
+          name: 'adds only the named rights a scenario asks for and keeps the network off',
+          fn: async () => {
+            const args = buildPodmanRunArguments({
+              image: 'localhost/monochromatic/terminal-recording:latest',
+              imageReference:
+                'localhost/monochromatic/terminal-recording:latest@sha256:0',
+              stagingDirectory: '/cache/staging',
+              castFileName: 'demo.cast',
+              limits: DEFAULT_CONTAINER_LIMITS,
+              container: {
+                capabilities: ['NET_ADMIN',],
+                sysctls: ['net.ipv4.conf.all.src_valid_mark=1',],
+                packages: ['wireguard-tools',],
+              },
+            },);
+            expect(args,).toContain('--cap-add=NET_ADMIN',);
+            expect(valueAfter(args, '--sysctl',),).toBe(
+              'net.ipv4.conf.all.src_valid_mark=1',
+            );
+            expect(args,).toContain('--network=none',);
+            expect(args,).toContain('--read-only',);
+            expect(args,).not.toContain('--privileged',);
+            expect(args,).not.toContain('--network=host',);
           },
         },),
       ],

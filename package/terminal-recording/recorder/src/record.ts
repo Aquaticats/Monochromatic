@@ -260,6 +260,14 @@ export async function defaultHostPrivateValues(): Promise<
    */
   const bootId = await readHostIdentifier('/proc/sys/kernel/random/boot_id',);
   /**
+   Boot id as hexadecimal without its hyphens, the form session metadata
+   such as a terminal OSC 3008 sequence carries.
+   */
+  const bareBootId = bootId.replaceAll(
+    '-',
+    '',
+  );
+  /**
    Named host-private values to refuse in a cast.
    */
   const values: readonly {
@@ -282,6 +290,12 @@ export async function defaultHostPrivateValues(): Promise<
       label: 'host boot id',
       value: bootId,
     },
+    ...bareBootId === bootId ? [] : [
+      {
+        label: 'host boot id without hyphens',
+        value: bareBootId,
+      },
+    ],
     {
       label: 'host working folder',
       value: process.cwd(),

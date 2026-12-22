@@ -31,8 +31,8 @@ import type {
 import {
   scenarioColumns,
   scenarioRows,
-  type Scenario,
-} from './scenario.ts';
+} from './scenario-dimensions.ts';
+import type { Scenario, } from './scenario.ts';
 
 /**
  The asciinema release binary inside the recording image.

@@ -400,6 +400,61 @@ await describe({
           },
         },),
         it({
+          name: 'keeps named container rights and packages a scenario asks for',
+          fn: async () => {
+            const scenario = validateScenario({
+              name: 'rights',
+              title: 'Rights',
+              container: {
+                capabilities: ['NET_ADMIN',],
+                sysctls: ['net.ipv4.conf.all.src_valid_mark=1',],
+                packages: ['wireguard-tools',],
+              },
+              steps: [{ kind: 'waitForExit', },],
+            },);
+            expect(scenario.container,).toEqual({
+              capabilities: ['NET_ADMIN',],
+              sysctls: ['net.ipv4.conf.all.src_valid_mark=1',],
+              packages: ['wireguard-tools',],
+            },);
+          },
+        },),
+        it({
+          name: 'refuses unknown, malformed and repeated container requirements',
+          fn: async () => {
+            const failures: string[] = [];
+            const cases: unknown[] = [
+              { capabilities: ['SYS_ADMIN',], },
+              { sysctls: ['net.ipv4.ip_forward=1',], },
+              { packages: ['nftables',], },
+              { capabilities: 'NET_ADMIN', },
+              { packages: ['wireguard-tools', 'wireguard-tools',], },
+              { capabilities: [7,], },
+            ];
+            for (const container of cases) {
+              try {
+                validateScenario({
+                  name: 'bad',
+                  title: 'Bad',
+                  container,
+                  steps: [{ kind: 'waitForExit', },],
+                },);
+              }
+              catch (error) {
+                failures.push(caughtValueText(error,),);
+              }
+            }
+            expect(failures,).toHaveLength(cases.length,);
+            expect(failures[0],).toContain('does not know "SYS_ADMIN"',);
+            expect(failures[0],).toContain('NET_ADMIN',);
+            expect(failures[1],).toContain('does not know "net.ipv4.ip_forward=1"',);
+            expect(failures[2],).toContain('does not know "nftables"',);
+            expect(failures[3],).toContain('must be an array',);
+            expect(failures[4],).toContain('repeats "wireguard-tools"',);
+            expect(failures[5],).toContain('entries must be strings',);
+          },
+        },),
+        it({
           name: 'names the viewing pace defaults in milliseconds',
           fn: async () => {
             expect(DEFAULT_TYPE_CHARACTER_INTERVAL_MS,).toBeLessThan(

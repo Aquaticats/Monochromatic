@@ -45,6 +45,24 @@ It carries the exact approved versions:
 The GPL asciinema binary exists only in this local image and is never
 committed to the repository.
 
+### Programs and the workstation's AppArmor profiles
+
+The image installs `wireguard-tools` from the CachyOS repositories and copies
+`/usr/bin/wg` and `/usr/bin/ip` to `/usr/local/bin/wg` and `/usr/local/bin/ip`.
+Those copies are there because AppArmor on a workstation matches those programs by path and reaches into containers:
+its `ip` profile refused to open a batch file under `/home/recorder` with
+`Cannot open file ... for reading: Permission denied`,
+and its `wg` profile allows only `/etc/wireguard`,
+so `wg addconf` could not read the temporary config under the home folder.
+A copy under `/usr/local/bin` matches no profile,
+and works on a workstation and on a GitHub runner alike.
+
+The image also lets only `recorder` run the staged `wg-quicker` through sudo without a password,
+which is the narrowest rule that lets `wg-quicker` relaunch its root-only lifecycle in the throwaway container.
+`pam_systemd` is removed from `/etc/pam.d/sudo` there because with a terminal
+it writes an OSC 3008 sequence carrying the kernel boot id,
+which a container shares with its host.
+
 ### Install behaviour on macOS and Windows
 
 `node-pty` is a `dependencies` entry marked optional in `dependenciesMeta`,
@@ -60,7 +78,9 @@ The recorder itself also refuses any platform other than Linux x64.
 A scenario is a committed `.ts` file whose default export holds `name`,
 `title`,
 optional `columns` and `rows` (default 100 by 30),
-optional pacing settings and sample files,
+optional pacing settings,
+sample files,
+optional container requirements,
 and `steps`.
 The last step must be `waitForExit`,
 so writing stops before the program exits and the exit event is awaited
@@ -167,6 +187,37 @@ a `waitFor` step can override `readingPauseMs`,
 and a `waitForExit` step can override `endPauseMs`.
 All are non-negative integers in milliseconds,
 and unit tests inject the clock instead of waiting.
+
+### Container rights and packages
+
+A scenario that needs more than the default container asks for each right or
+package by name in an optional `container` field:
+
+```ts
+// package/demo/asset/readme/demo.scenario.ts
+const scenario: Scenario = {
+  name: 'demo',
+  title: 'Demo with network rights',
+  container: {
+    capabilities: ['NET_ADMIN'],
+    sysctls: ['net.ipv4.conf.all.src_valid_mark=1'],
+    packages: ['wireguard-tools'],
+  },
+  steps: [{ kind: 'waitForExit' }],
+};
+```
+
+The recorder refuses a name it does not know.
+The known capabilities are `NET_ADMIN`,
+the known sysctls are `net.ipv4.conf.all.src_valid_mark=1`,
+and the known package is `wireguard-tools`.
+Capabilities become `--cap-add` flags and sysctls become `--sysctl` arguments;
+requested packages name what the image built from `Containerfile` carries.
+The container still runs with `--network=none`,
+a read-only root,
+no `--privileged`,
+and its default limits,
+and a scenario that asks for nothing keeps its arguments unchanged.
 
 ### Sample files and outside changes
 
@@ -286,7 +337,8 @@ The scan refuses:
   the host home folder,
   host name,
   `/etc/machine-id`,
-  the boot id and the host working folder;
+  the boot id,
+  the boot id without hyphens and the host working folder;
 - any home-folder path under `/home/` or `/Users/` other than `/home/recorder`;
 - credential-shaped strings:
   private key blocks,
@@ -319,6 +371,9 @@ It then applies these declared masks to both sides:
 
 - `clock`:
   ISO 8601 date-times and times of day with seconds.
+- `log-file`:
+  generated logger file paths with their day folder,
+  timestamp and UUID.
 - `duration`:
   numbers followed by a time unit from nanoseconds to hours.
 - `version`:
@@ -347,6 +402,8 @@ interface:
   a staging folder,
   the recorder bundle path,
   and optional image and container bounds.
+- the scenario's checked container requirements become `--cap-add` and `--sysctl` arguments,
+  while the network stays off.
 - it returns the staged cast path and the digest-qualified image reference.
 
 Later work for stand-in services,
@@ -364,6 +421,7 @@ pants --no-pantsd export-codegen //package/terminal-recording/recorder:test.cont
 ```
 
 The unit tests cover scenario validation,
+including refused unknown container rights and packages,
 the viewing pace with an injected clock,
 the pseudo-terminal driver with a prompt that never appears and an early exit,
 sample files from text and beside the scenario,
@@ -377,6 +435,8 @@ and the rebuilt image digest.
 `test.container` records the committed sample fixture twice in the container,
 matches the replays,
 places sample files and records an outside change with its caption,
+grants a scenario the capability,
+sysctl and package it names,
 reports a planted change,
 and checks the missing-prompt,
 early-exit and private-data failure paths with the real `node-pty` and

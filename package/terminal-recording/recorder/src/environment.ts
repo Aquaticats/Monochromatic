@@ -91,6 +91,10 @@ export function createPodmanRecordingEnvironment({
       const imageReference = await resolveImageReference(imageName,);
       await stageInputs(request,);
       /**
+       Container rights requested by the scenario, absent when none.
+       */
+      const { container: scenarioContainer, } = request.scenario;
+      /**
        Complete podman run argument list for this recording.
        */
       const args = buildPodmanRunArguments({
@@ -99,6 +103,9 @@ export function createPodmanRecordingEnvironment({
         stagingDirectory: request.stagingDirectory,
         castFileName: request.castFileName,
         limits: request.limits ?? limits,
+        ...scenarioContainer === undefined
+          ? {}
+          : { container: scenarioContainer, },
       },);
       /**
        Result of running the throwaway recording container.

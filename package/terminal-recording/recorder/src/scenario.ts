@@ -6,6 +6,10 @@
  import the `Scenario` type from this package's `/ts` subpath and nothing else.
  */
 
+import {
+  containerFieldOf,
+  type ContainerRequirements,
+} from './container-requirements.ts';
 import { ScenarioError, } from './errors.ts';
 import {
   isScenarioKey,
@@ -28,18 +32,6 @@ import {
   isUnknownRecord,
   type UnknownRecord,
 } from './unknown-record.ts';
-
-/**
- Default terminal width of a recording, the size the accepted design measured
- (`doc/planning/terminal-recordings-in-every-cli-readme.md`, "What was
- measured": 100 columns by 30 rows).
- */
-export const DEFAULT_COLUMNS = 100;
-
-/**
- Default terminal height of a recording, from the same measurement.
- */
-export const DEFAULT_ROWS = 30;
 
 /**
  Default deadline for one scenario step.
@@ -198,6 +190,7 @@ export type Scenario = {
   readonly readingPauseMs?: number;
   readonly endPauseMs?: number;
   readonly sampleFiles?: readonly ScenarioSampleFile[];
+  readonly container?: ContainerRequirements;
   readonly steps: readonly ScenarioStep[];
 };
 
@@ -514,38 +507,7 @@ export function validateScenario(value: unknown,): Scenario {
     ...readingPauseMs === ABSENT ? {} : { readingPauseMs, },
     ...endPauseMs === ABSENT ? {} : { endPauseMs, },
     ...sampleFiles === NO_SAMPLE_FILES ? {} : { sampleFiles, },
+    ...containerFieldOf(value.container,),
     steps,
   };
-}
-
-/**
- Terminal columns a scenario records at.
-
- @param scenario - validated scenario
-
- @returns the scenario's columns, or {@link DEFAULT_COLUMNS}
-
- @example
- ```ts
- const columns = scenarioColumns(validateScenario(raw));
- ```
- */
-export function scenarioColumns(scenario: Scenario,): number {
-  return scenario.columns ?? DEFAULT_COLUMNS;
-}
-
-/**
- Terminal rows a scenario records at.
-
- @param scenario - validated scenario
-
- @returns the scenario's rows, or {@link DEFAULT_ROWS}
-
- @example
- ```ts
- const rows = scenarioRows(validateScenario(raw));
- ```
- */
-export function scenarioRows(scenario: Scenario,): number {
-  return scenario.rows ?? DEFAULT_ROWS;
 }
