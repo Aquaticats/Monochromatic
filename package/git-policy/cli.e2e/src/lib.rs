@@ -48,6 +48,83 @@ pub mod seeded_random;
 pub mod seeded_schedule;
 
 /// What:
+///  Declares the scenario service configuration records and constants.
+/// Why:
+///  The lifecycle and its helpers share one mode word list, fault variable, timing and supplied inputs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SERVICE_MODE_WORDS } from './service-launch-fixture.ts';
+/// ```
+pub mod concurrent_service_model;
+
+/// What:
+///  Computes the deterministic runtime, socket, journal and instance paths.
+/// Why:
+///  The scenario service and its controls must name one worktree and one directory the way TypeScript does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { scenarioRuntimeDirectory, instanceOf } from './service-fixture.ts';
+/// ```
+pub mod concurrent_service_paths;
+
+/// What:
+///  Probes the service socket and classifies absent connection failures.
+/// Why:
+///  Launch polls listening while lifecycle controls distinguish refusal from real errors.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isAbsent, listening } from './service-connection-fixture.ts';
+/// ```
+pub mod concurrent_service_connection;
+
+/// What:
+///  Builds the service arguments, environment and shared-supervisor launch.
+/// Why:
+///  The lifecycle delegates the supplied wrapper, Git path, fault switch and stderr capture to one module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawnService } from './service-launch-fixture.ts';
+/// ```
+pub mod concurrent_service_launch;
+
+/// What:
+///  Holds the process records, log captures, exit notices and lockable lifecycle state.
+/// Why:
+///  The service lifecycle shares these typed records between sync reads and background exit waits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const current = { child, log: '', ended, disposed: false };
+/// ```
+pub mod concurrent_service_state;
+
+/// What:
+///  Implements the scenario commit service lifecycle over the real launched helper.
+/// Why:
+///  Scenarios need bind, stall, resume, kill, restart, ensureRunning and disposal with shared logs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { startScenarioService } from './service-fixture.ts';
+/// ```
+pub mod concurrent_service;
+
+/// What:
+///  Adds the stall, resume, kill, stop and wait-for-exit methods to the scenario service.
+/// Why:
+///  Signals travel through pinned pidfds and waits carry the configured stop deadline.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// service.stall(); service.resume(); await service.kill();
+/// ```
+pub mod concurrent_service_signals;
+
+/// What:
 ///  Declares the JavaScript number rules shared by the trace parsers and the limit check.
 /// Why:
 ///  The reference implementation reads counts and sizes through `Number` and `Number.isSafeInteger`.
