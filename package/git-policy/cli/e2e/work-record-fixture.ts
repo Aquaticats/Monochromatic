@@ -176,9 +176,13 @@ export async function pushRecordNames({
 export async function waitForPushRecord(observation: Readonly<{
   repository: Pick<ScenarioRepository, 'branch' | 'gitDir'>;
 }> & (Readonly<{ running: Pick<RunningProcess, 'isSettled'>; }> | Readonly<{ until: 'claimed'; }>),): Promise<'record' | 'settled' | 'timeout'> {
-  /** Only the claim observation can outlive its client. */
+  /**
+   Only the claim observation can outlive its client.
+   */
   const { repository, } = observation;
-  /** Any landing state is enough for a client kill. */
+  /**
+   Any landing state is enough for a client kill.
+   */
   const states = 'until' in observation ? ['claimed',] : STATES;
   /**
    When the wait ends.
@@ -189,10 +193,14 @@ export async function waitForPushRecord(observation: Readonly<{
      Check terminal evidence before looking for the requested record.
      This order keeps a claim visible if the client exits between the two observations.
      */
-    const settled = 'running' in observation ? observation.running.isSettled() : (await pushRecordNames({
-      repository,
-      states: ['done', 'failed',],
-    },)).length > 0;
+    const settled = 'running' in observation ? observation.running
+      .isSettled() : (await pushRecordNames({
+        repository,
+        states: [
+          'done',
+          'failed',
+        ],
+      },)).length > 0;
     if ((await pushRecordNames({
       repository,
       states,

@@ -284,7 +284,10 @@ export async function runScenario({
             ?.outcome
             .stderr
             .trim()
-            .replaceAll('\n', ' | ',);
+            .replaceAll(
+            '\n',
+            ' | ',
+            );
           return {
             label: attempt.label,
             exitCode: attempt.exitCode,
