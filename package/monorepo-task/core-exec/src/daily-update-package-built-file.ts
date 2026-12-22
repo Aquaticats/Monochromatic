@@ -173,6 +173,10 @@ function parsedDeclaration({
   readonly text: string;
   readonly declarationPath: string;
 },): unknown {
+  // Both the filesystem reader and the in-memory package supply empty text for an absent declaration.
+  // Direct imports of built files still need the source scan in builtFileReadBy.
+  if (text === '')
+    return undefined;
   try {
     return JSON.parse(text,);
   }
