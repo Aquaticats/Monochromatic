@@ -1,0 +1,1197 @@
+{
+  "source": {
+    "commit": "879c2d54de180254dbb6ec76b9501a296f7b9bf3",
+    "files": [
+      "package/git-policy/cli/bin/native-lock-check.ts",
+      "package/git-policy/cli/bin/native-gate-arguments.ts",
+      "package/git-policy/cli/bin/native-gate-main.ts",
+      "package/git-policy/cli/bin/native-gate-run.ts"
+    ]
+  },
+  "metadataDeadlineMilliseconds": 600000,
+  "cases": [
+    {
+      "id": "prints-one-line-per-positional-manifest",
+      "args": [
+        "--checkout",
+        "<fixture>/repo",
+        "a",
+        "b"
+      ],
+      "directories": [
+        "repo/a",
+        "repo/b"
+      ],
+      "cargo": {
+        "mode": "standin",
+        "outcomes": [
+          {
+            "status": 0,
+            "stdout": "{\"packages\":[]}\n",
+            "stderr": ""
+          },
+          {
+            "status": 0,
+            "stdout": "{\"packages\":[]}\n",
+            "stderr": ""
+          }
+        ]
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "0 a \n0 b \n",
+        "stderr": "",
+        "invocations": [
+          {
+            "call": 0,
+            "cwd": "<fixture>/repo/a",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--format-version",
+              "1"
+            ],
+            "cargoTargetDir": null,
+            "inputsPresent": {
+              "Cargo.toml": false,
+              "Cargo.lock": false,
+              "src": false,
+              "fuzz_targets": false,
+              "seed": false
+            }
+          },
+          {
+            "call": 1,
+            "cwd": "<fixture>/repo/b",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--format-version",
+              "1"
+            ],
+            "cargoTargetDir": null,
+            "inputsPresent": {
+              "Cargo.toml": false,
+              "Cargo.lock": false,
+              "src": false,
+              "fuzz_targets": false,
+              "seed": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "names-failing-manifest-and-cargo-error",
+      "args": [
+        "--checkout",
+        "<fixture>/repo",
+        "a",
+        "b"
+      ],
+      "directories": [
+        "repo/a",
+        "repo/b"
+      ],
+      "cargo": {
+        "mode": "standin",
+        "outcomes": [
+          {
+            "status": 0,
+            "stdout": "{\"packages\":[]}\n",
+            "stderr": ""
+          },
+          {
+            "status": 101,
+            "stdout": "",
+            "stderr": "error: failed to select a version for the requirement `pin = \"^2\"`\n"
+          }
+        ]
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "0 a \n101 b error: failed to select a version for the requirement `pin = \"^2\"`\n",
+        "stderr": "",
+        "invocations": [
+          {
+            "call": 0,
+            "cwd": "<fixture>/repo/a",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--format-version",
+              "1"
+            ],
+            "cargoTargetDir": null,
+            "inputsPresent": {
+              "Cargo.toml": false,
+              "Cargo.lock": false,
+              "src": false,
+              "fuzz_targets": false,
+              "seed": false
+            }
+          },
+          {
+            "call": 1,
+            "cwd": "<fixture>/repo/b",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--format-version",
+              "1"
+            ],
+            "cargoTargetDir": null,
+            "inputsPresent": {
+              "Cargo.toml": false,
+              "Cargo.lock": false,
+              "src": false,
+              "fuzz_targets": false,
+              "seed": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "checks-recorded-manifests-with-no-positionals",
+      "args": [
+        "--checkout",
+        "<fixture>/repo"
+      ],
+      "directories": [
+        "repo/package/git-policy/cli",
+        "repo/package/git-policy/cli.fuzz",
+        "repo/package/linter/monochromatic-lint",
+        "repo/package/linter/monochromatic-lint.fuzz",
+        "repo/package/forbidden-strings/cli",
+        "repo/package/forbidden-strings/core",
+        "repo/package/jsonc-edit/core-rust"
+      ],
+      "files": [
+        {
+          "from": "crates/sample/Cargo.toml.fixture",
+          "to": "repo/package/git-policy/cli/Cargo.toml"
+        },
+        {
+          "from": "crates/sample/src/lib.rs.fixture",
+          "to": "repo/package/git-policy/cli/src/lib.rs"
+        }
+      ],
+      "cargo": {
+        "mode": "standin",
+        "outcomes": [
+          {
+            "status": 0,
+            "stdout": "{\"packages\":[]}\n",
+            "stderr": ""
+          },
+          {
+            "status": 0,
+            "stdout": "{\"packages\":[]}\n",
+            "stderr": ""
+          },
+          {
+            "status": 0,
+            "stdout": "{\"packages\":[]}\n",
+            "stderr": ""
+          },
+          {
+            "status": 0,
+            "stdout": "{\"packages\":[]}\n",
+            "stderr": ""
+          },
+          {
+            "status": 0,
+            "stdout": "{\"packages\":[]}\n",
+            "stderr": ""
+          },
+          {
+            "status": 0,
+            "stdout": "{\"packages\":[]}\n",
+            "stderr": ""
+          },
+          {
+            "status": 0,
+            "stdout": "{\"packages\":[]}\n",
+            "stderr": ""
+          }
+        ]
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "0 package/git-policy/cli \n0 package/git-policy/cli.fuzz \n0 package/linter/monochromatic-lint \n0 package/linter/monochromatic-lint.fuzz \n0 package/forbidden-strings/cli \n0 package/forbidden-strings/core \n0 package/jsonc-edit/core-rust \n",
+        "stderr": "",
+        "invocations": [
+          {
+            "call": 0,
+            "cwd": "<fixture>/repo/package/git-policy/cli",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--format-version",
+              "1"
+            ],
+            "cargoTargetDir": null,
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": false,
+              "src": true,
+              "fuzz_targets": false,
+              "seed": false
+            }
+          },
+          {
+            "call": 1,
+            "cwd": "<fixture>/repo/package/git-policy/cli.fuzz",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--format-version",
+              "1"
+            ],
+            "cargoTargetDir": null,
+            "inputsPresent": {
+              "Cargo.toml": false,
+              "Cargo.lock": false,
+              "src": false,
+              "fuzz_targets": false,
+              "seed": false
+            }
+          },
+          {
+            "call": 2,
+            "cwd": "<fixture>/repo/package/linter/monochromatic-lint",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--format-version",
+              "1"
+            ],
+            "cargoTargetDir": null,
+            "inputsPresent": {
+              "Cargo.toml": false,
+              "Cargo.lock": false,
+              "src": false,
+              "fuzz_targets": false,
+              "seed": false
+            }
+          },
+          {
+            "call": 3,
+            "cwd": "<fixture>/repo/package/linter/monochromatic-lint.fuzz",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--format-version",
+              "1"
+            ],
+            "cargoTargetDir": null,
+            "inputsPresent": {
+              "Cargo.toml": false,
+              "Cargo.lock": false,
+              "src": false,
+              "fuzz_targets": false,
+              "seed": false
+            }
+          },
+          {
+            "call": 4,
+            "cwd": "<fixture>/repo/package/forbidden-strings/cli",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--format-version",
+              "1"
+            ],
+            "cargoTargetDir": null,
+            "inputsPresent": {
+              "Cargo.toml": false,
+              "Cargo.lock": false,
+              "src": false,
+              "fuzz_targets": false,
+              "seed": false
+            }
+          },
+          {
+            "call": 5,
+            "cwd": "<fixture>/repo/package/forbidden-strings/core",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--format-version",
+              "1"
+            ],
+            "cargoTargetDir": null,
+            "inputsPresent": {
+              "Cargo.toml": false,
+              "Cargo.lock": false,
+              "src": false,
+              "fuzz_targets": false,
+              "seed": false
+            }
+          },
+          {
+            "call": 6,
+            "cwd": "<fixture>/repo/package/jsonc-edit/core-rust",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--format-version",
+              "1"
+            ],
+            "cargoTargetDir": null,
+            "inputsPresent": {
+              "Cargo.toml": false,
+              "Cargo.lock": false,
+              "src": false,
+              "fuzz_targets": false,
+              "seed": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "re-resolves-before-locked-check-when-refresh-asked",
+      "args": [
+        "--checkout",
+        "<fixture>/repo",
+        "--refresh",
+        "a",
+        "b"
+      ],
+      "directories": [
+        "repo/a",
+        "repo/b"
+      ],
+      "cargo": {
+        "mode": "standin",
+        "outcomes": [
+          {
+            "status": 0,
+            "stdout": "{\"packages\":[]}\n",
+            "stderr": ""
+          },
+          {
+            "status": 0,
+            "stdout": "{\"packages\":[]}\n",
+            "stderr": ""
+          },
+          {
+            "status": 0,
+            "stdout": "{\"packages\":[]}\n",
+            "stderr": ""
+          },
+          {
+            "status": 101,
+            "stdout": "",
+            "stderr": "error: failed to select a version for the requirement `pin = \"^2\"`\n"
+          }
+        ]
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "refresh=0 locked=0 a \nrefresh=0 locked=101 b error: failed to select a version for the requirement `pin = \"^2\"`\n",
+        "stderr": "",
+        "invocations": [
+          {
+            "call": 0,
+            "cwd": "<fixture>/repo/a",
+            "args": [
+              "metadata",
+              "--offline",
+              "--format-version",
+              "1"
+            ],
+            "cargoTargetDir": null,
+            "inputsPresent": {
+              "Cargo.toml": false,
+              "Cargo.lock": false,
+              "src": false,
+              "fuzz_targets": false,
+              "seed": false
+            }
+          },
+          {
+            "call": 1,
+            "cwd": "<fixture>/repo/a",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--format-version",
+              "1"
+            ],
+            "cargoTargetDir": null,
+            "inputsPresent": {
+              "Cargo.toml": false,
+              "Cargo.lock": false,
+              "src": false,
+              "fuzz_targets": false,
+              "seed": false
+            }
+          },
+          {
+            "call": 2,
+            "cwd": "<fixture>/repo/b",
+            "args": [
+              "metadata",
+              "--offline",
+              "--format-version",
+              "1"
+            ],
+            "cargoTargetDir": null,
+            "inputsPresent": {
+              "Cargo.toml": false,
+              "Cargo.lock": false,
+              "src": false,
+              "fuzz_targets": false,
+              "seed": false
+            }
+          },
+          {
+            "call": 3,
+            "cwd": "<fixture>/repo/b",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--format-version",
+              "1"
+            ],
+            "cargoTargetDir": null,
+            "inputsPresent": {
+              "Cargo.toml": false,
+              "Cargo.lock": false,
+              "src": false,
+              "fuzz_targets": false,
+              "seed": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "refresh-failure-does-not-fail-when-locked-passes",
+      "args": [
+        "--checkout",
+        "<fixture>/repo",
+        "--refresh",
+        "a"
+      ],
+      "directories": [
+        "repo/a"
+      ],
+      "cargo": {
+        "mode": "standin",
+        "outcomes": [
+          {
+            "status": 101,
+            "stdout": "",
+            "stderr": "error: refresh floor\n"
+          },
+          {
+            "status": 0,
+            "stdout": "{\"packages\":[]}\n",
+            "stderr": ""
+          }
+        ]
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "refresh=101 locked=0 a \n",
+        "stderr": "",
+        "invocations": [
+          {
+            "call": 0,
+            "cwd": "<fixture>/repo/a",
+            "args": [
+              "metadata",
+              "--offline",
+              "--format-version",
+              "1"
+            ],
+            "cargoTargetDir": null,
+            "inputsPresent": {
+              "Cargo.toml": false,
+              "Cargo.lock": false,
+              "src": false,
+              "fuzz_targets": false,
+              "seed": false
+            }
+          },
+          {
+            "call": 1,
+            "cwd": "<fixture>/repo/a",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--format-version",
+              "1"
+            ],
+            "cargoTargetDir": null,
+            "inputsPresent": {
+              "Cargo.toml": false,
+              "Cargo.lock": false,
+              "src": false,
+              "fuzz_targets": false,
+              "seed": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "cuts-long-cargo-detail-to-report-width",
+      "args": [
+        "--checkout",
+        "<fixture>/repo",
+        "a"
+      ],
+      "directories": [
+        "repo/a"
+      ],
+      "cargo": {
+        "mode": "standin",
+        "outcomes": [
+          {
+            "status": 101,
+            "stdout": "",
+            "stderr": "warning: something\n  error: yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\n"
+          }
+        ]
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "101 a error: yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\n",
+        "stderr": "",
+        "invocations": [
+          {
+            "call": 0,
+            "cwd": "<fixture>/repo/a",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--format-version",
+              "1"
+            ],
+            "cargoTargetDir": null,
+            "inputsPresent": {
+              "Cargo.toml": false,
+              "Cargo.lock": false,
+              "src": false,
+              "fuzz_targets": false,
+              "seed": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "prints-empty-detail-when-cargo-error-has-no-error-line",
+      "args": [
+        "--checkout",
+        "<fixture>/repo",
+        "a"
+      ],
+      "directories": [
+        "repo/a"
+      ],
+      "cargo": {
+        "mode": "standin",
+        "outcomes": [
+          {
+            "status": 1,
+            "stdout": "",
+            "stderr": "warning only\n"
+          }
+        ]
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "1 a \n",
+        "stderr": "",
+        "invocations": [
+          {
+            "call": 0,
+            "cwd": "<fixture>/repo/a",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--format-version",
+              "1"
+            ],
+            "cargoTargetDir": null,
+            "inputsPresent": {
+              "Cargo.toml": false,
+              "Cargo.lock": false,
+              "src": false,
+              "fuzz_targets": false,
+              "seed": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "refuses-unknown-option",
+      "args": [
+        "--checkout",
+        "<fixture>/repo",
+        "--locks",
+        "a"
+      ],
+      "directories": [
+        "repo/a"
+      ],
+      "cargo": {
+        "mode": "standin",
+        "outcomes": []
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "Unknown option '--locks'. To specify a positional argument starting with a '-', place it at the end of the command after '--', as in '-- \"--locks\" This command takes --checkout, --refresh, and everything after -- is a positional argument.\n",
+        "invocations": []
+      }
+    },
+    {
+      "id": "refuses-repeated-checkout",
+      "args": [
+        "--checkout",
+        "<fixture>/repo",
+        "--checkout",
+        "<fixture>/repo",
+        "a"
+      ],
+      "directories": [
+        "repo/a"
+      ],
+      "cargo": {
+        "mode": "standin",
+        "outcomes": []
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "--checkout is given twice, so which of the two values names the gate is unknown.\n",
+        "invocations": []
+      }
+    },
+    {
+      "id": "refuses-missing-checkout-value",
+      "args": [
+        "--checkout"
+      ],
+      "directories": [],
+      "cargo": {
+        "mode": "standin",
+        "outcomes": []
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "Option '--checkout <value>' argument missing This command takes --checkout, --refresh, and everything after -- is a positional argument.\n",
+        "invocations": []
+      }
+    },
+    {
+      "id": "refuses-checkout-value-starting-with-dash",
+      "args": [
+        "--checkout",
+        "--refresh"
+      ],
+      "directories": [],
+      "cargo": {
+        "mode": "standin",
+        "outcomes": []
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "Option '--checkout' argument is ambiguous.\nDid you forget to specify the option argument for '--checkout'?\nTo specify an option argument starting with a dash use '--checkout=-XYZ'. This command takes --checkout, --refresh, and everything after -- is a positional argument.\n",
+        "invocations": []
+      }
+    },
+    {
+      "id": "refuses-value-on-refresh-flag",
+      "args": [
+        "--checkout",
+        "<fixture>/repo",
+        "--refresh=true",
+        "a"
+      ],
+      "directories": [
+        "repo/a"
+      ],
+      "cargo": {
+        "mode": "standin",
+        "outcomes": []
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "Option '--refresh' does not take an argument This command takes --checkout, --refresh, and everything after -- is a positional argument.\n",
+        "invocations": []
+      }
+    },
+    {
+      "id": "refuses-unknown-short-option",
+      "args": [
+        "--checkout",
+        "<fixture>/repo",
+        "-x"
+      ],
+      "directories": [
+        "repo/a"
+      ],
+      "cargo": {
+        "mode": "standin",
+        "outcomes": []
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "Unknown option '-x'. To specify a positional argument starting with a '-', place it at the end of the command after '--', as in '-- \"-x\" This command takes --checkout, --refresh, and everything after -- is a positional argument.\n",
+        "invocations": []
+      }
+    },
+    {
+      "id": "accepts-attached-checkout-and-repeated-refresh",
+      "args": [
+        "--checkout=<fixture>/repo",
+        "--refresh",
+        "--refresh",
+        "a"
+      ],
+      "directories": [
+        "repo/a"
+      ],
+      "cargo": {
+        "mode": "standin",
+        "outcomes": [
+          {
+            "status": 0,
+            "stdout": "{\"packages\":[]}\n",
+            "stderr": ""
+          },
+          {
+            "status": 0,
+            "stdout": "{\"packages\":[]}\n",
+            "stderr": ""
+          }
+        ]
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "refresh=0 locked=0 a \n",
+        "stderr": "",
+        "invocations": [
+          {
+            "call": 0,
+            "cwd": "<fixture>/repo/a",
+            "args": [
+              "metadata",
+              "--offline",
+              "--format-version",
+              "1"
+            ],
+            "cargoTargetDir": null,
+            "inputsPresent": {
+              "Cargo.toml": false,
+              "Cargo.lock": false,
+              "src": false,
+              "fuzz_targets": false,
+              "seed": false
+            }
+          },
+          {
+            "call": 1,
+            "cwd": "<fixture>/repo/a",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--format-version",
+              "1"
+            ],
+            "cargoTargetDir": null,
+            "inputsPresent": {
+              "Cargo.toml": false,
+              "Cargo.lock": false,
+              "src": false,
+              "fuzz_targets": false,
+              "seed": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "reads-flag-shaped-positional-after-separator",
+      "args": [
+        "--checkout",
+        "<fixture>/repo",
+        "--",
+        "--refresh"
+      ],
+      "directories": [
+        "repo/--refresh"
+      ],
+      "cargo": {
+        "mode": "standin",
+        "outcomes": [
+          {
+            "status": 0,
+            "stdout": "{\"packages\":[]}\n",
+            "stderr": ""
+          }
+        ]
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "0 --refresh \n",
+        "stderr": "",
+        "invocations": [
+          {
+            "call": 0,
+            "cwd": "<fixture>/repo/--refresh",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--format-version",
+              "1"
+            ],
+            "cargoTargetDir": null,
+            "inputsPresent": {
+              "Cargo.toml": false,
+              "Cargo.lock": false,
+              "src": false,
+              "fuzz_targets": false,
+              "seed": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "reads-single-dash-as-positional",
+      "args": [
+        "--checkout",
+        "<fixture>/repo",
+        "-"
+      ],
+      "directories": [
+        "repo/-"
+      ],
+      "cargo": {
+        "mode": "standin",
+        "outcomes": [
+          {
+            "status": 0,
+            "stdout": "{\"packages\":[]}\n",
+            "stderr": ""
+          }
+        ]
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "0 - \n",
+        "stderr": "",
+        "invocations": [
+          {
+            "call": 0,
+            "cwd": "<fixture>/repo/-",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--format-version",
+              "1"
+            ],
+            "cargoTargetDir": null,
+            "inputsPresent": {
+              "Cargo.toml": false,
+              "Cargo.lock": false,
+              "src": false,
+              "fuzz_targets": false,
+              "seed": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "resolves-relative-checkout-and-dotdot-directory",
+      "args": [
+        "--checkout",
+        "repo",
+        "a/../b"
+      ],
+      "directories": [
+        "repo/a",
+        "repo/b"
+      ],
+      "workingDirectory": "<fixture>",
+      "cargo": {
+        "mode": "standin",
+        "outcomes": [
+          {
+            "status": 0,
+            "stdout": "{\"packages\":[]}\n",
+            "stderr": ""
+          }
+        ]
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "0 a/../b \n",
+        "stderr": "",
+        "invocations": [
+          {
+            "call": 0,
+            "cwd": "<fixture>/repo/b",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--format-version",
+              "1"
+            ],
+            "cargoTargetDir": null,
+            "inputsPresent": {
+              "Cargo.toml": false,
+              "Cargo.lock": false,
+              "src": false,
+              "fuzz_targets": false,
+              "seed": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "uses-working-directory-when-checkout-omitted",
+      "args": [
+        "a"
+      ],
+      "directories": [
+        "repo/a"
+      ],
+      "workingDirectory": "<fixture>/repo",
+      "cargo": {
+        "mode": "standin",
+        "outcomes": [
+          {
+            "status": 0,
+            "stdout": "{\"packages\":[]}\n",
+            "stderr": ""
+          }
+        ]
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "0 a \n",
+        "stderr": "",
+        "invocations": [
+          {
+            "call": 0,
+            "cwd": "<fixture>/repo/a",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--format-version",
+              "1"
+            ],
+            "cargoTargetDir": null,
+            "inputsPresent": {
+              "Cargo.toml": false,
+              "Cargo.lock": false,
+              "src": false,
+              "fuzz_targets": false,
+              "seed": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "reports-start-failure-for-missing-directory",
+      "args": [
+        "--checkout",
+        "<fixture>/repo",
+        "a",
+        "missingdir"
+      ],
+      "directories": [
+        "repo/a"
+      ],
+      "cargo": {
+        "mode": "standin",
+        "outcomes": [
+          {
+            "status": 0,
+            "stdout": "{\"packages\":[]}\n",
+            "stderr": ""
+          }
+        ]
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "0 a \n-1 missingdir \n",
+        "stderr": "",
+        "invocations": [
+          {
+            "call": 0,
+            "cwd": "<fixture>/repo/a",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--format-version",
+              "1"
+            ],
+            "cargoTargetDir": null,
+            "inputsPresent": {
+              "Cargo.toml": false,
+              "Cargo.lock": false,
+              "src": false,
+              "fuzz_targets": false,
+              "seed": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "reports-start-failure-when-cargo-is-absent",
+      "args": [
+        "--checkout",
+        "<fixture>/repo",
+        "a"
+      ],
+      "directories": [
+        "repo/a"
+      ],
+      "cargo": {
+        "mode": "missing",
+        "outcomes": []
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "-1 a \n",
+        "stderr": "",
+        "invocations": []
+      }
+    },
+    {
+      "id": "reports-signal-ended-cargo",
+      "args": [
+        "--checkout",
+        "<fixture>/repo",
+        "a"
+      ],
+      "directories": [
+        "repo/a"
+      ],
+      "cargo": {
+        "mode": "standin",
+        "outcomes": [
+          {
+            "stderr": "error: cargo was stopped by SIGTERM\n",
+            "signal": "SIGTERM"
+          }
+        ]
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "-1 a error: cargo was stopped by SIGTERM\n",
+        "stderr": "",
+        "invocations": [
+          {
+            "call": 0,
+            "cwd": "<fixture>/repo/a",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--format-version",
+              "1"
+            ],
+            "cargoTargetDir": null,
+            "inputsPresent": {
+              "Cargo.toml": false,
+              "Cargo.lock": false,
+              "src": false,
+              "fuzz_targets": false,
+              "seed": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "clips-multibyte-detail-like-javascript",
+      "args": [
+        "--checkout",
+        "<fixture>/repo",
+        "a"
+      ],
+      "directories": [
+        "repo/a"
+      ],
+      "cargo": {
+        "mode": "standin",
+        "outcomes": [
+          {
+            "status": 1,
+            "stdout": "",
+            "stderr": "error: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa😀 tail\n"
+          }
+        ]
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "1 a error: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa�\n",
+        "stderr": "",
+        "invocations": [
+          {
+            "call": 0,
+            "cwd": "<fixture>/repo/a",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--format-version",
+              "1"
+            ],
+            "cargoTargetDir": null,
+            "inputsPresent": {
+              "Cargo.toml": false,
+              "Cargo.lock": false,
+              "src": false,
+              "fuzz_targets": false,
+              "seed": false
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
