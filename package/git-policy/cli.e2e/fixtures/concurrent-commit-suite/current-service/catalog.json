@@ -1,0 +1,158 @@
+[
+  {
+    "name": "baseline-explicit-commit",
+    "group": "baseline"
+  },
+  {
+    "name": "baseline-index-commit",
+    "group": "baseline"
+  },
+  {
+    "name": "baseline-trace-sequential",
+    "group": "baseline"
+  },
+  {
+    "name": "baseline-amend",
+    "group": "baseline"
+  },
+  {
+    "name": "baseline-lint-staged",
+    "group": "baseline"
+  },
+  {
+    "name": "baseline-hooks-config",
+    "group": "baseline"
+  },
+  {
+    "name": "baseline-ssh-signing",
+    "group": "baseline"
+  },
+  {
+    "name": "baseline-checker-positive-control",
+    "group": "baseline"
+  },
+  {
+    "name": "baseline-editor-trailer",
+    "group": "baseline"
+  },
+  {
+    "name": "baseline-sigkill-after-landing",
+    "group": "baseline"
+  },
+  {
+    "name": "concurrent-disjoint-paths",
+    "group": "concurrency"
+  },
+  {
+    "name": "concurrent-trace-replay",
+    "group": "concurrency"
+  },
+  {
+    "name": "shared-file-non-overlapping-hunks",
+    "group": "concurrency"
+  },
+  {
+    "name": "shared-file-overlapping-hunks",
+    "group": "concurrency"
+  },
+  {
+    "name": "shared-file-adjacent-edits",
+    "group": "concurrency"
+  },
+  {
+    "name": "interleaved-index-writers",
+    "group": "concurrency"
+  },
+  {
+    "name": "hooks-config-concurrent",
+    "group": "concurrency"
+  },
+  {
+    "name": "ssh-signing-concurrent",
+    "group": "concurrency"
+  },
+  {
+    "name": "lint-staged-stash-concurrent",
+    "group": "concurrency"
+  },
+  {
+    "name": "amend-during-commits",
+    "group": "concurrency"
+  },
+  {
+    "name": "branch-switch-during-commit",
+    "group": "concurrency"
+  },
+  {
+    "name": "foreign-index-lock-holder",
+    "group": "concurrency"
+  },
+  {
+    "name": "gc-prune-during-commits",
+    "group": "concurrency"
+  },
+  {
+    "name": "foreign-index-lock-unproven",
+    "group": "concurrency"
+  },
+  {
+    "name": "sigkill-editor-open",
+    "group": "concurrency"
+  },
+  {
+    "name": "sigkill-editor-written",
+    "group": "concurrency"
+  },
+  {
+    "name": "sigkill-queued",
+    "group": "concurrency"
+  },
+  {
+    "name": "sigkill-after-landing",
+    "group": "concurrency"
+  },
+  {
+    "name": "sigkill-offset",
+    "group": "concurrency"
+  },
+  {
+    "name": "sigkill-service-after-objects",
+    "group": "concurrency"
+  },
+  {
+    "name": "sigkill-service-after-intent",
+    "group": "concurrency"
+  },
+  {
+    "name": "sigkill-service-after-ref",
+    "group": "concurrency"
+  },
+  {
+    "name": "sigkill-service-after-index",
+    "group": "concurrency"
+  },
+  {
+    "name": "sigkill-service-before-ack",
+    "group": "concurrency"
+  },
+  {
+    "name": "sigkill-service-offset",
+    "group": "concurrency"
+  },
+  {
+    "name": "sigkill-service-during-work",
+    "group": "concurrency"
+  },
+  {
+    "name": "sigkill-service-then-idle",
+    "group": "concurrency"
+  },
+  {
+    "name": "replay-unavailable-fails-fast",
+    "group": "concurrency"
+  },
+  {
+    "name": "replay-unavailable-disjoint-burst",
+    "group": "concurrency"
+  }
+]

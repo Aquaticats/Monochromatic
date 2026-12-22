@@ -9,11 +9,14 @@ and an invariant checker judges every run.
 
 ## How to run
 
+The [fixed replay inputs](../../cli.e2e/fixtures/concurrent-commit-suite/current-service/README.md)
+cover the unsigned seed boundaries and the original example.
+
 ```sh
 # package/git-policy/cli: run from the repository root
 pants --no-pantsd run //package/git-policy/cli:test.e2e.concurrent.native
-pants --no-pantsd run //package/git-policy/cli:test.e2e.concurrent.native --seed 1
-pants --no-pantsd run //package/git-policy/cli:test.e2e.concurrent.native --seed 1 --scenario shared-file-overlapping-hunks
+pants --no-pantsd run //package/git-policy/cli:test.e2e.concurrent.native -- --seed 1
+pants --no-pantsd run //package/git-policy/cli:test.e2e.concurrent.native -- --seed 1 --scenario shared-file-overlapping-hunks
 ```
 
 - `test:e2e:concurrent:native` depends on `test:e2e:concurrent:native:image`,
@@ -86,12 +89,22 @@ they remove the stale socket file (the service does not replace one) and start a
 The scenario's wrapper environment names the runtime directory.
 
 A commit the service landed returns before its push.
-The wrapper writes a `push-<oid>` and a `maintenance-<oid>` record under `<common git dir>/monochromatic-git-policy-cli/work/pending`,
-and the service runs them on its own thread and moves them to `done` or `failed`.
-`settleServiceWork` therefore waits until no record is pending or claimed
+The wrapper writes a `push-<oid>-<branch digest>` and a `maintenance-<oid>` record
+under `<worktree git dir>/monochromatic-git-policy-cli/work/pending`.
+The push suffix contains the first 16 lowercase hex characters of SHA-256 over the full branch reference,
+so a push to another branch cannot fulfill this branch's claim.
+The service runs both records on its own thread and moves them to `done` or `failed`.
+`settleServiceWork` waits until no record is pending, claimed or recovering
 before the observation compares the remote with the local branch,
 and the checker control waits before it tampers with the landed commit.
-Records that are still pending or claimed after the wait are reported as the `after-commit-work-settles` invariant.
+An unfinished record after the wait violates `after-commit-work-settles`.
+A temporary file the writer has yet to publish is not a submitted job.
+For a kill at a claim the suite waits for the service even after its caller has exited.
+A terminal work record cannot stand in for a live claim.
+
+For a killed client's scratch directory the control sets the test directory's age past the service's grace period,
+then checks the real sweep.
+A directory that survives the sweep still fails the test.
 
 ### Instruments
 
@@ -130,7 +143,7 @@ The instruments that replace them add nothing to the release executables:
   The harness reads the loose reference file of the branch and freezes the service the moment it changes,
   so the agent is still alive in its exchange with the service when it is killed.
 - The work records (`work-record-fixture.ts`).
-  The `push-<oid>` record is the durable trace of the after-commit work that the `post-commit` hook once observed:
+  The `push-<oid>-<branch digest>` record is the durable trace of the after-commit work that the `post-commit` hook once observed:
   one settled record per landed commit stands for "post-commit ran once".
 - External `SIGKILL` of the client's process group,
   or of the service,
@@ -688,7 +701,7 @@ see "Commit service") is the suite's other instrument.
   and `signature-valid`:
   in the scenarios that ask for them,
   the landed message carries the trailer the message editor appended,
-  the service settled exactly one `push-<oid>` record for every commit whose wrapper exited `0`,
+  the service settled exactly one `push-<oid>-<branch digest>` record for every commit whose wrapper exited `0`,
   and `git verify-commit` accepts the commit.
 - `after-commit-work-settles`:
   no `push` or `maintenance` record is still pending or claimed when the wait for the service ends.
