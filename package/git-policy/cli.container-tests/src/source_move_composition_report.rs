@@ -1,8 +1,10 @@
 //! What:
 //!  Report-view implementations for the shared source-move report records.
 //! Why:
-//!  The sweep, file-runner and folder-runner printers read reports through small
-//!  view traits, and the concrete composition reports are the shared model records.
+//!  The sweep,
+//!  file-runner and folder-runner printers read reports through small
+//!  view traits,
+//!  and the concrete composition reports are the shared model records.
 
 /// Import the shared report records.
 use crate::source_move_model_report_records::{
@@ -124,12 +126,14 @@ impl IndexReportView for IndexReport {
         return self.wrote_list;
     }
 
-    /// The folder's job sentence, when one exists.
+    /// The folder's job sentence,
+    /// when one exists.
     fn job_sentence(&self) -> Option<&str> {
         return self.job_sentence.as_deref();
     }
 
-    /// The block's uses row, when one exists.
+    /// The block's uses row,
+    /// when one exists.
     fn uses_row(&self) -> Option<&[String]> {
         return self.uses_row.as_deref();
     }
@@ -346,12 +350,14 @@ impl MoveReportView for MoveReport {
         return self.commit.as_ref();
     }
 
-    /// The allow-list report, when one exists.
+    /// The allow-list report,
+    /// when one exists.
     fn allow_list(&self) -> Option<&Self::AllowList> {
         return self.allow_list.as_ref();
     }
 
-    /// The published-name list report, when one exists.
+    /// The published-name list report,
+    /// when one exists.
     fn item_list(&self) -> Option<&Self::ItemList> {
         return self.item_list.as_ref();
     }

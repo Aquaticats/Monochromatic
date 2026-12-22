@@ -2,7 +2,8 @@
 //!  Concrete functions for every unconnected callback of the three sweep binaries.
 //! Why:
 //!  The binaries parse options and connect typed callbacks for the layout reader,
-//!  dirty-tree guard, placement reader and two movers.
+//!  dirty-tree guard,
+//!  placement reader and two movers.
 
 /// Import path types for the dirty-tree Git context.
 use std::path::{

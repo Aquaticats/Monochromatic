@@ -1,7 +1,8 @@
 //! What:
 //!  The concrete source layout reader and the sweep's layout callback.
 //! Why:
-//!  The move model takes a layout seam, and the source layout reader in the
+//!  The move model takes a layout seam,
+//!  and the source layout reader in the
 //!  container-tests package owns reading the manifest and planning data.
 
 /// Import path types for the layout request.
@@ -19,7 +20,8 @@ use crate::source_move_model_boundaries::{
 use crate::source_move_model_error::SourceMoveFailure;
 /// Import the model layout reader function.
 use crate::source_move_model_reading_the_placement::read_layout;
-/// Import the sweep boundary names, request and failure.
+/// Import the sweep boundary names,
+/// request and failure.
 use crate::source_move_sweep_boundary::{
     LayoutNames,
     LayoutRequest,
@@ -43,7 +45,8 @@ use crate::source_move_composition_errors::{
 pub struct ConcreteLayoutReader;
 
 impl ReadsTheSourceLayout for ConcreteLayoutReader {
-    /// Read the crate's program name, source root and edition.
+    /// Read the crate's program name,
+    /// source root and edition.
     fn read_source_layout(
         &self,
         crate_root: &Path,

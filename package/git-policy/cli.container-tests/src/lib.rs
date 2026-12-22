@@ -3512,23 +3512,31 @@ pub mod split_file_and_library_readings;
 /// What:
 ///  Maps every sibling source-move error family into the sweep boundary failure.
 /// Why:
-///  The composition layer joins readers, planners and appliers whose errors differ.
+///  The composition layer joins readers,
+///  planners and appliers whose errors differ.
 pub mod source_move_composition_errors;
 
 /// What:
 ///  Converts records between sibling move families.
 /// Why:
-///  Placement, path, visibility, allow-list, index and model records differ in shape.
+///  Placement,
+///  path,
+///  visibility,
+///  allow-list,
+///  index and model records differ in shape.
 pub mod source_move_composition_conversions;
 
 /// What:
 ///  Concrete implementations of the sibling traits the move components call.
 /// Why:
-///  Path planning, rewriting, placement reading and application each declare a seam.
+///  Path planning,
+///  rewriting,
+///  placement reading and application each declare a seam.
 pub mod source_move_composition_boundaries;
 
 /// What:
-///  Concrete text collaborators, link targets and spelling disagreements.
+///  Concrete text collaborators,
+///  link targets and spelling disagreements.
 /// Why:
 ///  The new-text pass and plan application call these typed sibling seams.
 pub mod source_move_composition_text;
@@ -3540,7 +3548,8 @@ pub mod source_move_composition_text;
 pub mod source_move_composition_layout;
 
 /// What:
-///  The path, text and link stage of one composition plan.
+///  The path,
+///  text and link stage of one composition plan.
 /// Why:
 ///  The list and index stage reads its owned records without rereading the tree.
 pub mod source_move_composition_plan_paths;
@@ -3548,7 +3557,9 @@ pub mod source_move_composition_plan_paths;
 /// What:
 ///  The reusable planMove composition.
 /// Why:
-///  One call works out every path, rewrite, list and index before disk changes.
+///  One call works out every path,
+///  rewrite,
+///  list and index before disk changes.
 pub mod source_move_composition_plan;
 
 /// What:
@@ -3560,7 +3571,10 @@ pub mod source_move_composition_apply_plan;
 /// What:
 ///  The reusable makeTheMove composition.
 /// Why:
-///  One call applies, formats, checks, commits and rolls back on a stop.
+///  One call applies,
+///  formats,
+///  checks,
+///  commits and rolls back on a stop.
 pub mod source_move_composition_apply;
 
 /// What:

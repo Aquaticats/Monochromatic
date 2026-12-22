@@ -1,7 +1,12 @@
 //! What:
-//!  The reusable planMove composition over the existing path, text, link, allow-list and index groups.
+//!  The reusable planMove composition over the existing path,
+//!  text,
+//!  link,
+//!  allow-list and index groups.
 //! Why:
-//!  One call works out every path, rewrite, list and index a move writes before disk changes.
+//!  One call works out every path,
+//!  rewrite,
+//!  list and index a move writes before disk changes.
 //!  The capture from the TypeScript `planMove` is the oracle for this order and every refusal.
 
 /// Import sorted maps for source text lookups.
@@ -76,7 +81,8 @@ fn model_moved_from_path(moved: crate::source_move_path_types::MovedPath) -> Mov
     };
 }
 
-/// Set one key in an ordered pair list, keeping its first position.
+/// Set one key in an ordered pair list,
+/// keeping its first position.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -123,7 +129,8 @@ pub(crate) fn ordered_folder_maps(
 }
 
 /// What:
-///  The path, text and link stage of one composition plan.
+///  The path,
+///  text and link stage of one composition plan.
 /// Why:
 ///  The list and index stage reads these owned records without rereading the tree.
 ///
@@ -151,7 +158,11 @@ pub struct PlannedPaths {
 /// What:
 ///  Works out every text a move writes before anything on disk changes.
 /// Why:
-///  Placements, rewrites, links, lists, indexes and top docs all read one plan.
+///  Placements,
+///  rewrites,
+///  links,
+///  lists,
+///  indexes and top docs all read one plan.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,7 +1,9 @@
 //! What:
-//!  The reusable moveSourceFiles composition: leaves the source folder standing and moves named files.
+//!  The reusable moveSourceFiles composition:
+//!  leaves the source folder standing and moves named files.
 //! Why:
-//!  A file-keyed move follows sidecars, writes both folders' indexes and makes one commit.
+//!  A file-keyed move follows sidecars,
+//!  writes both folders' indexes and makes one commit.
 //!  The capture from the TypeScript `moveSourceFiles` fixes every report field and refusal.
 
 /// Import sorted sets for the moved source set and maps for decided rows.

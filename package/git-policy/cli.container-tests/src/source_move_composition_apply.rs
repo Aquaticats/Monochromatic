@@ -1,7 +1,13 @@
 //! What:
-//!  The reusable makeTheMove composition: plan conversion, apply, format, check, commit and rollback.
+//!  The reusable makeTheMove composition:
+//!  plan conversion,
+//!  apply,
+//!  format,
+//!  check,
+//!  commit and rollback.
 //! Why:
-//!  Every disk write is recorded in one undo log, so a failed step restores every written path.
+//!  Every disk write is recorded in one undo log,
+//!  so a failed step restores every written path.
 //!  The capture from the TypeScript `makeTheMove` fixes the refusal sentence and restored order.
 
 /// Import sorted collections for plan conversion and deduplication.
@@ -69,9 +75,12 @@ static PRODUCTION_FORMATTER: PlainRustFormatter = PlainRustFormatter;
 static PRODUCTION_CHECK: ShellCheckRunner = ShellCheckRunner;
 
 /// What:
-///  The three outside programs one move starts: Git, the formatter and the check runner.
+///  The three outside programs one move starts:
+///  Git,
+///  the formatter and the check runner.
 /// Why:
-///  Production takes the bounded plain implementations, while a test supplies native stand-ins.
+///  Production takes the bounded plain implementations,
+///  while a test supplies native stand-ins.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -105,7 +114,10 @@ impl MoveRuntime<'static> {
 /// What:
 ///  What writing one plan and making its commit answered.
 /// Why:
-///  The folder and file moves report the starting commit, formatted files, check, paths and hash.
+///  The folder and file moves report the starting commit,
+///  formatted files,
+///  check,
+///  paths and hash.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -118,7 +130,8 @@ pub struct MadeMove {
     pub start_commit: String,
     /// Every Rust file the move formatted.
     pub formatted: Vec<String>,
-    /// The check command answer, when one ran.
+    /// The check command answer,
+    /// when one ran.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub check: Option<MoveCheckReport>,
     /// Every path the commit names.
@@ -127,7 +140,10 @@ pub struct MadeMove {
     pub hash: String,
 }
 
-/// Apply a plan, run the formatter, check, stage and commit.
+/// Apply a plan,
+/// run the formatter,
+/// check,
+/// stage and commit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -242,7 +258,9 @@ fn stopped_sentence(
 }
 
 /// What:
-///  Writes one plan's whole move, makes its one commit, and puts every path back on a stop.
+///  Writes one plan's whole move,
+///  makes its one commit,
+///  and puts every path back on a stop.
 /// Why:
 ///  A refused or failed step leaves the tree at the starting commit with the refusal naming the paths.
 ///

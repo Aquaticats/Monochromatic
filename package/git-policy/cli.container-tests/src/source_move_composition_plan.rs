@@ -1,5 +1,7 @@
 //! What:
-//!  The reusable planMove composition over lists, indexes, top docs and the write plan.
+//!  The reusable planMove composition over lists,
+//!  indexes,
+//!  top docs and the write plan.
 //! Why:
 //!  One call works out every list and index a move writes before disk changes.
 //!  The capture from the TypeScript `planMove` is the oracle for this order and every refusal.
@@ -75,7 +77,8 @@ use crate::source_move_sweep_failure::SweepFailure;
 /// What:
 ///  The planned move with its text writes kept in the TypeScript Map insertion order.
 /// Why:
-///  The model `WritePlan` keys its texts in a sorted map, while apply and commit
+///  The model `WritePlan` keys its texts in a sorted map,
+///  while apply and commit
 ///  records name text paths in the order the new-text pass read them.
 ///
 /// In TS you'd write (pseudocode):
@@ -93,7 +96,11 @@ pub struct CompositionPlan {
 /// What:
 ///  Works out every text a move writes before anything on disk changes.
 /// Why:
-///  Placements, rewrites, links, lists, indexes and top docs all read one plan.
+///  Placements,
+///  rewrites,
+///  links,
+///  lists,
+///  indexes and top docs all read one plan.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,8 +1,11 @@
 //! What:
-//!  Concrete text collaborators, link target rule and disagreement detector.
+//!  Concrete text collaborators,
+//!  link target rule and disagreement detector.
 //! Why:
-//!  The new-text pass widens, drops parents and rewrites the crate root through
-//!  this boundary, while plan application re-aims links and checks spellings here.
+//!  The new-text pass widens,
+//!  drops parents and rewrites the crate root through
+//!  this boundary,
+//!  while plan application re-aims links and checks spellings here.
 
 /// Import sorted maps and sets for widening inputs.
 use std::collections::{
@@ -62,7 +65,8 @@ use crate::source_move_path_folder_twice::{
 };
 
 /// What:
-///  Connects the new-text pass to widening, parent dropping and crate-root text.
+///  Connects the new-text pass to widening,
+///  parent dropping and crate-root text.
 /// Why:
 ///  The new-text pass calls these three sibling transforms at fixed points.
 ///

@@ -1,7 +1,8 @@
 //! What:
 //!  Materializes one committed source-move-composition base fixture and its sterile Git repository.
 //! Why:
-//!  The corpus stores inert `.fixture` bytes and symlink metadata, so tests copy
+//!  The corpus stores inert `.fixture` bytes and symlink metadata,
+//!  so tests copy
 //!  and rename them only inside a disposable folder under the package target.
 
 /// Import collections for the sterile environment map.
@@ -94,7 +95,8 @@ fn materialized_name(name: &str) -> String {
     };
 }
 
-/// Copy one base fixture tree into a disposable root, stripping inert suffixes.
+/// Copy one base fixture tree into a disposable root,
+/// stripping inert suffixes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -311,7 +313,8 @@ pub fn init_fixture_repo(
     return environment;
 }
 
-/// Materialize, initialize and touch one captured case fixture.
+/// Materialize,
+/// initialize and touch one captured case fixture.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

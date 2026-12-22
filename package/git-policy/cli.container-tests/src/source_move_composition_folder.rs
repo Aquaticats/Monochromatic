@@ -1,7 +1,11 @@
 //! What:
-//!  The reusable moveSourceFolder composition over layout, placement, plan and make operations.
+//!  The reusable moveSourceFolder composition over layout,
+//!  placement,
+//!  plan and make operations.
 //! Why:
-//!  A whole-folder move reports a dry run or reads, plans, writes and commits one folder.
+//!  A whole-folder move reports a dry run or reads,
+//!  plans,
+//!  writes and commits one folder.
 //!  The capture from the TypeScript `moveSourceFolder` fixes every report field and refusal.
 
 /// Import paths for the crate root.
@@ -125,9 +129,11 @@ fn nothing_to_move_report(
 }
 
 /// What:
-///  Moves one source folder into its target folders, or reports what a dry run would do.
+///  Moves one source folder into its target folders,
+///  or reports what a dry run would do.
 /// Why:
-///  Whole-folder moves rewrite paths, lists and indexes and make one commit as a unit.
+///  Whole-folder moves rewrite paths,
+///  lists and indexes and make one commit as a unit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

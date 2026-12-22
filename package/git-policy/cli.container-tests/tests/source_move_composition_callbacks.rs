@@ -1,7 +1,10 @@
 //! Concrete sweep callback checks over the committed source-move-composition fixtures.
 //!
-//! These tests exercise the layout, placement, folder-mover and file-mover
-//! callbacks without starting Git, using dry-run fixtures and the captured
+//! These tests exercise the layout,
+//! placement,
+//! folder-mover and file-mover
+//! callbacks without starting Git,
+//! using dry-run fixtures and the captured
 //! expected report bytes.
 
 #[path = "source_move_composition_support/source_move_composition_fixture.rs"]

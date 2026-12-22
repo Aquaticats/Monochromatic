@@ -1,7 +1,8 @@
 //! What:
 //!  Snapshots a disposable fixture tree and normalizes its root and commit hashes.
 //! Why:
-//!  Captured outcomes hold file bytes, link targets and directory entries with only
+//!  Captured outcomes hold file bytes,
+//!  link targets and directory entries with only
 //!  the fixture root and forty-character commit hashes normalized.
 
 /// Import filesystem operations.
@@ -33,7 +34,8 @@ fn snapshot_kind(
     return Value::Object(map);
 }
 
-/// Snapshot every file, directory and symlink under one disposable root.
+/// Snapshot every file,
+/// directory and symlink under one disposable root.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

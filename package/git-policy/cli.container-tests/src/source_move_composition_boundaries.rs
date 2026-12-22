@@ -1,8 +1,11 @@
 //! What:
 //!  Concrete implementations of the sibling traits the move components call.
 //! Why:
-//!  Path planning, new-text rewriting, placement reading and plan application
-//!  each declare typed seams, and this composition module connects each seam
+//!  Path planning,
+//!  new-text rewriting,
+//!  placement reading and plan application
+//!  each declare typed seams,
+//!  and this composition module connects each seam
 //!  to the existing sibling implementation without copying its rules.
 
 /// Import sorted sets for child folder records.
@@ -159,8 +162,10 @@ impl MoveTargetChecks for ConcreteMoveTargetChecks {
 /// What:
 ///  Connects path planning's sibling seams to their existing implementations.
 /// Why:
-///  The path planner takes one boundary object for rewrites, re-exports,
-///  carried folders, child folders and declared path pairs.
+///  The path planner takes one boundary object for rewrites,
+///  re-exports,
+///  carried folders,
+///  child folders and declared path pairs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -228,7 +233,8 @@ impl TheMovePathBoundaries for ConcreteMovePathBoundaries {
             .map_err(|error| return model_error_from_index(error));
     }
 
-    /// Every folder the move carries away, folded from whole-path rewrites.
+    /// Every folder the move carries away,
+    /// folded from whole-path rewrites.
     fn carried_folders_of(
         &self,
         paths: &[PathRewrite],
