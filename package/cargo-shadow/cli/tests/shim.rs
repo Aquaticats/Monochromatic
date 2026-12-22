@@ -3374,3 +3374,33 @@ fn a_start_that_spends_the_discovery_s_bound_stops_the_command_and_leaves_the_lo
     );
     println!("the call refused after {took:?}");
 }
+
+/// A refusal to enter the private namespace affects only resolving commands.
+/// Use an inert stand-in for unshare so this control needs no mount operation.
+#[test]
+fn metadata_without_dependency_resolution_does_not_need_a_private_cargo_home() {
+    let world = make_world();
+    write_lock(&world, "version = 4\n");
+    symlink("/usr/bin/false", world.fake_directory.join("unshare")).expect("inert unshare");
+    let state = world.fake_directory.join("private");
+    std::fs::create_dir(&state).expect("the run's private folder");
+    let run = |args: &[&str]| {
+        return shadow_command(&world)
+            .env_clear()
+            .env("HOME", world.shadow_directory.as_path())
+            .env("CARGO_HOME", world.shadow_directory.join("cargo-home"))
+            .env("CARGO_SHADOW_PRIVATE_CARGO_STATE", &state)
+            .env("FAKE_CARGO_LOG", &world.log)
+            .env("PATH", path_of(&[&world.shadow_directory, &world.fake_directory]))
+            .current_dir(world.repository.join(CRATE_DIR))
+            .args(args)
+            .output()
+            .expect("run shadow with private state");
+    };
+    let resolving = run(&["metadata", "--offline"]);
+    assert!(!resolving.status.success(), "the resolving command needs the namespace");
+    assert!(log_lines(&world).is_empty(), "the refusal came before running the tool");
+    let independent = run(&["metadata", "--offline", "--no-deps"]);
+    assert!(independent.status.success(), "{}", String::from_utf8_lossy(&independent.stderr));
+    assert_eq!(log_lines(&world), ["metadata --offline --no-deps"]);
+}
