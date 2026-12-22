@@ -1,8 +1,9 @@
 //! What:
-//!  Content digests, mutable scenario ledger snapshots and workload digests.
+//!  Content digests,
+//!  mutable scenario ledger snapshots and workload digests.
 //! Why:
-//!  Captured ledger cases pin the SHA-256 content states, snapshot copy
-//!  semantics and canonical workload digest text.
+//!  Captured ledger cases pin the SHA-256 content states,
+//!  snapshot copy semantics and canonical workload digest text.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -11,8 +12,10 @@
 
 /// Import the typed ledger records and content states.
 /// What:
-///     `AttemptRecord`, `AuxiliaryRecord`, `CapturedPath`, `ContentState`
-///     and `LedgerSnapshot` are the records this module reads and produces.
+///     `AttemptRecord`,
+/// `AuxiliaryRecord`,
+/// `CapturedPath`,
+/// `ContentState` and `LedgerSnapshot` are the records this module reads and produces.
 /// Why:
 ///     Digests and snapshots operate on the explicit ledger model.
 ///
@@ -23,6 +26,7 @@
 use crate::concurrent_report_ledger_model::{
     AttemptRecord,
     AuxiliaryRecord,
+    CapturedBytes,
     CapturedPath,
     ContentState,
     LedgerSnapshot,
@@ -30,11 +34,9 @@ use crate::concurrent_report_ledger_model::{
 
 /// Import the wrapper's SHA-256 and lowercase hexadecimal encoder.
 /// What:
-///     `sha256` returns the 32 digest bytes and `hexadecimal_of_bytes`
-///     spells them as lowercase hexadecimal digits.
+///     `sha256` returns the 32 digest bytes and `hexadecimal_of_bytes` spells them as lowercase hexadecimal digits.
 /// Why:
-///     The owner requires standard digests through the linked wrapper library
-///     rather than a new digest implementation.
+///     The owner requires standard digests through the linked wrapper library rather than a new digest implementation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -47,8 +49,7 @@ use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::{
 
 /// Import JavaScript-compatible JSON quoting and array writing.
 /// What:
-///     `quote` escapes one string and `string_array` writes an array of strings
-///     with `JSON.stringify` bytes.
+///     `quote` escapes one string and `string_array` writes an array of strings with `JSON.stringify` bytes.
 /// Why:
 ///     The workload digest hashes the exact canonical JSON text.
 ///
@@ -65,8 +66,7 @@ use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_an
 /// What:
 ///     `js_order` orders strings by UTF-16 code units.
 /// Why:
-///     The captured digest cases use ASCII labels where this equals the
-///     TypeScript locale sort.
+///     The captured digest cases use ASCII labels where this equals the TypeScript locale sort.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -77,7 +77,9 @@ use git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files
 /// What:
 ///  A mutable per-scenario workload ledger.
 /// Why:
-///  Workload steps record worktree writes, staging, attempts and auxiliaries,
+///  Workload steps record worktree writes,
+///  staging,
+///  attempts and auxiliaries,
 ///  and snapshots return independent copies.
 ///
 /// In TS you'd write (pseudocode):
@@ -108,7 +110,8 @@ impl WorkloadLedger {
     /// worktree.set(entry.path, contentOf(entry.bytes));
     /// ```
     pub fn record_worktree(&mut self, entry: &CapturedPath) {
-        let content: ContentState = content_of(entry.bytes.as_ref().map(|bytes| return bytes.as_slice()));
+        let content: ContentState =
+            content_of(entry.bytes.as_ref().map(CapturedBytes::as_slice));
         for item in &mut self.worktree {
             if item.0.as_str() == entry.path.as_str() {
                 item.1 = content;
@@ -133,10 +136,13 @@ impl WorkloadLedger {
         path: &str,
         staged: bool,
     ) {
-        let position: Option<usize> = self
-            .staged
-            .iter()
-            .position(|name| return name.as_str() == path);
+        let mut position: Option<usize> = None;
+        for (index, name) in self.staged.iter().enumerate() {
+            if name.as_str() == path {
+                position = Some(index);
+                break;
+            }
+        }
         if staged {
             if position.is_none() {
                 self.staged.push(String::from(path));
@@ -245,7 +251,9 @@ fn content_state_json(state: &ContentState) -> String {
 /// What:
 ///  Build one attempt's canonical workload description.
 /// Why:
-///  The digest includes label, mode, selected paths and captured path contents
+///  The digest includes label,
+///  mode,
+///  selected paths and captured path contents
 ///  and excludes completion order and timing facts.
 ///
 /// In TS you'd write (pseudocode):
@@ -256,7 +264,7 @@ fn canonical_attempt_text(attempt: &AttemptRecord) -> String {
     let mut captured_parts: Vec<String> = Vec::new();
     for captured in &attempt.captured {
         let state: ContentState =
-            content_of(captured.bytes.as_ref().map(|bytes| return bytes.as_slice()));
+            content_of(captured.bytes.as_ref().map(CapturedBytes::as_slice));
         captured_parts.push(format!(
             "[{},{}]",
             quote(captured.path.as_str()),
@@ -276,6 +284,22 @@ fn canonical_attempt_text(attempt: &AttemptRecord) -> String {
 }
 
 /// What:
+///  Order two canonical attempt descriptions by UTF-16 code units.
+/// Why:
+///  The captured digest cases use ASCII labels where this equals the TypeScript sort.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (left: string, right: string) => left.localeCompare(right)
+/// ```
+fn canonical_order<Name: AsRef<str>>(
+    left: &Name,
+    right: &Name,
+) -> std::cmp::Ordering {
+    return js_order(left.as_ref(), right.as_ref());
+}
+
+/// What:
 ///  SHA-256 digest of a scenario's canonical workload description.
 /// Why:
 ///  Equal digests across runs of one seed show the workload replayed exactly,
@@ -290,7 +314,7 @@ pub fn workload_digest(attempts: &[AttemptRecord]) -> String {
     for attempt in attempts {
         canonical.push(canonical_attempt_text(attempt));
     }
-    canonical.sort_by(|left, right| return js_order(left.as_str(), right.as_str()));
+    canonical.sort_by(canonical_order);
     let joined: String = canonical.join("\n");
     let digest_bytes: [u8; 32] = sha256(joined.as_bytes());
     return hexadecimal_of_bytes(&digest_bytes);

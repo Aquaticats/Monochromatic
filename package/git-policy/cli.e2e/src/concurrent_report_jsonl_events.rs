@@ -1,9 +1,8 @@
 //! What:
-//!  Extraction of JSONL policy events from wrapper stderr and the exit
-//!  consistency contract.
+//!  Extraction of JSONL policy events from wrapper stderr and the exit consistency contract.
 //! Why:
-//!  Wrapper stderr interleaves real Git output with event lines, and the
-//!  captured cases pin which lines decode and which contract breaches report.
+//!  Wrapper stderr interleaves real Git output with event lines,
+//!  and the captured cases pin which lines decode and which contract breaches report.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -12,8 +11,8 @@
 
 /// Import the explicit policy event and extraction models.
 /// What:
-///     `EventExtraction`, `PolicyEvent` and `optional_string_field`
-///     carry decoded events and their captured field names.
+///     `EventExtraction`,
+/// `PolicyEvent` and `optional_string_field` carry decoded events and their captured field names.
 /// Why:
 ///     The extractor returns the shared typed event model.
 ///
@@ -29,8 +28,7 @@ use crate::concurrent_report_model::{
 
 /// Import JavaScript number spelling for sequence issue text.
 /// What:
-///     `javascript_number_to_string` prints a sequence number as
-///     `String(sequence)` does in TypeScript.
+///     `javascript_number_to_string` prints a sequence number as `String(sequence)` does in TypeScript.
 /// Why:
 ///     Sequence mismatch issues include the exact observed sequence spelling.
 ///
@@ -40,9 +38,23 @@ use crate::concurrent_report_model::{
 /// ```
 use crate::seeded_random_number_text::javascript_number_to_string;
 
+/// Import serialization traits for the exit-consistency input record.
+/// What:
+///     `Deserialize` and `Serialize` map the check fields to captured JSON names.
+/// Why:
+///     Fixture inputs are parsed through the same field names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.parse(text)
+/// ```
+use serde::{
+    Deserialize,
+    Serialize,
+};
 /// Import the JSON value model used to check untrusted candidate lines.
 /// What:
-///     `Map` and `Value` represent a parsed JSON object and any parsed JSON value.
+///     `Value` represents any parsed JSON value.
 /// Why:
 ///     Candidate lines are parsed into general JSON before fields are checked.
 ///
@@ -50,10 +62,6 @@ use crate::seeded_random_number_text::javascript_number_to_string;
 /// ```ts
 /// const parsed: unknown = JSON.parse(line);
 /// ```
-use serde::{
-    Deserialize,
-    Serialize,
-};
 use serde_json::Value;
 
 /// What:
@@ -77,8 +85,7 @@ pub struct ExitConsistencyCheck {
 /// What:
 ///  One candidate line's decoding result.
 /// Why:
-///  Ignored trust warnings must disappear while issues and events keep their
-///  own orders in the final extraction.
+///  Ignored trust warnings must disappear while issues and events keep their own orders in the final extraction.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -103,8 +110,9 @@ enum DecodedLine {
 /// What:
 ///  Decode one candidate line that opens with `{`.
 /// Why:
-///  It applies object, schema, trust-warning and field checks in the
-///  captured TypeScript order.
+///  It applies object,
+///  schema,
+///  trust-warning and field checks in the captured TypeScript order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -158,7 +166,8 @@ fn decode_event_line(line: &str) -> DecodedLine {
 /// What:
 ///  Extract policy events and decoding issues from wrapper stderr.
 /// Why:
-///  Only lines opening with `{` are candidates, trust warnings are ignored,
+///  Only lines opening with `{` are candidates,
+///  trust warnings are ignored,
 ///  and sequence gaps report after line issues.
 ///
 /// In TS you'd write (pseudocode):

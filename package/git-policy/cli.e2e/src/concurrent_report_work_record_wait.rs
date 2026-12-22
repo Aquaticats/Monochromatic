@@ -1,8 +1,8 @@
 //! What:
 //!  Bounded waiting for push work records and branch movement.
 //! Why:
-//!  Scenario observations wait for a landing or a live service claim without
-//!  waiting forever, and captured cases pin the return order and values.
+//!  Scenario observations wait for a landing or a live service claim without waiting forever,
+//!  and captured cases pin the return order and values.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -11,8 +11,9 @@
 
 /// Import the record listing and branch-tip readers these waits poll.
 /// What:
-///     `push_record_names`, `read_branch_tip`, the repository paths and the
-///     timeout and poll constants are shared with the synchronous readers.
+///     `push_record_names`,
+/// `read_branch_tip`,
+/// the repository paths and the timeout and poll constants are shared with the synchronous readers.
 /// Why:
 ///     Both pushes and branch moves observe the same disposable repository.
 ///
@@ -31,7 +32,8 @@ use crate::concurrent_report_work_record::{
 
 /// Import the standard bounded-wait clock and sleep primitives.
 /// What:
-///     `Duration`, `Instant` and `std::thread::sleep` measure the deadline
+///     `Duration`,
+/// `Instant` and `std::thread::sleep` measure the deadline
 ///     and pause between polls.
 /// Why:
 ///     Every wait has a deadline and never blocks indefinitely.
@@ -72,8 +74,9 @@ pub enum PushRecordObservation<'a> {
 /// What:
 ///  Outcome of waiting for a push record or a settled observation.
 /// Why:
-///  Observation reports whether the record appeared, the watched state
-///  settled first, or the deadline passed.
+///  Observation reports whether the record appeared,
+///  the watched state settled first,
+///  or the deadline passed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -94,7 +97,8 @@ impl PushRecordWait {
     /// What:
     ///  Return the lowercase word the TypeScript wait resolves with.
     /// Why:
-    ///  Captured case outputs store `record`, `settled` and `timeout`.
+    ///  Captured case outputs store `record`,
+    ///  `settled` and `timeout`.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -112,8 +116,9 @@ impl PushRecordWait {
 /// What:
 ///  Outcome of waiting for a branch to move off its starting commit.
 /// Why:
-///  A commit landing reports whether the branch moved, the wrapper settled
-///  first, or the deadline passed.
+///  A commit landing reports whether the branch moved,
+///  the wrapper settled first,
+///  or the deadline passed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -134,7 +139,8 @@ impl BranchMoveWait {
     /// What:
     ///  Return the lowercase word the TypeScript wait resolves with.
     /// Why:
-    ///  Captured case outputs store `moved`, `settled` and `timeout`.
+    ///  Captured case outputs store `moved`,
+    ///  `settled` and `timeout`.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -152,8 +158,7 @@ impl BranchMoveWait {
 /// What:
 ///  Wait for a current branch push record or landing with the shipped bounds.
 /// Why:
-///  Scenario runners use the recorded sixty-second timeout and one-millisecond
-///  poll pause.
+///  Scenario runners use the recorded sixty-second timeout and one-millisecond poll pause.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -174,8 +179,7 @@ pub fn wait_for_push_record(
 /// What:
 ///  Wait for a push record with explicit timeout and poll bounds.
 /// Why:
-///  Tests exercise timeout without waiting sixty seconds and callers can
-///  supply the recorded bounds.
+///  Tests exercise timeout without waiting sixty seconds and callers can supply the recorded bounds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -220,8 +224,7 @@ pub fn wait_for_push_record_with(
 /// What:
 ///  Wait for a branch tip to change off one commit with the shipped bounds.
 /// Why:
-///  Scenario runners use the recorded sixty-second timeout and one-millisecond
-///  poll pause.
+///  Scenario runners use the recorded sixty-second timeout and one-millisecond poll pause.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

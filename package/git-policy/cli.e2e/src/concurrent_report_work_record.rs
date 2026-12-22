@@ -3,8 +3,8 @@
 //!  for the background commit service.
 //! Why:
 //!  The service writes push and maintenance records under its work states,
-//!  and the concurrent harness reads names, placements and branch tips from
-//!  disposable repositories.
+//!  and the concurrent harness reads names,
+//!  placements and branch tips from disposable repositories.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -37,8 +37,7 @@ use std::{
 ///     `sha256` hashes the branch reference and `hexadecimal_of_bytes`
 ///     spells its first eight bytes as sixteen lowercase hex digits.
 /// Why:
-///     Current push work ids carry the service's branch digest and a new
-///     digest implementation is forbidden.
+///     Current push work ids carry the service's branch digest and a new digest implementation is forbidden.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -66,10 +65,20 @@ use serde::{
     Deserialize,
     Serialize,
 };
+/// What:
+///     `Value` is any parsed JSON value used to read a work record's tries count.
+/// Why:
+///     A torn record is not JSON and must produce a placement without a count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const parsed: unknown = JSON.parse(text);
+/// ```
 use serde_json::Value;
 
 /// What:
-///  Longest wait for a push record or branch move, in milliseconds.
+///  Longest wait for a push record or branch move,
+///  in milliseconds.
 /// Why:
 ///  The TypeScript wait functions time out after sixty seconds.
 ///
@@ -80,7 +89,8 @@ use serde_json::Value;
 pub const RECORD_TIMEOUT_MS: u64 = 60_000;
 
 /// What:
-///  Pause between two record or branch-tip polls, in milliseconds.
+///  Pause between two record or branch-tip polls,
+///  in milliseconds.
 /// Why:
 ///  The TypeScript wait functions poll every millisecond.
 ///
@@ -91,7 +101,8 @@ pub const RECORD_TIMEOUT_MS: u64 = 60_000;
 pub const POLL_MILLISECONDS: u64 = 1;
 
 /// What:
-///  Every state a work record passes through, in order.
+///  Every state a work record passes through,
+///  in order.
 /// Why:
 ///  Listings and placements visit work directories in this state order.
 ///
@@ -115,7 +126,8 @@ const BRANCH_DIGEST_LENGTH: usize = 16;
 /// What:
 ///  Repository paths and branch needed by work-record observation.
 /// Why:
-///  Listing uses the Git directory and branch, tips use the common directory,
+///  Listing uses the Git directory and branch,
+///  tips use the common directory,
 ///  and placements use the Git directory only.
 ///
 /// In TS you'd write (pseudocode):
@@ -134,8 +146,8 @@ pub struct WorkRecordRepository<'a> {
 /// What:
 ///  Where one work item is in the work directories.
 /// Why:
-///  Observation reports the state directory, file name and optional recovery
-///  tries count read from the record.
+///  Observation reports the state directory,
+///  file name and optional recovery tries count read from the record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -145,7 +157,8 @@ pub struct WorkRecordRepository<'a> {
 pub struct WorkRecordPlacement {
     /// Work directory holding the record.
     pub state: String,
-    /// File name, including a claim's tilde suffix when present.
+    /// File name,
+    /// including a claim's tilde suffix when present.
     pub name: String,
     /// Recovery tries count when the file holds a numeric `tries` field.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -205,7 +218,8 @@ fn work_directory(
 }
 
 /// What:
-///  List entry names in a directory, treating a missing directory as empty.
+///  List entry names in a directory,
+///  treating a missing directory as empty.
 /// Why:
 ///  Work directories appear only with the first landed commit.
 ///
@@ -234,8 +248,7 @@ fn read_names(directory: &Path) -> io::Result<Vec<String>> {
 /// What:
 ///  Tell whether a file name is a push record or claim for the branch suffix.
 /// Why:
-///  A claim appends its holder after a tilde and must stay visible while a
-///  record for another branch must be excluded.
+///  A claim appends its holder after a tilde and must stay visible while a record for another branch must be excluded.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -288,8 +301,8 @@ pub fn push_record_names(
 /// What:
 ///  Read the branch tip from its loose reference file.
 /// Why:
-///  The service moves branches with loose reference writes, so a direct file
-///  read sees the change faster than starting Git.
+///  The service moves branches with loose reference writes,
+///  so a direct file read sees the change faster than starting Git.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -308,10 +321,24 @@ pub fn read_branch_tip(repository: &WorkRecordRepository) -> io::Result<String> 
 }
 
 /// What:
-///  Return the branch suffix of a branch-suffixed push id, or nothing.
+///  Whether a byte is a lowercase hexadecimal digit.
 /// Why:
-///  Legacy ids without a sixteen-hex suffix stay readable, while a suffix
-///  present on the id can be checked against the repository's branch.
+///  Branch digests contain only these digits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// /[0-9a-f]/.test(String.fromCharCode(byte))
+/// ```
+fn is_lowercase_hexadecimal_digit(byte: &u8) -> bool {
+    return byte.is_ascii_digit() || (b'a'..=b'f').contains(byte);
+}
+
+/// What:
+///  Return the branch suffix of a branch-suffixed push id,
+///  or nothing.
+/// Why:
+///  Legacy ids without a sixteen-hex suffix stay readable,
+///  while a suffix present on the id can be checked against the repository's branch.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -324,9 +351,10 @@ fn branch_suffix_of_push_id(id: &str) -> Option<&str> {
     let (object_name, digits) = id.rsplit_once('-')?;
     if object_name.len() <= 5
         || digits.len() != BRANCH_DIGEST_LENGTH
-        || !digits.as_bytes().iter().all(|byte| {
-            return byte.is_ascii_digit() || (b'a'..=b'f').contains(byte)
-        })
+        || !digits
+            .as_bytes()
+            .iter()
+            .all(is_lowercase_hexadecimal_digit)
     {
         return None;
     }
@@ -337,8 +365,8 @@ fn branch_suffix_of_push_id(id: &str) -> Option<&str> {
 /// What:
 ///  Read the `tries` count from one work record's text.
 /// Why:
-///  Torn and non-object records have no count, while a numeric field yields
-///  the fraction or negative value stored in the record.
+///  Torn and non-object records have no count,
+///  while a numeric field yields the fraction or negative value stored in the record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -358,8 +386,9 @@ fn tries_of(text: &str) -> Option<f64> {
 /// What:
 ///  Find every file of one work item in every state directory.
 /// Why:
-///  Observation checks pending, claimed, done and failed placements and keeps
-///  each record's optional tries count.
+///  Observation checks pending,
+///  claimed,
+///  done and failed placements and keeps each record's optional tries count.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -402,7 +431,9 @@ pub fn work_record_placements(
 }
 
 /// What:
-///  Unit controls for work-record listings, claims, placements and branch tips.
+///  Unit controls for work-record listings,
+///  claims,
+///  placements and branch tips.
 /// Why:
 ///  Keeps test functions in a sidecar file as the repository's Rust rules require.
 ///

@@ -66,8 +66,7 @@ impl ScenarioGroup {
 /// What:
 ///  Outcome of one scenario run.
 /// Why:
-///  The formatter prints its uppercase label and `runPassed` accepts only
-///  pass and skip.
+///  The formatter prints its uppercase label and `runPassed` accepts only pass and skip.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -128,7 +127,8 @@ impl ScenarioStatus {
 /// What:
 ///  One violated invariant.
 /// Why:
-///  Report lines name the invariant, subject and observed detail.
+///  Report lines name the invariant,
+///  subject and observed detail.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -138,7 +138,8 @@ impl ScenarioStatus {
 pub struct Violation {
     /// Invariant name.
     pub invariant: String,
-    /// Attempt, command or path concerned.
+    /// Attempt,
+    /// command or path concerned.
     pub subject: String,
     /// What was observed.
     pub detail: String,
@@ -158,11 +159,13 @@ pub struct Violation {
 pub struct AttemptSummary {
     /// Unique label within the scenario.
     pub label: String,
-    /// Process exit code, or `-1` when the harness killed it.
+    /// Process exit code,
+    /// or `-1` when the harness killed it.
     pub exit_code: f64,
     /// Whether the harness killed the process group on purpose.
     pub killed: bool,
-    /// Optional last failure note, absent when there is none.
+    /// Optional last failure note,
+    /// absent when there is none.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
 }
@@ -170,8 +173,7 @@ pub struct AttemptSummary {
 /// What:
 ///  Result of one scenario on one Git version.
 /// Why:
-///  The report formatter consumes every field and summary grouping reads
-///  group and status.
+///  The report formatter consumes every field and summary grouping reads group and status.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -196,10 +198,12 @@ pub struct ScenarioResult {
     pub violations: Vec<Violation>,
     /// Wall-clock duration in milliseconds.
     pub duration_ms: f64,
-    /// Skip reason or harness error, when present.
+    /// Skip reason or harness error,
+    /// when present.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub detail: Option<String>,
-    /// Workload digest, absent for skipped scenarios.
+    /// Workload digest,
+    /// absent for skipped scenarios.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub workload: Option<String>,
     /// Attempt outcomes for the report.

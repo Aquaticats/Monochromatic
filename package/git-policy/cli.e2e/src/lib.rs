@@ -47,8 +47,7 @@ pub mod seeded_random;
 /// ```
 pub mod seeded_schedule;
 /// What:
-///  The scenario report and JSONL policy event records shared by the
-///  concurrent report formatter and event parser.
+///  The scenario report and JSONL policy event records shared by the concurrent report formatter and event parser.
 /// Why:
 ///  Captured fixtures and later invariant checkers read one typed field model.
 ///
@@ -59,9 +58,12 @@ pub mod seeded_schedule;
 /// ```
 pub mod concurrent_report_model;
 /// What:
-///  The ledger records for worktree writes, staging, attempts and auxiliaries.
+///  The ledger records for worktree writes,
+///  staging,
+///  attempts and auxiliaries.
 /// Why:
-///  The ledger snapshot, content digests and later invariant checks share it.
+///  The ledger snapshot,
+///  content digests and later invariant checks share it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -69,9 +71,12 @@ pub mod concurrent_report_model;
 /// ```
 pub mod concurrent_report_ledger_model;
 /// What:
-///  Plain-text formatting of scenario results, summaries and pass verdicts.
+///  Plain-text formatting of scenario results,
+///  summaries and pass verdicts.
 /// Why:
-///  Captured report cases pin status padding, notes, violations and detail lines.
+///  Captured report cases pin status padding,
+///  notes,
+///  violations and detail lines.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -81,8 +86,8 @@ pub mod concurrent_report_report;
 /// What:
 ///  JSONL policy event extraction and the stream and exit contract checker.
 /// Why:
-///  Wrapper stderr interleaves Git output with events and captured rejected
-///  inputs pin malformed lines, missing fields and every violation rule.
+///  Wrapper stderr interleaves Git output with events and captured rejected inputs pin malformed lines,
+///  missing fields and every violation rule.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -90,7 +95,8 @@ pub mod concurrent_report_report;
 /// ```
 pub mod concurrent_report_jsonl_events;
 /// What:
-///  Content digests, ledger snapshots and canonical workload digests.
+///  Content digests,
+///  ledger snapshots and canonical workload digests.
 /// Why:
 ///  Captured ledger cases pin absent and present content and replay digests.
 ///
@@ -100,7 +106,10 @@ pub mod concurrent_report_jsonl_events;
 /// ```
 pub mod concurrent_report_ledger;
 /// What:
-///  Work-record listing, branch digests, claims, placements and branch-tip reads.
+///  Work-record listing,
+///  branch digests,
+///  claims,
+///  placements and branch-tip reads.
 /// Why:
 ///  The concurrent harness observes durable after-commit work records.
 ///
@@ -112,7 +121,8 @@ pub mod concurrent_report_work_record;
 /// What:
 ///  Bounded waiting for push records and branch movement.
 /// Why:
-///  Observation returns record, settled or timeout within a fixed deadline.
+///  Observation returns record,
+///  settled or timeout within a fixed deadline.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

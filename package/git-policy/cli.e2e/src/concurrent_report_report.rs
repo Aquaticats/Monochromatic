@@ -1,8 +1,8 @@
 //! What:
-//!  Plain-text formatting of scenario results, summaries and pass verdicts.
+//!  Plain-text formatting of scenario results,
+//!  summaries and pass verdicts.
 //! Why:
-//!  The concurrent consumer prints these lines and the captured report cases
-//!  pin every branch of their layout.
+//!  The concurrent consumer prints these lines and the captured report cases pin every branch of their layout.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -29,8 +29,8 @@ use crate::concurrent_report_model::{
 ///     `js_number_text` prints numbers as TypeScript `String(number)` does,
 ///     and `utf16_prefix` mirrors `slice(0, 12)`.
 /// Why:
-///     The report prints durations, exit codes and workload prefixes that
-///     must match the TypeScript formatter.
+///     The report prints durations,
+/// exit codes and workload prefixes that must match the TypeScript formatter.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -75,9 +75,13 @@ const WORKLOAD_PREFIX: usize = 12;
 const MAX_DETAIL_LINES: usize = 8;
 
 /// What:
-///  Formats one scenario result with attempts, notes, violations and detail.
+///  Formats one scenario result with attempts,
+///  notes,
+///  violations and detail.
 /// Why:
-///  The captured report cases check status padding, workload prefixing, notes,
+///  The captured report cases check status padding,
+///  workload prefixing,
+///  notes,
 ///  violation ordering and detail truncation.
 ///
 /// In TS you'd write (pseudocode):
@@ -139,6 +143,22 @@ pub fn format_result(result: &ScenarioResult) -> Vec<String> {
 }
 
 /// What:
+///  Order summary count entries by their group and status key.
+/// Why:
+///  The summary prints keys in sorted order after counting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// ([left]: readonly [string, number], [right]: readonly [string, number]) => left.localeCompare(right)
+/// ```
+fn summary_key_order(
+    left: &(String, usize),
+    right: &(String, usize),
+) -> std::cmp::Ordering {
+    return left.0.cmp(&right.0);
+}
+
+/// What:
 ///  Summarizes result counts per group and status.
 /// Why:
 ///  The summary prints one sorted line per key preceded by the total run count.
@@ -165,7 +185,7 @@ pub fn summarize(results: &[ScenarioResult]) -> Vec<String> {
             counts.push((key, 1));
         }
     }
-    counts.sort_by(|left, right| return left.0.cmp(&right.0));
+    counts.sort_by(summary_key_order);
     let mut lines: Vec<String> = vec![format!("summary: {} scenario runs", results.len())];
     for (key, value) in counts {
         lines.push(format!("  {key}: {value}"));

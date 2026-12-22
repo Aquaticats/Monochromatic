@@ -1,9 +1,9 @@
 //! What:
-//!  The ledger records for scenario attempts, worktree writes and auxiliary
-//!  wrapper commands.
+//!  The ledger records for scenario attempts,
+//!  worktree writes and auxiliary wrapper commands.
 //! Why:
-//!  The ledger digest, snapshot copy and later invariant checking read the
-//!  same typed fields as the TypeScript ledger-fixture module.
+//!  The ledger digest,
+//!  snapshot copy and later invariant checking read the same typed fields as the TypeScript ledger-fixture module.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -57,7 +57,10 @@ struct BufferWire {
 /// Buffer.from(bytes)
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct CapturedBytes(pub Vec<u8>);
+pub struct CapturedBytes(
+    /// Exact captured bytes.
+    pub Vec<u8>,
+);
 
 /// Methods for reading captured byte content.
 impl CapturedBytes {
@@ -145,7 +148,9 @@ impl<'de> Deserialize<'de> for CapturedBytes {
 }
 
 /// What:
-///  Path content at one point: absent, or present with its SHA-256 digest.
+///  Path content at one point:
+///  absent,
+///  or present with its SHA-256 digest.
 /// Why:
 ///  The ledger reduces captured bytes to this typed content state.
 ///
@@ -156,7 +161,8 @@ impl<'de> Deserialize<'de> for CapturedBytes {
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(tag = "state", rename_all = "lowercase")]
 pub enum ContentState {
-    /// The path is absent, which a deletion capture records.
+    /// The path is absent,
+    /// which a deletion capture records.
     Absent,
     /// The path is present with its lowercase SHA-256 digest.
     Present {
@@ -166,7 +172,8 @@ pub enum ContentState {
 }
 
 /// What:
-///  Bytes one attempt captured for one selected path, absent for a deletion.
+///  Bytes one attempt captured for one selected path,
+///  absent for a deletion.
 /// Why:
 ///  Workload digests and snapshots compare the captured path names and contents.
 ///
@@ -178,7 +185,8 @@ pub enum ContentState {
 pub struct CapturedPath {
     /// Repository path.
     pub path: String,
-    /// Exact bytes at invocation, absent when the path did not exist.
+    /// Exact bytes at invocation,
+    /// absent when the path did not exist.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bytes: Option<CapturedBytes>,
 }
@@ -229,7 +237,8 @@ impl AttemptMode {
 /// What:
 ///  Settled child process outcome.
 /// Why:
-///  Attempt and auxiliary records keep exit code, streams and duration.
+///  Attempt and auxiliary records keep exit code,
+///  streams and duration.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -238,7 +247,8 @@ impl AttemptMode {
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProcessOutcome {
-    /// Exit code, or `-1` when a signal ended the process.
+    /// Exit code,
+    /// or `-1` when a signal ended the process.
     pub exit_code: f64,
     /// Terminating signal when one ended the process.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -254,7 +264,9 @@ pub struct ProcessOutcome {
 /// What:
 ///  A finished commit attempt recorded in the scenario ledger.
 /// Why:
-///  The workload digest reads its label, mode, selection and captures,
+///  The workload digest reads its label,
+///  mode,
+///  selection and captures,
 ///  and later checks read the remaining harness facts.
 ///
 /// In TS you'd write (pseudocode):
@@ -317,7 +329,9 @@ pub struct AuxiliaryRecord {
 /// What:
 ///  Current contents of a ledger in insertion order.
 /// Why:
-///  A snapshot owns copies of every path state, staged path, attempt and auxiliary.
+///  A snapshot owns copies of every path state,
+///  staged path,
+///  attempt and auxiliary.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
