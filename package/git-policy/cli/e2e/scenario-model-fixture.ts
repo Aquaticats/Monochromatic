@@ -273,7 +273,8 @@ export async function runScenario({
       attempts: observation.attempts
         .map(function summarize(attempt,) {
           /**
-           Last line of standard error of an attempt that failed without being killed.
+           Keep the first diagnostic even when Git adds a generic last line.
+           Bound the single-line report with the same limit as other failed attempts.
            */
           const failure = (attempt.exitCode === 0) || attempt.killed ? undefined : ledger.snapshot()
             .attempts
@@ -283,8 +284,7 @@ export async function runScenario({
             ?.outcome
             .stderr
             .trim()
-            .split('\n',)
-            .at(-1,);
+            .replaceAll('\n', ' | ',);
           return {
             label: attempt.label,
             exitCode: attempt.exitCode,

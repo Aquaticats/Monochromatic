@@ -235,12 +235,12 @@ async function killServiceDuringWork({
     mode: 'explicit',
   },);
   /**
-   Whether the service claimed a record before the agent settled.
+   A successful client can exit before the service takes the pending push.
+   Wait for the service itself to claim it.
    */
   const arrival = await waitForPushRecord({
     repository: context.repository,
-    running: victim.running,
-    states: ['claimed',],
+    until: 'claimed',
   },);
   /**
    The commit the claimed records are about, the only one on the branch so far.
@@ -286,7 +286,7 @@ async function killServiceDuringWork({
     {
       name: 'service-killed-with-work-claimed',
       holds: arrival === 'record',
-      detail: `the agent ${arrival} before the service claimed its record`,
+      detail: `push observation ended with ${arrival} before a live claim was seen`,
     },
     held.expectation,
     allSucceeded({

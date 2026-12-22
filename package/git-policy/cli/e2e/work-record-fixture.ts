@@ -159,16 +159,15 @@ export async function pushRecordNames({
 }
 
 /**
- Waits until a commit's push record exists or the commit's wrapper settled.
+ Waits for the landing or a live service claim.
+ A committed client's exit tells us nothing about whether the service has claimed a pending job.
 
  @param repository - scenario repository
 
- @param running - the wrapper process
-
- @param states - work directories the record may be in, every state by default
+ @param observation - client lifetime for landing or service state for a claim
 
  @returns `record` when one appeared,
- `settled` when the wrapper ended first,
+ `settled` when the client finished before a landing or the service finished before a claim was observed,
  `timeout` otherwise
 
  @example
@@ -176,15 +175,13 @@ export async function pushRecordNames({
  await waitForPushRecord({ repository, running: victim.running });
  ```
  */
-export async function waitForPushRecord({
-  repository,
-  running,
-  states = STATES,
-}: Readonly<{
-  repository: ScenarioRepository;
-  running: Pick<RunningProcess, 'isSettled'>;
-  states?: readonly string[];
-}>,): Promise<'record' | 'settled' | 'timeout'> {
+export async function waitForPushRecord(observation: Readonly<{
+  repository: Pick<ScenarioRepository, 'branch' | 'gitDir'>;
+}> & (Readonly<{ running: Pick<RunningProcess, 'isSettled'>; }> | Readonly<{ until: 'claimed'; }>),): Promise<'record' | 'settled' | 'timeout'> {
+  /** Only the claim observation can outlive its client. */
+  const { repository, } = observation;
+  /** Any landing state is enough for a client kill. */
+  const states = 'until' in observation ? ['claimed',] : STATES;
   /**
    When the wait ends.
    */
@@ -195,7 +192,10 @@ export async function waitForPushRecord({
      the wrapper can exit between a look at the records and a look at the process,
      and a record the service claimed in that gap exists by the time the process is seen to have ended.
      */
-    const settled = running.isSettled();
+    const settled = 'running' in observation ? observation.running.isSettled() : (await pushRecordNames({
+      repository,
+      states: ['done', 'failed',],
+    },)).length > 0;
     if ((await pushRecordNames({
       repository,
       states,
