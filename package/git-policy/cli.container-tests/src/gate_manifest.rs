@@ -1,5 +1,6 @@
 //! What:
-//!  The manifest one gate run leaves in its evidence directory, and the atomic
+//!  The manifest one gate run leaves in its evidence directory,
+//!  and the atomic
 //!  partial-file write that publishes it.
 //! Why:
 //!  A reader sees the manifest as it stood before or after one write and never a
@@ -13,7 +14,8 @@
 //! ```
 
 /// What:
-///  `std::fmt` is Rust's formatting module, with `Formatter` as the destination a
+///  `std::fmt` is Rust's formatting module,
+///  with `Formatter` as the destination a
 ///  `Display` implementation writes into.
 /// Why:
 ///  The manifest write error prints the underlying JSON or operating-system failure.
@@ -49,7 +51,8 @@ use std::path::Path;
 
 /// What:
 ///  `Serialize` is the derive macro used above a struct whose fields become a JSON
-///  object in declaration order; its sibling `Deserialize` would read a record.
+///  object in declaration order;
+///  its sibling `Deserialize` would read a record.
 /// Why:
 ///  The manifest key order is fixed by the captured fixture bytes,
 ///  so a struct with `camelCase` renames keeps that order.
@@ -89,7 +92,8 @@ use serde::ser::{
 use crate::gate_manifest_io_error::GateManifestIoError;
 
 /// What:
-///  The one container role a gate run names, either the whole suite or Clippy.
+///  The one container role a gate run names,
+///  either the whole suite or Clippy.
 /// Why:
 ///  The role is part of a container's name and chooses its ID file and record.
 ///
@@ -125,7 +129,8 @@ pub enum GateContainerRole {
 /// What:
 ///  The lowercase role text used in container names and CID file names.
 /// Why:
-///  Names, labels and file names all spell the role exactly as TypeScript does.
+///  Names,
+///  labels and file names all spell the role exactly as TypeScript does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -264,7 +269,8 @@ pub struct GateContainerRecord {
 }
 
 /// What:
-///  The run id, label and container records a manifest carries.
+///  The run id,
+///  label and container records a manifest carries.
 /// Why:
 ///  The manifest lets a person prove which containers belong to one gate run.
 ///
@@ -315,7 +321,8 @@ pub struct GateRun {
 }
 
 /// What:
-///  Everything one gate's manifest records, as the run observed it.
+///  Everything one gate's manifest records,
+///  as the run observed it.
 /// Why:
 ///  The writer serializes every field but the evidence directory itself,
 ///  in the captured TypeScript key order.
@@ -440,7 +447,8 @@ pub struct GateManifest {
     /// ```
     pub clippy_limits: Vec<String>,
     /// What:
-    ///  `run: GateRun` is the run ID, label and container records;
+    ///  `run: GateRun` is the run ID,
+    ///  label and container records;
     ///  its sibling three loose fields would lose their grouping.
     /// Why:
     ///  The run identifies every container one gate started.
@@ -511,9 +519,11 @@ pub enum GateManifestError {
 }
 
 /// What:
-///  Accessors for the manifest write error's name, code and message.
+///  Accessors for the manifest write error's name,
+///  code and message.
 /// Why:
-///  Fixtures compare the Node error name and code, and a writer test reads the
+///  Fixtures compare the Node error name and code,
+///  and a writer test reads the
 ///  injected error message.
 ///
 /// In TS you'd write (pseudocode):
@@ -548,7 +558,8 @@ impl GateManifestError {
     /// What:
     ///  `code()` returns the Node error code for a file-system failure.
     /// Why:
-    ///  The fixtures record `ENOENT`, `ENOTDIR` and `EISDIR` for refused writes.
+    ///  The fixtures record `ENOENT`,
+    ///  `ENOTDIR` and `EISDIR` for refused writes.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -668,7 +679,8 @@ impl std::error::Error for GateManifestError {
 /// Why:
 ///  The standalone writer keeps the record order with `run` before `user`,
 ///  while the run manifest builder spreads its fixed fields and appends `run`
-///  after `user`, as the captured proof fixtures record.
+///  after `user`,
+///  as the captured proof fixtures record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

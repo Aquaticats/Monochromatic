@@ -210,7 +210,10 @@ pub const GATE_WORKTREE_ENVIRONMENT_VARIABLE: &str = "GIT_POLICY_GATE_WORKTREE";
 pub const CHECKOUT_MARKER_NAME: &str = ".git";
 
 /// What:
-///  What one path is: absent, a folder, or something else.
+///  What one path is:
+///  absent,
+///  a folder,
+///  or something else.
 /// Why:
 ///  The checkout search and the path check both need this three-way answer.
 ///
@@ -241,7 +244,8 @@ pub enum PathKind {
     /// ```
     Folder,
     /// What:
-    ///  `Other` is any present non-folder entry, including a worktree `.git` file.
+    ///  `Other` is any present non-folder entry,
+    ///  including a worktree `.git` file.
     /// Why:
     ///  A worktree marker file is skipped so the main checkout above it wins.
     ///
@@ -435,7 +439,8 @@ pub fn path_kind_of(path: &str) -> Result<PathKind, NativeGateError> {
 ///  The main checkout a folder belongs to,
 ///  found at the nearest folder above whose `.git` is a folder.
 /// Why:
-///  A worktree's `.git` is a file, so the walk passes it and finds the checkout.
+///  A worktree's `.git` is a file,
+///  so the walk passes it and finds the checkout.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

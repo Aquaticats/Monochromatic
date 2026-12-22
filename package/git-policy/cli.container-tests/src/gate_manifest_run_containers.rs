@@ -1,5 +1,7 @@
 //! What:
-//!  The two containers one gate run starts, their identities, ID files and manifest
+//!  The two containers one gate run starts,
+//!  their identities,
+//!  ID files and manifest
 //!  records.
 //! Why:
 //!  The run ID is the evidence directory's random name,
@@ -33,7 +35,8 @@ use std::sync::{
 ///  `Serialize` is the derive macro writing a struct as a JSON object in field order;
 ///  its sibling `Deserialize` would read one back.
 /// Why:
-///  Container identities keep the captured role, name and label order when serialized.
+///  Container identities keep the captured role,
+///  name and label order when serialized.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -42,7 +45,8 @@ use std::sync::{
 use serde::Serialize;
 
 /// What:
-///  `GateContainerRecord`, `GateContainerRole` and `GateRun` are the manifest record
+///  `GateContainerRecord`,
+///  `GateContainerRole` and `GateRun` are the manifest record
 ///  types.
 /// Why:
 ///  The run container list produces the manifest's typed container records.
@@ -70,7 +74,8 @@ use crate::guest_script_host_paths::basename_posix;
 ///  `join_posix(parts)` joins path parts with Node's POSIX rules.
 /// Why:
 ///  The CID file path is joined under the evidence directory exactly as Node joins
-///  it, including an empty directory and a trailing slash.
+///  it,
+///  including an empty directory and a trailing slash.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -158,7 +163,8 @@ pub struct GateContainerIdentity {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GateRunContainer {
     /// What:
-    ///  `identity` is the role, name and label of the container.
+    ///  `identity` is the role,
+    ///  name and label of the container.
     /// Why:
     ///  The manifest records these fields from the identity.
     ///
@@ -181,7 +187,8 @@ pub struct GateRunContainer {
 }
 
 /// What:
-///  The IDs one run has recorded, one optional text per role.
+///  The IDs one run has recorded,
+///  one optional text per role.
 /// Why:
 ///  The lock guards one small record shared by both container clients.
 ///

@@ -1,5 +1,6 @@
 //! What:
-//!  The gate image repository, the environment variable naming its tag and the
+//!  The gate image repository,
+//!  the environment variable naming its tag and the
 //!  launcher arguments that select it.
 //! Why:
 //!  The gate builds `localhost/git-policy-native-test:<tag>`,
@@ -57,7 +58,8 @@ pub const DEFAULT_GATE_IMAGE_TAG: &str = "development";
 /// What:
 ///  `gate_image_tag_of(environment)` returns the tag the last gate built.
 /// Why:
-///  The gate, the campaign task and the launcher all name the same image tag.
+///  The gate,
+///  the campaign task and the launcher all name the same image tag.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

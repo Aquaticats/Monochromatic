@@ -98,11 +98,16 @@ a nonexistent checkout or a clamped empty read.
 
 A setup entry is one of:
 
-- `mkdir`: create a directory below the disposable case directory.
-- `writeFile`: write text or a byte list to a file.
-- `appendFile`: append text or a byte list to a file.
-- `truncateFile`: replace a file with shorter text or a byte list.
-- `symlink`: create a symbolic link with the given target.
+- `mkdir`:
+  create a directory below the disposable case directory.
+- `writeFile`:
+  write text or a byte list to a file.
+- `appendFile`:
+  append text or a byte list to a file.
+- `truncateFile`:
+  replace a file with shorter text or a byte list.
+- `symlink`:
+  create a symbolic link with the given target.
 
 Expected values use `<root>` for the disposable case directory.
 A missing evidence directory and a missing container ID are recorded as their
@@ -113,7 +118,8 @@ operating-system error text after the colon with `<runtime-error>`.
 
 ## Parsed versus accepted as evidence
 
-- `manifest-writes.json`, `run-manifest.json`,
+- `manifest-writes.json`,
+  `run-manifest.json`,
   `manifest-writer.json` and `run-containers.json`:
   manifest files are parsed as a JSON object by the existing gate proof reader
   and accepted as proof only together with a matching `passed.json`.
@@ -123,7 +129,9 @@ operating-system error text after the colon with `<runtime-error>`.
   the evidence directory,
   appended log text and container ID are observed values of one live run.
   They are never accepted as campaign proof.
-- `constants.json`, `fixture-root.json`, `image-tag.json` and `paths.json`:
+- `constants.json`,
+  `fixture-root.json`,
+  `image-tag.json` and `paths.json`:
   constants and computed path values,
   not evidence records.
 
@@ -221,7 +229,8 @@ temporary path or machine-dependent metadata appears in any expected value.
   write step,
   not a program's output.
 - `isMissingPathError` non-object JavaScript cases have no typed Rust
-  analogue; the captured cases cover the error codes only.
+  analogue;
+  the captured cases cover the error codes only.
 - `readContainerId` roles are the two declared roles `suite` and `clippy`;
   arbitrary role strings are outside the typed Rust boundary.
 - Path inputs resolved against the process working directory are not captured;

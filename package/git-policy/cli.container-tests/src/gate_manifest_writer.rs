@@ -1,5 +1,6 @@
 //! What:
-//!  One gate run's manifest writer, whose writes land one after another.
+//!  One gate run's manifest writer,
+//!  whose writes land one after another.
 //! Why:
 //!  The suite and Clippy each report a container ID while both run,
 //!  and without an order the two writes could overlap so the last one would not
@@ -26,7 +27,8 @@
 use std::sync::Mutex;
 
 /// What:
-///  `GateManifest` is the record one write serializes; the writer's closure builds
+///  `GateManifest` is the record one write serializes;
+///  the writer's closure builds
 ///  it fresh for each call.
 /// Why:
 ///  A later call must include every container ID read since the previous write.
@@ -37,7 +39,8 @@ use std::sync::Mutex;
 /// ```
 use crate::gate_manifest::GateManifest;
 /// What:
-///  `GateManifestError` is one write failure; `write_gate_manifest` is the default
+///  `GateManifestError` is one write failure;
+///  `write_gate_manifest` is the default
 ///  step that writes the file.
 /// Why:
 ///  A caller may inject its own write step while the default uses the atomic writer.
@@ -91,7 +94,9 @@ pub struct GateManifestWriter {
     ///  `order` is the lock held for one whole write step.
     /// Why:
     ///  Two callers must never run their manifest building and writing together;
-    ///  the lock covers the smallest unit, one write step, and no file I/O outside it.
+    ///  the lock covers the smallest unit,
+    ///  one write step,
+    ///  and no file I/O outside it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

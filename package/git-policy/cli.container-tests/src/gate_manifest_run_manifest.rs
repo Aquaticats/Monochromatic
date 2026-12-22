@@ -1,5 +1,6 @@
 //! What:
-//!  The manifest of one gate run, built from the fields the run knows and written
+//!  The manifest of one gate run,
+//!  built from the fields the run knows and written
 //!  again as each container ID arrives.
 //! Why:
 //!  A container's ID exists only while its `--rm` container does,
@@ -45,7 +46,9 @@ use crate::gate_manifest::GateManifestError;
 /// ```
 use crate::gate_manifest::write_run_manifest;
 /// What:
-///  `GateFixtureRoot`, `GateManifest`, `GateRun` and `GateContainerRole` are the
+///  `GateFixtureRoot`,
+///  `GateManifest`,
+///  `GateRun` and `GateContainerRole` are the
 ///  manifest record types.
 /// Why:
 ///  The run manifest builds a `GateManifest` from its fixed fields and run containers.
@@ -61,7 +64,9 @@ use crate::gate_manifest::{
     GateRun,
 };
 /// What:
-///  `GateRunContainers` holds the run ID, label, containers and recorded IDs.
+///  `GateRunContainers` holds the run ID,
+///  label,
+///  containers and recorded IDs.
 /// Why:
 ///  The manifest's run field is built from those containers on every write.
 ///
@@ -201,7 +206,8 @@ pub struct GateRunManifestFields {
     /// ```
     pub clippy_limits: Vec<String>,
     /// What:
-    ///  `run: GateRunContainers` holds the run ID, label and current container IDs.
+    ///  `run: GateRunContainers` holds the run ID,
+    ///  label and current container IDs.
     /// Why:
     ///  The manifest reads the run's current records on every write.
     ///
@@ -298,7 +304,8 @@ impl GateRunManifestState {
 }
 
 /// What:
-///  One gate run's manifest, its writer and the callbacks that record container IDs.
+///  One gate run's manifest,
+///  its writer and the callbacks that record container IDs.
 /// Why:
 ///  A runner records each container ID under its role and writes the manifest before
 ///  the callback answers.
@@ -335,7 +342,8 @@ pub struct GateRunManifest {
 }
 
 /// What:
-///  The run manifest's read, write and record operations.
+///  The run manifest's read,
+///  write and record operations.
 /// Why:
 ///  A gate runner asks for the current manifest and writes it as IDs arrive.
 ///

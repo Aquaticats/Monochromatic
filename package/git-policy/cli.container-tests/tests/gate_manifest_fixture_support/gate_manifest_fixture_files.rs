@@ -1,4 +1,5 @@
-//! File setup, tree listing and manifest record helpers for gate manifest tests.
+//! File setup,
+//! tree listing and manifest record helpers for gate manifest tests.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

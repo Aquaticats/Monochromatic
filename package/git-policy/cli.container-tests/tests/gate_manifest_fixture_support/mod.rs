@@ -63,7 +63,8 @@ pub fn root_text(base: &Path) -> String {
     return base.to_string_lossy().into_owned();
 }
 
-/// Resolves a fixture path, replacing `<root>` and joining relative paths.
+/// Resolves a fixture path,
+/// replacing `<root>` and joining relative paths.
 pub fn token_path(
     base: &Path,
     raw: &str,
@@ -82,7 +83,8 @@ pub fn token_path(
     return joined.to_string_lossy().into_owned();
 }
 
-/// Replaces only `<root>` in an input string, keeping relative paths relative.
+/// Replaces only `<root>` in an input string,
+/// keeping relative paths relative.
 pub fn path_input_text(
     base: &Path,
     raw: &str,
@@ -213,7 +215,8 @@ pub fn role_of(text: &str) -> GateContainerRole {
     panic!("unknown container role {text}");
 }
 
-/// Builds an environment map from one fixture object, resolving root tokens.
+/// Builds an environment map from one fixture object,
+/// resolving root tokens.
 pub fn environment_from_value(
     value: &Value,
     base: &Path,

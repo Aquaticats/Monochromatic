@@ -12,7 +12,8 @@
 //! ```
 
 /// What:
-///  `std::fmt` is Rust's formatting module, with `Formatter` as the destination a
+///  `std::fmt` is Rust's formatting module,
+///  with `Formatter` as the destination a
 ///  `Display` implementation writes into.
 /// Why:
 ///  The manifest and evidence errors print the underlying operating-system message.
@@ -24,7 +25,8 @@
 use std::fmt;
 /// What:
 ///  `std::io::Error` is the standard library's file-system error carrying the
-///  raw operating-system code; its siblings `ErrorKind` and `Option<i32>` are the
+///  raw operating-system code;
+///  its siblings `ErrorKind` and `Option<i32>` are the
 ///  portable classification and raw code reads.
 /// Why:
 ///  Every read and write this group refuses comes from `std::fs` or a file handle.
@@ -49,10 +51,12 @@ const ELOOP_ERRNO: i32 = 40;
 
 /// What:
 ///  `error_code_name` maps an operating-system error to the Node error code the
-///  fixtures record, or `None` when the existing error-code helper does not name it.
+///  fixtures record,
+///  or `None` when the existing error-code helper does not name it.
 /// Why:
 ///  The existing `scope_accounting_file_error_codes` module already owns the exact
-///  `ENOENT`, `ENOTDIR` and `EISDIR` constants and names;
+///  `ENOENT`,
+///  `ENOTDIR` and `EISDIR` constants and names;
 ///  ELOOP is added here from the standard `ErrorKind::FilesystemLoop` variant.
 ///
 /// In TS you'd write (pseudocode):
@@ -129,7 +133,8 @@ pub struct GateManifestIoError {
 /// What:
 ///  Construction and field readers of `GateManifestIoError`.
 /// Why:
-///  Callers wrap a failed call, read its Node code and match the fixture name.
+///  Callers wrap a failed call,
+///  read its Node code and match the fixture name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -139,7 +144,8 @@ impl GateManifestIoError {
     /// What:
     ///  `new(error)` wraps one operating-system error.
     /// Why:
-    ///  Every file-system step returns `io::Error`, and `?` converts it into this
+    ///  Every file-system step returns `io::Error`,
+    ///  and `?` converts it into this
     ///  wrapper at the module boundary.
     ///
     /// In TS you'd write (pseudocode):

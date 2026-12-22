@@ -25,8 +25,8 @@
 use std::fs;
 
 /// What:
-///  `std::io::{Read, Seek, SeekFrom}` are the reading, offset-moving and
-///  start-position types used for one appended log read.
+///  `std::io::{Read, Seek, SeekFrom}` are the reading,
+///  offset-moving and start-position types used for one appended log read.
 /// Why:
 ///  The reader seeks to the previous byte offset and reads only the new bytes.
 ///
@@ -106,7 +106,8 @@ use crate::scope_accounting_file_error_codes::is_missing;
 /// ```
 pub const GATE_EVIDENCE_LINE_PREFIX: &str = "Native wrapper verification evidence: ";
 /// What:
-///  The containers every gate run starts, in the evidence listing order.
+///  The containers every gate run starts,
+///  in the evidence listing order.
 /// Why:
 ///  The peak reader and manifest list suite then Clippy.
 ///
@@ -185,8 +186,9 @@ pub fn evidence_directory_of(log_text: &str) -> Option<String> {
 }
 
 /// What:
-///  `read_appended_checked(log_path, from_byte)` performs the stat, open, seek and
-///  read that may fail with an operating-system error.
+///  `read_appended_checked(log_path, from_byte)` performs the stat,
+///  open,
+///  seek and read that may fail with an operating-system error.
 /// Why:
 ///  The public reader needs to treat ENOENT differently from every other failure.
 ///
