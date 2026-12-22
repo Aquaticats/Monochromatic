@@ -208,6 +208,14 @@ pub fn parse_args(args: &[String]) -> Result<Config> {
              session's Orca settings"
         );
     }
+    // copied takes the validated u16 port out of clap's matches; absence keeps AT Driver off.
+    let at_driver_port = matches.get_one::<u16>("at-driver").copied();
+    if at_driver_port.is_some() && screen_reader.is_none() {
+        anyhow::bail!(
+            "--at-driver requires --screen-reader orca: the AT Driver endpoint serves that session's screen \
+             reader"
+        );
+    }
     // What: Ok wraps the validated configuration as the successful Result.
     // Why: The caller gets no partially parsed or display-dependent state.
     //
@@ -233,6 +241,7 @@ pub fn parse_args(args: &[String]) -> Result<Config> {
         accessibility: matches.get_flag("accessibility"),
         screen_reader,
         screen_reader_settings,
+        at_driver_port,
         repeat_rate,
         repeat_delay,
         headless,

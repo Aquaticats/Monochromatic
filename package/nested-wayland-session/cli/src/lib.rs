@@ -233,6 +233,9 @@ pub mod screen_reader;
 /// Starting the hosted command only once the screen reader is ready.
 pub mod screen_reader_startup;
 
+/// The W3C AT Driver WebSocket endpoint of a screen reader session.
+pub mod at_driver;
+
 /// The `--screen-reader` choice value.
 pub mod screen_reader_choice;
 

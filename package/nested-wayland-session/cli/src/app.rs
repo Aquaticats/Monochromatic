@@ -311,6 +311,12 @@ pub fn run(config: Config) -> Result<i32> {
                 .context("starting the Orca screen reader")?,
         );
         crate::control_speech::register(&loop_handle);
+        if let Some(port) = config.at_driver_port {
+            state.at_driver = Some(
+                crate::at_driver::AtDriver::start(&loop_handle, port)
+                    .context("starting the AT Driver endpoint")?,
+            );
+        }
     }
 
     // What:     `let isolation = Isolation { enabled: config.isolate, cpu_quota_percent:

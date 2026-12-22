@@ -590,6 +590,18 @@ pub struct Compositor {
     ///       The startup timer spawns this child once Orca's listeners are registered.
     pub pending_hosted_child: Option<crate::screen_reader_startup::PendingHostedChild>,
 
+    /// The AT Driver WebSocket endpoint,
+    ///  when `--at-driver PORT` was given.
+    ///
+    /// What:
+    ///      `None` leaves the endpoint off;
+    ///  `Some` owns the listener stop flag,
+    ///  open connection queues,
+    ///  and the active session.
+    /// Why:
+    ///       Commands and speech events run on the compositor thread through the sources registered by `AtDriver::start`.
+    pub at_driver: Option<crate::at_driver::AtDriver>,
+
     /// The cursor the hosted client last asked for.
     pub cursor_image: smithay::input::pointer::CursorImageStatus,
 

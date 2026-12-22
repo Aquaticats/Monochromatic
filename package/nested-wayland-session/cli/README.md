@@ -249,9 +249,10 @@ monochromatic-nested-wayland-session --list-gpus
   `PATH` uses the GLib keyfile group and key syntax,
   such as `[org/gnome/orca/default/speech]` and `verbosity-level=0`;
   see [Screen reader (Orca)](#screen-reader-orca).
-- `--at-driver PORT` serves the W3C AT Driver draft over WebSocket from the screen reader session
-  on `127.0.0.1:PORT`, with a random per-session secret in the URL path;
-  off unless given, and requires `--screen-reader orca`.
+- `--at-driver PORT` serves the W3C AT Driver draft over WebSocket from the screen reader session on `127.0.0.1:PORT`,
+  with a random per-session secret in the URL path;
+  off unless given,
+  and requires `--screen-reader orca`.
   See [AT Driver endpoint](#at-driver-endpoint).
 - `--repeat-rate PER_SECOND` (default `25`) and `--repeat-delay MS` (default `200`) are the key repeat pair
   announced to clients with `wl_keyboard.repeat_info`.
@@ -2365,23 +2366,25 @@ and that the dialog has a focused widget.
 
 ### AT Driver endpoint
 
-`--at-driver PORT` serves the current W3C AT Driver Editor's Draft over WebSocket from the
-screen reader session:
+`--at-driver PORT` serves the current W3C AT Driver Editor's Draft over WebSocket from the screen reader session:
 
 - It is off unless `--at-driver PORT` is given and requires `--screen-reader orca`.
 - It listens on `127.0.0.1:PORT` only.
-- Each session generates a random secret and logs the full URL
-  `ws://127.0.0.1:PORT/<secret>/session` at startup.
-  Requests whose path is not exactly this one, including requests without the secret,
+- Each session generates a random secret and logs the full URL `ws://127.0.0.1:PORT/<secret>/session` at startup.
+  Requests whose path is not exactly this one,
+  including requests without the secret,
   are refused before the WebSocket upgrade with `404 Not Found`.
 - Requests carrying an `Origin` header are refused before the WebSocket upgrade with `403 Forbidden`,
   so a browser page cannot connect even with the secret.
-- `session.new` returns the Orca capabilities (`atName` `orca`, the installed Orca version as
-  `atVersion`, and `platformName` `linux`), and refuses a session when Orca or a helper is not ready
+- `session.new` returns the Orca capabilities (`atName` `orca`,
+  the installed Orca version as `atVersion`,
+  and `platformName` `linux`),
+  and refuses a session when Orca or a helper is not ready
   or when requested capabilities do not match.
-- The `settings` commands expose one setting, `speech.verbosityLevel` (`brief` or `verbose`),
-  read and written through Orca's D-Bus interface; an unknown setting or invalid value answers
-  `invalid argument`.
+- The `settings` commands expose one setting,
+  `speech.verbosityLevel` (`brief` or `verbose`),
+  read and written through Orca's D-Bus interface;
+  an unknown setting or invalid value answers `invalid argument`.
 - `interaction.userIntent` with `pressKeys` sends WebDriver raw keys in press order and releases them
   in reverse order through the session's keyboard monitor,
   so Orca shortcuts and ordinary keys reach the same places as the `key` command;
