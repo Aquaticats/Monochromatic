@@ -1,0 +1,139 @@
+# Terminal recordings in every CLI README
+
+Status:
+proposed,
+under design with the owner.
+Nothing here is built.
+Last updated 2026-12-21T23:50:08-05:00.
+
+## Goal
+
+The owner asked on 2026-12-21:
+"Enhance the readmes in this repo:
+Every cli must have asciinema recordings in README."
+
+A reader of a CLI's README sees the command run,
+without installing it.
+
+## Decided by the owner
+
+- **Recorder**:
+  asciinema,
+  driven by a committed scenario rather than typed by hand.
+- **Key presses**:
+  `node-pty` types into the recorded shell.
+- **Where the CLI runs**:
+  a throwaway environment.
+  A Podman container with invented files and names is the default,
+  and a disposable virtual machine through `mvm` serves a CLI that needs its own kernel or Windows.
+- **Where recordings live**:
+  in this repository only,
+  never uploaded to asciinema.org.
+- **Reduced motion**:
+  must be supported.
+- **Which packages**:
+  those with commands that people run.
+  Hooks,
+  servers,
+  fuzzers,
+  benchmarks,
+  test programs and windowed apps are out,
+  except for a command in such a package that a person types,
+  such as `spawn-claude`.
+- **What is shown**:
+  one short recording per main task,
+  beside the text about that task.
+- **Other README edits**:
+  fix each command or output that recording proves wrong,
+  and add a short opening on what the tool does and how to run it where that is missing.
+- **Outdated recordings**:
+  the daily update replays the scenarios and reports those whose output changed.
+  A person or agent then remakes and reviews them.
+
+## Chosen from measurements, open to the owner's veto
+
+- **Animated SVG made by `termsvg`**.
+  The owner asked whether SVG is really the smallest,
+  then whether GitHub and SVG can support reduced motion.
+  The measurements in this document answer yes to both.
+- **Plain Git,
+  not LFS**,
+  for the `.cast` and `.svg` files.
+  They are text,
+  they can be compared line by line,
+  and they compress well.
+- **Light and dark versions** of each image,
+  picked by the same `<picture>` element as the still image.
+- **An own color theme**:
+  the default purple of `termsvg` is hard to read on its dark background.
+- **Files** go in the package's `asset/readme/` folder,
+  as the music player's pictures do.
+
+## What was measured
+
+Measured on 2026-12-21 with asciinema 3.2.1,
+agg 1.9.0 and termsvg 0.13.0,
+on three recordings of 100 columns by 30 rows.
+Images made from pixels were made with a frame cap of 15 per second.
+
+### Size
+
+- Short help text:
+  SVG 12 kB,
+  lossless WebP 38 kB,
+  AVIF 39 kB,
+  GIF 91 kB.
+- Colorful scrolling:
+  SVG 267 kB (141 kB with a frame cap of 15 per second),
+  AVIF 390 kB,
+  lossless WebP 2.7 MB,
+  GIF 6.7 MB.
+- Full-screen redraw:
+  SVG 90 kB,
+  AVIF 190 kB,
+  lossless WebP 686 kB,
+  GIF 1.3 MB.
+- The `.cast` files compress with gzip to 1.2 kB,
+  6.7 kB and 13 kB in the same order.
+
+### Reduced motion
+
+- GitHub's Markdown API keeps a reduced-motion `<source>` inside `<picture>` unchanged.
+- Chromium with reduced motion turned on showed the still image of that element.
+  With it off,
+  the animation played.
+- The same media query inside the SVG did not stop the animation in that test,
+  so the design does not rely on it.
+- GitHub serves SVG files under a policy that allows inline styles.
+- **Not tested**:
+  a live README page on GitHub,
+  and browsers other than Chromium.
+
+## Limits
+
+- An SVG uses the reader's own monospace font.
+- An animated image in a README has no pause button.
+- [asciinema does not run on Windows](https://github.com/asciinema/asciinema#readme).
+  A Windows CLI such as `wfwc` is recorded from Linux over SSH into the guest.
+- `node-pty` and `termsvg` are new here and must pass the repository's vetting before use.
+
+## Open questions
+
+- What a recording shows for a CLI that calls a paid service,
+  needs an account or publishes something.
+- In what order the packages are done,
+  and what the owner reviews before the rest follow.
+
+## Rejected
+
+- **Images made of pixels** (GIF,
+  WebP and AVIF):
+  larger in every measured recording.
+- **A still image that links to a hosted player**:
+  nothing moves in the README,
+  and it needs an outside site.
+- **tmux for key presses**:
+  it redraws the screen itself,
+  so the recording would hold its output instead of the CLI's.
+- **`portable-pty` for key presses**:
+  it would need a Rust helper beside the TypeScript scenarios.
