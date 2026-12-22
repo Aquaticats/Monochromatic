@@ -1,0 +1,390 @@
+{
+  "cases": [
+    {
+      "name": "fuzz-base-image-answers-pulled-copy",
+      "fn": "fuzzBaseImage",
+      "args": [
+        {
+          "imageName": "git-policy-cli-fuzz"
+        }
+      ],
+      "config": {
+        "pull": {
+          "stdout": "f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+          "stderr": "",
+          "status": 0
+        },
+        "inspect": {
+          "docker.io/cachyos/cachyos-v4:latest": {
+            "stdout": "sha256:f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+            "stderr": "",
+            "status": 0
+          },
+          "default": {
+            "stdout": "",
+            "stderr": "Error: image not known",
+            "status": 125
+          }
+        }
+      },
+      "exitStatus": 0,
+      "stdout": "Base image <cachyos-image> (f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41): <resolver-reason>\n",
+      "stderr": "",
+      "result": {
+        "ok": true,
+        "value": {
+          "image": "<cachyos-image>",
+          "id": "f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+          "buildArguments": [
+            "--build-arg",
+            "CACHYOS_IMAGE=<cachyos-image>"
+          ]
+        }
+      },
+      "calls": [
+        [
+          "pull",
+          "--quiet",
+          "--policy=newer",
+          "<cachyos-image>"
+        ],
+        [
+          "image",
+          "inspect",
+          "<cachyos-image>",
+          "--format",
+          "{{.Id}}"
+        ]
+      ]
+    },
+    {
+      "name": "fuzz-base-image-continues-after-refused-pull-with-copy",
+      "fn": "fuzzBaseImage",
+      "args": [
+        {
+          "imageName": "git-policy-cli-fuzz"
+        }
+      ],
+      "config": {
+        "pull": {
+          "stdout": "",
+          "stderr": "Error: registry refused the pull",
+          "status": 125
+        },
+        "inspect": {
+          "docker.io/cachyos/cachyos-v4:latest": {
+            "stdout": "sha256:f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+            "stderr": "",
+            "status": 0
+          },
+          "default": {
+            "stdout": "",
+            "stderr": "Error: image not known",
+            "status": 125
+          }
+        }
+      },
+      "exitStatus": 0,
+      "stdout": "Base image <cachyos-image> (f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41): <resolver-reason>\n",
+      "stderr": "Pulling <cachyos-image> failed (status 125); continuing with the copy the host holds, which may not be the registry's latest. Error: registry refused the pull\n\n",
+      "result": {
+        "ok": true,
+        "value": {
+          "image": "<cachyos-image>",
+          "id": "f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+          "buildArguments": [
+            "--build-arg",
+            "CACHYOS_IMAGE=<cachyos-image>"
+          ]
+        }
+      },
+      "calls": [
+        [
+          "pull",
+          "--quiet",
+          "--policy=newer",
+          "<cachyos-image>"
+        ],
+        [
+          "image",
+          "inspect",
+          "<cachyos-image>",
+          "--format",
+          "{{.Id}}"
+        ]
+      ]
+    },
+    {
+      "name": "fuzz-base-image-refuses-refused-pull-with-no-copy",
+      "fn": "fuzzBaseImage",
+      "args": [
+        {
+          "imageName": "git-policy-cli-fuzz"
+        }
+      ],
+      "config": {
+        "pull": {
+          "stdout": "",
+          "stderr": "Error: registry refused the pull",
+          "status": 125
+        },
+        "inspect": {
+          "docker.io/cachyos/cachyos-v4:latest": {
+            "stdout": "",
+            "stderr": "Error: image not known",
+            "status": 125
+          },
+          "default": {
+            "stdout": "",
+            "stderr": "Error: image not known",
+            "status": 125
+          }
+        }
+      },
+      "exitStatus": 0,
+      "stdout": "",
+      "stderr": "",
+      "result": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Pulling <cachyos-image> failed (status 125) and the host holds no copy. Error: registry refused the pull\n"
+        }
+      },
+      "calls": [
+        [
+          "pull",
+          "--quiet",
+          "--policy=newer",
+          "<cachyos-image>"
+        ],
+        [
+          "image",
+          "inspect",
+          "<cachyos-image>",
+          "--format",
+          "{{.Id}}"
+        ]
+      ]
+    },
+    {
+      "name": "fuzz-base-image-refuses-missing-id-after-successful-pull",
+      "fn": "fuzzBaseImage",
+      "args": [
+        {
+          "imageName": "git-policy-cli-fuzz"
+        }
+      ],
+      "config": {
+        "pull": {
+          "stdout": "f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+          "stderr": "",
+          "status": 0
+        },
+        "inspect": {
+          "docker.io/cachyos/cachyos-v4:latest": {
+            "stdout": "",
+            "stderr": "Error: image not known",
+            "status": 125
+          },
+          "default": {
+            "stdout": "",
+            "stderr": "Error: image not known",
+            "status": 125
+          }
+        }
+      },
+      "exitStatus": 0,
+      "stdout": "",
+      "stderr": "",
+      "result": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Pulling <cachyos-image> failed (status 0) and the host holds no copy. "
+        }
+      },
+      "calls": [
+        [
+          "pull",
+          "--quiet",
+          "--policy=newer",
+          "<cachyos-image>"
+        ],
+        [
+          "image",
+          "inspect",
+          "<cachyos-image>",
+          "--format",
+          "{{.Id}}"
+        ]
+      ]
+    },
+    {
+      "name": "fuzz-base-image-continues-after-deadline-ended-pull-with-copy",
+      "fn": "fuzzBaseImage",
+      "args": [
+        {
+          "imageName": "git-policy-cli-fuzz"
+        }
+      ],
+      "config": {
+        "pull": {
+          "stdout": "",
+          "stderr": "",
+          "status": 0,
+          "holds": true
+        },
+        "inspect": {
+          "docker.io/cachyos/cachyos-v4:latest": {
+            "stdout": "sha256:f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+            "stderr": "",
+            "status": 0
+          },
+          "default": {
+            "stdout": "",
+            "stderr": "Error: image not known",
+            "status": 125
+          }
+        }
+      },
+      "exitStatus": 0,
+      "stdout": "Base image <cachyos-image> (f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41): <resolver-reason>\n",
+      "stderr": "Pulling <cachyos-image> was ended at its 120000 ms deadline, so the campaign continues from the copy the host holds (f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41), which may not be the registry's latest.\n",
+      "result": {
+        "ok": true,
+        "value": {
+          "image": "<cachyos-image>",
+          "id": "f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+          "buildArguments": [
+            "--build-arg",
+            "CACHYOS_IMAGE=<cachyos-image>"
+          ]
+        }
+      },
+      "calls": [
+        [
+          "pull",
+          "--quiet",
+          "--policy=newer",
+          "<cachyos-image>"
+        ],
+        [
+          "image",
+          "inspect",
+          "<cachyos-image>",
+          "--format",
+          "{{.Id}}"
+        ]
+      ]
+    },
+    {
+      "name": "fuzz-base-image-refuses-deadline-ended-pull-with-no-copy",
+      "fn": "fuzzBaseImage",
+      "args": [
+        {
+          "imageName": "git-policy-cli-fuzz"
+        }
+      ],
+      "config": {
+        "pull": {
+          "stdout": "",
+          "stderr": "",
+          "status": 0,
+          "holds": true
+        },
+        "inspect": {
+          "docker.io/cachyos/cachyos-v4:latest": {
+            "stdout": "",
+            "stderr": "Error: image not known",
+            "status": 125
+          },
+          "default": {
+            "stdout": "",
+            "stderr": "Error: image not known",
+            "status": 125
+          }
+        }
+      },
+      "exitStatus": 0,
+      "stdout": "",
+      "stderr": "",
+      "result": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Pulling <cachyos-image> was ended at its 120000 ms deadline, and the host holds no copy to continue from."
+        }
+      },
+      "calls": [
+        [
+          "pull",
+          "--quiet",
+          "--policy=newer",
+          "<cachyos-image>"
+        ],
+        [
+          "image",
+          "inspect",
+          "<cachyos-image>",
+          "--format",
+          "{{.Id}}"
+        ]
+      ]
+    },
+    {
+      "name": "fuzz-base-image-refuses-deadline-ended-inspect-read",
+      "fn": "fuzzBaseImage",
+      "args": [
+        {
+          "imageName": "git-policy-cli-fuzz"
+        }
+      ],
+      "config": {
+        "pull": {
+          "stdout": "f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+          "stderr": "",
+          "status": 0
+        },
+        "inspect": {
+          "docker.io/cachyos/cachyos-v4:latest": {
+            "stdout": "",
+            "stderr": "",
+            "status": 0,
+            "holds": true
+          },
+          "default": {
+            "stdout": "",
+            "stderr": "Error: image not known",
+            "status": 125
+          }
+        }
+      },
+      "exitStatus": 0,
+      "stdout": "",
+      "stderr": "",
+      "result": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Reading the ID of <cachyos-image> was ended at its 60000 ms deadline, so the campaign holds no ID to record for the base image it starts from."
+        }
+      },
+      "calls": [
+        [
+          "pull",
+          "--quiet",
+          "--policy=newer",
+          "<cachyos-image>"
+        ],
+        [
+          "image",
+          "inspect",
+          "<cachyos-image>",
+          "--format",
+          "{{.Id}}"
+        ]
+      ]
+    }
+  ]
+}
