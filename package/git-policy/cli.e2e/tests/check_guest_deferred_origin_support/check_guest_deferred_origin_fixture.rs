@@ -1,9 +1,11 @@
 //! What:
-//!  Fixture reading, path normalization and record builders for the
+//!  Fixture reading,
+//!  path normalization and record builders for the
 //!  deferred-origin guest driver controls.
 //! Why:
 //!  The committed JSON corpus stores normalized placeholders for disposable
-//!  directories. These helpers turn one case's actual state into the same
+//!  directories.
+//!  These helpers turn one case's actual state into the same
 //!  record shape the TypeScript capture wrote.
 //!
 //! In TS you'd write (pseudocode):
@@ -16,7 +18,8 @@
 ///     `Value` holds one fixture record and `Map` builds an object from named
 ///     fields (siblings typed structs would fix one case shape only).
 /// Why:
-///     Cases compare whole JSON records, and the fixture files are JSON.
+///     Cases compare whole JSON records,
+/// and the fixture files are JSON.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -27,7 +30,8 @@ use serde_json::{
     Value,
 };
 
-/// Import filesystem calls for disposable roots, files and metadata.
+/// Import filesystem calls for disposable roots,
+/// files and metadata.
 /// What:
 ///     `fs` and `Permissions` create and inspect fixture paths (sibling
 ///     `PathBuf` methods only build paths).
@@ -147,7 +151,8 @@ pub fn string_field<'value>(
         .unwrap_or_else(|| panic!("field {key} is a string"));
 }
 
-/// Read one boolean field, answering false when it is absent.
+/// Read one boolean field,
+/// answering false when it is absent.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -351,7 +356,8 @@ pub fn file_record(path: &Path) -> Value {
     return Value::Object(record);
 }
 
-/// List every log file's record in path order, leaving the snapshot out.
+/// List every log file's record in path order,
+/// leaving the snapshot out.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -410,7 +416,8 @@ pub fn log_files(log_dir: &Path) -> Vec<Value> {
     return records;
 }
 
-/// Describe the snapshot folder's existence, mode and two named entries.
+/// Describe the snapshot folder's existence,
+/// mode and two named entries.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,10 +1,15 @@
 //! What:
-//!  The snapshot, push, guest-script, pull and marker-check steps of the
+//!  The snapshot,
+//!  push,
+//!  guest-script,
+//!  pull and marker-check steps of the
 //!  deferred-origin guest driver.
 //! Why:
 //!  The TypeScript driver's `run` step removes and fills a snapshot folder,
-//!  packs and pushes it, makes a shared folder where a backend mounts none,
-//!  builds and runs the guest arm, pulls its log and refuses missing evidence.
+//!  packs and pushes it,
+//!  makes a shared folder where a backend mounts none,
+//!  builds and runs the guest arm,
+//!  pulls its log and refuses missing evidence.
 //!  This module keeps that exact order over the shared host and script
 //!  operations.
 //!
@@ -21,7 +26,8 @@
 ///     `Path` borrows a filesystem path and `PathBuf` owns one (siblings
 ///     `String` are text and lose path handling).
 /// Why:
-///     Snapshot removal, creation and copying work on filesystem paths.
+///     Snapshot removal,
+/// creation and copying work on filesystem paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -34,8 +40,9 @@ use std::path::{
 
 /// Import the filesystem and permission calls the snapshot setup uses.
 /// What:
-///     `symlink_metadata` inspects without following links, `remove_dir_all`
-///     and `remove_file` remove the old entry, and `set_permissions` states the
+///     `symlink_metadata` inspects without following links,
+/// `remove_dir_all` and `remove_file` remove the old entry,
+/// and `set_permissions` states the
 ///     owner-only mode (sibling `metadata` follows links).
 /// Why:
 ///     The old snapshot is replaced whoever wrote it and the new folder is
@@ -57,7 +64,8 @@ use std::os::unix::fs::PermissionsExt;
 
 /// Import the guest runner seam and the shared host command operations.
 /// What:
-///     `ProgramRunner` runs typed step requests; `host` runs one logged host
+///     `ProgramRunner` runs typed step requests;
+/// `host` runs one logged host
 ///     command and `recipe` runs one ZFS guest recipe step.
 /// Why:
 ///     Every command of this driver runs through the shared runner and logs.
@@ -105,10 +113,12 @@ use git_policy_cli_container_tests::guest_options_bounds::{
     HOST_COMMAND_TIMEOUT_MS,
 };
 
-/// Import the chosen guest record, refusal type and shared-folder state.
+/// Import the chosen guest record,
+/// refusal type and shared-folder state.
 /// What:
-///     `GuestChosen` names the guest and log folder; `PreparedGuests` marks
-///     the guests already prepared; `GuestScriptRefusal` is the typed refusal.
+///     `GuestChosen` names the guest and log folder;
+/// `PreparedGuests` marks the guests already prepared;
+/// `GuestScriptRefusal` is the typed refusal.
 /// Why:
 ///     One run names its guest by the same record at every step.
 ///
@@ -126,10 +136,11 @@ use git_policy_cli_container_tests::guest_script_shared_folder::PreparedGuests;
 /// Import the pulled-log questions and Node path join.
 /// What:
 ///     `missing_markers` lists absent markers in order,
-///     `holds_line_starting_with` tests a line's first word, and `join_posix`
-///     joins host paths like Node's `join`.
+///     `holds_line_starting_with` tests a line's first word,
+/// and `join_posix` joins host paths like Node's `join`.
 /// Why:
-///     A pulled log is the guest's own unbounded text; one linear scan checks
+///     A pulled log is the guest's own unbounded text;
+/// one linear scan checks
 ///     its markers and skip line.
 ///
 /// In TS you'd write (pseudocode):

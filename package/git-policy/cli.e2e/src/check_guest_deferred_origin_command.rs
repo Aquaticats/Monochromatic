@@ -2,12 +2,13 @@
 //!  The clap command line of the deferred-origin guest driver and its
 //!  conversion into the shared guest driver options and backend record.
 //! Why:
-//!  The accepted port plan parses new flags with clap. The shared
-//!  `GuestDriverCommand` limits `--backend` with a `ValueEnum`, which would
-//!  report a mistyped word with clap's exit status and sentence instead of the
-//!  shared backend refusal the TypeScript driver prints. This command keeps
-//!  `--backend` as text and resolves it through the shared resolver, while its
-//!  other flags convert through the shared option conversion.
+//!  The accepted port plan parses new flags with clap.
+//!  The shared `GuestDriverCommand` limits `--backend` with a `ValueEnum`,
+//!  which would report a mistyped word with clap's exit status and sentence instead of the
+//!  shared backend refusal the TypeScript driver prints.
+//!  This command keeps
+//!  `--backend` as text and resolves it through the shared resolver,
+//!  while its other flags convert through the shared option conversion.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -21,8 +22,9 @@
 ///     grammar and `try_parse_from` returns errors instead of exiting
 ///     (siblings `Command` and `Arg` build the same grammar by hand).
 /// Why:
-///     The command line is known now, so one struct owns every flag, the help
-///     name and the parse errors.
+///     The command line is known now,
+/// so one struct owns every flag,
+/// the help name and the parse errors.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -36,8 +38,8 @@ use clap::Parser;
 ///     converts it into `GuestDriverOptions` with defaults
 ///     (sibling `parse_guest_driver_command` parses the shared grammar).
 /// Why:
-///     The other flags reuse the shared defaults and conversion, while this
-///     command's backend stays text.
+///     The other flags reuse the shared defaults and conversion,
+/// while this command's backend stays text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -69,12 +71,15 @@ use git_policy_cli_container_tests::guest_options_backend_resolution::{
 /// What:
 ///  One deferred-origin guest driver command line:
 ///  a step word and the four shared driver flags.
-///  `step`, `name`, `log_dir` and `backend` are `Option<String>` because each
+///  `step`,
+///  `name`,
+///  `log_dir` and `backend` are `Option<String>` because each
 ///  may be absent and the caller's default or resolver decides
 ///  (sibling plain `String` would force a parser default or lose absence);
 ///  `keep_guest` is a plain `bool` because presence alone means keep.
 /// Why:
-///  The driver dispatches on the step and names the guest, log folder and
+///  The driver dispatches on the step and names the guest,
+///  log folder and
 ///  backend from these parsed fields.
 ///
 /// In TS you'd write (pseudocode):
@@ -96,19 +101,25 @@ use git_policy_cli_container_tests::guest_options_backend_resolution::{
     disable_version_flag = true
 )]
 pub struct DeferredOriginCommand {
-    /// The step word (`create`, `prepare`, `run`, `destroy` or `all`).
+    /// The step word (`create`,
+    /// `prepare`,
+    /// `run`,
+    /// `destroy` or `all`).
     #[arg(value_name = "STEP", allow_hyphen_values = true)]
     pub step: Option<String>,
-    /// The guest name from `--name`, or absent for the driver default.
+    /// The guest name from `--name`,
+    /// or absent for the driver default.
     #[arg(long = "name", value_name = "GUEST")]
     pub name: Option<String>,
-    /// The log folder from `--log-dir`, or absent for the driver default.
+    /// The log folder from `--log-dir`,
+    /// or absent for the driver default.
     #[arg(long = "log-dir", value_name = "FOLDER")]
     pub log_dir: Option<String>,
     /// Whether `--keep-guest` was given.
     #[arg(long = "keep-guest")]
     pub keep_guest: bool,
-    /// The backend word from `--backend`, or absent to read `MVM_BACKEND`.
+    /// The backend word from `--backend`,
+    /// or absent to read `MVM_BACKEND`.
     #[arg(long = "backend", value_name = "BACKEND")]
     pub backend: Option<String>,
 }

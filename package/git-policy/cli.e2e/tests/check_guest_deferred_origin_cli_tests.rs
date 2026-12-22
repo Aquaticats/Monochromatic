@@ -24,11 +24,14 @@
 /// ```
 mod check_guest_deferred_origin_support;
 
-/// Import the case runner, mode and fixture helpers.
+/// Import the case runner,
+/// mode and fixture helpers.
 /// What:
-///     `run_case` builds the actual record; `cases_of` reads embedded JSON;
-///     `fresh_root` makes a disposable directory; `install_stand_ins` links
-///     the native stand-ins; `log_files` and `read_calls` check that a rejected
+///     `run_case` builds the actual record;
+/// `cases_of` reads embedded JSON;
+///     `fresh_root` makes a disposable directory;
+/// `install_stand_ins` links the native stand-ins;
+/// `log_files` and `read_calls` check that a rejected
 ///     flag line started nothing (sibling helpers are used only by these
 ///     controls).
 /// Why:

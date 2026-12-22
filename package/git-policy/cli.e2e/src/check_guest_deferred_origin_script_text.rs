@@ -2,8 +2,10 @@
 //!  The guest scripts and required arm markers of the deferred-origin guest check.
 //! Why:
 //!  The build script puts the wrapper snapshot in the guest and compiles its
-//!  library tests; the arm script runs the ignored deferred-origin test and
-//!  proves each planned line from its log. Both scripts are fixed text so the
+//!  library tests;
+//!  the arm script runs the ignored deferred-origin test and
+//!  proves each planned line from its log.
+//!  Both scripts are fixed text so the
 //!  Rust driver changes no word the guest expects.
 //!
 //! In TS you'd write (pseudocode):
@@ -94,7 +96,8 @@ pub const OPENZFS_PATH: &str = concat!(
     "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 );
 
-/// The lines a run must find in the guest's arm log, one per arm it performed.
+/// The lines a run must find in the guest's arm log,
+/// one per arm it performed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -119,7 +122,8 @@ pub const EXPECTED_MARKERS: [&str; 6] = [
 /// The guest script that unpacks the snapshot and builds the crate's library tests.
 ///
 /// It runs with one build job because one harness the arm starts takes the
-/// guest's whole memory on its own, as the TypeScript comment records.
+/// guest's whole memory on its own,
+/// as the TypeScript comment records.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -169,10 +173,12 @@ pub fn build_script() -> String {
     return lines.join("\n");
 }
 
-/// The guest script that runs the deferred-origin arm, proves its markers and
+/// The guest script that runs the deferred-origin arm,
+/// proves its markers and
 /// copies its log to the shared folder.
 ///
-/// `hostname` is the guest's expected hostname, which the virtual provider
+/// `hostname` is the guest's expected hostname,
+/// which the virtual provider
 /// reads from its record when the backend is `local-beam-gcloud`.
 ///
 /// In TS you'd write (pseudocode):

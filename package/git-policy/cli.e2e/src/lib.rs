@@ -1210,7 +1210,9 @@ pub(crate) mod concurrent_git_read_test_repository;
 pub(crate) mod concurrent_git_read_test_repository_recipe;
 
 /// Use the concurrent process tracker for repository setup and attach the scenario's workers and service.
-/// The service, process, repository and worker modules define the interfaces used here.
+/// The service,
+/// process,
+/// repository and worker modules define the interfaces used here.
 pub mod concurrent_live_repository;
 
 /// What:
@@ -1571,7 +1573,9 @@ pub mod scenario_arrival_barrier_landing_kill;
 pub(crate) mod scenario_arrival_barrier_reference_fixtures;
 
 /// Launch queued commits through live workers and observe their service connection.
-/// Uses the catalog queue, repository, worker and socket observation modules.
+/// Uses the catalog queue,
+/// repository,
+/// worker and socket observation modules.
 pub mod concurrent_live_queue;
 
 /// What:
@@ -2018,7 +2022,8 @@ pub mod workload_standard_commits;
 /// Select repository setup and execution together for the live catalog.
 mod concurrent_live_workloads;
 
-/// Run the catalog with a real per-scenario service, repository and observations.
+/// Run the catalog with a real per-scenario service,
+/// repository and observations.
 pub mod concurrent_live_catalog;
 
 /// What:
@@ -2046,7 +2051,11 @@ pub mod check_guest_deferred_origin_script_text;
 pub mod check_guest_deferred_origin_environment;
 
 /// What:
-///  The snapshot, push, build, arm, pull and marker-check steps of the driver.
+///  The snapshot,
+///  push,
+///  build,
+///  arm,
+///  pull and marker-check steps of the driver.
 /// Why:
 ///  The guest evidence must be produced and judged in the TypeScript driver's order.
 ///

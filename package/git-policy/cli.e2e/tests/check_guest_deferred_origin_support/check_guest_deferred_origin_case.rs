@@ -1,9 +1,12 @@
 //! What:
-//!  One disposable deferred-origin fixture case: its directories, fixed PATH
-//!  stand-ins, captured environment and actual record.
+//!  One disposable deferred-origin fixture case:
+//!  its directories,
+//!  fixed PATH stand-ins,
+//!  captured environment and actual record.
 //! Why:
 //!  Every captured case runs in its own disposable tree with only inert local
-//!  stand-ins on PATH and no inherited session variables. The same case can
+//!  stand-ins on PATH and no inherited session variables.
+//!  The same case can
 //!  run through the library entry or the compiled executable.
 //!
 //! In TS you'd write (pseudocode):
@@ -33,7 +36,8 @@ use serde_json::{
 ///     `BTreeMap` owns one variable per name in deterministic order (siblings
 ///     `HashMap` is unordered and `Vec` needs duplicate handling).
 /// Why:
-///     Every child receives exactly this environment, clearing inherited ones.
+///     Every child receives exactly this environment,
+/// clearing inherited ones.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

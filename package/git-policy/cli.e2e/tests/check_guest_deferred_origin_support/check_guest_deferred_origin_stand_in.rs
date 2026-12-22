@@ -1,8 +1,9 @@
 //! What:
 //!  Installing the native stand-in program under the three names a driver calls.
 //! Why:
-//!  The fixture environment has one fixed PATH folder holding `node`, `mvm` and
-//!  `tar` as links to the one inert native stand-in executable. No guest or
+//!  The fixture environment has one fixed PATH folder holding `node`,
+//!  `mvm` and `tar` as links to the one inert native stand-in executable.
+//!  No guest or
 //!  external runner is reached.
 //!
 //! In TS you'd write (pseudocode):

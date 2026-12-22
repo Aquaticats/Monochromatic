@@ -2,10 +2,14 @@
 //!  An inert native stand-in program for the deferred-origin guest driver's
 //!  command-line tests.
 //! Why:
-//!  The TypeScript capture used Node stand-in programs named `node`, `mvm` and
-//!  `tar`. Native stand-ins in one fixed PATH replay the same scripted answers
-//!  and record the same calls, so the Rust tests need no Node or shell fixture
-//!  program. The stand-in starts no guest, service or network action.
+//!  The TypeScript capture used Node stand-in programs named `node`,
+//!  `mvm` and `tar`.
+//!  Native stand-ins in one fixed PATH replay the same scripted answers
+//!  and record the same calls,
+//!  so the Rust tests need no Node or shell fixture
+//!  program.
+//!  The stand-in starts no guest,
+//!  service or network action.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -13,10 +17,13 @@
 //! const answer = answers[Math.min(index, queue.length - 1)] ?? { status: 0 };
 //! ```
 
-/// Import the JSON derive and value types for its config, calls and counters.
+/// Import the JSON derive and value types for its config,
+/// calls and counters.
 /// What:
-///     `Deserialize` reads the case config, `Serialize` writes one recorded
-///     call, and `BTreeMap` orders the per-program queues and counters (sibling
+///     `Deserialize` reads the case config,
+/// `Serialize` writes one recorded
+///     call,
+/// and `BTreeMap` orders the per-program queues and counters (sibling
 ///     `HashMap` is unordered and `Vec` would need linear search).
 /// Why:
 ///     The stand-in's file shapes are fixed test data and recorded call lines.
@@ -34,7 +41,8 @@ use std::collections::BTreeMap;
 /// Import the filesystem and write calls the stand-in uses.
 /// What:
 ///     `OpenOptions` appends calls and writes a pulled file with stated mode,
-///     `read_to_string` reads config and counters, and `write` stores counters
+///     `read_to_string` reads config and counters,
+/// and `write` stores counters
 ///     (sibling `File::create` uses default mode).
 /// Why:
 ///     Calls must accumulate in order and the pulled log's mode must not depend
@@ -112,7 +120,8 @@ struct StandInConfig {
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 struct StandInAnswer {
-    /// The exit status, or zero when absent.
+    /// The exit status,
+    /// or zero when absent.
     status: Option<i32>,
     /// Text written to standard output.
     stdout: Option<String>,

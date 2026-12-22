@@ -2,9 +2,13 @@
 //!  The reusable deferred-origin guest driver behind the
 //!  `check_guest_deferred_origin` executable.
 //! Why:
-//!  The TypeScript driver validates its step and backend, makes its log folder,
-//!  runs one recipe step or the whole create, prepare, run and destroy order,
-//!  and reports the first refusal after destruction. This module keeps that
+//!  The TypeScript driver validates its step and backend,
+//!  makes its log folder,
+//!  runs one recipe step or the whole create,
+//!  prepare,
+//!  run and destroy order,
+//!  and reports the first refusal after destruction.
+//!  This module keeps that
 //!  order and its messages over the shared guest operations.
 //!
 //! In TS you'd write (pseudocode):
@@ -63,11 +67,15 @@ use std::os::unix::fs::DirBuilderExt;
 use git_policy_cli_container_tests::guest_options_bounds::FOLDER_MODE;
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
 
-/// Import the shared whole-run lifecycle, its step and reporter traits.
+/// Import the shared whole-run lifecycle,
+/// its step and reporter traits.
 /// What:
-///     `run_whole_guest_run` runs create, prepare, work and destroy in order;
-///     `GuestRunStepSet` supplies the four steps; `GuestRunReporter` receives
-///     keep, no-destroy and destruction-failed lines.
+///     `run_whole_guest_run` runs create,
+/// prepare,
+/// work and destroy in order;
+///     `GuestRunStepSet` supplies the four steps;
+/// `GuestRunReporter` receives keep,
+/// no-destroy and destruction-failed lines.
 /// Why:
 ///     The TypeScript `all` step delegates the same lifecycle and its
 ///     destruction rules.
@@ -82,10 +90,13 @@ use git_policy_cli_container_tests::guest_execution_whole_run::{
     run_whole_guest_run,
 };
 
-/// Import the shared runner seam, backend record and guest refusal.
+/// Import the shared runner seam,
+/// backend record and guest refusal.
 /// What:
-///     `ProgramRunner` runs step commands; `GuestBackend` selects `mvm` words
-///     and hostname rule; `GuestScriptRefusal` carries the refusal name and
+///     `ProgramRunner` runs step commands;
+/// `GuestBackend` selects `mvm` words
+///     and hostname rule;
+/// `GuestScriptRefusal` carries the refusal name and
 ///     sentence.
 /// Why:
 ///     Every step takes the injected runner and resolved backend.
@@ -113,8 +124,8 @@ use git_policy_cli_container_tests::guest_script_shared_folder::PreparedGuests;
 
 /// Import this driver's command parser and conversion.
 /// What:
-///     `DeferredOriginCommand` holds the clap flags; `options_from_command`
-///     and `backend_from_command` convert them.
+///     `DeferredOriginCommand` holds the clap flags;
+/// `options_from_command` and `backend_from_command` convert them.
 /// Why:
 ///     The executable and tests share one parsing and validation path.
 ///
@@ -149,7 +160,8 @@ pub const DEFAULT_NAME: &str = "deferred-origin-check";
 /// ```
 pub const RUN_LABEL: &str = "deferred origin check guest";
 
-/// The steps this driver knows, and nothing else.
+/// The steps this driver knows,
+/// and nothing else.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -165,13 +177,16 @@ pub enum DeferredOriginStep {
     Run,
     /// Destroy the guest.
     Destroy,
-    /// Create, prepare, run and destroy in order.
+    /// Create,
+    /// prepare,
+    /// run and destroy in order.
     All,
 }
 
 impl DeferredOriginStep {
     /// What:
-    ///  The known step one command word names, or `None` for any other word;
+    ///  The known step one command word names,
+    ///  or `None` for any other word;
     ///  `Option<DeferredOriginStep>` carries absence (sibling `Result` would
     ///  add an unused error channel).
     /// Why:
@@ -204,7 +219,8 @@ impl DeferredOriginStep {
 /// The folder the driver writes its logs in when `--log-dir` is absent.
 ///
 /// The TypeScript driver resolves `../target/deferred-origin-guest-logs`
-/// from its own `e2e` folder inside `package/git-policy/cli`, so the path is
+/// from its own `e2e` folder inside `package/git-policy/cli`,
+/// so the path is
 /// built from this crate's manifest folder beside that package.
 ///
 /// In TS you'd write (pseudocode):
@@ -359,8 +375,8 @@ impl<Runner: ProgramRunner> GuestRunStepSet for DeferredOriginRunSteps<'_, Runne
 
 /// Run one parsed deferred-origin command and return its first refusal.
 ///
-/// The log folder is made only after the backend and step validate, matching
-/// the TypeScript module's module-level backend read and step lookup.
+/// The log folder is made only after the backend and step validate,
+/// matching the TypeScript module's module-level backend read and step lookup.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

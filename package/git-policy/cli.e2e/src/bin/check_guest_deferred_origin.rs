@@ -43,7 +43,8 @@ use std::process::ExitCode;
 /// Import the production program supervisor runner.
 /// What:
 ///     `SupervisorProgramRunner` starts each command through the shared
-///     supervisor with captured logs, bounds and process-group stop (sibling
+///     supervisor with captured logs,
+/// bounds and process-group stop (sibling
 ///     `with_environment` replaces the child environment for fixtures).
 /// Why:
 ///     A real run inherits the caller's environment and starts real programs.
@@ -68,12 +69,14 @@ use git_policy_cli_container_tests::guest_execution_program_runner::SupervisorPr
 /// ```
 use git_policy_cli_container_tests::guest_execution_whole_run::TerminalGuestRunReporter;
 
-/// Import the driver's reusable command, environment and run entry.
+/// Import the driver's reusable command,
+/// environment and run entry.
 /// What:
 ///     `parse_deferred_origin_command` parses clap flags;
 ///     `DeferredOriginEnvironment::from_process` reads the process variables;
 ///     `default_log_dir` and `package_root_of_this_crate` resolve paths from
-///     the manifest; `run_deferred_origin_command` executes one step.
+///     the manifest;
+/// `run_deferred_origin_command` executes one step.
 /// Why:
 ///     The binary stays a thin entry over the tested library module.
 ///
@@ -89,7 +92,8 @@ use git_policy_cli_e2e::check_guest_deferred_origin::{
 use git_policy_cli_e2e::check_guest_deferred_origin_command::parse_deferred_origin_command;
 use git_policy_cli_e2e::check_guest_deferred_origin_environment::DeferredOriginEnvironment;
 
-/// Parse the command line, run the driver step and report its refusal.
+/// Parse the command line,
+/// run the driver step and report its refusal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

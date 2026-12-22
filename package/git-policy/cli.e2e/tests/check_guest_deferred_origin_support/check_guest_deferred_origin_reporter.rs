@@ -1,9 +1,11 @@
 //! What:
 //!  A capturing whole-run reporter for the deferred-origin fixture controls.
 //! Why:
-//!  The shared terminal reporter writes to process streams, while a fixture
+//!  The shared terminal reporter writes to process streams,
+//!  while a fixture
 //!  case compares captured stdout and stderr lines with the TypeScript
-//!  reference. This reporter formats the same three lines and stores them.
+//!  reference.
+//!  This reporter formats the same three lines and stores them.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -40,7 +42,8 @@ use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 
 /// What:
-///  The lines one whole run printed, kept in arrival order.
+///  The lines one whole run printed,
+///  kept in arrival order.
 ///  `Vec<String>` owns each line because a run's reporter outlives the call
 ///  that printed it (sibling `&str` would borrow temporary phrases).
 /// Why:

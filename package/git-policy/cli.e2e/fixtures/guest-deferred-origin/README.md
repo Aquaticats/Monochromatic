@@ -12,7 +12,8 @@ checked and what stays open is stated in this file.
 ## Boundary
 
 These fixtures are the durable oracle for the deferred-origin guest driver.
-They capture the current TypeScript process behavior on fixed, disposable cases.
+They capture the current TypeScript process behavior on fixed,
+disposable cases.
 They do not define Rust names,
 crate layout,
 task bindings,
