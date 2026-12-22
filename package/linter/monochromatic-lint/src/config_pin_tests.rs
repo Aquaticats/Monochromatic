@@ -74,7 +74,8 @@ fn reader(entries: &[(&Path, &str)]) -> Box<dyn Fn(&Path) -> Option<String>> {
     });
 }
 
-/// A pin must belong to this tool, even if a sibling or the lock itself has a version.
+/// A pin must belong to this tool,
+/// even if a sibling or the lock itself has a version.
 #[test]
 fn the_pin_comes_only_from_the_chromapm_tool_entry() {
     assert_eq!(
