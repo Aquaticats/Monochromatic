@@ -1912,6 +1912,11 @@ or when the component has no planned changes.
 
 ## Architecture decisions
 
+FIS:
+Limit each fault to work it can make unsafe or incorrect.
+Continue independent work.
+Report what failed and what it blocks.
+
 AD1:
 The root `package.json` may depend on workspace packages;
 root configs import them by package name.

@@ -11,6 +11,8 @@
     "**/bak/**/*.*",
     "**/.astro/**/*.*",
     "**/pnpm-lock.yaml",
+    // Pinned asciinema-player 3.19.0 asset: its bytes must equal the published checksum verified by the player page build.
+    "package/terminal-recording/player-page/src/vendor/asciinema-player.css",
     "**/src/i18n/**",
     "**/test-fixture/*/src/invalid/**/*.*",
     "package/test-fixture/toml-edit/src/valid/date01-leading-zero-input.toml",

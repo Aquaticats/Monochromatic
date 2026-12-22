@@ -121,14 +121,14 @@ catalogs:
       specifier: 3.20.1
       version: 3.20.1
     '@earendil-works/pi-ai':
-      specifier: '>=1.10.0'
-      version: 1.10.0
+      specifier: '>=1.11.0'
+      version: 1.11.0
     '@earendil-works/pi-coding-agent':
-      specifier: '>=1.10.0'
-      version: 1.10.0
+      specifier: '>=1.11.0'
+      version: 1.11.0
     '@earendil-works/pi-tui':
-      specifier: '>=1.10.0'
-      version: 1.10.0
+      specifier: '>=1.11.0'
+      version: 1.11.0
     '@electron/packager':
       specifier: '>=20.3.1'
       version: 20.3.1
@@ -247,8 +247,8 @@ catalogs:
       specifier: '>=2.1.1'
       version: 2.1.1
     browserslist:
-      specifier: '>=4.29.6'
-      version: 4.29.6
+      specifier: '>=4.30.0'
+      version: 4.30.0
     chai:
       specifier: '>=6.3.0'
       version: 6.3.0
@@ -586,7 +586,7 @@ importers:
         version: 26.6.12
       browserslist:
         specifier: 'catalog:'
-        version: 4.29.6
+        version: 4.30.0
       execa:
         specifier: 'catalog:'
         version: 10.2.1
@@ -702,10 +702,10 @@ importers:
     devDependencies:
       '@earendil-works/pi-ai':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
         version: link:../../config/rolldown
@@ -832,7 +832,7 @@ importers:
         version: 3.20.1
       '@earendil-works/pi-ai':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
         version: link:../../config/rolldown
@@ -900,13 +900,13 @@ importers:
     devDependencies:
       '@earendil-works/pi-ai':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
       '@earendil-works/pi-tui':
         specifier: 'catalog:'
-        version: 1.10.0
+        version: 1.11.0
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
         version: link:../../config/rolldown
@@ -1168,7 +1168,7 @@ importers:
     devDependencies:
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
         version: link:../../config/rolldown
@@ -1762,7 +1762,7 @@ importers:
     dependencies:
       browserslist:
         specifier: 'catalog:'
-        version: 4.29.6
+        version: 4.30.0
       rolldown:
         specifier: 'catalog:'
         version: 1.5.1
@@ -4094,7 +4094,7 @@ importers:
     devDependencies:
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
         version: link:../../config/rolldown
@@ -4134,10 +4134,10 @@ importers:
     devDependencies:
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
       '@earendil-works/pi-tui':
         specifier: 'catalog:'
-        version: 1.10.0
+        version: 1.11.0
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
         version: link:../../config/rolldown
@@ -4168,7 +4168,7 @@ importers:
     devDependencies:
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
         version: link:../../config/rolldown
@@ -4214,13 +4214,13 @@ importers:
     devDependencies:
       '@earendil-works/pi-ai':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
       '@earendil-works/pi-tui':
         specifier: 'catalog:'
-        version: 1.10.0
+        version: 1.11.0
       '@monochromatic-dev/async-time-core':
         specifier: workspace:*
         version: link:../../async-time/core
@@ -4251,7 +4251,7 @@ importers:
     devDependencies:
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
       '@monochromatic-dev/claude-code-plugin-source':
         specifier: workspace:*
         version: link:../../claude-code-plugin/source
@@ -4285,7 +4285,7 @@ importers:
     devDependencies:
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
         version: link:../../config/rolldown
@@ -4322,13 +4322,13 @@ importers:
     devDependencies:
       '@earendil-works/pi-ai':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
       '@earendil-works/pi-tui':
         specifier: 'catalog:'
-        version: 1.10.0
+        version: 1.11.0
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
         version: link:../../config/rolldown
@@ -4374,10 +4374,10 @@ importers:
     devDependencies:
       '@earendil-works/pi-ai':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
         version: link:../../config/rolldown
@@ -4420,10 +4420,10 @@ importers:
     devDependencies:
       '@earendil-works/pi-ai':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
         version: link:../../config/rolldown
@@ -4463,10 +4463,10 @@ importers:
     devDependencies:
       '@earendil-works/pi-ai':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
         version: link:../../config/rolldown
@@ -4494,10 +4494,10 @@ importers:
     devDependencies:
       '@earendil-works/pi-ai':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
         version: link:../../config/rolldown
@@ -4534,10 +4534,10 @@ importers:
     devDependencies:
       '@earendil-works/pi-ai':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
         version: link:../../config/rolldown
@@ -4565,10 +4565,10 @@ importers:
     devDependencies:
       '@earendil-works/pi-ai':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
         version: link:../../config/rolldown
@@ -4633,7 +4633,7 @@ importers:
     devDependencies:
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
         version: link:../../config/rolldown
@@ -4667,7 +4667,7 @@ importers:
     devDependencies:
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
         version: link:../../config/rolldown
@@ -4695,7 +4695,7 @@ importers:
     devDependencies:
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
         version: link:../../config/rolldown
@@ -4723,7 +4723,7 @@ importers:
     devDependencies:
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
         version: link:../../config/rolldown
@@ -4751,10 +4751,10 @@ importers:
     devDependencies:
       '@earendil-works/pi-ai':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
         version: link:../../config/rolldown
@@ -4779,10 +4779,10 @@ importers:
     devDependencies:
       '@earendil-works/pi-ai':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
         version: link:../../config/rolldown
@@ -4822,7 +4822,7 @@ importers:
     devDependencies:
       '@earendil-works/pi-ai':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
         version: link:../../config/rolldown
@@ -4840,7 +4840,7 @@ importers:
     dependencies:
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
       '@monochromatic-dev/agent-harness-shared-shell-command-analyzer':
         specifier: workspace:*
         version: link:../../agent-harness-shared/shell-command-analyzer
@@ -5288,10 +5288,10 @@ importers:
     devDependencies:
       '@earendil-works/pi-ai':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'
-        version: 1.10.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
         version: link:../../config/rolldown
@@ -5506,6 +5506,28 @@ importers:
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+
+  package/terminal-recording/player-page:
+    dependencies:
+      '@monochromatic-dev/caught-value-core':
+        specifier: workspace:*
+        version: link:../../caught-value/core
+    devDependencies:
+      '@monochromatic-dev/config-rolldown':
+        specifier: workspace:*
+        version: link:../../config/rolldown
+      '@monochromatic-dev/config-typescript':
+        specifier: workspace:*
+        version: link:../../config/typescript
+      '@monochromatic-dev/test-harness-core':
+        specifier: workspace:*
+        version: link:../../test-harness/core
+      '@playwright/test':
+        specifier: 'catalog:'
+        version: 1.66.1
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -6905,8 +6927,8 @@ packages:
   '@bytecodealliance/preview2-shim@0.29.0':
     resolution: {integrity: sha512-Lhr/LNOx3sxWIo0jimsk64LwmkbbAkmrFbXBUjfu9+A0U4vuZZMm88UoZApLrGKiG8exkTCUXP9ndM4WmDQn6A==, tarball: https://registry.npmjs.org/@bytecodealliance/preview2-shim/-/preview2-shim-0.29.0.tgz}
 
-  '@bytecodealliance/preview2-shim@0.32.3':
-    resolution: {integrity: sha512-J/K5B/xr7n42j1W3zxDk56VdDLWWapZaEqGQkeaAxbRZYOsIsU/rHLdQ2uRSiBgcBh4Vk9G1jXFrcJ9N2RY0MQ==, tarball: https://registry.npmjs.org/@bytecodealliance/preview2-shim/-/preview2-shim-0.32.3.tgz}
+  '@bytecodealliance/preview2-shim@0.32.4':
+    resolution: {integrity: sha512-fzaZC1XaZPBju7gk+0ckzKKboB7SCnWzvHUO+UuFGLCiT590eiDLFl+jcPBLq51fPIJiBSWAtZQpBUpzVFQKhg==, tarball: https://registry.npmjs.org/@bytecodealliance/preview2-shim/-/preview2-shim-0.32.4.tgz}
 
   '@bytecodealliance/preview3-shim@0.15.1':
     resolution: {integrity: sha512-gDVvArG+qekPCC+s99NsVeOnBim27i6jxFJrenLpvQMfMUz7RhOr0dW4pg66BYFLlyZ4OmTMDvJsbuozEULlsQ==, tarball: https://registry.npmjs.org/@bytecodealliance/preview3-shim/-/preview3-shim-0.15.1.tgz}
@@ -7363,38 +7385,38 @@ packages:
   '@deepseek-ai/schemastery@3.20.1':
     resolution: {integrity: sha512-VO/7ZNkNYFUgyZu/ncJBvBmSI6K9WIdUbPByaFxHHANPS+89XTOYBNffU3MWJv6V9ZT0LfmaQDHzW8G8zrxZOQ==, tarball: https://registry.npmjs.org/@deepseek-ai/schemastery/-/schemastery-3.20.1.tgz}
 
-  '@earendil-works/pi-agent-core@1.10.0':
-    resolution: {integrity: sha512-dxsOeeJIWmTJyWPFvQkfCZcQCLlmqcmRRNnxjzJ6RbgedqqPqs1XfxyXgKd1zllgk7oXAk54Iw6tFb+1F6GC5g==, tarball: https://registry.npmjs.org/@earendil-works/pi-agent-core/-/pi-agent-core-1.10.0.tgz}
+  '@earendil-works/pi-agent-core@1.11.0':
+    resolution: {integrity: sha512-boAyTmukKuMKiLKhwI23OOiJhADYvlEW7S+hgvZwuSUTwjeBQnuYvfGS6thK02ea5aT9jG3/qX2VEZWhfGKa0A==, tarball: https://registry.npmjs.org/@earendil-works/pi-agent-core/-/pi-agent-core-1.11.0.tgz}
     engines: {node: '>=22.19.0'}
 
-  '@earendil-works/pi-ai@1.10.0':
-    resolution: {integrity: sha512-hLqgzg3X5kNHgNAHo38LX/er0U3nDpsoO/bWRpGu79LcHzXv95oN1kuGx3xJBBIOu4TdEWhbZ0os2Bz7DEon8g==, tarball: https://registry.npmjs.org/@earendil-works/pi-ai/-/pi-ai-1.10.0.tgz}
-    engines: {node: '>=22.19.0'}
-    hasBin: true
-
-  '@earendil-works/pi-codemode@1.10.0':
-    resolution: {integrity: sha512-IRnv8LrzH/6W7Eb84MZpOMZiMazBX6BrOvOeOGOoFVF09Aan7nAvv4RuFJ68PB33Jpt+GeZsdWKLqdA0ymXXBA==, tarball: https://registry.npmjs.org/@earendil-works/pi-codemode/-/pi-codemode-1.10.0.tgz}
-    engines: {node: '>=22.19.0'}
-
-  '@earendil-works/pi-coding-agent@1.10.0':
-    resolution: {integrity: sha512-9300XHCA+1ZeRH8QeDhA2JVKhDhRAtyUZ5/goIzDMy0dfmNH+K4/wtLZczrSy10KyULW3c2a6E8XLmHqr6rArg==, tarball: https://registry.npmjs.org/@earendil-works/pi-coding-agent/-/pi-coding-agent-1.10.0.tgz}
+  '@earendil-works/pi-ai@1.11.0':
+    resolution: {integrity: sha512-6quCF6jSNXafeD/zgE7rZR8dahTE31w+UQ4WRCzCxqi3Yuzv3dZrtDbmuwV/QfgCWxUJktvwAGWCRYfvbClyjQ==, tarball: https://registry.npmjs.org/@earendil-works/pi-ai/-/pi-ai-1.11.0.tgz}
     engines: {node: '>=22.19.0'}
     hasBin: true
 
-  '@earendil-works/pi-mcp@1.10.0':
-    resolution: {integrity: sha512-GI0f3pUrA1i2wk3kVlMslHeRwc+euBygW2EiZTWrUxRdRxgVZUSy4Z8sq87YwDpzYnUd0y22Atmm9ZGvzQJyVA==, tarball: https://registry.npmjs.org/@earendil-works/pi-mcp/-/pi-mcp-1.10.0.tgz}
+  '@earendil-works/pi-codemode@1.11.0':
+    resolution: {integrity: sha512-Kt34Hc8aobrXYfbzjKFXrZB4BznAsubtfE3/aSFb0jkhALpQ40cNqWtEIpYRhDf4x7ImmRYiyJNpevbmMBglCA==, tarball: https://registry.npmjs.org/@earendil-works/pi-codemode/-/pi-codemode-1.11.0.tgz}
     engines: {node: '>=22.19.0'}
 
-  '@earendil-works/pi-schema@1.10.0':
-    resolution: {integrity: sha512-G3moKAoiX9rrv6OXdT4JFyOuzJB7rqbqWE2iYFS+gu0brg+vttdL3iitEoTqztcmPBVMHwtmCSt0fDE1f7WCBQ==, tarball: https://registry.npmjs.org/@earendil-works/pi-schema/-/pi-schema-1.10.0.tgz}
+  '@earendil-works/pi-coding-agent@1.11.0':
+    resolution: {integrity: sha512-fbrXgetaUwe5gn6rU4KUe5kzqZOzuupjmerbTNCa+0KPtkdJpVUkQEMC1WF93T1zT6qC+oOk961uUFKv24WbPA==, tarball: https://registry.npmjs.org/@earendil-works/pi-coding-agent/-/pi-coding-agent-1.11.0.tgz}
+    engines: {node: '>=22.19.0'}
+    hasBin: true
+
+  '@earendil-works/pi-mcp@1.11.0':
+    resolution: {integrity: sha512-MgvbfURIOT/ZfwrlivD7a4MtB6St85vhKOkb3FsMVmmJnr7bQP0UfaLkSyzBqjHP7QUjsJxGh89Jw8K5mb0YYQ==, tarball: https://registry.npmjs.org/@earendil-works/pi-mcp/-/pi-mcp-1.11.0.tgz}
     engines: {node: '>=22.19.0'}
 
-  '@earendil-works/pi-telemetry@1.10.0':
-    resolution: {integrity: sha512-70R8gy/oSRns1e58w1JJQiQjOtWcUdd7+uw5JJmtwRXkPZRsQGsJsmrZVs2qzlzadUKv8eNS9H7E4odUTXIqHw==, tarball: https://registry.npmjs.org/@earendil-works/pi-telemetry/-/pi-telemetry-1.10.0.tgz}
+  '@earendil-works/pi-schema@1.11.0':
+    resolution: {integrity: sha512-x2wQrUxVFrieosCDYMOIgZ7OABBbVVTjnpA4nl68yqAiiYE8vY6MwHEzP4kDwBBirbui1EijceexZCqbrit6XA==, tarball: https://registry.npmjs.org/@earendil-works/pi-schema/-/pi-schema-1.11.0.tgz}
     engines: {node: '>=22.19.0'}
 
-  '@earendil-works/pi-tui@1.10.0':
-    resolution: {integrity: sha512-EGXnXCExtIJ8Zl0VjSyeFz64rJ7Zu4Myheknr53R2AsfcPOrnoKbC1NlrNFK5H92B8S9SInXbOQVCMOWcsPIdg==, tarball: https://registry.npmjs.org/@earendil-works/pi-tui/-/pi-tui-1.10.0.tgz}
+  '@earendil-works/pi-telemetry@1.11.0':
+    resolution: {integrity: sha512-vMX/Y+T+M55ei6l8P5VSteFDLsUHCiAV9CuBob3+H9vTXfDNbABao8qZxTtc+hPMqT+i90A/BuwH5B/DEfqDfg==, tarball: https://registry.npmjs.org/@earendil-works/pi-telemetry/-/pi-telemetry-1.11.0.tgz}
+    engines: {node: '>=22.19.0'}
+
+  '@earendil-works/pi-tui@1.11.0':
+    resolution: {integrity: sha512-9o02tJbfWlCpbwZUo/6F/r51kTbqIeM5VirJo2qA7mwbJiM1E6rwsBh465t81JD8vCPdRMSQo98Y3N3Wj/rAfg==, tarball: https://registry.npmjs.org/@earendil-works/pi-tui/-/pi-tui-1.11.0.tgz}
     engines: {node: '>=22.19.0'}
 
   '@electron-internal/extract-zip@1.0.11':
@@ -9379,8 +9401,8 @@ packages:
   base64-js@1.5.1:
     resolution: {integrity: sha512-AKpaYlHn8t4SVbOHCy+b5+KKgvR4vrsD8vbvrbiQJps7fKDTkjkDry6ji0rUJjC0kzbNePLwzxq8iypo41qeWA==, tarball: https://registry.npmjs.org/base64-js/-/base64-js-1.5.1.tgz}
 
-  baseline-browser-mapping@2.11.45:
-    resolution: {integrity: sha512-jGxu1T0sEMbUclTZUWjvzFS07g157xXDJsNtift5Tj/j1anqGYRDV9YriaNBWImKyzOMvKS4VLP7azfl4D4gWQ==, tarball: https://registry.npmjs.org/baseline-browser-mapping/-/baseline-browser-mapping-2.11.45.tgz}
+  baseline-browser-mapping@2.11.46:
+    resolution: {integrity: sha512-Jk24mGVzPSBapc3c6BQYCfVl0utM/TSF2m45rv7N751py9N6Xyfu+gDyAXEUxxREstjLmpCgHq4ucYuQaP9BQQ==, tarball: https://registry.npmjs.org/baseline-browser-mapping/-/baseline-browser-mapping-2.11.46.tgz}
     engines: {node: '>=6.0.0'}
     hasBin: true
 
@@ -9395,8 +9417,8 @@ packages:
     resolution: {integrity: sha512-5lEFQ+l0ycwynRkc7f9Cny32Pe2tmBvE2G7qtlXR+bFo270j9N0v5pUDuJQDzbzFPwVjEEijs70FMeAnv4bsSw==, tarball: https://registry.npmjs.org/brace-expansion/-/brace-expansion-5.1.6.tgz}
     engines: {node: 20 || >=22}
 
-  browserslist@4.29.6:
-    resolution: {integrity: sha512-CmVVIQ3RVc5HxYEc9X84GvxK/C8C1wH8TlKAiO7uTxF8PDwt7r8t9Qk3J9NkMOVzX5O/HbLv3yzxZg9HPrnI9w==, tarball: https://registry.npmjs.org/browserslist/-/browserslist-4.29.6.tgz}
+  browserslist@4.30.0:
+    resolution: {integrity: sha512-t4ozzUM4hG9tl8A7aKwCVFmXBSbKDkYeduivsnuYQ50ZremInN4uYkxAq4AnwqLxOp03cC4cMf3Dl2VkCxOUEQ==, tarball: https://registry.npmjs.org/browserslist/-/browserslist-4.30.0.tgz}
     engines: {node: ^6 || ^7 || ^8 || ^9 || ^10 || ^11 || ^12 || >=13.7}
     hasBin: true
 
@@ -10009,8 +10031,8 @@ packages:
     resolution: {integrity: sha512-EMLJS934qwt2MLO/a5o+T/89HGbuXZPwmCpHIhHO+DVrm+y5tHlEHgpZzlC2o4yW/rFPHRFO9xSMafzqH4wH5A==, tarball: https://registry.npmjs.org/lovely-mermaid/-/lovely-mermaid-0.3.3.tgz}
     engines: {node: '>=18'}
 
-  lru-cache@11.6.3:
-    resolution: {integrity: sha512-bRx0MIfLd1NVOLmgnbTRw81pAj6UkXquFg2M3n6e2f8Bsw2C3Woh0gNMIgYdeZ8pbiPCEGAMBC1iy1FOjVLosg==, tarball: https://registry.npmjs.org/lru-cache/-/lru-cache-11.6.3.tgz}
+  lru-cache@11.6.4:
+    resolution: {integrity: sha512-DGhmmNO2DWLt3F78HM4TyqPfT3sFdQMOwqKvDRqdLfBPBnPeyGrXi+haxlZqTEKiyHO0RPNnlJVs5DrqvTAg+w==, tarball: https://registry.npmjs.org/lru-cache/-/lru-cache-11.6.4.tgz}
     engines: {node: 20 || >=22}
 
   magic-string@0.30.21:
@@ -10217,8 +10239,8 @@ packages:
     resolution: {integrity: sha512-VP79XUPxV2CigYP3jWwAUFSku2aKqBH7uTAapFWCBqutsbmDo96KY5o8uh6U+/YSIn5OxJnXp73beVkpqMIGhA==, tarball: https://registry.npmjs.org/mimic-function/-/mimic-function-5.0.1.tgz}
     engines: {node: '>=18'}
 
-  minimatch@11.0.19:
-    resolution: {integrity: sha512-k74Kq8GIMPEh/ygepGxIYNv/AMT1lf98ckFRB9HnSAkGdEjyXih2Y+kb/jGLU8myZtadZa2ldDunKROH4rEn6Q==, tarball: https://registry.npmjs.org/minimatch/-/minimatch-11.0.19.tgz}
+  minimatch@11.0.20:
+    resolution: {integrity: sha512-X7fy4MvfXcAfczUoo+PJm3HGgJQW6AeDXTjrfTSj3CQe7kWrSP34FataWix0jI5+nyhWFoLtnP9nuyKWjpOqhw==, tarball: https://registry.npmjs.org/minimatch/-/minimatch-11.0.20.tgz}
     engines: {node: 20 || >=22}
 
   minimist@1.2.8:
@@ -11379,23 +11401,23 @@ snapshots:
       '@bytecodealliance/jco-node-fs-win32-arm64-msvc': 0.3.3
       '@bytecodealliance/jco-node-fs-win32-x64-msvc': 0.3.3
 
-  '@bytecodealliance/jco-std@0.12.3(@bytecodealliance/preview2-shim@0.32.3)':
+  '@bytecodealliance/jco-std@0.12.3(@bytecodealliance/preview2-shim@0.32.4)':
     dependencies:
       '@noble/hashes': 1.8.0
       acorn: 8.17.0
       acorn-walk: 8.3.5
-      minimatch: 11.0.19
+      minimatch: 11.0.20
       punycode: 2.3.1
       readable-stream: link:package/pnpm-override/shim-readable-stream
       urlpattern-polyfill: 10.1.0
       web-streams-polyfill: 4.2.0
       whatwg-url: 14.2.0
     optionalDependencies:
-      '@bytecodealliance/preview2-shim': 0.32.3
+      '@bytecodealliance/preview2-shim': 0.32.4
 
   '@bytecodealliance/jco-transpile@0.26.0':
     dependencies:
-      '@bytecodealliance/preview2-shim': 0.32.3
+      '@bytecodealliance/preview2-shim': 0.32.4
       '@bytecodealliance/preview3-shim': 0.15.1
       binaryen: 132.0.0
       oxc-minify: 0.151.0
@@ -11406,9 +11428,9 @@ snapshots:
     dependencies:
       '@bytecodealliance/componentize-js': 0.25.1
       '@bytecodealliance/componentize-js-0-19-3': '@bytecodealliance/componentize-js@0.19.3'
-      '@bytecodealliance/jco-std': 0.12.3(@bytecodealliance/preview2-shim@0.32.3)
+      '@bytecodealliance/jco-std': 0.12.3(@bytecodealliance/preview2-shim@0.32.4)
       '@bytecodealliance/jco-transpile': 0.26.0
-      '@bytecodealliance/preview2-shim': 0.32.3
+      '@bytecodealliance/preview2-shim': 0.32.4
       '@bytecodealliance/preview3-shim': 0.15.1
       binaryen: 132.0.0
       commander: 14.0.3
@@ -11424,14 +11446,14 @@ snapshots:
     dependencies:
       '@bytecodealliance/jco-node-fs': 0.3.2
 
-  '@bytecodealliance/preview2-shim@0.32.3':
+  '@bytecodealliance/preview2-shim@0.32.4':
     dependencies:
       '@bytecodealliance/jco-node-fs': 0.3.3
 
   '@bytecodealliance/preview3-shim@0.15.1':
     dependencies:
       '@bytecodealliance/jco-node-fs': 0.3.2
-      '@bytecodealliance/preview2-shim': 0.32.3
+      '@bytecodealliance/preview2-shim': 0.32.4
 
   '@bytecodealliance/weval@0.5.2':
     dependencies:
@@ -11734,7 +11756,7 @@ snapshots:
       '@deepseek-ai/dsh-timeout': 0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)
       '@deepseek-ai/dsh-util-values': 0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)
       '@deepseek-ai/schemastery': 3.20.1
-      '@earendil-works/pi-ai': 1.10.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
+      '@earendil-works/pi-ai': 1.11.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
     optionalDependencies:
       '@deepseek-ai/cordis-plugin-loader': 1.2.1(@deepseek-ai/cordis@4.2.1)
       '@deepseek-ai/dsh-fs': 0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-error@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1))(@deepseek-ai/dsh-sandbox@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-error@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1))(@deepseek-ai/dsh-llm@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-error@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)))(@deepseek-ai/dsh-session@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-llm@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-error@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)))))
@@ -11965,10 +11987,10 @@ snapshots:
       '@deepseek-ai/cosmokit': 1.10.1
       '@standard-schema/spec': 1.1.0
 
-  '@earendil-works/pi-agent-core@1.10.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)':
+  '@earendil-works/pi-agent-core@1.11.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)':
     dependencies:
-      '@earendil-works/pi-ai': 1.10.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
-      '@earendil-works/pi-schema': 1.10.0
+      '@earendil-works/pi-ai': 1.11.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
+      '@earendil-works/pi-schema': 1.11.0
     transitivePeerDependencies:
       - '@smithy/hash-node'
       - '@smithy/signature-v4'
@@ -11979,12 +12001,12 @@ snapshots:
       - ws
       - zod
 
-  '@earendil-works/pi-ai@1.10.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)':
+  '@earendil-works/pi-ai@1.11.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)':
     dependencies:
       '@anthropic-ai/sdk': 1.23.0(zod@4.6.7)
       '@aws-sdk/credential-provider-node': 3.972.82
-      '@earendil-works/pi-schema': 1.10.0
-      '@earendil-works/pi-telemetry': 1.10.0
+      '@earendil-works/pi-schema': 1.11.0
+      '@earendil-works/pi-telemetry': 1.11.0
       '@smithy/node-http-handler': 4.12.1
       http-proxy-agent: 9.1.0
       https-proxy-agent: 9.1.0
@@ -12000,18 +12022,18 @@ snapshots:
       - ws
       - zod
 
-  '@earendil-works/pi-codemode@1.10.0':
+  '@earendil-works/pi-codemode@1.11.0':
     dependencies:
       quickjs-wasi: 3.6.2
 
-  '@earendil-works/pi-coding-agent@1.10.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)':
+  '@earendil-works/pi-coding-agent@1.11.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)':
     dependencies:
-      '@earendil-works/pi-agent-core': 1.10.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
-      '@earendil-works/pi-ai': 1.10.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
-      '@earendil-works/pi-codemode': 1.10.0
-      '@earendil-works/pi-mcp': 1.10.0
-      '@earendil-works/pi-schema': 1.10.0
-      '@earendil-works/pi-tui': 1.10.0
+      '@earendil-works/pi-agent-core': 1.11.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
+      '@earendil-works/pi-ai': 1.11.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
+      '@earendil-works/pi-codemode': 1.11.0
+      '@earendil-works/pi-mcp': 1.11.0
+      '@earendil-works/pi-schema': 1.11.0
+      '@earendil-works/pi-tui': 1.11.0
       '@silvia-odwyer/photon-node': 0.3.4
       brace-expansion: 5.1.6
       chalk: 6.0.0
@@ -12022,7 +12044,7 @@ snapshots:
       ignore: 7.0.8
       jiti: 2.7.0
       lovely-mermaid: 0.3.3
-      minimatch: 11.0.19
+      minimatch: 11.0.20
       proper-lockfile: link:package/pnpm-override/shim-proper-lockfile
       quickjs-wasi: 3.6.2
       semver: 7.8.6
@@ -12038,16 +12060,16 @@ snapshots:
       - ws
       - zod
 
-  '@earendil-works/pi-mcp@1.10.0':
+  '@earendil-works/pi-mcp@1.11.0':
     dependencies:
-      '@earendil-works/pi-schema': 1.10.0
+      '@earendil-works/pi-schema': 1.11.0
       cross-spawn: 7.1.2
 
-  '@earendil-works/pi-schema@1.10.0': {}
+  '@earendil-works/pi-schema@1.11.0': {}
 
-  '@earendil-works/pi-telemetry@1.10.0': {}
+  '@earendil-works/pi-telemetry@1.11.0': {}
 
-  '@earendil-works/pi-tui@1.10.0':
+  '@earendil-works/pi-tui@1.11.0':
     dependencies:
       get-east-asian-width: 1.6.0
       marked: 18.0.11
@@ -12058,7 +12080,7 @@ snapshots:
   '@electron/asar@4.3.4':
     dependencies:
       glob: 15.0.9
-      minimatch: 11.0.19
+      minimatch: 11.0.20
 
   '@electron/get@5.1.1':
     dependencies:
@@ -13569,7 +13591,7 @@ snapshots:
 
   base64-js@1.5.1: {}
 
-  baseline-browser-mapping@2.11.45: {}
+  baseline-browser-mapping@2.11.46: {}
 
   binaryen@132.0.0: {}
 
@@ -13579,13 +13601,13 @@ snapshots:
     dependencies:
       balanced-match: 4.0.4
 
-  browserslist@4.29.6:
+  browserslist@4.30.0:
     dependencies:
-      baseline-browser-mapping: 2.11.45
+      baseline-browser-mapping: 2.11.46
       caniuse-lite: 1.0.30001835
       electron-to-chromium: 1.5.513
       node-releases: 2.0.70
-      update-browserslist-db: 1.4.0(browserslist@4.29.6)
+      update-browserslist-db: 1.4.0(browserslist@4.30.0)
 
   cac@7.1.1: {}
 
@@ -13977,7 +13999,7 @@ snapshots:
 
   glob@15.0.9:
     dependencies:
-      minimatch: 11.0.19
+      minimatch: 11.0.20
       path-scurry: 4.1.4
 
   graceful-fs@4.2.12: {}
@@ -14092,7 +14114,7 @@ snapshots:
 
   hosted-git-info@9.0.3:
     dependencies:
-      lru-cache: 11.6.3
+      lru-cache: 11.6.4
 
   html2canvas@1.4.1:
     dependencies:
@@ -14229,7 +14251,7 @@ snapshots:
 
   lovely-mermaid@0.3.3: {}
 
-  lru-cache@11.6.3: {}
+  lru-cache@11.6.4: {}
 
   magic-string@0.30.21:
     dependencies:
@@ -14718,7 +14740,7 @@ snapshots:
 
   mimic-function@5.0.1: {}
 
-  minimatch@11.0.19:
+  minimatch@11.0.20:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.9
       brace-expansion: 5.1.6
@@ -15538,9 +15560,9 @@ snapshots:
       unist-util-is: 6.0.1
       unist-util-visit-parents: 6.1.0
 
-  update-browserslist-db@1.4.0(browserslist@4.29.6):
+  update-browserslist-db@1.4.0(browserslist@4.30.0):
     dependencies:
-      browserslist: 4.29.6
+      browserslist: 4.30.0
       escalade: 3.2.0
       picocolors: 1.1.1
 

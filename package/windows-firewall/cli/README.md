@@ -91,3 +91,4 @@ Watched folders now appear as folder rules in `wfwc rules`.
 - Rules limited to named network adapters can be switched off,
   not removed or edited.
 - Connection security (IPsec) rules are not handled.
+- `why` and `ports` leave out rules limited to certain accounts or store apps.

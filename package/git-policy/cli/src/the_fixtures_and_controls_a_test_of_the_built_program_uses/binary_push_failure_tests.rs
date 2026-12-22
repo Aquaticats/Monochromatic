@@ -1160,7 +1160,20 @@ fn a_refused_removal_reports_nothing_and_keeps_the_pending_push() {
 /// ```
 #[test]
 fn a_held_service_push_lets_its_committed_worktree_be_removed() {
-    let setup: Setup = setup("push-held-worktree-removal");
+    verify_push_does_not_hold_the_checkout(setup("push-held-worktree-removal"));
+}
+
+/// An explicit empty global configuration must allow the same independent removal.
+#[test]
+fn a_null_global_config_does_not_hold_the_worktree_during_a_service_push() {
+    verify_push_does_not_hold_the_checkout(setup_with(
+        "push-held-null-global",
+        &[("GIT_CONFIG_GLOBAL", "/dev/null")],
+    ));
+}
+
+/// Hold the server gate through removal and check the exact branch afterwards.
+fn verify_push_does_not_hold_the_checkout(setup: Setup) {
     let linked: PathBuf = linked_worktree(&setup, "feature");
     let own: PathBuf = linked_git_dir(&setup, linked.as_path());
     setup.service.serve(&setup.fixture, own.as_path());

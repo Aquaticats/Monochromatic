@@ -169,6 +169,8 @@ mod cmd_show;
 /// import * as cmdStatus from './cmd_status';
 /// ```
 mod cmd_status;
+/// `sync`.
+mod cmd_sync;
 /// What:
 /// `mod cmd_undo` declares the `undo` command handler.
 /// Why:
@@ -452,7 +454,7 @@ fn run(cli: &Cli) -> wfwc_core::Result<()> {
         Command::Remove(args) => cmd_change::remove(&firewall, args, json),
         Command::Edit(args) => cmd_edit::edit(&firewall, args, json),
         Command::Undo(args) => cmd_undo::undo(&firewall, args, json),
-        Command::Sync(args) => cmd_folders::sync(&firewall, args, json),
+        Command::Sync(args) => cmd_sync::sync(&firewall, args, json),
         Command::Ports => cmd_history::ports(&firewall, json),
         Command::History(args) => cmd_history::history(args, json),
         Command::Network(args) => cmd_posture::network(args, json),

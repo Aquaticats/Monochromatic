@@ -306,8 +306,9 @@ fn the_wait_a_question_ended_is_the_clock_it_was_given() {
 /// and the line then says the deadline that ends it rather than that nothing does.
 #[test]
 fn a_wait_past_the_notice_inside_the_deadline_is_named_and_then_answered() {
+    let deadline = super::THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS;
     let request: RunRequest = RunRequest::new("sh", &["-c", "sleep 0.25; echo answered"])
-        .with_deadline(Duration::from_millis(5000));
+        .with_deadline(deadline);
     let child: std::process::Child = start_a_shell("sleep 0.25; echo answered");
     let (said, say) = the_lines_said();
     let answer = wait_for_the_program(
@@ -327,7 +328,10 @@ fn a_wait_past_the_notice_inside_the_deadline_is_named_and_then_answered() {
     let lines: Vec<String> = said.borrow().clone();
     assert_eq!(lines.len(), 1, "the wait is named once: {lines:?}");
     assert!(
-        lines[0].contains("this command ends that wait 5.0 s after it started it"),
+        lines[0].contains(&format!(
+            "this command ends that wait {:.1} s after it started it",
+            deadline.as_secs_f64()
+        )),
         "the line says what ends the wait it names: {lines:?}"
     );
 }

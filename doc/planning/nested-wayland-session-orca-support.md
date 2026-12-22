@@ -1,0 +1,125 @@
+# Orca support in the nested Wayland session
+
+Status: design interview in progress; nothing here is accepted yet.
+The request is to make the Orca screen reader work inside `monochromatic-nested-wayland-session`.
+
+## Measured on 2026-12-22
+
+Orca 51.2, `at-spi2-core` 2.62.2, headless session, release build of the session, disposable `HOME`,
+speech output pointed at a socket that does not exist.
+
+- With `--accessibility` alone, Orca cannot list applications:
+  `Unknown interface 'org.a11y.atspi.Accessible'`.
+- With `/usr/lib/at-spi-bus-launcher` on the private session bus,
+  clients got the accessibility bus address `unix:abstract=` and could not connect.
+  The cause is not diagnosed.
+- With no `org.a11y.Bus` on the session bus, Orca raises
+  `The name org.a11y.Bus was not provided by any .service files`.
+- With `--accessibility`, a separate `dbus-daemon` using `/usr/share/defaults/at-spi2/accessibility.conf`,
+  `AT_SPI_BUS_ADDRESS` set to it, and `/usr/lib/at-spi2-registryd` started explicitly,
+  Orca starts, logs `SPEECH OUTPUT: 'Screen reader on.'`, and stops cleanly.
+  Without the explicit start, no registry appeared on that bus.
+- In that run Orca logged nothing about the `zenity` dialog.
+  Inference, not tested: GTK asked `org.a11y.Bus` for the address and got the session's own stub.
+
+## Keys
+
+The installed `libatspi` refers to `org.freedesktop.a11y.KeyboardMonitor`,
+which the session does not serve; no Orca shortcut has been pressed in the session.
+KWin and Mutter serve it, and let only the owner of `org.gnome.Orca.KeyboardMonitor` call it
+([description of both checks](https://linnemanlabs.com/posts/hello-my-name-is-orca/),
+[KWin merge request](https://invent.kde.org/plasma/kwin/-/merge_requests/7300)).
+
+## Adopted from precedent, open to veto
+
+Orca, `at-spi2-core` and `dbus-daemon` come from the host and are found at run time,
+as the session already does for `dbus-daemon`.
+
+## What automated accessibility testers need (proposed, not accepted)
+
+- Speech tied to the action that caused it: act, wait until Orca is quiet, read only the new utterances.
+- Real keys: Orca shortcuts pressed through the session's `key` command, as a user presses them.
+- An error when Orca or the app is not connected, so that silence is never read as a pass.
+- Speech, accessibility tree and screenshot from one headless session that leaves the host alone.
+- The Orca and `at-spi2-core` versions reported with results.
+
+## Settled in the design interview on 2026-12-22
+
+- The accessibility bus is a second private `dbus-daemon` with the system's `at-spi2-registryd`;
+  `org.a11y.Bus` answers with its address.
+- Speech is captured by a private `speech-dispatcher` with our own output module;
+  tests assert only on that record.
+- Orca's debug log is kept as a diagnostic file that nothing parses.
+- Audible speech is opt-in and off by default:
+  the module records each utterance, then passes it to the user's speech service.
+
+- Testers drive Orca with real keys, through the session's `key` command and a compositor-served
+  `org.freedesktop.a11y.KeyboardMonitor`, and with a command that calls Orca's D-Bus interface.
+- `speech --since N --quiet-ms M` returns the utterances after sequence number `N`
+  once nothing new has arrived for `M` milliseconds, or errors at a timeout.
+- `--screen-reader orca` starts the buses, registry, speech server and Orca,
+  and starts the hosted command only once Orca is ready; any failure is an error.
+- Each session gets an empty temporary Orca home with default settings;
+  an option loads a settings file.
+
+## Feasibility, measured on 2026-12-22
+
+With the separate accessibility bus, `at-spi2-registryd` and `AT_SPI_BUS_ADDRESS` set,
+Orca 51.2 spoke app content from a `zenity` dialog:
+`No button`, `N`, `Alt+N` after one `Tab` and `Yes button`, `Y`, `Alt+Y` after the next.
+
+This retracts an earlier reading in this interview that a running Orca stops focus events:
+in a run with the same environment for both arms, the arm with Orca got the events and the arm without got none.
+
+Still unexplained:
+
+- Focus events are intermittent. In some runs `zenity` had no focused widget and sent none.
+  Those runs include one where it started two seconds after the registry.
+- Orca did not announce the dialog when it opened; no `window:activate` reached it.
+
+## Design details from the reviews
+
+Reviewed on 2026-12-22 by `claude-fable-5-2` (same vendor, a second pass)
+and by `qwen4-max` through Pi (independent).
+
+- The accessibility bus gets its own configuration with a private socket;
+  the stock `accessibility.conf` listens in `/tmp`.
+  `at-spi2-registryd` is started explicitly.
+- The session keeps serving `org.a11y.Bus` and `org.a11y.Status`;
+  its own `org.a11y.atspi.Registry` stub is retired, and `a11y` reads the new bus.
+- `KeyboardMonitor`: name `org.freedesktop.a11y.Manager`, path `/org/freedesktop/a11y/Manager`,
+  methods `WatchKeyboard`, `SetKeyGrabs`, `GrabKeyboard`, `UngrabKeyboard`,
+  signal `KeyEvent` with signature `buuuq`; the caller owns `org.gnome.Orca.KeyboardMonitor`.
+  The session also checks that the caller is the Orca it started.
+- Orca 51 keeps settings in GSettings, so defaults and the override file are a per-session GSettings keyfile,
+  with sound and braille off.
+- Ready means Orca's event listeners are registered, not only that its D-Bus names exist.
+  The app registering is a separate, later condition.
+- A speech read waits a minimum time before it may report quiet, records interruptions,
+  and errors at its timeout.
+- The recording module must hold each message for a realistic time, or interruptions never show.
+- Tests need a new runtime image; the package's `Containerfile` only builds.
+
+## Settled after the reviews, 2026-12-22
+
+- The first release must work with Slint, browsers and Electron, GTK4 and Qt apps.
+- Orca runs in its own process namespace through `bubblewrap`,
+  so its one-instance check does not see other sessions or a desktop Orca. Untested.
+- An app that never registers on the accessibility bus makes speech commands fail after a deadline;
+  a flag turns this into a queryable status.
+
+- Browser tests cover Chromium and Firefox; Electron is covered as an app toolkit.
+- Besides new lines on the control socket, the session serves the W3C
+  [AT Driver](https://w3c.github.io/at-driver/) draft over WebSocket.
+
+## Proposed in the confirmation round
+
+- The AT Driver endpoint is off unless a flag names a port; it listens on `127.0.0.1` only,
+  requires a random secret in the URL path, and refuses requests that carry a browser `Origin`.
+- Build order: GTK4 with speech capture and the no-false-pass errors, then keys and commands,
+  then Slint, Qt, Chromium, Firefox and Electron, then AT Driver.
+
+## One-instance check
+
+Orca refuses to start when `pgrep -u <uid> -x orca` finds another copy (`/usr/bin/orca`, `other_orcas`),
+which limits parallel sessions and use beside a desktop Orca.

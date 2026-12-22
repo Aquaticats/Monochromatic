@@ -305,6 +305,28 @@ fn required(variable: &str) -> String {
     });
 }
 
+/// An idle history event can be held after another test has used the sweep allowance.
+/// The handler admits an unanswered request in the same window.
+/// Leave the actual budget in place and keep serving the add until the existing deadline.
+fn idle_sweep_waits_for_work(code: Option<i32>, report: &str) -> bool {
+    use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::running_the_root_handler_and_the_sweep_it_begins::handler_mode_dispatch::EXIT_REFUSED;
+    return code == Some(EXIT_REFUSED) && report.lines().any(|line| {
+        return line.starts_with("held: the pass budget is spent for this window (")
+            && line.ends_with("asks the next trigger to sweep.");
+    });
+}
+
+/// A refused pass is an error unless it names the idle event allowance.
+#[test]
+fn only_the_named_idle_sweep_can_wait_for_the_next_request() {
+    use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::running_the_root_handler_and_the_sweep_it_begins::handler_mode_dispatch::EXIT_REFUSED;
+    let line = "held: the pass budget is spent for this window (1000 ms spent, 1000 ms allowed in 60 s from 2026-12-22T05:37:51.003Z). The mark /run/git-worktree-clone-mount-sweeps/another-pass-is-due asks the next trigger to sweep.";
+    assert!(idle_sweep_waits_for_work(Some(EXIT_REFUSED), line));
+    assert!(!idle_sweep_waits_for_work(None, line));
+    assert!(!idle_sweep_waits_for_work(Some(EXIT_REFUSED), "the clone cannot be mounted"));
+    assert!(!idle_sweep_waits_for_work(Some(EXIT_REFUSED), "held: the pass budget is spent for this window ("));
+}
+
 /// The fixture the arm drives.
 struct Fixture {
     /// The checkout root.
@@ -483,7 +505,9 @@ impl Fixture {
             );
         let output: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
             .expect("the root handler's sweep runs within the arm's ceiling");
-        if !output.status.success() {
+        if !output.status.success()
+            && !idle_sweep_waits_for_work(output.status.code(), &String::from_utf8_lossy(&output.stderr))
+        {
             panic!(
                 "the root handler sweep failed ({:?}): stdout `{}`, stderr `{}`",
                 output.status.code(),
@@ -1799,8 +1823,8 @@ fn a_changed_clone_identity_survives_a_recovery() {
         fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
     let said: String = String::from_utf8_lossy(refused.stderr.as_slice()).into_owned();
     assert!(
-        !refused.status.success(),
-        "a changed clone identity refuses the command: {said}"
+        refused.status.success(),
+        "a changed clone identity leaves the main checkout usable: {said}"
     );
     assert!(said.contains("answers GUID"), "{said}");
     assert!(said.contains("its records stay"), "{said}");
@@ -1861,7 +1885,7 @@ fn a_persons_edit_in_an_interrupted_mounted_slot_is_kept() {
     let refused: Output =
         fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
     let said: String = String::from_utf8_lossy(refused.stderr.as_slice()).into_owned();
-    assert!(!refused.status.success(), "the edited tree refuses: {said}");
+    assert!(refused.status.success(), "the edit only stops recovery: {said}");
     assert!(said.contains("cannot prove that the worktree"), "{said}");
     assert!(said.contains("tree differs"), "{said}");
     assert!(said.contains("are kept"), "{said}");
@@ -1951,8 +1975,8 @@ fn a_draft_between_fill_steps(
     let refused = fixture.run_wrapper_at_with_handler(&fixture.root, &["status", "--porcelain"]);
     let said = String::from_utf8_lossy(&refused.stderr);
     assert!(
-        !refused.status.success(),
-        "the draft must stop rollback: {said}"
+        refused.status.success(),
+        "the draft must stop rollback and allow status in main: {said}"
     );
     assert!(said.contains("tree differs"), "{said}");
     assert!(fixture.mounted_at(&slot));
@@ -1998,7 +2022,10 @@ fn a_same_sized_overwrite_in_an_interrupted_mounted_slot_is_kept() {
     let slot: PathBuf = fixture.slot(name);
     let tracked: PathBuf = slot.join("plain.txt");
     let original: Vec<u8> = std::fs::read(tracked.as_path()).expect("the fill's file reads");
-    let replacement: Vec<u8> = b"PLAIN\n".to_vec();
+    // A stopped retry can leave this shared fixture at a different commit.
+    // Change the bytes read from that commit without changing the file length.
+    let replacement: Vec<u8> = original.iter().map(|byte| return !*byte).collect();
+    assert_ne!(original, replacement, "a nonempty file must actually change");
     assert_eq!(
         replacement.len(),
         original.len(),
@@ -2009,8 +2036,8 @@ fn a_same_sized_overwrite_in_an_interrupted_mounted_slot_is_kept() {
         fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
     let said: String = String::from_utf8_lossy(refused.stderr.as_slice()).into_owned();
     assert!(
-        !refused.status.success(),
-        "the overwritten tree refuses: {said}"
+        refused.status.success(),
+        "the overwritten tree still allows status in main: {said}"
     );
     assert!(said.contains("cannot prove that the worktree"), "{said}");
     assert!(said.contains("tree differs"), "{said}");
@@ -2034,8 +2061,8 @@ fn a_same_sized_overwrite_in_an_interrupted_mounted_slot_is_kept() {
         fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
     let still_said: String = String::from_utf8_lossy(still_refused.stderr.as_slice()).into_owned();
     assert!(
-        !still_refused.status.success(),
-        "writing the old bytes back does not clear the digest: {still_said}"
+        still_refused.status.success(),
+        "restoring the old bytes must still allow status in main: {still_said}"
     );
     assert!(still_said.contains("tree differs"), "{still_said}");
     let saved: PathBuf = fixture.home_folder().join("saved-overwrite.txt");
@@ -2807,6 +2834,17 @@ impl Fixture {
         ]);
     }
 
+    /// A failed run can leave both its branch and a committed working file behind.
+    /// Start the next add from its own fixture commit,
+    /// even on a reused guest.
+    fn prepare_repeated_capture(&self, name: &str) {
+        self.clear_the_slot(name);
+        self.delete_branch_when_it_stands(name);
+        if std::fs::read(self.root.join(PROOF_RETRY_FILE)).expect("the fixture file") != PROOF_RETRY_BASE {
+            self.restore_the_proof_retry_file();
+        }
+    }
+
     /// Put `PROOF_RETRY_FILE` back to the bytes every other arm expects,
     /// and commit that.
     fn restore_the_proof_retry_file(&self) {
@@ -2836,7 +2874,7 @@ fn a_write_between_the_capture_and_the_snapshot_still_makes_a_clone() {
     let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
     let _stale_waiting: std::io::Result<()> =
         std::fs::remove_file(release.with_extension("waiting"));
-    fixture.clear_the_slot("proof-retry-once");
+    fixture.prepare_repeated_capture("proof-retry-once");
     let mut command: Command = fixture.add_command("proof-retry-once", None);
     command
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "capture")
@@ -2941,7 +2979,7 @@ fn a_write_on_every_attempt_ends_with_gits_own_checkout_and_the_reason() {
     let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
     let _stale_waiting: std::io::Result<()> =
         std::fs::remove_file(release.with_extension("waiting"));
-    fixture.clear_the_slot("proof-retry-every");
+    fixture.prepare_repeated_capture("proof-retry-every");
     let mut command: Command = fixture.add_command("proof-retry-every", None);
     command
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "capture")
@@ -4265,3 +4303,194 @@ fn a_flushed_write_is_read_back_after_the_guest_loses_power() {
 mod grants;
 
 //endregion The grant split, as the delegated account
+
+/// Both files are written after the mount has recorded its untouched tree.
+/// A concurrent commit before the snapshot made the captured index stale.
+/// Retrying must leave both files available before doing anything to this clone.
+#[test]
+fn a_persons_draft_after_mount_is_not_an_input_to_a_fresh_retry() {
+    if !guest() {
+        return;
+    }
+    let fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    let name = "proof-draft-before-settle";
+    let release = PathBuf::from(KEPT_FOLDER).join(name);
+    std::fs::create_dir_all(KEPT_FOLDER).expect("guest control folder");
+    let _previous = std::fs::remove_file(&release);
+    let _previous_wait = std::fs::remove_file(release.with_extension("waiting"));
+    fixture.clear_the_slot(name);
+    let mut command = fixture.add_command(name, None);
+    command
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "capture,proof")
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", &release)
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_CONSUME", "1");
+    let child = spawn_owned(&mut command).expect("add with holds");
+    let captured = fixture.serve_the_real_handler_until_the_next_hold(&child, &release, "");
+    fixture.save_and_commit_the_proof_retry_file(
+        b"main changed while the snapshot was pending\n",
+        "change main before the snapshot",
+    );
+    std::fs::write(&release, b"release\n").expect("release the capture");
+    let mut last = fixture.serve_the_real_handler_until_the_next_hold(&child, &release, &captured);
+    let slot = fixture.slot(name);
+    assert!(fixture.mounted_at(&slot));
+    let copied = slot.join(".git");
+    assert!(copied.is_dir());
+    let draft = b"a draft written after mount\n";
+    let working_draft = slot.join(PROOF_RETRY_PERSON_FILE);
+    let admin_draft = copied.join(PROOF_RETRY_PERSON_FILE);
+    std::fs::write(&working_draft, draft).expect("working draft");
+    std::fs::write(&admin_draft, draft).expect("copied Git draft");
+    std::fs::write(&release, b"release\n").expect("release the first proof");
+    // A broken implementation may go on to a new attempt. Let it finish to see what survived.
+    while let Some(held) =
+        fixture.serve_the_real_handler_until_the_next_hold_or_end(&child, &release, &last)
+    {
+        last = held;
+        std::fs::write(&release, b"release\n").expect("let a mistaken retry finish");
+    }
+    let output = output_of_the_started_child(child);
+    let message = String::from_utf8_lossy(&output.stderr);
+    let working = std::fs::read(&working_draft).ok();
+    let admin = std::fs::read(&admin_draft).ok();
+    let still_mounted = fixture.mounted_at(&slot);
+    let kept = fixture.binding(name);
+    fixture.clear_the_slot(name);
+    fixture.restore_the_proof_retry_file();
+    fixture.write_the_cache_pin();
+    assert!(message.contains("the frozen proof refused attempt"), "{message}");
+    assert_eq!(working.as_deref(), Some(draft.as_slice()), "working draft: {message}");
+    assert_eq!(admin.as_deref(), Some(draft.as_slice()), "copied draft: {message}");
+    assert!(!output.status.success(), "a modified clone was accepted: {message}");
+    assert!(message.contains("are kept"), "{message}");
+    assert!(still_mounted);
+    assert_eq!(kept.expect("the binding remains for recovery").phase, Phase::Settling);
+}
+
+/// Make the state of the failed add independent of the other commands in the same repository.
+/// Real Git must see only the original repository until the copied administration is gone.
+#[test]
+fn an_unproved_mount_only_blocks_commands_that_need_that_worktree() {
+    if !guest() {
+        return;
+    }
+    let fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    let name = "no-mount-digest";
+    fixture.clear_the_slot(name);
+    let mut command = fixture.add_command(name, Some("index"));
+    let child = spawn_owned(&mut command).expect("add before interruption");
+    fixture.serve_the_real_handler_until_end(&child);
+    let killed = output_of_the_started_child(child);
+    assert_eq!(killed.status.signal(), Some(libc::SIGKILL));
+    let slot = fixture.slot(name);
+    let administration = slot.join(".git");
+    assert!(administration.is_dir());
+    let draft = slot.join("draft.txt");
+    let original = b"not committed\n";
+    std::fs::write(&draft, original).expect("personal draft");
+    let file = git_policy_cli::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::fill_tree_name(name);
+    std::fs::remove_file(fixture.home().join(file)).expect("model a missing tree record");
+
+    let main = fixture.run_wrapper_at_without_handler(&fixture.root, &["rev-parse", "--show-toplevel"]);
+    let said = String::from_utf8_lossy(&main.stderr);
+    assert!(main.status.success(), "a different worktree remains usable: {said}");
+    assert_eq!(String::from_utf8_lossy(&main.stdout).trim(), fixture.root.to_str().expect("fixture path"));
+    assert!(said.contains(name) && said.contains("no tree digest"), "{said}");
+    assert!(!said.contains("this command did not run"), "{said}");
+
+    let path = slot.to_str().expect("fixture worktree");
+    let own = administration.to_str().expect("copied administration");
+    let option = format!("--git-dir={own}");
+    for args in [
+        vec!["-C", path, "rev-parse", "--show-toplevel"],
+        vec!["--git-dir", own, "rev-parse", "--git-dir"],
+        vec![option.as_str(), "rev-parse", "--git-dir"],
+        vec!["--work-tree", path, "status", "--porcelain"],
+    ] {
+        let blocked = fixture.run_wrapper_at_without_handler(&fixture.root, &args);
+        let diagnostic = String::from_utf8_lossy(&blocked.stderr);
+        assert!(!blocked.status.success(), "the copied slot must stay unavailable: {args:?}");
+        assert!(diagnostic.contains(name), "{args:?}: {diagnostic}");
+        assert!(blocked.stdout.is_empty(), "the query reached Git: {args:?}");
+    }
+    let registration = fixture.common().join("worktrees").join(name);
+    let registered = registration.to_str().expect("worktree registration");
+    let against_registration = fixture.run_wrapper_at_without_handler(
+        &fixture.root, &["--git-dir", registered, "rev-parse", "--absolute-git-dir"],
+    );
+    assert!(
+        !against_registration.status.success() && against_registration.stdout.is_empty(),
+        "a query reached a registration that recovery can remove: {registered}"
+    );
+    for (variable, value) in [("GIT_DIR", own), ("GIT_WORK_TREE", path), ("GIT_DIR", registered)] {
+        let mut selected = fixture.wrapper_command_at(&fixture.root, &["rev-parse", "--absolute-git-dir"]);
+        selected.env(variable, value);
+        let answer = output_of_within_bound(&mut selected, COMMAND_CEILING).expect("explicit target");
+        assert!(
+            !answer.status.success() && answer.stdout.is_empty(),
+            "an environment target reached Git: {variable}={value}"
+        );
+    }
+    let blocked = fixture.run_wrapper_at_without_handler(&slot, &["rev-parse", "--show-toplevel"]);
+    assert!(!blocked.status.success() && blocked.stdout.is_empty());
+    assert!(fixture.mounted_at(&slot));
+    assert_eq!(std::fs::read(&draft).expect("draft survives"), original);
+    fixture.clear_the_slot(name);
+}
+
+/// A delayed mount receipt can leave a real mount and the earlier cloned phase.
+/// Only the wrapper can unmount the managed copy and release its registration.
+#[test]
+fn a_clone_mounted_before_the_add_can_record_its_receipt_can_be_removed() {
+    if !guest() {
+        return;
+    }
+    let fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    let name = "late-mount-receipt";
+    fixture.clear_the_slot(name);
+    let mut command = fixture.add_command(name, Some("mount"));
+    let child = spawn_owned(&mut command).expect("the add starts");
+    fixture.serve_the_real_handler_until_end(&child);
+    assert_eq!(output_of_the_started_child(child).status.signal(), Some(libc::SIGKILL));
+    let slot = fixture.slot(name);
+    assert!(fixture.mounted_at(&slot));
+    assert!(slot.join(".git").is_dir());
+    let record = fixture.binding(name).expect("a mounted clone before its phase is written");
+    assert_eq!(record.phase, Phase::Cloned);
+    let registration = record.registration_path().expect("the add registered a worktree");
+    assert!(registration.join("locked").is_file());
+    let file = git_policy_cli::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::fill_tree_name(name);
+    std::fs::remove_file(fixture.home().join(file)).expect("model a missing mount digest");
+    let draft = slot.join("draft.txt");
+    let original = b"save before removal\n";
+    std::fs::write(&draft, original).expect("save a draft");
+    let main = fixture.run_wrapper_at_without_handler(&fixture.root, &["status", "--porcelain"]);
+    assert!(main.status.success(), "{}", String::from_utf8_lossy(&main.stderr));
+    assert_eq!(std::fs::read(&draft).expect("the draft is protected"), original);
+    let refused = fixture.run_wrapper_at_with_handler(
+        &fixture.root,
+        &["worktree", "remove", "--", slot.to_str().expect("the slot path")],
+    );
+    let diagnostic = format!("{}{}", String::from_utf8_lossy(&refused.stdout), String::from_utf8_lossy(&refused.stderr));
+    assert!(!refused.status.success(), "an unforced removal lost the draft: {diagnostic}");
+    assert_eq!(std::fs::read(&draft).expect("the removal also protects the draft"), original);
+    let saved = fixture.home_folder().join("saved-late-mount.txt");
+    std::fs::copy(&draft, &saved).expect("keep the draft on a separate filesystem");
+    assert_eq!(std::fs::read(saved).expect("the saved draft"), original);
+    std::fs::remove_file(&draft).expect("the caller put the draft elsewhere");
+    let mut removal = fixture.remove_command(name);
+    let remove = spawn_owned(&mut removal).expect("the supported removal starts");
+    fixture.serve_the_real_handler_until_end(&remove);
+    let removed = output_of_the_started_child(remove);
+    let out = String::from_utf8_lossy(&removed.stdout);
+    let err = String::from_utf8_lossy(&removed.stderr);
+    assert!(removed.status.success(), "the wrapper owns this removal: {out}{err}");
+    assert!(!fixture.mounted_at(&slot), "{out}{err}");
+    assert!(!fixture.dataset_stands(fixture.clone(name).as_str()), "{out}{err}");
+    assert!(!registration.exists(), "{out}{err}");
+    assert!(fixture.binding(name).is_none(), "{out}{err}");
+    fixture.clear_the_slot(name);
+}

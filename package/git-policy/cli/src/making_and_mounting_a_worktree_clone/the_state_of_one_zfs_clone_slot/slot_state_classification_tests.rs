@@ -198,7 +198,26 @@ fn a_settling_binding_at_its_slot_is_a_mounted_managed_clone() {
     );
 }
 
-/// A mount standing at the slot while the record says the add never mounted is a disagreement.
+/// The clone can mount while the add still waits for the handler's answer.
+#[test]
+fn a_clone_at_its_slot_before_the_mount_receipt_uses_the_managed_removal() {
+    let readings = SlotReadings {
+        mounts: MountRows::Rows(vec![a_clone_row()]),
+        slot_mount: SlotMount::Something {
+            described: String::from("the clone at the slot"),
+        },
+        ..readings_at(Phase::Cloned)
+    };
+    assert_eq!(
+        classify_slot(&readings),
+        SlotRouteState::MountedManagedClone {
+            clone_dataset: String::from(CLONE_DATASET)
+        }
+    );
+}
+
+/// Before the add records the clone identity,
+/// the mount has no matching evidence.
 #[test]
 fn a_mount_the_record_never_verified_cannot_be_proved() {
     let readings: SlotReadings = SlotReadings {
@@ -206,7 +225,7 @@ fn a_mount_the_record_never_verified_cannot_be_proved() {
         slot_mount: SlotMount::Something {
             described: String::from("the clone at the slot"),
         },
-        ..readings_at(Phase::Cloned)
+        ..readings_at(Phase::Snapshotted)
     };
     match classify_slot(&readings) {
         SlotRouteState::CannotProve {
@@ -214,7 +233,7 @@ fn a_mount_the_record_never_verified_cannot_be_proved() {
             stopped_by,
         } => {
             assert!(
-                reason.contains("phase=cloned") && reason.contains("mounted at the slot"),
+                reason.contains("phase=snapshotted") && reason.contains("mounted at the slot"),
                 "{reason}"
             );
             assert_eq!(

@@ -95,7 +95,7 @@ monochromatic-disposable-test-folders = { path = "../../disposable-test-folders/
 libc = ">=0.2.192"
 rustix = ">=1.1.6"
 sysinfo = { version = ">=0.40.5", default-features = false }
-tokio = ">=1.54.2"
+tokio = ">=1.55.0"
 tracing = ">=0.1.45"
 
 # Declares the cfg name of `#[cfg_attr(dylint_lib = ..)]` suppressions, enforced by file-enforcer.

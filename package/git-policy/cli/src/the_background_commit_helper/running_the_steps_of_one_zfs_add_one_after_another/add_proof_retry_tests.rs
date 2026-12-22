@@ -179,7 +179,7 @@ fn the_lines_name_the_attempt_the_reason_and_the_route_that_finished() {
 
 /// What:
 ///  Each settle enters its named step before it scans for a holder and before it digests the tree,
-///  and a held clone goes straight to the fill without a second tree digest.
+///  and a held clone must take the same checked fill path as a resumed one.
 /// Why:
 ///  The 2026-12-16 add spent 118.6 s between two steps inside `digest_of_the_tree`,
 ///  and then asked the handler for an unmount before reading the account's own mount tables.
@@ -203,20 +203,26 @@ fn each_settle_names_its_work_and_checks_this_account_before_asking_the_handler(
         let digest: usize = inside
             .find("settle_marker_tree(")
             .unwrap_or_else(|| panic!("{step} computes the settle marker's tree digest"));
-        let fresh_fill: usize = inside
-            .find("keep_the_clone_whose_tree_was_just_recorded(")
-            .unwrap_or_else(|| panic!("{step} finishes a held clone with its fresh digest"));
+        let held: usize = inside
+            .find("if held_clone {")
+            .unwrap_or_else(|| panic!("{step} handles a held clone before requesting unmount"));
+        let checked_fill: usize = inside
+            .find("keep_the_clone_and_finish_the_worktree(")
+            .unwrap_or_else(|| panic!("{step} checks the original tree before the held fill"));
+        let unmount: usize = inside
+            .find("unmount_the_added_clone(steps, record)")
+            .unwrap_or_else(|| panic!("{step} also handles an unheld clone"));
         assert!(
             scan < digest,
             "{step} asks about the holder before it digests the tree"
         );
         assert!(
-            fresh_fill > scan,
-            "{step} uses the fresh tree digest for a held clone"
+            digest < held && held < checked_fill && checked_fill < unmount,
+            "{step} checks every held tree before the fill or any request to unmount"
         );
         assert!(
-            inside.contains("if !fresh_marker {"),
-            "{step} rechecks a recorded tree before filling a held clone"
+            !inside.contains("if !fresh_marker {"),
+            "{step} cannot exempt the first attempt from checking the recorded tree"
         );
     }
 }

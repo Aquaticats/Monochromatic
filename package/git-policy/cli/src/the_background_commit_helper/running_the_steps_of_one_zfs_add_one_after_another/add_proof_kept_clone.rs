@@ -188,32 +188,7 @@ pub(crate) fn keep_the_clone_and_finish_the_worktree(
     return keep_the_clone_after_its_tree(steps, record, reason, attempt, tree);
 }
 
-/// What:
-///  Finish the kept clone when its tree was digested for the marker just written.
-/// Why:
-///  The fresh held path computed the digest once into the settle marker;
-///  walking the same tree again before the fill buys nothing,
-///  while a resumed or handler path still calls `keep_the_clone_and_finish_the_worktree`
-///  so a write made while the settle waited is kept and named.
-///
-/// # Errors
-/// The marker cannot be written or the fill itself refuses.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const trash = await keepTheCloneWhoseTreeWasJustRecorded(steps, record, reason, attempt, tree);
-/// ```
-pub(crate) fn keep_the_clone_whose_tree_was_just_recorded(
-    steps: &Steps<'_>,
-    record: &mut BindingRecord,
-    reason: &str,
-    attempt: u32,
-    tree: Option<&str>,
-) -> Result<Option<PendingTrash>, StepRefusal> {
-    return keep_the_clone_after_its_tree(steps, record, reason, attempt, tree);
-}
-
-/// Write the fill marker and run the fill for a tree already checked or freshly digested.
+/// Write the fill marker for a tree just compared with the mount record.
 fn keep_the_clone_after_its_tree(
     steps: &Steps<'_>,
     record: &mut BindingRecord,

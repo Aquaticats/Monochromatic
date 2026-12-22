@@ -1,5 +1,59 @@
 # The deadline of the two read-only `rustup` questions, and the measurement it rests on
 
+## The actual queries during the daily update at 2026-12-22T00:30:33-05:00
+
+[Issue 7163](https://github.com/Aquaticats/Monochromatic/issues/7163) records the installation failure.
+Codex ran the published Git wrapper's installer through Pants.
+Both read-only questions timed out.
+Chromapm reported 0.8 s elapsed for a 0.5 s deadline,
+including the attempt to stop the process.
+Direct runs returned the installed compiler and the installed component list.
+The ordinary installer succeeded on retry and committed the lock at `11744a4c279`.
+
+Codex measured both commands with `nightly-2026-12-22` from `chromapm.lock.json`.
+The clock was Node's `performance.now()` across each `spawnSync` and its output capture.
+The environment, rotating command order and 20 ms gap matched the November procedure.
+The first entry of each round advanced by one among `rustup --version`,
+`rustup which --toolchain nightly-2026-12-22 rustc`,
+`rustup component list --installed --toolchain nightly-2026-12-22` and `/bin/true`.
+The workload was the regular daily update and ongoing development.
+The two runs each used 32 rounds between 2026-12-22T05:29:48Z and 2026-12-22T05:30:33Z.
+Every call exited successfully.
+The output checks required the version label,
+the compiler path and the installed `rustc-dev` component.
+
+- Run A had a control median of 91.067 ms and range of 28.248 to 5,494.044 ms.
+  The median for `which` was 52.680 ms with range 6.931 to 570.477 ms.
+  Its paired ratio had median 0.516 and range 0.022 to 6.356.
+  Listing components took 230.062 ms at the median and 38.875 to 511.147 ms.
+  Its paired ratio had median 1.778 and range 0.022 to 7.022.
+  The spawn control took 2.407 to 100.356 ms with median 9.349 ms.
+- Run B had a control median of 185.409 ms and range of 40.021 to 353.174 ms.
+  The median for `which` was 100.719 ms with range 9.917 to 247.458 ms.
+  Its paired ratio had median 0.469 and range 0.094 to 1.869.
+  Listing components took 234.740 ms at the median and 100.510 to 748.023 ms.
+  Its paired ratio had median 1.459 and range 0.346 to 8.260.
+  The spawn control took 1.201 to 261.975 ms with median 10.544 ms.
+
+The spread prevents a claim about relative speed.
+Four of 128 valid answers exceeded the old deadline,
+two for each question.
+The longest valid answer of either question took 748.023 ms.
+The 5,494.044 ms observation was a version check,
+which has no deadline.
+The pre-existing margin test requires at least ten times the longest measured answer.
+Rounding 7,480.23 ms up to a whole second gives 8 s.
+A request that crosses 2 s already reports the deadline that applies to it.
+A query that never answers can now wait 7.5 s longer.
+The same limit on stopping a child applies after the deadline.
+The original decision still covers only these two questions.
+The old build failed the updated margin and CPU accounting controls at `52b6c50583f`.
+No new owner acceptance of this implementation is recorded.
+
+## Original deadline measurement at 2026-11-30T11:50:02+00:00
+
+The November results and limits describe the original build.
+
 What:
 `mpm-shadow` ends `rustup which --toolchain <channel> rustc` and `rustup component list --installed --toolchain <channel>` at a deadline,
 fails the command when it reaches it,

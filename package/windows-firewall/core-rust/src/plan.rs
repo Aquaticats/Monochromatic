@@ -364,6 +364,61 @@ pub struct Applied {
     pub removed: usize,
 }
 
+/// Comparing two plans.
+impl Plan {
+    /// The steps of this plan that `pending` does not already contain.
+    ///
+    /// Comparing the plan after a folder change with the plan before it leaves what that change causes,
+    /// so unrelated updates waiting in other folders are not applied along with it.
+    /// Additions match on program,
+    /// direction,
+    /// action and networks,
+    /// since each plan makes new ids.
+    pub fn beyond(
+        &self,
+        pending: &Plan,
+    ) -> Plan {
+        let same = |a: &Step, b: &Step| {
+            return match (a, b) {
+                (
+                    Step::Add {
+                        rule: x,
+                        ..
+                    },
+                    Step::Add {
+                        rule: y,
+                        ..
+                    },
+                ) => {
+                    x.program == y.program
+                        && x.direction == y.direction
+                        && x.action == y.action
+                        && x.profiles == y.profiles
+                }
+                (
+                    Step::Remove {
+                        name: x,
+                        ..
+                    },
+                    Step::Remove {
+                        name: y,
+                        ..
+                    },
+                ) => x == y,
+                _ => false,
+            };
+        };
+        return Plan {
+            steps: self
+                .steps
+                .iter()
+                .filter(|step| return !pending.steps.iter().any(|other| return same(step, other)))
+                .cloned()
+                .collect(),
+        };
+    }
+}
+
 /// Execute a plan.
 ///
 /// Stops at the first failure and returns the error,

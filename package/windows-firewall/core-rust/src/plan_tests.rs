@@ -152,3 +152,15 @@ fn applying_is_idempotent_for_removals() {
         0
     );
 }
+
+#[test]
+fn only_the_changes_a_command_causes_are_left_after_taking_away_pending_ones() {
+    let mut pending = Plan::new();
+    pending.remove("stale", "waiting");
+    let mut after = Plan::new();
+    after.remove("stale", "waiting");
+    after.remove("mine", "caused by the command");
+    let mine = after.beyond(&pending);
+    assert_eq!(mine.len(), 1);
+    assert_eq!(mine.removes(), 1);
+}

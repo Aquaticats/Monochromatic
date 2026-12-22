@@ -61,6 +61,13 @@ pub struct Blocked {
     pub direction: Direction,
     /// The other computer's address.
     pub remote_address: String,
+    /// How many different addresses were involved;
+    /// `remote_address` is the newest.
+    pub addresses: usize,
+    /// Those addresses,
+    /// to count each once.
+    #[serde(skip)]
+    pub seen: std::collections::BTreeSet<String>,
     /// The port that identifies the service:
     /// this computer's when inbound,
     /// the other's when outbound.
@@ -108,6 +115,8 @@ fn read_event(
         times: 1,
         program: resolve(&value("Application")),
         direction,
+        addresses: 1,
+        seen: std::collections::BTreeSet::from([remote_address.clone()]),
         remote_address,
         port: match direction {
             Direction::In => local_port,
@@ -133,11 +142,15 @@ pub fn summarize(
             return b.program == found.program
                 && b.direction == found.direction
                 && b.port == found.port
-                && b.protocol == found.protocol
-                && b.remote_address == found.remote_address;
+                && b.protocol == found.protocol;
         });
         match same {
-            Some(existing) => existing.times += 1,
+            // One program trying many servers is one problem, not one per address.
+            Some(existing) => {
+                existing.times += 1;
+                existing.seen.insert(found.remote_address);
+                existing.addresses = existing.seen.len();
+            }
             None => list.push(found),
         }
     }
@@ -189,8 +202,8 @@ fn is_this_computer(address: &str) -> bool {
 /// which stays the same as newer ones arrive.
 pub fn code(entry: &Blocked) -> String {
     let text = format!(
-        "{}|{:?}|{}|{}|{}",
-        entry.program, entry.direction, entry.remote_address, entry.port, entry.protocol
+        "{}|{:?}|{}|{}",
+        entry.program, entry.direction, entry.port, entry.protocol
     );
     // FNV-1a: a lookup code, not a security measure.
     let mut hash: u32 = 0x811c_9dc5;

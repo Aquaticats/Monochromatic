@@ -297,11 +297,33 @@ pub(super) fn plan_with_real_git(
     } else {
         None
     };
+    // Explicit repository and worktree paths can name another slot even when the shell is in main.
+    // Git resolves relative selections after applying the complete sequence of -C arguments.
+    let mut explicit_targets = Vec::new();
+    if let (Some(original), Some(directory)) = (start.path(), command_start.as_ref()) {
+        let selected = crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::from_global_options(
+            original,
+            &global_clean[..layout.prefix_len],
+        );
+        for (option, variable) in [("--git-dir", "GIT_DIR"), ("--work-tree", "GIT_WORK_TREE")] {
+            let mut value = environment_value(environment, variable);
+            for [key, path] in selected.as_chunks::<2>().0 {
+                if key == option {
+                    value = Some(path.clone());
+                    break;
+                }
+            }
+            if let Some(path) = value && !path.is_empty() {
+                explicit_targets.push(directory.join(path));
+            }
+        }
+    }
     let recovery_notice: Option<String> =
         match crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::unfinished_add_recovery::recover_unfinished_adds_before_a_command(
             real_git.as_path(),
             overlay.as_slice(),
             command_start.as_deref(),
+            &explicit_targets,
             direct_add_destination.as_deref(),
             direct_removal_destination.as_deref(),
         ) {

@@ -336,7 +336,10 @@ pub fn classify_slot(readings: &SlotReadings) -> SlotRouteState {
         | Phase::Snapshotted
         | Phase::Cloned
         | Phase::Settling => match mount {
-            CloneMount::AtItsSlot if record.phase == Phase::Settling => {
+            // A receipt can arrive after the add was interrupted. Once the clone has an
+            // identity, an exact mount belongs to the wrapper even before the phase write.
+            // Removal still verifies the dataset lineage and rereads the mount under the slot lock.
+            CloneMount::AtItsSlot if matches!(record.phase, Phase::Cloned | Phase::Settling) => {
                 SlotRouteState::MountedManagedClone {
                     clone_dataset: record.clone_dataset.clone(),
                 }

@@ -19,7 +19,7 @@
 //! const marker = readSettleMarker(home, slot, nonce);
 //! ```
 
-use super::add_proof_objects::the_tree_the_settle_leaves;
+use super::add_proof_objects::recorded_tree_of_the_mounted_clone;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_facts_and_refusal::{
     StepRefusal,
     Steps,
@@ -446,7 +446,7 @@ pub(crate) fn fallback_failed_line(
 
 /// Controls stay out of the release executable.
 /// Keep the settle marker a resume must not rewrite,
-/// or publish a fresh one with the mounted tree's digest.
+/// or copy the original mount evidence into a fresh one.
 pub(crate) fn settle_marker_tree(
     steps: &Steps<'_>,
     record: &BindingRecord,
@@ -460,7 +460,7 @@ pub(crate) fn settle_marker_tree(
     {
         return Ok(marker.tree);
     }
-    let tree: Option<String> = the_tree_the_settle_leaves(steps, record)?;
+    let tree: Option<String> = recorded_tree_of_the_mounted_clone(steps, record)?;
     write_settle_marker(
         steps.home_path,
         steps.route.slot.as_str(),

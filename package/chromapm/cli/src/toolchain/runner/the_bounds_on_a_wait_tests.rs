@@ -154,7 +154,7 @@ fn the_grain_spends_the_cpu_per_second_the_record_says() {
         "the asking costs about 0.4 ms of CPU per second of waiting: {cpu_ms_a_second}"
     );
     // What:
-    // the CPU the whole 0.5 s a `rustup` question may spend in this loop costs,
+    // the CPU the whole deadline of a `rustup` question may spend in this loop costs,
     // which is the figure the record quotes for that state.
     // Why:
     // It is the interesting one: the state the grain exists for lasts at most one deadline.
@@ -165,8 +165,8 @@ fn the_grain_spends_the_cpu_per_second_the_record_says() {
     let cpu_in_one_deadline: f64 =
         cpu_ms_a_second * THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS.as_secs_f64();
     assert!(
-        (cpu_in_one_deadline - 0.203).abs() < 0.01,
-        "the whole deadline costs about 0.2 ms of CPU in this loop: {cpu_in_one_deadline}"
+        (cpu_in_one_deadline - 3.240).abs() < 0.01,
+        "the whole deadline costs about 3.24 ms of CPU in this loop: {cpu_in_one_deadline}"
     );
     // What:
     // the same two figures worked out from the rate the loop was measured at,
@@ -191,7 +191,7 @@ fn the_grain_spends_the_cpu_per_second_the_record_says() {
     );
     // What:
     // the asks and the CPU one whole deadline costs at the measured rate,
-    // which is the record's 458 asks and the 0.185 ms that follows from it.
+    // which gives about 7,344 asks and 2.97 ms at the measured rate.
     // Why:
     // This is the pair the record mixes with the nominal one,
     // and the README and the record must agree on it.
@@ -205,12 +205,12 @@ fn the_grain_spends_the_cpu_per_second_the_record_says() {
     let measured_cpu_in_one_deadline: f64 =
         measured_asks_in_one_deadline * the_cost_of_one_ask_measured.as_secs_f64() * 1_000.0;
     assert!(
-        (measured_asks_in_one_deadline - 458.0).abs() < 2.0,
-        "the whole deadline is about 458 asks at the measured rate: {measured_asks_in_one_deadline}"
+        (measured_asks_in_one_deadline - 7_344.0).abs() < 2.0,
+        "the whole deadline is about 7,344 asks at the measured rate: {measured_asks_in_one_deadline}"
     );
     assert!(
-        (measured_cpu_in_one_deadline - 0.185).abs() < 0.005,
-        "the whole deadline costs about 0.185 ms of CPU at the measured rate: {measured_cpu_in_one_deadline}"
+        (measured_cpu_in_one_deadline - 2.97).abs() < 0.005,
+        "the whole deadline costs about 2.97 ms of CPU at the measured rate: {measured_cpu_in_one_deadline}"
     );
 }
 
@@ -255,9 +255,9 @@ fn the_readme_and_the_record_state_the_same_two_figures_of_the_grain() {
     // a text that loses one of them leaves a reader with the other and no way to tell which is which.
     // In TS you'd write (pseudocode):
     // ```ts
-    // const figures = ['0.405', '0.203', '0.37', '0.185', '911 to 925'];
+    // const figures = ['0.405', '3.24', '0.37', '2.97', '911 to 925'];
     // ```
-    let figures: [&str; 5] = ["0.405", "0.203", "0.37", "0.185", "911 to 925"];
+    let figures: [&str; 5] = ["0.405", "3.24", "0.37", "2.97", "911 to 925"];
     for figure in figures {
         assert!(
             readme.contains(figure),
