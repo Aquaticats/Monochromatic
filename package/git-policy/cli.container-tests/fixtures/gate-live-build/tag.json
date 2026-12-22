@@ -1,0 +1,32 @@
+{
+  "suite": "gate live image tag and image name",
+  "source": [
+    "package/git-policy/cli/bin/native-gate-image-tag.ts",
+    "package/git-policy/cli/bin/test-native-container.ts"
+  ],
+  "normalization": "No host path, environment or time is recorded; each environment maps to the tag and the repository colon tag name.",
+  "cases": [
+    {
+      "name": "default-tag-when-variable-is-unset",
+      "environment": {},
+      "imageTag": "development",
+      "testImage": "localhost/git-policy-native-test:development"
+    },
+    {
+      "name": "custom-tag-from-environment",
+      "environment": {
+        "GIT_POLICY_NATIVE_IMAGE_TAG": "gate-live-test"
+      },
+      "imageTag": "gate-live-test",
+      "testImage": "localhost/git-policy-native-test:gate-live-test"
+    },
+    {
+      "name": "empty-tag-is-kept",
+      "environment": {
+        "GIT_POLICY_NATIVE_IMAGE_TAG": ""
+      },
+      "imageTag": "",
+      "testImage": "localhost/git-policy-native-test:"
+    }
+  ]
+}

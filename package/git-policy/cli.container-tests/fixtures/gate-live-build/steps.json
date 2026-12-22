@@ -1,0 +1,603 @@
+{
+  "suite": "constituent dependency stand-in and vendoring rejections",
+  "source": [
+    "package/git-policy/cli/bin/native-layered-build.ts",
+    "package/git-policy/cli/bin/native-scanner-snapshot.ts",
+    "package/git-policy/cli/bin/native-verification-process.ts"
+  ],
+  "normalization": "Temporary roots are recorded as <ROOT>, <CONTEXT> and <WORK>; command arguments and refusals are exact.",
+  "cases": [
+    {
+      "name": "metadata-invalid-object",
+      "input": {
+        "operation": "metadata",
+        "responses": {
+          "cargoMetadata": {
+            "status": 0,
+            "stdout": "null",
+            "stderr": ""
+          },
+          "cargoVendor": {
+            "status": 0,
+            "stdout": "[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.vendored-sources]\ndirectory = <VENDOR_JSON>\n",
+            "stderr": ""
+          },
+          "podmanImages": [
+            {
+              "status": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "podmanBuild": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanInspect": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanRm": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      },
+      "outcome": {
+        "error": {
+          "message": "Cargo metadata did not return an object.",
+          "name": "NativeVerificationError"
+        },
+        "ok": false
+      },
+      "calls": [
+        {
+          "args": [
+            "metadata",
+            "--no-deps",
+            "--format-version",
+            "1",
+            "--offline",
+            "--locked",
+            "--manifest-path",
+            "<WORK>/root/package/git-policy/cli/Cargo.toml"
+          ],
+          "role": "cargo"
+        }
+      ]
+    },
+    {
+      "name": "metadata-missing-package-list",
+      "input": {
+        "operation": "metadata",
+        "responses": {
+          "cargoMetadata": {
+            "status": 0,
+            "stdout": "{}",
+            "stderr": ""
+          },
+          "cargoVendor": {
+            "status": 0,
+            "stdout": "[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.vendored-sources]\ndirectory = <VENDOR_JSON>\n",
+            "stderr": ""
+          },
+          "podmanImages": [
+            {
+              "status": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "podmanBuild": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanInspect": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanRm": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      },
+      "outcome": {
+        "error": {
+          "message": "Cargo metadata did not return a package list.",
+          "name": "NativeVerificationError"
+        },
+        "ok": false
+      },
+      "calls": [
+        {
+          "args": [
+            "metadata",
+            "--no-deps",
+            "--format-version",
+            "1",
+            "--offline",
+            "--locked",
+            "--manifest-path",
+            "<WORK>/root/package/git-policy/cli/Cargo.toml"
+          ],
+          "role": "cargo"
+        }
+      ]
+    },
+    {
+      "name": "metadata-target-invalid",
+      "input": {
+        "operation": "metadata",
+        "responses": {
+          "cargoMetadata": {
+            "status": 0,
+            "stdout": "{\"packages\":[{\"targets\":[{\"kind\":[\"lib\"]}]}]}",
+            "stderr": ""
+          },
+          "cargoVendor": {
+            "status": 0,
+            "stdout": "[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.vendored-sources]\ndirectory = <VENDOR_JSON>\n",
+            "stderr": ""
+          },
+          "podmanImages": [
+            {
+              "status": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "podmanBuild": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanInspect": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanRm": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      },
+      "outcome": {
+        "error": {
+          "message": "Cargo metadata returned a target without kind and source path.",
+          "name": "NativeVerificationError"
+        },
+        "ok": false
+      },
+      "calls": [
+        {
+          "args": [
+            "metadata",
+            "--no-deps",
+            "--format-version",
+            "1",
+            "--offline",
+            "--locked",
+            "--manifest-path",
+            "<WORK>/root/package/git-policy/cli/Cargo.toml"
+          ],
+          "role": "cargo"
+        }
+      ]
+    },
+    {
+      "name": "metadata-target-outside-crate",
+      "input": {
+        "operation": "metadata",
+        "responses": {
+          "cargoMetadata": {
+            "status": 0,
+            "stdout": "{\"packages\":[{\"targets\":[{\"kind\":[\"lib\"],\"src_path\":\"/outside/lib.rs\"}]}]}",
+            "stderr": ""
+          },
+          "cargoVendor": {
+            "status": 0,
+            "stdout": "[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.vendored-sources]\ndirectory = <VENDOR_JSON>\n",
+            "stderr": ""
+          },
+          "podmanImages": [
+            {
+              "status": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "podmanBuild": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanInspect": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanRm": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      },
+      "outcome": {
+        "error": {
+          "message": "Target /outside/lib.rs of git-policy/cli lies outside the crate.",
+          "name": "NativeVerificationError"
+        },
+        "ok": false
+      },
+      "calls": [
+        {
+          "args": [
+            "metadata",
+            "--no-deps",
+            "--format-version",
+            "1",
+            "--offline",
+            "--locked",
+            "--manifest-path",
+            "<WORK>/root/package/git-policy/cli/Cargo.toml"
+          ],
+          "role": "cargo"
+        }
+      ]
+    },
+    {
+      "name": "metadata-target-unknown-kind",
+      "input": {
+        "operation": "metadata",
+        "responses": {
+          "cargoMetadata": {
+            "status": 0,
+            "stdout": "{\"packages\":[{\"targets\":[{\"kind\":[\"weird\"],\"src_path\":\"<CONTEXT>/package/git-policy/cli/src/lib.rs\"}]}]}",
+            "stderr": ""
+          },
+          "cargoVendor": {
+            "status": 0,
+            "stdout": "[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.vendored-sources]\ndirectory = <VENDOR_JSON>\n",
+            "stderr": ""
+          },
+          "podmanImages": [
+            {
+              "status": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "podmanBuild": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanInspect": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanRm": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      },
+      "outcome": {
+        "error": {
+          "message": "Target src/lib.rs of git-policy/cli has kinds weird, none with a stand-in.",
+          "name": "NativeVerificationError"
+        },
+        "ok": false
+      },
+      "calls": [
+        {
+          "args": [
+            "metadata",
+            "--no-deps",
+            "--format-version",
+            "1",
+            "--offline",
+            "--locked",
+            "--manifest-path",
+            "<WORK>/root/package/git-policy/cli/Cargo.toml"
+          ],
+          "role": "cargo"
+        }
+      ]
+    },
+    {
+      "name": "metadata-cargo-nonzero",
+      "input": {
+        "operation": "metadata",
+        "responses": {
+          "cargoMetadata": {
+            "status": 1,
+            "stdout": "",
+            "stderr": "metadata failed here\n"
+          },
+          "cargoVendor": {
+            "status": 0,
+            "stdout": "[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.vendored-sources]\ndirectory = <VENDOR_JSON>\n",
+            "stderr": ""
+          },
+          "podmanImages": [
+            {
+              "status": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "podmanBuild": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanInspect": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanRm": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      },
+      "outcome": {
+        "error": {
+          "message": "cargo metadata failed (status 1, signal none). metadata failed here\n",
+          "name": "NativeVerificationError"
+        },
+        "ok": false
+      },
+      "calls": [
+        {
+          "args": [
+            "metadata",
+            "--no-deps",
+            "--format-version",
+            "1",
+            "--offline",
+            "--locked",
+            "--manifest-path",
+            "<WORK>/root/package/git-policy/cli/Cargo.toml"
+          ],
+          "role": "cargo"
+        }
+      ]
+    },
+    {
+      "name": "metadata-cargo-start-failure",
+      "input": {
+        "operation": "metadata",
+        "responses": {
+          "cargoMetadata": {
+            "status": 0,
+            "stdout": "{\"packages\":[{\"targets\":[{\"kind\":[\"lib\"],\"src_path\":\"<CONTEXT>/package/<CRATE>/src/lib.rs\"},{\"kind\":[\"bin\"],\"src_path\":\"<CONTEXT>/package/<CRATE>/src/main.rs\"}]}]}",
+            "stderr": ""
+          },
+          "cargoVendor": {
+            "status": 0,
+            "stdout": "[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.vendored-sources]\ndirectory = <VENDOR_JSON>\n",
+            "stderr": ""
+          },
+          "podmanImages": [
+            {
+              "status": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "podmanBuild": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanInspect": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanRm": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        },
+        "emptyPath": true
+      },
+      "outcome": {
+        "error": {
+          "message": "cargo metadata could not start or its output could not be read.",
+          "name": "NativeVerificationError"
+        },
+        "ok": false
+      },
+      "calls": []
+    },
+    {
+      "name": "vendor-missing-mapping",
+      "input": {
+        "operation": "vendor",
+        "responses": {
+          "cargoMetadata": {
+            "status": 0,
+            "stdout": "{\"packages\":[{\"targets\":[{\"kind\":[\"lib\"],\"src_path\":\"<CONTEXT>/package/<CRATE>/src/lib.rs\"},{\"kind\":[\"bin\"],\"src_path\":\"<CONTEXT>/package/<CRATE>/src/main.rs\"}]}]}",
+            "stderr": ""
+          },
+          "cargoVendor": {
+            "status": 0,
+            "stdout": "[source.vendored-sources]\ndirectory = \"/somewhere/else\"\n",
+            "stderr": ""
+          },
+          "podmanImages": [
+            {
+              "status": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "podmanBuild": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanInspect": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanRm": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      },
+      "outcome": {
+        "error": {
+          "message": "Cargo vendor did not provide the expected offline source mapping.",
+          "name": "NativeVerificationError"
+        },
+        "ok": false
+      },
+      "calls": [
+        {
+          "args": [
+            "vendor",
+            "--manifest-path",
+            "<WORK>/context/package/git-policy/cli/Cargo.toml",
+            "--offline",
+            "--locked",
+            "--versioned-dirs",
+            "<WORK>/context/image-root/vendor"
+          ],
+          "role": "cargo"
+        }
+      ]
+    },
+    {
+      "name": "vendor-cargo-nonzero",
+      "input": {
+        "operation": "vendor",
+        "responses": {
+          "cargoMetadata": {
+            "status": 0,
+            "stdout": "{\"packages\":[{\"targets\":[{\"kind\":[\"lib\"],\"src_path\":\"<CONTEXT>/package/<CRATE>/src/lib.rs\"},{\"kind\":[\"bin\"],\"src_path\":\"<CONTEXT>/package/<CRATE>/src/main.rs\"}]}]}",
+            "stderr": ""
+          },
+          "cargoVendor": {
+            "status": 1,
+            "stdout": "",
+            "stderr": "vendor failed here\n"
+          },
+          "podmanImages": [
+            {
+              "status": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "podmanBuild": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanInspect": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanRm": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        }
+      },
+      "outcome": {
+        "error": {
+          "message": "cargo vendor failed (status 1, signal none). vendor failed here\n",
+          "name": "NativeVerificationError"
+        },
+        "ok": false
+      },
+      "calls": [
+        {
+          "args": [
+            "vendor",
+            "--manifest-path",
+            "<WORK>/context/package/git-policy/cli/Cargo.toml",
+            "--offline",
+            "--locked",
+            "--versioned-dirs",
+            "<WORK>/context/image-root/vendor"
+          ],
+          "role": "cargo"
+        }
+      ]
+    },
+    {
+      "name": "vendor-cargo-start-failure",
+      "input": {
+        "operation": "vendor",
+        "responses": {
+          "cargoMetadata": {
+            "status": 0,
+            "stdout": "{\"packages\":[{\"targets\":[{\"kind\":[\"lib\"],\"src_path\":\"<CONTEXT>/package/<CRATE>/src/lib.rs\"},{\"kind\":[\"bin\"],\"src_path\":\"<CONTEXT>/package/<CRATE>/src/main.rs\"}]}]}",
+            "stderr": ""
+          },
+          "cargoVendor": {
+            "status": 0,
+            "stdout": "[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.vendored-sources]\ndirectory = <VENDOR_JSON>\n",
+            "stderr": ""
+          },
+          "podmanImages": [
+            {
+              "status": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "podmanBuild": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanInspect": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "podmanRm": {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        },
+        "emptyPath": true
+      },
+      "outcome": {
+        "error": {
+          "message": "cargo vendor could not start or its output could not be read.",
+          "name": "NativeVerificationError"
+        },
+        "ok": false
+      },
+      "calls": []
+    }
+  ]
+}
