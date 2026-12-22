@@ -26,9 +26,11 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file_unsynced;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_parse::parse_the_record;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_reading::{
+    FileIdentity,
     check_the_private_file,
     check_the_private_folder,
     common_directory_owner,
+    file_identity_of,
     is_a_record_name,
     origin_cleanups_folder,
 };
@@ -212,6 +214,104 @@ impl CleanupFolder {
                 error.to_string(),
             )),
         };
+    }
+
+    /// What:
+    ///  Remove the record `name` only while the file there is the one this look acquired.
+    /// Why:
+    ///  Another command may retire the acquired record and publish a newer one under the same name,
+    ///  and that replacement is preserved.
+    ///
+    /// # Throws
+    /// The name outside the grammar,
+    /// the file not this account's,
+    /// or an unlink that failed for another reason.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const goneOrAbsent = folder.removeOnly(name, acquiredIdentity);
+    /// ```
+    pub(crate) fn remove_only(
+        &self,
+        name: &str,
+        identity: FileIdentity,
+    ) -> Result<bool, CleanupRefusal> {
+        if !is_a_record_name(name) {
+            return Err(CleanupRefusal::at(
+                CleanupRefusalCause::NotCanonical,
+                "name",
+                String::from(name),
+            ));
+        }
+        let path: PathBuf = self.path.join(name);
+        let metadata: std::fs::Metadata = match std::fs::symlink_metadata(path.as_path()) {
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(true),
+            Err(error) => {
+                return Err(CleanupRefusal::at(
+                    CleanupRefusalCause::Unreadable,
+                    "file",
+                    error.to_string(),
+                ));
+            }
+            Ok(found) => found,
+        };
+        if file_identity_of(&metadata) != identity {
+            return Ok(false);
+        }
+        let owner: u32 = {
+            use std::os::unix::fs::MetadataExt as _;
+            metadata.uid()
+        };
+        check_the_private_file(path.as_path(), owner)?;
+        return match std::fs::remove_file(path.as_path()) {
+            Ok(()) => Ok(true),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(true),
+            Err(error) => Err(CleanupRefusal::at(
+                CleanupRefusalCause::Unreadable,
+                "file",
+                error.to_string(),
+            )),
+        };
+    }
+
+    /// What:
+    ///  Publish a record only while the name holds the file this look acquired or holds nothing.
+    /// Why:
+    ///  Rewriting a blocked record must not replace a newer record another command published under the same name.
+    ///
+    /// # Throws
+    /// The record cannot encode or publish,
+    /// or a name is not a record name.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const published = folder.publishKeepingAnother(next, acquiredIdentity);
+    /// ```
+    pub(crate) fn publish_keeping_another(
+        &self,
+        record: &OriginCleanupRecord,
+        identity: FileIdentity,
+    ) -> Result<bool, CleanupRefusal> {
+        let name: String = record.origin_snapshot.clone();
+        if !is_a_record_name(name.as_str()) {
+            return Err(CleanupRefusal::at(
+                CleanupRefusalCause::NotCanonical,
+                "originSnapshot",
+                name,
+            ));
+        }
+        let path: PathBuf = self.path.join(name.as_str());
+        match std::fs::symlink_metadata(path.as_path()) {
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => return Err(the_file_could_not_be_used(error)),
+            Ok(found) => {
+                if file_identity_of(&found) != identity {
+                    return Ok(false);
+                }
+            }
+        }
+        self.publish(record)?;
+        return Ok(true);
     }
 }
 

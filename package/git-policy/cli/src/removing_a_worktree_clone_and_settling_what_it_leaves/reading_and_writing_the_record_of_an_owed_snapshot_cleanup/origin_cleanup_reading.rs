@@ -41,13 +41,102 @@ use std::path::{
     PathBuf,
 };
 
+/// What:
+///  Which file one record acquisition read,
+///  as its device and inode.
+/// Why:
+///  Retiring a record by name after an attempt must keep a newer file another command published under that name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FileIdentity = { device: number; inode: number };
+/// ```
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
+pub(crate) struct FileIdentity {
+    /// The filesystem's device number.
+    pub(crate) device: u64,
+    /// The file's inode number on that device.
+    pub(crate) inode: u64,
+}
+
+/// What:
+///  The identity of metadata read from an open file or a name.
+/// Why:
+///  Acquisition records the open handle's own device and inode so retirement can tell the accepted file from a replacement.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const fileIdentityOf = (metadata) => ({ device: metadata.dev, inode: metadata.ino });
+/// ```
+pub(crate) fn file_identity_of(metadata: &std::fs::Metadata) -> FileIdentity {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        return FileIdentity {
+            device: metadata.dev(),
+            inode: metadata.ino(),
+        };
+    }
+    #[cfg(not(unix))]
+    {
+        return FileIdentity {
+            device: metadata.len(),
+            inode: 0,
+        };
+    }
+}
+
+/// What:
+///  Refuse metadata that is no directory this account owns with its private mode.
+/// Why:
+///  Both the existing folder check and a listed record's acquisition apply the same owner and mode rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// checkPrivateFolderMetadata(metadata, owner);
+/// ```
+pub(super) fn check_a_private_folders_metadata(
+    metadata: &std::fs::Metadata,
+    owner: u32,
+) -> Result<(), CleanupRefusal> {
+    if !metadata.is_dir() {
+        return Err(CleanupRefusal::at(
+            CleanupRefusalCause::NotARegularFile,
+            "folder",
+            String::from("not a directory"),
+        ));
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        let mode: u32 = metadata.mode() & 0o777;
+        if mode != 0o700 {
+            return Err(CleanupRefusal::at(
+                CleanupRefusalCause::NotThisAccounts,
+                "folder",
+                format!("mode {mode:04o}"),
+            ));
+        }
+        if metadata.uid() != owner {
+            return Err(CleanupRefusal::at(
+                CleanupRefusalCause::NotThisAccounts,
+                "folder",
+                format!("owner {}", metadata.uid()),
+            ));
+        }
+    }
+    #[cfg(not(unix))]
+    drop(owner);
+    return Ok(());
+}
+
 /// The refusal a folder read error becomes.
-fn the_folder_could_not_be_read(error: std::io::Error) -> CleanupRefusal {
+pub(super) fn the_folder_could_not_be_read(error: std::io::Error) -> CleanupRefusal {
     return CleanupRefusal::at(CleanupRefusalCause::Unreadable, "folder", error.to_string());
 }
 
 /// The refusal a record file read error becomes.
-fn the_file_could_not_be_read(error: std::io::Error) -> CleanupRefusal {
+pub(super) fn the_file_could_not_be_read(error: std::io::Error) -> CleanupRefusal {
     return CleanupRefusal::at(CleanupRefusalCause::Unreadable, "file", error.to_string());
 }
 
@@ -111,12 +200,28 @@ pub struct CleanupListing {
     pub foreign: Vec<String>,
     /// The staging names a killed writer left.
     pub staging: Vec<String>,
+    /// The file identity each listed record held,
+    /// sorted by name.
+    pub(crate) identities: Vec<(String, FileIdentity)>,
 }
 
 impl CleanupListing {
     /// Whether the folder holds nothing this family wrote.
     pub fn is_empty(&self) -> bool {
         return self.records.is_empty() && self.foreign.is_empty() && self.staging.is_empty();
+    }
+
+    /// The identity the listing saw for one record name.
+    pub(crate) fn listed_identity(
+        &self,
+        name: &str,
+    ) -> Option<FileIdentity> {
+        for (listed, identity) in &self.identities {
+            if listed == name {
+                return Some(*identity);
+            }
+        }
+        return None;
     }
 }
 
@@ -147,11 +252,20 @@ pub fn list_the_origin_cleanups(
         records: Vec::new(),
         foreign: Vec::new(),
         staging: Vec::new(),
+        identities: Vec::new(),
     };
     for listed in entries {
         let held: std::fs::DirEntry = listed.map_err(the_folder_could_not_be_read)?;
         let name: String = held.file_name().to_string_lossy().into_owned();
         if is_a_record_name(name.as_str()) {
+            let metadata: std::fs::Metadata = match held.metadata() {
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+                Err(error) => return Err(the_file_could_not_be_read(error)),
+                Ok(found) => found,
+            };
+            listing
+                .identities
+                .push((name.clone(), file_identity_of(&metadata)));
             listing.records.push(name);
         } else if is_a_staging_name(name.as_str()) {
             listing.staging.push(name);
@@ -162,6 +276,7 @@ pub fn list_the_origin_cleanups(
     listing.records.sort();
     listing.foreign.sort();
     listing.staging.sort();
+    listing.identities.sort();
     return Ok(Some(listing));
 }
 
@@ -265,48 +380,23 @@ pub fn check_the_private_folder(
 ) -> Result<(), CleanupRefusal> {
     let metadata: std::fs::Metadata =
         std::fs::metadata(folder).map_err(the_folder_could_not_be_read)?;
-    if !metadata.is_dir() {
-        return Err(CleanupRefusal::at(
-            CleanupRefusalCause::NotARegularFile,
-            "folder",
-            String::from("not a directory"),
-        ));
-    }
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::MetadataExt;
-        let mode: u32 = metadata.mode() & 0o777;
-        if mode != 0o700 {
-            return Err(CleanupRefusal::at(
-                CleanupRefusalCause::NotThisAccounts,
-                "folder",
-                format!("mode {mode:04o}"),
-            ));
-        }
-        if metadata.uid() != owner {
-            return Err(CleanupRefusal::at(
-                CleanupRefusalCause::NotThisAccounts,
-                "folder",
-                format!("owner {}", metadata.uid()),
-            ));
-        }
-    }
-    #[cfg(not(unix))]
-    drop(owner);
-    return Ok(());
+    return check_a_private_folders_metadata(&metadata, owner);
 }
 
-/// Refuse a file that is no regular file this account owns and only it may write.
+/// What:
+///  Refuse metadata that is no regular file this account owns and only it may write.
+/// Why:
+///  An open handle's own metadata is the only kind a swap between the check and the read cannot change.
 ///
-/// # Throws
-/// The kind,
-/// the owner or the mode that differs.
-pub fn check_the_private_file(
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// checkPrivateFileMetadata(path, metadata, owner);
+/// ```
+pub(super) fn check_a_private_files_metadata(
     path: &Path,
+    metadata: &std::fs::Metadata,
     owner: u32,
 ) -> Result<(), CleanupRefusal> {
-    let metadata: std::fs::Metadata =
-        std::fs::symlink_metadata(path).map_err(the_file_could_not_be_read)?;
     if !metadata.is_file() {
         return Err(CleanupRefusal::at(
             CleanupRefusalCause::NotARegularFile,
@@ -336,6 +426,20 @@ pub fn check_the_private_file(
     #[cfg(not(unix))]
     drop(owner);
     return Ok(());
+}
+
+/// Refuse a file that is no regular file this account owns and only it may write.
+///
+/// # Throws
+/// The kind,
+/// the owner or the mode that differs.
+pub fn check_the_private_file(
+    path: &Path,
+    owner: u32,
+) -> Result<(), CleanupRefusal> {
+    let metadata: std::fs::Metadata =
+        std::fs::symlink_metadata(path).map_err(the_file_could_not_be_read)?;
+    return check_a_private_files_metadata(path, &metadata, owner);
 }
 
 /// The most bytes one record's file may hold,

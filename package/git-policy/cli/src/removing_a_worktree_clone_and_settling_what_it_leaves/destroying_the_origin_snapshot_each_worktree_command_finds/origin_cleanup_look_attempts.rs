@@ -23,10 +23,14 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_wr
     the_reason_changed,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_publication::CleanupFolder;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_acquisition::{
+    ListedRecordRead,
+    acquire_a_listed_cleanup_record,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_reading::{
     CleanupListing,
+    FileIdentity,
     origin_cleanups_folder,
-    read_the_cleanup_record,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_record::OriginCleanupRecord;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_refusal::{
@@ -135,7 +139,10 @@ pub(super) fn attempt_records(
             ));
     }
     for name in &listed.records {
-        attempt_one(common_dir, name, attempt, &mut answer);
+        let Some(listed_identity): Option<FileIdentity> = listed.listed_identity(name) else {
+            continue;
+        };
+        attempt_one(common_dir, name, listed_identity, attempt, &mut answer);
     }
     return answer;
 }
@@ -197,20 +204,26 @@ impl AnAttemptForOneRecord for AnAttemptWithOneLivePool<'_> {
 fn attempt_one(
     common_dir: &Path,
     name: &str,
+    listed_identity: FileIdentity,
     attempt: &dyn AnAttemptForOneRecord,
     answer: &mut AnswerParts,
 ) {
     let path: PathBuf = origin_cleanups_folder(common_dir).join(name);
-    let record: OriginCleanupRecord = match read_the_cleanup_record(common_dir, name) {
-        Ok(read) => read,
-        Err(refusal) => {
-            answer.refused += 1;
-            answer
-                .lines
-                .push(line_of_a_refusal(name, &refusal, path.as_path()));
-            return;
-        }
-    };
+    let (record, identity): (OriginCleanupRecord, FileIdentity) =
+        match acquire_a_listed_cleanup_record(common_dir, name, listed_identity) {
+            Ok(ListedRecordRead::Record {
+                record,
+                identity,
+            }) => (*record, identity),
+            Ok(ListedRecordRead::Retired | ListedRecordRead::Replaced) => return,
+            Err(refusal) => {
+                answer.refused += 1;
+                answer
+                    .lines
+                    .push(line_of_a_refusal(name, &refusal, path.as_path()));
+                return;
+            }
+        };
     let folder: CleanupFolder = match CleanupFolder::open_or_create(common_dir) {
         Ok(opened) => opened,
         Err(refusal) => {
@@ -226,7 +239,7 @@ fn attempt_one(
         CleanupOutcome::Finished {
             destroyed,
         } => {
-            if let Err(refusal) = folder.remove(name) {
+            if let Err(refusal) = folder.remove_only(name, identity) {
                 answer.refused += 1;
                 answer
                     .lines
@@ -242,11 +255,17 @@ fn attempt_one(
             record: next,
             detail,
         } => {
-            if let Err(refusal) = folder.publish(next.as_ref()) {
-                answer.refused += 1;
-                answer
-                    .lines
-                    .push(line_of_a_refusal(name, &refusal, path.as_path()));
+            let published: bool = match folder.publish_keeping_another(next.as_ref(), identity) {
+                Ok(kept) => kept,
+                Err(refusal) => {
+                    answer.refused += 1;
+                    answer
+                        .lines
+                        .push(line_of_a_refusal(name, &refusal, path.as_path()));
+                    return;
+                }
+            };
+            if !published {
                 return;
             }
             answer.blocked += 1;
