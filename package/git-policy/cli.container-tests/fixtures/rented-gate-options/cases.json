@@ -1,0 +1,3566 @@
+{
+  "schemaVersion": 1,
+  "about": "Recorded TypeScript behavior of the rented gate options, machine size, machine image, gate log lines, gate timeline, gate summary and step time helpers.",
+  "captureCommit": "4f99689a7756fec443314b6917628f6f9f565143",
+  "sourceFiles": [
+    "package/git-policy/cli/bin/native-rented-gate-options.ts",
+    "package/git-policy/cli/bin/native-rented-gate-machine-size.ts",
+    "package/git-policy/cli/bin/native-rented-gate-machine-image.ts",
+    "package/git-policy/cli/bin/native-rented-gate-log-lines.ts",
+    "package/git-policy/cli/bin/native-rented-gate-timeline.ts",
+    "package/git-policy/cli/bin/native-rented-gate-summary.ts",
+    "package/git-policy/cli/bin/native-rented-gate-step.ts",
+    "package/git-policy/cli/bin/native-rented-gate-pid-namespace-controls-the-control-words.ts"
+  ],
+  "sourceTestFiles": [
+    "package/git-policy/cli/bin/native-rented-gate-options.unit.test.ts",
+    "package/git-policy/cli/bin/native-rented-gate-timeline.unit.test.ts",
+    "package/git-policy/cli/bin/native-rented-gate-verdict.unit.test.ts",
+    "package/git-policy/cli/bin/native-rented-gate-pid-namespace-controls.unit.test.ts",
+    "package/git-policy/cli/bin/native-rented-gate.unit.test.ts",
+    "package/git-policy/cli/bin/native-rented-machine.unit.test.ts"
+  ],
+  "normalizedFields": [],
+  "cases": [
+    {
+      "id": "configuration/configuration/exported-constants",
+      "group": "configuration",
+      "sourceTest": "exported constants match the captured configuration",
+      "operation": "configuration",
+      "input": {},
+      "expected": {
+        "steps": [
+          "gate",
+          "checks",
+          "destroy"
+        ],
+        "defaultStep": "gate",
+        "defaultChecksDeadlineSeconds": 900,
+        "defaultOvhFlavor": "c3-16-flex",
+        "vcpus": 8,
+        "beamVcpus": 4,
+        "gcloudVcpus": 4,
+        "memoryGib": 16,
+        "guestImage": "Ubuntu 26.04",
+        "gcloudGuestImage": "ubuntu-2404-lts-amd64",
+        "reportedStageNames": [
+          "image build",
+          "compile",
+          "suite",
+          "clippy"
+        ],
+        "controlNotRunMark": "CONTROL NOT RUN",
+        "pidNamespaceControlCount": 4
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/reads-all-words",
+      "group": "gate-options",
+      "sourceTest": "reads the step, the name, the size and the checks' deadline",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "xb-",
+          "gate",
+          "--backend",
+          "ovh",
+          "--flavor",
+          "c3-16-flex",
+          "--checks-deadline-seconds",
+          "1200",
+          "xb-r1"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "step": "gate",
+          "name": "xb-r1",
+          "flavor": "c3-16-flex",
+          "checksDeadlineSeconds": 1200
+        }
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/default-deadline",
+      "group": "gate-options",
+      "sourceTest": "gives a check the task's own deadline when the call names none",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "xb-",
+          "gate",
+          "xb-r1"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "step": "gate",
+          "name": "xb-r1",
+          "checksDeadlineSeconds": 900
+        }
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/name-outside-prefix",
+      "group": "gate-options",
+      "sourceTest": "refuses a name outside the round's prefix, naming the prefix",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "xb-",
+          "gate",
+          "zh-r1"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "'zh-r1' does not begin with this round's prefix 'xb-', so it is no machine of this round: a standing machine is matched to its round by that prefix, and a name outside it belongs to another round."
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/no-step-with-flavor",
+      "group": "gate-options",
+      "sourceTest": "takes a whole gate when the line names no step, with the flags anywhere",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "xb-",
+          "--flavor",
+          "c3-16-flex",
+          "xb-r1"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "step": "gate",
+          "name": "xb-r1",
+          "flavor": "c3-16-flex",
+          "checksDeadlineSeconds": 900
+        }
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/no-step-with-backend",
+      "group": "gate-options",
+      "sourceTest": "takes a whole gate when the line names no step, with the flags anywhere",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "xb-",
+          "--backend",
+          "ovh",
+          "xb-r1"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "step": "gate",
+          "name": "xb-r1",
+          "checksDeadlineSeconds": 900
+        }
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/checks-after-flag",
+      "group": "gate-options",
+      "sourceTest": "reads a step after a flag as the step it names",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "xb-",
+          "--backend",
+          "ovh",
+          "checks",
+          "xb-r1"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "step": "checks",
+          "name": "xb-r1",
+          "checksDeadlineSeconds": 900
+        }
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/one-word-after-name",
+      "group": "gate-options",
+      "sourceTest": "refuses a word after the machine's name",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "xb-",
+          "gate",
+          "xb-r1",
+          "extra"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "gate takes one machine and no words after it, and this call gave 'extra'"
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/two-words-after-name",
+      "group": "gate-options",
+      "sourceTest": "refuses a word after the machine's name",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "xb-",
+          "destroy",
+          "xb-r1",
+          "extra",
+          "more"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "destroy takes one machine and no words after it, and this call gave 'extra', 'more'"
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/flavor-no-value",
+      "group": "gate-options",
+      "sourceTest": "refuses a flag with no value",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "xb-",
+          "gate",
+          "xb-r1",
+          "--flavor"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "--flavor needs a value after it"
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/deadline-not-number",
+      "group": "gate-options",
+      "sourceTest": "refuses a deadline that is not a whole number of seconds",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "xb-",
+          "gate",
+          "xb-r1",
+          "--checks-deadline-seconds",
+          "soon"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "--checks-deadline-seconds takes a whole number of seconds, and this call gave 'soon'"
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/no-machine",
+      "group": "gate-options",
+      "sourceTest": "refuses a call that names no machine",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "xb-",
+          "gate"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "no machine named: give the machine after the step, as 'native:rented:gate -- --prefix <the round's two letters> [gate|checks|destroy] <machine>' does"
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/empty-prefix",
+      "group": "gate-options",
+      "sourceTest": "refuses a prefix of empty text, saying what to give",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "",
+          "gate",
+          "xb-r1"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "the machine-name prefix this call gave is empty text: give the round's own prefix with '--prefix <the round's two letters>', as 'native:rented:gate -- --prefix <the round's two letters> [gate|checks|destroy] <machine>' does, because a standing machine is matched to its round by the two lowercase Latin letters its name begins and the hyphen after them, and a name outside it belongs to another round"
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/prefix-xby",
+      "group": "gate-options",
+      "sourceTest": "refuses a prefix word that is not the round's two lowercase Latin letters, before any call",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "xby",
+          "gate",
+          "xb-r1"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "'xby' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/prefix-xb-r",
+      "group": "gate-options",
+      "sourceTest": "refuses a prefix word that is not the round's two lowercase Latin letters, before any call",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "xb-r",
+          "gate",
+          "xb-r1"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "'xb-r' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/prefix-xb-r1",
+      "group": "gate-options",
+      "sourceTest": "refuses a prefix word that is not the round's two lowercase Latin letters, before any call",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "xb-r1",
+          "gate",
+          "xb-r1"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "'xb-r1' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/prefix-XB-",
+      "group": "gate-options",
+      "sourceTest": "refuses a prefix word that is not the round's two lowercase Latin letters, before any call",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "XB-",
+          "gate",
+          "xb-r1"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "'XB-' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/prefix-x",
+      "group": "gate-options",
+      "sourceTest": "refuses a prefix word that is not the round's two lowercase Latin letters, before any call",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "x",
+          "gate",
+          "xb-r1"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "'x' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/prefix-xb--",
+      "group": "gate-options",
+      "sourceTest": "refuses a prefix word that is not the round's two lowercase Latin letters, before any call",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "xb--",
+          "gate",
+          "xb-r1"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "'xb--' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/prefix-xb-space-x",
+      "group": "gate-options",
+      "sourceTest": "refuses a prefix word that is not the round's two lowercase Latin letters, before any call",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "xb x",
+          "gate",
+          "xb-r1"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "'xb x' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/prefix-éa",
+      "group": "gate-options",
+      "sourceTest": "refuses a prefix word that is not the round's two lowercase Latin letters, before any call",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "éa",
+          "gate",
+          "xb-r1"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "'éa' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/prefix-sample",
+      "group": "gate-options",
+      "sourceTest": "refuses a prefix word that is not the round's two lowercase Latin letters, before any call",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "sample",
+          "gate",
+          "xb-r1"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "'sample' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/prefix-two-letters",
+      "group": "gate-options",
+      "sourceTest": "refuses a prefix word that is not the round's two lowercase Latin letters, before any call",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "xb",
+          "gate",
+          "xb-r1"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "step": "gate",
+          "name": "xb-r1",
+          "checksDeadlineSeconds": 900
+        }
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/prefix-two-letters-hyphen",
+      "group": "gate-options",
+      "sourceTest": "refuses a prefix word that is not the round's two lowercase Latin letters, before any call",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "xb-",
+          "gate",
+          "xb-r1"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "step": "gate",
+          "name": "xb-r1",
+          "checksDeadlineSeconds": 900
+        }
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/two-prefixes",
+      "group": "gate-options",
+      "sourceTest": "refuses a call that gives two prefixes",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "xb-",
+          "--prefix",
+          "xc-",
+          "gate",
+          "xb-r1"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "--prefix was given twice, and one call names one prefix"
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/destroy-step",
+      "group": "gate-options",
+      "sourceTest": "reads the step, the name, the size and the checks' deadline",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "xb-",
+          "destroy",
+          "xb-r1"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "step": "destroy",
+          "name": "xb-r1",
+          "checksDeadlineSeconds": 900
+        }
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/deadline-zero",
+      "group": "gate-options",
+      "sourceTest": "reads the step, the name, the size and the checks' deadline",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "xb-",
+          "gate",
+          "xb-r1",
+          "--checks-deadline-seconds",
+          "0"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "--checks-deadline-seconds takes a whole number of seconds, and this call gave '0'"
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/deadline-leading-zero",
+      "group": "gate-options",
+      "sourceTest": "reads the step, the name, the size and the checks' deadline",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "xb-",
+          "gate",
+          "xb-r1",
+          "--checks-deadline-seconds",
+          "010"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "--checks-deadline-seconds takes a whole number of seconds, and this call gave '010'"
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/deadline-negative",
+      "group": "gate-options",
+      "sourceTest": "reads the step, the name, the size and the checks' deadline",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "xb-",
+          "gate",
+          "xb-r1",
+          "--checks-deadline-seconds",
+          "-1"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "--checks-deadline-seconds takes a whole number of seconds, and this call gave '-1'"
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/deadline-900",
+      "group": "gate-options",
+      "sourceTest": "reads the step, the name, the size and the checks' deadline",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "xb-",
+          "gate",
+          "xb-r1",
+          "--checks-deadline-seconds",
+          "900"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "step": "gate",
+          "name": "xb-r1",
+          "checksDeadlineSeconds": 900
+        }
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/deadline-above-safe-integer",
+      "group": "gate-options",
+      "sourceTest": "reads the step, the name, the size and the checks' deadline",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "xb-",
+          "gate",
+          "xb-r1",
+          "--checks-deadline-seconds",
+          "9007199254740993"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "step": "gate",
+          "name": "xb-r1",
+          "checksDeadlineSeconds": 9007199254740992
+        }
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/deadline-very-large",
+      "group": "gate-options",
+      "sourceTest": "reads the step, the name, the size and the checks' deadline",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "xb-",
+          "gate",
+          "xb-r1",
+          "--checks-deadline-seconds",
+          "999999999999999999999999999999"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "step": "gate",
+          "name": "xb-r1",
+          "checksDeadlineSeconds": 1e+30
+        }
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/backend-no-value",
+      "group": "gate-options",
+      "sourceTest": "reads the step, the name, the size and the checks' deadline",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "xb-",
+          "gate",
+          "xb-r1",
+          "--backend"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "--backend needs a value after it"
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/empty-flavor",
+      "group": "gate-options",
+      "sourceTest": "reads the step, the name, the size and the checks' deadline",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "xb-",
+          "--flavor",
+          "",
+          "gate",
+          "xb-r1"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "step": "gate",
+          "name": "xb-r1",
+          "flavor": "",
+          "checksDeadlineSeconds": 900
+        }
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/name-prefix-only",
+      "group": "gate-options",
+      "sourceTest": "reads the step, the name, the size and the checks' deadline",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "xb",
+          "gate",
+          "xb"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "step": "gate",
+          "name": "xb",
+          "checksDeadlineSeconds": 900
+        }
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/name-begins-with-prefix-no-hyphen",
+      "group": "gate-options",
+      "sourceTest": "reads the step, the name, the size and the checks' deadline",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "xb",
+          "gate",
+          "xbx"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "step": "gate",
+          "name": "xbx",
+          "checksDeadlineSeconds": 900
+        }
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/uppercase-machine-name",
+      "group": "gate-options",
+      "sourceTest": "reads the step, the name, the size and the checks' deadline",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "xb-",
+          "gate",
+          "xb-R1"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "step": "gate",
+          "name": "xb-R1",
+          "checksDeadlineSeconds": 900
+        }
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/flag-only-argv",
+      "group": "gate-options",
+      "sourceTest": "reads the step, the name, the size and the checks' deadline",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "xb-"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "no machine named: give the machine after the step, as 'native:rented:gate -- --prefix <the round's two letters> [gate|checks|destroy] <machine>' does"
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/unknown-step-word-as-machine",
+      "group": "gate-options",
+      "sourceTest": "reads the step, the name, the size and the checks' deadline",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "xb-",
+          "check",
+          "xb-r1"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "gate takes one machine and no words after it, and this call gave 'xb-r1'"
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/no-prefix",
+      "group": "gate-options",
+      "sourceTest": "reads the step, the name, the size and the checks' deadline",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "gate",
+          "xb-r1"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "no machine-name prefix given: give the round's own prefix with '--prefix <the round's two letters>', as 'native:rented:gate -- --prefix <the round's two letters> [gate|checks|destroy] <machine>' does, because a standing machine is matched to its round by the two lowercase Latin letters its name begins and the hyphen after them, and a name outside it belongs to another round"
+      }
+    },
+    {
+      "id": "gate-options/rentedGateOptionsOf/flavor-twice",
+      "group": "gate-options",
+      "sourceTest": "reads the step, the name, the size and the checks' deadline",
+      "operation": "rentedGateOptionsOf",
+      "input": {
+        "argv": [
+          "--prefix",
+          "xb-",
+          "--flavor",
+          "a",
+          "--flavor",
+          "b",
+          "gate",
+          "xb-r1"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "gate takes one machine and no words after it, and this call gave 'b', 'gate', 'xb-r1'"
+      }
+    },
+    {
+      "id": "gate-options/gateNameVerdict/name-verdict-allowed",
+      "group": "gate-options",
+      "sourceTest": "refuses a name outside the round's prefix, naming the prefix",
+      "operation": "gateNameVerdict",
+      "input": {
+        "name": "xb-r1",
+        "prefix": "xb-"
+      },
+      "expected": {
+        "kind": "allowed"
+      }
+    },
+    {
+      "id": "gate-options/gateNameVerdict/name-verdict-refused-other-round",
+      "group": "gate-options",
+      "sourceTest": "refuses a name outside the round's prefix, naming the prefix",
+      "operation": "gateNameVerdict",
+      "input": {
+        "name": "zh-r1",
+        "prefix": "xb-"
+      },
+      "expected": {
+        "kind": "refused",
+        "problem": "'zh-r1' does not begin with this round's prefix 'xb-', so it is no machine of this round: a standing machine is matched to its round by that prefix, and a name outside it belongs to another round."
+      }
+    },
+    {
+      "id": "gate-options/gateNameVerdict/name-verdict-allowed-empty-prefix",
+      "group": "gate-options",
+      "sourceTest": "refuses a name outside the round's prefix, naming the prefix",
+      "operation": "gateNameVerdict",
+      "input": {
+        "name": "xb-r1",
+        "prefix": ""
+      },
+      "expected": {
+        "kind": "allowed"
+      }
+    },
+    {
+      "id": "gate-options/gateNameVerdict/name-verdict-allowed-prefix-two-letters",
+      "group": "gate-options",
+      "sourceTest": "refuses a name outside the round's prefix, naming the prefix",
+      "operation": "gateNameVerdict",
+      "input": {
+        "name": "xbx",
+        "prefix": "xb"
+      },
+      "expected": {
+        "kind": "allowed"
+      }
+    },
+    {
+      "id": "gate-options/gateNameVerdict/name-verdict-allowed-name-is-prefix",
+      "group": "gate-options",
+      "sourceTest": "refuses a name outside the round's prefix, naming the prefix",
+      "operation": "gateNameVerdict",
+      "input": {
+        "name": "xb-",
+        "prefix": "xb-"
+      },
+      "expected": {
+        "kind": "allowed"
+      }
+    },
+    {
+      "id": "gate-options/gateNameVerdict/name-verdict-refused-empty-name",
+      "group": "gate-options",
+      "sourceTest": "refuses a name outside the round's prefix, naming the prefix",
+      "operation": "gateNameVerdict",
+      "input": {
+        "name": "",
+        "prefix": "xb-"
+      },
+      "expected": {
+        "kind": "refused",
+        "problem": "'' does not begin with this round's prefix 'xb-', so it is no machine of this round: a standing machine is matched to its round by that prefix, and a name outside it belongs to another round."
+      }
+    },
+    {
+      "id": "gate-options/gatePrefixVerdict/prefix-verdict-xb",
+      "group": "gate-options",
+      "sourceTest": "refuses a prefix word that is not the round's two lowercase Latin letters, before any call",
+      "operation": "gatePrefixVerdict",
+      "input": {
+        "prefix": "xb"
+      },
+      "expected": {
+        "kind": "allowed"
+      }
+    },
+    {
+      "id": "gate-options/gatePrefixVerdict/prefix-verdict-xb-",
+      "group": "gate-options",
+      "sourceTest": "refuses a prefix word that is not the round's two lowercase Latin letters, before any call",
+      "operation": "gatePrefixVerdict",
+      "input": {
+        "prefix": "xb-"
+      },
+      "expected": {
+        "kind": "allowed"
+      }
+    },
+    {
+      "id": "gate-options/gatePrefixVerdict/prefix-verdict-xby",
+      "group": "gate-options",
+      "sourceTest": "refuses a prefix word that is not the round's two lowercase Latin letters, before any call",
+      "operation": "gatePrefixVerdict",
+      "input": {
+        "prefix": "xby"
+      },
+      "expected": {
+        "kind": "refused",
+        "problem": "'xby' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+      }
+    },
+    {
+      "id": "gate-options/gatePrefixVerdict/prefix-verdict-xb-r",
+      "group": "gate-options",
+      "sourceTest": "refuses a prefix word that is not the round's two lowercase Latin letters, before any call",
+      "operation": "gatePrefixVerdict",
+      "input": {
+        "prefix": "xb-r"
+      },
+      "expected": {
+        "kind": "refused",
+        "problem": "'xb-r' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+      }
+    },
+    {
+      "id": "gate-options/gatePrefixVerdict/prefix-verdict-XB-",
+      "group": "gate-options",
+      "sourceTest": "refuses a prefix word that is not the round's two lowercase Latin letters, before any call",
+      "operation": "gatePrefixVerdict",
+      "input": {
+        "prefix": "XB-"
+      },
+      "expected": {
+        "kind": "refused",
+        "problem": "'XB-' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+      }
+    },
+    {
+      "id": "gate-options/gatePrefixVerdict/prefix-verdict-empty",
+      "group": "gate-options",
+      "sourceTest": "refuses a prefix word that is not the round's two lowercase Latin letters, before any call",
+      "operation": "gatePrefixVerdict",
+      "input": {
+        "prefix": ""
+      },
+      "expected": {
+        "kind": "refused",
+        "problem": "'' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+      }
+    },
+    {
+      "id": "gate-options/gatePrefixVerdict/prefix-verdict-x",
+      "group": "gate-options",
+      "sourceTest": "refuses a prefix word that is not the round's two lowercase Latin letters, before any call",
+      "operation": "gatePrefixVerdict",
+      "input": {
+        "prefix": "x"
+      },
+      "expected": {
+        "kind": "refused",
+        "problem": "'x' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+      }
+    },
+    {
+      "id": "gate-options/gatePrefixVerdict/prefix-verdict-xb--",
+      "group": "gate-options",
+      "sourceTest": "refuses a prefix word that is not the round's two lowercase Latin letters, before any call",
+      "operation": "gatePrefixVerdict",
+      "input": {
+        "prefix": "xb--"
+      },
+      "expected": {
+        "kind": "refused",
+        "problem": "'xb--' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+      }
+    },
+    {
+      "id": "gate-options/gatePrefixVerdict/prefix-verdict-xb-space-x",
+      "group": "gate-options",
+      "sourceTest": "refuses a prefix word that is not the round's two lowercase Latin letters, before any call",
+      "operation": "gatePrefixVerdict",
+      "input": {
+        "prefix": "xb x"
+      },
+      "expected": {
+        "kind": "refused",
+        "problem": "'xb x' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+      }
+    },
+    {
+      "id": "gate-options/gatePrefixVerdict/prefix-verdict-éa",
+      "group": "gate-options",
+      "sourceTest": "refuses a prefix word that is not the round's two lowercase Latin letters, before any call",
+      "operation": "gatePrefixVerdict",
+      "input": {
+        "prefix": "éa"
+      },
+      "expected": {
+        "kind": "refused",
+        "problem": "'éa' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+      }
+    },
+    {
+      "id": "gate-options/gatePrefixVerdict/prefix-verdict-ab_",
+      "group": "gate-options",
+      "sourceTest": "refuses a prefix word that is not the round's two lowercase Latin letters, before any call",
+      "operation": "gatePrefixVerdict",
+      "input": {
+        "prefix": "ab_"
+      },
+      "expected": {
+        "kind": "refused",
+        "problem": "'ab_' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+      }
+    },
+    {
+      "id": "gate-options/gatePrefixVerdict/prefix-verdict-sample",
+      "group": "gate-options",
+      "sourceTest": "refuses a prefix word that is not the round's two lowercase Latin letters, before any call",
+      "operation": "gatePrefixVerdict",
+      "input": {
+        "prefix": "sample"
+      },
+      "expected": {
+        "kind": "refused",
+        "problem": "'sample' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+      }
+    },
+    {
+      "id": "machine-size/gateMachineVcpusOf/vcpus-beam",
+      "group": "machine-size",
+      "sourceTest": "gives Beam the size words its work needs and no catalogue image or template",
+      "operation": "gateMachineVcpusOf",
+      "input": {
+        "kind": "beam"
+      },
+      "expected": {
+        "value": 4
+      }
+    },
+    {
+      "id": "machine-size/gateMachineSizeWords/size-words-beam",
+      "group": "machine-size",
+      "sourceTest": "gives Beam the size words its work needs and no catalogue image or template",
+      "operation": "gateMachineSizeWords",
+      "input": {
+        "kind": "beam"
+      },
+      "expected": {
+        "value": [
+          "--vcpus",
+          "4",
+          "--memory",
+          "16"
+        ]
+      }
+    },
+    {
+      "id": "machine-size/gateMachineSizeLineOf/size-line-beam",
+      "group": "machine-size",
+      "sourceTest": "gives Beam the size words its work needs and no catalogue image or template",
+      "operation": "gateMachineSizeLineOf",
+      "input": {
+        "kind": "beam",
+        "ovhFlavor": ""
+      },
+      "expected": {
+        "value": "4 vCPUs and 16 GiB"
+      }
+    },
+    {
+      "id": "machine-size/gateMachineVcpusOf/vcpus-gcloud",
+      "group": "machine-size",
+      "sourceTest": "gives Beam the size words its work needs and no catalogue image or template",
+      "operation": "gateMachineVcpusOf",
+      "input": {
+        "kind": "gcloud"
+      },
+      "expected": {
+        "value": 4
+      }
+    },
+    {
+      "id": "machine-size/gateMachineSizeWords/size-words-gcloud",
+      "group": "machine-size",
+      "sourceTest": "gives Beam the size words its work needs and no catalogue image or template",
+      "operation": "gateMachineSizeWords",
+      "input": {
+        "kind": "gcloud"
+      },
+      "expected": {
+        "value": [
+          "--vcpus",
+          "4",
+          "--memory",
+          "16"
+        ]
+      }
+    },
+    {
+      "id": "machine-size/gateMachineSizeLineOf/size-line-gcloud",
+      "group": "machine-size",
+      "sourceTest": "gives Beam the size words its work needs and no catalogue image or template",
+      "operation": "gateMachineSizeLineOf",
+      "input": {
+        "kind": "gcloud",
+        "ovhFlavor": ""
+      },
+      "expected": {
+        "value": "4 vCPUs and 16 GiB"
+      }
+    },
+    {
+      "id": "machine-size/gateMachineVcpusOf/vcpus-libvirt",
+      "group": "machine-size",
+      "sourceTest": "gives Beam the size words its work needs and no catalogue image or template",
+      "operation": "gateMachineVcpusOf",
+      "input": {
+        "kind": "libvirt"
+      },
+      "expected": {
+        "value": 8
+      }
+    },
+    {
+      "id": "machine-size/gateMachineSizeWords/size-words-libvirt",
+      "group": "machine-size",
+      "sourceTest": "gives Beam the size words its work needs and no catalogue image or template",
+      "operation": "gateMachineSizeWords",
+      "input": {
+        "kind": "libvirt"
+      },
+      "expected": {
+        "value": [
+          "--vcpus",
+          "8",
+          "--memory",
+          "16"
+        ]
+      }
+    },
+    {
+      "id": "machine-size/gateMachineSizeLineOf/size-line-libvirt",
+      "group": "machine-size",
+      "sourceTest": "gives Beam the size words its work needs and no catalogue image or template",
+      "operation": "gateMachineSizeLineOf",
+      "input": {
+        "kind": "libvirt",
+        "ovhFlavor": ""
+      },
+      "expected": {
+        "value": "8 vCPUs and 16 GiB"
+      }
+    },
+    {
+      "id": "machine-size/gateMachineVcpusOf/vcpus-local-beam-gcloud",
+      "group": "machine-size",
+      "sourceTest": "gives Beam the size words its work needs and no catalogue image or template",
+      "operation": "gateMachineVcpusOf",
+      "input": {
+        "kind": "local-beam-gcloud"
+      },
+      "expected": {
+        "value": 4
+      }
+    },
+    {
+      "id": "machine-size/gateMachineSizeWords/size-words-local-beam-gcloud",
+      "group": "machine-size",
+      "sourceTest": "gives Beam the size words its work needs and no catalogue image or template",
+      "operation": "gateMachineSizeWords",
+      "input": {
+        "kind": "local-beam-gcloud"
+      },
+      "expected": {
+        "value": [
+          "--vcpus",
+          "4",
+          "--memory",
+          "16"
+        ]
+      }
+    },
+    {
+      "id": "machine-size/gateMachineSizeLineOf/size-line-local-beam-gcloud",
+      "group": "machine-size",
+      "sourceTest": "gives Beam the size words its work needs and no catalogue image or template",
+      "operation": "gateMachineSizeLineOf",
+      "input": {
+        "kind": "local-beam-gcloud",
+        "ovhFlavor": ""
+      },
+      "expected": {
+        "value": "4 vCPUs and 16 GiB"
+      }
+    },
+    {
+      "id": "machine-size/gateMachineVcpusOf/vcpus-ovh",
+      "group": "machine-size",
+      "sourceTest": "gives Beam the size words its work needs and no catalogue image or template",
+      "operation": "gateMachineVcpusOf",
+      "input": {
+        "kind": "ovh"
+      },
+      "expected": {
+        "value": 8
+      }
+    },
+    {
+      "id": "machine-size/gateMachineSizeWords/size-words-ovh",
+      "group": "machine-size",
+      "sourceTest": "gives Beam the size words its work needs and no catalogue image or template",
+      "operation": "gateMachineSizeWords",
+      "input": {
+        "kind": "ovh"
+      },
+      "expected": {
+        "value": []
+      }
+    },
+    {
+      "id": "machine-size/gateMachineSizeLineOf/size-line-ovh",
+      "group": "machine-size",
+      "sourceTest": "gives Beam the size words its work needs and no catalogue image or template",
+      "operation": "gateMachineSizeLineOf",
+      "input": {
+        "kind": "ovh",
+        "ovhFlavor": "c3-16-flex"
+      },
+      "expected": {
+        "value": "c3-16-flex"
+      }
+    },
+    {
+      "id": "machine-size/gateMachineSizeLineOf/size-line-ovh-empty-flavor",
+      "group": "machine-size",
+      "sourceTest": "gives Beam the size words its work needs and no catalogue image or template",
+      "operation": "gateMachineSizeLineOf",
+      "input": {
+        "kind": "ovh",
+        "ovhFlavor": ""
+      },
+      "expected": {
+        "value": ""
+      }
+    },
+    {
+      "id": "machine-size/ovhFlavorInEffect/flavor-none",
+      "group": "machine-size",
+      "sourceTest": "asks OVHcloud for the size its work needs when the call and environment name none, and honours either word",
+      "operation": "ovhFlavorInEffect",
+      "input": {},
+      "expected": {
+        "value": "c3-16-flex"
+      }
+    },
+    {
+      "id": "machine-size/ovhFlavorInEffect/flavor-empty-environment",
+      "group": "machine-size",
+      "sourceTest": "asks OVHcloud for the size its work needs when the call and environment name none, and honours either word",
+      "operation": "ovhFlavorInEffect",
+      "input": {
+        "environmentFlavor": ""
+      },
+      "expected": {
+        "value": "c3-16-flex"
+      }
+    },
+    {
+      "id": "machine-size/ovhFlavorInEffect/flavor-environment",
+      "group": "machine-size",
+      "sourceTest": "asks OVHcloud for the size its work needs when the call and environment name none, and honours either word",
+      "operation": "ovhFlavorInEffect",
+      "input": {
+        "environmentFlavor": "d2-8"
+      },
+      "expected": {
+        "value": "d2-8"
+      }
+    },
+    {
+      "id": "machine-size/ovhFlavorInEffect/flavor-flavor-overrides-environment",
+      "group": "machine-size",
+      "sourceTest": "asks OVHcloud for the size its work needs when the call and environment name none, and honours either word",
+      "operation": "ovhFlavorInEffect",
+      "input": {
+        "environmentFlavor": "d2-8",
+        "flavor": "b3-16"
+      },
+      "expected": {
+        "value": "b3-16"
+      }
+    },
+    {
+      "id": "machine-size/ovhFlavorInEffect/flavor-empty-flavor-overrides-environment",
+      "group": "machine-size",
+      "sourceTest": "asks OVHcloud for the size its work needs when the call and environment name none, and honours either word",
+      "operation": "ovhFlavorInEffect",
+      "input": {
+        "environmentFlavor": "d2-8",
+        "flavor": ""
+      },
+      "expected": {
+        "value": ""
+      }
+    },
+    {
+      "id": "machine-size/gateFlavorVerdict/flavor-verdict-ovh-with-flavor",
+      "group": "machine-size",
+      "sourceTest": "refuses --flavor on Beam before any provider and says what to type",
+      "operation": "gateFlavorVerdict",
+      "input": {
+        "kind": "ovh",
+        "flavor": "c3-16-flex"
+      },
+      "expected": {
+        "kind": "allowed"
+      }
+    },
+    {
+      "id": "machine-size/gateFlavorVerdict/flavor-verdict-ovh-without-flavor",
+      "group": "machine-size",
+      "sourceTest": "refuses --flavor on Beam before any provider and says what to type",
+      "operation": "gateFlavorVerdict",
+      "input": {
+        "kind": "ovh"
+      },
+      "expected": {
+        "kind": "allowed"
+      }
+    },
+    {
+      "id": "machine-size/gateFlavorVerdict/flavor-verdict-beam-with-flavor",
+      "group": "machine-size",
+      "sourceTest": "refuses --flavor on Beam before any provider and says what to type",
+      "operation": "gateFlavorVerdict",
+      "input": {
+        "kind": "beam",
+        "flavor": "c3-16-flex"
+      },
+      "expected": {
+        "kind": "refused",
+        "problem": "--flavor names a size in a provider's catalogue, and backend 'beam' has no catalogue of named sizes: drop --flavor, so this gate asks for 4 vCPUs and 16 GiB of memory, the size its work needs; to see what a create would ask for, type: launcher exec -- mvm --backend beam sizes --vcpus 4 --memory 16"
+      }
+    },
+    {
+      "id": "machine-size/gateFlavorVerdict/flavor-verdict-beam-without-flavor",
+      "group": "machine-size",
+      "sourceTest": "refuses --flavor on Beam before any provider and says what to type",
+      "operation": "gateFlavorVerdict",
+      "input": {
+        "kind": "beam"
+      },
+      "expected": {
+        "kind": "allowed"
+      }
+    },
+    {
+      "id": "machine-size/gateFlavorVerdict/flavor-verdict-libvirt-with-flavor",
+      "group": "machine-size",
+      "sourceTest": "refuses --flavor on Beam before any provider and says what to type",
+      "operation": "gateFlavorVerdict",
+      "input": {
+        "kind": "libvirt",
+        "flavor": "c3-16-flex"
+      },
+      "expected": {
+        "kind": "refused",
+        "problem": "--flavor names a size in a provider's catalogue, and backend 'libvirt' has no catalogue of named sizes: drop --flavor, so this gate asks for 8 vCPUs and 16 GiB of memory, the size its work needs; to see what a create would ask for, type: launcher exec -- mvm --backend libvirt sizes --vcpus 8 --memory 16"
+      }
+    },
+    {
+      "id": "machine-size/gateFlavorVerdict/flavor-verdict-gcloud-with-flavor",
+      "group": "machine-size",
+      "sourceTest": "refuses --flavor on Beam before any provider and says what to type",
+      "operation": "gateFlavorVerdict",
+      "input": {
+        "kind": "gcloud",
+        "flavor": "c3-16-flex"
+      },
+      "expected": {
+        "kind": "refused",
+        "problem": "--flavor names a size in a provider's catalogue, and backend 'gcloud' has no catalogue of named sizes: drop --flavor, so this gate asks for 4 vCPUs and 16 GiB of memory, the size its work needs; to see what a create would ask for, type: launcher exec -- mvm --backend gcloud sizes --vcpus 4 --memory 16"
+      }
+    },
+    {
+      "id": "machine-size/gateFlavorVerdict/flavor-verdict-local-beam-gcloud-with-flavor",
+      "group": "machine-size",
+      "sourceTest": "refuses --flavor on Beam before any provider and says what to type",
+      "operation": "gateFlavorVerdict",
+      "input": {
+        "kind": "local-beam-gcloud",
+        "flavor": "c3-16-flex"
+      },
+      "expected": {
+        "kind": "refused",
+        "problem": "--flavor names a size in a provider's catalogue, and backend 'local-beam-gcloud' has no catalogue of named sizes: drop --flavor, so this gate asks for 4 vCPUs and 16 GiB of memory, the size its work needs; to see what a create would ask for, type: launcher exec -- mvm --backend local-beam-gcloud sizes --vcpus 4 --memory 16"
+      }
+    },
+    {
+      "id": "machine-size/gateFlavorVerdict/flavor-verdict-beam-empty-flavor",
+      "group": "machine-size",
+      "sourceTest": "refuses --flavor on Beam before any provider and says what to type",
+      "operation": "gateFlavorVerdict",
+      "input": {
+        "kind": "beam",
+        "flavor": ""
+      },
+      "expected": {
+        "kind": "refused",
+        "problem": "--flavor names a size in a provider's catalogue, and backend 'beam' has no catalogue of named sizes: drop --flavor, so this gate asks for 4 vCPUs and 16 GiB of memory, the size its work needs; to see what a create would ask for, type: launcher exec -- mvm --backend beam sizes --vcpus 4 --memory 16"
+      }
+    },
+    {
+      "id": "machine-image/gateMachineCreateWords/create-words-beam",
+      "group": "machine-image",
+      "sourceTest": "gives the guest recipe the catalogue image, which is a cloud image and not a template",
+      "operation": "gateMachineCreateWords",
+      "input": {
+        "kind": "beam"
+      },
+      "expected": {
+        "value": [
+          "--vcpus",
+          "4",
+          "--memory",
+          "16"
+        ]
+      }
+    },
+    {
+      "id": "machine-image/gateMachineCreateWords/create-words-gcloud",
+      "group": "machine-image",
+      "sourceTest": "gives the guest recipe the catalogue image, which is a cloud image and not a template",
+      "operation": "gateMachineCreateWords",
+      "input": {
+        "kind": "gcloud"
+      },
+      "expected": {
+        "value": [
+          "--vcpus",
+          "4",
+          "--memory",
+          "16"
+        ]
+      }
+    },
+    {
+      "id": "machine-image/gateMachineCreateWords/create-words-libvirt",
+      "group": "machine-image",
+      "sourceTest": "gives the guest recipe the catalogue image, which is a cloud image and not a template",
+      "operation": "gateMachineCreateWords",
+      "input": {
+        "kind": "libvirt"
+      },
+      "expected": {
+        "value": [
+          "--vcpus",
+          "8",
+          "--memory",
+          "16"
+        ]
+      }
+    },
+    {
+      "id": "machine-image/gateMachineCreateWords/create-words-local-beam-gcloud",
+      "group": "machine-image",
+      "sourceTest": "gives the guest recipe the catalogue image, which is a cloud image and not a template",
+      "operation": "gateMachineCreateWords",
+      "input": {
+        "kind": "local-beam-gcloud"
+      },
+      "expected": {
+        "value": [
+          "--vcpus",
+          "4",
+          "--memory",
+          "16"
+        ]
+      }
+    },
+    {
+      "id": "machine-image/gateMachineCreateWords/create-words-ovh",
+      "group": "machine-image",
+      "sourceTest": "gives the guest recipe the catalogue image, which is a cloud image and not a template",
+      "operation": "gateMachineCreateWords",
+      "input": {
+        "kind": "ovh"
+      },
+      "expected": {
+        "value": [
+          "--guest-image",
+          "Ubuntu 26.04"
+        ]
+      }
+    },
+    {
+      "id": "machine-image/gateMachineImageLineOf/image-line-beam",
+      "group": "machine-image",
+      "sourceTest": "names the image and the reason it was chosen in one line a person reads",
+      "operation": "gateMachineImageLineOf",
+      "input": {
+        "kind": "beam",
+        "name": "zb-r1"
+      },
+      "expected": {
+        "value": "git-policy rented gate: 'zb-r1' is made from Beam's own default Ubuntu 24.04 image, and its containers run on the guest kernel this call reads and prints below; controls that need a filesystem the kernel lacks are named as not run in the verdict (the measurements are in package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md)"
+      }
+    },
+    {
+      "id": "machine-image/gateMachineImageLineOf/image-line-gcloud",
+      "group": "machine-image",
+      "sourceTest": "names the image and the reason it was chosen in one line a person reads",
+      "operation": "gateMachineImageLineOf",
+      "input": {
+        "kind": "gcloud",
+        "name": "zb-r1"
+      },
+      "expected": {
+        "value": "git-policy rented gate: 'zb-r1' is made from Google Cloud's ubuntu-2404-lts-amd64 Ubuntu 24.04 image family, and its containers run on the guest kernel this call reads and prints below; controls that need a filesystem the kernel lacks are named as not run in the verdict (the measurements are in package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md)"
+      }
+    },
+    {
+      "id": "machine-image/gateMachineImageLineOf/image-line-libvirt",
+      "group": "machine-image",
+      "sourceTest": "names the image and the reason it was chosen in one line a person reads",
+      "operation": "gateMachineImageLineOf",
+      "input": {
+        "kind": "libvirt",
+        "name": "zb-r1"
+      },
+      "expected": {
+        "value": "git-policy rented gate: 'zb-r1' is made from the libvirt default Ubuntu 24.04 image, and its containers run on the guest kernel this call reads and prints below"
+      }
+    },
+    {
+      "id": "machine-image/gateMachineImageLineOf/image-line-local-beam-gcloud",
+      "group": "machine-image",
+      "sourceTest": "names the image and the reason it was chosen in one line a person reads",
+      "operation": "gateMachineImageLineOf",
+      "input": {
+        "kind": "local-beam-gcloud",
+        "name": "zb-r1"
+      },
+      "expected": {
+        "value": "git-policy rented gate: 'zb-r1' is made from the Ubuntu 24.04 image of the provider the virtual provider chooses: libvirt's default, Beam's own default, or Google Cloud's ubuntu-2404-lts-amd64 family, and its containers run on the guest kernel this call reads and prints below; controls that need a filesystem the kernel lacks are named as not run in the verdict (the measurements are in package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md)"
+      }
+    },
+    {
+      "id": "machine-image/gateMachineImageLineOf/image-line-ovh",
+      "group": "machine-image",
+      "sourceTest": "names the image and the reason it was chosen in one line a person reads",
+      "operation": "gateMachineImageLineOf",
+      "input": {
+        "kind": "ovh",
+        "name": "zb-r1"
+      },
+      "expected": {
+        "value": "git-policy rented gate: 'zb-r1' is made from the catalogue's Ubuntu 26.04, the image whose kernel answers NS_GET_ID and statmount(2)'s source; its procfs rule still refuses a procfs of a namespace's own (the measurements are in package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md)"
+      }
+    },
+    {
+      "id": "machine-image/gateMachineKernelLineOf/kernel-line-7.0.0-28-generic",
+      "group": "machine-image",
+      "sourceTest": "reads the kernel release the machine answers and names it in the line a call prints",
+      "operation": "gateMachineKernelLineOf",
+      "input": {
+        "release": "7.0.0-28-generic"
+      },
+      "expected": {
+        "value": "git-policy rented gate: the machine boots kernel 7.0.0-28-generic, which is the kernel its containers run on and the one the gate's controls ask"
+      }
+    },
+    {
+      "id": "machine-image/gateMachineKernelLineOf/kernel-line-6.8.0-136-generic",
+      "group": "machine-image",
+      "sourceTest": "reads the kernel release the machine answers and names it in the line a call prints",
+      "operation": "gateMachineKernelLineOf",
+      "input": {
+        "release": "6.8.0-136-generic"
+      },
+      "expected": {
+        "value": "git-policy rented gate: the machine boots kernel 6.8.0-136-generic, which is the kernel its containers run on and the one the gate's controls ask"
+      }
+    },
+    {
+      "id": "machine-image/gateMachineKernelLineOf/kernel-line-empty",
+      "group": "machine-image",
+      "sourceTest": "reads the kernel release the machine answers and names it in the line a call prints",
+      "operation": "gateMachineKernelLineOf",
+      "input": {
+        "release": ""
+      },
+      "expected": {
+        "value": "git-policy rented gate: the machine boots kernel , which is the kernel its containers run on and the one the gate's controls ask"
+      }
+    },
+    {
+      "id": "machine-image/gateMachineKernelLineOf/kernel-line-with-space-space",
+      "group": "machine-image",
+      "sourceTest": "reads the kernel release the machine answers and names it in the line a call prints",
+      "operation": "gateMachineKernelLineOf",
+      "input": {
+        "release": "with space"
+      },
+      "expected": {
+        "value": "git-policy rented gate: the machine boots kernel with space, which is the kernel its containers run on and the one the gate's controls ask"
+      }
+    },
+    {
+      "id": "log-lines/timedLinesOf/two-stamped",
+      "group": "log-lines",
+      "sourceTest": "drops a line no producer could have stamped rather than placing it first",
+      "operation": "timedLinesOf",
+      "input": {
+        "text": "1796091000 one\n1796091001 two\n"
+      },
+      "expected": {
+        "value": [
+          {
+            "atMilliseconds": 1796091000000,
+            "text": "one"
+          },
+          {
+            "atMilliseconds": 1796091001000,
+            "text": "two"
+          }
+        ]
+      }
+    },
+    {
+      "id": "log-lines/timedLinesOf/no-stamp-and-stamped",
+      "group": "log-lines",
+      "sourceTest": "drops a line no producer could have stamped rather than placing it first",
+      "operation": "timedLinesOf",
+      "input": {
+        "text": "no stamp here\n1796091001 one\n"
+      },
+      "expected": {
+        "value": [
+          {
+            "atMilliseconds": 1796091001000,
+            "text": "one"
+          }
+        ]
+      }
+    },
+    {
+      "id": "log-lines/timedLinesOf/empty",
+      "group": "log-lines",
+      "sourceTest": "drops a line no producer could have stamped rather than placing it first",
+      "operation": "timedLinesOf",
+      "input": {
+        "text": ""
+      },
+      "expected": {
+        "value": []
+      }
+    },
+    {
+      "id": "log-lines/timedLinesOf/blank-lines",
+      "group": "log-lines",
+      "sourceTest": "drops a line no producer could have stamped rather than placing it first",
+      "operation": "timedLinesOf",
+      "input": {
+        "text": "\n\n"
+      },
+      "expected": {
+        "value": []
+      }
+    },
+    {
+      "id": "log-lines/timedLinesOf/zero-stamp",
+      "group": "log-lines",
+      "sourceTest": "drops a line no producer could have stamped rather than placing it first",
+      "operation": "timedLinesOf",
+      "input": {
+        "text": "0 x"
+      },
+      "expected": {
+        "value": [
+          {
+            "atMilliseconds": 0,
+            "text": "x"
+          }
+        ]
+      }
+    },
+    {
+      "id": "log-lines/timedLinesOf/leading-space",
+      "group": "log-lines",
+      "sourceTest": "drops a line no producer could have stamped rather than placing it first",
+      "operation": "timedLinesOf",
+      "input": {
+        "text": " 123 x"
+      },
+      "expected": {
+        "value": []
+      }
+    },
+    {
+      "id": "log-lines/timedLinesOf/no-separator",
+      "group": "log-lines",
+      "sourceTest": "drops a line no producer could have stamped rather than placing it first",
+      "operation": "timedLinesOf",
+      "input": {
+        "text": "123"
+      },
+      "expected": {
+        "value": []
+      }
+    },
+    {
+      "id": "log-lines/timedLinesOf/stamp-with-empty-text",
+      "group": "log-lines",
+      "sourceTest": "drops a line no producer could have stamped rather than placing it first",
+      "operation": "timedLinesOf",
+      "input": {
+        "text": "123 "
+      },
+      "expected": {
+        "value": [
+          {
+            "atMilliseconds": 123000,
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": "log-lines/timedLinesOf/negative-stamp",
+      "group": "log-lines",
+      "sourceTest": "drops a line no producer could have stamped rather than placing it first",
+      "operation": "timedLinesOf",
+      "input": {
+        "text": "-123 x"
+      },
+      "expected": {
+        "value": []
+      }
+    },
+    {
+      "id": "log-lines/timedLinesOf/fractional-stamp",
+      "group": "log-lines",
+      "sourceTest": "drops a line no producer could have stamped rather than placing it first",
+      "operation": "timedLinesOf",
+      "input": {
+        "text": "123.5 x"
+      },
+      "expected": {
+        "value": []
+      }
+    },
+    {
+      "id": "log-lines/timedLinesOf/tab-separator",
+      "group": "log-lines",
+      "sourceTest": "drops a line no producer could have stamped rather than placing it first",
+      "operation": "timedLinesOf",
+      "input": {
+        "text": "123\tx"
+      },
+      "expected": {
+        "value": []
+      }
+    },
+    {
+      "id": "log-lines/timedLinesOf/leading-zero-stamp",
+      "group": "log-lines",
+      "sourceTest": "drops a line no producer could have stamped rather than placing it first",
+      "operation": "timedLinesOf",
+      "input": {
+        "text": "0010 x"
+      },
+      "expected": {
+        "value": [
+          {
+            "atMilliseconds": 10000,
+            "text": "x"
+          }
+        ]
+      }
+    },
+    {
+      "id": "log-lines/timedLinesOf/stamp-only-newline",
+      "group": "log-lines",
+      "sourceTest": "drops a line no producer could have stamped rather than placing it first",
+      "operation": "timedLinesOf",
+      "input": {
+        "text": "1796091000\n"
+      },
+      "expected": {
+        "value": []
+      }
+    },
+    {
+      "id": "log-lines/timedLinesOf/carriage-return-text",
+      "group": "log-lines",
+      "sourceTest": "drops a line no producer could have stamped rather than placing it first",
+      "operation": "timedLinesOf",
+      "input": {
+        "text": "1796091000 one\r\n1796091001 two\r\n"
+      },
+      "expected": {
+        "value": [
+          {
+            "atMilliseconds": 1796091000000,
+            "text": "one\r"
+          },
+          {
+            "atMilliseconds": 1796091001000,
+            "text": "two\r"
+          }
+        ]
+      }
+    },
+    {
+      "id": "log-lines/machineSamplesOf/normal",
+      "group": "log-lines",
+      "sourceTest": "reads the highest memory in use, and says nothing when no sample held one",
+      "operation": "machineSamplesOf",
+      "input": {
+        "text": "1796091000 6043 gpc-gate-native-fixture-suite,\n"
+      },
+      "expected": {
+        "value": [
+          {
+            "atMilliseconds": 1796091000000,
+            "usedMib": 6043,
+            "containers": [
+              "gpc-gate-native-fixture-suite"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "log-lines/machineSamplesOf/two-containers",
+      "group": "log-lines",
+      "sourceTest": "reads the highest memory in use, and says nothing when no sample held one",
+      "operation": "machineSamplesOf",
+      "input": {
+        "text": "1796091000 6043 suite,clippy,\n1796091001 6044 clippy,\n"
+      },
+      "expected": {
+        "value": [
+          {
+            "atMilliseconds": 1796091000000,
+            "usedMib": 6043,
+            "containers": [
+              "suite",
+              "clippy"
+            ]
+          },
+          {
+            "atMilliseconds": 1796091001000,
+            "usedMib": 6044,
+            "containers": [
+              "clippy"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "log-lines/machineSamplesOf/no-memory-column",
+      "group": "log-lines",
+      "sourceTest": "reads the highest memory in use, and says nothing when no sample held one",
+      "operation": "machineSamplesOf",
+      "input": {
+        "text": "1796091000 \n"
+      },
+      "expected": {
+        "value": [
+          {
+            "atMilliseconds": 1796091000000,
+            "containers": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "log-lines/machineSamplesOf/no-containers-column",
+      "group": "log-lines",
+      "sourceTest": "reads the highest memory in use, and says nothing when no sample held one",
+      "operation": "machineSamplesOf",
+      "input": {
+        "text": "123 45"
+      },
+      "expected": {
+        "value": [
+          {
+            "atMilliseconds": 123000,
+            "usedMib": 45,
+            "containers": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "log-lines/machineSamplesOf/non-digit-memory",
+      "group": "log-lines",
+      "sourceTest": "reads the highest memory in use, and says nothing when no sample held one",
+      "operation": "machineSamplesOf",
+      "input": {
+        "text": "123 x a,b"
+      },
+      "expected": {
+        "value": [
+          {
+            "atMilliseconds": 123000,
+            "containers": [
+              "a",
+              "b"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "log-lines/machineSamplesOf/trimmed",
+      "group": "log-lines",
+      "sourceTest": "reads the highest memory in use, and says nothing when no sample held one",
+      "operation": "machineSamplesOf",
+      "input": {
+        "text": "  123 45 c  \n"
+      },
+      "expected": {
+        "value": [
+          {
+            "atMilliseconds": 123000,
+            "usedMib": 45,
+            "containers": [
+              "c"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "log-lines/machineSamplesOf/empty-container-parts",
+      "group": "log-lines",
+      "sourceTest": "reads the highest memory in use, and says nothing when no sample held one",
+      "operation": "machineSamplesOf",
+      "input": {
+        "text": "123 45 ,,a,,b,"
+      },
+      "expected": {
+        "value": [
+          {
+            "atMilliseconds": 123000,
+            "usedMib": 45,
+            "containers": [
+              "a",
+              "b"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "log-lines/machineSamplesOf/no-clock",
+      "group": "log-lines",
+      "sourceTest": "reads the highest memory in use, and says nothing when no sample held one",
+      "operation": "machineSamplesOf",
+      "input": {
+        "text": "no stamp here\n"
+      },
+      "expected": {
+        "value": []
+      }
+    },
+    {
+      "id": "log-lines/machineSamplesOf/leading-zero-clock",
+      "group": "log-lines",
+      "sourceTest": "reads the highest memory in use, and says nothing when no sample held one",
+      "operation": "machineSamplesOf",
+      "input": {
+        "text": "0010 5 c"
+      },
+      "expected": {
+        "value": [
+          {
+            "atMilliseconds": 10000,
+            "usedMib": 5,
+            "containers": [
+              "c"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "log-lines/machineSamplesOf/empty-memory-between-spaces",
+      "group": "log-lines",
+      "sourceTest": "reads the highest memory in use, and says nothing when no sample held one",
+      "operation": "machineSamplesOf",
+      "input": {
+        "text": "123  c"
+      },
+      "expected": {
+        "value": [
+          {
+            "atMilliseconds": 123000,
+            "containers": [
+              "c"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "log-lines/machineSamplesOf/zero-memory",
+      "group": "log-lines",
+      "sourceTest": "reads the highest memory in use, and says nothing when no sample held one",
+      "operation": "machineSamplesOf",
+      "input": {
+        "text": "123 0 c"
+      },
+      "expected": {
+        "value": [
+          {
+            "atMilliseconds": 123000,
+            "usedMib": 0,
+            "containers": [
+              "c"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "log-lines/machineSamplesOf/trailing-space-container",
+      "group": "log-lines",
+      "sourceTest": "reads the highest memory in use, and says nothing when no sample held one",
+      "operation": "machineSamplesOf",
+      "input": {
+        "text": "123 45 c "
+      },
+      "expected": {
+        "value": [
+          {
+            "atMilliseconds": 123000,
+            "usedMib": 45,
+            "containers": [
+              "c"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "log-lines/machineSamplesOf/javascript-trim-bom",
+      "group": "log-lines",
+      "sourceTest": "reads the highest memory in use, and says nothing when no sample held one",
+      "operation": "machineSamplesOf",
+      "input": {
+        "text": "﻿123 45 c﻿"
+      },
+      "expected": {
+        "value": [
+          {
+            "atMilliseconds": 123000,
+            "usedMib": 45,
+            "containers": [
+              "c"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "log-lines/machineSamplesOf/javascript-trim-does-not-remove-nel",
+      "group": "log-lines",
+      "sourceTest": "reads the highest memory in use, and says nothing when no sample held one",
+      "operation": "machineSamplesOf",
+      "input": {
+        "text": "123 45 c"
+      },
+      "expected": {
+        "value": []
+      }
+    },
+    {
+      "id": "log-lines/machineSamplesOf/empty",
+      "group": "log-lines",
+      "sourceTest": "reads the highest memory in use, and says nothing when no sample held one",
+      "operation": "machineSamplesOf",
+      "input": {
+        "text": ""
+      },
+      "expected": {
+        "value": []
+      }
+    },
+    {
+      "id": "timeline/gateStagesOf/full-run",
+      "group": "timeline",
+      "sourceTest": "reads the derived base's build, the compile, the suite and Clippy",
+      "operation": "gateStagesOf",
+      "input": {
+        "gateText": "1796091000 Gate run id native-fixture\n1796091001 STEP 1/12: FROM docker.io/cachyos/cachyos-v4:latest\n1796091040 COMMIT localhost/git-policy-native-test-base:7722ecd8adce-4e1f\n1796091041 STEP 1/17: FROM 7722ecd8adce7cbac7cdfbe1a8cc70a9914fa15f89b5a97ef842731155d5e4ec\n1796091120 COMMIT localhost/git-policy-native-test:development\n1796091121 gate container suite: name gpc-gate-native-fixture-suite\n1796091320     Summary [ 200.000s] 10 tests run: 10 passed\n1796091321 GATE-END=0\n1796091520 CHECKS-END=0\n",
+        "samplesText": "1796091000 4000 \n1796091001 4001 \n1796091002 4002 \n1796091003 4003 \n1796091004 4004 \n1796091005 4005 \n1796091006 4006 \n1796091007 4007 \n1796091008 4008 \n1796091009 4009 \n1796091010 4010 \n1796091011 4011 \n1796091012 4012 \n1796091013 4013 \n1796091014 4014 \n1796091015 4015 \n1796091016 4016 \n1796091017 4017 \n1796091018 4018 \n1796091019 4019 \n1796091020 4020 \n1796091021 4021 \n1796091022 4022 \n1796091023 4023 \n1796091024 4024 \n1796091025 4025 \n1796091026 4026 \n1796091027 4027 \n1796091028 4028 \n1796091029 4029 \n1796091030 4030 \n1796091031 4031 \n1796091032 4032 \n1796091033 4033 \n1796091034 4034 \n1796091035 4035 \n1796091036 4036 \n1796091037 4037 \n1796091038 4038 \n1796091039 4039 \n1796091040 4040 \n1796091041 4041 \n1796091042 4042 \n1796091043 4043 \n1796091044 4044 \n1796091045 4045 \n1796091046 4046 \n1796091047 4047 \n1796091048 4048 \n1796091049 4049 \n1796091050 4050 \n1796091051 4051 \n1796091052 4052 \n1796091053 4053 \n1796091054 4054 \n1796091055 4055 \n1796091056 4056 \n1796091057 4057 \n1796091058 4058 \n1796091059 4059 \n1796091060 4060 \n1796091061 4061 \n1796091062 4062 \n1796091063 4063 \n1796091064 4064 \n1796091065 4065 \n1796091066 4066 \n1796091067 4067 \n1796091068 4068 \n1796091069 4069 \n1796091070 4070 \n1796091071 4071 \n1796091072 4072 \n1796091073 4073 \n1796091074 4074 \n1796091075 4075 \n1796091076 4076 \n1796091077 4077 \n1796091078 4078 \n1796091079 4079 \n1796091080 4080 \n1796091081 4081 \n1796091082 4082 \n1796091083 4083 \n1796091084 4084 \n1796091085 4085 \n1796091086 4086 \n1796091087 4087 \n1796091088 4088 \n1796091089 4089 \n1796091090 4090 \n1796091091 4091 \n1796091092 4092 \n1796091093 4093 \n1796091094 4094 \n1796091095 4095 \n1796091096 4096 \n1796091097 4097 \n1796091098 4098 \n1796091099 4099 \n1796091100 4100 \n1796091101 4101 \n1796091102 4102 \n1796091103 4103 \n1796091104 4104 \n1796091105 4105 \n1796091106 4106 \n1796091107 4107 \n1796091108 4108 \n1796091109 4109 \n1796091110 4110 \n1796091111 4111 \n1796091112 4112 \n1796091113 4113 \n1796091114 4114 \n1796091115 4115 \n1796091116 4116 \n1796091117 4117 \n1796091118 4118 \n1796091119 4119 \n1796091120 4120 \n1796091121 4121 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091122 4122 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091123 4123 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091124 4124 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091125 4125 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091126 4126 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091127 4127 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091128 4128 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091129 4129 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091130 4130 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091131 4131 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091132 4132 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091133 4133 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091134 4134 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091135 4135 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091136 4136 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091137 4137 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091138 4138 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091139 4139 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091140 4140 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091141 4141 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091142 4142 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091143 4143 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091144 4144 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091145 4145 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091146 4146 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091147 4147 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091148 4148 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091149 4149 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091150 4150 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091151 4151 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091152 4152 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091153 4153 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091154 4154 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091155 4155 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091156 4156 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091157 4157 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091158 4158 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091159 4159 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091160 4160 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091161 4161 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091162 4162 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091163 4163 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091164 4164 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091165 4165 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091166 4166 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091167 4167 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091168 4168 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091169 4169 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091170 4170 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091171 4171 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091172 4172 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091173 4173 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091174 4174 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091175 4175 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091176 4176 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091177 4177 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091178 4178 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091179 4179 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091180 4180 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091181 4181 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091182 4182 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091183 4183 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091184 4184 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091185 4185 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091186 4186 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091187 4187 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091188 4188 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091189 4189 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091190 4190 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091191 4191 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091192 4192 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091193 4193 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091194 4194 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091195 4195 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091196 4196 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091197 4197 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091198 4198 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091199 4199 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091200 4200 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091201 4201 gpc-gate-native-fixture-suite\n1796091202 4202 gpc-gate-native-fixture-suite\n1796091203 4203 gpc-gate-native-fixture-suite\n1796091204 4204 gpc-gate-native-fixture-suite\n1796091205 4205 gpc-gate-native-fixture-suite\n1796091206 4206 gpc-gate-native-fixture-suite\n1796091207 4207 gpc-gate-native-fixture-suite\n1796091208 4208 gpc-gate-native-fixture-suite\n1796091209 4209 gpc-gate-native-fixture-suite\n1796091210 4210 gpc-gate-native-fixture-suite\n1796091211 4211 gpc-gate-native-fixture-suite\n1796091212 4212 gpc-gate-native-fixture-suite\n1796091213 4213 gpc-gate-native-fixture-suite\n1796091214 4214 gpc-gate-native-fixture-suite\n1796091215 4215 gpc-gate-native-fixture-suite\n1796091216 4216 gpc-gate-native-fixture-suite\n1796091217 4217 gpc-gate-native-fixture-suite\n1796091218 4218 gpc-gate-native-fixture-suite\n1796091219 4219 gpc-gate-native-fixture-suite\n1796091220 4220 gpc-gate-native-fixture-suite\n1796091221 4221 gpc-gate-native-fixture-suite\n1796091222 4222 gpc-gate-native-fixture-suite\n1796091223 4223 gpc-gate-native-fixture-suite\n1796091224 4224 gpc-gate-native-fixture-suite\n1796091225 4225 gpc-gate-native-fixture-suite\n1796091226 4226 gpc-gate-native-fixture-suite\n1796091227 4227 gpc-gate-native-fixture-suite\n1796091228 4228 gpc-gate-native-fixture-suite\n1796091229 4229 gpc-gate-native-fixture-suite\n1796091230 4230 gpc-gate-native-fixture-suite\n1796091231 4231 gpc-gate-native-fixture-suite\n1796091232 4232 gpc-gate-native-fixture-suite\n1796091233 4233 gpc-gate-native-fixture-suite\n1796091234 4234 gpc-gate-native-fixture-suite\n1796091235 4235 gpc-gate-native-fixture-suite\n1796091236 4236 gpc-gate-native-fixture-suite\n1796091237 4237 gpc-gate-native-fixture-suite\n1796091238 4238 gpc-gate-native-fixture-suite\n1796091239 4239 gpc-gate-native-fixture-suite\n1796091240 4240 gpc-gate-native-fixture-suite\n1796091241 4241 gpc-gate-native-fixture-suite\n1796091242 4242 gpc-gate-native-fixture-suite\n1796091243 4243 gpc-gate-native-fixture-suite\n1796091244 4244 gpc-gate-native-fixture-suite\n1796091245 4245 gpc-gate-native-fixture-suite\n1796091246 4246 gpc-gate-native-fixture-suite\n1796091247 4247 gpc-gate-native-fixture-suite\n1796091248 4248 gpc-gate-native-fixture-suite\n1796091249 4249 gpc-gate-native-fixture-suite\n1796091250 4250 gpc-gate-native-fixture-suite\n1796091251 4251 gpc-gate-native-fixture-suite\n1796091252 4252 gpc-gate-native-fixture-suite\n1796091253 4253 gpc-gate-native-fixture-suite\n1796091254 4254 gpc-gate-native-fixture-suite\n1796091255 4255 gpc-gate-native-fixture-suite\n1796091256 4256 gpc-gate-native-fixture-suite\n1796091257 4257 gpc-gate-native-fixture-suite\n1796091258 4258 gpc-gate-native-fixture-suite\n1796091259 4259 gpc-gate-native-fixture-suite\n1796091260 4260 gpc-gate-native-fixture-suite\n1796091261 4261 gpc-gate-native-fixture-suite\n1796091262 4262 gpc-gate-native-fixture-suite\n1796091263 4263 gpc-gate-native-fixture-suite\n1796091264 4264 gpc-gate-native-fixture-suite\n1796091265 4265 gpc-gate-native-fixture-suite\n1796091266 4266 gpc-gate-native-fixture-suite\n1796091267 4267 gpc-gate-native-fixture-suite\n1796091268 4268 gpc-gate-native-fixture-suite\n1796091269 4269 gpc-gate-native-fixture-suite\n1796091270 4270 gpc-gate-native-fixture-suite\n1796091271 4271 gpc-gate-native-fixture-suite\n1796091272 4272 gpc-gate-native-fixture-suite\n1796091273 4273 gpc-gate-native-fixture-suite\n1796091274 4274 gpc-gate-native-fixture-suite\n1796091275 4275 gpc-gate-native-fixture-suite\n1796091276 4276 gpc-gate-native-fixture-suite\n1796091277 4277 gpc-gate-native-fixture-suite\n1796091278 4278 gpc-gate-native-fixture-suite\n1796091279 4279 gpc-gate-native-fixture-suite\n1796091280 4280 gpc-gate-native-fixture-suite\n1796091281 4281 gpc-gate-native-fixture-suite\n1796091282 4282 gpc-gate-native-fixture-suite\n1796091283 4283 gpc-gate-native-fixture-suite\n1796091284 4284 gpc-gate-native-fixture-suite\n1796091285 4285 gpc-gate-native-fixture-suite\n1796091286 4286 gpc-gate-native-fixture-suite\n1796091287 4287 gpc-gate-native-fixture-suite\n1796091288 4288 gpc-gate-native-fixture-suite\n1796091289 4289 gpc-gate-native-fixture-suite\n1796091290 4290 gpc-gate-native-fixture-suite\n1796091291 4291 gpc-gate-native-fixture-suite\n1796091292 4292 gpc-gate-native-fixture-suite\n1796091293 4293 gpc-gate-native-fixture-suite\n1796091294 4294 gpc-gate-native-fixture-suite\n1796091295 4295 gpc-gate-native-fixture-suite\n1796091296 4296 gpc-gate-native-fixture-suite\n1796091297 4297 gpc-gate-native-fixture-suite\n1796091298 4298 gpc-gate-native-fixture-suite\n1796091299 4299 gpc-gate-native-fixture-suite\n1796091300 4300 gpc-gate-native-fixture-suite\n1796091301 4301 gpc-gate-native-fixture-suite\n1796091302 4302 gpc-gate-native-fixture-suite\n1796091303 4303 gpc-gate-native-fixture-suite\n1796091304 4304 gpc-gate-native-fixture-suite\n1796091305 4305 gpc-gate-native-fixture-suite\n1796091306 4306 gpc-gate-native-fixture-suite\n1796091307 4307 gpc-gate-native-fixture-suite\n1796091308 4308 gpc-gate-native-fixture-suite\n1796091309 4309 gpc-gate-native-fixture-suite\n1796091310 4310 gpc-gate-native-fixture-suite\n1796091311 4311 gpc-gate-native-fixture-suite\n1796091312 4312 gpc-gate-native-fixture-suite\n1796091313 4313 gpc-gate-native-fixture-suite\n1796091314 4314 gpc-gate-native-fixture-suite\n1796091315 4315 gpc-gate-native-fixture-suite\n1796091316 4316 gpc-gate-native-fixture-suite\n1796091317 4317 gpc-gate-native-fixture-suite\n1796091318 4318 gpc-gate-native-fixture-suite\n1796091319 4319 gpc-gate-native-fixture-suite\n1796091320 4320 gpc-gate-native-fixture-suite\n1796091321 4321 gpc-gate-native-fixture-suite\n"
+      },
+      "expected": {
+        "value": {
+          "startMilliseconds": 1796091000000,
+          "endMilliseconds": 1796091321000,
+          "imageBuild": {
+            "startMilliseconds": 1796091001000,
+            "endMilliseconds": 1796091040000,
+            "seconds": 39
+          },
+          "compile": {
+            "startMilliseconds": 1796091041000,
+            "endMilliseconds": 1796091120000,
+            "seconds": 79
+          },
+          "suite": {
+            "startMilliseconds": 1796091121000,
+            "endMilliseconds": 1796091321000,
+            "seconds": 200
+          },
+          "clippy": {
+            "startMilliseconds": 1796091121000,
+            "endMilliseconds": 1796091200000,
+            "seconds": 79
+          }
+        }
+      }
+    },
+    {
+      "id": "timeline/gateStagesOf/no-base",
+      "group": "timeline",
+      "sourceTest": "shows no image build when the machine already held the derived base",
+      "operation": "gateStagesOf",
+      "input": {
+        "gateText": "1796091000 Gate run id native-fixture\n1796091001 STEP 1/17: FROM 7722ecd8adce7cbac7cdfbe1a8cc70a9914fa15f89b5a97ef842731155d5e4ec\n1796091120 COMMIT localhost/git-policy-native-test:development\n1796091121 gate container suite: name gpc-gate-native-fixture-suite\n1796091320     Summary [ 200.000s] 10 tests run: 10 passed\n1796091321 GATE-END=0\n1796091520 CHECKS-END=0\n",
+        "samplesText": ""
+      },
+      "expected": {
+        "value": {
+          "startMilliseconds": 1796091000000,
+          "endMilliseconds": 1796091321000,
+          "compile": {
+            "startMilliseconds": 1796091001000,
+            "endMilliseconds": 1796091120000,
+            "seconds": 119
+          }
+        }
+      }
+    },
+    {
+      "id": "timeline/gateStagesOf/no-compile",
+      "group": "timeline",
+      "sourceTest": "shows no compile when the log ends before the test image's commit",
+      "operation": "gateStagesOf",
+      "input": {
+        "gateText": "1796091000 STEP 1/17: FROM abc\n1796091005 Error: building at STEP \"RUN cargo\"\n",
+        "samplesText": ""
+      },
+      "expected": {
+        "value": {
+          "startMilliseconds": 1796091000000
+        }
+      }
+    },
+    {
+      "id": "timeline/gateStagesOf/bounds-at-end-mark",
+      "group": "timeline",
+      "sourceTest": "bounds the gate by its own end line, not by the checks that follow it",
+      "operation": "gateStagesOf",
+      "input": {
+        "gateText": "1796091000 Gate run id native-fixture\n1796091001 STEP 1/17: FROM 7722ecd8adce7cbac7cdfbe1a8cc70a9914fa15f89b5a97ef842731155d5e4ec\n1796091120 COMMIT localhost/git-policy-native-test:development\n1796091121 gate container suite: name gpc-gate-native-fixture-suite\n1796091320     Summary [ 200.000s] 10 tests run: 10 passed\n1796091321 GATE-END=0\n1796091520 CHECKS-END=0\n",
+        "samplesText": ""
+      },
+      "expected": {
+        "value": {
+          "startMilliseconds": 1796091000000,
+          "endMilliseconds": 1796091321000,
+          "compile": {
+            "startMilliseconds": 1796091001000,
+            "endMilliseconds": 1796091120000,
+            "seconds": 119
+          }
+        }
+      }
+    },
+    {
+      "id": "timeline/gateStagesOf/no-end-mark",
+      "group": "timeline",
+      "sourceTest": "bounds the gate by its own end line, not by the checks that follow it",
+      "operation": "gateStagesOf",
+      "input": {
+        "gateText": "1796091000 STEP 1/17: FROM abc\n",
+        "samplesText": ""
+      },
+      "expected": {
+        "value": {
+          "startMilliseconds": 1796091000000
+        }
+      }
+    },
+    {
+      "id": "timeline/gateStagesOf/empty-log-and-samples",
+      "group": "timeline",
+      "sourceTest": "bounds the gate by its own end line, not by the checks that follow it",
+      "operation": "gateStagesOf",
+      "input": {
+        "gateText": "",
+        "samplesText": ""
+      },
+      "expected": {
+        "value": {}
+      }
+    },
+    {
+      "id": "timeline/gateStagesOf/base-commit-without-steps",
+      "group": "timeline",
+      "sourceTest": "bounds the gate by its own end line, not by the checks that follow it",
+      "operation": "gateStagesOf",
+      "input": {
+        "gateText": "1796091000 Gate run id native-fixture\n1796091001 COMMIT localhost/git-policy-native-test-base:abc\n1796091002 COMMIT localhost/git-policy-native-test:development\n1796091003 GATE-END=1\n",
+        "samplesText": ""
+      },
+      "expected": {
+        "value": {
+          "startMilliseconds": 1796091000000,
+          "endMilliseconds": 1796091003000
+        }
+      }
+    },
+    {
+      "id": "timeline/gateStagesOf/container-suffix-anywhere",
+      "group": "timeline",
+      "sourceTest": "bounds the gate by its own end line, not by the checks that follow it",
+      "operation": "gateStagesOf",
+      "input": {
+        "gateText": "",
+        "samplesText": "1796091000 1 not-a-suite-named-x\n1796091002 2 not-a-clippy-named-x\n"
+      },
+      "expected": {
+        "value": {
+          "suite": {
+            "startMilliseconds": 1796091000000,
+            "endMilliseconds": 1796091000000,
+            "seconds": 0
+          },
+          "clippy": {
+            "startMilliseconds": 1796091002000,
+            "endMilliseconds": 1796091002000,
+            "seconds": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "timeline/gateStagesOf/compile-start-same-second-as-base-commit",
+      "group": "timeline",
+      "sourceTest": "bounds the gate by its own end line, not by the checks that follow it",
+      "operation": "gateStagesOf",
+      "input": {
+        "gateText": "1796091000 STEP 1/1: base\n1796091010 COMMIT localhost/git-policy-native-test-base:abc\n1796091010 STEP 2/2: test\n1796091020 COMMIT localhost/git-policy-native-test:def\n1796091030 GATE-END=0\n",
+        "samplesText": ""
+      },
+      "expected": {
+        "value": {
+          "startMilliseconds": 1796091000000,
+          "endMilliseconds": 1796091030000,
+          "imageBuild": {
+            "startMilliseconds": 1796091000000,
+            "endMilliseconds": 1796091010000,
+            "seconds": 10
+          },
+          "compile": {
+            "startMilliseconds": 1796091010000,
+            "endMilliseconds": 1796091020000,
+            "seconds": 10
+          }
+        }
+      }
+    },
+    {
+      "id": "timeline/highestMemoryMibOf/samples",
+      "group": "timeline",
+      "sourceTest": "reads the highest memory in use, and says nothing when no sample held one",
+      "operation": "highestMemoryMibOf",
+      "input": {
+        "samplesText": "1796091000 4000 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091001 4001 gpc-gate-native-fixture-suite\n1796091002 4002 gpc-gate-native-fixture-suite\n"
+      },
+      "expected": {
+        "value": {
+          "found": true,
+          "peakMib": 4002
+        }
+      }
+    },
+    {
+      "id": "timeline/highestMemoryMibOf/empty",
+      "group": "timeline",
+      "sourceTest": "reads the highest memory in use, and says nothing when no sample held one",
+      "operation": "highestMemoryMibOf",
+      "input": {
+        "samplesText": ""
+      },
+      "expected": {
+        "value": {
+          "found": false
+        }
+      }
+    },
+    {
+      "id": "timeline/highestMemoryMibOf/no-used-mib",
+      "group": "timeline",
+      "sourceTest": "reads the highest memory in use, and says nothing when no sample held one",
+      "operation": "highestMemoryMibOf",
+      "input": {
+        "samplesText": "1796091000 \n"
+      },
+      "expected": {
+        "value": {
+          "found": false
+        }
+      }
+    },
+    {
+      "id": "timeline/highestMemoryMibOf/zero-used",
+      "group": "timeline",
+      "sourceTest": "reads the highest memory in use, and says nothing when no sample held one",
+      "operation": "highestMemoryMibOf",
+      "input": {
+        "samplesText": "123 0 c\n"
+      },
+      "expected": {
+        "value": {
+          "found": true,
+          "peakMib": 0
+        }
+      }
+    },
+    {
+      "id": "timeline/highestMemoryMibOf/two-samples",
+      "group": "timeline",
+      "sourceTest": "reads the highest memory in use, and says nothing when no sample held one",
+      "operation": "highestMemoryMibOf",
+      "input": {
+        "samplesText": "100 10 a\n200 30 b\n300 20 c\n"
+      },
+      "expected": {
+        "value": {
+          "found": true,
+          "peakMib": 30
+        }
+      }
+    },
+    {
+      "id": "step-time/secondsRounded/zero",
+      "group": "step-time",
+      "sourceTest": "secondsRounded rounds to hundredths as the recorded step lengths do",
+      "operation": "secondsRounded",
+      "input": {
+        "milliseconds": 0
+      },
+      "expected": {
+        "value": 0
+      }
+    },
+    {
+      "id": "step-time/secondsRounded/one-second",
+      "group": "step-time",
+      "sourceTest": "secondsRounded rounds to hundredths as the recorded step lengths do",
+      "operation": "secondsRounded",
+      "input": {
+        "milliseconds": 1000
+      },
+      "expected": {
+        "value": 1
+      }
+    },
+    {
+      "id": "step-time/secondsRounded/61234",
+      "group": "step-time",
+      "sourceTest": "secondsRounded rounds to hundredths as the recorded step lengths do",
+      "operation": "secondsRounded",
+      "input": {
+        "milliseconds": 61234
+      },
+      "expected": {
+        "value": 61.23
+      }
+    },
+    {
+      "id": "step-time/secondsRounded/999",
+      "group": "step-time",
+      "sourceTest": "secondsRounded rounds to hundredths as the recorded step lengths do",
+      "operation": "secondsRounded",
+      "input": {
+        "milliseconds": 999
+      },
+      "expected": {
+        "value": 1
+      }
+    },
+    {
+      "id": "step-time/secondsRounded/994",
+      "group": "step-time",
+      "sourceTest": "secondsRounded rounds to hundredths as the recorded step lengths do",
+      "operation": "secondsRounded",
+      "input": {
+        "milliseconds": 994
+      },
+      "expected": {
+        "value": 0.99
+      }
+    },
+    {
+      "id": "step-time/secondsRounded/995",
+      "group": "step-time",
+      "sourceTest": "secondsRounded rounds to hundredths as the recorded step lengths do",
+      "operation": "secondsRounded",
+      "input": {
+        "milliseconds": 995
+      },
+      "expected": {
+        "value": 1
+      }
+    },
+    {
+      "id": "step-time/secondsRounded/5",
+      "group": "step-time",
+      "sourceTest": "secondsRounded rounds to hundredths as the recorded step lengths do",
+      "operation": "secondsRounded",
+      "input": {
+        "milliseconds": 5
+      },
+      "expected": {
+        "value": 0.01
+      }
+    },
+    {
+      "id": "step-time/secondsRounded/15",
+      "group": "step-time",
+      "sourceTest": "secondsRounded rounds to hundredths as the recorded step lengths do",
+      "operation": "secondsRounded",
+      "input": {
+        "milliseconds": 15
+      },
+      "expected": {
+        "value": 0.02
+      }
+    },
+    {
+      "id": "step-time/secondsRounded/12345",
+      "group": "step-time",
+      "sourceTest": "secondsRounded rounds to hundredths as the recorded step lengths do",
+      "operation": "secondsRounded",
+      "input": {
+        "milliseconds": 12345
+      },
+      "expected": {
+        "value": 12.35
+      }
+    },
+    {
+      "id": "step-time/secondsRounded/negative-1234",
+      "group": "step-time",
+      "sourceTest": "secondsRounded rounds to hundredths as the recorded step lengths do",
+      "operation": "secondsRounded",
+      "input": {
+        "milliseconds": -1234
+      },
+      "expected": {
+        "value": -1.23
+      }
+    },
+    {
+      "id": "step-time/secondsRounded/negative-5",
+      "group": "step-time",
+      "sourceTest": "secondsRounded rounds to hundredths as the recorded step lengths do",
+      "operation": "secondsRounded",
+      "input": {
+        "milliseconds": -5
+      },
+      "expected": {
+        "value": 0
+      }
+    },
+    {
+      "id": "step-time/secondsRounded/negative-1",
+      "group": "step-time",
+      "sourceTest": "secondsRounded rounds to hundredths as the recorded step lengths do",
+      "operation": "secondsRounded",
+      "input": {
+        "milliseconds": -1
+      },
+      "expected": {
+        "value": 0
+      }
+    },
+    {
+      "id": "step-time/secondsRounded/one-ms",
+      "group": "step-time",
+      "sourceTest": "secondsRounded rounds to hundredths as the recorded step lengths do",
+      "operation": "secondsRounded",
+      "input": {
+        "milliseconds": 1
+      },
+      "expected": {
+        "value": 0
+      }
+    },
+    {
+      "id": "summary/notRunControlLinesOf/gate-text-mixed",
+      "group": "summary",
+      "sourceTest": "names each control as not run, leaves out the four that ran on the machine, and counts none as passed",
+      "operation": "notRunControlLinesOf",
+      "input": {
+        "gateText": "1796091001     BTRFS CONTROL NOT RUN: a_module::tests::a_control (fixture root is on ext4; the host task native:test:host:btrfs covers it)\n1796091002     PID NAMESPACE CONTROL NOT RUN: a_module::tests::a_control (it ran at the machine itself)\n1796091003     ZFS CONTROL NOT RUN: b_module::tests::b_control (fixture root is on ext4; the guest fixture runs it)\n1796091004     BTRFS CONTROL NOT RUN: a_module::tests::a_control (fixture root is on ext4; the host task native:test:host:btrfs covers it)\n"
+      },
+      "expected": {
+        "value": [
+          "not run: BTRFS CONTROL NOT RUN: a_module::tests::a_control",
+          "not run: ZFS CONTROL NOT RUN: b_module::tests::b_control",
+          "not run: 2 controls this run's log names as not run, none of them counted as passed"
+        ]
+      }
+    },
+    {
+      "id": "summary/notRunControlLinesFromLinesOf/lines-unstamped",
+      "group": "summary",
+      "sourceTest": "names the controls an unstamped run log holds and counts them",
+      "operation": "notRunControlLinesFromLinesOf",
+      "input": {
+        "lines": [
+          "    ZFS CONTROL NOT RUN: a_module::tests::a_control (fixture root is on btrfs)",
+          "    ZFS CONTROL NOT RUN: a_module::tests::a_control (fixture root is on btrfs)",
+          "    BTRFS CONTROL NOT RUN: b_module::tests::b_control (fixture root is on tmpfs)"
+        ]
+      },
+      "expected": {
+        "value": [
+          "not run: ZFS CONTROL NOT RUN: a_module::tests::a_control",
+          "not run: BTRFS CONTROL NOT RUN: b_module::tests::b_control",
+          "not run: 2 controls this run's log names as not run, none of them counted as passed"
+        ]
+      }
+    },
+    {
+      "id": "summary/notRunControlLinesOf/unstamped-text-dropped",
+      "group": "summary",
+      "sourceTest": "names the controls an unstamped run log holds and counts them",
+      "operation": "notRunControlLinesOf",
+      "input": {
+        "gateText": "ZFS CONTROL NOT RUN: a_control (reason)\n"
+      },
+      "expected": {
+        "value": []
+      }
+    },
+    {
+      "id": "summary/notRunControlLinesOf/gate-without-not-run",
+      "group": "summary",
+      "sourceTest": "names no line when the log names no control as not run, so a gate that ran everything carries no not-run line",
+      "operation": "notRunControlLinesOf",
+      "input": {
+        "gateText": "1796091001 PID NAMESPACE CONTROLS RAN: 4 of 4\n1796091002 stage suite: 10 s, status 0\n1796091003 GATE-END=0\n"
+      },
+      "expected": {
+        "value": []
+      }
+    },
+    {
+      "id": "summary/notRunControlLinesFromLinesOf/lines-empty",
+      "group": "summary",
+      "sourceTest": "names each control as not run, leaves out the four that ran on the machine, and counts none as passed",
+      "operation": "notRunControlLinesFromLinesOf",
+      "input": {
+        "lines": []
+      },
+      "expected": {
+        "value": []
+      }
+    },
+    {
+      "id": "summary/notRunControlLinesFromLinesOf/lines-unrelated-lines",
+      "group": "summary",
+      "sourceTest": "names each control as not run, leaves out the four that ran on the machine, and counts none as passed",
+      "operation": "notRunControlLinesFromLinesOf",
+      "input": {
+        "lines": [
+          "stage suite: 10 s, status 0",
+          "GATE-END=0"
+        ]
+      },
+      "expected": {
+        "value": []
+      }
+    },
+    {
+      "id": "summary/notRunControlLinesFromLinesOf/lines-no-colon",
+      "group": "summary",
+      "sourceTest": "names each control as not run, leaves out the four that ran on the machine, and counts none as passed",
+      "operation": "notRunControlLinesFromLinesOf",
+      "input": {
+        "lines": [
+          "BTRFS CONTROL NOT RUN a_module::tests::a_control (reason)"
+        ]
+      },
+      "expected": {
+        "value": [
+          "not run: BTRFS CONTROL NOT RUN: a_module::tests::a_control",
+          "not run: 1 controls this run's log names as not run, none of them counted as passed"
+        ]
+      }
+    },
+    {
+      "id": "summary/notRunControlLinesFromLinesOf/lines-unnamed-marker",
+      "group": "summary",
+      "sourceTest": "names each control as not run, leaves out the four that ran on the machine, and counts none as passed",
+      "operation": "notRunControlLinesFromLinesOf",
+      "input": {
+        "lines": [
+          "CONTROL NOT RUN: a_control (reason)"
+        ]
+      },
+      "expected": {
+        "value": [
+          "not run: UNNAMED CONTROL NOT RUN: a_control",
+          "not run: 1 controls this run's log names as not run, none of them counted as passed"
+        ]
+      }
+    },
+    {
+      "id": "summary/notRunControlLinesFromLinesOf/lines-empty-control",
+      "group": "summary",
+      "sourceTest": "names each control as not run, leaves out the four that ran on the machine, and counts none as passed",
+      "operation": "notRunControlLinesFromLinesOf",
+      "input": {
+        "lines": [
+          "ZFS CONTROL NOT RUN:"
+        ]
+      },
+      "expected": {
+        "value": [
+          "not run: ZFS CONTROL NOT RUN",
+          "not run: 1 controls this run's log names as not run, none of them counted as passed"
+        ]
+      }
+    },
+    {
+      "id": "summary/notRunControlLinesFromLinesOf/lines-only-parenthesis-after-colon",
+      "group": "summary",
+      "sourceTest": "names each control as not run, leaves out the four that ran on the machine, and counts none as passed",
+      "operation": "notRunControlLinesFromLinesOf",
+      "input": {
+        "lines": [
+          "ZFS CONTROL NOT RUN: (reason)"
+        ]
+      },
+      "expected": {
+        "value": [
+          "not run: ZFS CONTROL NOT RUN: (reason)",
+          "not run: 1 controls this run's log names as not run, none of them counted as passed"
+        ]
+      }
+    },
+    {
+      "id": "summary/notRunControlLinesFromLinesOf/lines-no-parenthesis",
+      "group": "summary",
+      "sourceTest": "names each control as not run, leaves out the four that ran on the machine, and counts none as passed",
+      "operation": "notRunControlLinesFromLinesOf",
+      "input": {
+        "lines": [
+          "ZFS CONTROL NOT RUN: a_control"
+        ]
+      },
+      "expected": {
+        "value": [
+          "not run: ZFS CONTROL NOT RUN: a_control",
+          "not run: 1 controls this run's log names as not run, none of them counted as passed"
+        ]
+      }
+    },
+    {
+      "id": "summary/notRunControlLinesFromLinesOf/lines-whitespace-around-marker",
+      "group": "summary",
+      "sourceTest": "names each control as not run, leaves out the four that ran on the machine, and counts none as passed",
+      "operation": "notRunControlLinesFromLinesOf",
+      "input": {
+        "lines": [
+          "   CLONE   CONTROL NOT RUN :  x::y   "
+        ]
+      },
+      "expected": {
+        "value": [
+          "not run: CLONE CONTROL NOT RUN: x::y",
+          "not run: 1 controls this run's log names as not run, none of them counted as passed"
+        ]
+      }
+    },
+    {
+      "id": "summary/notRunControlLinesFromLinesOf/lines-javascript-trim-bom-marker",
+      "group": "summary",
+      "sourceTest": "names each control as not run, leaves out the four that ran on the machine, and counts none as passed",
+      "operation": "notRunControlLinesFromLinesOf",
+      "input": {
+        "lines": [
+          "﻿BTRFS﻿ CONTROL NOT RUN : ﻿a::b﻿"
+        ]
+      },
+      "expected": {
+        "value": [
+          "not run: BTRFS CONTROL NOT RUN: a::b",
+          "not run: 1 controls this run's log names as not run, none of them counted as passed"
+        ]
+      }
+    },
+    {
+      "id": "summary/notRunControlLinesFromLinesOf/lines-javascript-trim-does-not-remove-nel-marker",
+      "group": "summary",
+      "sourceTest": "names each control as not run, leaves out the four that ran on the machine, and counts none as passed",
+      "operation": "notRunControlLinesFromLinesOf",
+      "input": {
+        "lines": [
+          "BTRFS CONTROL NOT RUN: a"
+        ]
+      },
+      "expected": {
+        "value": [
+          "not run: BTRFS CONTROL NOT RUN: a",
+          "not run: 1 controls this run's log names as not run, none of them counted as passed"
+        ]
+      }
+    },
+    {
+      "id": "summary/notRunControlLinesFromLinesOf/lines-pid-namespace-marked-later",
+      "group": "summary",
+      "sourceTest": "names each control as not run, leaves out the four that ran on the machine, and counts none as passed",
+      "operation": "notRunControlLinesFromLinesOf",
+      "input": {
+        "lines": [
+          "CONTROL NOT RUN PID NAMESPACE CONTROL NOT RUN: x"
+        ]
+      },
+      "expected": {
+        "value": []
+      }
+    },
+    {
+      "id": "summary/notRunControlLinesFromLinesOf/lines-duplicate-different-finding",
+      "group": "summary",
+      "sourceTest": "names each control as not run, leaves out the four that ran on the machine, and counts none as passed",
+      "operation": "notRunControlLinesFromLinesOf",
+      "input": {
+        "lines": [
+          "ZFS CONTROL NOT RUN: a (one)",
+          "ZFS CONTROL NOT RUN: a (two)"
+        ]
+      },
+      "expected": {
+        "value": [
+          "not run: ZFS CONTROL NOT RUN: a",
+          "not run: 1 controls this run's log names as not run, none of them counted as passed"
+        ]
+      }
+    },
+    {
+      "id": "summary/notRunControlLinesFromLinesOf/lines-same-control-different-marker",
+      "group": "summary",
+      "sourceTest": "names each control as not run, leaves out the four that ran on the machine, and counts none as passed",
+      "operation": "notRunControlLinesFromLinesOf",
+      "input": {
+        "lines": [
+          "ZFS CONTROL NOT RUN: a",
+          "BTRFS CONTROL NOT RUN: a"
+        ]
+      },
+      "expected": {
+        "value": [
+          "not run: ZFS CONTROL NOT RUN: a",
+          "not run: BTRFS CONTROL NOT RUN: a",
+          "not run: 2 controls this run's log names as not run, none of them counted as passed"
+        ]
+      }
+    },
+    {
+      "id": "summary/gateStatusLineOf/end-mark-one",
+      "group": "summary",
+      "sourceTest": "reads the status out of the end mark the machine stamped after its program answered",
+      "operation": "gateStatusLineOf",
+      "input": {
+        "gateText": "1796091001 PID NAMESPACE CONTROLS RAN: 4 of 4\n1796091002 stage suite: 10 s, status 0\n1796091003 GATE-END=1\n",
+        "timelineText": "1796091000 gate-start\n"
+      },
+      "expected": {
+        "value": "gate status: 1"
+      }
+    },
+    {
+      "id": "summary/gateStatusLineOf/end-mark-zero",
+      "group": "summary",
+      "sourceTest": "reads the status out of the end mark the machine stamped after its program answered",
+      "operation": "gateStatusLineOf",
+      "input": {
+        "gateText": "1796091001 PID NAMESPACE CONTROLS RAN: 4 of 4\n1796091002 stage suite: 10 s, status 0\n1796091003 GATE-END=0\n",
+        "timelineText": "1796091000 gate-start\n"
+      },
+      "expected": {
+        "value": "gate status: 0"
+      }
+    },
+    {
+      "id": "summary/gateStatusLineOf/end-mark-empty-status",
+      "group": "summary",
+      "sourceTest": "reads the status out of the end mark the machine stamped after its program answered",
+      "operation": "gateStatusLineOf",
+      "input": {
+        "gateText": "1796091001 GATE-END=\n",
+        "timelineText": ""
+      },
+      "expected": {
+        "value": "gate status: "
+      }
+    },
+    {
+      "id": "summary/gateStatusLineOf/end-mark-trailing",
+      "group": "summary",
+      "sourceTest": "reads the status out of the end mark the machine stamped after its program answered",
+      "operation": "gateStatusLineOf",
+      "input": {
+        "gateText": "1796091001 GATE-END=0 trailing\n",
+        "timelineText": ""
+      },
+      "expected": {
+        "value": "gate status: 0 trailing"
+      }
+    },
+    {
+      "id": "summary/gateStatusLineOf/first-of-two-end-marks",
+      "group": "summary",
+      "sourceTest": "reads the status out of the end mark the machine stamped after its program answered",
+      "operation": "gateStatusLineOf",
+      "input": {
+        "gateText": "1796091001 GATE-END=1\n1796091002 GATE-END=0\n",
+        "timelineText": ""
+      },
+      "expected": {
+        "value": "gate status: 1"
+      }
+    },
+    {
+      "id": "summary/gateStatusLineOf/unstamped-end-mark-dropped",
+      "group": "summary",
+      "sourceTest": "reads the status out of the end mark the machine stamped after its program answered",
+      "operation": "gateStatusLineOf",
+      "input": {
+        "gateText": "1796091001 a line\nGATE-END=0\n",
+        "timelineText": ""
+      },
+      "expected": {
+        "value": "gate status: not shown by this run, whose log holds no end mark: its last line is 'a line'"
+      }
+    },
+    {
+      "id": "summary/gateStatusLineOf/no-end-mark",
+      "group": "summary",
+      "sourceTest": "says from the log what ended the run when the log holds no end mark",
+      "operation": "gateStatusLineOf",
+      "input": {
+        "gateText": "1796091001 PID NAMESPACE CONTROLS RAN: 4 of 4\n1796091003 stage clippy: 62 s, status 0\n",
+        "timelineText": "1796091000 gate-start\n1796091003 gate-status\n"
+      },
+      "expected": {
+        "value": "gate status: not shown by this run, whose log holds no end mark: its last line is 'stage clippy: 62 s, status 0', and the last step the machine marked is 'gate-status'"
+      }
+    },
+    {
+      "id": "summary/gateStatusLineOf/no-timeline-mark",
+      "group": "summary",
+      "sourceTest": "names the last line alone when the timeline shows no step either",
+      "operation": "gateStatusLineOf",
+      "input": {
+        "gateText": "1796091002 a line the machine wrote last\n",
+        "timelineText": ""
+      },
+      "expected": {
+        "value": "gate status: not shown by this run, whose log holds no end mark: its last line is 'a line the machine wrote last'"
+      }
+    },
+    {
+      "id": "summary/gateStatusLineOf/no-timeline-log",
+      "group": "summary",
+      "sourceTest": "names the last line alone when the timeline shows no step either",
+      "operation": "gateStatusLineOf",
+      "input": {
+        "gateText": "1796091002 a line the machine wrote last\n",
+        "timelineText": "no stamp here\n"
+      },
+      "expected": {
+        "value": "gate status: not shown by this run, whose log holds no end mark: its last line is 'a line the machine wrote last'"
+      }
+    },
+    {
+      "id": "summary/gateStatusLineOf/empty-log",
+      "group": "summary",
+      "sourceTest": "says only that this run shows no status when it holds no log at all",
+      "operation": "gateStatusLineOf",
+      "input": {
+        "gateText": "",
+        "timelineText": ""
+      },
+      "expected": {
+        "value": "gate status: not shown by this run"
+      }
+    },
+    {
+      "id": "summary/gateStatusLineOf/empty-log-with-timeline",
+      "group": "summary",
+      "sourceTest": "says only that this run shows no status when it holds no log at all",
+      "operation": "gateStatusLineOf",
+      "input": {
+        "gateText": "",
+        "timelineText": "1796091000 gate-start\n"
+      },
+      "expected": {
+        "value": "gate status: not shown by this run"
+      }
+    },
+    {
+      "id": "summary/stageLinesOf/full-run",
+      "group": "summary",
+      "sourceTest": "stageLinesOf reports each stage, wall time, status and highest memory",
+      "operation": "stageLinesOf",
+      "input": {
+        "gateText": "1796091000 Gate run id native-fixture\n1796091001 STEP 1/12: FROM docker.io/cachyos/cachyos-v4:latest\n1796091040 COMMIT localhost/git-policy-native-test-base:7722ecd8adce-4e1f\n1796091041 STEP 1/17: FROM 7722ecd8adce7cbac7cdfbe1a8cc70a9914fa15f89b5a97ef842731155d5e4ec\n1796091120 COMMIT localhost/git-policy-native-test:development\n1796091121 gate container suite: name gpc-gate-native-fixture-suite\n1796091320     Summary [ 200.000s] 10 tests run: 10 passed\n1796091321 GATE-END=0\n1796091520 CHECKS-END=0\n",
+        "samplesText": "1796091000 4000 \n1796091001 4001 \n1796091002 4002 \n1796091003 4003 \n1796091004 4004 \n1796091005 4005 \n1796091006 4006 \n1796091007 4007 \n1796091008 4008 \n1796091009 4009 \n1796091010 4010 \n1796091011 4011 \n1796091012 4012 \n1796091013 4013 \n1796091014 4014 \n1796091015 4015 \n1796091016 4016 \n1796091017 4017 \n1796091018 4018 \n1796091019 4019 \n1796091020 4020 \n1796091021 4021 \n1796091022 4022 \n1796091023 4023 \n1796091024 4024 \n1796091025 4025 \n1796091026 4026 \n1796091027 4027 \n1796091028 4028 \n1796091029 4029 \n1796091030 4030 \n1796091031 4031 \n1796091032 4032 \n1796091033 4033 \n1796091034 4034 \n1796091035 4035 \n1796091036 4036 \n1796091037 4037 \n1796091038 4038 \n1796091039 4039 \n1796091040 4040 \n1796091041 4041 \n1796091042 4042 \n1796091043 4043 \n1796091044 4044 \n1796091045 4045 \n1796091046 4046 \n1796091047 4047 \n1796091048 4048 \n1796091049 4049 \n1796091050 4050 \n1796091051 4051 \n1796091052 4052 \n1796091053 4053 \n1796091054 4054 \n1796091055 4055 \n1796091056 4056 \n1796091057 4057 \n1796091058 4058 \n1796091059 4059 \n1796091060 4060 \n1796091061 4061 \n1796091062 4062 \n1796091063 4063 \n1796091064 4064 \n1796091065 4065 \n1796091066 4066 \n1796091067 4067 \n1796091068 4068 \n1796091069 4069 \n1796091070 4070 \n1796091071 4071 \n1796091072 4072 \n1796091073 4073 \n1796091074 4074 \n1796091075 4075 \n1796091076 4076 \n1796091077 4077 \n1796091078 4078 \n1796091079 4079 \n1796091080 4080 \n1796091081 4081 \n1796091082 4082 \n1796091083 4083 \n1796091084 4084 \n1796091085 4085 \n1796091086 4086 \n1796091087 4087 \n1796091088 4088 \n1796091089 4089 \n1796091090 4090 \n1796091091 4091 \n1796091092 4092 \n1796091093 4093 \n1796091094 4094 \n1796091095 4095 \n1796091096 4096 \n1796091097 4097 \n1796091098 4098 \n1796091099 4099 \n1796091100 4100 \n1796091101 4101 \n1796091102 4102 \n1796091103 4103 \n1796091104 4104 \n1796091105 4105 \n1796091106 4106 \n1796091107 4107 \n1796091108 4108 \n1796091109 4109 \n1796091110 4110 \n1796091111 4111 \n1796091112 4112 \n1796091113 4113 \n1796091114 4114 \n1796091115 4115 \n1796091116 4116 \n1796091117 4117 \n1796091118 4118 \n1796091119 4119 \n1796091120 4120 \n1796091121 4121 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091122 4122 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091123 4123 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091124 4124 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091125 4125 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091126 4126 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091127 4127 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091128 4128 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091129 4129 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091130 4130 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091131 4131 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091132 4132 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091133 4133 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091134 4134 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091135 4135 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091136 4136 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091137 4137 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091138 4138 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091139 4139 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091140 4140 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091141 4141 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091142 4142 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091143 4143 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091144 4144 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091145 4145 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091146 4146 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091147 4147 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091148 4148 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091149 4149 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091150 4150 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091151 4151 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091152 4152 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091153 4153 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091154 4154 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091155 4155 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091156 4156 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091157 4157 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091158 4158 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091159 4159 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091160 4160 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091161 4161 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091162 4162 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091163 4163 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091164 4164 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091165 4165 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091166 4166 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091167 4167 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091168 4168 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091169 4169 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091170 4170 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091171 4171 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091172 4172 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091173 4173 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091174 4174 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091175 4175 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091176 4176 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091177 4177 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091178 4178 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091179 4179 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091180 4180 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091181 4181 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091182 4182 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091183 4183 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091184 4184 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091185 4185 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091186 4186 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091187 4187 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091188 4188 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091189 4189 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091190 4190 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091191 4191 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091192 4192 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091193 4193 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091194 4194 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091195 4195 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091196 4196 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091197 4197 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091198 4198 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091199 4199 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091200 4200 gpc-gate-native-fixture-suite,gpc-gate-native-fixture-clippy\n1796091201 4201 gpc-gate-native-fixture-suite\n1796091202 4202 gpc-gate-native-fixture-suite\n1796091203 4203 gpc-gate-native-fixture-suite\n1796091204 4204 gpc-gate-native-fixture-suite\n1796091205 4205 gpc-gate-native-fixture-suite\n1796091206 4206 gpc-gate-native-fixture-suite\n1796091207 4207 gpc-gate-native-fixture-suite\n1796091208 4208 gpc-gate-native-fixture-suite\n1796091209 4209 gpc-gate-native-fixture-suite\n1796091210 4210 gpc-gate-native-fixture-suite\n1796091211 4211 gpc-gate-native-fixture-suite\n1796091212 4212 gpc-gate-native-fixture-suite\n1796091213 4213 gpc-gate-native-fixture-suite\n1796091214 4214 gpc-gate-native-fixture-suite\n1796091215 4215 gpc-gate-native-fixture-suite\n1796091216 4216 gpc-gate-native-fixture-suite\n1796091217 4217 gpc-gate-native-fixture-suite\n1796091218 4218 gpc-gate-native-fixture-suite\n1796091219 4219 gpc-gate-native-fixture-suite\n1796091220 4220 gpc-gate-native-fixture-suite\n1796091221 4221 gpc-gate-native-fixture-suite\n1796091222 4222 gpc-gate-native-fixture-suite\n1796091223 4223 gpc-gate-native-fixture-suite\n1796091224 4224 gpc-gate-native-fixture-suite\n1796091225 4225 gpc-gate-native-fixture-suite\n1796091226 4226 gpc-gate-native-fixture-suite\n1796091227 4227 gpc-gate-native-fixture-suite\n1796091228 4228 gpc-gate-native-fixture-suite\n1796091229 4229 gpc-gate-native-fixture-suite\n1796091230 4230 gpc-gate-native-fixture-suite\n1796091231 4231 gpc-gate-native-fixture-suite\n1796091232 4232 gpc-gate-native-fixture-suite\n1796091233 4233 gpc-gate-native-fixture-suite\n1796091234 4234 gpc-gate-native-fixture-suite\n1796091235 4235 gpc-gate-native-fixture-suite\n1796091236 4236 gpc-gate-native-fixture-suite\n1796091237 4237 gpc-gate-native-fixture-suite\n1796091238 4238 gpc-gate-native-fixture-suite\n1796091239 4239 gpc-gate-native-fixture-suite\n1796091240 4240 gpc-gate-native-fixture-suite\n1796091241 4241 gpc-gate-native-fixture-suite\n1796091242 4242 gpc-gate-native-fixture-suite\n1796091243 4243 gpc-gate-native-fixture-suite\n1796091244 4244 gpc-gate-native-fixture-suite\n1796091245 4245 gpc-gate-native-fixture-suite\n1796091246 4246 gpc-gate-native-fixture-suite\n1796091247 4247 gpc-gate-native-fixture-suite\n1796091248 4248 gpc-gate-native-fixture-suite\n1796091249 4249 gpc-gate-native-fixture-suite\n1796091250 4250 gpc-gate-native-fixture-suite\n1796091251 4251 gpc-gate-native-fixture-suite\n1796091252 4252 gpc-gate-native-fixture-suite\n1796091253 4253 gpc-gate-native-fixture-suite\n1796091254 4254 gpc-gate-native-fixture-suite\n1796091255 4255 gpc-gate-native-fixture-suite\n1796091256 4256 gpc-gate-native-fixture-suite\n1796091257 4257 gpc-gate-native-fixture-suite\n1796091258 4258 gpc-gate-native-fixture-suite\n1796091259 4259 gpc-gate-native-fixture-suite\n1796091260 4260 gpc-gate-native-fixture-suite\n1796091261 4261 gpc-gate-native-fixture-suite\n1796091262 4262 gpc-gate-native-fixture-suite\n1796091263 4263 gpc-gate-native-fixture-suite\n1796091264 4264 gpc-gate-native-fixture-suite\n1796091265 4265 gpc-gate-native-fixture-suite\n1796091266 4266 gpc-gate-native-fixture-suite\n1796091267 4267 gpc-gate-native-fixture-suite\n1796091268 4268 gpc-gate-native-fixture-suite\n1796091269 4269 gpc-gate-native-fixture-suite\n1796091270 4270 gpc-gate-native-fixture-suite\n1796091271 4271 gpc-gate-native-fixture-suite\n1796091272 4272 gpc-gate-native-fixture-suite\n1796091273 4273 gpc-gate-native-fixture-suite\n1796091274 4274 gpc-gate-native-fixture-suite\n1796091275 4275 gpc-gate-native-fixture-suite\n1796091276 4276 gpc-gate-native-fixture-suite\n1796091277 4277 gpc-gate-native-fixture-suite\n1796091278 4278 gpc-gate-native-fixture-suite\n1796091279 4279 gpc-gate-native-fixture-suite\n1796091280 4280 gpc-gate-native-fixture-suite\n1796091281 4281 gpc-gate-native-fixture-suite\n1796091282 4282 gpc-gate-native-fixture-suite\n1796091283 4283 gpc-gate-native-fixture-suite\n1796091284 4284 gpc-gate-native-fixture-suite\n1796091285 4285 gpc-gate-native-fixture-suite\n1796091286 4286 gpc-gate-native-fixture-suite\n1796091287 4287 gpc-gate-native-fixture-suite\n1796091288 4288 gpc-gate-native-fixture-suite\n1796091289 4289 gpc-gate-native-fixture-suite\n1796091290 4290 gpc-gate-native-fixture-suite\n1796091291 4291 gpc-gate-native-fixture-suite\n1796091292 4292 gpc-gate-native-fixture-suite\n1796091293 4293 gpc-gate-native-fixture-suite\n1796091294 4294 gpc-gate-native-fixture-suite\n1796091295 4295 gpc-gate-native-fixture-suite\n1796091296 4296 gpc-gate-native-fixture-suite\n1796091297 4297 gpc-gate-native-fixture-suite\n1796091298 4298 gpc-gate-native-fixture-suite\n1796091299 4299 gpc-gate-native-fixture-suite\n1796091300 4300 gpc-gate-native-fixture-suite\n1796091301 4301 gpc-gate-native-fixture-suite\n1796091302 4302 gpc-gate-native-fixture-suite\n1796091303 4303 gpc-gate-native-fixture-suite\n1796091304 4304 gpc-gate-native-fixture-suite\n1796091305 4305 gpc-gate-native-fixture-suite\n1796091306 4306 gpc-gate-native-fixture-suite\n1796091307 4307 gpc-gate-native-fixture-suite\n1796091308 4308 gpc-gate-native-fixture-suite\n1796091309 4309 gpc-gate-native-fixture-suite\n1796091310 4310 gpc-gate-native-fixture-suite\n1796091311 4311 gpc-gate-native-fixture-suite\n1796091312 4312 gpc-gate-native-fixture-suite\n1796091313 4313 gpc-gate-native-fixture-suite\n1796091314 4314 gpc-gate-native-fixture-suite\n1796091315 4315 gpc-gate-native-fixture-suite\n1796091316 4316 gpc-gate-native-fixture-suite\n1796091317 4317 gpc-gate-native-fixture-suite\n1796091318 4318 gpc-gate-native-fixture-suite\n1796091319 4319 gpc-gate-native-fixture-suite\n1796091320 4320 gpc-gate-native-fixture-suite\n1796091321 4321 gpc-gate-native-fixture-suite\n",
+        "timelineText": "1796091000 gate-start\n1796091321 gate-status\n"
+      },
+      "expected": {
+        "value": [
+          "stage image build: 39 s",
+          "stage compile: 79 s",
+          "stage suite: 200 s",
+          "stage clippy: 79 s",
+          "gate wall time: 321 s",
+          "gate status: 0",
+          "highest memory in use: 4321 MiB, from the machine's own /proc/meminfo"
+        ]
+      }
+    },
+    {
+      "id": "summary/stageLinesOf/no-base",
+      "group": "summary",
+      "sourceTest": "stageLinesOf reports each stage, wall time, status and highest memory",
+      "operation": "stageLinesOf",
+      "input": {
+        "gateText": "1796091000 Gate run id native-fixture\n1796091001 STEP 1/17: FROM 7722ecd8adce7cbac7cdfbe1a8cc70a9914fa15f89b5a97ef842731155d5e4ec\n1796091120 COMMIT localhost/git-policy-native-test:development\n1796091121 gate container suite: name gpc-gate-native-fixture-suite\n1796091320     Summary [ 200.000s] 10 tests run: 10 passed\n1796091321 GATE-END=0\n1796091520 CHECKS-END=0\n",
+        "samplesText": "",
+        "timelineText": ""
+      },
+      "expected": {
+        "value": [
+          "stage image build: not shown by this run",
+          "stage compile: 119 s",
+          "stage suite: not shown by this run",
+          "stage clippy: not shown by this run",
+          "gate wall time: 321 s",
+          "gate status: 0",
+          "highest memory in use: not shown by this run"
+        ]
+      }
+    },
+    {
+      "id": "summary/stageLinesOf/no-end-mark",
+      "group": "summary",
+      "sourceTest": "stageLinesOf reports each stage, wall time, status and highest memory",
+      "operation": "stageLinesOf",
+      "input": {
+        "gateText": "1796091000 STEP 1/17: FROM abc\n1796091005 Error: building\n",
+        "samplesText": "",
+        "timelineText": "1796091000 gate-start\n"
+      },
+      "expected": {
+        "value": [
+          "stage image build: not shown by this run",
+          "stage compile: not shown by this run",
+          "stage suite: not shown by this run",
+          "stage clippy: not shown by this run",
+          "gate wall time: not shown by this run",
+          "gate status: not shown by this run, whose log holds no end mark: its last line is 'Error: building', and the last step the machine marked is 'gate-start'",
+          "highest memory in use: not shown by this run"
+        ]
+      }
+    },
+    {
+      "id": "summary/stageLinesOf/empty-log",
+      "group": "summary",
+      "sourceTest": "stageLinesOf reports each stage, wall time, status and highest memory",
+      "operation": "stageLinesOf",
+      "input": {
+        "gateText": "",
+        "samplesText": "",
+        "timelineText": ""
+      },
+      "expected": {
+        "value": [
+          "stage image build: not shown by this run",
+          "stage compile: not shown by this run",
+          "stage suite: not shown by this run",
+          "stage clippy: not shown by this run",
+          "gate wall time: not shown by this run",
+          "gate status: not shown by this run",
+          "highest memory in use: not shown by this run"
+        ]
+      }
+    },
+    {
+      "id": "summary/stageLinesOf/suite-sample-without-log",
+      "group": "summary",
+      "sourceTest": "stageLinesOf reports each stage, wall time, status and highest memory",
+      "operation": "stageLinesOf",
+      "input": {
+        "gateText": "",
+        "samplesText": "1796091000 4000 gpc-gate-native-fixture-suite\n1796091001 4001 gpc-gate-native-fixture-suite\n1796091002 4002 gpc-gate-native-fixture-suite\n1796091003 4003 \n1796091004 4004 \n1796091005 4005 gpc-gate-native-fixture-clippy\n1796091006 4006 gpc-gate-native-fixture-clippy\n1796091007 4007 gpc-gate-native-fixture-clippy\n1796091008 4008 gpc-gate-native-fixture-clippy\n1796091009 4009 gpc-gate-native-fixture-clippy\n",
+        "timelineText": ""
+      },
+      "expected": {
+        "value": [
+          "stage image build: not shown by this run",
+          "stage compile: not shown by this run",
+          "stage suite: 2 s",
+          "stage clippy: 4 s",
+          "gate wall time: not shown by this run",
+          "gate status: not shown by this run",
+          "highest memory in use: 4009 MiB, from the machine's own /proc/meminfo"
+        ]
+      }
+    },
+    {
+      "id": "summary/stageLinesOf/memory-only",
+      "group": "summary",
+      "sourceTest": "stageLinesOf reports each stage, wall time, status and highest memory",
+      "operation": "stageLinesOf",
+      "input": {
+        "gateText": "1796091000 Gate run id native-fixture\n1796091010 GATE-END=1\n",
+        "samplesText": "100 10 a\n200 30 b\n",
+        "timelineText": ""
+      },
+      "expected": {
+        "value": [
+          "stage image build: not shown by this run",
+          "stage compile: not shown by this run",
+          "stage suite: not shown by this run",
+          "stage clippy: not shown by this run",
+          "gate wall time: 10 s",
+          "gate status: 1",
+          "highest memory in use: 30 MiB, from the machine's own /proc/meminfo"
+        ]
+      }
+    },
+    {
+      "id": "summary/gateTailOf/more-than-count",
+      "group": "summary",
+      "sourceTest": "gateTailOf prints the last stamped lines with their millisecond clock",
+      "operation": "gateTailOf",
+      "input": {
+        "gateText": "1796091001 one\n1796091002 two\n1796091003 three\n",
+        "lines": 2
+      },
+      "expected": {
+        "value": [
+          "1796091002000 two",
+          "1796091003000 three"
+        ]
+      }
+    },
+    {
+      "id": "summary/gateTailOf/count-zero-returns-all",
+      "group": "summary",
+      "sourceTest": "gateTailOf prints the last stamped lines with their millisecond clock",
+      "operation": "gateTailOf",
+      "input": {
+        "gateText": "1796091001 one\n1796091002 two\n",
+        "lines": 0
+      },
+      "expected": {
+        "value": [
+          "1796091001000 one",
+          "1796091002000 two"
+        ]
+      }
+    },
+    {
+      "id": "summary/gateTailOf/negative-count",
+      "group": "summary",
+      "sourceTest": "gateTailOf prints the last stamped lines with their millisecond clock",
+      "operation": "gateTailOf",
+      "input": {
+        "gateText": "1796091001 one\n1796091002 two\n1796091003 three\n",
+        "lines": -2
+      },
+      "expected": {
+        "value": [
+          "1796091003000 three"
+        ]
+      }
+    },
+    {
+      "id": "summary/gateTailOf/count-larger-than-lines",
+      "group": "summary",
+      "sourceTest": "gateTailOf prints the last stamped lines with their millisecond clock",
+      "operation": "gateTailOf",
+      "input": {
+        "gateText": "1796091001 one\n",
+        "lines": 40
+      },
+      "expected": {
+        "value": [
+          "1796091001000 one"
+        ]
+      }
+    },
+    {
+      "id": "summary/gateTailOf/drops-unstamped",
+      "group": "summary",
+      "sourceTest": "gateTailOf prints the last stamped lines with their millisecond clock",
+      "operation": "gateTailOf",
+      "input": {
+        "gateText": "no stamp\n1796091001 one\n",
+        "lines": 5
+      },
+      "expected": {
+        "value": [
+          "1796091001000 one"
+        ]
+      }
+    },
+    {
+      "id": "summary/gateTailOf/empty",
+      "group": "summary",
+      "sourceTest": "gateTailOf prints the last stamped lines with their millisecond clock",
+      "operation": "gateTailOf",
+      "input": {
+        "gateText": "",
+        "lines": 5
+      },
+      "expected": {
+        "value": []
+      }
+    },
+    {
+      "id": "summary/pidNamespaceSummary/green",
+      "group": "summary",
+      "sourceTest": "names a gate green on four of four and red on fewer or on no line at all",
+      "operation": "pidNamespaceSummary",
+      "input": {
+        "gateText": "PID NAMESPACE CONTROL PASSED: PASS [ 0.051s] (1/1) pkg a\nPID NAMESPACE CONTROLS RAN: 4 of 4\n"
+      },
+      "expected": {
+        "ran": true,
+        "lines": [
+          "pid-namespace controls: 4 of 4 passed outside the containers on the machine, before the suite's container started"
+        ]
+      }
+    },
+    {
+      "id": "summary/pidNamespaceSummary/three",
+      "group": "summary",
+      "sourceTest": "names a gate green on four of four and red on fewer or on no line at all",
+      "operation": "pidNamespaceSummary",
+      "input": {
+        "gateText": "PID NAMESPACE CONTROL FAILED: a_module::tests::a_control (the call exited 1)\nPID NAMESPACE CONTROLS RAN: 3 of 4\n"
+      },
+      "expected": {
+        "ran": false,
+        "lines": [
+          "pid-namespace controls: 3 of 4 passed outside the containers, so this gate is not green"
+        ]
+      }
+    },
+    {
+      "id": "summary/pidNamespaceSummary/none",
+      "group": "summary",
+      "sourceTest": "names a gate green on four of four and red on fewer or on no line at all",
+      "operation": "pidNamespaceSummary",
+      "input": {
+        "gateText": "stage suite: 10 s, status 0\n"
+      },
+      "expected": {
+        "ran": false,
+        "lines": [
+          "pid-namespace controls: not shown by this run, whose log holds no PID NAMESPACE CONTROLS RAN: line, so this gate is not green"
+        ]
+      }
+    },
+    {
+      "id": "summary/pidNamespaceSummary/empty",
+      "group": "summary",
+      "sourceTest": "names a gate green on four of four and red on fewer or on no line at all",
+      "operation": "pidNamespaceSummary",
+      "input": {
+        "gateText": ""
+      },
+      "expected": {
+        "ran": false,
+        "lines": [
+          "pid-namespace controls: not shown by this run, whose log holds no PID NAMESPACE CONTROLS RAN: line, so this gate is not green"
+        ]
+      }
+    },
+    {
+      "id": "summary/pidNamespaceSummary/five",
+      "group": "summary",
+      "sourceTest": "names a gate green on four of four and red on fewer or on no line at all",
+      "operation": "pidNamespaceSummary",
+      "input": {
+        "gateText": "PID NAMESPACE CONTROLS RAN: 5 of 4\n"
+      },
+      "expected": {
+        "ran": false,
+        "lines": [
+          "pid-namespace controls: 5 of 4 passed outside the containers, so this gate is not green"
+        ]
+      }
+    },
+    {
+      "id": "summary/pidNamespaceSummary/negative",
+      "group": "summary",
+      "sourceTest": "names a gate green on four of four and red on fewer or on no line at all",
+      "operation": "pidNamespaceSummary",
+      "input": {
+        "gateText": "PID NAMESPACE CONTROLS RAN: -1 of 4\n"
+      },
+      "expected": {
+        "ran": false,
+        "lines": [
+          "pid-namespace controls: -1 of 4 passed outside the containers, so this gate is not green"
+        ]
+      }
+    },
+    {
+      "id": "summary/pidNamespaceSummary/decimal-word",
+      "group": "summary",
+      "sourceTest": "names a gate green on four of four and red on fewer or on no line at all",
+      "operation": "pidNamespaceSummary",
+      "input": {
+        "gateText": "PID NAMESPACE CONTROLS RAN: 4.0 of 4\n"
+      },
+      "expected": {
+        "ran": true,
+        "lines": [
+          "pid-namespace controls: 4 of 4 passed outside the containers on the machine, before the suite's container started"
+        ]
+      }
+    },
+    {
+      "id": "summary/pidNamespaceSummary/exponent-word",
+      "group": "summary",
+      "sourceTest": "names a gate green on four of four and red on fewer or on no line at all",
+      "operation": "pidNamespaceSummary",
+      "input": {
+        "gateText": "PID NAMESPACE CONTROLS RAN: 4e0 of 4\n"
+      },
+      "expected": {
+        "ran": true,
+        "lines": [
+          "pid-namespace controls: 4 of 4 passed outside the containers on the machine, before the suite's container started"
+        ]
+      }
+    },
+    {
+      "id": "summary/pidNamespaceSummary/hex-word",
+      "group": "summary",
+      "sourceTest": "names a gate green on four of four and red on fewer or on no line at all",
+      "operation": "pidNamespaceSummary",
+      "input": {
+        "gateText": "PID NAMESPACE CONTROLS RAN: 0x4 of 4\n"
+      },
+      "expected": {
+        "ran": true,
+        "lines": [
+          "pid-namespace controls: 4 of 4 passed outside the containers on the machine, before the suite's container started"
+        ]
+      }
+    },
+    {
+      "id": "summary/pidNamespaceSummary/missing-of",
+      "group": "summary",
+      "sourceTest": "names a gate green on four of four and red on fewer or on no line at all",
+      "operation": "pidNamespaceSummary",
+      "input": {
+        "gateText": "PID NAMESPACE CONTROLS RAN: 4\n"
+      },
+      "expected": {
+        "ran": true,
+        "lines": [
+          "pid-namespace controls: 4 of 4 passed outside the containers on the machine, before the suite's container started"
+        ]
+      }
+    },
+    {
+      "id": "summary/pidNamespaceSummary/trailing-word",
+      "group": "summary",
+      "sourceTest": "names a gate green on four of four and red on fewer or on no line at all",
+      "operation": "pidNamespaceSummary",
+      "input": {
+        "gateText": "PID NAMESPACE CONTROLS RAN: 4 of 4 extra\n"
+      },
+      "expected": {
+        "ran": true,
+        "lines": [
+          "pid-namespace controls: 4 of 4 passed outside the containers on the machine, before the suite's container started"
+        ]
+      }
+    },
+    {
+      "id": "summary/pidNamespaceSummary/malformed-word",
+      "group": "summary",
+      "sourceTest": "names a gate green on four of four and red on fewer or on no line at all",
+      "operation": "pidNamespaceSummary",
+      "input": {
+        "gateText": "PID NAMESPACE CONTROLS RAN: x of 4\n"
+      },
+      "expected": {
+        "ran": false,
+        "lines": [
+          "pid-namespace controls: not shown by this run, whose log holds no PID NAMESPACE CONTROLS RAN: line, so this gate is not green"
+        ]
+      }
+    },
+    {
+      "id": "summary/pidNamespaceSummary/empty-count-after-mark",
+      "group": "summary",
+      "sourceTest": "names a gate green on four of four and red on fewer or on no line at all",
+      "operation": "pidNamespaceSummary",
+      "input": {
+        "gateText": "PID NAMESPACE CONTROLS RAN:\n"
+      },
+      "expected": {
+        "ran": false,
+        "lines": [
+          "pid-namespace controls: 0 of 4 passed outside the containers, so this gate is not green"
+        ]
+      }
+    },
+    {
+      "id": "summary/pidNamespaceSummary/stamped-green",
+      "group": "summary",
+      "sourceTest": "names a gate green on four of four and red on fewer or on no line at all",
+      "operation": "pidNamespaceSummary",
+      "input": {
+        "gateText": "1796091001 PID NAMESPACE CONTROLS RAN: 4 of 4\n"
+      },
+      "expected": {
+        "ran": true,
+        "lines": [
+          "pid-namespace controls: 4 of 4 passed outside the containers on the machine, before the suite's container started"
+        ]
+      }
+    },
+    {
+      "id": "summary/pidNamespaceSummary/two-runs-last-four",
+      "group": "summary",
+      "sourceTest": "reads the last count line, so a log of two runs is read by the run that last stated one",
+      "operation": "pidNamespaceSummary",
+      "input": {
+        "gateText": "PID NAMESPACE CONTROLS RAN: 1 of 4\nPID NAMESPACE CONTROLS RAN: 4 of 4\n"
+      },
+      "expected": {
+        "ran": true,
+        "lines": [
+          "pid-namespace controls: 4 of 4 passed outside the containers on the machine, before the suite's container started"
+        ]
+      }
+    },
+    {
+      "id": "summary/pidNamespaceSummary/two-runs-last-one",
+      "group": "summary",
+      "sourceTest": "reads the last count line, so a log of two runs is read by the run that last stated one",
+      "operation": "pidNamespaceSummary",
+      "input": {
+        "gateText": "PID NAMESPACE CONTROLS RAN: 4 of 4\nPID NAMESPACE CONTROLS RAN: 1 of 4\n"
+      },
+      "expected": {
+        "ran": false,
+        "lines": [
+          "pid-namespace controls: 1 of 4 passed outside the containers, so this gate is not green"
+        ]
+      }
+    },
+    {
+      "id": "summary/pidNamespaceSummary/count-three-stated",
+      "group": "summary",
+      "sourceTest": "states the count it measured, in a line the verdict finds",
+      "operation": "pidNamespaceSummary",
+      "input": {
+        "gateText": "PID NAMESPACE CONTROLS RAN: 3 of 4\n"
+      },
+      "expected": {
+        "ran": false,
+        "lines": [
+          "pid-namespace controls: 3 of 4 passed outside the containers, so this gate is not green"
+        ]
+      }
+    },
+    {
+      "id": "summary/controlsRanCountOf/line-three",
+      "group": "summary",
+      "sourceTest": "states the count it measured, in a line the verdict finds",
+      "operation": "controlsRanCountOf",
+      "input": {
+        "text": "PID NAMESPACE CONTROLS RAN: 3 of 4\n"
+      },
+      "expected": {
+        "value": {
+          "kind": "stated",
+          "count": 3
+        }
+      }
+    },
+    {
+      "id": "summary/controlsRanCountOf/line-four",
+      "group": "summary",
+      "sourceTest": "states the count it measured, in a line the verdict finds",
+      "operation": "controlsRanCountOf",
+      "input": {
+        "text": "PID NAMESPACE CONTROLS RAN: 4 of 4\n"
+      },
+      "expected": {
+        "value": {
+          "kind": "stated",
+          "count": 4
+        }
+      }
+    },
+    {
+      "id": "summary/controlsRanCountOf/no-line",
+      "group": "summary",
+      "sourceTest": "states the count it measured, in a line the verdict finds",
+      "operation": "controlsRanCountOf",
+      "input": {
+        "text": "stage suite: 10 s, status 0\n"
+      },
+      "expected": {
+        "value": {
+          "kind": "absent"
+        }
+      }
+    },
+    {
+      "id": "summary/controlsRanCountOf/empty-after-mark",
+      "group": "summary",
+      "sourceTest": "states the count it measured, in a line the verdict finds",
+      "operation": "controlsRanCountOf",
+      "input": {
+        "text": "PID NAMESPACE CONTROLS RAN:\n"
+      },
+      "expected": {
+        "value": {
+          "kind": "stated",
+          "count": 0
+        }
+      }
+    }
+  ]
+}
