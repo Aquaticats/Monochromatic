@@ -2020,3 +2020,77 @@ mod concurrent_live_workloads;
 
 /// Run the catalog with a real per-scenario service, repository and observations.
 pub mod concurrent_live_catalog;
+
+/// What:
+///  The seven removal-lineage arms,
+///  their nextest command lines and marker list.
+/// Why:
+///  The arm table is the one source for the guest script and the log check.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { REMOVAL_LINEAGE_ARMS, armCommandLine } from './removal-lineage-proof-guest-arms-fixture.ts';
+/// ```
+pub mod check_guest_removal_lineage_arm_table;
+
+/// What:
+///  Nextest arm outcomes and the pulled-log refusal naming every red arm.
+/// Why:
+///  An arm log is judged by both its printed claims and nextest's own status.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { armOutcomeIn, requireTheArmsLines } from './removal-lineage-proof-guest-arms-fixture.ts';
+/// ```
+pub mod check_guest_removal_lineage_arm_log;
+
+/// What:
+///  The guest build and arm scripts as remote shell command data.
+/// Why:
+///  Every pool,
+///  variable and marker the guest scripts name lives in one module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { buildScript, armScript } from './removal-lineage-proof-guest-arm-scripts.ts';
+/// ```
+pub mod check_guest_removal_lineage_arm_scripts;
+
+/// What:
+///  The removal-lineage driver defaults,
+///  paths,
+///  step words and recipe create,
+///  prepare and destroy bindings.
+/// Why:
+///  The CLI and whole-run step set share one default folder and refusal text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // removal-lineage-proof-guest.ts constants and recipe steps
+/// ```
+pub mod check_guest_removal_lineage_driver;
+
+/// What:
+///  The removal-lineage run step over the shared guest host and script operations.
+/// Why:
+///  Snapshot push,
+///  detached build,
+///  arm script and pulled-log judging follow the captured order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function run({ chosen }): Promise<void>;
+/// ```
+pub mod check_guest_removal_lineage_run;
+
+/// What:
+///  The removal-lineage CLI selection,
+///  backend-first validation and step dispatch.
+/// Why:
+///  The binary stays thin while the reusable selection and whole-run lifecycle stay tested.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // removal-lineage-proof-guest.ts command line
+/// ```
+pub mod check_guest_removal_lineage_cli;
