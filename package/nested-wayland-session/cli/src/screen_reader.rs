@@ -48,11 +48,22 @@ use tracing::info;
 /// Imports the accessibility service.
 use crate::a11y_service::A11yService;
 
+/// Imports the Orca command type used by the control command.
+use crate::protocol::OrcaCommand;
+
 /// Imports the readiness monitor,
 ///  the Orca layout and process,
 ///  the sandbox context,
+///  the keyboard monitor,
+///  the Orca command client,
 ///  and the speech capture.
 use crate::{
+    orca_control::OrcaControl,
+    orca_keyboard_monitor::{
+        AllowedOrcaRoots,
+        KeyEventData,
+        OrcaKeyboardMonitor,
+    },
     orca_layout::OrcaLayout,
     orca_process::{
         ORCA_READY_BOUND,
@@ -134,6 +145,10 @@ pub struct ScreenReader {
     monitor: OrcaReadinessMonitor,
     /// Private speech-dispatcher recording Orca's speech.
     speech: SpeechCapture,
+    /// Keyboard monitor service on the private session bus.
+    keyboard_monitor: OrcaKeyboardMonitor,
+    /// Client for Orca's D-Bus command interface.
+    orca_control: OrcaControl,
     /// Temporary home and kept diagnostic logs.
     layout: OrcaLayout,
     /// The unique bus name of the completed listener registration,
@@ -185,6 +200,10 @@ impl ScreenReader {
         };
         let monitor = OrcaReadinessMonitor::start(&accessibility_address)
             .context("starting the Orca readiness monitor on the accessibility bus")?;
+        let allowed_roots = Arc::new(Mutex::new(AllowedOrcaRoots::new(std::process::id())));
+        let keyboard_monitor =
+            OrcaKeyboardMonitor::start(start.session_bus_address, Arc::clone(&allowed_roots))
+                .context("starting the Orca keyboard monitor service")?;
         let context = OrcaSandboxContext {
             runtime_directory: start.runtime_directory,
             wayland_socket: start.wayland_socket,
@@ -198,10 +217,20 @@ impl ScreenReader {
         };
         let orca = OrcaProcess::start(&context, &programs)
             .context("starting Orca inside its bubblewrap sandbox")?;
+        {
+            let mut roots = allowed_roots
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            roots.set_roots(orca.host_process_roots());
+        }
+        let orca_control = OrcaControl::connect(start.session_bus_address)
+            .context("starting the Orca D-Bus command client")?;
         return Ok(Self {
             orca,
             monitor,
             speech,
+            keyboard_monitor,
+            orca_control,
             layout,
             orca_bus_name: None,
             ready_deadline: Instant::now() + ORCA_READY_BOUND,
@@ -299,6 +328,58 @@ impl ScreenReader {
         self.orca.ensure_running()?;
         self.speech.ensure_running()?;
         return Ok(());
+    }
+
+    /// Sends one key event to the keyboard monitor and answers whether it was grabbed.
+    ///
+    /// What:
+    ///      `pub fn handle_key(&mut self, event: KeyEventData) -> bool`.
+    /// Why:
+    ///       The compositor's key filter asks the screen reader before forwarding a key to the
+    ///  hosted app,
+    ///      and a grabbed key must stay with Orca.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// handleKey(event: KeyEventData): boolean { return this.keyboardMonitor.handleKey(event); }
+    /// ```
+    pub fn handle_key(
+        &mut self,
+        event: KeyEventData,
+    ) -> bool {
+        return self.keyboard_monitor.handle_key(event);
+    }
+
+    /// Runs one Orca D-Bus command after checking that Orca is ready and alive.
+    ///
+    /// What:
+    ///      `pub fn call_orca_command(&mut self, command: &OrcaCommand) -> Result<String>`.
+    ///  Checks readiness and helpers first,
+    ///  then calls the installed Orca D-Bus interface.
+    /// Why:
+    ///       A command that cannot reach Orca must fail naming Orca,
+    ///  never report success on a dead or unregistered screen reader.
+    ///
+    /// # Errors
+    ///
+    /// Fails when Orca is not ready,
+    ///  a helper exited,
+    ///  or the D-Bus call fails or answers false.
+    pub fn call_orca_command(
+        &mut self,
+        command: &OrcaCommand,
+    ) -> Result<String> {
+        if !self.poll_ready()? {
+            bail!(
+                "Orca screen reader is not ready yet; its accessibility event listeners are not registered"
+            );
+        }
+        self.check_helpers()
+            .context("checking Orca and its helpers before running a D-Bus command")?;
+        if let Some(message) = self.monitor_error() {
+            bail!("{message}");
+        }
+        return self.orca_control.call(command);
     }
 
     /// Polls once whether speech after `after_sequence` has been quiet for `quiet`.

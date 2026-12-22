@@ -20,6 +20,7 @@ use super::{
     JobCommand,
     KeyAction,
     NotificationCommand,
+    OrcaCommand,
     PointerButton,
     SpeechRequest,
 };
@@ -205,6 +206,11 @@ pub enum Command {
     Speech(
         /// The speech read parameters.
         SpeechRequest,
+    ),
+    /// Run one command through the session's Orca D-Bus interface.
+    Orca(
+        /// The Orca command and its arguments.
+        OrcaCommand,
     ),
     /// Answer the Wayland socket name hosted clients connect to.
     Display,

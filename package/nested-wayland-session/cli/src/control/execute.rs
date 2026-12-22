@@ -113,6 +113,7 @@ pub fn execute(
                 "speech reads are queued through the control loop timer".to_string(),
             );
         }
+        Command::Orca(orca_command) => return crate::control_orca::run(state, &orca_command),
         Command::Display => {
             return Response::OkWith(state.socket_name.to_string_lossy().into_owned());
         }

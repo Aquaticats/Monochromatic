@@ -23,6 +23,7 @@ use super::{
     launcher,
     no_arguments,
     notification,
+    orca,
     parse_resize,
     pointer,
     record,
@@ -96,6 +97,18 @@ pub fn parse_command(raw: &str) -> Result<Command, String> {
     }
     if line == "drop-file" {
         return Err("drop-file requires at least one path".to_string());
+    }
+
+    // What:     `orca` keeps the rest of the line because `speak` and `present` carry messages.
+    // Why:      Splitting the message would lose its spaces before the command reaches Orca.
+    if let Some(rest) = line.strip_prefix("orca ") {
+        return orca::parse(rest);
+    }
+    if line == "orca" {
+        return Err(
+            "orca requires a command; its commands are speak, present, version, atspi-version, quit and command"
+                .to_string(),
+        );
     }
 
     // What:     `notification-action` takes the rest of the line as the action key, so it is

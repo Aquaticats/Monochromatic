@@ -183,6 +183,9 @@ pub mod wire_text;
 ///  and the private accessibility bus.
 pub mod private_bus;
 
+/// Reading this session's own process tree to authorize its Orca.
+pub mod process_tree;
+
 /// Starting helper processes so they never outlive the session process.
 pub mod helper_process_lifetime;
 
@@ -211,6 +214,15 @@ pub mod orca_sandbox;
 
 /// The per-session Orca GSettings keyfile.
 pub mod orca_settings;
+
+/// Calling the installed Orca 51 D-Bus command interface.
+pub mod orca_control;
+
+/// Serving `org.freedesktop.a11y.KeyboardMonitor` to this session's Orca.
+pub mod orca_keyboard_monitor;
+
+/// The `orca` control command's D-Bus runner.
+pub mod control_orca;
 
 /// The combined screen reader session:
 /// speech capture,
