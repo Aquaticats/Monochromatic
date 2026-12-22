@@ -14,12 +14,14 @@ use super::fakes::{
     Rig,
     write_executable,
 };
+use super::fakes_cargo::fake_binstall;
 use super::fixtures::SAMPLE_SHA256;
 use super::hash::sha256_hex;
 use super::layout::tool_directory;
 use super::lock::{
     Lock,
     parse_lock,
+    render_lock,
 };
 use super::model::Artifact;
 use super::runner::{
@@ -30,6 +32,7 @@ use super::runner::{
 use super::scope::ScopeKind;
 use super::sync::{
     SyncReport,
+    run_sync,
     sync_tools,
 };
 use super::the_processes_using_a_copy_tests::AProcessTable;
@@ -1368,5 +1371,292 @@ fn a_managed_copy_link_is_removed_rather_than_pointed_at_the_distribution_packag
     assert!(
         !old_dir.exists(),
         "the managed copy goes once its links are removed: {report:?}"
+    );
+}
+
+fn lock_of_tools(tools: &str) -> Lock {
+    let text: String = format!(
+        "{{\"schemaVersion\": 1, \"generatedFrom\": \"chromapm.plan.jsonc\", \"tools\": {{{tools}}}}}"
+    );
+    return parse_lock(ScopeKind::Repo, &text, "test lock")
+        .expect("test lock parses")
+        .lock;
+}
+
+#[test]
+fn an_unavailable_system_package_row_leaves_an_independent_row_installed_at_the_entry_point() {
+    let mut machine = Machine::new();
+    let lock_tools: String = format!(
+        r#""blocked": {{"request": "github:example/blocked@1.2.3", "version": "1.2.3", "route": "archive", "bins": ["blocked"], "env": {{}}, "options": {{"systemPackage": "blocked-package"}}, "artifacts": {{"linux-x64": {{"url": "https://example.invalid/blocked.tar.gz", "sha256": "{SAMPLE_SHA256}"}}}}}},
+    "cargo:healthy": {{"request": "cargo:healthy@1.2.3", "version": "1.2.3", "route": "cargo-binstall", "manager": "cargo", "packageId": "healthy", "bins": ["healthy"], "env": {{}}, "options": {{}}, "artifacts": {{}}}}"#
+    );
+    machine.rig.lock = lock_of_tools(&lock_tools);
+    let plan_tools: &str = r#""blocked": {"request": "github:example/blocked@1.2.3", "route": "archive", "bins": ["blocked"], "options": {"systemPackage": "blocked-package"}},
+    "cargo:healthy": {"request": "cargo:healthy@1.2.3", "route": "cargo-binstall", "manager": "cargo", "packageId": "healthy", "bins": ["healthy"]}"#;
+    fs::write(
+        &machine.rig.scope.plan_file,
+        format!("{{\"schemaVersion\": 1, \"tools\": {{{plan_tools}}}}}\n"),
+    )
+    .expect("write the plan");
+    fs::write(
+        &machine.rig.scope.lock_file,
+        render_lock(&machine.rig.lock),
+    )
+    .expect("write the lock");
+    machine
+        .rig
+        .runner
+        .fail("sudo --non-interactive true", "a password is required");
+    machine.rig.runner.on("cargo binstall", fake_binstall(&["healthy"]));
+
+    let report = run_sync(
+        &machine.rig.scope,
+        &machine.rig.env,
+        &machine,
+        &machine.rig.http,
+        &machine.rig.host,
+    )
+    .expect("the install runs");
+
+    assert_eq!(
+        report
+            .failed
+            .iter()
+            .map(|(id, _)| return id.as_str())
+            .collect::<Vec<&str>>(),
+        vec!["blocked"],
+        "{report:?}"
+    );
+    assert_eq!(
+        report.installed,
+        vec!["cargo:healthy".to_string()],
+        "{report:?}"
+    );
+    assert!(
+        machine.rig.http.requests().is_empty(),
+        "the unavailable distribution row is not installed from its archive: {:?}",
+        machine.rig.http.requests()
+    );
+    let blocked_dir = tool_directory(&machine.rig.scope.toolchain_root, "blocked")
+        .expect("a plain directory name");
+    assert!(
+        !blocked_dir.exists(),
+        "no managed fallback of the unavailable row is left: {report:?}"
+    );
+    assert!(
+        machine.rig.scope.exposure_dir.join("healthy").exists(),
+        "the independent row is exposed: {report:?}"
+    );
+    assert!(
+        !machine.rig.scope.exposure_dir.join("blocked").exists(),
+        "the unavailable row is not exposed: {report:?}"
+    );
+}
+
+#[test]
+fn every_unavailable_system_package_row_is_reported_and_the_desktop_prompt_is_skipped_in_an_agent_run() {
+    let mut machine = Machine::new();
+    let lock_tools: &str = r#""node": {"request": "node@1.2.3", "version": "1.2.3", "route": "archive", "bins": ["node"], "env": {}, "options": {"systemPackage": "nodejs"}, "artifacts": {"linux-x64": {"url": "https://example.invalid/node.tar.gz", "sha256": "439e9c438acdf6a6ffe47418da709153d66c4bed812e30a473faacb107dd2791"}}},
+    "uv": {"request": "github:astral-sh/uv@1.2.3", "version": "1.2.3", "route": "archive", "bins": ["uv", "uvx"], "env": {}, "options": {"systemPackage": "uv"}, "artifacts": {"linux-x64": {"url": "https://example.invalid/uv.tar.gz", "sha256": "439e9c438acdf6a6ffe47418da709153d66c4bed812e30a473faacb107dd2791"}}},
+    "cargo:healthy": {"request": "cargo:healthy@1.2.3", "version": "1.2.3", "route": "cargo-binstall", "manager": "cargo", "packageId": "healthy", "bins": ["healthy"], "env": {}, "options": {}, "artifacts": {}}"#;
+    machine.rig.lock = lock_of_tools(lock_tools);
+    machine.rig.env = machine
+        .rig
+        .env
+        .with("DISPLAY", ":0")
+        .with("MONOCHROMATIC_PI_SUBAGENT_DRIVER_RUNNING", "1");
+    machine
+        .rig
+        .runner
+        .fail("sudo --non-interactive true", "a password is required");
+    machine.rig.runner.on("cargo binstall", fake_binstall(&["healthy"]));
+
+    let report = machine.install();
+
+    assert_eq!(
+        report
+            .failed
+            .iter()
+            .map(|(id, _)| return id.as_str())
+            .collect::<Vec<&str>>(),
+        vec!["node", "uv"],
+        "{report:?}"
+    );
+    for (id, package, executable) in [("node", "nodejs", "node"), ("uv", "uv", "uv")] {
+        let (_, message) = report
+            .failed
+            .iter()
+            .find(|(failed_id, _)| return failed_id == id)
+            .expect("the failed row is reported");
+        assert!(
+            message.contains(package) && message.contains("agent run"),
+            "{executable}: {message}"
+        );
+        assert!(
+            message.contains(&format!("sudo pacman --sync --needed --noconfirm {package}")),
+            "{executable}: {message}"
+        );
+    }
+    assert!(
+        machine
+            .rig
+            .runner
+            .lines()
+            .iter()
+            .all(|line| return !line.starts_with("pkexec")),
+        "the desktop prompt is skipped: {:?}",
+        machine.rig.runner.lines()
+    );
+    assert_eq!(
+        report.installed,
+        vec!["cargo:healthy".to_string()],
+        "{report:?}"
+    );
+    assert!(machine.rig.http.requests().is_empty());
+    assert!(!machine.rig.scope.exposure_dir.join("node").exists());
+    assert!(!machine.rig.scope.exposure_dir.join("uv").exists());
+}
+
+#[test]
+fn a_dependent_row_fails_safely_when_its_distribution_prerequisite_is_unavailable() {
+    let mut machine = Machine::new();
+    let lock_tools: &str = r#""uv": {"request": "github:astral-sh/uv@1.2.3", "version": "1.2.3", "route": "archive", "bins": ["uv", "uvx"], "env": {}, "options": {"systemPackage": "uv"}, "artifacts": {"linux-x64": {"url": "https://example.invalid/uv.tar.gz", "sha256": "439e9c438acdf6a6ffe47418da709153d66c4bed812e30a473faacb107dd2791"}}},
+    "pipx:slopo": {"request": "pipx:slopo@1.2.3", "version": "1.2.3", "route": "uv", "manager": "uvx", "packageId": "slopo", "bins": ["slopo"], "env": {}, "options": {}, "artifacts": {}},
+    "cargo:healthy": {"request": "cargo:healthy@1.2.3", "version": "1.2.3", "route": "cargo-binstall", "manager": "cargo", "packageId": "healthy", "bins": ["healthy"], "env": {}, "options": {}, "artifacts": {}}"#;
+    machine.rig.lock = lock_of_tools(lock_tools);
+    machine
+        .rig
+        .runner
+        .fail("sudo --non-interactive true", "a password is required");
+    machine.rig.runner.on("cargo binstall", fake_binstall(&["healthy"]));
+
+    let report = machine.install();
+
+    assert_eq!(
+        report
+            .failed
+            .iter()
+            .map(|(id, _)| return id.as_str())
+            .collect::<Vec<&str>>(),
+        vec!["uv", "pipx:slopo"],
+        "{report:?}"
+    );
+    let slopo_failure = &report
+        .failed
+        .iter()
+        .find(|(id, _)| return id == "pipx:slopo")
+        .expect("the dependent row's failure is reported")
+        .1;
+    assert!(
+        slopo_failure.contains("uv is not installed in the toolchain; the uv stage must run first"),
+        "{slopo_failure}"
+    );
+    assert!(
+        machine
+            .rig
+            .runner
+            .lines()
+            .iter()
+            .all(|line| return !line.starts_with("uv ")),
+        "the dependent installer does not run without its prerequisite: {:?}",
+        machine.rig.runner.lines()
+    );
+    assert_eq!(
+        report.installed,
+        vec!["cargo:healthy".to_string()],
+        "{report:?}"
+    );
+    assert!(!machine.rig.scope.exposure_dir.join("uv").exists());
+    assert!(!machine.rig.scope.exposure_dir.join("slopo").exists());
+}
+
+#[test]
+fn a_nodes_unavailable_system_package_keeps_pnpm_dependents_uninstalled() {
+    let mut machine = Machine::new();
+    let lock_tools: &str = r#""node": {"request": "node@1.2.3", "version": "1.2.3", "route": "archive", "bins": ["node"], "env": {}, "options": {"systemPackage": "nodejs"}, "artifacts": {"linux-x64": {"url": "https://example.invalid/node.tar.gz", "sha256": "439e9c438acdf6a6ffe47418da709153d66c4bed812e30a473faacb107dd2791"}}},
+    "pnpm": {"request": "github:pnpm/pnpm@1.2.3", "version": "1.2.3", "route": "archive", "bins": ["pnpm"], "env": {}, "options": {}, "artifacts": {"linux-x64": {"url": "https://example.invalid/pnpm.tar.gz", "sha256": "439e9c438acdf6a6ffe47418da709153d66c4bed812e30a473faacb107dd2791"}}},
+    "npm:wrangler": {"request": "npm:wrangler@1.2.3", "version": "1.2.3", "route": "pnpm", "manager": "pnpm", "packageId": "wrangler", "bins": ["wrangler"], "env": {}, "options": {}, "artifacts": {}},
+    "cargo:healthy": {"request": "cargo:healthy@1.2.3", "version": "1.2.3", "route": "cargo-binstall", "manager": "cargo", "packageId": "healthy", "bins": ["healthy"], "env": {}, "options": {}, "artifacts": {}}"#;
+    machine.rig.lock = lock_of_tools(lock_tools);
+    machine
+        .rig
+        .runner
+        .fail("sudo --non-interactive true", "a password is required");
+    machine.rig.runner.on("cargo binstall", fake_binstall(&["healthy"]));
+    machine.rig.runner.on(
+        "tar",
+        Box::new(|request| {
+            let position = request
+                .args
+                .iter()
+                .position(|argument| return argument == "--directory")
+                .expect("a tar directory");
+            write_executable(
+                &PathBuf::from(&request.args[position + 1])
+                    .join("bin")
+                    .join("pnpm"),
+            );
+        }),
+    );
+
+    let report = machine.install();
+
+    assert_eq!(
+        report
+            .failed
+            .iter()
+            .map(|(id, _)| return id.as_str())
+            .collect::<Vec<&str>>(),
+        vec!["node", "pnpm", "npm:wrangler"],
+        "{report:?}"
+    );
+    assert!(machine.rig.http.requests().is_empty(), "{report:?}");
+    assert_eq!(
+        report.installed,
+        vec!["cargo:healthy".to_string()],
+        "{report:?}"
+    );
+    for name in ["node", "pnpm", "wrangler"] {
+        assert!(
+            !machine.rig.scope.exposure_dir.join(name).exists(),
+            "{name}: {report:?}"
+        );
+    }
+}
+
+#[test]
+fn a_partial_selection_keeps_a_system_package_row_installed_by_its_managed_route() {
+    let mut machine = node_machine(Some("nodejs"), "26.15.1");
+    let url: &str = "https://example.invalid/node-linux.tar.gz";
+    let body: &[u8] = b"node archive";
+    machine.rig.http.serve(url, body);
+    machine.rig.lock.tools[0].artifacts =
+        vec![("linux-x64".to_string(), archive_artifact(url, body))];
+    unpack_node_with_tar(&machine.rig);
+    let only: Vec<String> = vec!["node".to_string()];
+    let ctx = Context {
+        runner: &machine,
+        ..machine.rig.context()
+    };
+
+    let report = sync_tools(&ctx, Some(&only));
+
+    assert!(report.failed.is_empty(), "{report:?}");
+    assert_eq!(report.installed, vec!["node".to_string()], "{report:?}");
+    assert_eq!(machine.rig.http.requests(), vec![url.to_string()]);
+    assert!(
+        machine
+            .linked("node")
+            .starts_with(&machine.rig.scope.toolchain_root)
+    );
+    assert!(
+        machine
+            .rig
+            .runner
+            .lines()
+            .iter()
+            .all(|line| return !line.starts_with("sudo") && !line.starts_with("pkexec")),
+        "{:?}",
+        machine.rig.runner.lines()
     );
 }
