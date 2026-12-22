@@ -85,6 +85,10 @@ Given 2026-12-22, after the recordings were shown.
 - "And don't forget - we merged the dir/file rules."
   One kind of rule covers a file or a folder: the same commands, one list, no folder commands beside it.
 
+- "If you need to pick a GUI toolkit, it has to be Slint.
+  I know we only need to support Windows; but it's the most used and popular toolkit around this repo."
+
+[Design G](design-g.md) is the one put to the owner after the second round.
 No design is chosen by these answers.
 
 ### What the recordings show that cannot be built under these decisions

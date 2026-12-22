@@ -1,5 +1,7 @@
 # Second round, designs D1 and D2 (Claude)
 
+[Design G](design-g.md) replaces these. What is said here about protecting the pop-up by its rights was tested and is wrong.
+
 Written to [the second brief](brief-second-round.md).
 
 ## D1: answer the list

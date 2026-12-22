@@ -97,13 +97,13 @@ The owner requires "interactive popup/notification like OpenSnitch".
 A Windows notification or our own window:
 
 - Do not disturb [silences notifications][ms-dnd], so a refused program would go unnoticed.
-- A program may only send clicks to windows with [equal or lower rights][ms-sendinput].
-  A window started by the service with administrator rights is therefore safe from ordinary programs pressing Allow,
-  and the service can apply the answer without Windows' permission window.
+- Microsoft says a program may only send clicks to windows with [equal or lower rights][ms-sendinput].
+  In our test it could press Allow anyway; checking where a click came from stopped it
+  ([measurements](design-g.md)).
 - Windows has a window style that is [never made active by a click][ms-noactivate],
   so the pop-up need not take the keyboard.
 
-So: our own small window. That it behaves this way when started by our service has not been tried yet.
+So: our own small window, started by the service. Tried on Windows Server 2025; [design G](design-g.md) has the results.
 
 ## What follows for wfwc
 
