@@ -1,0 +1,111 @@
+{
+  "suite": "testBaseTag",
+  "side": "host",
+  "source": [
+    "package/git-policy/cli/bin/native-test-base-the-base-image.ts",
+    "package/git-policy/cli/bin/native-test-base.ts"
+  ],
+  "normalization": "The CachyOS image ID is the fixed synthetic 64-hex ID from the unit test; no host pull or machine-derived ID is recorded.",
+  "cases": [
+    {
+      "name": "digest prefix and bare ID name the same tag",
+      "input": {
+        "repository": "localhost/example",
+        "cachyosImageId": "4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+        "containerfileText": "FROM x\n"
+      },
+      "output": "localhost/example:4872c09919c6-5e50475e952e",
+      "sameOutputAs": {
+        "repository": "localhost/example",
+        "cachyosImageId": "sha256:4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+        "containerfileText": "FROM x\n"
+      }
+    },
+    {
+      "name": "image ID change changes the tag",
+      "input": {
+        "repository": "localhost/example",
+        "cachyosImageId": "0872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+        "containerfileText": "FROM x\n"
+      },
+      "output": "localhost/example:0872c09919c6-5e50475e952e",
+      "differentFrom": {
+        "repository": "localhost/example",
+        "cachyosImageId": "4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+        "containerfileText": "FROM x\n"
+      }
+    },
+    {
+      "name": "Containerfile text change changes the tag",
+      "input": {
+        "repository": "localhost/example",
+        "cachyosImageId": "4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+        "containerfileText": "FROM y\n"
+      },
+      "output": "localhost/example:4872c09919c6-2329a3d86604",
+      "differentFrom": {
+        "repository": "localhost/example",
+        "cachyosImageId": "4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+        "containerfileText": "FROM x\n"
+      }
+    },
+    {
+      "name": "empty build arguments keep the Containerfile-only tag",
+      "input": {
+        "repository": "localhost/example",
+        "cachyosImageId": "4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+        "containerfileText": "FROM x\n",
+        "buildArgumentsText": ""
+      },
+      "output": "localhost/example:4872c09919c6-5e50475e952e",
+      "equalsOutputOf": {
+        "repository": "localhost/example",
+        "cachyosImageId": "4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+        "containerfileText": "FROM x\n"
+      }
+    },
+    {
+      "name": "build argument change changes the tag",
+      "input": {
+        "repository": "localhost/example",
+        "cachyosImageId": "4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+        "containerfileText": "FROM x\n",
+        "buildArgumentsText": "A=2"
+      },
+      "output": "localhost/example:4872c09919c6-3b35baf1b7cd",
+      "differentFrom": {
+        "repository": "localhost/example",
+        "cachyosImageId": "4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+        "containerfileText": "FROM x\n",
+        "buildArgumentsText": "A=1"
+      }
+    },
+    {
+      "name": "captured gate base inputs produce the captured tag",
+      "input": {
+        "repository": "localhost/git-policy-native-test-base",
+        "cachyosImageId": "4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+        "inputFiles": {
+          "containerfile": {
+            "path": "inputs/native-test-base.Containerfile",
+            "sha256": "5ce7ca5b5b00f4dfc506979dbee6cac2975ecbdf2f6feea088bc08cd7b7fa8c8"
+          },
+          "browserslistDataLock": {
+            "path": "inputs/browserslist-data.lock.json",
+            "sha256": "e2139b8677d7c4afcf1af37faf23f43c7303c68dc6047eef26b34813aafb74cf"
+          },
+          "browserslistDataDownload": {
+            "path": "inputs/browserslist-data-download.py",
+            "sha256": "2b6aa7a59301e7223ba93a3b56ba0b3f1e08a857b755a3502234f35814f00bbc"
+          }
+        },
+        "buildArgumentsOrder": [
+          "BROWSERSLIST_DATA_LOCK=<browserslistDataLock text>",
+          "BROWSERSLIST_DATA_DOWNLOAD=<browserslistDataDownload text>",
+          "RUST_TOOLCHAIN=nightly-2026-12-21"
+        ]
+      },
+      "output": "localhost/git-policy-native-test-base:4872c09919c6-951e68909188"
+    }
+  ]
+}

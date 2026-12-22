@@ -1,0 +1,548 @@
+{
+  "suite": "container-limits constants and arguments",
+  "side": "host",
+  "source": [
+    "package/git-policy/cli/bin/container-limits.ts",
+    "package/mutation-test/cli-cargo-mutants/src/container-limits.ts",
+    "package/container-limit/core/src/index.ts"
+  ],
+  "normalization": "Wrapper diskWeightArguments, runLimitArguments and gateContainerBounds probes run with CONTAINER_LIMIT_DISK_WEIGHT=off because the wrapper reads host cgroup support without an injection parameter; core vectors pass explicit environment and controlGroupRoot.",
+  "constants": {
+    "defaultMemory": "2g",
+    "defaultCpus": 2,
+    "defaultPidsLimit": 512,
+    "cpuPeriodMicroseconds": 100000,
+    "lowestDiskWeight": 10,
+    "defaultContainerLimits": {
+      "memory": "2g",
+      "cpus": 2,
+      "pidsLimit": 512
+    },
+    "weightArgumentsFromLowestDiskWeight": [
+      "--blkio-weight=10",
+      "--cgroup-conf=io.weight=10"
+    ]
+  },
+  "operations": [
+    {
+      "name": "memoryBytes \"1b\"",
+      "op": "memoryBytes",
+      "args": [
+        "1b"
+      ],
+      "outcome": {
+        "ok": true,
+        "value": 1
+      }
+    },
+    {
+      "name": "memoryBytes \"1k\"",
+      "op": "memoryBytes",
+      "args": [
+        "1k"
+      ],
+      "outcome": {
+        "ok": true,
+        "value": 1024
+      }
+    },
+    {
+      "name": "memoryBytes \"1m\"",
+      "op": "memoryBytes",
+      "args": [
+        "1m"
+      ],
+      "outcome": {
+        "ok": true,
+        "value": 1048576
+      }
+    },
+    {
+      "name": "memoryBytes \"1g\"",
+      "op": "memoryBytes",
+      "args": [
+        "1g"
+      ],
+      "outcome": {
+        "ok": true,
+        "value": 1073741824
+      }
+    },
+    {
+      "name": "memoryBytes \"2g\"",
+      "op": "memoryBytes",
+      "args": [
+        "2g"
+      ],
+      "outcome": {
+        "ok": true,
+        "value": 2147483648
+      }
+    },
+    {
+      "name": "memoryBytes \"512\"",
+      "op": "memoryBytes",
+      "args": [
+        "512"
+      ],
+      "outcome": {
+        "ok": true,
+        "value": 512
+      }
+    },
+    {
+      "name": "memoryBytes \"2048m\"",
+      "op": "memoryBytes",
+      "args": [
+        "2048m"
+      ],
+      "outcome": {
+        "ok": true,
+        "value": 2147483648
+      }
+    },
+    {
+      "name": "memoryBytes \"1500m\"",
+      "op": "memoryBytes",
+      "args": [
+        "1500m"
+      ],
+      "outcome": {
+        "ok": true,
+        "value": 1572864000
+      }
+    },
+    {
+      "name": "memoryBytes \"2049m\"",
+      "op": "memoryBytes",
+      "args": [
+        "2049m"
+      ],
+      "outcome": {
+        "ok": true,
+        "value": 2148532224
+      }
+    },
+    {
+      "name": "memoryBytes \"\"",
+      "op": "memoryBytes",
+      "args": [
+        ""
+      ],
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": " is not a memory size: a whole number of bytes with an optional unit b, k, m or g."
+        }
+      }
+    },
+    {
+      "name": "memoryBytes \"lots\"",
+      "op": "memoryBytes",
+      "args": [
+        "lots"
+      ],
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "lots is not a memory size: a whole number of bytes with an optional unit b, k, m or g."
+        }
+      }
+    },
+    {
+      "name": "memoryBytes \"0g\"",
+      "op": "memoryBytes",
+      "args": [
+        "0g"
+      ],
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "0g is not a memory size: a whole number of bytes with an optional unit b, k, m or g."
+        }
+      }
+    },
+    {
+      "name": "memoryBytes \"1.5g\"",
+      "op": "memoryBytes",
+      "args": [
+        "1.5g"
+      ],
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "1.5g is not a memory size: a whole number of bytes with an optional unit b, k, m or g."
+        }
+      }
+    },
+    {
+      "name": "memoryBytes \"-1m\"",
+      "op": "memoryBytes",
+      "args": [
+        "-1m"
+      ],
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "-1m is not a memory size: a whole number of bytes with an optional unit b, k, m or g."
+        }
+      }
+    },
+    {
+      "name": "memoryBytes \"g\"",
+      "op": "memoryBytes",
+      "args": [
+        "g"
+      ],
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "g is not a memory size: a whole number of bytes with an optional unit b, k, m or g."
+        }
+      }
+    },
+    {
+      "name": "memoryBytes \"01g\"",
+      "op": "memoryBytes",
+      "args": [
+        "01g"
+      ],
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "01g is not a memory size: a whole number of bytes with an optional unit b, k, m or g."
+        }
+      }
+    },
+    {
+      "name": "memoryBytes \"2gb\"",
+      "op": "memoryBytes",
+      "args": [
+        "2gb"
+      ],
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "2gb is not a memory size: a whole number of bytes with an optional unit b, k, m or g."
+        }
+      }
+    },
+    {
+      "name": "cpuQuotaMicroseconds(2)",
+      "op": "cpuQuotaMicroseconds",
+      "args": [
+        2
+      ],
+      "outcome": {
+        "ok": true,
+        "value": 200000
+      }
+    },
+    {
+      "name": "cpuQuotaMicroseconds(1.5)",
+      "op": "cpuQuotaMicroseconds",
+      "args": [
+        1.5
+      ],
+      "outcome": {
+        "ok": true,
+        "value": 150000
+      }
+    },
+    {
+      "name": "cpuQuotaMicroseconds(0.1)",
+      "op": "cpuQuotaMicroseconds",
+      "args": [
+        0.1
+      ],
+      "outcome": {
+        "ok": true,
+        "value": 10000
+      }
+    },
+    {
+      "name": "cpuQuotaMicroseconds(0.07)",
+      "op": "cpuQuotaMicroseconds",
+      "args": [
+        0.07
+      ],
+      "outcome": {
+        "ok": true,
+        "value": 7000
+      }
+    },
+    {
+      "name": "cpuQuotaMicroseconds(0.01)",
+      "op": "cpuQuotaMicroseconds",
+      "args": [
+        0.01
+      ],
+      "outcome": {
+        "ok": true,
+        "value": 1000
+      }
+    },
+    {
+      "name": "cpuQuotaMicroseconds(4)",
+      "op": "cpuQuotaMicroseconds",
+      "args": [
+        4
+      ],
+      "outcome": {
+        "ok": true,
+        "value": 400000
+      }
+    },
+    {
+      "name": "parallelJobs cpus=2",
+      "op": "parallelJobs",
+      "args": [
+        {
+          "memory": "2g",
+          "cpus": 2,
+          "pidsLimit": 512
+        }
+      ],
+      "outcome": {
+        "ok": true,
+        "value": 2
+      }
+    },
+    {
+      "name": "parallelJobs cpus=4",
+      "op": "parallelJobs",
+      "args": [
+        {
+          "memory": "2g",
+          "cpus": 4,
+          "pidsLimit": 512
+        }
+      ],
+      "outcome": {
+        "ok": true,
+        "value": 4
+      }
+    },
+    {
+      "name": "parallelJobs cpus=2.5",
+      "op": "parallelJobs",
+      "args": [
+        {
+          "memory": "2g",
+          "cpus": 2.5,
+          "pidsLimit": 512
+        }
+      ],
+      "outcome": {
+        "ok": true,
+        "value": 2
+      }
+    },
+    {
+      "name": "parallelJobs cpus=0.5",
+      "op": "parallelJobs",
+      "args": [
+        {
+          "memory": "2g",
+          "cpus": 0.5,
+          "pidsLimit": 512
+        }
+      ],
+      "outcome": {
+        "ok": true,
+        "value": 1
+      }
+    },
+    {
+      "name": "memoryArguments default",
+      "op": "memoryArguments",
+      "args": [
+        {
+          "memory": "2g",
+          "cpus": 2,
+          "pidsLimit": 512
+        }
+      ],
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--memory=2g"
+        ]
+      }
+    },
+    {
+      "name": "memoryArguments overridden",
+      "op": "memoryArguments",
+      "args": [
+        {
+          "memory": "512m",
+          "cpus": 1.5,
+          "pidsLimit": 64
+        }
+      ],
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--memory=512m"
+        ]
+      }
+    },
+    {
+      "name": "buildLimitArguments default",
+      "op": "buildLimitArguments",
+      "args": [
+        {
+          "memory": "2g",
+          "cpus": 2,
+          "pidsLimit": 512
+        }
+      ],
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--memory=2g",
+          "--cpu-period=100000",
+          "--cpu-quota=200000"
+        ]
+      }
+    },
+    {
+      "name": "buildLimitArguments overridden",
+      "op": "buildLimitArguments",
+      "args": [
+        {
+          "memory": "512m",
+          "cpus": 1.5,
+          "pidsLimit": 64
+        }
+      ],
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--memory=512m",
+          "--cpu-period=100000",
+          "--cpu-quota=150000"
+        ]
+      }
+    },
+    {
+      "name": "diskWeightArguments wrapper with capture environment off",
+      "op": "diskWeightArguments",
+      "args": [],
+      "outcome": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "runLimitArguments default with capture environment off",
+      "op": "runLimitArguments",
+      "args": [
+        {
+          "limits": {
+            "memory": "2g",
+            "cpus": 2,
+            "pidsLimit": 512
+          },
+          "withPidsLimit": true
+        }
+      ],
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--memory=2g",
+          "--cpus=2",
+          "--pids-limit=512"
+        ]
+      }
+    },
+    {
+      "name": "runLimitArguments overridden without pids with capture environment off",
+      "op": "runLimitArguments",
+      "args": [
+        {
+          "limits": {
+            "memory": "512m",
+            "cpus": 1.5,
+            "pidsLimit": 64
+          },
+          "withPidsLimit": false
+        }
+      ],
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--memory=512m",
+          "--cpus=1.5"
+        ]
+      }
+    },
+    {
+      "name": "core containerLimitArguments with injected missing cgroup root",
+      "op": "containerLimitArguments",
+      "args": [
+        {
+          "memory": "2g",
+          "cpus": 2,
+          "pidsLimit": 512,
+          "environment": {},
+          "controlGroupRoot": "/nonexistent-fixture-cgroup-root-for-container-limit-vector",
+          "userId": 1000
+        }
+      ],
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--memory=2g",
+          "--cpus=2",
+          "--pids-limit=512",
+          "--blkio-weight=10",
+          "--cgroup-conf=io.weight=10"
+        ]
+      }
+    },
+    {
+      "name": "core diskWeightArguments switch off",
+      "op": "core.diskWeightArguments",
+      "args": [
+        {
+          "environment": {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off"
+          },
+          "controlGroupRoot": "/nonexistent-fixture-cgroup-root-for-container-limit-vector",
+          "userId": 1000
+        }
+      ],
+      "outcome": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "core diskWeightArguments missing cgroup root keeps weight",
+      "op": "core.diskWeightArguments",
+      "args": [
+        {
+          "environment": {},
+          "controlGroupRoot": "/nonexistent-fixture-cgroup-root-for-container-limit-vector",
+          "userId": 1000
+        }
+      ],
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--blkio-weight=10",
+          "--cgroup-conf=io.weight=10"
+        ]
+      }
+    }
+  ]
+}

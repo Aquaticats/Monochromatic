@@ -1,0 +1,491 @@
+{
+  "suite": "parseContainerLimitOptions",
+  "side": "host",
+  "source": [
+    "package/git-policy/cli/bin/container-limits.ts",
+    "package/mutation-test/cli-cargo-mutants/src/container-limits.ts"
+  ],
+  "cases": [
+    {
+      "name": "no options yields defaults and empty rest",
+      "input": {
+        "options": [],
+        "acceptPidsLimit": true
+      },
+      "outcome": {
+        "ok": true,
+        "result": {
+          "limits": {
+            "memory": "2g",
+            "cpus": 2,
+            "pidsLimit": 512
+          },
+          "rest": [],
+          "givenFlags": []
+        }
+      }
+    },
+    {
+      "name": "build-git-test-image accepts memory, cpus and pids-limit",
+      "input": {
+        "options": [
+          "--memory",
+          "512m",
+          "--cpus",
+          "1.5",
+          "--pids-limit",
+          "64"
+        ],
+        "acceptPidsLimit": true
+      },
+      "outcome": {
+        "ok": true,
+        "result": {
+          "limits": {
+            "memory": "512m",
+            "cpus": 1.5,
+            "pidsLimit": 64
+          },
+          "rest": [],
+          "givenFlags": [
+            "--memory",
+            "--cpus",
+            "--pids-limit"
+          ]
+        }
+      }
+    },
+    {
+      "name": "build-git-test-image leaves unknown arguments in rest",
+      "input": {
+        "options": [
+          "--memory",
+          "2g",
+          "--bogus",
+          "value"
+        ],
+        "acceptPidsLimit": true
+      },
+      "outcome": {
+        "ok": true,
+        "result": {
+          "limits": {
+            "memory": "2g",
+            "cpus": 2,
+            "pidsLimit": 512
+          },
+          "rest": [
+            "--bogus",
+            "value"
+          ],
+          "givenFlags": [
+            "--memory"
+          ]
+        }
+      }
+    },
+    {
+      "name": "finds a limit after declared valueless flags and keeps them alone",
+      "input": {
+        "options": [
+          "--list",
+          "--core",
+          "--memory",
+          "4g",
+          "--shard",
+          "1/3"
+        ],
+        "acceptPidsLimit": true,
+        "valuelessFlags": [
+          "--list",
+          "--core"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "result": {
+          "limits": {
+            "memory": "4g",
+            "cpus": 2,
+            "pidsLimit": 512
+          },
+          "rest": [
+            "--list",
+            "--core",
+            "--shard",
+            "1/3"
+          ],
+          "givenFlags": [
+            "--memory"
+          ]
+        }
+      }
+    },
+    {
+      "name": "misses a limit after an undeclared valueless flag",
+      "input": {
+        "options": [
+          "--core",
+          "--memory",
+          "4g"
+        ],
+        "acceptPidsLimit": true
+      },
+      "outcome": {
+        "ok": true,
+        "result": {
+          "limits": {
+            "memory": "2g",
+            "cpus": 2,
+            "pidsLimit": 512
+          },
+          "rest": [
+            "--core",
+            "--memory",
+            "4g"
+          ],
+          "givenFlags": []
+        }
+      }
+    },
+    {
+      "name": "reports every repeated limit flag and lets the last repeat win",
+      "input": {
+        "options": [
+          "--cpus",
+          "4",
+          "--memory",
+          "3g",
+          "--cpus",
+          "3"
+        ],
+        "acceptPidsLimit": false
+      },
+      "outcome": {
+        "ok": true,
+        "result": {
+          "limits": {
+            "memory": "3g",
+            "cpus": 3,
+            "pidsLimit": 512
+          },
+          "rest": [],
+          "givenFlags": [
+            "--cpus",
+            "--memory",
+            "--cpus"
+          ]
+        }
+      }
+    },
+    {
+      "name": "accepts every memory unit and a bare byte count",
+      "input": {
+        "options": [
+          "--memory",
+          "1048576",
+          "--memory",
+          "64b",
+          "--memory",
+          "512k",
+          "--memory",
+          "512m",
+          "--memory",
+          "2g"
+        ],
+        "acceptPidsLimit": false
+      },
+      "outcome": {
+        "ok": true,
+        "result": {
+          "limits": {
+            "memory": "2g",
+            "cpus": 2,
+            "pidsLimit": 512
+          },
+          "rest": [],
+          "givenFlags": [
+            "--memory",
+            "--memory",
+            "--memory",
+            "--memory",
+            "--memory"
+          ]
+        }
+      }
+    },
+    {
+      "name": "accepts CPU counts with up to two decimals down to 0.01",
+      "input": {
+        "options": [
+          "--cpus",
+          "1",
+          "--cpus",
+          "0.5",
+          "--cpus",
+          "0.01",
+          "--cpus",
+          "2.25",
+          "--cpus",
+          "16"
+        ],
+        "acceptPidsLimit": false
+      },
+      "outcome": {
+        "ok": true,
+        "result": {
+          "limits": {
+            "memory": "2g",
+            "cpus": 16,
+            "pidsLimit": 512
+          },
+          "rest": [],
+          "givenFlags": [
+            "--cpus",
+            "--cpus",
+            "--cpus",
+            "--cpus",
+            "--cpus"
+          ]
+        }
+      }
+    },
+    {
+      "name": "rejects --memory 0",
+      "input": {
+        "options": [
+          "--memory",
+          "0"
+        ],
+        "acceptPidsLimit": true
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--memory must be a whole number of bytes with an optional unit b, k, m or g (for example 512m or 2g), got 0."
+        }
+      }
+    },
+    {
+      "name": "rejects --memory 2gb",
+      "input": {
+        "options": [
+          "--memory",
+          "2gb"
+        ],
+        "acceptPidsLimit": true
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--memory must be a whole number of bytes with an optional unit b, k, m or g (for example 512m or 2g), got 2gb."
+        }
+      }
+    },
+    {
+      "name": "rejects --memory -1g",
+      "input": {
+        "options": [
+          "--memory",
+          "-1g"
+        ],
+        "acceptPidsLimit": true
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--memory must be a whole number of bytes with an optional unit b, k, m or g (for example 512m or 2g), got -1g."
+        }
+      }
+    },
+    {
+      "name": "rejects --memory 01g",
+      "input": {
+        "options": [
+          "--memory",
+          "01g"
+        ],
+        "acceptPidsLimit": true
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--memory must be a whole number of bytes with an optional unit b, k, m or g (for example 512m or 2g), got 01g."
+        }
+      }
+    },
+    {
+      "name": "rejects --memory with no value",
+      "input": {
+        "options": [
+          "--memory"
+        ],
+        "acceptPidsLimit": true
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--memory must be a whole number of bytes with an optional unit b, k, m or g (for example 512m or 2g), got no value."
+        }
+      }
+    },
+    {
+      "name": "rejects --cpus 0",
+      "input": {
+        "options": [
+          "--cpus",
+          "0"
+        ],
+        "acceptPidsLimit": true
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--cpus must be a number of CPUs from 0.01 with at most 2 decimals; fractions are allowed (for example 2 or 1.5), got 0."
+        }
+      }
+    },
+    {
+      "name": "rejects --cpus 0.001",
+      "input": {
+        "options": [
+          "--cpus",
+          "0.001"
+        ],
+        "acceptPidsLimit": true
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--cpus must be a number of CPUs from 0.01 with at most 2 decimals; fractions are allowed (for example 2 or 1.5), got 0.001."
+        }
+      }
+    },
+    {
+      "name": "rejects --cpus 1.5.2",
+      "input": {
+        "options": [
+          "--cpus",
+          "1.5.2"
+        ],
+        "acceptPidsLimit": true
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--cpus must be a number of CPUs from 0.01 with at most 2 decimals; fractions are allowed (for example 2 or 1.5), got 1.5.2."
+        }
+      }
+    },
+    {
+      "name": "rejects --cpus -2",
+      "input": {
+        "options": [
+          "--cpus",
+          "-2"
+        ],
+        "acceptPidsLimit": true
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--cpus must be a number of CPUs from 0.01 with at most 2 decimals; fractions are allowed (for example 2 or 1.5), got -2."
+        }
+      }
+    },
+    {
+      "name": "rejects --cpus two",
+      "input": {
+        "options": [
+          "--cpus",
+          "two"
+        ],
+        "acceptPidsLimit": true
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--cpus must be a number of CPUs from 0.01 with at most 2 decimals; fractions are allowed (for example 2 or 1.5), got two."
+        }
+      }
+    },
+    {
+      "name": "rejects --cpus with an empty value",
+      "input": {
+        "options": [
+          "--cpus",
+          ""
+        ],
+        "acceptPidsLimit": true
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--cpus must be a number of CPUs from 0.01 with at most 2 decimals; fractions are allowed (for example 2 or 1.5), got no value."
+        }
+      }
+    },
+    {
+      "name": "rejects --pids-limit 0 with a process cap",
+      "input": {
+        "options": [
+          "--pids-limit",
+          "0"
+        ],
+        "acceptPidsLimit": true
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--pids-limit must be a whole number of processes from 1 (for example 128), got 0."
+        }
+      }
+    },
+    {
+      "name": "rejects --pids-limit 1.5",
+      "input": {
+        "options": [
+          "--pids-limit",
+          "1.5"
+        ],
+        "acceptPidsLimit": true
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--pids-limit must be a whole number of processes from 1 (for example 128), got 1.5."
+        }
+      }
+    },
+    {
+      "name": "rejects --pids-limit where the task has no process cap",
+      "input": {
+        "options": [
+          "--pids-limit",
+          "64"
+        ],
+        "acceptPidsLimit": false
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--pids-limit is not accepted by this task: its container has no process cap."
+        }
+      }
+    }
+  ]
+}

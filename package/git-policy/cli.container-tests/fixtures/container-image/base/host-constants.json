@@ -1,0 +1,28 @@
+{
+  "suite": "native-test-base constants and exported host paths",
+  "side": "host",
+  "source": [
+    "package/git-policy/cli/bin/native-test-base-the-base-image.ts",
+    "package/test-harness/core-matrix/src/locked-rust-toolchain.ts",
+    "package/git-policy/cli/bin/native-verification-process.ts"
+  ],
+  "normalization": "Each exported absolute host path is converted with posix path.relative(repositoryRoot, value); the probe fails if a path lies outside the repository root.",
+  "repositories": {
+    "gateRepository": "localhost/git-policy-native-test-base",
+    "endToEndRepository": "localhost/cli-git-concurrent-e2e"
+  },
+  "buildArguments": {
+    "browserslistDataLockArgument": "BROWSERSLIST_DATA_LOCK",
+    "browserslistDataDownloadArgument": "BROWSERSLIST_DATA_DOWNLOAD",
+    "rustToolchainArgument": "RUST_TOOLCHAIN"
+  },
+  "hostPaths": {
+    "gateContainerfilePath": "package/git-policy/cli/native-test-base.Containerfile",
+    "browserslistDataLockPath": "browserslist-data.lock.json",
+    "browserslistDataDownloadPath": "package/git-policy/cli/native-test-base/browserslist-data-download.py",
+    "endToEndContainerfilePath": "package/git-policy/cli/e2e/concurrent-commits.Containerfile"
+  },
+  "hostBuildEnvironment": {
+    "PODMAN_BUILD_TEMP_DIRECTORY": "/dev/shm"
+  }
+}

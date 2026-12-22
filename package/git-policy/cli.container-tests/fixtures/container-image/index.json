@@ -1,0 +1,228 @@
+{
+  "boundary": "Reference fixtures for the container image build: build-git-test-image options, container limits, base image naming and tag, base Containerfile inputs, and generated test Containerfile text.",
+  "sourceRevision": "4f99689a7756fec443314b6917628f6f9f565143",
+  "sourceFiles": [
+    {
+      "path": "package/git-policy/cli/bin/build-git-test-image.ts",
+      "sha256": "f52fb614b52c30b673f2a0b5d99a84d46ba185d27933faa5748cc069084df95c",
+      "bytes": 5773
+    },
+    {
+      "path": "package/git-policy/cli/bin/container-limits.ts",
+      "sha256": "ff672b459af64be8ed454c5b8c9b9a7f742e88f865d14c5d0bec7de0ce3e083e",
+      "bytes": 473
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/container-limits.ts",
+      "sha256": "2498069295ecede3d3cb71d9b34d7854aa1d22ea8d3693e65b34b98a318afe57",
+      "bytes": 14440
+    },
+    {
+      "path": "package/container-limit/core/src/index.ts",
+      "sha256": "f581581418267aeb1a85b29790b6e49156f802ccd7e8d289231b9d88d75b7560",
+      "bytes": 8067
+    },
+    {
+      "path": "package/container-limit/core/src/disk-weight-support.ts",
+      "sha256": "aa5d4b6b0c4099dafe5e35c17fa4a6c1f73e646e48900ec5702953805bc1c31f",
+      "bytes": 10712
+    },
+    {
+      "path": "package/container-limit/core/src/disk-weight-files.ts",
+      "sha256": "dba1e4ea8e457aea38ef93c4b739c50d7e37512d825ab07f6a5cbf67ed0b65be",
+      "bytes": 6547
+    },
+    {
+      "path": "package/container-limit/core/src/disk-weight-options.ts",
+      "sha256": "7bdae2557483979cf09ad9d66dcef80f82c402cd67e13a45da9a3bc56b0eb0ee",
+      "bytes": 2680
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-gate-container-limits.ts",
+      "sha256": "8a0d77afe98a58f23236d3a5401c6340f767a28ee8a7bec7556092722c5be4ca",
+      "bytes": 16552
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-test-base.ts",
+      "sha256": "1b96e90e39c046fd1563facdebe6043d82bf76d959296e09dced2d55c1a3bd41",
+      "bytes": 10521
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-test-base-the-base-image.ts",
+      "sha256": "888e693811106289d34a6b395b9b804ad9c130b54aca01a08e322348573463a9",
+      "bytes": 9577
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-test-containerfile.ts",
+      "sha256": "874e27338ae3aa814bdab76205e2125333d6beb2c3351ad46bda9c539810707f",
+      "bytes": 9158
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-layered-build.ts",
+      "sha256": "f0d0ce9f52fba60c4c9fa00afe6cb5cacb0771baf02e0cab3de515bd9b166728",
+      "bytes": 11129
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-wrapper-snapshot.ts",
+      "sha256": "93dcf47177d141e1e9d794e1aefe6f5572042723cf71b80477f347dde32abbfc",
+      "bytes": 10649
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-test-settings-file.ts",
+      "sha256": "7f13b058bcad9f2032e5c39c12930af4d7736a7ad1ba8c810091bd9b5c35d4a4",
+      "bytes": 2200
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-fuzz-base-image.ts",
+      "sha256": "96dd9eb439adbef036dbe104644fb7805f5a31a65afa1576ec49b529e3dcd5e9",
+      "bytes": 23594
+    },
+    {
+      "path": "package/test-harness/core-matrix/src/locked-rust-toolchain.ts",
+      "sha256": "60484ef3fa5d6a93b9ea3f5273d1123cf6fd7787aa2696248000fc3cb11c4354",
+      "bytes": 4649
+    },
+    {
+      "path": "package/git-policy/cli/native-test-base.Containerfile",
+      "sha256": "5ce7ca5b5b00f4dfc506979dbee6cac2975ecbdf2f6feea088bc08cd7b7fa8c8",
+      "bytes": 12712
+    },
+    {
+      "path": "package/git-policy/cli/native-test-base/browserslist-data-download.py",
+      "sha256": "2b6aa7a59301e7223ba93a3b56ba0b3f1e08a857b755a3502234f35814f00bbc",
+      "bytes": 13773
+    },
+    {
+      "path": "package/git-policy/cli/e2e/concurrent-commits.Containerfile",
+      "sha256": "233eebc2e7f5d29599f8eb6832c87c382f58714040870eabb4b9448f7cfad017",
+      "bytes": 2795
+    },
+    {
+      "path": "browserslist-data.lock.json",
+      "sha256": "e2139b8677d7c4afcf1af37faf23f43c7303c68dc6047eef26b34813aafb74cf",
+      "bytes": 390
+    },
+    {
+      "path": "chromapm.lock.json",
+      "sha256": "97a26988817cfb2c8cbbe908937f8f64e6d69fc6a05baced22baf48ad8ba8088",
+      "bytes": 65196
+    }
+  ],
+  "hostGuestBoundary": {
+    "host": [
+      "parseContainerLimitOptions argv and provenances",
+      "container-limits and native-gate-container-limits argument arrays",
+      "testBaseTag hash and host repository-relative path constants",
+      "repositorySettingsFileName host lookup",
+      "build-git-test-image evidence root target/verification and podman CLI arguments",
+      "native-layered-build generates instruction text on the host"
+    ],
+    "guest": [
+      "native-test-base.Containerfile and concurrent-commits.Containerfile text",
+      "testContainerfile generated image text",
+      "guest paths /work, /work/package, /opt/tester-home, /opt/rustup, /var/cache/pacman/pkg, /usr/share/man, /control",
+      "guest commands pacman --query, /usr/bin/git --version, rustc --version and cargo nextest"
+    ]
+  },
+  "normalizations": [
+    "Exported host absolute paths in base/host-constants.json are converted with posix path.relative(repositoryRoot, value); the probe fails if a path escapes the repository.",
+    "Wrapper diskWeightArguments, runLimitArguments and gateContainerBounds calls run with CONTAINER_LIMIT_DISK_WEIGHT=off because the wrapper probes host cgroup support without injection; core vectors pass explicit environment and controlGroupRoot.",
+    "NO_PROBLEM symbol is recorded as {\"accepted\": true}; rejected rules keep the exact sentence.",
+    "gateLimitsFrom output records absent raised as null.",
+    "JSON.parse error text in base/lock-toolchain.json is normalized to <JSON.parse error> after the stable is not JSON: prefix.",
+    "Synthetic fixed 64-hex image IDs replace any pulled image ID; no host pull or machine-derived ID is recorded.",
+    "Disposable scratch paths in containerfile/settings-file-cases.json are not recorded; only logical file names and returned file name are recorded.",
+    "Input copies under inputs/ are byte-identical copies of tracked repository files at sourceRevision."
+  ],
+  "gaps": [
+    "bin/build-git-test-image.ts exports no functions: its inline extra-argument refusal, reported package count check, git version prefix check, compiler nightly check, result.json composition and final console line are not exported pure functions and are not captured; no image pull, build or container run was executed.",
+    "bin/native-test-base.ts ensureTestBase, ensureEndToEndBase, ensureDerivedImage, buildDerivedImage and lockedRustToolchain read files, search the lock and run podman; missing Containerfile, lock or download file errors and pull/build failures have no pure function to capture.",
+    "bin/native-test-base-the-base-image.ts pullCachyosLatest and localImageIds run the resolver and podman and read host image state; their outcomes are gaps. Only testBaseTag and constants are captured.",
+    "bin/native-verification-process.ts command runner cleanup, deadlines, capture overflow and podmanBuildEnvironment env merging are not pure functions and are gaps.",
+    "Wrapper diskWeightArguments, runLimitArguments and gateContainerBounds depend on host cgroup support; the captured vectors use the documented environment switch off, while core vectors cover explicit environment and a missing cgroup root.",
+    "The base Containerfile text checks rustToolchainProblems and installedPackages are private helpers inside native-test-base.unit.test.ts and are not exported; only the exported native-fuzz-base-image rules are captured.",
+    "No live pull, image build, container run, machine change, benchmark or mutation was performed."
+  ],
+  "fixtures": [
+    {
+      "path": "base/base-name-validation.json",
+      "sha256": "65d5dc95fd323c11eb6ff5bbda7f1414b30fd480e81606b7a00e103bc5819c4b",
+      "bytes": 8854
+    },
+    {
+      "path": "base/host-constants.json",
+      "sha256": "829b879d6fa8d11d9f15feec5cc7ddec6c29d036deea524eb733b6a3a0a69155",
+      "bytes": 1292
+    },
+    {
+      "path": "base/lock-toolchain.json",
+      "sha256": "cc2f76c174614d45ea099d7c3eb4b9ef252da50b1d43e3b880ee00d250a16230",
+      "bytes": 3266
+    },
+    {
+      "path": "base/tag-vectors.json",
+      "sha256": "7345c14593c7b09cadfd961ece6ed7d9b8b94a25ffbcffaa9d5994fb448582a3",
+      "bytes": 4399
+    },
+    {
+      "path": "containerfile/generated-containerfile-inputs.json",
+      "sha256": "2458d56d472dbf08ce37b10d2b5a963bf8a89849f82aa63ac59bf3fc44b0655b",
+      "bytes": 2695
+    },
+    {
+      "path": "containerfile/generated-test-containerfile-alt.txt",
+      "sha256": "cdb79f97ce2ab9a51a451b17551225bc3a08d1103def78f8e85d8f5fc3bf0bd6",
+      "bytes": 2695
+    },
+    {
+      "path": "containerfile/generated-test-containerfile.txt",
+      "sha256": "eb92821226aecd8e4c6cf1e07dabcb884cd718713d499e67cbdd345ea7dd7b02",
+      "bytes": 2722
+    },
+    {
+      "path": "containerfile/layered-build-vectors.json",
+      "sha256": "c323f7452f7c6ea8b0d5baaae51233cd7bfb841a6a964b77338df9d5ceb7d664",
+      "bytes": 1559
+    },
+    {
+      "path": "containerfile/settings-file-cases.json",
+      "sha256": "f93ea03d02c68c22c03ac1957ef3127b94f4326734fc79d1df4892943081394e",
+      "bytes": 1216
+    },
+    {
+      "path": "inputs/browserslist-data-download.py",
+      "sha256": "2b6aa7a59301e7223ba93a3b56ba0b3f1e08a857b755a3502234f35814f00bbc",
+      "bytes": 13773
+    },
+    {
+      "path": "inputs/browserslist-data.lock.json",
+      "sha256": "e2139b8677d7c4afcf1af37faf23f43c7303c68dc6047eef26b34813aafb74cf",
+      "bytes": 390
+    },
+    {
+      "path": "inputs/concurrent-commits.Containerfile",
+      "sha256": "233eebc2e7f5d29599f8eb6832c87c382f58714040870eabb4b9448f7cfad017",
+      "bytes": 2795
+    },
+    {
+      "path": "inputs/native-test-base.Containerfile",
+      "sha256": "5ce7ca5b5b00f4dfc506979dbee6cac2975ecbdf2f6feea088bc08cd7b7fa8c8",
+      "bytes": 12712
+    },
+    {
+      "path": "limits/arguments-and-values.json",
+      "sha256": "a37d9a3f6a07f1f710d2a5858518234f4e9af3f5c9013f99bc0aa40a6ca9dca1",
+      "bytes": 11684
+    },
+    {
+      "path": "limits/gate-limits.json",
+      "sha256": "f88177aaca05cd2d8dc78f12b088f8c57efcba98c2444983ae27d850a19bce74",
+      "bytes": 7393
+    },
+    {
+      "path": "limits/parser-cases.json",
+      "sha256": "f974c16a9430e17c5755c57db88083bb5fabccc0ebdd7839b3aa0fff9714ce29",
+      "bytes": 11320
+    }
+  ]
+}
