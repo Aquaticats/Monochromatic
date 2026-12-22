@@ -18,7 +18,7 @@ import {
   createContainer,
   NativeVerificationError,
   runCommand,
-} from './native-verification-process.ts';
+} from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 
 /**
  Source directory inside the tested image, which is the package this campaign's suite runs in.

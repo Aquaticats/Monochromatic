@@ -32,7 +32,7 @@ import { isMissingPathError, } from './native-gate-paths.ts';
 import {
   aStandInProgramThatEndsWithItsParent,
   writeStandInNodePrograms,
-} from './stand-in-node-program-files-for-tests.ts';
+} from '@monochromatic-dev/test-harness-core/ts/stand-in-node-program-files-for-tests.ts';
 
 /**
  Permission bits that give the owner alone access.

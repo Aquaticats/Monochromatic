@@ -32,7 +32,7 @@ import {
   isInvocationRunning,
   type UnitState,
 } from './native-planted-controls-unit.ts';
-import { NativeVerificationError } from './native-verification-process.ts';
+import { NativeVerificationError } from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 
 /**
  How a directory's obligation stands.

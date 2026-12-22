@@ -73,7 +73,7 @@ import {
 import { RENTED_MACHINE_ROOT, } from './native-rented-machine-prepare.ts';
 import {
   runCommand,
-} from './native-verification-process.ts';
+} from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 
 /**
  The folder this program's scratch folders are made in, under the machine root and never inside the tree it runs against.

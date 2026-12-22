@@ -41,7 +41,7 @@ const THE_CLAIM_IT_BREAKS = 'the gate image no longer serves an offline check';
  package's TypeScript project holds only its own files, as `build-gate-image.ts` loads them.
  */
 const { defaultContainerLimits, runLimitArguments } = await import(
-  new URL('../../../git-policy/cli/bin/container-limits.ts', import.meta.url,).href,
+  new URL('../../../mutation-test/cli-cargo-mutants/src/container-limits.ts', import.meta.url,).href,
 ) as {
   readonly defaultContainerLimits: {
     readonly memory: string;

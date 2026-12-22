@@ -27,7 +27,7 @@
  */
 import type { ChildProcess, } from 'node:child_process';
 
-import { stopProcessGroup, } from './process-group-stop.ts';
+import { stopProcessGroup, } from '@monochromatic-dev/test-container-core/ts/process-group-stop.ts';
 
 /**
  The signals whose arrival ends a driver before its steps have ended.

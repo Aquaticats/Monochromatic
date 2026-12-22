@@ -15,7 +15,7 @@ import {
   baseImageNameProblem,
   containerfileBaseProblem,
   NO_PROBLEM,
-} from '../../../git-policy/cli/bin/native-fuzz-base-image.ts';
+} from '@monochromatic-dev/test-container-core/ts/native-fuzz-base-image.ts';
 
 //region Constants
 

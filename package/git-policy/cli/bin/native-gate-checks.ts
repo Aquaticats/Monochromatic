@@ -12,7 +12,7 @@ import { containerRemovalDeadlineMilliseconds, } from './native-gate-container.t
 import {
   type CommandOutcome,
   NativeVerificationError,
-} from './native-verification-process.ts';
+} from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 
 //region What the gate starts
 

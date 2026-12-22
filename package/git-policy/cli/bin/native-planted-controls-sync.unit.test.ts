@@ -20,8 +20,8 @@ import {
 import {
   NativeVerificationError,
   runCommand,
-} from './native-verification-process.ts';
-import { writeStandInNodePrograms } from './stand-in-node-program-files-for-tests.ts';
+} from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
+import { writeStandInNodePrograms } from '@monochromatic-dev/test-harness-core/ts/stand-in-node-program-files-for-tests.ts';
 
 
 /** Short deadline supplied to the real runner only for the stall test. */

@@ -17,7 +17,7 @@ import {
 } from './native-test-containerfile.ts';
 import {
   NativeVerificationError,
-} from './native-verification-process.ts';
+} from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 
 //region The option and the words the task accepts
 

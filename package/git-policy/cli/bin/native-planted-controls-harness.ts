@@ -19,18 +19,19 @@ import { join } from 'node:path';
  Identity of the runner and judge: the digest of the sources in {@link plantedHarnessFiles} (see
  {@link plantedHarnessDigest}). After changing one of them, replace this literal with the digest the unit test prints.
  */
-export const plantedHarnessId = 'cc64c038ef2d180c7c006a2332acdf1570300aa53ff5609743763bd790aeb7d7';
+export const plantedHarnessId = '626d814b858c86958e94eed31c572bfc0042fe14fa9d15b34ad06e9dfd83e12c';
 
 /**
- Sources, beside this file, that run the controls (`native-planted-controls.ts`: containers, nextest invocation, evidence),
+ Sources, relative to this file, that run the controls (`native-planted-controls.ts`: containers, nextest invocation,
+ evidence),
  judge a run (`native-planted-controls-outcome.ts`: which output counts as noticed) and start the processes
- (`native-verification-process.ts`: how commands and containers run and fail). The tables of controls are not listed: the
- record's digest of the controls covers them.
+ (`../../../test-container/core/src/native-verification-process.ts`: how commands and containers run and fail). The
+ tables of controls are not listed: the record's digest of the controls covers them.
  */
 export const plantedHarnessFiles: readonly string[] = [
   'native-planted-controls.ts',
   'native-planted-controls-outcome.ts',
-  'native-verification-process.ts',
+  '../../../test-container/core/src/native-verification-process.ts',
 ];
 
 /**

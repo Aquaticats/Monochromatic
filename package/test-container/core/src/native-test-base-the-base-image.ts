@@ -35,6 +35,10 @@ const resolverImageName = 'git-policy-cli-native-test-base';
 export const gateContainerfilePath: string = resolve(
   import.meta.dirname,
   '..',
+  '..',
+  '..',
+  'git-policy',
+  'cli',
   'native-test-base.Containerfile',
 );
 
@@ -74,6 +78,10 @@ export const browserslistDataDownloadArgument = 'BROWSERSLIST_DATA_DOWNLOAD';
 export const browserslistDataDownloadPath: string = resolve(
   import.meta.dirname,
   '..',
+  '..',
+  '..',
+  'git-policy',
+  'cli',
   'native-test-base',
   'browserslist-data-download.py',
 );
@@ -84,6 +92,10 @@ export const browserslistDataDownloadPath: string = resolve(
 export const endToEndContainerfilePath: string = resolve(
   import.meta.dirname,
   '..',
+  '..',
+  '..',
+  'git-policy',
+  'cli',
   'e2e',
   'concurrent-commits.Containerfile',
 );

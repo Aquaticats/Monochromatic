@@ -43,7 +43,7 @@ type SharedContainerLimit = {
  The shared bound and its build-argument builder, from the one copy `package/container-limit/core` holds.
  */
 const { buildLimitArguments, defaultContainerLimits } = await import(
-  new URL('../../git-policy/cli/bin/container-limits.ts', import.meta.url,).href,
+  new URL('../../mutation-test/cli-cargo-mutants/src/container-limits.ts', import.meta.url,).href,
 ) as SharedContainerLimit;
 
 //region Constants

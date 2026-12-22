@@ -29,8 +29,8 @@ import {
   containerLimitArguments,
   imageBuildLimitArguments,
 } from '../../../container-limit/core/src/index.ts';
-import { defaultContainerLimits } from '../../../git-policy/cli/bin/container-limits.ts';
-import { ensureTestBase } from '../../../git-policy/cli/bin/native-test-base.ts';
+import { defaultContainerLimits } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts/container-limits.ts';
+import { ensureTestBase } from '@monochromatic-dev/test-container-core/ts/native-test-base.ts';
 
 /** This package's directory, the working directory of both tasks. */
 const source = process.cwd();

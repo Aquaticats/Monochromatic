@@ -33,7 +33,7 @@ import {
   resolve,
 } from 'node:path';
 
-import { createNativeContext, } from './native-container-scratch.ts';
+import { createNativeContext, } from '@monochromatic-dev/test-container-core/ts/native-container-scratch.ts';
 import {
   buildLimitArguments,
   parallelJobs,
@@ -46,11 +46,11 @@ import {
   ensureEndToEndBase,
   ensureTestBase,
   pullCachyosLatest,
-} from './native-test-base.ts';
+} from '@monochromatic-dev/test-container-core/ts/native-test-base.ts';
 import {
   NativeVerificationError,
   runCommand,
-} from './native-verification-process.ts';
+} from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 
 
 /**
