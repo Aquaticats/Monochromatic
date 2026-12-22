@@ -29,7 +29,9 @@
       }
     ],
     "artifacts": {
-      "directories": {},
+      "directories": {
+        ".": "0700"
+      },
       "files": {}
     }
   },
