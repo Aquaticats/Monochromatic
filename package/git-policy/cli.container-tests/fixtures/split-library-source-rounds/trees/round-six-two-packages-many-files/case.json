@@ -1,0 +1,17 @@
+{
+  "name": "round-six-two-packages-many-files",
+  "operation": "roundSix",
+  "expected": {
+    "ok": true,
+    "value": {
+      "number": 6,
+      "round": "split-flat-re-exports",
+      "done": false,
+      "read": {
+        "count": 15,
+        "noun": "source files"
+      },
+      "reason": "9 re-export lines in 9 files stand outside a mod.rs: 4 in 4 files of the crate and 5 in 5 files of the lifted packages; first in the crate: a.rs, b.rs, c.rs, ...; first in the lifted packages: package/alpha/core-rust/src/lib.rs, package/alpha/core-rust/src/three.rs, package/alpha/core-rust/src/two.rs, ...; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+//! The library the fixture's decision lifts.
+
+/// One number this file names.
+pub const HELD: u8 = 1;
+
+/// The name this file publishes from the module another file holds.
+pub use crate::elsewhere::held;

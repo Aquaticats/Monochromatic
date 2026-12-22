@@ -1,0 +1,4 @@
+//! A module of the lifted library.
+
+/// One number this module names.
+pub const LINE: u8 = 1;

@@ -1,0 +1,86 @@
+{
+  "name": "lifted-sources-two-libraries-ordered",
+  "operation": "liftedReading",
+  "expected": {
+    "ok": true,
+    "value": {
+      "libraries": [
+        {
+          "library": "beta",
+          "packageFolder": "<root>/package/beta/core-rust",
+          "sourceFolder": "<root>/package/beta/core-rust/src",
+          "files": [
+            "<root>/package/beta/core-rust/src/lib.rs",
+            "<root>/package/beta/core-rust/src/nested/module.rs",
+            "<root>/package/beta/core-rust/src/notes.txt"
+          ],
+          "sources": [
+            "<root>/package/beta/core-rust/src/lib.rs",
+            "<root>/package/beta/core-rust/src/nested/module.rs"
+          ],
+          "texts": [
+            [
+              "<root>/package/beta/core-rust/src/lib.rs",
+              "//! Beta root.\n"
+            ],
+            [
+              "<root>/package/beta/core-rust/src/nested/module.rs",
+              "//! Beta nested.\n"
+            ]
+          ]
+        },
+        {
+          "library": "alpha",
+          "packageFolder": "<root>/package/alpha/core-rust",
+          "sourceFolder": "<root>/package/alpha/core-rust/src",
+          "files": [
+            "<root>/package/alpha/core-rust/src/folder/uses/nested.rs",
+            "<root>/package/alpha/core-rust/src/lib.rs",
+            "<root>/package/alpha/core-rust/src/uses/direct.rs"
+          ],
+          "sources": [
+            "<root>/package/alpha/core-rust/src/folder/uses/nested.rs",
+            "<root>/package/alpha/core-rust/src/lib.rs",
+            "<root>/package/alpha/core-rust/src/uses/direct.rs"
+          ],
+          "texts": [
+            [
+              "<root>/package/alpha/core-rust/src/folder/uses/nested.rs",
+              "//! A real file under a nested uses folder.\n"
+            ],
+            [
+              "<root>/package/alpha/core-rust/src/lib.rs",
+              "//! Alpha root.\n"
+            ],
+            [
+              "<root>/package/alpha/core-rust/src/uses/direct.rs",
+              "//! A real file under uses.\n"
+            ]
+          ]
+        }
+      ],
+      "files": [
+        {
+          "library": "beta",
+          "file": "<root>/package/beta/core-rust/src/lib.rs",
+          "text": "//! Beta root.\n"
+        },
+        {
+          "library": "beta",
+          "file": "<root>/package/beta/core-rust/src/nested/module.rs",
+          "text": "//! Beta nested.\n"
+        },
+        {
+          "library": "alpha",
+          "file": "<root>/package/alpha/core-rust/src/folder/uses/nested.rs",
+          "text": "//! A real file under a nested uses folder.\n"
+        },
+        {
+          "library": "alpha",
+          "file": "<root>/package/alpha/core-rust/src/lib.rs",
+          "text": "//! Alpha root.\n"
+        }
+      ]
+    }
+  }
+}

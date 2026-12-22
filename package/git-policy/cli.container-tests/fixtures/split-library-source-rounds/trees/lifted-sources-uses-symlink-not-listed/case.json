@@ -1,0 +1,52 @@
+{
+  "name": "lifted-sources-uses-symlink-not-listed",
+  "operation": "liftedReading",
+  "links": [
+    {
+      "at": "package/dependent-version-bump-check/core-rust/src/uses",
+      "to": "."
+    }
+  ],
+  "expected": {
+    "ok": true,
+    "value": {
+      "libraries": [
+        {
+          "library": "dependent-version-bump-check",
+          "packageFolder": "<root>/package/dependent-version-bump-check/core-rust",
+          "sourceFolder": "<root>/package/dependent-version-bump-check/core-rust/src",
+          "files": [
+            "<root>/package/dependent-version-bump-check/core-rust/src/lib.rs",
+            "<root>/package/dependent-version-bump-check/core-rust/src/one.rs"
+          ],
+          "sources": [
+            "<root>/package/dependent-version-bump-check/core-rust/src/lib.rs",
+            "<root>/package/dependent-version-bump-check/core-rust/src/one.rs"
+          ],
+          "texts": [
+            [
+              "<root>/package/dependent-version-bump-check/core-rust/src/lib.rs",
+              "//! The library the fixture's decision lifts.\n\n/// One number this file names.\npub const HELD: u8 = 1;\n"
+            ],
+            [
+              "<root>/package/dependent-version-bump-check/core-rust/src/one.rs",
+              "//! A module of the lifted library.\n\n/// One number this module names.\npub const LINE: u8 = 1;\n"
+            ]
+          ]
+        }
+      ],
+      "files": [
+        {
+          "library": "dependent-version-bump-check",
+          "file": "<root>/package/dependent-version-bump-check/core-rust/src/lib.rs",
+          "text": "//! The library the fixture's decision lifts.\n\n/// One number this file names.\npub const HELD: u8 = 1;\n"
+        },
+        {
+          "library": "dependent-version-bump-check",
+          "file": "<root>/package/dependent-version-bump-check/core-rust/src/one.rs",
+          "text": "//! A module of the lifted library.\n\n/// One number this module names.\npub const LINE: u8 = 1;\n"
+        }
+      ]
+    }
+  }
+}
