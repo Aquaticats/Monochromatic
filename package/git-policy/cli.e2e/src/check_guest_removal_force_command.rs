@@ -10,13 +10,15 @@
 //! // The legacy driver reads process.argv.slice(2) by hand, with one step word and flags after it.
 //! ```
 
-/// Import `Parser`, the clap derive trait that builds a typed command line.
+/// Import `Parser`,
+/// the clap derive trait that builds a typed command line.
 /// What:
 ///     `Parser` generates `try_parse_from` and `parse` from the field
 ///     attributes of one struct (sibling builder calls build the grammar by
 ///     hand for programs that learn their flags at runtime).
 /// Why:
-///     Every removal-force flag is fixed, so one struct keeps the grammar,
+///     Every removal-force flag is fixed,
+/// so one struct keeps the grammar,
 ///     the help text and the typed command in step.
 ///
 /// In TS you'd write (pseudocode):

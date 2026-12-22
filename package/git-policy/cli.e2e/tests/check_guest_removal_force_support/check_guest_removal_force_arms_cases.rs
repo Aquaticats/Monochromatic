@@ -13,8 +13,10 @@
 
 /// Import the arm catalog and helpers under test.
 /// What:
-///     `REMOVAL_FORCE_ARMS`, `RemovalForceArm`, `filterset_of`, `markers_of`
-///     and `selected_arms` are the ported arm module surface.
+///     `REMOVAL_FORCE_ARMS`,
+/// `RemovalForceArm`,
+/// `filterset_of`,
+/// `markers_of` and `selected_arms` are the ported arm module surface.
 /// Why:
 ///     The integration test compares every captured arm answer with them.
 ///
@@ -32,7 +34,9 @@ use git_policy_cli_e2e::check_guest_removal_force_arms::{
 
 /// Import fixture readers and JSON builders.
 /// What:
-///     `field`, `fixture`, `object_of` and `string_list` read one case's input
+///     `field`,
+/// `fixture`,
+/// `object_of` and `string_list` read one case's input
 ///     and expected records.
 /// Why:
 ///     The captured JSON document is parsed and compared without bespoke

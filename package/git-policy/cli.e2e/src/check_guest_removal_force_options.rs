@@ -403,7 +403,8 @@ pub fn default_log_directory() -> String {
 ///  The repository's `package` root above this crate's manifest folder.
 ///  `PathBuf` owns the joined path for the snapshot copy.
 /// Why:
-///  The wrapper snapshot copies crates below `package`, and the binary must
+///  The wrapper snapshot copies crates below `package`,
+///  and the binary must
 ///  find them without depending on the process directory.
 ///
 /// In TS you'd write (pseudocode):
@@ -426,7 +427,8 @@ pub fn package_root_above_crate() -> PathBuf {
 /// What:
 ///  Resolve the parsed command into the driver's options and backend.
 ///  `command` is borrowed because resolution only reads it,
-///  defaults are borrowed `&str`, and the result owns the options and backend.
+///  defaults are borrowed `&str`,
+///  and the result owns the options and backend.
 /// Why:
 ///  Backend validation runs first,
 ///  then arm validation,

@@ -28,8 +28,10 @@ mod check_guest_removal_force_case_folder;
 
 /// Import the driver entry points and helpers under test.
 /// What:
-///     `DEFAULT_GUEST_NAME`, `RemovalForceStep`,
-///     `default_log_directory`, `package_root_above_crate`,
+///     `DEFAULT_GUEST_NAME`,
+/// `RemovalForceStep`,
+///     `default_log_directory`,
+/// `package_root_above_crate`,
 ///     `parse_removal_force_command` and `RemovalForceCommand` are the
 ///     reusable CLI surface.
 /// Why:

@@ -28,8 +28,10 @@ use clap::Parser;
 
 /// Import the reusable driver's public entry points and constants.
 /// What:
-///     `RemovalForceCommand`, `RemovalForceCliEnvironment`,
-///     `run_removal_force_command`, `DEFAULT_GUEST_NAME`,
+///     `RemovalForceCommand`,
+/// `RemovalForceCliEnvironment`,
+///     `run_removal_force_command`,
+/// `DEFAULT_GUEST_NAME`,
 ///     `default_log_directory` and `package_root_above_crate` are the
 ///     driver surface this executable binds.
 /// Why:

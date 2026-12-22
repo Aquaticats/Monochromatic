@@ -78,9 +78,12 @@ use crate::check_guest_removal_force_arms::{
 
 /// Import this driver's constants and options.
 /// What:
-///     `ARM_SHELL_LOG`, `BUILD_LOG`, the finish margins, timeout bounds and
-///     `RUN_LABEL` are the captured driver values; `RemovalForceOptions` is
-///     the resolved option record.
+///     `ARM_SHELL_LOG`,
+/// `BUILD_LOG`,
+/// the finish margins,
+/// timeout bounds and
+///     `RUN_LABEL` are the captured driver values;
+/// `RemovalForceOptions` is the resolved option record.
 /// Why:
 ///     Every step reads its fixed log names and timeouts from those constants.
 ///
@@ -133,7 +136,8 @@ use git_policy_cli_container_tests::guest_script_backend_words::GuestScriptBacke
 /// Import the chosen guest and guest facts records.
 /// What:
 ///     `GuestChosen` is the script helper record and `GuestFacts` the recipe
-///     and snapshot record, both holding a name and log folder.
+///     and snapshot record,
+/// both holding a name and log folder.
 /// Why:
 ///     The steps convert the resolved options into each helper's input type.
 ///
@@ -173,8 +177,8 @@ use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::ensure_gues
 
 /// Import the shared host command helpers.
 /// What:
-///     `push_worktree_snapshot` packages the wrapper tree and pushes it, and
-///     `recipe` runs one visible recipe step (sibling `host` logs a command).
+///     `push_worktree_snapshot` packages the wrapper tree and pushes it,
+/// and `recipe` runs one visible recipe step (sibling `host` logs a command).
 /// Why:
 ///     The driver delegates snapshot and recipe steps to those shared bodies.
 ///
@@ -412,7 +416,8 @@ impl<'runner, Runner: ProgramRunner> RemovalForceRun<'runner, Runner> {
     }
 
     /// What:
-    ///  Run one visible recipe step (create, prepare or destroy) for the chosen
+    ///  Run one visible recipe step (create,
+    ///  prepare or destroy) for the chosen
     ///  guest.
     /// Why:
     ///  The driver's three recipe steps and the whole-run steps share it.

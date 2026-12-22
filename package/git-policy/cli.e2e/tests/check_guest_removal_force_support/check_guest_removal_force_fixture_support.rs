@@ -45,7 +45,8 @@ use serde_json::{
 
 /// Import filesystem and permission helpers.
 /// What:
-///     `fs::create_dir_all`, `fs::write` and `PermissionsExt::from_mode`
+///     `fs::create_dir_all`,
+/// `fs::write` and `PermissionsExt::from_mode`
 ///     create disposable case files with explicit modes
 ///     (siblings `fs::create_dir` would fail on existing parents).
 /// Why:
@@ -141,7 +142,8 @@ pub fn materialize_text(
 
 /// What:
 ///  Replace one substring throughout a JSON value.
-///  `value`, `from` and `to` are borrowed and the returned tree owns copies.
+///  `value`,
+///  `from` and `to` are borrowed and the returned tree owns copies.
 /// Why:
 ///  Normalization and materialization walk all strings in a result document.
 ///
@@ -178,7 +180,8 @@ pub fn replace_text(
 ///  Normalize one replayed result back to the fixture placeholders.
 ///  The recipe path becomes `<recipe-driver>`,
 ///  the repository mirror becomes `<repo>` and the case folder becomes
-///  `<case>`, in that order so an open path is replaced once.
+///  `<case>`,
+///  in that order so an open path is replaced once.
 /// Why:
 ///  The fixture stores no temporary path and one fixed recipe-driver word.
 ///

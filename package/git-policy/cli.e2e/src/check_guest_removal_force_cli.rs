@@ -164,7 +164,8 @@ use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 
 /// Import filesystem creation and mode types.
 /// What:
-///     `fs::DirBuilder`, `DirBuilderExt::mode` and `PermissionsExt` create
+///     `fs::DirBuilder`,
+/// `DirBuilderExt::mode` and `PermissionsExt` create
 ///     and document owner-only directories (siblings `fs::create_dir_all`
 ///     would not state the mode explicitly).
 /// Why:
@@ -303,48 +304,60 @@ impl RemovalForceCliEnvironment {
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum RemovalForceStep {
-    /// What: The recipe's create step.
-    /// Why: It makes the throwaway guest.
+    /// What:
+    /// The recipe's create step.
+    /// Why:
+    /// It makes the throwaway guest.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// 'create'
     /// ```
     Create,
-    /// What: The recipe's prepare step.
-    /// Why: It installs the guest's OpenZFS and Rust toolchain.
+    /// What:
+    /// The recipe's prepare step.
+    /// Why:
+    /// It installs the guest's OpenZFS and Rust toolchain.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// 'prepare'
     /// ```
     Prepare,
-    /// What: The crate build step.
-    /// Why: It pushes the snapshot and builds inside the guest.
+    /// What:
+    /// The crate build step.
+    /// Why:
+    /// It pushes the snapshot and builds inside the guest.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// 'build'
     /// ```
     Build,
-    /// What: The arm run step.
-    /// Why: It starts the arm script and requires its markers.
+    /// What:
+    /// The arm run step.
+    /// Why:
+    /// It starts the arm script and requires its markers.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// 'arm'
     /// ```
     Arm,
-    /// What: The recipe's destroy step.
-    /// Why: It removes the throwaway guest.
+    /// What:
+    /// The recipe's destroy step.
+    /// Why:
+    /// It removes the throwaway guest.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// 'destroy'
     /// ```
     Destroy,
-    /// What: The whole create-prepare-work-destroy run.
-    /// Why: It runs the driver's own work inside the shared lifecycle.
+    /// What:
+    /// The whole create-prepare-work-destroy run.
+    /// Why:
+    /// It runs the driver's own work inside the shared lifecycle.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

@@ -27,7 +27,8 @@ use git_policy_cli_container_tests::guest_options_bounds::SWAP_GIBIBYTES;
 /// Import the shared single-word shell quoting helper.
 /// What:
 ///     `shell_quote` wraps text in single quotes and escapes each inner quote
-///     (sibling helpers build host paths, not shell words).
+///     (sibling helpers build host paths,
+/// not shell words).
 /// Why:
 ///     The arm script quotes the nextest filterset and every marker line for
 ///     the guest shell exactly as the TypeScript helper does.
@@ -54,7 +55,8 @@ pub const CRATE_DIR: &str = "/opt/removal-force-guest";
 
 /// What:
 ///  The log the arms' own nextest output is kept in inside the guest's shared
-///  folder, beside the host's pull logs.
+///  folder,
+///  beside the host's pull logs.
 ///  `&'static str` names the one constant without allocation.
 /// Why:
 ///  The arm script writes this log and the driver pulls the same name.

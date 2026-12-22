@@ -70,8 +70,12 @@ use crate::check_guest_removal_force_support::check_guest_removal_force_fake_run
 
 /// Import fixture readers and disposable setup helpers.
 /// What:
-///     `ensure_directory`, `fresh_case`, `materialize_text`, `normalize_value`,
-///     `object_of`, `seed_snapshot_package` and `set_mode` build each
+///     `ensure_directory`,
+/// `fresh_case`,
+/// `materialize_text`,
+/// `normalize_value`,
+///     `object_of`,
+/// `seed_snapshot_package` and `set_mode` build each
 ///     disposable replay.
 /// Why:
 ///     Every case writes only under its own temporary folder.

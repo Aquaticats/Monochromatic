@@ -54,7 +54,8 @@ opened a guest or performed a guest action.
 Captured at commit
 `6e6ed82e785153f75c33eebc1f583f51b9fa46b2`.
 The TypeScript sources read by the capture were unchanged by the fixture
-commit, and the old TypeScript and commands were left untouched.
+commit,
+and the old TypeScript and commands were left untouched.
 The capture ran with Node v26.15.1.
 
 The reachable TypeScript modules are listed in each document's `sources` field.
@@ -208,7 +209,8 @@ Rust CLI tests cover rejected grammar inputs separately.
 
 The capture program was a disposable Node module under the run's scratch
 folder and is not committed.
-From the repository root, with a disposable output and work folder each:
+From the repository root,
+with a disposable output and work folder each:
 
 1. Copy the reachable TypeScript files of the driver and its helpers into a
    disposable repository-shaped mirror preserving `package/git-policy/cli`.

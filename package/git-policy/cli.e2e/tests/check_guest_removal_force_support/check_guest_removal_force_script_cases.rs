@@ -12,8 +12,11 @@
 
 /// Import the script constants and builders under test.
 /// What:
-///     `ARM_LOG`, `CRATE_DIR`, `SKIP_WORD`, `THE_POOLS`, `arm_script` and
-///     `build_script` are the ported shell-text module.
+///     `ARM_LOG`,
+/// `CRATE_DIR`,
+/// `SKIP_WORD`,
+/// `THE_POOLS`,
+/// `arm_script` and `build_script` are the ported shell-text module.
 /// Why:
 ///     The captured cases compare every constant and generated script.
 ///
@@ -33,7 +36,8 @@ use git_policy_cli_e2e::check_guest_removal_force_arm_scripts::{
 
 /// Import fixture readers and JSON helpers.
 /// What:
-///     `field`, `fixture` and `string_list` read the captured script document.
+///     `field`,
+/// `fixture` and `string_list` read the captured script document.
 /// Why:
 ///     The test compares each constant and script text directly.
 ///

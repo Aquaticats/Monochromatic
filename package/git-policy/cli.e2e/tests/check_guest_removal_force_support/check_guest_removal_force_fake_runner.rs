@@ -58,8 +58,8 @@ use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 
 /// Import the typed step and host request records.
 /// What:
-///     `GuestStepCommandRequest`, `GuestQuietCommandRequest` and
-///     `GuestHostCommandRequest` carry each command's program and words.
+///     `GuestStepCommandRequest`,
+/// `GuestQuietCommandRequest` and `GuestHostCommandRequest` carry each command's program and words.
 /// Why:
 ///     The fake records those words and chooses each scripted answer.
 ///
@@ -116,8 +116,9 @@ use std::collections::BTreeMap;
 
 /// Import filesystem and Unix mode types for step logs and pulled files.
 /// What:
-///     `OpenOptions`, `OpenOptionsExt::mode`, `Permissions` and
-///     `PermissionsExt::from_mode` write the captured owner-only modes
+///     `OpenOptions`,
+/// `OpenOptionsExt::mode`,
+/// `Permissions` and `PermissionsExt::from_mode` write the captured owner-only modes
 ///     (siblings `fs::write` would inherit the process mask).
 /// Why:
 ///     Fixture log entries compare both bytes and explicit `0600` modes.

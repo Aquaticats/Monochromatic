@@ -16,7 +16,8 @@
 ///     `GuestScriptRefusal` carries the TypeScript error class name and
 ///     sentence (siblings `GuestDriverError` and plain `Error` are represented by its kind).
 /// Why:
-///     `selectedArms` throws a plain `Error` in TypeScript, so the typed
+///     `selectedArms` throws a plain `Error` in TypeScript,
+/// so the typed
 ///     refusal keeps both the class name and exact message for callers.
 ///
 /// In TS you'd write (pseudocode):
@@ -32,7 +33,8 @@ use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 ///  static catalog below (siblings `String` would allocate for each read).
 /// Why:
 ///  The driver builds the nextest filterset and required markers from this one
-///  table, so a renamed arm moves in one place.
+///  table,
+///  so a renamed arm moves in one place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -42,7 +44,8 @@ use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 pub struct RemovalForceArm {
     /// What:
     ///  The word `--arms` takes for this arm,
-    ///  such as `4a`; `&'static str` borrows the static catalog entry
+    ///  such as `4a`;
+    ///  `&'static str` borrows the static catalog entry
     ///  instead of allocating a `String`.
     /// Why:
     ///  `selectedArms` compares this spelling against the comma-separated word.
@@ -54,7 +57,8 @@ pub struct RemovalForceArm {
     pub only: &'static str,
     /// What:
     ///  The substring of the test name that nextest's `test(...)`
-    ///  predicate matches; `&'static str` borrows the catalog text.
+    ///  predicate matches;
+    ///  `&'static str` borrows the catalog text.
     /// Why:
     ///  `filtersetOf` wraps each selected test in `test(...)`.
     ///
@@ -82,8 +86,10 @@ pub struct RemovalForceArm {
 ///  A static slice is the simplest ordered record (siblings `Vec` would
 ///  allocate at run time and change no answer).
 /// Why:
-///  Selection order, filterset order and marker order all come from this one
-///  catalog, matching `removal-force-guest-arms.ts`.
+///  Selection order,
+///  filterset order and marker order all come from this one
+///  catalog,
+///  matching `removal-force-guest-arms.ts`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

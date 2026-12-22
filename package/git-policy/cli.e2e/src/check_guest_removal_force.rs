@@ -17,8 +17,10 @@
 
 /// Import the arm catalog and selection helpers for re-export.
 /// What:
-///     `RemovalForceArm`, `REMOVAL_FORCE_ARMS`, `filterset_of`, `markers_of`
-///     and `selected_arms` form the arm table's public surface.
+///     `RemovalForceArm`,
+/// `REMOVAL_FORCE_ARMS`,
+/// `filterset_of`,
+/// `markers_of` and `selected_arms` form the arm table's public surface.
 /// Why:
 ///     Callers read the catalog and compute selections through this module.
 ///
@@ -36,7 +38,11 @@ pub use crate::check_guest_removal_force_arms::{
 
 /// Import the script constants and builders for re-export.
 /// What:
-///     `ARM_LOG`, `CRATE_DIR`, `SKIP_WORD`, `ArmPool`, `THE_POOLS`,
+///     `ARM_LOG`,
+/// `CRATE_DIR`,
+/// `SKIP_WORD`,
+/// `ArmPool`,
+/// `THE_POOLS`,
 ///     `arm_script` and `build_script` form the script module's public surface.
 /// Why:
 ///     Callers and tests compare the exact scripts and constants.
@@ -57,7 +63,8 @@ pub use crate::check_guest_removal_force_arm_scripts::{
 
 /// Import the CLI dispatch and its environment and step types for re-export.
 /// What:
-///     `RemovalForceCliEnvironment`, `RemovalForceStep`,
+///     `RemovalForceCliEnvironment`,
+/// `RemovalForceStep`,
 ///     `run_removal_force_command` and `run_removal_force_cli` are the entry
 ///     points this module publishes.
 /// Why:
@@ -90,7 +97,8 @@ pub use crate::check_guest_removal_force_command::{
     parse_removal_force_command,
 };
 
-/// Import the options constants, defaults and resolution for re-export.
+/// Import the options constants,
+/// defaults and resolution for re-export.
 /// What:
 ///     The timeout and log constants,
 ///     defaults,
