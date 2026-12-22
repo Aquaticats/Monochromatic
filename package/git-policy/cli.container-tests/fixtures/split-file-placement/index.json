@@ -1,0 +1,83 @@
+{
+  "about": "Deterministic reference corpus for split file placement captured from the TypeScript implementation.",
+  "captureRevision": "66113721af6f77512e14ffd87a215a8da8c31e95",
+  "caseCount": 45,
+  "caseNames": [
+    "level of data paths agreeing keys",
+    "level of data paths disagreeing keys",
+    "level of data paths with no path keys",
+    "level of data paths from one decided key",
+    "level of data paths with leading separator",
+    "level of data paths short and nested keys agree",
+    "key of standing path without a level",
+    "key of standing path already under the level",
+    "key of standing path adds the level",
+    "key of standing path equal to the level adds the level",
+    "key of standing path with an empty path adds the level",
+    "standing twice under without a level",
+    "standing twice under already under the level",
+    "standing twice under present under the level",
+    "standing twice under absent under the level",
+    "standing twice under with empty paths",
+    "a file standing where a planning row sends it is placed by that row",
+    "a file standing where a decided row sends it is placed by that row",
+    "the split rule joins a placed module standing in the file's own source folder",
+    "the split rule does not join a placed module standing in another source folder, so the file's decided row places it",
+    "a sidecar follows a subject that a decided row places and no planning row does",
+    "a sidecar follows a subject that stands where its own row sends it",
+    "a sidecar whose subject no file of its folder names has no placement",
+    "a file its own module's row places keeps that row",
+    "two rows that send two files to one place leave the file unplaced and are named as a fault of the data",
+    "an old index file the tree does not hold has no placement",
+    "a caller without a tree uses the data tree and reads the standing-here lookup without a standing",
+    "a decided row keyed under the level places the file standing one level up at that key",
+    "the one target a folder is keyed with under the level places the file standing one level up",
+    "the split rule joins a placed module standing one level up in the file's own source folder",
+    "a sidecar standing one level up follows a subject a decided row places by its path under the level",
+    "a file standing one level up at the whole path its row sends it to is placed by that row",
+    "a file standing under the level itself is placed by its own row as it was before the level left",
+    "one path standing both under the level and one level up is refused by name, and nothing is placed",
+    "an old index standing where a tree holds it goes to its one target",
+    "an old index whose files land in several folders has no placement",
+    "an old index refusal in a folder the move already wrote takes that folder",
+    "an old index refusal without a target folder falls to the whole folder target",
+    "a test target root named by the manifest takes its decided row directly",
+    "an old index whose declared subfolder files land elsewhere has no placement",
+    "an old index of a folder with no target and no standings has no placement",
+    "placements read placement rules directly when no facts are present",
+    "placements without a mover fall back to placement rules for an old index and a sidecar",
+    "placement answer omits stands when the data has none",
+    "placement answer keeps the target folder standings of the data"
+  ],
+  "fixtures": [
+    {
+      "bytes": 667461,
+      "path": "cases.json",
+      "sha256": "3b50c242075d9b3705975685c6707633a5964fad2086ebd4698afcd77b5b3fc5"
+    }
+  ],
+  "normalization": [
+    "Object keys are sorted recursively; arrays preserve TypeScript order.",
+    "Map and Set values are written as sorted-key objects and sorted string arrays.",
+    "The disposable fixture root in paths is recorded as <root>.",
+    "Absent optional fields are omitted rather than written as null.",
+    "No Markdown file is hashed; no timings or host paths are recorded."
+  ],
+  "sources": [
+    {
+      "bytes": 6044,
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-level-a-data-path-carries.ts",
+      "sha256": "0eaa68e9502e0f8bd139f2d5ccf92c454d0a53032afc0324f86fbb3900bd86d0"
+    },
+    {
+      "bytes": 18075,
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-placements-one-files-place.ts",
+      "sha256": "67f9da336e6d81b6e4b5a0b6717c9c6d93f730af2126b53abcdaf772b62d6649"
+    },
+    {
+      "bytes": 6017,
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-placements.ts",
+      "sha256": "dc1f4b9f8586783a4c1d63580df2043595e742517e059a8c0f1ef0e77f34ff5b"
+    }
+  ]
+}
