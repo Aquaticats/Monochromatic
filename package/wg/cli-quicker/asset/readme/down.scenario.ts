@@ -57,7 +57,13 @@ const scenario: Scenario = {
   unorderedLines: [
     CONFIG_NOTICE,
     LOGGER_FALLBACK,
-    LOGGER_INTERNAL_ERROR,
+  ],
+  knownDefectLines: [
+    {
+      issue: 7_184,
+      text: LOGGER_INTERNAL_ERROR,
+      maxOccurrences: 2,
+    },
   ],
   steps: [
     {

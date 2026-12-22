@@ -504,6 +504,94 @@ await describe({
           },
         },),
         it({
+          name: 'keeps known-defect session lines and refuses malformed, repeated or overlapping declarations',
+          fn: async () => {
+            /**
+             Scenario declaring one known-defect line with its issue and count.
+             */
+            const scenario = validateScenario({
+              name: 'defect',
+              title: 'Defect',
+              knownDefectLines: [
+                {
+                  issue: 7_184,
+                  text: 'logger internal error: failed',
+                  maxOccurrences: 2,
+                },
+              ],
+              steps: [{ kind: 'waitForExit', },],
+            },);
+            expect(scenario.knownDefectLines,).toEqual([
+              {
+                issue: 7_184,
+                text: 'logger internal error: failed',
+                maxOccurrences: 2,
+              },
+            ],);
+            /**
+             Failure messages from malformed known-defect declarations.
+             */
+            const failures: string[] = [];
+            /**
+             Malformed known-defect field values.
+             */
+            const cases: unknown[] = [
+              'not-array',
+              [7,],
+              [{ text: 'line', maxOccurrences: 1, },],
+              [{ issue: 0, text: 'line', maxOccurrences: 1, },],
+              [{ issue: 7_184, text: '', maxOccurrences: 1, },],
+              [{ issue: 7_184, text: 'one\ntwo', maxOccurrences: 1, },],
+              [{ issue: 7_184, text: 'line', maxOccurrences: 0, },],
+              [
+                { issue: 7_184, text: 'line', maxOccurrences: 1, },
+                { issue: 7_184, text: 'line', maxOccurrences: 1, },
+              ],
+            ];
+            for (const knownDefectLines of cases) {
+              try {
+                validateScenario({
+                  name: 'bad',
+                  title: 'Bad',
+                  knownDefectLines,
+                  steps: [{ kind: 'waitForExit', },],
+                },);
+              }
+              catch (error) {
+                failures.push(caughtValueText(error,),);
+              }
+            }
+            expect(failures,).toHaveLength(cases.length,);
+            expect(failures[0],).toContain('must be an array',);
+            expect(failures[1],).toContain('must be an object',);
+            expect(failures[2],).toContain('"issue" must be a positive integer',);
+            expect(failures[3],).toContain('"issue" must be a positive integer',);
+            expect(failures[4],).toContain('"text" must be a non-empty string',);
+            expect(failures[5],).toContain('single line without line breaks',);
+            expect(failures[6],).toContain('"maxOccurrences" must be a positive integer',);
+            expect(failures[7],).toContain('repeats "line"',);
+            /**
+             Failure when one line is declared in both line fields.
+             */
+            let overlap = '';
+            try {
+              validateScenario({
+                name: 'overlap',
+                title: 'Overlap',
+                unorderedLines: ['same line',],
+                knownDefectLines: [
+                  { issue: 7_184, text: 'same line', maxOccurrences: 1, },
+                ],
+                steps: [{ kind: 'waitForExit', },],
+              },);
+            }
+            catch (error) {
+              overlap = caughtValueText(error,);
+            }
+            expect(overlap,).toContain('declared in both',);
+          },
+        },),
+        it({
           name: 'names the viewing pace defaults in milliseconds',
           fn: async () => {
             expect(DEFAULT_TYPE_CHARACTER_INTERVAL_MS,).toBeLessThan(

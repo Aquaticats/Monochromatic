@@ -8,23 +8,29 @@
  */
 
 import {
-  exitStatusOf,
-  outputTextOf,
   parseCast,
-  type Cast,
   type CastHeader,
 } from './cast.ts';
 import {
-  compareSessionLinesWithUnorderedLines,
-} from './compare-unordered-lines.ts';
+  compareSessionLinesWithDeclaredLines,
+} from './compare-declared-session-lines.ts';
 import type {
   CastDifference,
+  DefectLineAbsence,
 } from './comparison-difference.ts';
 import {
   applyMasks,
   COMPARISON_MASKS,
   type TextMask,
 } from './masks.ts';
+import {
+  comparableSession,
+  formatDifference,
+} from './comparison-session.ts';
+import {
+  hasDeclaredSessionLines,
+  type ScenarioDefectLine,
+} from './scenario-defect-lines.ts';
 import {
   isUnknownRecord,
   type UnknownRecord,
@@ -37,6 +43,7 @@ export type CastComparison = {
   readonly equal: boolean;
   readonly masks: readonly string[];
   readonly differences: readonly CastDifference[];
+  readonly absentDefectLines: readonly DefectLineAbsence[];
   readonly report: string;
 };
 
@@ -246,33 +253,6 @@ function comparableHeader({
 }
 
 /**
- Builds the whole session's comparable text: masked output followed by the
- recorded exit status.
-
- @param cast - parsed cast
- 
- @param masks - masks to apply
-
- @returns comparable session text
- */
-function comparableSession({
-  cast,
-  masks,
-}: {
-  readonly cast: Cast;
-  readonly masks: readonly TextMask[];
-},): string {
-  /**
-   Masked output of the whole recorded session.
-   */
-  const output = applyMasks({
-    text: outputTextOf(cast,),
-    masks,
-  },);
-  return `${output}\n[exit ${exitStatusOf(cast,)}]\n`;
-}
-
-/**
  Finds the first differing line between two texts.
 
  @param leftText - first text
@@ -329,21 +309,6 @@ function firstDifference({
 }
 
 /**
- Formats one difference for the report.
-
- @param difference - differing line
-
- @returns a human-readable block naming the region and line
- */
-function formatDifference(difference: CastDifference,): string {
-  return [
-    `${difference.region} line ${String(difference.line,)} differs:`,
-    `  left:  ${JSON.stringify(difference.left,)}`,
-    `  right: ${JSON.stringify(difference.right,)}`,
-  ].join('\n',);
-}
-
-/**
  Compares two casts with the declared masks.
 
  @param left - first cast text
@@ -357,6 +322,8 @@ function formatDifference(difference: CastDifference,): string {
  @param rightName - name of the right cast in the report
 
  @param unorderedLines - session lines a scenario allows in any order
+
+ @param knownDefectLines - lines a scenario declares belong to a known defect
 
  @returns comparison result with equality, differences and report text
 
@@ -373,6 +340,7 @@ export function compareCasts({
   leftName = 'left',
   rightName = 'right',
   unorderedLines,
+  knownDefectLines,
 }: {
   readonly left: string;
   readonly right: string;
@@ -380,6 +348,7 @@ export function compareCasts({
   readonly leftName?: string;
   readonly rightName?: string;
   readonly unorderedLines?: readonly string[];
+  readonly knownDefectLines?: readonly ScenarioDefectLine[];
 },): CastComparison {
   /**
    Parsed left recording.
@@ -439,25 +408,38 @@ export function compareCasts({
     cast: rightCast,
     masks,
   },);
-  if ((unorderedLines === undefined) || (unorderedLines.length === 0)) {
-    /**
-     First differing session line, when the sessions differ.
-     */
-    const sessionDifference = firstDifference({
+  /**
+   Session comparison result, using declared lines when the scenario declared any.
+   */
+  const sessionComparison = hasDeclaredSessionLines({
+    ...unorderedLines === undefined ? {} : { unorderedLines, },
+    ...knownDefectLines === undefined ? {} : { knownDefectLines, },
+  },)
+    ? compareSessionLinesWithDeclaredLines({
       leftText: sessionLeft,
       rightText: sessionRight,
-      region: 'session',
-    },);
-    if (sessionDifference !== NO_DIFFERENCE)
-      differences.push(sessionDifference,);
-  }
-  else {
-    differences.push(...compareSessionLinesWithUnorderedLines({
-      leftText: sessionLeft,
-      rightText: sessionRight,
-      unorderedLines,
-    },),);
-  }
+      ...unorderedLines === undefined ? {} : { unorderedLines, },
+      ...knownDefectLines === undefined ? {} : { knownDefectLines, },
+    },)
+    : {
+      differences: (function orderedSessionDifferences(): readonly CastDifference[] {
+        /**
+         First differing session line, when the sessions differ.
+         */
+        const sessionDifference = firstDifference({
+          leftText: sessionLeft,
+          rightText: sessionRight,
+          region: 'session',
+        },);
+        return sessionDifference === NO_DIFFERENCE ? [] : [sessionDifference,];
+      })(),
+      absentDefectLines: [],
+    };
+  differences.push(...sessionComparison.differences,);
+  /**
+   Known-defect lines absent in the right side, when the session rule allowed them.
+   */
+  const { absentDefectLines, } = sessionComparison;
   /**
    Names of the masks applied in this comparison.
    */
@@ -469,6 +451,7 @@ export function compareCasts({
       equal: true,
       masks: maskNames,
       differences,
+      absentDefectLines,
       report: `${leftName} and ${rightName} match with masks: ${maskNames.join(', ',) || '(none)'}`,
     };
   }
@@ -482,6 +465,7 @@ export function compareCasts({
     equal: false,
     masks: maskNames,
     differences,
+    absentDefectLines,
     report: [
       `${leftName} and ${rightName} differ`,
       ...blocks,

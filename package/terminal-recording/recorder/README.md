@@ -88,6 +88,7 @@ optional pacing settings,
 sample files,
 optional container requirements,
 optional `unorderedLines`,
+optional `knownDefectLines`,
 and `steps`.
 The last step must be `waitForExit`,
 so writing stops before the program exits and the exit event is awaited
@@ -235,6 +236,52 @@ An empty array declares no unordered lines,
 and a malformed,
 empty,
 repeated or multi-line entry is refused when the scenario loads.
+
+### Lines that belong to a known defect
+
+A scenario may declare `knownDefectLines` for a session line that belongs to an open known defect
+and whose presence varies between runs.
+This is right only when the line comes from a defect with an open issue
+and its absence in a replay loses no other information,
+such as a non-root process failing to append a log file only when it writes after its privileged child.
+It is not right for normal output,
+for a line whose absence loses information the viewer needs,
+or for hiding a defect that changes other lines.
+The issue number is required,
+and the declaration is removed once that issue is closed,
+so the line returns to normal comparison.
+
+```ts
+// package/demo/asset/readme/demo.scenario.ts
+const scenario: Scenario = {
+  name: 'demo',
+  title: 'Known defect',
+  knownDefectLines: [
+    {
+      issue: 7184,
+      text: "logger internal error: failed '<log-file>'",
+      maxOccurrences: 1,
+    },
+  ],
+  steps: [{ kind: 'waitForExit' }],
+};
+```
+
+Each entry carries a positive integer `issue`,
+a single-line `text` spelled after the comparison masks are applied,
+and a positive integer `maxOccurrences`,
+the most times the line may appear in the recording or its replay.
+The comparison allows the line from zero up to `maxOccurrences` times on both sides,
+and still reports any extra occurrence,
+any changed line,
+any missing or new undeclared line,
+and any occurrence moved between separate gaps when the other lines do not explain it.
+When the replay has fewer occurrences than the recorded cast,
+the recording still matches and the replay output names the absent line and its issue.
+A line declared in both `unorderedLines` and `knownDefectLines` is refused when the scenario loads,
+as are a missing or malformed issue,
+empty or multi-line text,
+a non-positive count and repeated lines.
 
 ### Container rights, packages and kernel modules
 
@@ -458,9 +505,11 @@ It then applies these declared masks to both sides:
 A declared change outside those masks is reported.
 `compare` takes two casts and has no scenario,
 so it compares every session line in order;
-`replay` passes the scenario's `unorderedLines` declaration to the comparison.
+`replay` passes the scenario's `unorderedLines` and `knownDefectLines` declarations to the comparison.
 The unit tests cover each mask,
-the declared line orders and still-reporting cases,
+the declared line orders,
+known-defect line presence,
+and still-reporting cases,
 the header timestamp,
 the rebuilt image digest,
 a changed image name,
@@ -507,12 +556,15 @@ The `replay` command builds each selected package's program once from current so
 replays each scenario in the throwaway recording environment,
 scans the replay cast,
 and compares it with the committed `.cast` using the declared masks and the
-scenario's optional `unorderedLines` declaration.
+scenario's optional `unorderedLines` and `knownDefectLines` declarations.
 It never writes the committed cast.
 Each scenario produces one result:
 
 - `match`:
-the masked replay equals the committed cast.
+the masked replay equals the committed cast;
+a match appends a note naming any declared known-defect line absent from the replay,
+with its issue number and counts,
+without calling the recording outdated.
 - `outdated`:
 the replay differs and the result names the first differing region and line.
 - `missing-requirement`:
@@ -601,7 +653,9 @@ The unit tests cover scenario validation,
 including refused unknown container rights,
 packages and kernel modules,
 the container requirement probe and missing-requirement report,
-the declared unordered session lines and what they still report,
+the declared unordered session lines,
+the known-defect lines and every order and presence the `wg-quicker` writers produce for `up` and `down`,
+and what both declarations still report,
 the viewing pace with an injected clock,
 the pseudo-terminal driver with a prompt that never appears and an early exit,
 sample files from text and beside the scenario,

@@ -79,6 +79,7 @@ export {
 } from './compare.ts';
 export type {
   CastDifference,
+  DefectLineAbsence,
 } from './comparison-difference.ts';
 export {
   environmentWithoutGithubToken,
@@ -217,6 +218,9 @@ export {
   type WaitForStep,
   type WriteFileStep,
 } from './scenario.ts';
+export {
+  type ScenarioDefectLine,
+} from './scenario-defect-lines.ts';
 export {
   DEFAULT_COLUMNS,
   DEFAULT_ROWS,

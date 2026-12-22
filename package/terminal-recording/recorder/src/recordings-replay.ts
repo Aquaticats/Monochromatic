@@ -22,6 +22,7 @@ import {
 } from './compare.ts';
 import type {
   CastDifference,
+  DefectLineAbsence,
 } from './comparison-difference.ts';
 import type {
   RecordingEnvironment,
@@ -60,6 +61,7 @@ export type RecordingReplayResult =
     readonly packagePath: string;
     readonly scenarioPath: string;
     readonly castPath: string;
+    readonly absentDefectLines?: readonly DefectLineAbsence[];
   }
     | {
       readonly kind: 'changed';
@@ -67,6 +69,7 @@ export type RecordingReplayResult =
       readonly scenarioPath: string;
       readonly castPath: string;
       readonly difference: CastDifference;
+      readonly absentDefectLines?: readonly DefectLineAbsence[];
     }
     | {
       readonly kind: 'missing-requirement';
@@ -322,13 +325,24 @@ export async function replayRecordings(
           ...scenario.unorderedLines === undefined
             ? {}
             : { unorderedLines: scenario.unorderedLines, },
+          ...scenario.knownDefectLines === undefined
+            ? {}
+            : { knownDefectLines: scenario.knownDefectLines, },
         },);
+        /**
+         Known-defect lines absent from the replay, reported without making
+         the recording outdated.
+         */
+        const { absentDefectLines, } = comparison;
         if (comparison.equal) {
           results.push({
             kind: 'match',
             packagePath: pkg.packagePath,
             scenarioPath,
             castPath,
+            ...absentDefectLines.length === 0
+              ? {}
+              : { absentDefectLines, },
           },);
           continue;
         }
@@ -347,6 +361,9 @@ export async function replayRecordings(
           scenarioPath,
           castPath,
           difference,
+          ...absentDefectLines.length === 0
+            ? {}
+            : { absentDefectLines, },
         },);
       }
       catch (error) {
@@ -405,13 +422,49 @@ export function replayReportHasProblems(report: ReplayReport,): boolean {
  console.log(describeReplayResult(result));
  ```
  */
+/**
+ Formats known-defect lines absent from a replay for terminal output.
+
+ @param absentDefectLines - declared defect lines seen fewer times on replay
+
+ @returns note appended to the result line, or empty text when none are absent
+ */
+function absentDefectLinesNote(
+  absentDefectLines: readonly DefectLineAbsence[],
+): string {
+  if (absentDefectLines.length === 0)
+    return '';
+  /**
+   Rendered absence details joined into one note.
+   */
+  const details = absentDefectLines
+    .map(function defectAbsenceDetail(absence,): string {
+      return `issue #${String(absence.issue)}, saw ${String(absence.presentInRight)} of at most ${String(absence.maxOccurrences)}: ${absence.text}`;
+    },)
+    .join('; ',);
+  return ` (known-defect line absent: ${details})`;
+}
+
+/**
+ Formats one replay result for terminal output.
+
+ @param result - one recorded result
+
+ @returns one line naming the cast and its result
+
+ @example
+ ```ts
+ console.log(describeReplayResult(result));
+ ```
+ */
 export function describeReplayResult(result: RecordingReplayResult,): string {
-  if (result.kind === 'match')
-    return `match: ${result.castPath}`;
+  if (result.kind === 'match') {
+    return `match: ${result.castPath}${absentDefectLinesNote(result.absentDefectLines ?? [],)}`;
+  }
   if (result.kind === 'changed') {
     return `outdated: ${result.castPath} (package ${result.packagePath}; ${result.difference
       .region} line ${String(result.difference
-        .line,)})`;
+        .line,)})${absentDefectLinesNote(result.absentDefectLines ?? [],)}`;
   }
   if (result.kind === 'missing-requirement') {
     return `missing-requirement: ${result.castPath} (package ${result.packagePath}): ${result.requirementKind} ${result.requirementName} is missing: ${result.reason}`;

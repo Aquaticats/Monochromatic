@@ -13,3 +13,27 @@ export type CastDifference = {
   readonly left: string;
   readonly right: string;
 };
+
+/**
+ A known-defect line that appeared fewer times in the compared right side.
+
+ @example
+ ```ts
+ const absent = {
+  issue: 7184,
+  text: 'logger internal error',
+  maxOccurrences: 1,
+  presentInLeft: 1,
+  presentInRight: 0,
+  absentOccurrences: 1,
+ };
+ ```
+ */
+export type DefectLineAbsence = {
+  readonly issue: number;
+  readonly text: string;
+  readonly maxOccurrences: number;
+  readonly presentInLeft: number;
+  readonly presentInRight: number;
+  readonly absentOccurrences: number;
+};

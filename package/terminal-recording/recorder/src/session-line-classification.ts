@@ -1,11 +1,6 @@
 /**
- Comparing session lines when a scenario declares that some whole lines may
- appear in any order within the gaps between all other lines.
-
- Declared lines are matched after comparison masks and after dropping terminal
- control prefixes and trailing carriage returns. Their counts must still match
- on both sides, and every undeclared line keeps its order, so a missing, new,
- repeated, changed or moved line is never hidden.
+ Splitting session lines into undeclared anchors and declared unordered or
+ known-defect line gaps, and reporting surplus lines.
  */
 
 import {
@@ -18,54 +13,121 @@ import type {
 /**
  Sentinel returned when a comparison step finds no difference.
  */
-const NO_DIFFERENCE: unique symbol = Symbol(
-  'both sides agree after declared lines are allowed in any order',
+export const NO_DIFFERENCE: unique symbol = Symbol(
+  'both sides agree after declared lines are handled',
 );
 
 /**
  One session line with its original line index.
  */
-type IndexedLine = {
+export type IndexedLine = {
   readonly index: number;
   readonly text: string;
 };
 
 /**
- One session line carrying its comparison key.
+ What kind of line one keyed session line represents.
  */
-type KeyedLine = IndexedLine & {
+export type LineKind = 'unordered' | 'defect' | 'anchor';
+
+/**
+ One session line carrying its comparison key and declaration kind.
+ */
+export type KeyedLine = IndexedLine & {
   readonly key: string;
+  readonly kind: LineKind;
 };
 
 /**
- A session split into undeclared anchor lines and the declared line gaps
+ A session split into undeclared anchor lines and declared line gaps
  between them.
  */
-type SessionSide = {
+export type SessionSide = {
   readonly anchors: readonly IndexedLine[];
   readonly gaps: readonly (readonly KeyedLine[])[];
 };
+
+/**
+ Maps one session line to its declaration kind and comparison key.
+
+ @param text - line text
+
+ @param index - line index in the session
+
+ @param unorderedTexts - normalized declared unordered line texts
+
+ @param defectTexts - normalized declared known-defect line texts
+
+ @returns keyed line
+
+ @example
+ ```ts
+ const line = keyedLineOf({ text: 'a', index: 0, unorderedTexts: new Set(['a']), defectTexts: new Set() });
+ ```
+ */
+export function keyedLineOf({
+  text,
+  index,
+  unorderedTexts,
+  defectTexts,
+}: {
+  readonly text: string;
+  readonly index: number;
+  readonly unorderedTexts: ReadonlySet<string>;
+  readonly defectTexts: ReadonlySet<string>;
+},): KeyedLine {
+  /**
+   Normalized line text used to recognize declared lines.
+   */
+  const matchText = lineMatchText(text,);
+  if (unorderedTexts.has(matchText,)) {
+    return {
+      index,
+      key: matchText,
+      kind: 'unordered',
+      text,
+    };
+  }
+  if (defectTexts.has(matchText,)) {
+    return {
+      index,
+      key: matchText,
+      kind: 'defect',
+      text,
+    };
+  }
+  return {
+    index,
+    key: `line:${text}`,
+    kind: 'anchor',
+    text,
+  };
+}
 
 /**
  Splits one session side into undeclared anchors and declared gaps.
 
  @param lines - session lines in order
 
- @param declaredTexts - normalized declared line texts
+ @param unorderedTexts - normalized declared unordered line texts
+
+ @param defectTexts - normalized declared known-defect line texts
 
  @returns anchors and the gaps of declared lines between them
 
  @example
  ```ts
- const side = sideOfLines({ lines: ['a', 'b'], declaredTexts: new Set(['a']) });
+ const side = sideOfLines({ lines: ['a', 'b'], unorderedTexts: new Set(['a']), defectTexts: new Set() });
  ```
  */
-function sideOfLines({
+export function sideOfLines({
   lines,
-  declaredTexts,
+  unorderedTexts,
+  defectTexts,
 }: {
   readonly lines: readonly string[];
-  readonly declaredTexts: ReadonlySet<string>;
+  readonly unorderedTexts: ReadonlySet<string>;
+  readonly defectTexts: ReadonlySet<string>;
 },): SessionSide {
   /**
    Accumulated anchors and gaps, kept in one mutable object to avoid a
@@ -88,18 +150,15 @@ function sideOfLines({
      */
     const text = lines[index] ?? '';
     /**
-     Normalized line text used to recognize declared lines.
+     Keyed classification of this line.
      */
-    const matchText = lineMatchText(text,);
-    if (declaredTexts.has(matchText,)) {
-      collected.currentGap
-        .push({
-          index,
-          key: matchText,
-          text,
-        },);
-    }
-    else {
+    const keyed = keyedLineOf({
+      text,
+      index,
+      unorderedTexts,
+      defectTexts,
+    },);
+    if (keyed.kind === 'anchor') {
       collected.anchors
         .push({
           index,
@@ -108,6 +167,10 @@ function sideOfLines({
       collected.currentGap = [];
       collected.gaps
         .push(collected.currentGap,);
+    }
+    else {
+      collected.currentGap
+        .push(keyed,);
     }
   }
   return {
@@ -125,10 +188,10 @@ function sideOfLines({
 
  @example
  ```ts
- const grouped = entriesByKey([{ index: 0, key: 'k', text: 'line' }]);
+ const grouped = entriesByKey([{ index: 0, key: 'k', kind: 'unordered', text: 'line' }]);
  ```
  */
-function entriesByKey(entries: readonly KeyedLine[],): Map<string, KeyedLine[]> {
+export function entriesByKey(entries: readonly KeyedLine[],): Map<string, KeyedLine[]> {
   /**
    Map from key to occurrences in encounter order.
    */
@@ -163,7 +226,7 @@ function entriesByKey(entries: readonly KeyedLine[],): Map<string, KeyedLine[]> 
  const surplus = surplusOccurrences({ left: [], right: [] });
  ```
  */
-function surplusOccurrences({
+export function surplusOccurrences({
   left,
   right,
 }: {
@@ -245,7 +308,7 @@ function surplusOccurrences({
  const difference = differenceFromSurplus({ left: [], right: [] });
  ```
  */
-function differenceFromSurplus({
+export function differenceFromSurplus({
   left,
   right,
 }: {
@@ -293,11 +356,11 @@ function differenceFromSurplus({
 }
 
 /**
- Finds a declared-line count difference inside one gap between anchors.
+ Finds a count difference inside one gap between anchors.
 
- @param left - declared lines in the left gap
+ @param left - lines in the left gap
 
- @param right - declared lines in the right gap
+ @param right - lines in the right gap
 
  @returns one session difference, or the no-difference sentinel
 
@@ -306,7 +369,7 @@ function differenceFromSurplus({
  const difference = gapDifference({ left: [], right: [] });
  ```
  */
-function gapDifference({
+export function gapDifference({
   left,
   right,
 }: {
@@ -330,197 +393,35 @@ function gapDifference({
 
  @param lines - session lines in order
 
- @param declaredTexts - normalized declared line texts
+ @param unorderedTexts - normalized declared unordered line texts
+
+ @param defectTexts - normalized declared known-defect line texts
 
  @returns keyed lines in their original order
 
  @example
  ```ts
- const keyed = keyedLinesOf({ lines: ['line'], declaredTexts: new Set() });
+ const keyed = keyedLinesOf({ lines: ['line'], unorderedTexts: new Set(), defectTexts: new Set() });
  ```
  */
-function keyedLinesOf({
+export function keyedLinesOf({
   lines,
-  declaredTexts,
+  unorderedTexts,
+  defectTexts,
 }: {
   readonly lines: readonly string[];
-  readonly declaredTexts: ReadonlySet<string>;
+  readonly unorderedTexts: ReadonlySet<string>;
+  readonly defectTexts: ReadonlySet<string>;
 },): readonly KeyedLine[] {
   return lines.map(function keyLine(
     text,
     index,
   ): KeyedLine {
-    /**
-     Normalized text of this line.
-     */
-    const matchText = lineMatchText(text,);
-    return {
-      index,
-      key: declaredTexts.has(matchText,) ? `declared:${matchText}` : `line:${text}`,
+    return keyedLineOf({
       text,
-    };
-  },);
-}
-
-/**
- Compares two masked session texts while allowing declared whole lines in any
- order inside each gap between undeclared lines.
-
- @param leftText - masked left session text
-
- @param rightText - masked right session text
-
- @param unorderedLines - scenario-declared line texts that may reorder
-
- @returns zero or one session difference
-
- @example
- ```ts
- const differences = compareSessionLinesWithUnorderedLines({
-   leftText: 'notice\nwarning\n',
-   rightText: 'warning\nnotice\n',
-   unorderedLines: ['notice', 'warning'],
- });
- ```
- */
-export function compareSessionLinesWithUnorderedLines({
-  leftText,
-  rightText,
-  unorderedLines,
-}: {
-  readonly leftText: string;
-  readonly rightText: string;
-  readonly unorderedLines: readonly string[];
-},): readonly CastDifference[] {
-  /**
-   Normalized declared line texts.
-   */
-  const declaredTexts = new Set(unorderedLines.map(function normalize(line,): string {
-    return lineMatchText(line,);
-  },),);
-  /**
-   Left session lines in order.
-   */
-  const leftLines = leftText.split('\n',);
-  /**
-   Right session lines in order.
-   */
-  const rightLines = rightText.split('\n',);
-  /**
-   Left session split into keyed lines, anchors and declared gaps.
-   */
-  const leftSide = sideOfLines({
-    lines: leftLines,
-    declaredTexts,
-  },);
-  /**
-   Right session split into keyed lines, anchors and declared gaps.
-   */
-  const rightSide = sideOfLines({
-    lines: rightLines,
-    declaredTexts,
-  },);
-  /**
-   Keyed left session lines.
-   */
-  const leftKeyed = keyedLinesOf({
-    lines: leftLines,
-    declaredTexts,
-  },);
-  /**
-   Keyed right session lines.
-   */
-  const rightKeyed = keyedLinesOf({
-    lines: rightLines,
-    declaredTexts,
-  },);
-  /**
-   Whole-session count difference, including missing, new, repeated and
-   changed lines.
-   */
-  const countDifference = differenceFromSurplus(surplusOccurrences({
-    left: leftKeyed,
-    right: rightKeyed,
-  },),);
-  if (countDifference !== NO_DIFFERENCE)
-    return [countDifference,];
-  /**
-   Left anchor lines.
-   */
-  const leftAnchors = leftSide.anchors;
-  /**
-   Right anchor lines.
-   */
-  const rightAnchors = rightSide.anchors;
-  /**
-   Left anchor count.
-   */
-  const leftAnchorCount = leftAnchors.length;
-  /**
-   Right anchor count.
-   */
-  const rightAnchorCount = rightAnchors.length;
-  /**
-   Number of anchor positions to walk, the longer anchor list's count.
-   */
-  const anchorCount = Math.max(
-    leftAnchorCount,
-    rightAnchorCount,
-  );
-  for (let position = 0; ; position += 1) {
-    /**
-     Declared lines in the left gap before the next anchor.
-     */
-    const leftGap = leftSide.gaps[position] ?? [];
-    /**
-     Declared lines in the right gap before the next anchor.
-     */
-    const rightGap = rightSide.gaps[position] ?? [];
-    /**
-     Difference inside this declared gap, when present.
-     */
-    const gapDiff = gapDifference({
-      left: leftGap,
-      right: rightGap,
+      index,
+      unorderedTexts,
+      defectTexts,
     },);
-    if (gapDiff !== NO_DIFFERENCE)
-      return [gapDiff,];
-    if (position === anchorCount)
-      break;
-    /**
-     Left anchor at this position.
-     */
-    const leftAnchor = leftAnchors[position];
-    /**
-     Right anchor at this position.
-     */
-    const rightAnchor = rightAnchors[position];
-    if (leftAnchor === undefined) {
-      if (rightAnchor === undefined)
-        throw new Error('anchor walk reached an absent anchor on both sides',);
-      return [{
-        region: 'session',
-        line: rightAnchor.index + 1,
-        left: '',
-        right: rightAnchor.text,
-      },];
-    }
-    if (rightAnchor === undefined) {
-      return [{
-        region: 'session',
-        line: leftAnchor.index + 1,
-        left: leftAnchor.text,
-        right: '',
-      },];
-    }
-    if (leftAnchor.text !== rightAnchor.text) {
-      return [{
-        region: 'session',
-        line: leftAnchor.index + 1,
-        left: leftAnchor.text,
-        right: rightAnchor.text,
-      },];
-    }
-  }
-  return [];
+  },);
 }

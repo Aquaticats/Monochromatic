@@ -234,6 +234,20 @@ Probed on 2026-12-22.
   Scenarios now declare `unorderedLines` for whole lines whose relative order has no
   meaning to a viewer;
   the comparison still checks their counts and every other line's order.
+  On the [next weekly run](https://github.com/Aquaticats/Monochromatic/actions/runs/51058334453)
+  `up` and `down` were reported outdated at line 5
+  because the replay lacked the logger append error line
+  ([issue 7184](https://github.com/Aquaticats/Monochromatic/issues/7184));
+  the non-root parent only fails that append when its privileged child creates the day folder first.
+  Scenarios now declare `knownDefectLines` with the defect's issue number and a maximum occurrence count,
+  so the line may be present or absent without calling the recording outdated;
+  `replay` still names an absent line and its issue in its match output,
+  and the declaration is removed once the issue is closed.
+  Issue [7185](https://github.com/Aquaticats/Monochromatic/issues/7185) reports that line endings of these
+  concurrent logger lines depend on the terminal mode while the child runs;
+  the comparison ignores trailing carriage returns on declared lines.
+  Replays at CPU limits from 0.5 to 8 with three runs each for `up` and `down`
+  all kept the same line order and presence locally.
 - `watch-restart`:
   one restart followed a changed file,
   none followed a touched file or a write of the same bytes,
