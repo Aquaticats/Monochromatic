@@ -69,6 +69,10 @@ Given 2026-12-22, after the recordings were shown.
   The current build cannot undo removing a rule limited to named network adapters
   (`cli/src/cmd_change.rs`), and it points to `disable` there, so that case needs a new answer.
 
+- "We're not going to keep a changelog. One step undo within 1min is fine."
+  So there is no list of past changes and no `undo --list`;
+  `wfwc undo` takes back the last change for one minute after it was made.
+
 No design is chosen by these answers.
 
 ### What the recordings show that cannot be built under these decisions
@@ -103,8 +107,9 @@ Read-only probe over SSH, 2026-12-22.
   refused programs first, then running ones, then App Paths and Start menu shortcuts.
 - The full path found is always shown before a change. Several matches give a numbered choice.
 - One match means one file. A folder is used only when the person gives that folder.
-- A path with a version number in it is the open problem:
-  either ask again when the new version is refused, or let the service follow the version part.
+- Updates keep the answer when only the version part of the path changed and the signer is the same.
+  Asking again after each update was proposed first and is withdrawn:
+  it is GlassWire's best-known fault ([how other firewalls do it](how-other-firewalls-do-it.md)).
 - Nothing found: say so, and say to start the program once so its refusal shows up, or to paste its path.
 
 ## Tell the README recordings session when the commands settle
