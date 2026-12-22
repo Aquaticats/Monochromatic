@@ -20,7 +20,6 @@ their `README.md`,
 - `package/firewall/ivpn-ipv6-rule-repair`.
 - `package/mutation-test/cli`.
 - `package/vmsync/cli`.
-- `package/wg/cli-quicker-exempt`.
 
 The branches also add entries to `pnpm-lock.yaml` and `sandbox-deps.json`,
 and may change `package/terminal-recording`.
@@ -61,7 +60,8 @@ and may change `package/terminal-recording`.
 `package/rgffplay/cli`,
 `package/deps-update/cli`,
 `package/monorepo-task/pants-build`,
-`package/browserslist/core-rust` and `package/repository-move/cli`.
+`package/browserslist/core-rust`,
+`package/repository-move/cli` and `package/wg/cli-quicker-exempt`.
 
 ## When you change the output of a recorded tool
 
