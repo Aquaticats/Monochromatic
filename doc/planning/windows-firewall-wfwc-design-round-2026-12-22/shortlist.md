@@ -53,6 +53,60 @@ Each shows the same situations in the same order.
   "I will need a lot of time to review this, considering it's bedtime."
   No code until the owner chooses.
 
+## Owner's decisions about names, lockdown, enable and disable
+
+Given 2026-12-22, after the recordings were shown.
+
+- No shipped list that pairs names with folders,
+  and no asking people to type such pairs:
+  "Are we going to ship name -> dir pairs? No, we're not doing that.
+  And are users going to painstakingly enumerate every name -> dir pair? No."
+- "We're not gonna ship lockdown/enable/disable."
+  Read as the three commands `lockdown`, `enable` and `disable` of the current build.
+  This replaces the turn on and off part of the earlier "Full control + undo" answer;
+  edit, delete and undo stay.
+  A blocking rule in the way is removed, with undo, instead of switched off.
+  The current build cannot undo removing a rule limited to named network adapters
+  (`cli/src/cmd_change.rs`), and it points to `disable` there, so that case needs a new answer.
+
+No design is chosen by these answers.
+
+### What the recordings show that cannot be built under these decisions
+
+- "Cargo, the Rust package tool" (B1): nothing on the PC says this.
+- "Minecraft server" and `wfwc serve minecraft` (all three designs, in their own words):
+  Windows sees `java.exe` waiting on a port.
+- "Cargo and its updates" (B1, C1): no source says which folder or files that means.
+- "Adobe Acrobat, 7 programs in one folder" (B1, C1): the folder comes from an install record,
+  a source too unreliable to use without showing it.
+- The lockdown situation (all three), and "switched off" for the rule "Java" (B2, B1).
+
+### What the owner's PC knows by itself
+
+Read-only probe over SSH, 2026-12-22.
+
+- The refusal log (event 5157) gives the full path of each refused program.
+  Cargo is there as `.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe`.
+- That `cargo.exe` has no description, product, company or signature.
+  Its file name is the only name it has.
+- Install records: 262 entries, 94 with a folder.
+  Several Adobe programs give `C:\Program Files\Adobe`, the folder of all of them.
+  Rustup and GitHub CLI give none.
+- App Paths and Start menu shortcuts lead to exact files for many desktop programs, Acrobat in App Paths among them.
+  Neither lists Cargo.
+- Updates do move programs: Lenovo Vantage was refused from two version folders.
+- `svchost.exe` was refused too, and its path does not say which service it was.
+
+### Proposed rule for names (not yet accepted)
+
+- A name is a file name, matched against the PC's own records:
+  refused programs first, then running ones, then App Paths and Start menu shortcuts.
+- The full path found is always shown before a change. Several matches give a numbered choice.
+- One match means one file. A folder is used only when the person gives that folder.
+- A path with a version number in it is the open problem:
+  either ask again when the new version is refused, or let the service follow the version part.
+- Nothing found: say so, and say to start the program once so its refusal shows up, or to paste its path.
+
 ## Tell the README recordings session when the commands settle
 
 The session named "CLI asciinema recordings in READMEs" records `package/windows-firewall/cli` last
