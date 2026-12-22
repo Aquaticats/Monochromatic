@@ -1,0 +1,24 @@
+{
+  "expected": {
+    "error": {
+      "message": "two links of this move would be written at 'src/native/reader_folder/uses/target_one': the move refuses before its first write rather than lose one of them",
+      "name": "SourceFolderMoveRefusalError"
+    },
+    "ok": false
+  },
+  "name": "refuse-taken-link-names-duplicate-targets",
+  "request": {
+    "base": "links",
+    "moved": [
+      {
+        "from": "src/native/reader_folder/uses/source_folder",
+        "to": "src/native/reader_folder/uses/target_one"
+      },
+      {
+        "from": "src/native/reader_folder/uses/testing",
+        "to": "src/native/reader_folder/uses/target_one"
+      }
+    ],
+    "operation": "refuseTakenLinkNames"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "expected": {
+    "error": {
+      "message": "a text the mover read holds no line 2",
+      "name": "SourceFolderMoveRefusalError"
+    },
+    "ok": false
+  },
+  "name": "line-of-out-of-range",
+  "request": {
+    "lines": [
+      "a",
+      "b"
+    ],
+    "operation": "line-of",
+    "position": 2
+  }
+}

@@ -1,0 +1,578 @@
+// monochromatic-lint.config.jsonc
+// Repository configuration for `pants --no-pantsd export-codegen //:lint` and `//:format`, from the draft in
+// doc/planning/unified-linter.md (`Draft repository configuration`).
+[
+  {
+    "name": "ignored-trees",
+    "ignores": [
+      "package-paused/",
+      "package-deprecated/",
+      ".out-of-scope/",
+      // The fuzz seeds break rules on purpose, so the fuzzer can test the linter on them (owner approval 2026-11-07).
+      "package/linter/monochromatic-lint.fuzz/seed/",
+      // Local tool state that holds no linted source and is not Git-ignored (issue 1862).
+      ".idea/",
+      ".cargo/",
+      ".factory/",
+      ".fallow/",
+      ".rumdl_cache/",
+      ".serena/",
+    ],
+  },
+  {
+    "name": "rust",
+    "files": [
+      "**/*.rs",
+    ],
+    "rules": {
+      "rust/max-lines": {
+        "severity": "error",
+        "max": 300,
+      },
+      "rust/require-rustdoc": {
+        "severity": "error",
+      },
+      // Unit tests live in sidecar files (`<name>_tests.rs` declared with `#[cfg(test)] #[path = ...] mod tests;`).
+      // Decision record: doc/planning/rust-test-sidecar-enforcement.md.
+      "rust/tests-in-sidecars": {
+        "severity": "error",
+      },
+      // Type-aware closure check: the linter runs the Dylint library below once per Cargo package (see
+      // package/linter/monochromatic-lint/README.md, section "Closure check"). Warnings until no finding is left.
+      // `library` is relative to this file.
+      "rust/avoidable-closure": {
+        "severity": "warn",
+        "library": "package/linter/monochromatic-lint-closure",
+      },
+    },
+  },
+  // The ZFS binding package's folder tree shows who depends on whom: every
+  // source folder links the folders its code uses, and the folder's top doc
+  // lists its files in dependency order (AGENTS.md rules LYD, LYL and LYF).
+  {
+    "name": "layout-zfs-request-to-openzfs-kernel-device",
+    "files": [
+      "package/zfs/request-to-openzfs-kernel-device/**/*.rs",
+      "package/zfs/request-to-openzfs-kernel-device.fuzz/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+      },
+    },
+  },
+  // async-prompt's folder tree follows both layout rules from the start, as before-enter's does
+  // (AGENTS.md rules LYD, LYL and LYF).
+  {
+    "name": "layout-async-prompt-cli",
+    "files": [
+      "package/async-prompt/cli/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+      },
+    },
+  },
+  // before-enter's folder tree shows who depends on whom, with no allow list: the crate is new and follows both
+  // layout rules from the start (AGENTS.md rules LYD, LYL and LYF).
+  {
+    "name": "layout-before-enter-cli",
+    "files": [
+      "package/before-enter/cli/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+      },
+    },
+  },
+  // The test-folders library the crate split lifted out of the git wrapper (round 10) carries the same two
+  // layout rules with allow lists of its own, at the folder the plan gives every lifted package
+  // (doc/planning/cli-git-source-layout-target-tree.md, section "What the split's command reads once a library has
+  // left the crate": "Each lifted package gets the two layout rules, with allow lists of its own, written by the
+  // round that lifts it."). The code came out of a crate where the lists were already being emptied, so its
+  // findings are counted here rather than hidden. A block and both of its lists are one commit's work: the linter
+  // reads a list at the path the block writes from where this file sits, and refuses a list it cannot read.
+  {
+    "name": "layout-disposable-test-folders",
+    "files": [
+      "package/disposable-test-folders/core-rust/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+        "allow": "package/disposable-test-folders/core-rust/layout-allow-list/folder-rule.txt",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+        "allow": "package/disposable-test-folders/core-rust/layout-allow-list/file-rule.txt",
+      },
+    },
+  },
+  // The git wrapper switched the same two layout rules on for the whole crate on 2026-11-25, with the
+  // loops it has and the rest of that day's findings on two allow lists that may only shrink
+  // (doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md). Every line of either list is
+  // one finding of that day; a round deletes the line of each finding it fixes, and the lint fails until
+  // it does, so new code cannot add a folder loop, a file loop, a glob re-export or a missing top-doc entry.
+  {
+    "name": "layout-git-policy-cli",
+    "files": [
+      "package/git-policy/cli/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+        "allow": "package/git-policy/cli/layout-allow-list/folder-rule.txt",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+        "allow": "package/git-policy/cli/layout-allow-list/file-rule.txt",
+      },
+    },
+  },
+  // Round 11 lifted the dependent-version bump planner out of the wrapper's crate into a package of its own, so its
+  // files carry the same two layout rules in a block of their own, with allow lists of their own that may only shrink
+  // (doc/planning/cli-git-source-layout-target-tree.md, "What the split's command reads once a library has left the
+  // crate": "Each lifted package gets the two layout rules, with allow lists of its own, written by the round that
+  // lifts it."). Each list holds only a finding the linter prints for this package's own files after the move.
+  {
+    "name": "layout-dependent-version-bump-check",
+    "files": [
+      "package/dependent-version-bump-check/core-rust/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+        "allow": "package/dependent-version-bump-check/core-rust/layout-allow-list/folder-rule.txt",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+        "allow": "package/dependent-version-bump-check/core-rust/layout-allow-list/file-rule.txt",
+      },
+    },
+  },
+  // Round 11 lifted the job budget library out of the wrapper's crate into a package of its own, so its files carry the
+  // same two layout rules in a block of their own, with allow lists of their own that may only shrink
+  // (doc/planning/cli-git-source-layout-target-tree.md, "What the split's command reads once a library has left the
+  // crate": "Each lifted package gets the two layout rules, with allow lists of its own, written by the round that
+  // lifts it."). Each list holds only a finding the linter prints for this package's own files after the move.
+  {
+    "name": "layout-parallel-work-within-a-budget",
+    "files": [
+      "package/parallel-work-within-a-budget/core-rust/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+        "allow": "package/parallel-work-within-a-budget/core-rust/layout-allow-list/folder-rule.txt",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+        "allow": "package/parallel-work-within-a-budget/core-rust/layout-allow-list/file-rule.txt",
+      },
+    },
+  },
+  // Round 11 lifted the program watch library out of the wrapper's crate into a package of its own, so its files carry
+  // the same two layout rules in a block of their own, with allow lists of their own that may only shrink
+  // (doc/planning/cli-git-source-layout-target-tree.md, "What the split's command reads once a library has left the
+  // crate": "Each lifted package gets the two layout rules, with allow lists of its own, written by the round that
+  // lifts it."). Each list holds only a finding the linter prints for this package's own files after the move.
+  {
+    "name": "layout-starting-and-watching-programs",
+    "files": [
+      "package/starting-and-watching-programs/core-rust/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+        "allow": "package/starting-and-watching-programs/core-rust/layout-allow-list/folder-rule.txt",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+        "allow": "package/starting-and-watching-programs/core-rust/layout-allow-list/file-rule.txt",
+      },
+    },
+  },
+  // Round 11 lifted the copied-folder repair library out of the wrapper's crate as its last lift, so its files carry
+  // the same two layout rules in a block of their own, with allow lists of their own that may only shrink
+  // (doc/planning/cli-git-source-layout-target-tree.md, "What the split's command reads once a library has left the
+  // crate": "Each lifted package gets the two layout rules, with allow lists of its own, written by the round that
+  // lifts it."). Each list holds only a finding the linter prints for this package's own files after the move, and the
+  // lift moved every file into one folder, so both lists are empty and say why.
+  {
+    "name": "layout-fix-packages-after-copying-a-folder",
+    "files": [
+      "package/fix-packages-after-copying-a-folder/core-rust/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+        "allow": "package/fix-packages-after-copying-a-folder/core-rust/layout-allow-list/folder-rule.txt",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+        "allow": "package/fix-packages-after-copying-a-folder/core-rust/layout-allow-list/file-rule.txt",
+      },
+    },
+  },
+  // The doc comments this lift owes, counted rather than written: the files it moved stood under
+  // `package/git-policy/cli/src`, which the incumbent Rust gate never checked, and 156 items of them carry no
+  // rustdoc (the count, by file, is in the round's report). The exemption is the one round 10 gave the test-folders
+  // library for the same reason, kept beside it so a later round finds both: it is the same code the incumbent gate
+  // never ran, and the doc comments it owes are a round of their own. The Markdown rules still judge this package's
+  // doc comments, so the exemption is this rule alone.
+  {
+    "name": "rustdoc-owed-parallel-work-within-a-budget",
+    "files": [
+      "package/parallel-work-within-a-budget/core-rust/src/**/*.rs",
+    ],
+    "rules": {
+      "rust/require-rustdoc": {
+        "severity": "off",
+      },
+    },
+  },
+  // The doc comments the copied-folder repair library owes, counted rather than written: the files the last lift moved
+  // stood under `package/git-policy/cli/src`, which the incumbent Rust gate never checked, so the rustdoc they owe is a
+  // round of its own. This is the same exemption round 10 gave the test-folders library and the job budget library, and
+  // the Markdown rules still judge this package's doc comments, so the exemption is this rule alone.
+  {
+    "name": "rustdoc-owed-fix-packages-after-copying-a-folder",
+    "files": [
+      "package/fix-packages-after-copying-a-folder/core-rust/src/**/*.rs",
+    ],
+    "rules": {
+      "rust/require-rustdoc": {
+        "severity": "off",
+      },
+    },
+  },
+  // The IDE has no finding left, so it holds the line at error severity.
+  {
+    "name": "closure-check-ide",
+    "files": [
+      "package/ide/app/**/*.rs",
+    ],
+    "ignores": [
+      "**/*.md/**",
+      "**/*.mdx/**",
+    ],
+    "rules": {
+      "rust/avoidable-closure": {
+        "severity": "error",
+      },
+    },
+  },
+  // The terminal has no finding left, so it holds the line at error severity.
+  {
+    "name": "closure-check-terminal",
+    "files": [
+      "package/terminal/app/**/*.rs",
+    ],
+    "ignores": [
+      "**/*.md/**",
+      "**/*.mdx/**",
+    ],
+    "rules": {
+      "rust/avoidable-closure": {
+        "severity": "error",
+      },
+    },
+  },
+  // The linter package has no finding left, so it holds the line at error severity.
+  {
+    "name": "closure-check-monochromatic-lint",
+    "files": [
+      "package/linter/monochromatic-lint/**/*.rs",
+    ],
+    "ignores": [
+      "**/*.md/**",
+      "**/*.mdx/**",
+    ],
+    "rules": {
+      "rust/avoidable-closure": {
+        "severity": "error",
+      },
+    },
+  },
+  // The desktop music player has no finding left (its suppressions are recorded in
+  // package/music-player/desktop-app/doc/closure-lint-suppressions.md), so it holds the line at error severity.
+  {
+    "name": "closure-check-music-player-desktop-app",
+    "files": [
+      "package/music-player/desktop-app/**/*.rs",
+    ],
+    "ignores": [
+      "**/*.md/**",
+      "**/*.mdx/**",
+    ],
+    "rules": {
+      "rust/avoidable-closure": {
+        "severity": "error",
+      },
+    },
+  },
+  // Sidecar crates hold their smoke tests in `src`, and the troubleshooting probe is a recorded reproduction,
+  // not package source; the other rules stay selected for both.
+  {
+    "name": "tests-in-sidecars-exemptions",
+    "files": [
+      "**/fuzz/**/*.rs",
+      "**/*.fuzz/**/*.rs",
+      "doc/troubleshooting/**/*.rs",
+    ],
+    "ignores": [
+      "**/*.md/**",
+      "**/*.mdx/**",
+    ],
+    "rules": {
+      "rust/tests-in-sidecars": {
+        "severity": "off",
+      },
+    },
+  },
+  {
+    "name": "rust-exemptions",
+    "files": [
+      "**/tests/**/*.rs",
+      "**/*_tests.rs",
+      "**/fuzz/**/*.rs",
+      "**/*.fuzz/**/*.rs",
+      "**/build.rs",
+      "**/fixture/**/*.rs",
+      "**/test-fixture/**/*.rs",
+      "**/invalid/**/*.rs",
+      "doc/audit/**/*.rs",
+    ],
+    "ignores": [
+      "**/*.md/**",
+      "**/*.mdx/**",
+    ],
+    "rules": {
+      "rust/max-lines": {
+        "severity": "off",
+      },
+      "rust/require-rustdoc": {
+        "severity": "off",
+      },
+      // Tests, fuzz and bench code is exempt from the closure check. The linter also skips fuzz and bench crates
+      // (directories ending in .fuzz or .bench) by name, and does not compile tests, so this keeps the exemption
+      // visible for the paths a non-default build could reach.
+      "rust/avoidable-closure": {
+        "severity": "off",
+      },
+    },
+  },
+  // Scope of the incumbent Rust gate, not a rule judgement. `package/git-policy/cli/src/native` was
+  // checked only by the manual `native:lint:rust` task, which the gate never ran (see
+  // doc/handover/cli-git-native-policy-engine.md, section "The repository's Rust linter is not part of
+  // the gate"). No package task covers `doc/troubleshooting`: the root `lint:rust` fanout visits only
+  // `//package/` targets (the committed `BUILD` files and root lint fanout). `doc/audit/**/*.rs` is already exempt above.
+  {
+    "name": "old-gate-scope",
+    "files": [
+      "package/git-policy/cli/src/**/*.rs",
+      // The test-only test-folders library was carved out of `src/native` in round 10 and nothing else
+      // changed about it: it is the same code the incumbent gate never ran, so the same scope exemption
+      // follows it. The 43 doc comments it owes are named in that round's report for a later round.
+      "package/disposable-test-folders/core-rust/src/**/*.rs",
+      "package/starting-and-watching-programs/core-rust/src/**/*.rs",
+      "doc/troubleshooting/**/*.rs",
+    ],
+    "ignores": [
+      "**/*.md/**",
+      "**/*.mdx/**",
+    ],
+    "rules": {
+      "rust/require-rustdoc": {
+        "severity": "off",
+      },
+    },
+  },
+  {
+    "name": "markdown",
+    "files": [
+      "**/*.md",
+      "**/*.mdx",
+    ],
+    "rules": {
+      "markdown/heading-increment": {
+        "severity": "error",
+      },
+      "markdown/commands-show-output": {
+        "severity": "error",
+      },
+      "markdown/no-duplicate-heading": {
+        "severity": "error",
+      },
+      "markdown/single-h1": {
+        "severity": "error",
+      },
+      "markdown/no-trailing-punctuation": {
+        "severity": "error",
+      },
+      "markdown/no-bare-urls": {
+        "severity": "error",
+      },
+      "markdown/no-emphasis-as-heading": {
+        "severity": "error",
+      },
+      "markdown/fenced-code-language": {
+        "severity": "error",
+      },
+      "markdown/non-closing-fence-delimiter": {
+        "severity": "error",
+      },
+      "markdown/link-image-reference-definitions": {
+        "severity": "error",
+      },
+      "markdown/link-image-style": {
+        "severity": "error",
+      },
+      "markdown/no-pipe-tables": {
+        "severity": "error",
+      },
+      "markdown/semantic-line-breaks": {
+        "severity": "error",
+      },
+      // The owner lifted the hold on 2026-11-28 and let the class of a break at no boundary report
+      // (doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md,
+      // "Which kinds of line break may stay unreported"). No fix joins the two lines yet, so the class starts at warn.
+      "markdown/semantic-line-breaks-at-no-boundary": {
+        "severity": "warn",
+      },
+      "markdown/lfs-image-url": {
+        "severity": "error",
+        "exclude": [
+          "package/ssg/",
+        ],
+      },
+    },
+  },
+  {
+    "name": "rustdoc",
+    "files": [
+      "**/*.rs/*.md",
+    ],
+    "rules": {
+      "markdown/single-h1": {
+        "severity": "off",
+      },
+    },
+  },
+  // Rust fences and doc tests report these two rules as warnings until step 8 of the plan fixes
+  // them; that step then deletes this block.
+  {
+    "name": "snippet-burn-down",
+    "files": [
+      "**/*.md/*.rs",
+      "**/*.mdx/*.rs",
+    ],
+    "rules": {
+      "rust/require-rustdoc": {
+        "severity": "warn",
+      },
+      "rust/max-lines": {
+        "severity": "warn",
+      },
+    },
+  },
+  // Rust fenced in a troubleshooting doc quotes upstream source word for word, so no Rust rule judges it.
+  // The repository owner's decision of 2026-10-22 UTC: "Exempt code blocks from rust rules in
+  // doc/troubleshooting/**/*.md". The pattern reaches only the fences of Markdown files under that tree,
+  // so every Markdown rule still applies to those files and Rust fences elsewhere stay checked.
+  // Keep this block after snippet-burn-down: the later block wins the merge.
+  {
+    "name": "troubleshooting-quoted-fences",
+    "files": [
+      "doc/troubleshooting/**/*.md/*.rs",
+    ],
+    "rules": {
+      "rust/max-lines": {
+        "severity": "off",
+      },
+      "rust/require-rustdoc": {
+        "severity": "off",
+      },
+      "rust/require-explicit-types": {
+        "severity": "off",
+      },
+      "rust/tests-in-sidecars": {
+        "severity": "off",
+      },
+      "rust/avoidable-closure": {
+        "severity": "off",
+      },
+    },
+  },
+  // Doc comments quoted in a record keep the line breaks of the source they quote, so nothing asks for a join there.
+  // The repository owner's rule of 2026-12-15 for text that must not change: name the files in this configuration and
+  // turn off only the rule that would change it (doc/decision/owner-answers-of-2026-12-15-on-the-markdown-lint-sweep.md).
+  // The patterns reach only doc comments inside the Rust fences of these files; the prose around them stays checked.
+  {
+    "name": "quoted-doc-comments-keep-their-line-breaks",
+    "files": [
+      "doc/troubleshooting/**/*.md/*.rs/*.md",
+      "doc/planning/cli-git-provisioning-from-a-program-that-is-not-an-installed-wrapper.md/*.rs/*.md",
+      "doc/planning/cli-git-zfs-root-modes-in-the-one-wrapper-executable-design.md/*.rs/*.md",
+      "doc/planning/propagating-pattern-owners.md/*.rs/*.md",
+    ],
+    "rules": {
+      "markdown/semantic-line-breaks-at-no-boundary": {
+        "severity": "off",
+      },
+    },
+  },
+  // These records quote Rust out of the file it stands in, so the quotation carries no rustdoc of its own, by the same
+  // rule of 2026-12-15. Every other Rust rule still judges the fences.
+  {
+    "name": "quoted-rust-carries-no-rustdoc",
+    "files": [
+      "doc/planning/cli-git-removal-work-cache-place-the-caller-hands.md/*.rs",
+      "doc/planning/cli-git-zfs-root-modes-in-the-one-wrapper-executable-design.md/*.rs",
+      "package/git-policy/cli/doc/git-policy-cli-the-entry-the-subvolume-carry-finds-absent-is-the-wrappers-own-lock-holder-record.md/*.rs",
+      "package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/gate-read/review.md/*.rs",
+      "package/linter/monochromatic-lint/doc/second-pass-reads-of-released-versions.md/*.rs",
+      "package/pnpm-shadow/cli/doc/the-workspace-pnpm-selects-with-the-directory-option.md/*.rs",
+      "package/search-shadow/cli/doc/second-pass-read-of-0.2.3-alpha.3-of-2026-11-30.md/*.rs",
+    ],
+    "rules": {
+      "rust/require-rustdoc": {
+        "severity": "off",
+      },
+    },
+  },
+  // A license text is verbatim legal text: reflowing it ships bytes the license was not granted in.
+  // package/music-player/desktop-app/bin/third-party-notices.mjs verifies the vendored Slint license against the
+  // SHA-256 of the file every Slint crate ships, and the rewrap fixer broke that check twice: 5513294572 reflowed
+  // the file, 5b9e9be057 restored it, 2f369455ca reflowed it again and failed the release's notices job.
+  // Every other Markdown rule still judges these files; only the rewrap is off, and the file stays checkable by its
+  // pinned SHA-256. The repository owner chose this exception over renaming the vendored text out of Markdown
+  // (doc/handover/questions-for-the-owner.md, "Rule exception for notices/"; that section left the questions file for
+  // this comment on 2026-11-19). The class of a break at no boundary is off for the same reason: a finding there
+  // names a join nobody may make in verbatim text, and that rule has no fix of its own.
+  {
+    "name": "verbatim-license-texts",
+    "files": [
+      "package/music-player/desktop-app/notices/**",
+    ],
+    "rules": {
+      "markdown/semantic-line-breaks": {
+        "severity": "off",
+      },
+      "markdown/semantic-line-breaks-at-no-boundary": {
+        "severity": "off",
+      },
+    },
+  },
+]

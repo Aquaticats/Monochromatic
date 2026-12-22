@@ -1,0 +1,1897 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "revision": "85db6933b9cea4b57b989086b173863b1d87cc92",
+    "files": [
+      "package/git-policy/cli/e2e/scenario-model-fixture.ts",
+      "package/git-policy/cli/e2e/git-version-fixture.ts",
+      "package/git-policy/cli/e2e/scenario-model-fixture-the-scenario-types.ts",
+      "package/git-policy/cli/e2e/scenario-model-fixture.ts",
+      "package/git-policy/cli/e2e/scenario-outcome-fixture.ts",
+      "package/git-policy/cli/e2e/scenario-catalog-fixture.ts",
+      "package/git-policy/cli/e2e/scenario-queue-fixture.ts",
+      "package/git-policy/cli/e2e/scenario-model.unit.test.ts",
+      "package/git-policy/cli/e2e/concurrent-e2e-consumer.ts"
+    ]
+  },
+  "normalization": {
+    "normalizedFields": [],
+    "note": "Skipped rows are the actual runScenario return value before any repository or service is started. Rows marked run are those whose minimumGit and replayPlumbing checks both allow execution, computed with the captured compareVersions and replayPlumbingSkip functions."
+  },
+  "versions": [
+    "2.39.5",
+    "2.39.99",
+    "2.40.0",
+    "2.53.9",
+    "2.54.0",
+    "2.56.1",
+    "3.0.0"
+  ],
+  "rows": [
+    {
+      "scenario": "baseline-explicit-commit",
+      "git": "2.39.5",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-explicit-commit",
+      "git": "2.39.99",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-explicit-commit",
+      "git": "2.40.0",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-explicit-commit",
+      "git": "2.53.9",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-explicit-commit",
+      "git": "2.54.0",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-explicit-commit",
+      "git": "2.56.1",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-explicit-commit",
+      "git": "3.0.0",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-index-commit",
+      "git": "2.39.5",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-index-commit",
+      "git": "2.39.99",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-index-commit",
+      "git": "2.40.0",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-index-commit",
+      "git": "2.53.9",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-index-commit",
+      "git": "2.54.0",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-index-commit",
+      "git": "2.56.1",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-index-commit",
+      "git": "3.0.0",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-trace-sequential",
+      "git": "2.39.5",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-trace-sequential",
+      "git": "2.39.99",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-trace-sequential",
+      "git": "2.40.0",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-trace-sequential",
+      "git": "2.53.9",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-trace-sequential",
+      "git": "2.54.0",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-trace-sequential",
+      "git": "2.56.1",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-trace-sequential",
+      "git": "3.0.0",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-amend",
+      "git": "2.39.5",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-amend",
+      "git": "2.39.99",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-amend",
+      "git": "2.40.0",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-amend",
+      "git": "2.53.9",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-amend",
+      "git": "2.54.0",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-amend",
+      "git": "2.56.1",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-amend",
+      "git": "3.0.0",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-lint-staged",
+      "git": "2.39.5",
+      "result": "skip",
+      "skip": {
+        "name": "baseline-lint-staged",
+        "group": "baseline",
+        "gitVersion": "2.39.5",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires Git 2.54.0",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "baseline-lint-staged",
+      "git": "2.39.99",
+      "result": "skip",
+      "skip": {
+        "name": "baseline-lint-staged",
+        "group": "baseline",
+        "gitVersion": "2.39.99",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires Git 2.54.0",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "baseline-lint-staged",
+      "git": "2.40.0",
+      "result": "skip",
+      "skip": {
+        "name": "baseline-lint-staged",
+        "group": "baseline",
+        "gitVersion": "2.40.0",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires Git 2.54.0",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "baseline-lint-staged",
+      "git": "2.53.9",
+      "result": "skip",
+      "skip": {
+        "name": "baseline-lint-staged",
+        "group": "baseline",
+        "gitVersion": "2.53.9",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires Git 2.54.0",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "baseline-lint-staged",
+      "git": "2.54.0",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-lint-staged",
+      "git": "2.56.1",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-lint-staged",
+      "git": "3.0.0",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-hooks-config",
+      "git": "2.39.5",
+      "result": "skip",
+      "skip": {
+        "name": "baseline-hooks-config",
+        "group": "baseline",
+        "gitVersion": "2.39.5",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires Git 2.54.0",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "baseline-hooks-config",
+      "git": "2.39.99",
+      "result": "skip",
+      "skip": {
+        "name": "baseline-hooks-config",
+        "group": "baseline",
+        "gitVersion": "2.39.99",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires Git 2.54.0",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "baseline-hooks-config",
+      "git": "2.40.0",
+      "result": "skip",
+      "skip": {
+        "name": "baseline-hooks-config",
+        "group": "baseline",
+        "gitVersion": "2.40.0",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires Git 2.54.0",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "baseline-hooks-config",
+      "git": "2.53.9",
+      "result": "skip",
+      "skip": {
+        "name": "baseline-hooks-config",
+        "group": "baseline",
+        "gitVersion": "2.53.9",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires Git 2.54.0",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "baseline-hooks-config",
+      "git": "2.54.0",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-hooks-config",
+      "git": "2.56.1",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-hooks-config",
+      "git": "3.0.0",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-ssh-signing",
+      "git": "2.39.5",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-ssh-signing",
+      "git": "2.39.99",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-ssh-signing",
+      "git": "2.40.0",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-ssh-signing",
+      "git": "2.53.9",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-ssh-signing",
+      "git": "2.54.0",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-ssh-signing",
+      "git": "2.56.1",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-ssh-signing",
+      "git": "3.0.0",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-checker-positive-control",
+      "git": "2.39.5",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-checker-positive-control",
+      "git": "2.39.99",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-checker-positive-control",
+      "git": "2.40.0",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-checker-positive-control",
+      "git": "2.53.9",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-checker-positive-control",
+      "git": "2.54.0",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-checker-positive-control",
+      "git": "2.56.1",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-checker-positive-control",
+      "git": "3.0.0",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-editor-trailer",
+      "git": "2.39.5",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-editor-trailer",
+      "git": "2.39.99",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-editor-trailer",
+      "git": "2.40.0",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-editor-trailer",
+      "git": "2.53.9",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-editor-trailer",
+      "git": "2.54.0",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-editor-trailer",
+      "git": "2.56.1",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-editor-trailer",
+      "git": "3.0.0",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-sigkill-after-landing",
+      "git": "2.39.5",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-sigkill-after-landing",
+      "git": "2.39.99",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-sigkill-after-landing",
+      "git": "2.40.0",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-sigkill-after-landing",
+      "git": "2.53.9",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-sigkill-after-landing",
+      "git": "2.54.0",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-sigkill-after-landing",
+      "git": "2.56.1",
+      "result": "run"
+    },
+    {
+      "scenario": "baseline-sigkill-after-landing",
+      "git": "3.0.0",
+      "result": "run"
+    },
+    {
+      "scenario": "concurrent-disjoint-paths",
+      "git": "2.39.5",
+      "result": "skip",
+      "skip": {
+        "name": "concurrent-disjoint-paths",
+        "group": "concurrency",
+        "gitVersion": "2.39.5",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires replay plumbing (Git 2.40.0)",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "concurrent-disjoint-paths",
+      "git": "2.39.99",
+      "result": "skip",
+      "skip": {
+        "name": "concurrent-disjoint-paths",
+        "group": "concurrency",
+        "gitVersion": "2.39.99",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires replay plumbing (Git 2.40.0)",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "concurrent-disjoint-paths",
+      "git": "2.40.0",
+      "result": "run"
+    },
+    {
+      "scenario": "concurrent-disjoint-paths",
+      "git": "2.53.9",
+      "result": "run"
+    },
+    {
+      "scenario": "concurrent-disjoint-paths",
+      "git": "2.54.0",
+      "result": "run"
+    },
+    {
+      "scenario": "concurrent-disjoint-paths",
+      "git": "2.56.1",
+      "result": "run"
+    },
+    {
+      "scenario": "concurrent-disjoint-paths",
+      "git": "3.0.0",
+      "result": "run"
+    },
+    {
+      "scenario": "concurrent-trace-replay",
+      "git": "2.39.5",
+      "result": "skip",
+      "skip": {
+        "name": "concurrent-trace-replay",
+        "group": "concurrency",
+        "gitVersion": "2.39.5",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires replay plumbing (Git 2.40.0)",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "concurrent-trace-replay",
+      "git": "2.39.99",
+      "result": "skip",
+      "skip": {
+        "name": "concurrent-trace-replay",
+        "group": "concurrency",
+        "gitVersion": "2.39.99",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires replay plumbing (Git 2.40.0)",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "concurrent-trace-replay",
+      "git": "2.40.0",
+      "result": "run"
+    },
+    {
+      "scenario": "concurrent-trace-replay",
+      "git": "2.53.9",
+      "result": "run"
+    },
+    {
+      "scenario": "concurrent-trace-replay",
+      "git": "2.54.0",
+      "result": "run"
+    },
+    {
+      "scenario": "concurrent-trace-replay",
+      "git": "2.56.1",
+      "result": "run"
+    },
+    {
+      "scenario": "concurrent-trace-replay",
+      "git": "3.0.0",
+      "result": "run"
+    },
+    {
+      "scenario": "shared-file-non-overlapping-hunks",
+      "git": "2.39.5",
+      "result": "skip",
+      "skip": {
+        "name": "shared-file-non-overlapping-hunks",
+        "group": "concurrency",
+        "gitVersion": "2.39.5",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires replay plumbing (Git 2.40.0)",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "shared-file-non-overlapping-hunks",
+      "git": "2.39.99",
+      "result": "skip",
+      "skip": {
+        "name": "shared-file-non-overlapping-hunks",
+        "group": "concurrency",
+        "gitVersion": "2.39.99",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires replay plumbing (Git 2.40.0)",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "shared-file-non-overlapping-hunks",
+      "git": "2.40.0",
+      "result": "run"
+    },
+    {
+      "scenario": "shared-file-non-overlapping-hunks",
+      "git": "2.53.9",
+      "result": "run"
+    },
+    {
+      "scenario": "shared-file-non-overlapping-hunks",
+      "git": "2.54.0",
+      "result": "run"
+    },
+    {
+      "scenario": "shared-file-non-overlapping-hunks",
+      "git": "2.56.1",
+      "result": "run"
+    },
+    {
+      "scenario": "shared-file-non-overlapping-hunks",
+      "git": "3.0.0",
+      "result": "run"
+    },
+    {
+      "scenario": "shared-file-overlapping-hunks",
+      "git": "2.39.5",
+      "result": "skip",
+      "skip": {
+        "name": "shared-file-overlapping-hunks",
+        "group": "concurrency",
+        "gitVersion": "2.39.5",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires replay plumbing (Git 2.40.0)",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "shared-file-overlapping-hunks",
+      "git": "2.39.99",
+      "result": "skip",
+      "skip": {
+        "name": "shared-file-overlapping-hunks",
+        "group": "concurrency",
+        "gitVersion": "2.39.99",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires replay plumbing (Git 2.40.0)",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "shared-file-overlapping-hunks",
+      "git": "2.40.0",
+      "result": "run"
+    },
+    {
+      "scenario": "shared-file-overlapping-hunks",
+      "git": "2.53.9",
+      "result": "run"
+    },
+    {
+      "scenario": "shared-file-overlapping-hunks",
+      "git": "2.54.0",
+      "result": "run"
+    },
+    {
+      "scenario": "shared-file-overlapping-hunks",
+      "git": "2.56.1",
+      "result": "run"
+    },
+    {
+      "scenario": "shared-file-overlapping-hunks",
+      "git": "3.0.0",
+      "result": "run"
+    },
+    {
+      "scenario": "shared-file-adjacent-edits",
+      "git": "2.39.5",
+      "result": "skip",
+      "skip": {
+        "name": "shared-file-adjacent-edits",
+        "group": "concurrency",
+        "gitVersion": "2.39.5",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires replay plumbing (Git 2.40.0)",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "shared-file-adjacent-edits",
+      "git": "2.39.99",
+      "result": "skip",
+      "skip": {
+        "name": "shared-file-adjacent-edits",
+        "group": "concurrency",
+        "gitVersion": "2.39.99",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires replay plumbing (Git 2.40.0)",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "shared-file-adjacent-edits",
+      "git": "2.40.0",
+      "result": "run"
+    },
+    {
+      "scenario": "shared-file-adjacent-edits",
+      "git": "2.53.9",
+      "result": "run"
+    },
+    {
+      "scenario": "shared-file-adjacent-edits",
+      "git": "2.54.0",
+      "result": "run"
+    },
+    {
+      "scenario": "shared-file-adjacent-edits",
+      "git": "2.56.1",
+      "result": "run"
+    },
+    {
+      "scenario": "shared-file-adjacent-edits",
+      "git": "3.0.0",
+      "result": "run"
+    },
+    {
+      "scenario": "interleaved-index-writers",
+      "git": "2.39.5",
+      "result": "skip",
+      "skip": {
+        "name": "interleaved-index-writers",
+        "group": "concurrency",
+        "gitVersion": "2.39.5",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires replay plumbing (Git 2.40.0)",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "interleaved-index-writers",
+      "git": "2.39.99",
+      "result": "skip",
+      "skip": {
+        "name": "interleaved-index-writers",
+        "group": "concurrency",
+        "gitVersion": "2.39.99",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires replay plumbing (Git 2.40.0)",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "interleaved-index-writers",
+      "git": "2.40.0",
+      "result": "run"
+    },
+    {
+      "scenario": "interleaved-index-writers",
+      "git": "2.53.9",
+      "result": "run"
+    },
+    {
+      "scenario": "interleaved-index-writers",
+      "git": "2.54.0",
+      "result": "run"
+    },
+    {
+      "scenario": "interleaved-index-writers",
+      "git": "2.56.1",
+      "result": "run"
+    },
+    {
+      "scenario": "interleaved-index-writers",
+      "git": "3.0.0",
+      "result": "run"
+    },
+    {
+      "scenario": "hooks-config-concurrent",
+      "git": "2.39.5",
+      "result": "skip",
+      "skip": {
+        "name": "hooks-config-concurrent",
+        "group": "concurrency",
+        "gitVersion": "2.39.5",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires Git 2.54.0",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "hooks-config-concurrent",
+      "git": "2.39.99",
+      "result": "skip",
+      "skip": {
+        "name": "hooks-config-concurrent",
+        "group": "concurrency",
+        "gitVersion": "2.39.99",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires Git 2.54.0",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "hooks-config-concurrent",
+      "git": "2.40.0",
+      "result": "skip",
+      "skip": {
+        "name": "hooks-config-concurrent",
+        "group": "concurrency",
+        "gitVersion": "2.40.0",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires Git 2.54.0",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "hooks-config-concurrent",
+      "git": "2.53.9",
+      "result": "skip",
+      "skip": {
+        "name": "hooks-config-concurrent",
+        "group": "concurrency",
+        "gitVersion": "2.53.9",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires Git 2.54.0",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "hooks-config-concurrent",
+      "git": "2.54.0",
+      "result": "run"
+    },
+    {
+      "scenario": "hooks-config-concurrent",
+      "git": "2.56.1",
+      "result": "run"
+    },
+    {
+      "scenario": "hooks-config-concurrent",
+      "git": "3.0.0",
+      "result": "run"
+    },
+    {
+      "scenario": "ssh-signing-concurrent",
+      "git": "2.39.5",
+      "result": "skip",
+      "skip": {
+        "name": "ssh-signing-concurrent",
+        "group": "concurrency",
+        "gitVersion": "2.39.5",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires replay plumbing (Git 2.40.0)",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "ssh-signing-concurrent",
+      "git": "2.39.99",
+      "result": "skip",
+      "skip": {
+        "name": "ssh-signing-concurrent",
+        "group": "concurrency",
+        "gitVersion": "2.39.99",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires replay plumbing (Git 2.40.0)",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "ssh-signing-concurrent",
+      "git": "2.40.0",
+      "result": "run"
+    },
+    {
+      "scenario": "ssh-signing-concurrent",
+      "git": "2.53.9",
+      "result": "run"
+    },
+    {
+      "scenario": "ssh-signing-concurrent",
+      "git": "2.54.0",
+      "result": "run"
+    },
+    {
+      "scenario": "ssh-signing-concurrent",
+      "git": "2.56.1",
+      "result": "run"
+    },
+    {
+      "scenario": "ssh-signing-concurrent",
+      "git": "3.0.0",
+      "result": "run"
+    },
+    {
+      "scenario": "lint-staged-stash-concurrent",
+      "git": "2.39.5",
+      "result": "skip",
+      "skip": {
+        "name": "lint-staged-stash-concurrent",
+        "group": "concurrency",
+        "gitVersion": "2.39.5",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires Git 2.54.0",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "lint-staged-stash-concurrent",
+      "git": "2.39.99",
+      "result": "skip",
+      "skip": {
+        "name": "lint-staged-stash-concurrent",
+        "group": "concurrency",
+        "gitVersion": "2.39.99",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires Git 2.54.0",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "lint-staged-stash-concurrent",
+      "git": "2.40.0",
+      "result": "skip",
+      "skip": {
+        "name": "lint-staged-stash-concurrent",
+        "group": "concurrency",
+        "gitVersion": "2.40.0",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires Git 2.54.0",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "lint-staged-stash-concurrent",
+      "git": "2.53.9",
+      "result": "skip",
+      "skip": {
+        "name": "lint-staged-stash-concurrent",
+        "group": "concurrency",
+        "gitVersion": "2.53.9",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires Git 2.54.0",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "lint-staged-stash-concurrent",
+      "git": "2.54.0",
+      "result": "run"
+    },
+    {
+      "scenario": "lint-staged-stash-concurrent",
+      "git": "2.56.1",
+      "result": "run"
+    },
+    {
+      "scenario": "lint-staged-stash-concurrent",
+      "git": "3.0.0",
+      "result": "run"
+    },
+    {
+      "scenario": "amend-during-commits",
+      "git": "2.39.5",
+      "result": "skip",
+      "skip": {
+        "name": "amend-during-commits",
+        "group": "concurrency",
+        "gitVersion": "2.39.5",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires replay plumbing (Git 2.40.0)",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "amend-during-commits",
+      "git": "2.39.99",
+      "result": "skip",
+      "skip": {
+        "name": "amend-during-commits",
+        "group": "concurrency",
+        "gitVersion": "2.39.99",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires replay plumbing (Git 2.40.0)",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "amend-during-commits",
+      "git": "2.40.0",
+      "result": "run"
+    },
+    {
+      "scenario": "amend-during-commits",
+      "git": "2.53.9",
+      "result": "run"
+    },
+    {
+      "scenario": "amend-during-commits",
+      "git": "2.54.0",
+      "result": "run"
+    },
+    {
+      "scenario": "amend-during-commits",
+      "git": "2.56.1",
+      "result": "run"
+    },
+    {
+      "scenario": "amend-during-commits",
+      "git": "3.0.0",
+      "result": "run"
+    },
+    {
+      "scenario": "branch-switch-during-commit",
+      "git": "2.39.5",
+      "result": "run"
+    },
+    {
+      "scenario": "branch-switch-during-commit",
+      "git": "2.39.99",
+      "result": "run"
+    },
+    {
+      "scenario": "branch-switch-during-commit",
+      "git": "2.40.0",
+      "result": "run"
+    },
+    {
+      "scenario": "branch-switch-during-commit",
+      "git": "2.53.9",
+      "result": "run"
+    },
+    {
+      "scenario": "branch-switch-during-commit",
+      "git": "2.54.0",
+      "result": "run"
+    },
+    {
+      "scenario": "branch-switch-during-commit",
+      "git": "2.56.1",
+      "result": "run"
+    },
+    {
+      "scenario": "branch-switch-during-commit",
+      "git": "3.0.0",
+      "result": "run"
+    },
+    {
+      "scenario": "foreign-index-lock-holder",
+      "git": "2.39.5",
+      "result": "skip",
+      "skip": {
+        "name": "foreign-index-lock-holder",
+        "group": "concurrency",
+        "gitVersion": "2.39.5",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires Git 2.54.0",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "foreign-index-lock-holder",
+      "git": "2.39.99",
+      "result": "skip",
+      "skip": {
+        "name": "foreign-index-lock-holder",
+        "group": "concurrency",
+        "gitVersion": "2.39.99",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires Git 2.54.0",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "foreign-index-lock-holder",
+      "git": "2.40.0",
+      "result": "skip",
+      "skip": {
+        "name": "foreign-index-lock-holder",
+        "group": "concurrency",
+        "gitVersion": "2.40.0",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires Git 2.54.0",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "foreign-index-lock-holder",
+      "git": "2.53.9",
+      "result": "skip",
+      "skip": {
+        "name": "foreign-index-lock-holder",
+        "group": "concurrency",
+        "gitVersion": "2.53.9",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires Git 2.54.0",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "foreign-index-lock-holder",
+      "git": "2.54.0",
+      "result": "run"
+    },
+    {
+      "scenario": "foreign-index-lock-holder",
+      "git": "2.56.1",
+      "result": "run"
+    },
+    {
+      "scenario": "foreign-index-lock-holder",
+      "git": "3.0.0",
+      "result": "run"
+    },
+    {
+      "scenario": "gc-prune-during-commits",
+      "git": "2.39.5",
+      "result": "skip",
+      "skip": {
+        "name": "gc-prune-during-commits",
+        "group": "concurrency",
+        "gitVersion": "2.39.5",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires replay plumbing (Git 2.40.0)",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "gc-prune-during-commits",
+      "git": "2.39.99",
+      "result": "skip",
+      "skip": {
+        "name": "gc-prune-during-commits",
+        "group": "concurrency",
+        "gitVersion": "2.39.99",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires replay plumbing (Git 2.40.0)",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "gc-prune-during-commits",
+      "git": "2.40.0",
+      "result": "run"
+    },
+    {
+      "scenario": "gc-prune-during-commits",
+      "git": "2.53.9",
+      "result": "run"
+    },
+    {
+      "scenario": "gc-prune-during-commits",
+      "git": "2.54.0",
+      "result": "run"
+    },
+    {
+      "scenario": "gc-prune-during-commits",
+      "git": "2.56.1",
+      "result": "run"
+    },
+    {
+      "scenario": "gc-prune-during-commits",
+      "git": "3.0.0",
+      "result": "run"
+    },
+    {
+      "scenario": "foreign-index-lock-unproven",
+      "git": "2.39.5",
+      "result": "skip",
+      "skip": {
+        "name": "foreign-index-lock-unproven",
+        "group": "concurrency",
+        "gitVersion": "2.39.5",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires replay plumbing (Git 2.40.0)",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "foreign-index-lock-unproven",
+      "git": "2.39.99",
+      "result": "skip",
+      "skip": {
+        "name": "foreign-index-lock-unproven",
+        "group": "concurrency",
+        "gitVersion": "2.39.99",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "requires replay plumbing (Git 2.40.0)",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "foreign-index-lock-unproven",
+      "git": "2.40.0",
+      "result": "run"
+    },
+    {
+      "scenario": "foreign-index-lock-unproven",
+      "git": "2.53.9",
+      "result": "run"
+    },
+    {
+      "scenario": "foreign-index-lock-unproven",
+      "git": "2.54.0",
+      "result": "run"
+    },
+    {
+      "scenario": "foreign-index-lock-unproven",
+      "git": "2.56.1",
+      "result": "run"
+    },
+    {
+      "scenario": "foreign-index-lock-unproven",
+      "git": "3.0.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-editor-open",
+      "git": "2.39.5",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-editor-open",
+      "git": "2.39.99",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-editor-open",
+      "git": "2.40.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-editor-open",
+      "git": "2.53.9",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-editor-open",
+      "git": "2.54.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-editor-open",
+      "git": "2.56.1",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-editor-open",
+      "git": "3.0.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-editor-written",
+      "git": "2.39.5",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-editor-written",
+      "git": "2.39.99",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-editor-written",
+      "git": "2.40.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-editor-written",
+      "git": "2.53.9",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-editor-written",
+      "git": "2.54.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-editor-written",
+      "git": "2.56.1",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-editor-written",
+      "git": "3.0.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-queued",
+      "git": "2.39.5",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-queued",
+      "git": "2.39.99",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-queued",
+      "git": "2.40.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-queued",
+      "git": "2.53.9",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-queued",
+      "git": "2.54.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-queued",
+      "git": "2.56.1",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-queued",
+      "git": "3.0.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-after-landing",
+      "git": "2.39.5",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-after-landing",
+      "git": "2.39.99",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-after-landing",
+      "git": "2.40.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-after-landing",
+      "git": "2.53.9",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-after-landing",
+      "git": "2.54.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-after-landing",
+      "git": "2.56.1",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-after-landing",
+      "git": "3.0.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-offset",
+      "git": "2.39.5",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-offset",
+      "git": "2.39.99",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-offset",
+      "git": "2.40.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-offset",
+      "git": "2.53.9",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-offset",
+      "git": "2.54.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-offset",
+      "git": "2.56.1",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-offset",
+      "git": "3.0.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-after-objects",
+      "git": "2.39.5",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-after-objects",
+      "git": "2.39.99",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-after-objects",
+      "git": "2.40.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-after-objects",
+      "git": "2.53.9",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-after-objects",
+      "git": "2.54.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-after-objects",
+      "git": "2.56.1",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-after-objects",
+      "git": "3.0.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-after-intent",
+      "git": "2.39.5",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-after-intent",
+      "git": "2.39.99",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-after-intent",
+      "git": "2.40.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-after-intent",
+      "git": "2.53.9",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-after-intent",
+      "git": "2.54.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-after-intent",
+      "git": "2.56.1",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-after-intent",
+      "git": "3.0.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-after-ref",
+      "git": "2.39.5",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-after-ref",
+      "git": "2.39.99",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-after-ref",
+      "git": "2.40.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-after-ref",
+      "git": "2.53.9",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-after-ref",
+      "git": "2.54.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-after-ref",
+      "git": "2.56.1",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-after-ref",
+      "git": "3.0.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-after-index",
+      "git": "2.39.5",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-after-index",
+      "git": "2.39.99",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-after-index",
+      "git": "2.40.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-after-index",
+      "git": "2.53.9",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-after-index",
+      "git": "2.54.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-after-index",
+      "git": "2.56.1",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-after-index",
+      "git": "3.0.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-before-ack",
+      "git": "2.39.5",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-before-ack",
+      "git": "2.39.99",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-before-ack",
+      "git": "2.40.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-before-ack",
+      "git": "2.53.9",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-before-ack",
+      "git": "2.54.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-before-ack",
+      "git": "2.56.1",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-before-ack",
+      "git": "3.0.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-offset",
+      "git": "2.39.5",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-offset",
+      "git": "2.39.99",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-offset",
+      "git": "2.40.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-offset",
+      "git": "2.53.9",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-offset",
+      "git": "2.54.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-offset",
+      "git": "2.56.1",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-offset",
+      "git": "3.0.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-during-work",
+      "git": "2.39.5",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-during-work",
+      "git": "2.39.99",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-during-work",
+      "git": "2.40.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-during-work",
+      "git": "2.53.9",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-during-work",
+      "git": "2.54.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-during-work",
+      "git": "2.56.1",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-during-work",
+      "git": "3.0.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-then-idle",
+      "git": "2.39.5",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-then-idle",
+      "git": "2.39.99",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-then-idle",
+      "git": "2.40.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-then-idle",
+      "git": "2.53.9",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-then-idle",
+      "git": "2.54.0",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-then-idle",
+      "git": "2.56.1",
+      "result": "run"
+    },
+    {
+      "scenario": "sigkill-service-then-idle",
+      "git": "3.0.0",
+      "result": "run"
+    },
+    {
+      "scenario": "replay-unavailable-fails-fast",
+      "git": "2.39.5",
+      "result": "run"
+    },
+    {
+      "scenario": "replay-unavailable-fails-fast",
+      "git": "2.39.99",
+      "result": "run"
+    },
+    {
+      "scenario": "replay-unavailable-fails-fast",
+      "git": "2.40.0",
+      "result": "skip",
+      "skip": {
+        "name": "replay-unavailable-fails-fast",
+        "group": "concurrency",
+        "gitVersion": "2.40.0",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "proves degradation only before Git 2.40.0",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "replay-unavailable-fails-fast",
+      "git": "2.53.9",
+      "result": "skip",
+      "skip": {
+        "name": "replay-unavailable-fails-fast",
+        "group": "concurrency",
+        "gitVersion": "2.53.9",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "proves degradation only before Git 2.40.0",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "replay-unavailable-fails-fast",
+      "git": "2.54.0",
+      "result": "skip",
+      "skip": {
+        "name": "replay-unavailable-fails-fast",
+        "group": "concurrency",
+        "gitVersion": "2.54.0",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "proves degradation only before Git 2.40.0",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "replay-unavailable-fails-fast",
+      "git": "2.56.1",
+      "result": "skip",
+      "skip": {
+        "name": "replay-unavailable-fails-fast",
+        "group": "concurrency",
+        "gitVersion": "2.56.1",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "proves degradation only before Git 2.40.0",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "replay-unavailable-fails-fast",
+      "git": "3.0.0",
+      "result": "skip",
+      "skip": {
+        "name": "replay-unavailable-fails-fast",
+        "group": "concurrency",
+        "gitVersion": "3.0.0",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "proves degradation only before Git 2.40.0",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "replay-unavailable-disjoint-burst",
+      "git": "2.39.5",
+      "result": "run"
+    },
+    {
+      "scenario": "replay-unavailable-disjoint-burst",
+      "git": "2.39.99",
+      "result": "run"
+    },
+    {
+      "scenario": "replay-unavailable-disjoint-burst",
+      "git": "2.40.0",
+      "result": "skip",
+      "skip": {
+        "name": "replay-unavailable-disjoint-burst",
+        "group": "concurrency",
+        "gitVersion": "2.40.0",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "proves degradation only before Git 2.40.0",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "replay-unavailable-disjoint-burst",
+      "git": "2.53.9",
+      "result": "skip",
+      "skip": {
+        "name": "replay-unavailable-disjoint-burst",
+        "group": "concurrency",
+        "gitVersion": "2.53.9",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "proves degradation only before Git 2.40.0",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "replay-unavailable-disjoint-burst",
+      "git": "2.54.0",
+      "result": "skip",
+      "skip": {
+        "name": "replay-unavailable-disjoint-burst",
+        "group": "concurrency",
+        "gitVersion": "2.54.0",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "proves degradation only before Git 2.40.0",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "replay-unavailable-disjoint-burst",
+      "git": "2.56.1",
+      "result": "skip",
+      "skip": {
+        "name": "replay-unavailable-disjoint-burst",
+        "group": "concurrency",
+        "gitVersion": "2.56.1",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "proves degradation only before Git 2.40.0",
+        "attempts": []
+      }
+    },
+    {
+      "scenario": "replay-unavailable-disjoint-burst",
+      "git": "3.0.0",
+      "result": "skip",
+      "skip": {
+        "name": "replay-unavailable-disjoint-burst",
+        "group": "concurrency",
+        "gitVersion": "3.0.0",
+        "status": "skip",
+        "violations": [],
+        "durationMs": 0,
+        "detail": "proves degradation only before Git 2.40.0",
+        "attempts": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,190 @@
+{
+  "sourceCommit": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "module": "src/run-fixture-program.ts",
+  "fixtureProgramModes": "temporary Node executable in capture; native src/bin/bounded_tool_fixture.rs in Rust tests",
+  "cases": [
+    {
+      "id": "runs a program in the fixture and reports its output",
+      "input": {
+        "program": "<PROGRAM>",
+        "programArguments": [
+          "streams",
+          "out",
+          "err",
+          "0"
+        ],
+        "extraEnvironment": {}
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "status": 0,
+          "stdout": "out",
+          "stderr": "err",
+          "calls": [],
+          "containerfiles": [],
+          "evidenceFiles": []
+        }
+      }
+    },
+    {
+      "id": "reads recorded calls, containerfiles in build order and target evidence files",
+      "input": {
+        "program": "<PROGRAM>",
+        "programArguments": [
+          "artifacts"
+        ],
+        "extraEnvironment": {}
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "status": 0,
+          "stdout": "",
+          "stderr": "",
+          "calls": [
+            [
+              "a",
+              "b"
+            ],
+            [
+              "c"
+            ]
+          ],
+          "containerfiles": [
+            "container two\n",
+            "container ten\n"
+          ],
+          "evidenceFiles": [
+            [
+              "evidence.txt",
+              "proof"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "adds extra environment to the fixture environment",
+      "input": {
+        "program": "<PROGRAM>",
+        "programArguments": [
+          "env-extra",
+          "EXTRA_PROBE"
+        ],
+        "extraEnvironment": {
+          "EXTRA_PROBE": "probe"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "status": 0,
+          "stdout": "probe",
+          "stderr": "",
+          "calls": [],
+          "containerfiles": [],
+          "evidenceFiles": []
+        }
+      }
+    },
+    {
+      "id": "leaves nothing behind that the program started in the background when it ends by itself",
+      "input": {
+        "program": "<PROGRAM>",
+        "programArguments": [
+          "spawn-and-exit"
+        ],
+        "extraEnvironment": {},
+        "observe": "descendant.pid"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "status": 0,
+          "stdout": "",
+          "stderr": "",
+          "calls": [],
+          "containerfiles": [],
+          "evidenceFiles": [],
+          "descendantAliveAfter": false
+        }
+      }
+    },
+    {
+      "id": "is killed with everything it started when it runs past the ceiling, and the failure says so",
+      "input": {
+        "program": "<PROGRAM>",
+        "programArguments": [
+          "spawn-and-wait"
+        ],
+        "extraEnvironment": {},
+        "ceilingMilliseconds": 300,
+        "observe": "descendant.pid"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "<PROGRAM> spawn-and-wait ran for more than 300 ms and was killed with everything it started."
+        },
+        "ceilingObserved": true,
+        "descendantGone": true
+      }
+    },
+    {
+      "id": "fails at once, naming the process limit, for Error: spawn podman EAGAIN",
+      "input": {
+        "program": "<PROGRAM>",
+        "programArguments": [
+          "stderr-exit1",
+          "Error: spawn podman EAGAIN"
+        ],
+        "extraEnvironment": {}
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "<PROGRAM> could not start a process or a thread, so the process limit was reached: <LOCATION>. Raise the limit (systemd `TasksMax=`), or lower the number of test files and cases that run at once; the runner sizes the files from `MONOCHROMATIC_TEST_FILE_TASKS` and the limit. The program wrote: Error: spawn podman EAGAIN"
+        }
+      }
+    },
+    {
+      "id": "fails at once, naming the process limit, for #  Assertion failed: (0) == (uv_thread_create(t.get(), start_thread, this))",
+      "input": {
+        "program": "<PROGRAM>",
+        "programArguments": [
+          "stderr-exit1",
+          "#  Assertion failed: (0) == (uv_thread_create(t.get(), start_thread, this))"
+        ],
+        "extraEnvironment": {}
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "<PROGRAM> could not start a process or a thread, so the process limit was reached: <LOCATION>. Raise the limit (systemd `TasksMax=`), or lower the number of test files and cases that run at once; the runner sizes the files from `MONOCHROMATIC_TEST_FILE_TASKS` and the limit. The program wrote: #  Assertion failed: (0) == (uv_thread_create(t.get(), start_thread, this))"
+        }
+      }
+    },
+    {
+      "id": "fails at once, naming the process limit, for pthread_create: Resource temporarily unavailable",
+      "input": {
+        "program": "<PROGRAM>",
+        "programArguments": [
+          "stderr-exit1",
+          "pthread_create: Resource temporarily unavailable"
+        ],
+        "extraEnvironment": {}
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "<PROGRAM> could not start a process or a thread, so the process limit was reached: <LOCATION>. Raise the limit (systemd `TasksMax=`), or lower the number of test files and cases that run at once; the runner sizes the files from `MONOCHROMATIC_TEST_FILE_TASKS` and the limit. The program wrote: pthread_create: Resource temporarily unavailable"
+        }
+      }
+    }
+  ]
+}

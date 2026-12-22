@@ -1,0 +1,15 @@
+{
+  "request": {
+    "operation": "configurationBlocksOf",
+    "childRequest": {
+      "text": "{}"
+    }
+  },
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "UnreadableConfigurationError",
+      "message": "The configuration cannot be read as JSON with comments: the configuration is not an array of blocks"
+    }
+  }
+}

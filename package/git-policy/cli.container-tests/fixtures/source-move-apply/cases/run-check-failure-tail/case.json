@@ -1,0 +1,20 @@
+{
+  "expected": {
+    "calls": [],
+    "error": {
+      "message": "the check command 'printf 'out1\\nout2\\n'; printf 'err1\\nerr2\\n' >&2; exit 7' exited 7 before the commit:\nout1\nout2\n\nerr1\nerr2\n",
+      "name": "SourceFolderMoveRefusalError"
+    },
+    "ok": false
+  },
+  "input": {
+    "checkAnswer": {
+      "status": 7,
+      "stderr": "err1\nerr2\n",
+      "stdout": "out1\nout2\n"
+    },
+    "command": "printf 'out1\\nout2\\n'; printf 'err1\\nerr2\\n' >&2; exit 7"
+  },
+  "name": "run-check-failure-tail",
+  "operation": "runCheck"
+}

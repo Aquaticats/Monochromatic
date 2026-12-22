@@ -1,0 +1,306 @@
+{
+  "about": "Whole guest run order, refusal handling, keep-guest and destruction messages",
+  "captureRevision": "unknown",
+  "cases": [
+    {
+      "name": "all-pass",
+      "input": {
+        "label": "git-policy test guest",
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "/logs"
+        },
+        "keepGuest": false,
+        "refusals": {}
+      },
+      "expected": {
+        "calls": [
+          "create",
+          "prepare",
+          "work",
+          "destroy"
+        ],
+        "outcome": {
+          "ok": true
+        },
+        "log": [],
+        "error": []
+      }
+    },
+    {
+      "name": "work-refuses",
+      "input": {
+        "label": "git-policy test guest",
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "/logs"
+        },
+        "keepGuest": false,
+        "refusals": {
+          "work": "the arm refused"
+        }
+      },
+      "expected": {
+        "calls": [
+          "create",
+          "prepare",
+          "work",
+          "destroy"
+        ],
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "Error",
+            "message": "the arm refused"
+          }
+        },
+        "log": [],
+        "error": []
+      }
+    },
+    {
+      "name": "prepare-refuses",
+      "input": {
+        "label": "git-policy test guest",
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "/logs"
+        },
+        "keepGuest": false,
+        "refusals": {
+          "prepare": "the preparation refused"
+        }
+      },
+      "expected": {
+        "calls": [
+          "create",
+          "prepare",
+          "destroy"
+        ],
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "Error",
+            "message": "the preparation refused"
+          }
+        },
+        "log": [],
+        "error": []
+      }
+    },
+    {
+      "name": "create-refuses",
+      "input": {
+        "label": "git-policy test guest",
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "/logs"
+        },
+        "keepGuest": false,
+        "refusals": {
+          "create": "the name is already listed"
+        }
+      },
+      "expected": {
+        "calls": [
+          "create"
+        ],
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "Error",
+            "message": "the name is already listed"
+          }
+        },
+        "log": [],
+        "error": [
+          "git-policy test guest: no guest was destroyed, because this run did not create 'guest-a'"
+        ]
+      }
+    },
+    {
+      "name": "keep-guest-all-pass",
+      "input": {
+        "label": "git-policy test guest",
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "/logs"
+        },
+        "keepGuest": true,
+        "refusals": {}
+      },
+      "expected": {
+        "calls": [
+          "create",
+          "prepare",
+          "work"
+        ],
+        "outcome": {
+          "ok": true
+        },
+        "log": [
+          "git-policy test guest: --keep-guest kept 'guest-a' to inspect and destroy"
+        ],
+        "error": []
+      }
+    },
+    {
+      "name": "keep-guest-work-refuses",
+      "input": {
+        "label": "git-policy test guest",
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "/logs"
+        },
+        "keepGuest": true,
+        "refusals": {
+          "work": "the arm refused"
+        }
+      },
+      "expected": {
+        "calls": [
+          "create",
+          "prepare",
+          "work"
+        ],
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "Error",
+            "message": "the arm refused"
+          }
+        },
+        "log": [
+          "git-policy test guest: --keep-guest kept 'guest-a' to inspect and destroy"
+        ],
+        "error": []
+      }
+    },
+    {
+      "name": "destroy-refuses",
+      "input": {
+        "label": "git-policy test guest",
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "/logs"
+        },
+        "keepGuest": false,
+        "refusals": {
+          "destroy": "the guest would not go"
+        }
+      },
+      "expected": {
+        "calls": [
+          "create",
+          "prepare",
+          "work",
+          "destroy"
+        ],
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "Error",
+            "message": "the guest would not go"
+          }
+        },
+        "log": [],
+        "error": []
+      }
+    },
+    {
+      "name": "work-and-destroy-refuse",
+      "input": {
+        "label": "git-policy test guest",
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "/logs"
+        },
+        "keepGuest": false,
+        "refusals": {
+          "work": "the arm refused",
+          "destroy": "the guest would not go"
+        }
+      },
+      "expected": {
+        "calls": [
+          "create",
+          "prepare",
+          "work",
+          "destroy"
+        ],
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "Error",
+            "message": "the arm refused"
+          }
+        },
+        "log": [],
+        "error": [
+          "git-policy guest run: destroying 'guest-a' also failed: Error: the guest would not go"
+        ]
+      }
+    },
+    {
+      "name": "keep-guest-prepare-refuses",
+      "input": {
+        "label": "git-policy test guest",
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "/logs"
+        },
+        "keepGuest": true,
+        "refusals": {
+          "prepare": "the preparation refused"
+        }
+      },
+      "expected": {
+        "calls": [
+          "create",
+          "prepare"
+        ],
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "Error",
+            "message": "the preparation refused"
+          }
+        },
+        "log": [
+          "git-policy test guest: --keep-guest kept 'guest-a' to inspect and destroy"
+        ],
+        "error": []
+      }
+    },
+    {
+      "name": "keep-guest-create-refuses",
+      "input": {
+        "label": "git-policy test guest",
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "/logs"
+        },
+        "keepGuest": true,
+        "refusals": {
+          "create": "the name is already listed"
+        }
+      },
+      "expected": {
+        "calls": [
+          "create"
+        ],
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "Error",
+            "message": "the name is already listed"
+          }
+        },
+        "log": [],
+        "error": [
+          "git-policy test guest: no guest was destroyed, because this run did not create 'guest-a'"
+        ]
+      }
+    }
+  ]
+}

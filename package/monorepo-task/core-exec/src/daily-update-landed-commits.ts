@@ -68,3 +68,65 @@ export function landedCommitsLogLines(commits: readonly LandedCommit[],): readon
     `Commits that landed on the branch during the run, not made by the update: ${landedCommitsText(commits,)}.`,
   ];
 }
+
+/**
+ Read the history used for attribution separately from the update and its check results.
+
+ @param effects - access to the local Git history and journal
+
+ @param startHead - known start of the interval, empty if that read failed
+
+ @param updateCommits - commits attributed to the update itself
+
+ @param problems - private notification details, including any local Git diagnostic
+
+ @returns commits that can be named and whether a missing history must be disclosed
+
+ @example
+ ```ts
+ await historyForReport({ effects, startHead, updateCommits, problems, },);
+ ```
+ */
+export async function historyForReport({
+  effects,
+  startHead,
+  updateCommits,
+  problems,
+}: {
+  readonly effects: DailyUpdateEffects;
+  readonly startHead: string;
+  readonly updateCommits: readonly string[];
+  readonly problems: string[];
+},): Promise<{
+  readonly landedCommits: readonly LandedCommit[];
+  readonly historyUnavailable: boolean;
+}> {
+  if (startHead === '')
+    return {
+      landedCommits: [],
+      historyUnavailable: true,
+    };
+  try {
+    return {
+      landedCommits: await landedCommitsOf({
+        effects,
+        startHead,
+        updateCommits,
+      },),
+      historyUnavailable: false,
+    };
+  }
+  catch (error) {
+    /**
+     The issue pass and final notification can see the same failure.
+     */
+    const problem = `The daily update could not check for other commits during the run. Git reported ${String(error,)}`;
+    effects.log(problem,);
+    if (!problems.includes(problem,))
+      problems.push(problem,);
+    return {
+      landedCommits: [],
+      historyUnavailable: true,
+    };
+  }
+}

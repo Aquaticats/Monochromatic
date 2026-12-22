@@ -1,0 +1,8 @@
+//! A module the plan places in the library, whose sidecar holds the controls.
+
+/// A shape the library's own file names.
+pub struct ASubject;
+
+#[cfg(test)]
+#[path = "a_library_test_file_tests.rs"]
+mod a_library_test_file_tests;

@@ -1,0 +1,322 @@
+{
+  "about": "Host command logs and refusals, recipe arguments and snapshot push commands",
+  "captureRevision": "unknown",
+  "cases": [
+    {
+      "name": "success-with-output",
+      "operation": "host",
+      "input": {
+        "chosen": {
+          "logDir": "<case>/logs"
+        },
+        "command": "stand-in-host",
+        "args": [
+          "list",
+          "--name",
+          "guest-a"
+        ],
+        "log": "host-list.log",
+        "answers": [
+          {
+            "status": 0,
+            "stdout": "one guest\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true
+        },
+        "calls": [
+          {
+            "program": "stand-in-host",
+            "args": [
+              "list",
+              "--name",
+              "guest-a"
+            ]
+          }
+        ],
+        "logFile": {
+          "path": "<case>/logs/host-list.log",
+          "exists": true,
+          "mode": 384,
+          "content": "one guest\n"
+        },
+        "failedFile": {
+          "path": "<case>/logs/host-list.log.failed",
+          "exists": false
+        }
+      }
+    },
+    {
+      "name": "failure-with-stderr",
+      "operation": "host",
+      "input": {
+        "chosen": {
+          "logDir": "<case>/logs"
+        },
+        "command": "stand-in-host",
+        "args": [
+          "push",
+          "guest-a"
+        ],
+        "log": "host-push.log",
+        "answers": [
+          {
+            "status": 1,
+            "stderr": "provider said no\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "stand-in-host push guest-a exited 1, and the last lines it wrote are:\nprovider said no\nits whole output is kept in <case>/logs/host-push.log.failed, which a later call cannot write over;\nhost-push.log holds this call's output alone, and the next call of this task opens it again"
+          }
+        },
+        "calls": [
+          {
+            "program": "stand-in-host",
+            "args": [
+              "push",
+              "guest-a"
+            ]
+          }
+        ],
+        "logFile": {
+          "path": "<case>/logs/host-push.log",
+          "exists": true,
+          "mode": 384,
+          "content": "provider said no\n"
+        },
+        "failedFile": {
+          "path": "<case>/logs/host-push.log.failed",
+          "exists": true,
+          "mode": 384,
+          "content": "provider said no\n"
+        }
+      }
+    },
+    {
+      "name": "failure-writing-nothing",
+      "operation": "host",
+      "input": {
+        "chosen": {
+          "logDir": "<case>/logs"
+        },
+        "command": "stand-in-host",
+        "args": [],
+        "log": "host-empty.log",
+        "answers": [
+          {
+            "status": 2
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "stand-in-host  exited 2 and wrote nothing; what it wrote is kept in <case>/logs/host-empty.log.failed"
+          }
+        },
+        "calls": [
+          {
+            "program": "stand-in-host",
+            "args": []
+          }
+        ],
+        "logFile": {
+          "path": "<case>/logs/host-empty.log",
+          "exists": true,
+          "mode": 384,
+          "content": ""
+        },
+        "failedFile": {
+          "path": "<case>/logs/host-empty.log.failed",
+          "exists": true,
+          "mode": 384,
+          "content": ""
+        }
+      }
+    },
+    {
+      "name": "prepare",
+      "operation": "recipe",
+      "input": {
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "step": "prepare",
+        "backendKind": "libvirt",
+        "answer": {
+          "status": 0,
+          "stdout": "prepared\n"
+        }
+      },
+      "expected": {
+        "outcome": {
+          "ok": true
+        },
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "prepare",
+              "--backend",
+              "libvirt",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "create-with-extra-words",
+      "operation": "recipe",
+      "input": {
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "step": "create",
+        "extraArgumentWords": [
+          "--release",
+          "24.04"
+        ],
+        "backendKind": "ovh",
+        "answer": {
+          "status": 0
+        }
+      },
+      "expected": {
+        "outcome": {
+          "ok": true
+        },
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "create",
+              "--backend",
+              "ovh",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules",
+              "--release",
+              "24.04"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "destroy-failed",
+      "operation": "recipe",
+      "input": {
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "step": "destroy",
+        "backendKind": "beam",
+        "answer": {
+          "status": 4
+        }
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "the guest recipe's destroy step exited 4"
+          }
+        },
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "destroy",
+              "--backend",
+              "beam",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "push-snapshot",
+      "operation": "pushWorktreeSnapshot",
+      "input": {
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "backendKind": "libvirt"
+      },
+      "expected": {
+        "outcome": {
+          "ok": true
+        },
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/subject.tar.gz",
+              "/shared/subject.tar.gz"
+            ]
+          }
+        ],
+        "staleRemoved": true,
+        "snapshotExists": true,
+        "hostPackageLog": {
+          "path": "<case>/logs/host-package.log",
+          "exists": true,
+          "mode": 384,
+          "content": ""
+        },
+        "guestPushLog": {
+          "path": "<case>/logs/guest-push.log",
+          "exists": true,
+          "mode": 384,
+          "content": ""
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,336 @@
+{
+  "about": "Unit definition, launch arguments, stamps, names and label refusals of one release gate.",
+  "captureRevision": "2d62fe86f14607f7458401a242d814985ab8f450",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-unit.ts",
+    "package/git-policy/cli/bin/native-gate-unit.unit.test.ts",
+    "package/git-policy/cli/bin/native-gate-unit-name.ts",
+    "package/git-policy/cli/bin/native-gate-unit-name.unit.test.ts"
+  ],
+  "recordKind": "pure unit definition and naming cases",
+  "normalizedFields": [
+    "local-stamp cases store the captured offsetMinutes beside the pinned timeZone; no timing value is compared"
+  ],
+  "cases": [
+    {
+      "name": "accepted-unit-constants",
+      "operation": "unit-constants",
+      "input": {},
+      "expected": {
+        "gateTask": "//package/git-policy/cli:native.test.container",
+        "gateExitStatusMarker": "gate-exit-status=",
+        "gateUnitNamePrefix": "gpc-gate"
+      }
+    },
+    {
+      "name": "accepted-shell-command-default-caps",
+      "operation": "gate-unit-shell-command",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512
+        }
+      },
+      "expected": {
+        "shellCommand": "pants --no-pantsd run //package/git-policy/cli:native.test.container -- --pids-limit 512; status=$?; printf \"\\ngate-exit-status=%s\\n\" \"$status\"; exit \"$status\""
+      }
+    },
+    {
+      "name": "accepted-shell-command-custom-pids",
+      "operation": "gate-unit-shell-command",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 64
+        }
+      },
+      "expected": {
+        "shellCommand": "pants --no-pantsd run //package/git-policy/cli:native.test.container -- --pids-limit 64; status=$?; printf \"\\ngate-exit-status=%s\\n\" \"$status\"; exit \"$status\""
+      }
+    },
+    {
+      "name": "accepted-shell-command-custom-memory",
+      "operation": "gate-unit-shell-command",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512,
+          "containerMemory": "3g"
+        }
+      },
+      "expected": {
+        "shellCommand": "pants --no-pantsd run //package/git-policy/cli:native.test.container -- --pids-limit 512 --memory 3g; status=$?; printf \"\\ngate-exit-status=%s\\n\" \"$status\"; exit \"$status\""
+      }
+    },
+    {
+      "name": "accepted-shell-command-custom-pids-and-memory",
+      "operation": "gate-unit-shell-command",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 64,
+          "containerMemory": "3g"
+        }
+      },
+      "expected": {
+        "shellCommand": "pants --no-pantsd run //package/git-policy/cli:native.test.container -- --pids-limit 64 --memory 3g; status=$?; printf \"\\ngate-exit-status=%s\\n\" \"$status\"; exit \"$status\""
+      }
+    },
+    {
+      "name": "accepted-unit-arguments-recorded-gate",
+      "operation": "gate-unit-arguments",
+      "input": {
+        "name": "gpc-gate-wrapper-next-alpha-on-47eb745abb-20261110T180203-0500",
+        "worktree": "/repo/.claude/worktrees/gate-wrapper-next-alpha",
+        "log": "/gate-logs/gpc-gate-wrapper-next-alpha-on-47eb745abb-20261110T180203-0500.log",
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512
+        }
+      },
+      "expected": {
+        "arguments": [
+          "--user",
+          "--unit=gpc-gate-wrapper-next-alpha-on-47eb745abb-20261110T180203-0500",
+          "--collect",
+          "--expand-environment=no",
+          "--working-directory=/repo/.claude/worktrees/gate-wrapper-next-alpha",
+          "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=gpc-gate-wrapper-next-alpha-on-47eb745abb-20261110T180203-0500",
+          "--property=CPUQuota=1000%",
+          "--property=MemoryMax=20G",
+          "--property=TasksMax=4000",
+          "--property=IOWeight=10",
+          "--property=StandardOutput=truncate:/gate-logs/gpc-gate-wrapper-next-alpha-on-47eb745abb-20261110T180203-0500.log",
+          "--property=StandardError=inherit",
+          "--",
+          "sh",
+          "-c",
+          "pants --no-pantsd run //package/git-policy/cli:native.test.container -- --pids-limit 512; status=$?; printf \"\\ngate-exit-status=%s\\n\" \"$status\"; exit \"$status\""
+        ]
+      }
+    },
+    {
+      "name": "accepted-unit-arguments-dollar-paths-and-custom-caps",
+      "operation": "gate-unit-arguments",
+      "input": {
+        "name": "gpc-gate-dollar-20261110T180203-0500",
+        "worktree": "/w/${NAME}/$NAME/$$",
+        "log": "/l/${NAME}/$NAME/$$.log",
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 64,
+          "containerMemory": "2g"
+        }
+      },
+      "expected": {
+        "arguments": [
+          "--user",
+          "--unit=gpc-gate-dollar-20261110T180203-0500",
+          "--collect",
+          "--expand-environment=no",
+          "--working-directory=/w/${NAME}/$NAME/$$",
+          "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=gpc-gate-dollar-20261110T180203-0500",
+          "--property=CPUQuota=1000%",
+          "--property=MemoryMax=20G",
+          "--property=TasksMax=4000",
+          "--property=IOWeight=10",
+          "--property=StandardOutput=truncate:/l/${NAME}/$NAME/$$.log",
+          "--property=StandardError=inherit",
+          "--",
+          "sh",
+          "-c",
+          "pants --no-pantsd run //package/git-policy/cli:native.test.container -- --pids-limit 64 --memory 2g; status=$?; printf \"\\ngate-exit-status=%s\\n\" \"$status\"; exit \"$status\""
+        ]
+      }
+    },
+    {
+      "name": "accepted-label-short-kebab",
+      "operation": "gate-label-problems",
+      "input": {
+        "label": "wrapper-next-alpha-on-47eb745abb"
+      },
+      "expected": {
+        "problems": []
+      }
+    },
+    {
+      "name": "rejected-label-empty",
+      "operation": "gate-label-problems",
+      "input": {
+        "label": ""
+      },
+      "expected": {
+        "problems": [
+          "the label is empty, and it names the gate's systemd unit, its log file and the image tag of its tests; pass a short kebab-case slug such as parallel-rounds-rebuilt-note."
+        ]
+      }
+    },
+    {
+      "name": "rejected-label-uppercase",
+      "operation": "gate-label-problems",
+      "input": {
+        "label": "Wrapper"
+      },
+      "expected": {
+        "problems": [
+          "the label \"Wrapper\" must use only lowercase letters, digits and hyphens, because it names the systemd unit, the log file and the image tag; for example parallel-rounds-rebuilt-note."
+        ]
+      }
+    },
+    {
+      "name": "rejected-label-space",
+      "operation": "gate-label-problems",
+      "input": {
+        "label": "a label"
+      },
+      "expected": {
+        "problems": [
+          "the label \"a label\" must use only lowercase letters, digits and hyphens, because it names the systemd unit, the log file and the image tag; for example parallel-rounds-rebuilt-note."
+        ]
+      }
+    },
+    {
+      "name": "rejected-label-underscore",
+      "operation": "gate-label-problems",
+      "input": {
+        "label": "a_label"
+      },
+      "expected": {
+        "problems": [
+          "the label \"a_label\" must use only lowercase letters, digits and hyphens, because it names the systemd unit, the log file and the image tag; for example parallel-rounds-rebuilt-note."
+        ]
+      }
+    },
+    {
+      "name": "accepted-stamp-utc-winter",
+      "operation": "local-stamp",
+      "input": {
+        "unixMilliseconds": 1794351723000,
+        "timeZone": "UTC",
+        "offsetMinutes": 0
+      },
+      "expected": {
+        "stamp": "20261110T230203+0000"
+      }
+    },
+    {
+      "name": "accepted-stamp-toronto-winter",
+      "operation": "local-stamp",
+      "input": {
+        "unixMilliseconds": 1794351723000,
+        "timeZone": "America/Toronto",
+        "offsetMinutes": 300
+      },
+      "expected": {
+        "stamp": "20261110T180203-0500"
+      }
+    },
+    {
+      "name": "accepted-stamp-toronto-summer",
+      "operation": "local-stamp",
+      "input": {
+        "unixMilliseconds": 1782909296000,
+        "timeZone": "America/Toronto",
+        "offsetMinutes": 240
+      },
+      "expected": {
+        "stamp": "20260701T083456-0400"
+      }
+    },
+    {
+      "name": "accepted-stamp-utc-padded",
+      "operation": "local-stamp",
+      "input": {
+        "unixMilliseconds": 1767323045000,
+        "timeZone": "UTC",
+        "offsetMinutes": 0
+      },
+      "expected": {
+        "stamp": "20260102T030405+0000"
+      }
+    },
+    {
+      "name": "accepted-stamp-kolkata-half-hour",
+      "operation": "local-stamp",
+      "input": {
+        "unixMilliseconds": 1794351723000,
+        "timeZone": "Asia/Kolkata",
+        "offsetMinutes": -330
+      },
+      "expected": {
+        "stamp": "20261111T043203+0530"
+      }
+    },
+    {
+      "name": "accepted-unit-name",
+      "operation": "gate-unit-name",
+      "input": {
+        "label": "wrapper-next-alpha",
+        "stamp": "20261110T180203-0500"
+      },
+      "expected": {
+        "unit": "gpc-gate-wrapper-next-alpha-20261110T180203-0500"
+      }
+    },
+    {
+      "name": "accepted-label-stem-with-prefix",
+      "operation": "gate-label-stem",
+      "input": {
+        "worktree": "gate-wrapper-next-alpha"
+      },
+      "expected": {
+        "stem": "wrapper-next-alpha"
+      }
+    },
+    {
+      "name": "accepted-label-stem-without-prefix",
+      "operation": "gate-label-stem",
+      "input": {
+        "worktree": "wrapper-next-alpha"
+      },
+      "expected": {
+        "stem": "wrapper-next-alpha"
+      }
+    },
+    {
+      "name": "accepted-label-stem-path",
+      "operation": "gate-label-stem",
+      "input": {
+        "worktree": "/repo/.claude/worktrees/gate-wrapper-next-alpha/"
+      },
+      "expected": {
+        "stem": "wrapper-next-alpha"
+      }
+    },
+    {
+      "name": "accepted-label-on-main-tip",
+      "operation": "gate-label-on-main-tip",
+      "input": {
+        "worktree": "gate-wrapper-next-alpha",
+        "sha": "47eb745abb"
+      },
+      "expected": {
+        "label": "wrapper-next-alpha-on-47eb745abb",
+        "problems": []
+      }
+    }
+  ]
+}

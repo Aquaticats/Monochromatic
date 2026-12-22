@@ -1,0 +1,38 @@
+{
+  "after_the_reformat": {
+    "folder_placement": {
+      "native/source_folder": [
+        {
+          "files": 4,
+          "target": "cli/target_folder"
+        }
+      ]
+    },
+    "new_target_folders": {
+      "cli/target_folder": "The fixture folder's job sentence."
+    },
+    "placements": {
+      "nested_module": [
+        "cli",
+        "target_two",
+        "nested_module"
+      ],
+      "split_alpha": [
+        "cli",
+        "target_one",
+        "split_alpha"
+      ],
+      "split_beta": [
+        "cli",
+        "target_two",
+        "split_beta"
+      ]
+    },
+    "rows_whose_file_is_gone": []
+  },
+  "items": {
+    "missing::item": "cli/target_folder",
+    "source_folder::alpha": "cli/target_folder",
+    "source_folder::missing_item": "cli/target_folder"
+  }
+}

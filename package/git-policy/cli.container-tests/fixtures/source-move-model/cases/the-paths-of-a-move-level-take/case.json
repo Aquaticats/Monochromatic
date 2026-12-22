@@ -1,0 +1,347 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "carried": [
+        {
+          "from": "source_folder",
+          "pathUnderSrc": "native/source_folder",
+          "to": [
+            "src/target_folder/"
+          ],
+          "under": [
+            "src/native/source_folder/alpha_tests.rs",
+            "native/source_folder/alpha_tests.rs",
+            "src/native/source_folder/alpha.rs",
+            "src/native/source_folder/beta.rs",
+            "src/native/source_folder/mod.rs",
+            "native/source_folder/alpha.rs",
+            "native/source_folder/beta.rs",
+            "native/source_folder/mod.rs",
+            "source_folder"
+          ]
+        }
+      ],
+      "childFolders": [
+        "child_folder"
+      ],
+      "declaredPairs": [],
+      "folderOf": {
+        "src/native/source_folder/alpha.rs": "target_folder",
+        "src/native/source_folder/alpha_tests.rs": "target_folder",
+        "src/native/source_folder/beta.rs": "target_folder",
+        "src/native/source_folder/mod.rs": "target_folder"
+      },
+      "folderPaths": {
+        "target_folder": "target_folder"
+      },
+      "group": {
+        "libraries": {},
+        "rows": {
+          "cli/another_group_folder": {
+            "crate": "cli",
+            "folder": "another_group_folder",
+            "stands_under": "a_group",
+            "why": "The fixture puts it in the group."
+          },
+          "cli/group_folder": {
+            "crate": "cli",
+            "folder": "group_folder",
+            "stands_under": "a_group",
+            "why": "The fixture puts it in the group."
+          },
+          "cli/target_folder": {
+            "crate": "cli",
+            "folder": "target_folder",
+            "stands_under": "target_folder",
+            "what_it_holds": "The fixture target folder holds modules.",
+            "why": "The fixture keeps it as an entry."
+          },
+          "cli/target_one": {
+            "crate": "cli",
+            "folder": "target_one",
+            "stands_under": "target_one",
+            "why": "The fixture keeps it as an entry."
+          },
+          "cli/target_two": {
+            "crate": "cli",
+            "folder": "target_two",
+            "stands_under": "target_two",
+            "why": "The fixture keeps it as an entry."
+          }
+        },
+        "shelves": {
+          "a_group": {
+            "children": [
+              "group_folder",
+              "another_group_folder"
+            ],
+            "kind": "group",
+            "purpose": "The fixture group of two folders."
+          },
+          "target_folder": {
+            "children": [
+              "target_folder"
+            ],
+            "kind": "entry",
+            "purpose": "The fixture target_folder entry."
+          },
+          "target_one": {
+            "children": [
+              "target_one"
+            ],
+            "kind": "entry",
+            "purpose": "The fixture target_one entry."
+          },
+          "target_two": {
+            "children": [
+              "target_two"
+            ],
+            "kind": "entry",
+            "purpose": "The fixture target_two entry."
+          }
+        }
+      },
+      "levelTake": true,
+      "modulePaths": {
+        "target_folder": "target_folder"
+      },
+      "newPathOf": {
+        "src/native/source_folder/alpha.rs": "src/target_folder/alpha.rs",
+        "src/native/source_folder/alpha_tests.rs": "src/target_folder/alpha_tests.rs",
+        "src/native/source_folder/beta.rs": "src/target_folder/beta.rs",
+        "src/native/source_folder/mod.rs": "src/target_folder/mod.rs"
+      },
+      "oldFolder": "source_folder",
+      "paths": [
+        {
+          "from": "src/native/source_folder/alpha_tests.rs",
+          "to": "src/target_folder/alpha_tests.rs"
+        },
+        {
+          "from": "native/source_folder/alpha_tests.rs",
+          "to": "target_folder/alpha_tests.rs"
+        },
+        {
+          "from": "src/native/source_folder/alpha.rs",
+          "to": "src/target_folder/alpha.rs"
+        },
+        {
+          "from": "src/native/source_folder/beta.rs",
+          "to": "src/target_folder/beta.rs"
+        },
+        {
+          "from": "src/native/source_folder/mod.rs",
+          "to": "src/target_folder/mod.rs"
+        },
+        {
+          "from": "native/source_folder/alpha.rs",
+          "to": "target_folder/alpha.rs"
+        },
+        {
+          "from": "native/source_folder/beta.rs",
+          "to": "target_folder/beta.rs"
+        },
+        {
+          "from": "native/source_folder/mod.rs",
+          "to": "target_folder/mod.rs"
+        },
+        {
+          "aListOfEveryTargetFolder": true,
+          "aWholePath": true,
+          "from": "src/native/source_folder/",
+          "to": "src/target_folder/"
+        },
+        {
+          "aWholePath": true,
+          "from": "source_folder/",
+          "to": "target_folder/"
+        },
+        {
+          "from": "src/native",
+          "to": "src"
+        }
+      ],
+      "placementMoved": [
+        {
+          "from": "src/native/source_folder/alpha.rs",
+          "to": "src/target_folder/alpha.rs"
+        },
+        {
+          "from": "src/native/source_folder/alpha_tests.rs",
+          "to": "src/target_folder/alpha_tests.rs"
+        },
+        {
+          "from": "src/native/source_folder/beta.rs",
+          "to": "src/target_folder/beta.rs"
+        },
+        {
+          "from": "src/native/source_folder/mod.rs",
+          "to": "src/target_folder/mod.rs"
+        }
+      ],
+      "placements": [
+        {
+          "crate": "cli",
+          "module": "alpha",
+          "modulePath": "target_folder",
+          "rule": "the one target of its source folder native/source_folder",
+          "source": "native/source_folder/alpha.rs",
+          "target": "target_folder/alpha.rs",
+          "targetFolder": "target_folder",
+          "targetModule": "alpha"
+        },
+        {
+          "crate": "cli",
+          "module": "alpha_tests",
+          "modulePath": "target_folder",
+          "rule": "the sidecar rule, which follows alpha (its `#[path]` line in native/source_folder/alpha.rs)",
+          "source": "native/source_folder/alpha_tests.rs",
+          "target": "target_folder/alpha_tests.rs",
+          "targetFolder": "target_folder",
+          "targetModule": "alpha_tests"
+        },
+        {
+          "crate": "cli",
+          "module": "beta",
+          "modulePath": "target_folder",
+          "rule": "the one target of its source folder native/source_folder",
+          "source": "native/source_folder/beta.rs",
+          "target": "target_folder/beta.rs",
+          "targetFolder": "target_folder",
+          "targetModule": "beta"
+        },
+        {
+          "crate": "cli",
+          "module": "mod",
+          "modulePath": "target_folder",
+          "rule": "its source folder's one target native/source_folder",
+          "source": "native/source_folder/mod.rs",
+          "target": "target_folder/mod.rs",
+          "targetFolder": "target_folder",
+          "targetModule": "mod"
+        }
+      ],
+      "reexports": [
+        {
+          "from": "crate::source_folder::",
+          "to": "crate::target_folder::"
+        },
+        {
+          "from": "source_folder::",
+          "to": "target_folder::"
+        }
+      ],
+      "removed": [],
+      "sourceRoot": "native",
+      "splitIndexes": [],
+      "theFolderGoes": true
+    }
+  },
+  "name": "the-paths-of-a-move-level-take",
+  "request": {
+    "boundaryAnswers": {
+      "carried": [
+        {
+          "from": "source_folder",
+          "pathUnderSrc": "native/source_folder",
+          "to": [
+            "src/target_folder/"
+          ],
+          "under": [
+            "src/native/source_folder/alpha_tests.rs",
+            "native/source_folder/alpha_tests.rs",
+            "src/native/source_folder/alpha.rs",
+            "src/native/source_folder/beta.rs",
+            "src/native/source_folder/mod.rs",
+            "native/source_folder/alpha.rs",
+            "native/source_folder/beta.rs",
+            "native/source_folder/mod.rs",
+            "source_folder"
+          ]
+        }
+      ],
+      "childFolders": [
+        "child_folder"
+      ],
+      "declaredPairs": [],
+      "reexports": [
+        {
+          "from": "crate::source_folder::",
+          "to": "crate::target_folder::"
+        },
+        {
+          "from": "source_folder::",
+          "to": "target_folder::"
+        }
+      ],
+      "rewritePaths": [
+        {
+          "from": "src/native/source_folder/alpha_tests.rs",
+          "to": "src/target_folder/alpha_tests.rs"
+        },
+        {
+          "from": "native/source_folder/alpha_tests.rs",
+          "to": "target_folder/alpha_tests.rs"
+        },
+        {
+          "from": "src/native/source_folder/alpha.rs",
+          "to": "src/target_folder/alpha.rs"
+        },
+        {
+          "from": "src/native/source_folder/beta.rs",
+          "to": "src/target_folder/beta.rs"
+        },
+        {
+          "from": "src/native/source_folder/mod.rs",
+          "to": "src/target_folder/mod.rs"
+        },
+        {
+          "from": "native/source_folder/alpha.rs",
+          "to": "target_folder/alpha.rs"
+        },
+        {
+          "from": "native/source_folder/beta.rs",
+          "to": "target_folder/beta.rs"
+        },
+        {
+          "from": "native/source_folder/mod.rs",
+          "to": "target_folder/mod.rs"
+        },
+        {
+          "aListOfEveryTargetFolder": true,
+          "aWholePath": true,
+          "from": "src/native/source_folder/",
+          "to": "src/target_folder/"
+        },
+        {
+          "aWholePath": true,
+          "from": "source_folder/",
+          "to": "target_folder/"
+        },
+        {
+          "from": "src/native",
+          "to": "src"
+        }
+      ]
+    },
+    "layout": {
+      "edition": "2024",
+      "programCrate": "cli",
+      "sourceFolder": "native"
+    },
+    "levelTake": true,
+    "mode": "whole",
+    "operation": "the-paths-of-a-move",
+    "options": {
+      "crateRoot": "<crate>",
+      "dataPath": "data.json",
+      "decidedPath": "decided",
+      "dryRun": false,
+      "repositoryRoot": "<crate>",
+      "sourceFolder": "native/source_folder",
+      "targetTreeFilesPath": "doc/target-tree.md"
+    },
+    "sourceFolder": "native/source_folder"
+  }
+}

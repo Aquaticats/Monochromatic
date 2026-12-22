@@ -1,0 +1,21 @@
+{
+  "expected": {
+    "ok": true,
+    "value": null
+  },
+  "name": "refuse-taken-link-names-freed-target",
+  "request": {
+    "base": "links",
+    "moved": [
+      {
+        "from": "src/native/reader_folder/uses/source_folder",
+        "to": "src/native/reader_folder/uses/testing"
+      },
+      {
+        "from": "src/native/reader_folder/uses/testing",
+        "to": "src/native/reader_folder/uses/target_one"
+      }
+    ],
+    "operation": "refuseTakenLinkNames"
+  }
+}

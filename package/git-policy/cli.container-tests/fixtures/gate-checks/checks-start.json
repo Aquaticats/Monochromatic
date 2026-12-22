@@ -1,0 +1,518 @@
+{
+  "schemaVersion": 1,
+  "about": "Recorded behavior of checksUnitArguments, startChecksBesideGate and checkedScopeCaps for package/git-policy/cli/bin/native-gate-checks-start.ts and the caps helpers it reads.",
+  "captureCommit": "9f34c2218c4869e9604c78d8e259c06ed90975a5",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-checks-start.ts",
+    "package/git-policy/cli/bin/native-capped-scope-command.ts",
+    "package/git-policy/cli/bin/native-gate-caps.ts",
+    "package/git-policy/cli/bin/native-check-answers.ts",
+    "package/git-policy/cli/bin/native-gate-run.ts"
+  ],
+  "normalizedFields": [
+    "Disposable case roots are replaced by <root>.",
+    "The systemd-run child is an inert stand-in first on PATH; its spawn failure text after the stable prefix is <spawn-error>.",
+    "The recorded invocation is the stand-in systemd-run argument array normalized with <root>."
+  ],
+  "constants": {
+    "checksTask": "//package/git-policy/cli:native.ts-checks",
+    "checksStartDeadlineMilliseconds": 120000,
+    "defaultChecksUnitCaps": {
+      "unitCpuQuota": "200%",
+      "unitMemoryMax": "1G",
+      "unitTasksMax": 256,
+      "unitIoWeight": 1
+    }
+  },
+  "capsCases": [
+    {
+      "name": "accepted-default",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "200%",
+          "unitMemoryMax": "1G",
+          "unitTasksMax": 256,
+          "unitIoWeight": 1
+        }
+      },
+      "problems": [],
+      "checked": {
+        "ok": true,
+        "value": {
+          "unitCpuQuota": "200%",
+          "unitMemoryMax": "1G",
+          "unitTasksMax": 256,
+          "unitIoWeight": 1
+        }
+      }
+    },
+    {
+      "name": "accepted-custom",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "800%",
+          "unitMemoryMax": "5G",
+          "unitTasksMax": 1024,
+          "unitIoWeight": 1
+        }
+      },
+      "problems": [],
+      "checked": {
+        "ok": true,
+        "value": {
+          "unitCpuQuota": "800%",
+          "unitMemoryMax": "5G",
+          "unitTasksMax": 1024,
+          "unitIoWeight": 1
+        }
+      }
+    },
+    {
+      "name": "rejected-empty-cpu-quota",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "",
+          "unitMemoryMax": "5G",
+          "unitTasksMax": 1024,
+          "unitIoWeight": 1
+        }
+      },
+      "problems": [
+        "--unit-cpu-quota is empty, and systemd reads a cap from a value such as 20G or 1000%."
+      ],
+      "checked": {
+        "ok": false,
+        "error": {
+          "name": "NativeGateError",
+          "message": "the check scope's caps cannot be used: --unit-cpu-quota is empty, and systemd reads a cap from a value such as 20G or 1000%."
+        }
+      }
+    },
+    {
+      "name": "rejected-bad-cpu-character",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "800% ",
+          "unitMemoryMax": "5G",
+          "unitTasksMax": 1024,
+          "unitIoWeight": 1
+        }
+      },
+      "problems": [
+        "--unit-cpu-quota \"800% \" holds a character systemd does not read in a cap value; use letters, digits, \".\" and \"%\" as in 20G or 1000%."
+      ],
+      "checked": {
+        "ok": false,
+        "error": {
+          "name": "NativeGateError",
+          "message": "the check scope's caps cannot be used: --unit-cpu-quota \"800% \" holds a character systemd does not read in a cap value; use letters, digits, \".\" and \"%\" as in 20G or 1000%."
+        }
+      }
+    },
+    {
+      "name": "rejected-bad-memory-character",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "800%",
+          "unitMemoryMax": "5G!",
+          "unitTasksMax": 1024,
+          "unitIoWeight": 1
+        }
+      },
+      "problems": [
+        "--unit-memory-max \"5G!\" holds a character systemd does not read in a cap value; use letters, digits, \".\" and \"%\" as in 20G or 1000%."
+      ],
+      "checked": {
+        "ok": false,
+        "error": {
+          "name": "NativeGateError",
+          "message": "the check scope's caps cannot be used: --unit-memory-max \"5G!\" holds a character systemd does not read in a cap value; use letters, digits, \".\" and \"%\" as in 20G or 1000%."
+        }
+      }
+    },
+    {
+      "name": "rejected-zero-tasks",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "800%",
+          "unitMemoryMax": "5G",
+          "unitTasksMax": 0,
+          "unitIoWeight": 1
+        }
+      },
+      "problems": [
+        "--unit-tasks-max 0 is not a whole number from one."
+      ],
+      "checked": {
+        "ok": false,
+        "error": {
+          "name": "NativeGateError",
+          "message": "the check scope's caps cannot be used: --unit-tasks-max 0 is not a whole number from one."
+        }
+      }
+    },
+    {
+      "name": "rejected-fractional-tasks",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "800%",
+          "unitMemoryMax": "5G",
+          "unitTasksMax": 1.5,
+          "unitIoWeight": 1
+        }
+      },
+      "problems": [
+        "--unit-tasks-max 1.5 is not a whole number from one."
+      ],
+      "checked": {
+        "ok": false,
+        "error": {
+          "name": "NativeGateError",
+          "message": "the check scope's caps cannot be used: --unit-tasks-max 1.5 is not a whole number from one."
+        }
+      }
+    },
+    {
+      "name": "rejected-io-weight-above-ten",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "800%",
+          "unitMemoryMax": "5G",
+          "unitTasksMax": 1024,
+          "unitIoWeight": 11
+        }
+      },
+      "problems": [
+        "--unit-io-weight 11 is above 10, the highest disk weight a per-command control group may carry (rule RXI)."
+      ],
+      "checked": {
+        "ok": false,
+        "error": {
+          "name": "NativeGateError",
+          "message": "the check scope's caps cannot be used: --unit-io-weight 11 is above 10, the highest disk weight a per-command control group may carry (rule RXI)."
+        }
+      }
+    },
+    {
+      "name": "rejected-io-weight-zero",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "800%",
+          "unitMemoryMax": "5G",
+          "unitTasksMax": 1024,
+          "unitIoWeight": 0
+        }
+      },
+      "problems": [
+        "--unit-io-weight 0 is not a whole number from one."
+      ],
+      "checked": {
+        "ok": false,
+        "error": {
+          "name": "NativeGateError",
+          "message": "the check scope's caps cannot be used: --unit-io-weight 0 is not a whole number from one."
+        }
+      }
+    },
+    {
+      "name": "rejected-many-problems",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "",
+          "unitMemoryMax": "bad!",
+          "unitTasksMax": 0,
+          "unitIoWeight": 12
+        }
+      },
+      "problems": [
+        "--unit-cpu-quota is empty, and systemd reads a cap from a value such as 20G or 1000%.",
+        "--unit-memory-max \"bad!\" holds a character systemd does not read in a cap value; use letters, digits, \".\" and \"%\" as in 20G or 1000%.",
+        "--unit-tasks-max 0 is not a whole number from one.",
+        "--unit-io-weight 12 is above 10, the highest disk weight a per-command control group may carry (rule RXI)."
+      ],
+      "checked": {
+        "ok": false,
+        "error": {
+          "name": "NativeGateError",
+          "message": "the check scope's caps cannot be used: --unit-cpu-quota is empty, and systemd reads a cap from a value such as 20G or 1000%.\n--unit-memory-max \"bad!\" holds a character systemd does not read in a cap value; use letters, digits, \".\" and \"%\" as in 20G or 1000%.\n--unit-tasks-max 0 is not a whole number from one.\n--unit-io-weight 12 is above 10, the highest disk weight a per-command control group may carry (rule RXI)."
+        }
+      }
+    }
+  ],
+  "unitArgumentCases": [
+    {
+      "name": "accepted-default-paths",
+      "input": {
+        "unit": "gpc-gate-a-20261130T101500-0500-ts-checks",
+        "worktree": "/w",
+        "log": "/l/gpc-gate-a-20261130T101500-0500-ts-checks.log",
+        "answersDirectory": "/l/gpc-gate-a-20261130T101500-0500-ts-checks",
+        "caps": {
+          "unitCpuQuota": "200%",
+          "unitMemoryMax": "1G",
+          "unitTasksMax": 256,
+          "unitIoWeight": 1
+        }
+      },
+      "output": [
+        "--user",
+        "--unit=gpc-gate-a-20261130T101500-0500-ts-checks",
+        "--collect",
+        "--expand-environment=no",
+        "--working-directory=/w",
+        "--property=CPUQuota=200%",
+        "--property=MemoryMax=1G",
+        "--property=TasksMax=256",
+        "--property=IOWeight=1",
+        "--property=StandardOutput=truncate:/l/gpc-gate-a-20261130T101500-0500-ts-checks.log",
+        "--property=StandardError=inherit",
+        "--",
+        "pants",
+        "--no-pantsd",
+        "run",
+        "//package/git-policy/cli:native.ts-checks",
+        "--",
+        "--worktree",
+        "/w",
+        "--results-directory",
+        "/l/gpc-gate-a-20261130T101500-0500-ts-checks"
+      ]
+    },
+    {
+      "name": "accepted-custom-caps-and-dollar-path",
+      "input": {
+        "unit": "gpc-gate-$NAME-ts-checks",
+        "worktree": "/w/with $NAME and ${OTHER}",
+        "log": "/l/out.log",
+        "answersDirectory": "/l/out-answers",
+        "caps": {
+          "unitCpuQuota": "800%",
+          "unitMemoryMax": "5G",
+          "unitTasksMax": 1024,
+          "unitIoWeight": 1
+        }
+      },
+      "output": [
+        "--user",
+        "--unit=gpc-gate-$NAME-ts-checks",
+        "--collect",
+        "--expand-environment=no",
+        "--working-directory=/w/with $NAME and ${OTHER}",
+        "--property=CPUQuota=800%",
+        "--property=MemoryMax=5G",
+        "--property=TasksMax=1024",
+        "--property=IOWeight=1",
+        "--property=StandardOutput=truncate:/l/out.log",
+        "--property=StandardError=inherit",
+        "--",
+        "pants",
+        "--no-pantsd",
+        "run",
+        "//package/git-policy/cli:native.ts-checks",
+        "--",
+        "--worktree",
+        "/w/with $NAME and ${OTHER}",
+        "--results-directory",
+        "/l/out-answers"
+      ]
+    }
+  ],
+  "startCases": [
+    {
+      "name": "accepted-default-caps-and-fake-runner",
+      "input": {
+        "gateUnit": "gpc-gate-a-on-0123456789-20261130T101500-0500",
+        "gateLog": "<root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log",
+        "commit": "0123456789",
+        "worktreePath": "<root>/w"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "unit": "gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks",
+          "log": "<root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks.log",
+          "answersDirectory": "<root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks"
+        }
+      },
+      "printed": [
+        "Running as unit: fixture.service",
+        " started error line ",
+        "gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks.service=<root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks.log"
+      ],
+      "recordedInvocations": [
+        [
+          "--user",
+          "--unit=gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks",
+          "--collect",
+          "--expand-environment=no",
+          "--working-directory=<root>/w",
+          "--property=CPUQuota=200%",
+          "--property=MemoryMax=1G",
+          "--property=TasksMax=256",
+          "--property=IOWeight=1",
+          "--property=StandardOutput=truncate:<root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks.log",
+          "--property=StandardError=inherit",
+          "--",
+          "pants",
+          "--no-pantsd",
+          "run",
+          "//package/git-policy/cli:native.ts-checks",
+          "--",
+          "--worktree",
+          "<root>/w",
+          "--results-directory",
+          "<root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks"
+        ]
+      ],
+      "files": {
+        "started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"<root>/w\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n"
+      }
+    },
+    {
+      "name": "accepted-custom-caps-and-log-without-extension",
+      "input": {
+        "gateUnit": "gpc-gate-a-on-0123456789-20261130T101500-0500",
+        "gateLog": "<root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500",
+        "commit": "0123456789",
+        "worktreePath": "<root>/w",
+        "caps": {
+          "unitCpuQuota": "800%",
+          "unitMemoryMax": "6G",
+          "unitTasksMax": 2048,
+          "unitIoWeight": 2
+        }
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "unit": "gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks",
+          "log": "<root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks.log",
+          "answersDirectory": "<root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks"
+        }
+      },
+      "printed": [
+        "queued",
+        "gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks.service=<root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks.log"
+      ],
+      "recordedInvocations": [
+        [
+          "--user",
+          "--unit=gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks",
+          "--collect",
+          "--expand-environment=no",
+          "--working-directory=<root>/w",
+          "--property=CPUQuota=800%",
+          "--property=MemoryMax=6G",
+          "--property=TasksMax=2048",
+          "--property=IOWeight=2",
+          "--property=StandardOutput=truncate:<root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks.log",
+          "--property=StandardError=inherit",
+          "--",
+          "pants",
+          "--no-pantsd",
+          "run",
+          "//package/git-policy/cli:native.ts-checks",
+          "--",
+          "--worktree",
+          "<root>/w",
+          "--results-directory",
+          "<root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks"
+        ]
+      ],
+      "files": {
+        "started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"<root>/w\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n"
+      }
+    },
+    {
+      "name": "rejected-runner-exit-three",
+      "input": {
+        "gateUnit": "gpc-gate-a-on-0123456789-20261130T101500-0500",
+        "gateLog": "<root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log",
+        "commit": "0123456789",
+        "worktreePath": "<root>/w"
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeGateError",
+          "message": "systemd-run --user failed with status 3 and said: systemd-run: refused fixture | partial out"
+        }
+      },
+      "printed": [],
+      "recordedInvocations": [
+        [
+          "--user",
+          "--unit=gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks",
+          "--collect",
+          "--expand-environment=no",
+          "--working-directory=<root>/w",
+          "--property=CPUQuota=200%",
+          "--property=MemoryMax=1G",
+          "--property=TasksMax=256",
+          "--property=IOWeight=1",
+          "--property=StandardOutput=truncate:<root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks.log",
+          "--property=StandardError=inherit",
+          "--",
+          "pants",
+          "--no-pantsd",
+          "run",
+          "//package/git-policy/cli:native.ts-checks",
+          "--",
+          "--worktree",
+          "<root>/w",
+          "--results-directory",
+          "<root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks"
+        ]
+      ],
+      "files": {
+        "started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"<root>/w\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n"
+      }
+    },
+    {
+      "name": "rejected-runner-missing",
+      "input": {
+        "gateUnit": "gpc-gate-a-on-0123456789-20261130T101500-0500",
+        "gateLog": "<root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log",
+        "commit": "0123456789",
+        "worktreePath": "<root>/w"
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeGateError",
+          "message": "systemd-run --user could not be run: <spawn-error>"
+        }
+      },
+      "printed": [],
+      "recordedInvocations": [],
+      "files": {
+        "started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"<root>/w\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n"
+      }
+    },
+    {
+      "name": "rejected-invalid-caps",
+      "input": {
+        "gateUnit": "gpc-gate-a-on-0123456789-20261130T101500-0500",
+        "gateLog": "<root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log",
+        "commit": "0123456789",
+        "worktreePath": "<root>/w",
+        "caps": {
+          "unitCpuQuota": "",
+          "unitMemoryMax": "5G",
+          "unitTasksMax": 0,
+          "unitIoWeight": 12
+        }
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeGateError",
+          "message": "the check scope's caps cannot be used: --unit-cpu-quota is empty, and systemd reads a cap from a value such as 20G or 1000%.\n--unit-tasks-max 0 is not a whole number from one.\n--unit-io-weight 12 is above 10, the highest disk weight a per-command control group may carry (rule RXI)."
+        }
+      },
+      "printed": [],
+      "recordedInvocations": [],
+      "files": {}
+    }
+  ]
+}

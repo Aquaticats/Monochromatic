@@ -1,0 +1,5 @@
+//! The gamma module, which takes another name in its target folder.
+/// The gamma value.
+pub struct Gamma;
+/// Names the item its own target folder holds.
+pub fn gamma_reads_the_sibling() { crate::split_folder::beta::named_beside_it(); }

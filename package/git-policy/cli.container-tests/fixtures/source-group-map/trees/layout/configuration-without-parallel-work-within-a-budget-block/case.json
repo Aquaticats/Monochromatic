@@ -1,0 +1,38 @@
+{
+  "name": "configuration-without-parallel-work-within-a-budget-block",
+  "topic": "layout",
+  "request": {
+    "operation": "layout.layoutBlocksReadingOf",
+    "covered": null
+  },
+  "links": [],
+  "expected": {
+    "ok": true,
+    "value": {
+      "covered": [
+        {
+          "block": "layout-disposable-test-folders",
+          "job": "disposable-test-folders"
+        },
+        {
+          "block": "layout-dependent-version-bump-check",
+          "job": "dependent-version-bump-check"
+        },
+        {
+          "block": "layout-starting-and-watching-programs",
+          "job": "starting-and-watching-programs"
+        },
+        {
+          "block": "layout-fix-packages-after-copying-a-folder",
+          "job": "fix-packages-after-copying-a-folder"
+        }
+      ],
+      "faults": [
+        {
+          "block": "monochromatic-lint.config.jsonc",
+          "message": "The package parallel-work-within-a-budget is named among the packages this project has covered, and no block of monochromatic-lint.config.jsonc of the shape \"layout-<job>\" covers package/parallel-work-within-a-budget/core-rust/**/*.rs with the two allow lists beside its crate."
+        }
+      ]
+    }
+  }
+}

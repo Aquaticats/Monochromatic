@@ -1,0 +1,191 @@
+{
+  "about": "Starting one gate unit, its print filtering and every refusal before the unit is queued.",
+  "captureRevision": "2d62fe86f14607f7458401a242d814985ab8f450",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-start.ts",
+    "package/git-policy/cli/bin/native-gate-unit.ts",
+    "package/git-policy/cli/bin/native-gate-unit-name.ts",
+    "package/git-policy/cli/bin/native-gate-paths.ts"
+  ],
+  "recordKind": "start-unit results and print lines over disposable worktrees and a fake systemd-run",
+  "normalizedFields": [
+    "dynamic unit stamp is recorded as <stamp> and scratch root as <root>; moment is fixed"
+  ],
+  "cases": [
+    {
+      "name": "accepted-start-gate-unit",
+      "operation": "start-gate-unit",
+      "input": {
+        "repository": "<root>/repo",
+        "worktree": "gate-under-test",
+        "label": "wrapper-next-alpha",
+        "logDirectory": "<root>/logs",
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512
+        },
+        "momentMilliseconds": 1794351723000,
+        "extraEnvironment": {
+          "GATE_STAND_IN_EXTRA_STDERR": "warning line\n\n"
+        }
+      },
+      "expected": {
+        "captured": {
+          "result": {
+            "unit": "gpc-gate-wrapper-next-alpha-<stamp>",
+            "log": "<root>/logs/gpc-gate-wrapper-next-alpha-<stamp>.log",
+            "worktree": "<root>/repo/.claude/worktrees/gate-under-test"
+          },
+          "error": null,
+          "printed": [
+            "Running as unit: gpc-gate-wrapper-next-alpha-<stamp>.service",
+            "warning line",
+            "gpc-gate-wrapper-next-alpha-<stamp>.service=<root>/logs/gpc-gate-wrapper-next-alpha-<stamp>.log"
+          ]
+        },
+        "starts": [
+          [
+            "--user",
+            "--unit=gpc-gate-wrapper-next-alpha-<stamp>",
+            "--collect",
+            "--expand-environment=no",
+            "--working-directory=<root>/repo/.claude/worktrees/gate-under-test",
+            "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=gpc-gate-wrapper-next-alpha-<stamp>",
+            "--property=CPUQuota=1000%",
+            "--property=MemoryMax=20G",
+            "--property=TasksMax=4000",
+            "--property=IOWeight=10",
+            "--property=StandardOutput=truncate:<root>/logs/gpc-gate-wrapper-next-alpha-<stamp>.log",
+            "--property=StandardError=inherit",
+            "--",
+            "sh",
+            "-c",
+            "pants --no-pantsd run //package/git-policy/cli:native.test.container -- --pids-limit 512; status=$?; printf \"\\ngate-exit-status=%s\\n\" \"$status\"; exit \"$status\""
+          ]
+        ],
+        "logDirectoryExists": true,
+        "logDirectoryEntries": []
+      }
+    },
+    {
+      "name": "rejected-start-gate-unit-label",
+      "operation": "start-gate-unit",
+      "input": {
+        "repository": "<root>/repo",
+        "worktree": "gate-under-test",
+        "label": "Wrapper",
+        "logDirectory": "<root>/logs",
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512
+        },
+        "momentMilliseconds": 1794351723000,
+        "extraEnvironment": {}
+      },
+      "expected": {
+        "captured": {
+          "result": null,
+          "error": {
+            "name": "NativeGateError",
+            "message": "the label \"Wrapper\" must use only lowercase letters, digits and hyphens, because it names the systemd unit, the log file and the image tag; for example parallel-rounds-rebuilt-note."
+          },
+          "printed": []
+        },
+        "starts": [],
+        "logDirectoryExists": false,
+        "logDirectoryEntries": []
+      }
+    },
+    {
+      "name": "rejected-start-gate-unit-missing-package",
+      "operation": "start-gate-unit",
+      "input": {
+        "repository": "<root>/repo",
+        "worktree": "nothing-to-gate",
+        "label": "wrapper-next-alpha",
+        "logDirectory": "<root>/logs",
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512
+        },
+        "momentMilliseconds": 1794351723000,
+        "extraEnvironment": {}
+      },
+      "expected": {
+        "captured": {
+          "result": null,
+          "error": {
+            "name": "NativeGateError",
+            "message": "<root>/repo/.claude/worktrees/nothing-to-gate holds no package/git-policy/cli, so there is nothing there to gate; pass a worktree name under the repository's worktrees folder or the worktree's full path."
+          },
+          "printed": []
+        },
+        "starts": [],
+        "logDirectoryExists": false,
+        "logDirectoryEntries": []
+      }
+    },
+    {
+      "name": "rejected-start-gate-unit-systemd-refused",
+      "operation": "start-gate-unit",
+      "input": {
+        "repository": "<root>/repo",
+        "worktree": "gate-under-test",
+        "label": "wrapper-next-alpha",
+        "logDirectory": "<root>/logs",
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512
+        },
+        "momentMilliseconds": 1794351723000,
+        "extraEnvironment": {
+          "GATE_STAND_IN_FAIL": "1"
+        }
+      },
+      "expected": {
+        "captured": {
+          "result": null,
+          "error": {
+            "name": "NativeGateError",
+            "message": "systemd-run --user failed with status 1 and said: Failed to start transient service unit: the stand-in was asked to refuse this start"
+          },
+          "printed": []
+        },
+        "starts": [
+          [
+            "--user",
+            "--unit=gpc-gate-wrapper-next-alpha-<stamp>",
+            "--collect",
+            "--expand-environment=no",
+            "--working-directory=<root>/repo/.claude/worktrees/gate-under-test",
+            "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=gpc-gate-wrapper-next-alpha-<stamp>",
+            "--property=CPUQuota=1000%",
+            "--property=MemoryMax=20G",
+            "--property=TasksMax=4000",
+            "--property=IOWeight=10",
+            "--property=StandardOutput=truncate:<root>/logs/gpc-gate-wrapper-next-alpha-<stamp>.log",
+            "--property=StandardError=inherit",
+            "--",
+            "sh",
+            "-c",
+            "pants --no-pantsd run //package/git-policy/cli:native.test.container -- --pids-limit 512; status=$?; printf \"\\ngate-exit-status=%s\\n\" \"$status\"; exit \"$status\""
+          ]
+        ],
+        "logDirectoryExists": true,
+        "logDirectoryEntries": []
+      }
+    }
+  ]
+}

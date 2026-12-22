@@ -1,0 +1,249 @@
+{
+  "about": "function cases reference cases captured from the TypeScript release smoke execution modules.",
+  "captureRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "sources": {
+    "package/git-policy/cli/bin/native-release-smoke.ts": "b5a983545bf5a132daad2f931f8064550612c6b78495c6358a74a88bbc2570a7",
+    "package/git-policy/cli/bin/native-release-smoke-run.ts": "9432a163f13e8d62a07e0effa73e1470495a15e772172a54b93a0cd8671bbc5c",
+    "package/git-policy/cli/bin/native-release-host-control-requirements.ts": "e3bf0046bf7c7fb801e0a01dbcd06906ae5b3cffe96f55f67ad636b5e5bf4eaf",
+    "package/git-policy/cli/bin/native-release-host-control-run.ts": "fcc24ff58bb2e111873037ad688421c11730b584fdbda49b7cf697a5ee4e5d95",
+    "package/git-policy/cli/bin/native-release-host-controls.ts": "9a4162b66513de69cef3a29d5baadd27b9a072b7273b71b7bf01eeba51427e59",
+    "package/git-policy/cli/bin/release-archive-for-tests.ts": "97a2cc7361c5d022868ad0d953c9b8e1222d036dd0585f3e400cab33a5c85e8b"
+  },
+  "recordKind": "function cases",
+  "normalizedFields": [],
+  "constants": {
+    "hostControlTask": "//package/git-policy/cli:native.test.host.btrfs",
+    "hostControlLimitSeconds": 10800,
+    "measuredFullRunSeconds": 3286,
+    "measuredFullRunDate": "2026-11-10",
+    "millisecondsPerSecond": 1000,
+    "requiredHostControls": [
+      {
+        "suite": "monochromatic-git-policy-cli",
+        "test": "linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::tests::btrfs_create_snapshot_and_destroy_each_work_once"
+      },
+      {
+        "suite": "monochromatic-git-policy-cli",
+        "test": "linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::subvolume_btrfs_tests::a_real_migration_makes_subvolumes_and_clones_file_data"
+      },
+      {
+        "suite": "monochromatic-git-policy-cli::native_binary",
+        "test": "worktree_ladder::a_worktree_added_from_the_main_checkout_is_a_subvolume"
+      }
+    ],
+    "passingTag": "PASS",
+    "failingTag": "FAIL"
+  },
+  "cases": [
+    {
+      "name": "accepted-passing-line",
+      "operation": "statusNamesOf",
+      "input": {
+        "line": "        PASS [   0.176s] (1/1) monochromatic-git-policy-cli a::b",
+        "tag": "PASS"
+      },
+      "expected": [
+        {
+          "suite": "monochromatic-git-policy-cli",
+          "test": "a::b"
+        }
+      ]
+    },
+    {
+      "name": "accepted-failing-line",
+      "operation": "statusNamesOf",
+      "input": {
+        "line": "        FAIL [   0.176s] (1/1) suite::bin a::b",
+        "tag": "FAIL"
+      },
+      "expected": [
+        {
+          "suite": "suite::bin",
+          "test": "a::b"
+        }
+      ]
+    },
+    {
+      "name": "accepted-leading-spaces-and-multiword-test",
+      "operation": "statusNamesOf",
+      "input": {
+        "line": "  PASS [ 1s] (2/9) suite test with spaces",
+        "tag": "PASS"
+      },
+      "expected": [
+        {
+          "suite": "suite",
+          "test": "test with spaces"
+        }
+      ]
+    },
+    {
+      "name": "rejected-wrong-tag",
+      "operation": "statusNamesOf",
+      "input": {
+        "line": "        FAIL [   0.176s] (1/1) suite a::b",
+        "tag": "PASS"
+      },
+      "expected": []
+    },
+    {
+      "name": "rejected-missing-duration-bracket",
+      "operation": "statusNamesOf",
+      "input": {
+        "line": "PASS (1/1) suite a::b",
+        "tag": "PASS"
+      },
+      "expected": []
+    },
+    {
+      "name": "rejected-missing-counter-close",
+      "operation": "statusNamesOf",
+      "input": {
+        "line": "PASS [1s] (1/1 suite a::b",
+        "tag": "PASS"
+      },
+      "expected": []
+    },
+    {
+      "name": "rejected-missing-space-after-counter",
+      "operation": "statusNamesOf",
+      "input": {
+        "line": "PASS [1s] (1/1)",
+        "tag": "PASS"
+      },
+      "expected": []
+    },
+    {
+      "name": "rejected-empty-test-name",
+      "operation": "statusNamesOf",
+      "input": {
+        "line": "PASS [1s] (1/1) suite ",
+        "tag": "PASS"
+      },
+      "expected": []
+    },
+    {
+      "name": "rejected-tag-not-at-start",
+      "operation": "statusNamesOf",
+      "input": {
+        "line": "x PASS [1s] (1/1) suite a::b",
+        "tag": "PASS"
+      },
+      "expected": []
+    },
+    {
+      "name": "accepted-minimal-suite-and-test",
+      "operation": "statusNamesOf",
+      "input": {
+        "line": "PASS [0s] (1/1) s t",
+        "tag": "PASS"
+      },
+      "expected": [
+        {
+          "suite": "s",
+          "test": "t"
+        }
+      ]
+    },
+    {
+      "name": "namesIn-mixed-lines",
+      "operation": "namesIn",
+      "input": {
+        "output": "header\n        PASS [   0.176s] (1/1) suite a::b\n        FAIL [   0.200s] (2/2) suite a::c\n        PASS [   0.300s] (3/3) suite::two d::e",
+        "tag": "PASS"
+      },
+      "expected": [
+        {
+          "suite": "suite",
+          "test": "a::b"
+        },
+        {
+          "suite": "suite::two",
+          "test": "d::e"
+        }
+      ]
+    },
+    {
+      "name": "namesIn-empty",
+      "operation": "namesIn",
+      "input": {
+        "output": "",
+        "tag": "FAIL"
+      },
+      "expected": []
+    },
+    {
+      "name": "notRunLines-filters-summary-and-trims",
+      "operation": "notRunLines",
+      "input": {
+        "output": "  BTRFS CONTROL NOT RUN: off-btrfs (fixture root /b is on Btrfs; this control needs a filesystem that is not btrfs)\nnot run: BTRFS CONTROL NOT RUN: off-btrfs\ntext BTRFS CONTROL NOT RUN: nested\nplain line"
+      },
+      "expected": [
+        "BTRFS CONTROL NOT RUN: off-btrfs (fixture root /b is on Btrfs; this control needs a filesystem that is not btrfs)",
+        "text BTRFS CONTROL NOT RUN: nested"
+      ]
+    },
+    {
+      "name": "notRunLines-empty",
+      "operation": "notRunLines",
+      "input": {
+        "output": "plain\n"
+      },
+      "expected": []
+    },
+    {
+      "name": "needsAnotherFilesystem-true",
+      "operation": "needsAnotherFilesystem",
+      "input": {
+        "line": "BTRFS CONTROL NOT RUN: x (this control needs a filesystem that is not btrfs)"
+      },
+      "expected": true
+    },
+    {
+      "name": "needsAnotherFilesystem-false",
+      "operation": "needsAnotherFilesystem",
+      "input": {
+        "line": "BTRFS CONTROL NOT RUN: x (fixture root is on Ext4)"
+      },
+      "expected": false
+    },
+    {
+      "name": "lastLines-keeps-ten-nonempty-trimmed",
+      "operation": "lastLines",
+      "input": {
+        "output": " 0 \n 1 \n\n 2 \n 3 \n 4 \n 5 \n 6 \n 7 \n 8 \n 9 \n 10 \n 11 "
+      },
+      "expected": [
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11"
+      ]
+    },
+    {
+      "name": "lastLines-empty",
+      "operation": "lastLines",
+      "input": {
+        "output": " \n\n"
+      },
+      "expected": []
+    },
+    {
+      "name": "lastLines-fewer-than-ten",
+      "operation": "lastLines",
+      "input": {
+        "output": "one\n\ntwo\n"
+      },
+      "expected": [
+        "one",
+        "two"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,193 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      [
+        {
+          "from": "source_folder",
+          "pathUnderSrc": "source_folder",
+          "to": [
+            "src/the_first/",
+            "src/the_second/"
+          ],
+          "under": [
+            "src/source_folder/declared_file.rs",
+            "source_folder/declared_file.rs",
+            "src/source_folder/second.rs",
+            "src/source_folder/first.rs",
+            "src/source_folder/mod.rs",
+            "source_folder/second.rs",
+            "source_folder/first.rs",
+            "source_folder/mod.rs"
+          ]
+        }
+      ],
+      [
+        {
+          "from": "source_folder",
+          "pathUnderSrc": "source_folder",
+          "to": [
+            "src/the_first/",
+            "src/the_second/"
+          ],
+          "under": [
+            "src/source_folder/declared_file.rs",
+            "source_folder/declared_file.rs",
+            "src/source_folder/second.rs",
+            "src/source_folder/first.rs",
+            "src/source_folder/mod.rs",
+            "source_folder/second.rs",
+            "source_folder/first.rs",
+            "source_folder/mod.rs"
+          ]
+        }
+      ],
+      [
+        {
+          "from": "lock",
+          "pathUnderSrc": "lock",
+          "to": [
+            "src/lock/",
+            "src/moved/"
+          ],
+          "under": [
+            "src/lock/old_name.rs",
+            "src/lock/second.rs",
+            "src/lock/first.rs",
+            "lock/old_name.rs",
+            "lock/second.rs",
+            "lock/first.rs"
+          ]
+        }
+      ]
+    ]
+  },
+  "name": "carried-folders",
+  "request": {
+    "inputs": [
+      {
+        "paths": [
+          {
+            "from": "src/source_folder/declared_file.rs",
+            "to": "src/the_first/declared_file.rs"
+          },
+          {
+            "from": "source_folder/declared_file.rs",
+            "to": "the_first/declared_file.rs"
+          },
+          {
+            "from": "src/source_folder/second.rs",
+            "to": "src/the_second/second.rs"
+          },
+          {
+            "from": "src/source_folder/first.rs",
+            "to": "src/the_first/first.rs"
+          },
+          {
+            "from": "src/source_folder/mod.rs",
+            "to": "src/the_first/mod.rs"
+          },
+          {
+            "from": "source_folder/second.rs",
+            "to": "the_second/second.rs"
+          },
+          {
+            "from": "source_folder/first.rs",
+            "to": "the_first/first.rs"
+          },
+          {
+            "from": "source_folder/mod.rs",
+            "to": "the_first/mod.rs"
+          },
+          {
+            "aListOfEveryTargetFolder": true,
+            "aWholePath": true,
+            "from": "src/source_folder/",
+            "to": "src/the_first/, src/the_second/"
+          }
+        ]
+      },
+      {
+        "paths": [
+          {
+            "from": "src/source_folder/declared_file.rs",
+            "to": "src/the_first/declared_file.rs"
+          },
+          {
+            "from": "source_folder/declared_file.rs",
+            "to": "the_first/declared_file.rs"
+          },
+          {
+            "from": "src/source_folder/second.rs",
+            "to": "src/the_second/second.rs"
+          },
+          {
+            "from": "src/source_folder/first.rs",
+            "to": "src/the_first/first.rs"
+          },
+          {
+            "from": "src/source_folder/mod.rs",
+            "to": "src/the_first/mod.rs"
+          },
+          {
+            "from": "source_folder/second.rs",
+            "to": "the_second/second.rs"
+          },
+          {
+            "from": "source_folder/first.rs",
+            "to": "the_first/first.rs"
+          },
+          {
+            "from": "source_folder/mod.rs",
+            "to": "the_first/mod.rs"
+          },
+          {
+            "aListOfEveryTargetFolder": true,
+            "aWholePath": true,
+            "from": "src/source_folder/",
+            "to": "src/the_first/, src/the_second/"
+          }
+        ]
+      },
+      {
+        "paths": [
+          {
+            "from": "#[path = \"old_name.rs\"]",
+            "to": "#[path = \"new_name.rs\"]"
+          },
+          {
+            "from": "src/lock/old_name.rs",
+            "to": "src/moved/new_name.rs"
+          },
+          {
+            "from": "src/lock/second.rs",
+            "to": "src/lock/second.rs"
+          },
+          {
+            "from": "src/lock/first.rs",
+            "to": "src/moved/first.rs"
+          },
+          {
+            "from": "lock/old_name.rs",
+            "to": "moved/new_name.rs"
+          },
+          {
+            "from": "lock/second.rs",
+            "to": "lock/second.rs"
+          },
+          {
+            "from": "lock/first.rs",
+            "to": "moved/first.rs"
+          },
+          {
+            "aListOfEveryTargetFolder": true,
+            "aWholePath": true,
+            "from": "src/lock/",
+            "to": "src/lock/, src/moved/"
+          }
+        ]
+      }
+    ],
+    "operation": "carried-folders"
+  }
+}

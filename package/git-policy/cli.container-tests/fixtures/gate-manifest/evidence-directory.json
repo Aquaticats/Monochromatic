@@ -1,0 +1,697 @@
+{
+  "about": "The gate evidence line reader, appended log reader and container id file reader.",
+  "captureRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-evidence-directory.ts"
+  ],
+  "recordKind": "Gate log text and container id files",
+  "parsedInto": "evidence directory path, appended log text with byte offset, and trimmed container id",
+  "acceptedAsEvidence": "never as campaign proof; these values name and observe one live gate run",
+  "normalizedFields": [
+    "The disposable case root in paths is written as <root>.",
+    "A missing evidence directory or container id is recorded as its sentinel kind, not as a string.",
+    "Refused reads record the Node error name and code; runtime error wording is not recorded.",
+    "Invalid UTF-8 bytes are decoded by Node Buffer.toString(\"utf8\") and the expected replacement text is recorded."
+  ],
+  "cases": [
+    {
+      "name": "accepted-evidence-line-among-lines",
+      "operation": "evidence-directory-of",
+      "input": {
+        "logText": "The image build is bounded at 8g, its own measured bound.\nNative wrapper verification evidence: /w/target/verification/native-HZPg8O\ngpc-gate-native-HZPg8O-suite runs as a container of this run"
+      },
+      "expected": {
+        "kind": "value",
+        "value": "/w/target/verification/native-HZPg8O"
+      }
+    },
+    {
+      "name": "rejected-no-evidence-line-yet",
+      "operation": "evidence-directory-of",
+      "input": {
+        "logText": "The image build is bounded at 8g."
+      },
+      "expected": {
+        "kind": "no-evidence-directory"
+      }
+    },
+    {
+      "name": "accepted-first-evidence-line-wins",
+      "operation": "evidence-directory-of",
+      "input": {
+        "logText": "Native wrapper verification evidence: /w/first\nNative wrapper verification evidence: /w/second"
+      },
+      "expected": {
+        "kind": "value",
+        "value": "/w/first"
+      }
+    },
+    {
+      "name": "accepted-trailing-whitespace-trimmed",
+      "operation": "evidence-directory-of",
+      "input": {
+        "logText": "Native wrapper verification evidence: /w/path \t\r"
+      },
+      "expected": {
+        "kind": "value",
+        "value": "/w/path"
+      }
+    },
+    {
+      "name": "accepted-only-js-whitespace-trimmed",
+      "operation": "evidence-directory-of",
+      "input": {
+        "logText": "Native wrapper verification evidence: ﻿/w/path﻿ "
+      },
+      "expected": {
+        "kind": "value",
+        "value": "/w/path"
+      }
+    },
+    {
+      "name": "accepted-nel-is-not-js-whitespace",
+      "operation": "evidence-directory-of",
+      "input": {
+        "logText": "Native wrapper verification evidence: /w/path"
+      },
+      "expected": {
+        "kind": "value",
+        "value": "/w/path"
+      }
+    },
+    {
+      "name": "rejected-prefix-not-at-line-start",
+      "operation": "evidence-directory-of",
+      "input": {
+        "logText": " Native wrapper verification evidence: /w/path"
+      },
+      "expected": {
+        "kind": "no-evidence-directory"
+      }
+    },
+    {
+      "name": "accepted-empty-directory-text-after-prefix",
+      "operation": "evidence-directory-of",
+      "input": {
+        "logText": "Native wrapper verification evidence: \t  "
+      },
+      "expected": {
+        "kind": "value",
+        "value": ""
+      }
+    },
+    {
+      "name": "accepted-crlf-line",
+      "operation": "evidence-directory-of",
+      "input": {
+        "logText": "Native wrapper verification evidence: /w/path\r\nnext"
+      },
+      "expected": {
+        "kind": "value",
+        "value": "/w/path"
+      }
+    },
+    {
+      "name": "rejected-empty-log",
+      "operation": "evidence-directory-of",
+      "input": {
+        "logText": ""
+      },
+      "expected": {
+        "kind": "no-evidence-directory"
+      }
+    },
+    {
+      "name": "accepted-appended-log-reads-new-text-only",
+      "operation": "evidence-actions",
+      "input": {
+        "steps": [
+          {
+            "action": "writeFile",
+            "path": "gate.log",
+            "text": "the image build starts\n"
+          },
+          {
+            "action": "readAppended",
+            "logPath": "gate.log",
+            "fromByte": 0
+          },
+          {
+            "action": "appendFile",
+            "path": "gate.log",
+            "text": "Native wrapper verification evidence: /w/target/verification/native-HZPg8O\n"
+          },
+          {
+            "action": "readAppended",
+            "logPath": "gate.log",
+            "fromByte": "previous"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "ok": true,
+          "value": {
+            "text": "the image build starts\n",
+            "fromByte": 23
+          }
+        },
+        {
+          "ok": true,
+          "value": {
+            "text": "Native wrapper verification evidence: /w/target/verification/native-HZPg8O\n",
+            "fromByte": 98
+          }
+        }
+      ]
+    },
+    {
+      "name": "rejected-missing-log-is-empty-reading",
+      "operation": "evidence-actions",
+      "input": {
+        "steps": [
+          {
+            "action": "readAppended",
+            "logPath": "not-written.log",
+            "fromByte": 0
+          },
+          {
+            "action": "readAppended",
+            "logPath": "not-written.log",
+            "fromByte": 7
+          },
+          {
+            "action": "readAppended",
+            "logPath": "missing-parent/gate.log",
+            "fromByte": 3
+          }
+        ]
+      },
+      "expected": [
+        {
+          "ok": true,
+          "value": {
+            "text": "",
+            "fromByte": 0
+          }
+        },
+        {
+          "ok": true,
+          "value": {
+            "text": "",
+            "fromByte": 7
+          }
+        },
+        {
+          "ok": true,
+          "value": {
+            "text": "",
+            "fromByte": 3
+          }
+        }
+      ]
+    },
+    {
+      "name": "accepted-empty-log-is-empty-reading",
+      "operation": "evidence-actions",
+      "input": {
+        "steps": [
+          {
+            "action": "writeFile",
+            "path": "empty.log",
+            "text": ""
+          },
+          {
+            "action": "readAppended",
+            "logPath": "empty.log",
+            "fromByte": 0
+          }
+        ]
+      },
+      "expected": [
+        {
+          "ok": true,
+          "value": {
+            "text": "",
+            "fromByte": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "accepted-truncated-log-clamps-offset",
+      "operation": "evidence-actions",
+      "input": {
+        "steps": [
+          {
+            "action": "writeFile",
+            "path": "gate.log",
+            "text": "0123456789"
+          },
+          {
+            "action": "readAppended",
+            "logPath": "gate.log",
+            "fromByte": 0
+          },
+          {
+            "action": "truncateFile",
+            "path": "gate.log",
+            "text": "012"
+          },
+          {
+            "action": "readAppended",
+            "logPath": "gate.log",
+            "fromByte": 10
+          }
+        ]
+      },
+      "expected": [
+        {
+          "ok": true,
+          "value": {
+            "text": "0123456789",
+            "fromByte": 10
+          }
+        },
+        {
+          "ok": true,
+          "value": {
+            "text": "",
+            "fromByte": 3
+          }
+        }
+      ]
+    },
+    {
+      "name": "accepted-equal-and-past-offsets-clamp",
+      "operation": "evidence-actions",
+      "input": {
+        "steps": [
+          {
+            "action": "writeFile",
+            "path": "gate.log",
+            "text": "012"
+          },
+          {
+            "action": "readAppended",
+            "logPath": "gate.log",
+            "fromByte": 3
+          },
+          {
+            "action": "readAppended",
+            "logPath": "gate.log",
+            "fromByte": 99
+          }
+        ]
+      },
+      "expected": [
+        {
+          "ok": true,
+          "value": {
+            "text": "",
+            "fromByte": 3
+          }
+        },
+        {
+          "ok": true,
+          "value": {
+            "text": "",
+            "fromByte": 3
+          }
+        }
+      ]
+    },
+    {
+      "name": "rejected-log-is-directory",
+      "operation": "evidence-actions",
+      "input": {
+        "steps": [
+          {
+            "action": "mkdir",
+            "path": "logs/gate.log"
+          },
+          {
+            "action": "readAppended",
+            "logPath": "logs/gate.log",
+            "fromByte": 0
+          }
+        ]
+      },
+      "expected": [
+        {
+          "ok": false,
+          "error": {
+            "name": "Error",
+            "code": "EISDIR"
+          }
+        }
+      ]
+    },
+    {
+      "name": "rejected-log-parent-is-file",
+      "operation": "evidence-actions",
+      "input": {
+        "steps": [
+          {
+            "action": "writeFile",
+            "path": "not-a-dir",
+            "text": "x"
+          },
+          {
+            "action": "readAppended",
+            "logPath": "not-a-dir/gate.log",
+            "fromByte": 5
+          }
+        ]
+      },
+      "expected": [
+        {
+          "ok": false,
+          "error": {
+            "name": "Error",
+            "code": "ENOTDIR"
+          }
+        }
+      ]
+    },
+    {
+      "name": "accepted-invalid-utf8-bytes-lossy",
+      "operation": "evidence-actions",
+      "input": {
+        "steps": [
+          {
+            "action": "writeFile",
+            "path": "bad.log",
+            "bytes": [
+              102,
+              128,
+              103,
+              255,
+              254
+            ]
+          },
+          {
+            "action": "readAppended",
+            "logPath": "bad.log",
+            "fromByte": 0
+          }
+        ]
+      },
+      "expected": [
+        {
+          "ok": true,
+          "value": {
+            "text": "f�g��",
+            "fromByte": 5
+          }
+        }
+      ]
+    },
+    {
+      "name": "accepted-split-multibyte-character-across-reads",
+      "operation": "evidence-actions",
+      "input": {
+        "steps": [
+          {
+            "action": "writeFile",
+            "path": "split.log",
+            "bytes": [
+              97,
+              195
+            ]
+          },
+          {
+            "action": "readAppended",
+            "logPath": "split.log",
+            "fromByte": 0
+          },
+          {
+            "action": "appendFile",
+            "path": "split.log",
+            "bytes": [
+              169,
+              98
+            ]
+          },
+          {
+            "action": "readAppended",
+            "logPath": "split.log",
+            "fromByte": "previous"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "ok": true,
+          "value": {
+            "text": "a�",
+            "fromByte": 2
+          }
+        },
+        {
+          "ok": true,
+          "value": {
+            "text": "�b",
+            "fromByte": 4
+          }
+        }
+      ]
+    },
+    {
+      "name": "accepted-container-id-trimmed",
+      "operation": "evidence-actions",
+      "input": {
+        "steps": [
+          {
+            "action": "mkdir",
+            "path": "e"
+          },
+          {
+            "action": "writeFile",
+            "path": "e/suite.cid",
+            "text": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e\n"
+          },
+          {
+            "action": "readContainerId",
+            "evidence": "<root>/e",
+            "role": "suite"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "kind": "value",
+          "value": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+        }
+      ]
+    },
+    {
+      "name": "accepted-container-id-surrounding-whitespace-trimmed",
+      "operation": "evidence-actions",
+      "input": {
+        "steps": [
+          {
+            "action": "mkdir",
+            "path": "e"
+          },
+          {
+            "action": "writeFile",
+            "path": "e/clippy.cid",
+            "text": " \t\r\n9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a\n ﻿"
+          },
+          {
+            "action": "readContainerId",
+            "evidence": "<root>/e",
+            "role": "clippy"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "kind": "value",
+          "value": "9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a"
+        }
+      ]
+    },
+    {
+      "name": "rejected-container-id-only-whitespace",
+      "operation": "evidence-actions",
+      "input": {
+        "steps": [
+          {
+            "action": "mkdir",
+            "path": "e"
+          },
+          {
+            "action": "writeFile",
+            "path": "e/suite.cid",
+            "text": " \t\r\n﻿"
+          },
+          {
+            "action": "readContainerId",
+            "evidence": "<root>/e",
+            "role": "suite"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "kind": "no-container-id"
+        }
+      ]
+    },
+    {
+      "name": "rejected-container-id-file-missing",
+      "operation": "evidence-actions",
+      "input": {
+        "steps": [
+          {
+            "action": "mkdir",
+            "path": "e"
+          },
+          {
+            "action": "readContainerId",
+            "evidence": "<root>/e",
+            "role": "clippy"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "kind": "no-container-id"
+        }
+      ]
+    },
+    {
+      "name": "rejected-container-id-no-evidence-directory",
+      "operation": "evidence-actions",
+      "input": {
+        "steps": [
+          {
+            "action": "readContainerId",
+            "evidence": "<no-evidence-directory>",
+            "role": "suite"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "kind": "no-container-id"
+        }
+      ]
+    },
+    {
+      "name": "rejected-container-id-evidence-is-file",
+      "operation": "evidence-actions",
+      "input": {
+        "steps": [
+          {
+            "action": "writeFile",
+            "path": "e",
+            "text": "not a directory"
+          },
+          {
+            "action": "readContainerId",
+            "evidence": "<root>/e",
+            "role": "suite"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "ok": false,
+          "error": {
+            "name": "Error",
+            "code": "ENOTDIR"
+          }
+        }
+      ]
+    },
+    {
+      "name": "rejected-container-id-path-is-directory",
+      "operation": "evidence-actions",
+      "input": {
+        "steps": [
+          {
+            "action": "mkdir",
+            "path": "e/suite.cid"
+          },
+          {
+            "action": "readContainerId",
+            "evidence": "<root>/e",
+            "role": "suite"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "ok": false,
+          "error": {
+            "name": "Error",
+            "code": "EISDIR"
+          }
+        }
+      ]
+    },
+    {
+      "name": "accepted-container-id-invalid-utf8-lossy",
+      "operation": "evidence-actions",
+      "input": {
+        "steps": [
+          {
+            "action": "mkdir",
+            "path": "e"
+          },
+          {
+            "action": "writeFile",
+            "path": "e/suite.cid",
+            "bytes": [
+              255,
+              97,
+              10
+            ]
+          },
+          {
+            "action": "readContainerId",
+            "evidence": "<root>/e",
+            "role": "suite"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "kind": "value",
+          "value": "�a"
+        }
+      ]
+    },
+    {
+      "name": "accepted-container-id-keeps-nel",
+      "operation": "evidence-actions",
+      "input": {
+        "steps": [
+          {
+            "action": "mkdir",
+            "path": "e"
+          },
+          {
+            "action": "writeFile",
+            "path": "e/suite.cid",
+            "text": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e\n"
+          },
+          {
+            "action": "readContainerId",
+            "evidence": "<root>/e",
+            "role": "suite"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "kind": "value",
+          "value": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+        }
+      ]
+    }
+  ]
+}

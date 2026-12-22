@@ -1,0 +1,84 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      [
+        {
+          "from": "parent::child::",
+          "to": "target_one::"
+        },
+        {
+          "aListOfEveryTargetFolder": true,
+          "from": "src/native/parent/child/",
+          "to": "src/native/target_one/"
+        }
+      ],
+      []
+    ]
+  },
+  "name": "nested-folder-rewrites-of",
+  "request": {
+    "cases": [
+      {
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "alpha",
+            "modulePath": "target_folder",
+            "rule": "the planning data's row for this module",
+            "source": "native/parent/child/x.rs",
+            "target": "native/target_one/x.rs",
+            "targetFolder": "target_one",
+            "targetModule": "x"
+          },
+          {
+            "crate": "cli",
+            "module": "alpha",
+            "modulePath": "target_folder",
+            "rule": "the planning data's row for this module",
+            "source": "native/parent/child/y.rs",
+            "target": "native/target_two/y.rs",
+            "targetFolder": "target_two",
+            "targetModule": "y"
+          },
+          {
+            "crate": "cli",
+            "module": "alpha",
+            "modulePath": "target_folder",
+            "rule": "the planning data's row for this module",
+            "source": "native/parent/z.rs",
+            "target": "native/target_one/z.rs",
+            "targetFolder": "target_one",
+            "targetModule": "z"
+          }
+        ],
+        "sourceFolder": "native/parent",
+        "sourceRoot": "native",
+        "standing": []
+      },
+      {
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "alpha",
+            "modulePath": "target_folder",
+            "rule": "the planning data's row for this module",
+            "source": "native/parent/child/x.rs",
+            "target": "native/target_one/x.rs",
+            "targetFolder": "target_one",
+            "targetModule": "x"
+          }
+        ],
+        "sourceFolder": "native/parent",
+        "sourceRoot": "native",
+        "standing": [
+          {
+            "from": "src/native/parent/child/",
+            "to": "src/native/target_one/"
+          }
+        ]
+      }
+    ],
+    "operation": "nested-folder-rewrites-of"
+  }
+}

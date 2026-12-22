@@ -1,0 +1,135 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "name": "absent notice directory runs no wrapper command",
+      "setup": {
+        "gitDir": "present",
+        "entries": []
+      },
+      "expected": {
+        "wrapperCalls": [],
+        "auxiliaries": [],
+        "rejection": null
+      }
+    },
+    {
+      "name": "absent git directory runs no wrapper command",
+      "setup": {
+        "gitDir": "absent",
+        "entries": []
+      },
+      "expected": {
+        "wrapperCalls": [],
+        "auxiliaries": [],
+        "rejection": null
+      }
+    },
+    {
+      "name": "empty notice directory runs no wrapper command",
+      "setup": {
+        "gitDir": "directory",
+        "entries": []
+      },
+      "expected": {
+        "wrapperCalls": [],
+        "auxiliaries": [],
+        "rejection": null
+      }
+    },
+    {
+      "name": "one notice entry runs status short once",
+      "setup": {
+        "gitDir": "directory",
+        "entries": [
+          {
+            "name": "push+main+abcdef.txt",
+            "content": "notice\n"
+          }
+        ]
+      },
+      "expected": {
+        "wrapperCalls": [
+          {
+            "args": [
+              "status",
+              "--short"
+            ],
+            "cwd": "<caseRoot>/repo"
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "show push notices",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 0
+            },
+            "mustSucceed": true,
+            "wrapper": true
+          }
+        ],
+        "rejection": null
+      }
+    },
+    {
+      "name": "a file and a directory entry run status short once",
+      "setup": {
+        "gitDir": "directory",
+        "entries": [
+          {
+            "name": "push+main+abcdef.txt",
+            "content": "notice\n"
+          },
+          {
+            "name": "nested",
+            "kind": "directory"
+          }
+        ]
+      },
+      "expected": {
+        "wrapperCalls": [
+          {
+            "args": [
+              "status",
+              "--short"
+            ],
+            "cwd": "<caseRoot>/repo"
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "show push notices",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 0
+            },
+            "mustSucceed": true,
+            "wrapper": true
+          }
+        ],
+        "rejection": null
+      }
+    },
+    {
+      "name": "notice path that is a file is rejected",
+      "setup": {
+        "gitDir": "file",
+        "entries": []
+      },
+      "expected": {
+        "wrapperCalls": [],
+        "auxiliaries": [],
+        "rejection": {
+          "name": "Error",
+          "code": "ENOTDIR",
+          "message": "ENOTDIR: not a directory, scandir '<caseRoot>/git/monochromatic-git-policy-cli/notices'"
+        }
+      }
+    }
+  ]
+}

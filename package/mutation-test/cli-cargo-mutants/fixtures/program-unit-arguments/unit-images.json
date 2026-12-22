@@ -1,0 +1,1249 @@
+{
+  "sourceCommit": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "module": "src/unit-images.ts",
+  "cases": [
+    {
+      "id": "with --from-tag: tags every unit and finds every tag on that image",
+      "input": {
+        "optionsInput": {
+          "argv": [
+            "--task",
+            "//p:t",
+            "--tag-env",
+            "IMG_TAG",
+            "--image-repository",
+            "localhost/product-test",
+            "--root",
+            "/w",
+            "--setenv",
+            "FAKE_DIR=/fixture/fake",
+            "--from-tag",
+            "development",
+            "w5",
+            "a.rs",
+            "b.rs",
+            "c.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "u-a.rs",
+            "logBase": "/logs/a.rs.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--unit=u-a.rs"
+            ]
+          },
+          {
+            "file": "b.rs",
+            "unit": "u-b.rs",
+            "logBase": "/logs/b.rs.log",
+            "tag": "w51",
+            "systemdRunArguments": [
+              "--unit=u-b.rs"
+            ]
+          },
+          {
+            "file": "c.rs",
+            "unit": "u-c.rs",
+            "logBase": "/logs/c.rs.log",
+            "tag": "w52",
+            "systemdRunArguments": [
+              "--unit=u-c.rs"
+            ]
+          }
+        ],
+        "registry": {
+          "localhost/product-test:development": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "Image tags: 3 unit tags in localhost/product-test now name image aaaaaaaaaaaa, the image of localhost/product-test:development."
+        ],
+        "calls": [
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:development",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "IMG_TAG": "development",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          },
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w50",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "IMG_TAG": "w50",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          },
+          {
+            "args": [
+              "tag",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "localhost/product-test:w50"
+            ],
+            "environment": {
+              "IMG_TAG": "w50",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          },
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w50",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "IMG_TAG": "w50",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          },
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w51",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "IMG_TAG": "w51",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          },
+          {
+            "args": [
+              "tag",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "localhost/product-test:w51"
+            ],
+            "environment": {
+              "IMG_TAG": "w51",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          },
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w51",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "IMG_TAG": "w51",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          },
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w52",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "IMG_TAG": "w52",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          },
+          {
+            "args": [
+              "tag",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "localhost/product-test:w52"
+            ],
+            "environment": {
+              "IMG_TAG": "w52",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          },
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w52",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "IMG_TAG": "w52",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          }
+        ],
+        "registry": {
+          "localhost/product-test:development": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "localhost/product-test:w50": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "localhost/product-test:w51": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "localhost/product-test:w52": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      }
+    },
+    {
+      "id": "with --from-tag: writes only tag and inspect calls",
+      "input": {
+        "optionsInput": {
+          "argv": [
+            "--task",
+            "//p:t",
+            "--tag-env",
+            "IMG_TAG",
+            "--image-repository",
+            "localhost/product-test",
+            "--root",
+            "/w",
+            "--setenv",
+            "FAKE_DIR=/fixture/fake",
+            "--from-tag",
+            "development",
+            "w5",
+            "a.rs",
+            "b.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "u-a.rs",
+            "logBase": "/logs/a.rs.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--unit=u-a.rs"
+            ]
+          },
+          {
+            "file": "b.rs",
+            "unit": "u-b.rs",
+            "logBase": "/logs/b.rs.log",
+            "tag": "w51",
+            "systemdRunArguments": [
+              "--unit=u-b.rs"
+            ]
+          }
+        ],
+        "registry": {
+          "localhost/product-test:development": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "localhost/product-test:w50": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "Image tags: 2 unit tags in localhost/product-test now name image aaaaaaaaaaaa, the image of localhost/product-test:development.",
+          "Image tag localhost/product-test:w50 moved from image dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd to aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; the old image stays in storage."
+        ],
+        "calls": [
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:development",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "IMG_TAG": "development",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          },
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w50",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "IMG_TAG": "w50",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          },
+          {
+            "args": [
+              "tag",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "localhost/product-test:w50"
+            ],
+            "environment": {
+              "IMG_TAG": "w50",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          },
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w50",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "IMG_TAG": "w50",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          },
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w51",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "IMG_TAG": "w51",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          },
+          {
+            "args": [
+              "tag",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "localhost/product-test:w51"
+            ],
+            "environment": {
+              "IMG_TAG": "w51",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          },
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w51",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "IMG_TAG": "w51",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          }
+        ],
+        "registry": {
+          "localhost/product-test:development": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "localhost/product-test:w50": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "localhost/product-test:w51": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      }
+    },
+    {
+      "id": "with --from-tag: names a moved tag with both IDs",
+      "input": {
+        "optionsInput": {
+          "argv": [
+            "--task",
+            "//p:t",
+            "--tag-env",
+            "IMG_TAG",
+            "--image-repository",
+            "localhost/product-test",
+            "--root",
+            "/w",
+            "--setenv",
+            "FAKE_DIR=/fixture/fake",
+            "--from-tag",
+            "development",
+            "w5",
+            "a.rs",
+            "b.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "u-a.rs",
+            "logBase": "/logs/a.rs.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--unit=u-a.rs"
+            ]
+          },
+          {
+            "file": "b.rs",
+            "unit": "u-b.rs",
+            "logBase": "/logs/b.rs.log",
+            "tag": "w51",
+            "systemdRunArguments": [
+              "--unit=u-b.rs"
+            ]
+          }
+        ],
+        "registry": {
+          "localhost/product-test:development": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "localhost/product-test:w50": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "Image tags: 2 unit tags in localhost/product-test now name image aaaaaaaaaaaa, the image of localhost/product-test:development.",
+          "Image tag localhost/product-test:w50 moved from image dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd to aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; the old image stays in storage."
+        ],
+        "calls": [
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:development",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "IMG_TAG": "development",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          },
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w50",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "IMG_TAG": "w50",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          },
+          {
+            "args": [
+              "tag",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "localhost/product-test:w50"
+            ],
+            "environment": {
+              "IMG_TAG": "w50",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          },
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w50",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "IMG_TAG": "w50",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          },
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w51",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "IMG_TAG": "w51",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          },
+          {
+            "args": [
+              "tag",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "localhost/product-test:w51"
+            ],
+            "environment": {
+              "IMG_TAG": "w51",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          },
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w51",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "IMG_TAG": "w51",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          }
+        ],
+        "registry": {
+          "localhost/product-test:development": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "localhost/product-test:w50": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "localhost/product-test:w51": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      }
+    },
+    {
+      "id": "with --from-tag: leaves a unit whose tag is the source tag alone",
+      "input": {
+        "optionsInput": {
+          "argv": [
+            "--task",
+            "//p:t",
+            "--tag-env",
+            "IMG_TAG",
+            "--image-repository",
+            "localhost/product-test",
+            "--root",
+            "/w",
+            "--setenv",
+            "FAKE_DIR=/fixture/fake",
+            "--from-tag",
+            "w50",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "u-a.rs",
+            "logBase": "/logs/a.rs.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--unit=u-a.rs"
+            ]
+          }
+        ],
+        "registry": {
+          "localhost/product-test:w50": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "Image tags: 1 unit tags in localhost/product-test now name image aaaaaaaaaaaa, the image of localhost/product-test:w50."
+        ],
+        "calls": [
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w50",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "IMG_TAG": "w50",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          },
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w50",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "IMG_TAG": "w50",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          }
+        ],
+        "registry": {
+          "localhost/product-test:w50": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      }
+    },
+    {
+      "id": "with --from-tag: refuses a missing source image and tags nothing",
+      "input": {
+        "optionsInput": {
+          "argv": [
+            "--task",
+            "//p:t",
+            "--tag-env",
+            "IMG_TAG",
+            "--image-repository",
+            "localhost/product-test",
+            "--root",
+            "/w",
+            "--setenv",
+            "FAKE_DIR=/fixture/fake",
+            "--from-tag",
+            "development",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "u-a.rs",
+            "logBase": "/logs/a.rs.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--unit=u-a.rs"
+            ]
+          }
+        ],
+        "registry": {}
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "Nothing was started: the image localhost/product-test:development to make the unit tags from does not exist (podman: Error: localhost/product-test:development: image not known). Build the gate image first, or name the tag of one that exists with --from-tag; `podman images localhost/product-test` lists them."
+        },
+        "calls": [
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:development",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "IMG_TAG": "development",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          }
+        ],
+        "registry": {}
+      }
+    },
+    {
+      "id": "with --from-tag: refuses a tag on another image naming tag IDs and command",
+      "input": {
+        "optionsInput": {
+          "argv": [
+            "--task",
+            "//p:t",
+            "--tag-env",
+            "IMG_TAG",
+            "--image-repository",
+            "localhost/product-test",
+            "--root",
+            "/w",
+            "--setenv",
+            "FAKE_DIR=/fixture/fake",
+            "--from-tag",
+            "development",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "u-a.rs",
+            "logBase": "/logs/a.rs.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--unit=u-a.rs"
+            ]
+          }
+        ],
+        "registry": {
+          "localhost/product-test:development": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "tagLandsOn": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "Nothing was started: the tag localhost/product-test:w50 does not name the image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa that localhost/product-test:development names (it names dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd). Make it with `podman tag aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa localhost/product-test:w50`, then launch again."
+        },
+        "calls": [
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:development",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "IMG_TAG": "development",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          },
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w50",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "IMG_TAG": "w50",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          },
+          {
+            "args": [
+              "tag",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "localhost/product-test:w50"
+            ],
+            "environment": {
+              "IMG_TAG": "w50",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          },
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w50",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "IMG_TAG": "w50",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          }
+        ],
+        "registry": {
+          "localhost/product-test:development": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "localhost/product-test:w50": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      }
+    },
+    {
+      "id": "with --from-tag: refuses with the podman text when tag fails",
+      "input": {
+        "optionsInput": {
+          "argv": [
+            "--task",
+            "//p:t",
+            "--tag-env",
+            "IMG_TAG",
+            "--image-repository",
+            "localhost/product-test",
+            "--root",
+            "/w",
+            "--setenv",
+            "FAKE_DIR=/fixture/fake",
+            "--from-tag",
+            "development",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "u-a.rs",
+            "logBase": "/logs/a.rs.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--unit=u-a.rs"
+            ]
+          }
+        ],
+        "registry": {
+          "localhost/product-test:development": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "failTag": true
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "Nothing was started: `podman tag aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa localhost/product-test:w50` failed (status 125): fake podman failure: tag"
+        },
+        "calls": [
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:development",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "IMG_TAG": "development",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          },
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w50",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "IMG_TAG": "w50",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          },
+          {
+            "args": [
+              "tag",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "localhost/product-test:w50"
+            ],
+            "environment": {
+              "IMG_TAG": "w50",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          }
+        ],
+        "registry": {
+          "localhost/product-test:development": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      }
+    },
+    {
+      "id": "without --from-tag: accepts resolved tags and starts nothing",
+      "input": {
+        "optionsInput": {
+          "argv": [
+            "--task",
+            "//p:t",
+            "--tag-env",
+            "IMG_TAG",
+            "--image-repository",
+            "localhost/product-test",
+            "--root",
+            "/w",
+            "--setenv",
+            "FAKE_DIR=/fixture/fake",
+            "w5",
+            "a.rs",
+            "b.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "u-a.rs",
+            "logBase": "/logs/a.rs.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--unit=u-a.rs"
+            ]
+          },
+          {
+            "file": "b.rs",
+            "unit": "u-b.rs",
+            "logBase": "/logs/b.rs.log",
+            "tag": "w51",
+            "systemdRunArguments": [
+              "--unit=u-b.rs"
+            ]
+          }
+        ],
+        "registry": {
+          "localhost/product-test:w50": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "localhost/product-test:w51": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "Image tags: all 2 unit tags in localhost/product-test exist."
+        ],
+        "calls": [
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w50",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "IMG_TAG": "w50",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          },
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w51",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "IMG_TAG": "w51",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          }
+        ],
+        "registry": {
+          "localhost/product-test:w50": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "localhost/product-test:w51": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      }
+    },
+    {
+      "id": "without --from-tag: refuses missing tags naming fix commands",
+      "input": {
+        "optionsInput": {
+          "argv": [
+            "--task",
+            "//p:t",
+            "--tag-env",
+            "IMG_TAG",
+            "--image-repository",
+            "localhost/product-test",
+            "--root",
+            "/w",
+            "--setenv",
+            "FAKE_DIR=/fixture/fake",
+            "w5",
+            "a.rs",
+            "b.rs",
+            "c.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "u-a.rs",
+            "logBase": "/logs/a.rs.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--unit=u-a.rs"
+            ]
+          },
+          {
+            "file": "b.rs",
+            "unit": "u-b.rs",
+            "logBase": "/logs/b.rs.log",
+            "tag": "w51",
+            "systemdRunArguments": [
+              "--unit=u-b.rs"
+            ]
+          },
+          {
+            "file": "c.rs",
+            "unit": "u-c.rs",
+            "logBase": "/logs/c.rs.log",
+            "tag": "w52",
+            "systemdRunArguments": [
+              "--unit=u-c.rs"
+            ]
+          }
+        ],
+        "registry": {
+          "localhost/product-test:w50": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "Nothing was started: some unit image tags do not exist, and a unit whose image is missing dies at once with \"image not known\".\n- localhost/product-test:w51 (podman: Error: localhost/product-test:w51: image not known)\n- localhost/product-test:w52 (podman: Error: localhost/product-test:w52: image not known)\nMake each with `podman tag` of the image the gate built:\n  podman tag localhost/product-test:<gate-tag> localhost/product-test:w51\n  podman tag localhost/product-test:<gate-tag> localhost/product-test:w52\nOr pass --from-tag <gate-tag> (the tag of the gate image in localhost/product-test), and the launcher makes every unit's tag itself."
+        },
+        "calls": [
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w50",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "IMG_TAG": "w50",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          },
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w51",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "IMG_TAG": "w51",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          },
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w52",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "IMG_TAG": "w52",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          }
+        ],
+        "registry": {
+          "localhost/product-test:w50": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      }
+    },
+    {
+      "id": "without --from-tag: counts short image id as missing",
+      "input": {
+        "optionsInput": {
+          "argv": [
+            "--task",
+            "//p:t",
+            "--tag-env",
+            "IMG_TAG",
+            "--image-repository",
+            "localhost/product-test",
+            "--root",
+            "/w",
+            "--setenv",
+            "FAKE_DIR=/fixture/fake",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "u-a.rs",
+            "logBase": "/logs/a.rs.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--unit=u-a.rs"
+            ]
+          }
+        ],
+        "registry": {
+          "localhost/product-test:w50": "abc"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "Nothing was started: one unit image tag does not exist, and a unit whose image is missing dies at once with \"image not known\".\n- localhost/product-test:w50 (podman: podman answered status 0 and \"abc\" instead of a full image ID)\nMake each with `podman tag` of the image the gate built:\n  podman tag localhost/product-test:<gate-tag> localhost/product-test:w50\nOr pass --from-tag <gate-tag> (the tag of the gate image in localhost/product-test), and the launcher makes every unit's tag itself."
+        },
+        "calls": [
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w50",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "IMG_TAG": "w50",
+              "FAKE_DIR": "/fixture/fake",
+              "TMPDIR": "/h/temp/agent/tmp",
+              "PATH": "/usr/bin:/bin",
+              "HOME": "/h"
+            }
+          }
+        ],
+        "registry": {
+          "localhost/product-test:w50": "abc"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,130 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "answer": {
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "alpha",
+            "modulePath": "target_folder",
+            "rule": "the one target of its source folder native/source_folder",
+            "source": "native/source_folder/alpha.rs",
+            "target": "native/target_folder/alpha.rs",
+            "targetFolder": "target_folder",
+            "targetModule": "alpha"
+          },
+          {
+            "crate": "cli",
+            "module": "alpha_tests",
+            "modulePath": "target_folder",
+            "rule": "the sidecar rule, which follows alpha (its `#[path]` line in native/source_folder/alpha.rs)",
+            "source": "native/source_folder/alpha_tests.rs",
+            "target": "native/target_folder/alpha_tests.rs",
+            "targetFolder": "target_folder",
+            "targetModule": "alpha_tests"
+          },
+          {
+            "crate": "cli",
+            "module": "beta",
+            "modulePath": "target_folder",
+            "rule": "the one target of its source folder native/source_folder",
+            "source": "native/source_folder/beta.rs",
+            "target": "native/target_folder/beta.rs",
+            "targetFolder": "target_folder",
+            "targetModule": "beta"
+          },
+          {
+            "crate": "cli",
+            "module": "mod",
+            "modulePath": "target_folder",
+            "rule": "its source folder's one target native/source_folder",
+            "source": "native/source_folder/mod.rs",
+            "target": "native/target_folder/mod.rs",
+            "targetFolder": "target_folder",
+            "targetModule": "mod"
+          }
+        ],
+        "refused": [],
+        "removedIndexes": [],
+        "reportedTargetFolders": [],
+        "retiredIndexTopDocs": [],
+        "splitIndexes": [],
+        "targetFolders": [
+          "target_folder"
+        ]
+      },
+      "leaving": {
+        "everyPlacement": [
+          {
+            "crate": "cli",
+            "module": "alpha",
+            "modulePath": "target_folder",
+            "rule": "the one target of its source folder native/source_folder",
+            "source": "native/source_folder/alpha.rs",
+            "target": "native/target_folder/alpha.rs",
+            "targetFolder": "target_folder",
+            "targetModule": "alpha"
+          },
+          {
+            "crate": "cli",
+            "module": "alpha_tests",
+            "modulePath": "target_folder",
+            "rule": "the sidecar rule, which follows alpha (its `#[path]` line in native/source_folder/alpha.rs)",
+            "source": "native/source_folder/alpha_tests.rs",
+            "target": "native/target_folder/alpha_tests.rs",
+            "targetFolder": "target_folder",
+            "targetModule": "alpha_tests"
+          },
+          {
+            "crate": "cli",
+            "module": "beta",
+            "modulePath": "target_folder",
+            "rule": "the one target of its source folder native/source_folder",
+            "source": "native/source_folder/beta.rs",
+            "target": "native/target_folder/beta.rs",
+            "targetFolder": "target_folder",
+            "targetModule": "beta"
+          },
+          {
+            "crate": "cli",
+            "module": "mod",
+            "modulePath": "target_folder",
+            "rule": "its source folder's one target native/source_folder",
+            "source": "native/source_folder/mod.rs",
+            "target": "native/target_folder/mod.rs",
+            "targetFolder": "target_folder",
+            "targetModule": "mod"
+          }
+        ],
+        "folder": "native/source_folder",
+        "folderName": "source_folder",
+        "modules": [
+          "alpha",
+          "alpha_tests",
+          "beta",
+          "mod"
+        ],
+        "sources": [
+          "native/source_folder/alpha.rs",
+          "native/source_folder/alpha_tests.rs",
+          "native/source_folder/beta.rs",
+          "native/source_folder/mod.rs"
+        ],
+        "theFolderGoes": true
+      }
+    }
+  },
+  "name": "read-files-leaving-whole",
+  "request": {
+    "dataPath": "data.json",
+    "decidedPath": "decided",
+    "folder": "native/source_folder",
+    "layout": {
+      "edition": "2024",
+      "programCrate": "cli",
+      "sourceFolder": "native"
+    },
+    "operation": "read-files-leaving"
+  }
+}

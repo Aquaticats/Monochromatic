@@ -1,0 +1,79 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "widened": [
+        {
+          "file": "src/native/split_folder/beta.rs",
+          "folder": "target_one",
+          "item": "named_from_the_other_target",
+          "line": 5,
+          "usedBy": "src/native/split_folder/alpha.rs"
+        },
+        {
+          "file": "src/native/split_folder/beta.rs",
+          "folder": "native/reader_folder",
+          "item": "named_from_outside_the_folder",
+          "line": 7,
+          "usedBy": "src/native/reader_folder/reader.rs"
+        },
+        {
+          "file": "src/native/split_folder/beta.rs",
+          "folder": "native/reader_folder",
+          "item": "a_name_another_folder_has_its_own",
+          "line": 11,
+          "usedBy": "src/native/reader_folder/reader_five.rs"
+        }
+      ],
+      "widenedFields": [
+        {
+          "file": "src/native/split_folder/beta.rs",
+          "line": 15,
+          "type": "Carried"
+        }
+      ],
+      "widening": {
+        "fields": 1,
+        "lines": 3,
+        "outsideTests": 3
+      }
+    }
+  },
+  "name": "widening-of-the-move-tree",
+  "request": {
+    "base": "widening",
+    "operation": "wideningOfTheMove",
+    "placements": [
+      {
+        "crate": "cli",
+        "module": "alpha",
+        "modulePath": "target_one",
+        "rule": "fixture row",
+        "source": "native/split_folder/alpha.rs",
+        "target": "native/target_one/alpha.rs",
+        "targetFolder": "target_one",
+        "targetModule": "alpha"
+      },
+      {
+        "crate": "cli",
+        "module": "beta",
+        "modulePath": "target_two",
+        "rule": "fixture row",
+        "source": "native/split_folder/beta.rs",
+        "target": "native/target_two/beta.rs",
+        "targetFolder": "target_two",
+        "targetModule": "beta"
+      },
+      {
+        "crate": "cli",
+        "module": "gamma",
+        "modulePath": "target_two",
+        "rule": "fixture row",
+        "source": "native/split_folder/gamma.rs",
+        "target": "native/target_two/gamma.rs",
+        "targetFolder": "target_two",
+        "targetModule": "gamma"
+      }
+    ]
+  }
+}

@@ -1,0 +1,107 @@
+{
+  "about": "function cases reference cases captured from the TypeScript release smoke execution modules.",
+  "captureRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "sources": {
+    "package/git-policy/cli/bin/native-release-smoke.ts": "b5a983545bf5a132daad2f931f8064550612c6b78495c6358a74a88bbc2570a7",
+    "package/git-policy/cli/bin/native-release-smoke-run.ts": "9432a163f13e8d62a07e0effa73e1470495a15e772172a54b93a0cd8671bbc5c",
+    "package/git-policy/cli/bin/native-release-host-control-requirements.ts": "e3bf0046bf7c7fb801e0a01dbcd06906ae5b3cffe96f55f67ad636b5e5bf4eaf",
+    "package/git-policy/cli/bin/native-release-host-control-run.ts": "fcc24ff58bb2e111873037ad688421c11730b584fdbda49b7cf697a5ee4e5d95",
+    "package/git-policy/cli/bin/native-release-host-controls.ts": "9a4162b66513de69cef3a29d5baadd27b9a072b7273b71b7bf01eeba51427e59",
+    "package/git-policy/cli/bin/release-archive-for-tests.ts": "97a2cc7361c5d022868ad0d953c9b8e1222d036dd0585f3e400cab33a5c85e8b"
+  },
+  "recordKind": "function cases",
+  "normalizedFields": [
+    "Archive member listings are sorted because GNU tar directory traversal order depends on the filesystem.",
+    "The disposable archive parent path is replaced with <work-root>."
+  ],
+  "cases": [
+    {
+      "name": "text-and-executable",
+      "input": {
+        "archiveName": "monochromatic-git-policy-cli-0.6.1-alpha.55-x86_64-unknown-linux-gnu.tar.gz",
+        "entries": [
+          {
+            "kind": "executable",
+            "relativePath": "monochromatic-git-policy-cli",
+            "wrapperBytesText": "#!/usr/bin/node\nconst { basename } = require('node:path');\nconst answers = JSON.parse(process.env.STAND_IN_SMOKE_ANSWERS);\nconst words = process.argv.slice(2);\nconst startName = basename(process.argv[1]);\nconst output = answers.lineStream === 'stderr' ? process.stderr : process.stdout;\nif (words.length === 1 && words[0] === '--version') {\n  if (startName !== 'history_event-mount_git_worktree_clone_datasets') {\n    process.stderr.write('the stand-in was asked for --version under a name that is not the ZED history event\\n');\n    process.exit(2);\n  }\n  output.write(answers.zedletVersionLine + '\\n');\n  process.exit(0);\n}\nif (words.at(-1) === '--help') {\n  output.write(answers.helpLine + '\\n');\n  process.exit(answers.helpStatus);\n}\nif (words.length === 3 && words[1] === 'zfs-root' && words[2] === '--version') {\n  output.write(answers.rootModeVersionLine + '\\n');\n  process.exit(0);\n}\nprocess.stderr.write('the stand-in was asked for words it does not answer\\n');\nprocess.exit(2);\n"
+          },
+          {
+            "kind": "text",
+            "relativePath": "README.md",
+            "text": "# readme\n"
+          },
+          {
+            "kind": "text",
+            "relativePath": "extra/note.txt",
+            "text": "note\n"
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "folderName": "monochromatic-git-policy-cli-0.6.1-alpha.55-x86_64-unknown-linux-gnu",
+        "archiveRelativePath": "monochromatic-git-policy-cli-0.6.1-alpha.55-x86_64-unknown-linux-gnu.tar.gz",
+        "archiveExists": true,
+        "stagedFiles": [
+          {
+            "path": "extra/note.txt",
+            "mode": "644",
+            "size": 5,
+            "text": "note\n"
+          },
+          {
+            "path": "monochromatic-git-policy-cli",
+            "mode": "755",
+            "size": 987,
+            "text": "#!/usr/bin/node\nconst { basename } = require('node:path');\nconst answers = JSON.parse(process.env.STAND_IN_SMOKE_ANSWERS);\nconst words = process.argv.slice(2);\nconst startName = basename(process.argv["
+          },
+          {
+            "path": "README.md",
+            "mode": "644",
+            "size": 9,
+            "text": "# readme\n"
+          }
+        ],
+        "tarStatus": 0,
+        "tarStderr": "",
+        "archiveListing": [
+          "monochromatic-git-policy-cli-0.6.1-alpha.55-x86_64-unknown-linux-gnu/",
+          "monochromatic-git-policy-cli-0.6.1-alpha.55-x86_64-unknown-linux-gnu/README.md",
+          "monochromatic-git-policy-cli-0.6.1-alpha.55-x86_64-unknown-linux-gnu/extra/",
+          "monochromatic-git-policy-cli-0.6.1-alpha.55-x86_64-unknown-linux-gnu/extra/note.txt",
+          "monochromatic-git-policy-cli-0.6.1-alpha.55-x86_64-unknown-linux-gnu/monochromatic-git-policy-cli"
+        ]
+      }
+    },
+    {
+      "name": "archive-name-without-suffix",
+      "input": {
+        "archiveName": "plain-archive",
+        "entries": [
+          {
+            "kind": "text",
+            "relativePath": "note.txt",
+            "text": "note\n"
+          }
+        ]
+      },
+      "expected": {
+        "refused": true,
+        "errorName": "Error",
+        "message": "the fixture's tar exited with status 2: tar (child): <work-root>/builder/archive-name-without-suffix/plain-archive: Cannot open: Is a directory\ntar (child): Error is not recoverable: exiting now\ntar: Child returned status 2\ntar: Error is not recoverable: exiting now"
+      }
+    },
+    {
+      "name": "empty-entries",
+      "input": {
+        "archiveName": "empty-one.tar.gz",
+        "entries": []
+      },
+      "expected": {
+        "refused": true,
+        "errorName": "Error",
+        "message": "the fixture's tar exited with status 2: tar: empty-one: Cannot stat: No such file or directory\ntar: Exiting with failure status due to previous errors"
+      }
+    }
+  ]
+}

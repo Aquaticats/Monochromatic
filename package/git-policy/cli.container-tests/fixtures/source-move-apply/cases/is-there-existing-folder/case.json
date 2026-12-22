@@ -1,0 +1,17 @@
+{
+  "expected": {
+    "calls": [],
+    "ok": true,
+    "value": true
+  },
+  "input": {
+    "path": "src/a",
+    "tree": {
+      "dirs": [
+        "src/a"
+      ]
+    }
+  },
+  "name": "is-there-existing-folder",
+  "operation": "isThere"
+}

@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "revision": "05ebeceef77c305fc473a743cab99ed153af6618",
+    "files": [
+      "package/git-policy/cli/e2e/leftover-fixture.ts",
+      "package/git-policy/cli/e2e/leftover.unit.test.ts",
+      "package/git-policy/cli/e2e/client-connection-fixture.ts",
+      "package/git-policy/cli/e2e/barrier-fixture.ts",
+      "package/git-policy/cli/e2e/process-fixture.ts"
+    ]
+  },
+  "normalization": {
+    "normalizedFields": [],
+    "note": "Live child process numbers are replaced by pidKind labels; Date.now advances for the timeout case. Socket paths are disposable and omitted. The socket case uses a Unix domain socket, not the network."
+  },
+  "connectionTimeoutMilliseconds": 60000,
+  "holdsSocket": [
+    {
+      "name": "live process holding a unix socket",
+      "expected": true
+    },
+    {
+      "name": "live process without extra sockets",
+      "expected": false
+    },
+    {
+      "name": "exited process",
+      "expected": false
+    },
+    {
+      "name": "process number that does not exist",
+      "expected": false
+    }
+  ],
+  "waitForConnection": [
+    {
+      "name": "connected",
+      "pidKind": "live unix socket holder",
+      "isSettled": false,
+      "output": "connected"
+    },
+    {
+      "name": "settled",
+      "pidKind": "ended process",
+      "isSettled": true,
+      "output": "settled"
+    },
+    {
+      "name": "timeout",
+      "pidKind": "live process without a socket",
+      "isSettled": false,
+      "output": "timeout"
+    }
+  ]
+}

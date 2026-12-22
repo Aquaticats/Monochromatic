@@ -1,0 +1,350 @@
+{
+  "sourceCommit": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "module": "package/git-policy/cli/bin/native-mutation-parallel.ts",
+  "gateImage": {
+    "repository": "localhost/git-policy-native-test",
+    "defaultTag": "development"
+  },
+  "standIns": {
+    "plantedLines": [
+      "planted line one"
+    ],
+    "plantedUnits": [
+      "fixture-planted-unit"
+    ],
+    "plantedEnvironment": [
+      "NATIVE_MUTATION_PLANTED_UNITS=fixture"
+    ],
+    "launchLines": [
+      "launch line one"
+    ]
+  },
+  "normalizedFields": [
+    "disposable fake fixture directory becomes /work",
+    "repository root becomes /repo",
+    "stand-in programs from the shared fake-podman fixture are inert"
+  ],
+  "cases": [
+    {
+      "id": "missing gate image prints only tooling message",
+      "input": {
+        "args": [
+          "--task",
+          "//p:t",
+          "--tag-env",
+          "GIT_POLICY_NATIVE_IMAGE_TAG",
+          "--setenv",
+          "FAKE_DIR=<FAKE>",
+          "--root",
+          "<FAKE>/work",
+          "--log-dir",
+          "<LOG>",
+          "w",
+          "a.rs"
+        ],
+        "environment": {}
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "Nothing was started: the image localhost/git-policy-native-test:development to make the unit tags from does not exist (podman: Error: localhost/git-policy-native-test:development: image not known). Build the gate image first, or name the tag of one that exists with --from-tag; `podman images localhost/git-policy-native-test` lists them.\n",
+        "calls": {}
+      }
+    },
+    {
+      "id": "missing tagged gate image names that tag",
+      "input": {
+        "args": [
+          "--task",
+          "//p:t",
+          "--tag-env",
+          "GIT_POLICY_NATIVE_IMAGE_TAG",
+          "--setenv",
+          "FAKE_DIR=<FAKE>",
+          "--root",
+          "<FAKE>/work",
+          "--log-dir",
+          "<LOG>",
+          "w",
+          "a.rs"
+        ],
+        "environment": {
+          "GIT_POLICY_NATIVE_IMAGE_TAG": "ci-42"
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "Nothing was started: the image localhost/git-policy-native-test:ci-42 to make the unit tags from does not exist (podman: Error: localhost/git-policy-native-test:ci-42: image not known). Build the gate image first, or name the tag of one that exists with --from-tag; `podman images localhost/git-policy-native-test` lists them.\n",
+        "calls": {}
+      }
+    },
+    {
+      "id": "timeout zero tooling rejection",
+      "input": {
+        "args": [
+          "--task",
+          "//p:t",
+          "--tag-env",
+          "GIT_POLICY_NATIVE_IMAGE_TAG",
+          "--timeout",
+          "0",
+          "--setenv",
+          "FAKE_DIR=<FAKE>",
+          "--root",
+          "<FAKE>/work",
+          "--log-dir",
+          "<LOG>",
+          "w",
+          "a.rs"
+        ],
+        "environment": {}
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "--timeout must be a positive whole number, got \"0\".\n",
+        "calls": {}
+      }
+    },
+    {
+      "id": "unexpected mkdir error keeps its stack",
+      "input": {
+        "args": [
+          "--task",
+          "//p:t",
+          "--tag-env",
+          "GIT_POLICY_NATIVE_IMAGE_TAG",
+          "--setenv",
+          "FAKE_DIR=<FAKE>",
+          "--root",
+          "<FAKE>/work",
+          "--log-dir",
+          "<LOG>",
+          "w",
+          "a.rs"
+        ],
+        "environment": {}
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "Image tags: 1 unit tags in localhost/git-policy-native-test now name image aaaaaaaaaaaa, the image of localhost/git-policy-native-test:development.\n",
+        "stderr": "node:internal/fs/promises:1728\n  return await PromisePrototypeThen(\n         ^\n\nError: EEXIST: file already exists, mkdir '/work/a-file'\n    at async mkdir (node:internal/fs/promises:1728:10)\n    at async main (file:///repo/package/git-policy/cli/bin/native-mutation-parallel.ts:82:3)\n    at async runLauncherMain (file:///repo/package/mutation-test/cli-cargo-mutants/src/launcher-main.ts:36:12)\n    at async file:///repo/package/git-policy/cli/bin/native-mutation-parallel.ts:156:20 {\n  errno: -17,\n  code: 'EEXIST',\n  syscall: 'mkdir',\n  path: '/work/a-file'\n}\n\nNode.js v26.15.1\n",
+        "calls": {}
+      }
+    },
+    {
+      "id": "success prints lines in order and plans twice",
+      "input": {
+        "args": [
+          "--task",
+          "//p:t",
+          "--tag-env",
+          "GIT_POLICY_NATIVE_IMAGE_TAG",
+          "--setenv",
+          "FAKE_DIR=<FAKE>",
+          "--root",
+          "<FAKE>/work",
+          "--log-dir",
+          "<LOG>",
+          "w",
+          "a.rs"
+        ],
+        "environment": {}
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "Image tags: 1 unit tags in localhost/git-policy-native-test now name image aaaaaaaaaaaa, the image of localhost/git-policy-native-test:development.\nplanted line one\nlaunch line one\n",
+        "stderr": "",
+        "calls": {
+          "planted": {
+            "options": {
+              "label": "w",
+              "files": [
+                "a.rs"
+              ],
+              "task": "//p:t",
+              "tagEnvironmentVariable": "GIT_POLICY_NATIVE_IMAGE_TAG",
+              "imageRepository": "localhost/git-policy-native-test",
+              "fromTag": "development",
+              "tagTemplate": "{label}{index}",
+              "extraEnvironment": [
+                "FAKE_DIR=/work"
+              ],
+              "scopePrefix": "",
+              "scopeFlag": "--file",
+              "root": "/work/work",
+              "logDirectory": "/work/logs",
+              "temporaryDirectory": "/work/temp/agent/tmp",
+              "unitPrefix": "mutpar",
+              "logPrefix": "mutpar",
+              "gateSlotPath": "/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts",
+              "gateSlotArguments": [],
+              "unitMemoryMax": "12G",
+              "unitCpuQuota": "500%",
+              "unitTasksMax": 256,
+              "timeoutSeconds": 900,
+              "examine": [],
+              "attempts": 3,
+              "retryMarker": "FAILED   Unmutated baseline",
+              "home": "/work",
+              "path": "/work/path:/usr/bin:/bin"
+            },
+            "plans": [
+              {
+                "file": "a.rs",
+                "unit": "mutpar-w-a",
+                "logBase": "/work/logs/mutpar-w-a.log",
+                "tag": "w0"
+              }
+            ]
+          },
+          "launch": {
+            "plans": [
+              {
+                "file": "a.rs",
+                "unit": "mutpar-w-a",
+                "logBase": "/work/logs/mutpar-w-a.log",
+                "tag": "w0",
+                "systemdRunArguments": [
+                  "--user",
+                  "--unit=mutpar-w-a",
+                  "--collect",
+                  "--expand-environment=no",
+                  "--property=MemoryMax=12G",
+                  "--property=CPUQuota=500%",
+                  "--property=TasksMax=256",
+                  "--property=IOWeight=10",
+                  "--working-directory=/work/work",
+                  "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w0",
+                  "--setenv=FAKE_DIR=/work",
+                  "--setenv=NATIVE_MUTATION_PLANTED_UNITS=fixture",
+                  "--setenv=TMPDIR=/work/temp/agent/tmp",
+                  "--setenv=PATH=/work/path:/usr/bin:/bin",
+                  "--setenv=HOME=/work",
+                  "sh",
+                  "-c",
+                  "log='/work/logs/mutpar-w-a.log'; for attempt in 1 2 3; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//p:t' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+                ]
+              }
+            ],
+            "alsoWaitFor": [
+              "fixture-planted-unit"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "success with tag env extra environment and passes",
+      "input": {
+        "args": [
+          "--task",
+          "//p:t",
+          "--tag-env",
+          "GIT_POLICY_NATIVE_IMAGE_TAG",
+          "--setenv",
+          "FAKE_DIR=<FAKE>",
+          "--setenv",
+          "A=1",
+          "--passes",
+          "2",
+          "--root",
+          "<FAKE>/work",
+          "--log-dir",
+          "<LOG>",
+          "w",
+          "a.rs"
+        ],
+        "environment": {
+          "GIT_POLICY_NATIVE_IMAGE_TAG": "ci-42"
+        }
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "Image tags: 1 unit tags in localhost/git-policy-native-test now name image aaaaaaaaaaaa, the image of localhost/git-policy-native-test:ci-42.\nplanted line one\nlaunch line one\n",
+        "stderr": "",
+        "calls": {
+          "planted": {
+            "options": {
+              "label": "w",
+              "files": [
+                "a.rs"
+              ],
+              "task": "//p:t",
+              "tagEnvironmentVariable": "GIT_POLICY_NATIVE_IMAGE_TAG",
+              "imageRepository": "localhost/git-policy-native-test",
+              "fromTag": "ci-42",
+              "tagTemplate": "{label}{index}",
+              "extraEnvironment": [
+                "FAKE_DIR=/work",
+                "A=1"
+              ],
+              "scopePrefix": "",
+              "scopeFlag": "--file",
+              "root": "/work/work",
+              "logDirectory": "/work/logs",
+              "temporaryDirectory": "/work/temp/agent/tmp",
+              "unitPrefix": "mutpar",
+              "logPrefix": "mutpar",
+              "gateSlotPath": "/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts",
+              "gateSlotArguments": [],
+              "unitMemoryMax": "12G",
+              "unitCpuQuota": "500%",
+              "unitTasksMax": 256,
+              "timeoutSeconds": 900,
+              "examine": [],
+              "attempts": 3,
+              "retryMarker": "FAILED   Unmutated baseline",
+              "passes": 2,
+              "home": "/work",
+              "path": "/work/path:/usr/bin:/bin"
+            },
+            "plans": [
+              {
+                "file": "a.rs",
+                "unit": "mutpar-w-a",
+                "logBase": "/work/logs/mutpar-w-a.log",
+                "tag": "w0"
+              }
+            ]
+          },
+          "launch": {
+            "plans": [
+              {
+                "file": "a.rs",
+                "unit": "mutpar-w-a",
+                "logBase": "/work/logs/mutpar-w-a.log",
+                "tag": "w0",
+                "systemdRunArguments": [
+                  "--user",
+                  "--unit=mutpar-w-a",
+                  "--collect",
+                  "--expand-environment=no",
+                  "--property=MemoryMax=12G",
+                  "--property=CPUQuota=500%",
+                  "--property=TasksMax=256",
+                  "--property=IOWeight=10",
+                  "--working-directory=/work/work",
+                  "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w0",
+                  "--setenv=FAKE_DIR=/work",
+                  "--setenv=A=1",
+                  "--setenv=NATIVE_MUTATION_PLANTED_UNITS=fixture",
+                  "--setenv=TMPDIR=/work/temp/agent/tmp",
+                  "--setenv=PATH=/work/path:/usr/bin:/bin",
+                  "--setenv=HOME=/work",
+                  "sh",
+                  "-c",
+                  "log='/work/logs/mutpar-w-a.log'; for attempt in 1 2 3; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//p:t' -- '--timeout' '900' '--file' 'a.rs' '--passes' '2' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+                ]
+              }
+            ],
+            "alsoWaitFor": [
+              "fixture-planted-unit"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

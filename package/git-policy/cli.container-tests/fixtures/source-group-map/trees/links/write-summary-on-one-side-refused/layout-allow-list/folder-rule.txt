@@ -1,0 +1,2 @@
+uses src/native/neighbour -> src/native/household
+summary-missing src/native/household src/native/neighbour

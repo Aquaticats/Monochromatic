@@ -1,0 +1,396 @@
+{
+  "cases": [
+    "apply-plan-files-texts-lists-and-folders",
+    "apply-plan-links-and-level-take",
+    "apply-plan-partial-failure-after-writes-rolls-back",
+    "apply-plan-partial-failure-rolls-back",
+    "apply-plan-refuses-disagreement",
+    "commit-move-failure-skips-rev-parse",
+    "commit-move-with-message",
+    "commit-move-without-message",
+    "emptied-folders-order",
+    "every-written-path-order",
+    "folders-to-make-chain",
+    "folders-to-make-none",
+    "folders-to-make-partial",
+    "format-rewritten-rust-failure",
+    "format-rewritten-rust-no-rust-files",
+    "format-rewritten-rust-selects-and-restores",
+    "format-rewritten-rust-start-failure",
+    "git-command-reports-exit",
+    "git-command-reports-start-failure",
+    "git-command-trims-output",
+    "is-there-broken-link",
+    "is-there-existing-file",
+    "is-there-existing-folder",
+    "is-there-link-to-folder",
+    "is-there-missing",
+    "is-there-through-file",
+    "process-error-code-and-tail",
+    "process-error-long-tail",
+    "process-error-no-fields",
+    "process-error-nonstring",
+    "process-error-string-code",
+    "refuse-dirty-tree-clean",
+    "refuse-dirty-tree-git-failure",
+    "refuse-dirty-tree-many-paths",
+    "refuse-dirty-tree-rename-and-quoted",
+    "refuse-dirty-tree-start-failure",
+    "refuse-dirty-tree-two-paths",
+    "refuse-uncommitted-clean",
+    "refuse-uncommitted-git-failure",
+    "refuse-uncommitted-two-lines",
+    "repository-path-normalizes-dotdot",
+    "repository-path-same-root",
+    "repository-path-under-crate",
+    "run-check-failure-long-tail",
+    "run-check-failure-tail",
+    "run-check-success",
+    "stage-every-path-dedupes-in-order",
+    "text-or-nothing-directory",
+    "text-or-nothing-existing",
+    "text-or-nothing-missing",
+    "undo-log-reports-git-index-error",
+    "undo-log-restores-every-step-kind",
+    "unstage-empty-written",
+    "unstage-held-one",
+    "unstage-ls-tree-failure",
+    "unstage-not-held",
+    "unstage-reset-failure"
+  ],
+  "fixtures": [
+    {
+      "bytes": 5199,
+      "path": "cases/apply-plan-files-texts-lists-and-folders/case.json",
+      "sha256": "39ff1b454edc7a54fd8ebbaa702d3480e21efe587dd8db183fc8e32adee11eec"
+    },
+    {
+      "bytes": 4209,
+      "path": "cases/apply-plan-links-and-level-take/case.json",
+      "sha256": "3ac174cfc763b4c07eef301564bd348b44d4a61143af368cea1c5cf76699b15a"
+    },
+    {
+      "bytes": 3886,
+      "path": "cases/apply-plan-partial-failure-after-writes-rolls-back/case.json",
+      "sha256": "427baba45e4b2930a8791e1df78678d903998c3f35782284e451c2680700f84c"
+    },
+    {
+      "bytes": 2001,
+      "path": "cases/apply-plan-partial-failure-rolls-back/case.json",
+      "sha256": "ed93d066c88aa160a69ba8f17bb1f4f4366ed3e502c62ac8c2930b66a3f6a318"
+    },
+    {
+      "bytes": 2802,
+      "path": "cases/apply-plan-refuses-disagreement/case.json",
+      "sha256": "8dd3cb243f82b006d5b57124fd1e13846c72d078c377dd31de50e8a62202fab7"
+    },
+    {
+      "bytes": 765,
+      "path": "cases/commit-move-failure-skips-rev-parse/case.json",
+      "sha256": "d88d6e9fa07ca8dd527aa95073baa74746ad23863d91590aa331e8370cf671d0"
+    },
+    {
+      "bytes": 892,
+      "path": "cases/commit-move-with-message/case.json",
+      "sha256": "9763b9018bdf6f8023bb73e5324274e0415c6a2a66da4f6be99e871419fc490b"
+    },
+    {
+      "bytes": 881,
+      "path": "cases/commit-move-without-message/case.json",
+      "sha256": "74ee0023893034dc0080fb23656d618616bde03a5b108da9fb38e372ca76c5bb"
+    },
+    {
+      "bytes": 666,
+      "path": "cases/emptied-folders-order/case.json",
+      "sha256": "14b75a24359aa9b693972acc4b0d904b7a12fcee78980bc580d58f728418c465"
+    },
+    {
+      "bytes": 1398,
+      "path": "cases/every-written-path-order/case.json",
+      "sha256": "7ecd4ff93aca383a24babad48f04fe22d35896c49868075597d61b80f4532871"
+    },
+    {
+      "bytes": 286,
+      "path": "cases/folders-to-make-chain/case.json",
+      "sha256": "d2f1c7cddc061a6c0c283afb49f46037e7d6271f4ba772ea85683d8ee204d579"
+    },
+    {
+      "bytes": 246,
+      "path": "cases/folders-to-make-none/case.json",
+      "sha256": "7c84a7b4effcdb1d97bc2d4d37cb092c04190226fd0750e0f8c191c1a76ccee2"
+    },
+    {
+      "bytes": 326,
+      "path": "cases/folders-to-make-partial/case.json",
+      "sha256": "6b662c1e8353ab10d690828cb39f1121cb21f84b5c998e9fb32aed8a745cbe75"
+    },
+    {
+      "bytes": 3257,
+      "path": "cases/format-rewritten-rust-failure/case.json",
+      "sha256": "9fcdaadd68dde0ea83546be6020a9af09dd1598e4510659e0fc786fafb9177d8"
+    },
+    {
+      "bytes": 1268,
+      "path": "cases/format-rewritten-rust-no-rust-files/case.json",
+      "sha256": "8ad1b13768039bbbe304523f32033963e0125ef2fe652b829cdf031ccdef838f"
+    },
+    {
+      "bytes": 3009,
+      "path": "cases/format-rewritten-rust-selects-and-restores/case.json",
+      "sha256": "b1bfee9cf079d1dcaea944edea48f7dcfc030a2ebc3ad4b8e9717ba7a5371b33"
+    },
+    {
+      "bytes": 2903,
+      "path": "cases/format-rewritten-rust-start-failure/case.json",
+      "sha256": "05cf8473c95a305749ec3cf5a363231d36658b0a30dd0ed06dd38ca66b41cd0b"
+    },
+    {
+      "bytes": 603,
+      "path": "cases/git-command-reports-exit/case.json",
+      "sha256": "7000b43bbe4e308bd6c4184a3445e7ecd62a0e470ea0b2b72194110a6012cc5b"
+    },
+    {
+      "bytes": 343,
+      "path": "cases/git-command-reports-start-failure/case.json",
+      "sha256": "1672e13944155b6dbf472b5587477f0912974db0518204f21e987a99945f7baa"
+    },
+    {
+      "bytes": 519,
+      "path": "cases/git-command-trims-output/case.json",
+      "sha256": "d79086accc32c64e04f7d4cbb81c3169fa8b4f2a931628c840075fe6e15f7d45"
+    },
+    {
+      "bytes": 257,
+      "path": "cases/is-there-broken-link/case.json",
+      "sha256": "1b110e84eb03788467e37603da63429049d88d277b97abf32c434b88f6cdfc4c"
+    },
+    {
+      "bytes": 250,
+      "path": "cases/is-there-existing-file/case.json",
+      "sha256": "6da5a3984ff92daadea6be9c9c729ae9330a201e00e49957c60305e2fa13106c"
+    },
+    {
+      "bytes": 238,
+      "path": "cases/is-there-existing-folder/case.json",
+      "sha256": "f75924dd46dbca5b097b585d6aef6ed76ae88418892013dbc2773373fa1d7006"
+    },
+    {
+      "bytes": 296,
+      "path": "cases/is-there-link-to-folder/case.json",
+      "sha256": "1ef5ed38862368b7ccb450c12ff216425187177a6a2ed7352d9609c9f3126d93"
+    },
+    {
+      "bytes": 195,
+      "path": "cases/is-there-missing/case.json",
+      "sha256": "1d0c9b855406deece81b89ffb9f44e5c7385ab0219498f09d98f2968b1615ef2"
+    },
+    {
+      "bytes": 256,
+      "path": "cases/is-there-through-file/case.json",
+      "sha256": "87d1aefc61809a991727130607efb595698124d7531ac627e6d165f25f55a52f"
+    },
+    {
+      "bytes": 306,
+      "path": "cases/process-error-code-and-tail/case.json",
+      "sha256": "8ffe3bea32c61a6f398b9c923b347ef3e3ad5bcadd8d760c35559b9f1807be2c"
+    },
+    {
+      "bytes": 498,
+      "path": "cases/process-error-long-tail/case.json",
+      "sha256": "c9ffea7c76a8759745d443054023c63ac0b39c7e0774b29b6c58f9e081bc8a23"
+    },
+    {
+      "bytes": 225,
+      "path": "cases/process-error-no-fields/case.json",
+      "sha256": "08c793d28d6343712223695ea9e972137648da509e56a3f375e710e7940eee7e"
+    },
+    {
+      "bytes": 288,
+      "path": "cases/process-error-nonstring/case.json",
+      "sha256": "e611a375c4ccb5c20c5ccc595bc882ad7fbff64498b936374831304b264d132c"
+    },
+    {
+      "bytes": 281,
+      "path": "cases/process-error-string-code/case.json",
+      "sha256": "2480f38cd8f4f59c877a4b9c0ff27f013deb6cbac4ea568e10858c3bb5296694"
+    },
+    {
+      "bytes": 683,
+      "path": "cases/refuse-dirty-tree-clean/case.json",
+      "sha256": "32d7903ced97e721be353b4418d8ba6f49264bd1158efec2dbca8432475723d6"
+    },
+    {
+      "bytes": 997,
+      "path": "cases/refuse-dirty-tree-git-failure/case.json",
+      "sha256": "d1484aa826871a0aa67def3fe5b146374ea41fdc63885c10b9c39fb241c67045"
+    },
+    {
+      "bytes": 2344,
+      "path": "cases/refuse-dirty-tree-many-paths/case.json",
+      "sha256": "d39f1f8ce5449bd042c76f23b87f22dc1c86a1739718ca04cf12b0e9f07e6ea0"
+    },
+    {
+      "bytes": 2003,
+      "path": "cases/refuse-dirty-tree-rename-and-quoted/case.json",
+      "sha256": "82ca5739354e742ac8440a8a9b602de134b4e655d7c67f5ac0e8d4fd08fdb78f"
+    },
+    {
+      "bytes": 631,
+      "path": "cases/refuse-dirty-tree-start-failure/case.json",
+      "sha256": "3fc4e6349bae61a65476622cb898256e98425877fff4187de79275d594a3392d"
+    },
+    {
+      "bytes": 2021,
+      "path": "cases/refuse-dirty-tree-two-paths/case.json",
+      "sha256": "d83816c6bbe40c5888434dec190ba7815445f4d99aef8d1f01f48d7a20efc22f"
+    },
+    {
+      "bytes": 654,
+      "path": "cases/refuse-uncommitted-clean/case.json",
+      "sha256": "6c149c6d31b400b44656a8b642496d0d962a5b3da29c0beda70eb888f7b919a2"
+    },
+    {
+      "bytes": 872,
+      "path": "cases/refuse-uncommitted-git-failure/case.json",
+      "sha256": "dc25e241d01f1936b16ba9b8df7a58b031c015acfe6712acabfe4b744c7c929b"
+    },
+    {
+      "bytes": 1018,
+      "path": "cases/refuse-uncommitted-two-lines/case.json",
+      "sha256": "3c6e008284ebe661a90ee3d40c458a2437b8893adac2ab6cb0cdd9614a5329ea"
+    },
+    {
+      "bytes": 279,
+      "path": "cases/repository-path-normalizes-dotdot/case.json",
+      "sha256": "e3f6ff9e787da191f557aabaa35e2363bc26c91687aee9e899b875940e59a002"
+    },
+    {
+      "bytes": 220,
+      "path": "cases/repository-path-same-root/case.json",
+      "sha256": "7bfd9e0ba4785be38293239f1383022a05fa35016fbfb5ea3f2450f8e1ca65e9"
+    },
+    {
+      "bytes": 284,
+      "path": "cases/repository-path-under-crate/case.json",
+      "sha256": "bce86984708e1183ce02879dbf4d75c9047217b02e3aaffbf10e8e153914e8ec"
+    },
+    {
+      "bytes": 797,
+      "path": "cases/run-check-failure-long-tail/case.json",
+      "sha256": "e9beb87b75022cccb1ce8f9fd8444222f1bcd1ec13a1e12fce7a23e214c8d632"
+    },
+    {
+      "bytes": 550,
+      "path": "cases/run-check-failure-tail/case.json",
+      "sha256": "1836cd5ac3ba9c821498d5e0504dd4360c2fb2de60b108fb91a7ae952d27d406"
+    },
+    {
+      "bytes": 331,
+      "path": "cases/run-check-success/case.json",
+      "sha256": "e9bb400b28b7f53e6107b1b8d3e25aa863b411fb8e4b0063f10432d58c2d8424"
+    },
+    {
+      "bytes": 1762,
+      "path": "cases/stage-every-path-dedupes-in-order/case.json",
+      "sha256": "6f28bd95b3f4c176ac9b823f93b98dfba34996d98d29ba169090946f4526aa6d"
+    },
+    {
+      "bytes": 312,
+      "path": "cases/text-or-nothing-directory/case.json",
+      "sha256": "3beebb722c16af7873b2a0df5d8f422f1252fedd4be33c8555601d204080941c"
+    },
+    {
+      "bytes": 311,
+      "path": "cases/text-or-nothing-existing/case.json",
+      "sha256": "8cb40864f72e0672e9817fa4dbbeb43d72de7d09215f48657bddd3edf2680c0c"
+    },
+    {
+      "bytes": 235,
+      "path": "cases/text-or-nothing-missing/case.json",
+      "sha256": "cf9fce76f9b22f28e6fea99e1a327c05a655cc4d8edad2bf208d03a750965b8b"
+    },
+    {
+      "bytes": 1280,
+      "path": "cases/undo-log-reports-git-index-error/case.json",
+      "sha256": "1f937808807ee535b4d6f490173a72bb8233496830002614e879a60f2a1a6efa"
+    },
+    {
+      "bytes": 3275,
+      "path": "cases/undo-log-restores-every-step-kind/case.json",
+      "sha256": "78010aec64322fb742f0e72b230147019aa2775871a768e5bc2b591091e75746"
+    },
+    {
+      "bytes": 257,
+      "path": "cases/unstage-empty-written/case.json",
+      "sha256": "4bdd20e0b13877890121d7cce92e9f5d8e814388a57b7a0bd899ba1dd1e09ce7"
+    },
+    {
+      "bytes": 1046,
+      "path": "cases/unstage-held-one/case.json",
+      "sha256": "4dd416820a34f0b4c2f5f91c21aa79162dbdbe37b591d3609acf536f876451ce"
+    },
+    {
+      "bytes": 737,
+      "path": "cases/unstage-ls-tree-failure/case.json",
+      "sha256": "e7adba466530811a050b8a19285a0aab4a12e774e600c3951390417ad74e089a"
+    },
+    {
+      "bytes": 628,
+      "path": "cases/unstage-not-held/case.json",
+      "sha256": "40ce90e7e9698286367b733a0bcfc503af2519518a59ab7c3f17333b96d1e0f0"
+    },
+    {
+      "bytes": 1093,
+      "path": "cases/unstage-reset-failure/case.json",
+      "sha256": "f3e71e29be971e0acba57be1e87d268080fc1e3c956f16b79d26ce69c50e13a5"
+    }
+  ],
+  "sourceCommit": "2d62fe86f14607f7458401a242d814985ab8f450",
+  "sources": [
+    {
+      "bytes": 3246,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-applying-a-move-the-folders-a-write-needs.ts",
+      "sha256": "f2b1de5bf72f7cdb7b229efd909ee1cf2eb7a74be8eb5db03ebe018fbc6ca3a0"
+    },
+    {
+      "bytes": 12052,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-applying-a-move.ts",
+      "sha256": "d3c6d018255a6d4ded6a964c45bfea215686201c6348860141518f46e6a339bf"
+    },
+    {
+      "bytes": 4268,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-committing-a-move-the-git-command.ts",
+      "sha256": "88e31fab37524189fefed325f78c61a19c5b6b6813017aa396bf966c0b9a45f2"
+    },
+    {
+      "bytes": 9694,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-committing-a-move.ts",
+      "sha256": "7fad7d1d29e44f87fb8a41e10e9eefe2426f69b1a9b85435a26a41fdb8708bff"
+    },
+    {
+      "bytes": 6844,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-formatting-the-rust-files-a-move-wrote.ts",
+      "sha256": "ca56d80edb687d2c9da22727b1bc704b5bbdb36354a80bb1b386c50d9da056da"
+    },
+    {
+      "bytes": 5356,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-refusing-an-uncommitted-tree.ts",
+      "sha256": "809b7bd1e6d98f86105c68692ec57a14ccb10766c0868835f3b5f679915cdf7c"
+    },
+    {
+      "bytes": 27026,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-types.ts",
+      "sha256": "c052e3c2d123364950ea664df478019b770897e7b5e7dfc42d9e53153b8320f1"
+    },
+    {
+      "bytes": 11729,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-undoing-a-stopped-move-the-undo-log.ts",
+      "sha256": "d6e36e083dabc01750736b035f8aa163a6e2edaa1207b67dd44659c350240de6"
+    },
+    {
+      "bytes": 1257,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-undoing-a-stopped-move.ts",
+      "sha256": "08ce5ca5d43623e2ca6d950cef56f4db0aacad28afecbb0e063501b46ed56f08"
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+pub fn thing_value() -> u32 {
+    5
+}

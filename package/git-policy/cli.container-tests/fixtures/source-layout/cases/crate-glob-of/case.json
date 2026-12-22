@@ -1,0 +1,12 @@
+{
+  "request": {
+    "operation": "crateGlobOf",
+    "childRequest": {
+      "job": "a"
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": "package/a/core-rust/**/*.rs"
+  }
+}

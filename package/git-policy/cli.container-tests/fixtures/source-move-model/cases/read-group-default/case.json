@@ -1,0 +1,77 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "libraries": {},
+      "rows": {
+        "cli/another_group_folder": {
+          "crate": "cli",
+          "folder": "another_group_folder",
+          "stands_under": "a_group",
+          "why": "The fixture puts it in the group."
+        },
+        "cli/group_folder": {
+          "crate": "cli",
+          "folder": "group_folder",
+          "stands_under": "a_group",
+          "why": "The fixture puts it in the group."
+        },
+        "cli/target_folder": {
+          "crate": "cli",
+          "folder": "target_folder",
+          "stands_under": "target_folder",
+          "what_it_holds": "The fixture target folder holds modules.",
+          "why": "The fixture keeps it as an entry."
+        },
+        "cli/target_one": {
+          "crate": "cli",
+          "folder": "target_one",
+          "stands_under": "target_one",
+          "why": "The fixture keeps it as an entry."
+        },
+        "cli/target_two": {
+          "crate": "cli",
+          "folder": "target_two",
+          "stands_under": "target_two",
+          "why": "The fixture keeps it as an entry."
+        }
+      },
+      "shelves": {
+        "a_group": {
+          "children": [
+            "group_folder",
+            "another_group_folder"
+          ],
+          "kind": "group",
+          "purpose": "The fixture group of two folders."
+        },
+        "target_folder": {
+          "children": [
+            "target_folder"
+          ],
+          "kind": "entry",
+          "purpose": "The fixture target_folder entry."
+        },
+        "target_one": {
+          "children": [
+            "target_one"
+          ],
+          "kind": "entry",
+          "purpose": "The fixture target_one entry."
+        },
+        "target_two": {
+          "children": [
+            "target_two"
+          ],
+          "kind": "entry",
+          "purpose": "The fixture target_two entry."
+        }
+      }
+    }
+  },
+  "name": "read-group-default",
+  "request": {
+    "crateRoot": "<crate>",
+    "operation": "read-group"
+  }
+}

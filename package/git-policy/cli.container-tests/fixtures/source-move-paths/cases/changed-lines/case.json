@@ -1,0 +1,42 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      [
+        2
+      ],
+      [
+        1,
+        2,
+        3
+      ],
+      [],
+      [
+        2,
+        3
+      ]
+    ]
+  },
+  "name": "changed-lines",
+  "request": {
+    "inputs": [
+      {
+        "after": "a\nc\n",
+        "before": "a\nb\n"
+      },
+      {
+        "after": "b\na\nc",
+        "before": "a\nb\n"
+      },
+      {
+        "after": "same\n",
+        "before": "same\n"
+      },
+      {
+        "after": "one\nthree",
+        "before": "one\ntwo\nthree"
+      }
+    ],
+    "operation": "changed-lines"
+  }
+}

@@ -50,6 +50,16 @@ export class IncompleteListingError extends Error {
     this.machines = machines;
     this.summary = summary;
   }
+
+  /**
+   The verbose CLI prints causes and object properties. Exclude provider text
+   and unfiltered machine rows at that boundary too.
+
+   @returns diagnostic safe for callers viewing only their own round
+   */
+  forPrefix(): Error {
+    return new Error(this.summary,);
+  }
 }
 
 //endregion Incomplete inventory

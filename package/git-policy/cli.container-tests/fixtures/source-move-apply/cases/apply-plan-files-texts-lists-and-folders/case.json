@@ -1,0 +1,215 @@
+{
+  "expected": {
+    "apply": {
+      "ok": true,
+      "value": null
+    },
+    "calls": [
+      {
+        "args": [
+          "ls-tree",
+          "--name-only",
+          "-r",
+          "abc123",
+          "--",
+          "src/old/a.rs",
+          "src/old/mod.rs",
+          "src/a_group/new/a.rs",
+          "src/a_group/new/mod.rs"
+        ],
+        "cwd": "<root>"
+      }
+    ],
+    "filesAfterApply": {
+      "dirs": [
+        "layout-allow-list",
+        "layout-placement",
+        "src",
+        "src/a_group",
+        "src/a_group/new",
+        "src/a_group/new/uses",
+        "src/dep",
+        "src/other",
+        "src/other/uses"
+      ],
+      "files": {
+        "layout-allow-list/folder-rule.txt": "after folder\n",
+        "layout-placement/item-list.txt": "after item\n",
+        "src/a_group/new/a.rs": "fn a() {}\n",
+        "src/a_group/new/created.rs": "pub fn created() {}\n",
+        "src/a_group/new/mod.rs": "mod a;\n",
+        "src/lib.rs": "pub mod new_module;\n",
+        "src/other/uses/.keep": ""
+      },
+      "links": {
+        "src/a_group/new/uses/dep": "../../../dep"
+      }
+    },
+    "filesAfterUndo": {
+      "dirs": [
+        "layout-allow-list",
+        "layout-placement",
+        "src",
+        "src/a_group",
+        "src/a_group/new",
+        "src/dep",
+        "src/old",
+        "src/other",
+        "src/other/uses"
+      ],
+      "files": {
+        "layout-allow-list/folder-rule.txt": "before folder\n",
+        "layout-placement/item-list.txt": "before item\n",
+        "src/lib.rs": "pub mod old;\n",
+        "src/old/a.rs": "fn a() {}\n",
+        "src/old/mod.rs": "mod a;\n",
+        "src/old/removed.rs": "removed\n",
+        "src/other/uses/.keep": ""
+      },
+      "links": {
+        "src/other/uses/gone": "../../dep"
+      }
+    },
+    "filesBefore": {
+      "dirs": [
+        "layout-allow-list",
+        "layout-placement",
+        "src",
+        "src/a_group",
+        "src/a_group/new",
+        "src/dep",
+        "src/old",
+        "src/other",
+        "src/other/uses"
+      ],
+      "files": {
+        "layout-allow-list/folder-rule.txt": "before folder\n",
+        "layout-placement/item-list.txt": "before item\n",
+        "src/lib.rs": "pub mod old;\n",
+        "src/old/a.rs": "fn a() {}\n",
+        "src/old/mod.rs": "mod a;\n",
+        "src/old/removed.rs": "removed\n",
+        "src/other/uses/.keep": ""
+      },
+      "links": {
+        "src/other/uses/gone": "../../dep"
+      }
+    },
+    "undo": {
+      "ok": true,
+      "value": {
+        "index": {
+          "kind": "no-answer"
+        },
+        "paths": [
+          "src/other/uses/gone",
+          "src/a_group/new/uses/dep",
+          "src/absent_removed.rs",
+          "src/old/removed.rs",
+          "layout-placement/item-list.txt",
+          "layout-allow-list/folder-rule.txt",
+          "src/a_group/new/created.rs",
+          "src/lib.rs",
+          "src/old/mod.rs",
+          "src/old/a.rs"
+        ]
+      }
+    }
+  },
+  "input": {
+    "gitAnswers": [
+      {
+        "prefix": [
+          "ls-tree"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout": ""
+      }
+    ],
+    "plan": {
+      "allowList": {
+        "path": "layout-allow-list/folder-rule.txt",
+        "text": "after folder\n"
+      },
+      "carried": [],
+      "childFolders": [],
+      "folderPaths": {
+        "new": "a_group/new"
+      },
+      "itemList": {
+        "path": "layout-placement/item-list.txt",
+        "text": "after item\n"
+      },
+      "levelTake": false,
+      "linksMade": [
+        {
+          "path": "src/a_group/new/uses/dep",
+          "to": "dep"
+        }
+      ],
+      "moved": [
+        {
+          "from": "src/old/a.rs",
+          "to": "src/a_group/new/a.rs"
+        },
+        {
+          "from": "src/old/mod.rs",
+          "to": "src/a_group/new/mod.rs"
+        }
+      ],
+      "removed": [
+        "src/old/removed.rs",
+        "src/absent_removed.rs"
+      ],
+      "removedLinks": [
+        "src/other/uses/gone"
+      ],
+      "rewrites": [],
+      "rewritten": [],
+      "sourceRoot": "native",
+      "texts": [
+        {
+          "path": "src/lib.rs",
+          "text": "pub mod new_module;\n"
+        },
+        {
+          "path": "src/a_group/new/created.rs",
+          "text": "pub fn created() {}\n"
+        }
+      ]
+    },
+    "sourceFolder": "old",
+    "startCommit": "abc123",
+    "tree": {
+      "dirs": [
+        "src/old",
+        "src/other/uses",
+        "src/dep",
+        "src/a_group/new",
+        "layout-allow-list",
+        "layout-placement"
+      ],
+      "files": {
+        "layout-allow-list/folder-rule.txt": "before folder\n",
+        "layout-placement/item-list.txt": "before item\n",
+        "src/lib.rs": "pub mod old;\n",
+        "src/old/a.rs": "fn a() {}\n",
+        "src/old/mod.rs": "mod a;\n",
+        "src/old/removed.rs": "removed\n",
+        "src/other/uses/.keep": ""
+      },
+      "links": {
+        "src/other/uses/gone": "../../dep"
+      }
+    },
+    "written": [
+      "src/old/a.rs",
+      "src/old/mod.rs",
+      "src/a_group/new/a.rs",
+      "src/a_group/new/mod.rs"
+    ]
+  },
+  "name": "apply-plan-files-texts-lists-and-folders",
+  "operation": "applyPlan"
+}

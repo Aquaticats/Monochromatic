@@ -1,0 +1,18 @@
+{
+  "request": {
+    "operation": "manifestPaths",
+    "childRequest": {
+      "text": "[package]\nname = \"fixture\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[lib]\npath = \"src/native/lib.rs\"\n\n[[bin]]\nname = \"fixture\"\npath = \"src/native/main.rs\"\n\n[profile.release]\nlto = true\n"
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "edition": "2024",
+      "paths": [
+        "src/native/lib.rs",
+        "src/native/main.rs"
+      ]
+    }
+  }
+}

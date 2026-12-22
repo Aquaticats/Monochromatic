@@ -3122,6 +3122,12 @@ A `PATH` that is not set at all gives the child the scope's directories alone.
   so a run killed while the folder is rebuilt leaves no half-written name:
   the new link is written under a dotted temporary name beside the real one and renamed over it,
   and a kill between those two steps leaves that temporary name behind.
+- A link that cannot be placed is reported with its name,
+  its tool or the running `chromapm`,
+  its destination in the folder,
+  and its target,
+  and the rebuild goes on to the other declared names;
+  a file or directory at the destination is never removed to make room for it.
 - Every rebuild also removes what the lock no longer declares
   and every link for a tool the distribution supplies:
   a symbolic link whose name no row of the lock declares is removed,

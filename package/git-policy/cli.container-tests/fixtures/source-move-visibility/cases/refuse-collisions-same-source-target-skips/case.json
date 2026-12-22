@@ -1,0 +1,33 @@
+{
+  "expected": {
+    "ok": true,
+    "value": null
+  },
+  "name": "refuse-collisions-same-source-target-skips",
+  "request": {
+    "answer": {
+      "placements": [
+        {
+          "crate": "cli",
+          "module": "alpha",
+          "modulePath": "source_folder",
+          "rule": "fixture row",
+          "source": "native/source_folder/alpha.rs",
+          "target": "native/source_folder/alpha.rs",
+          "targetFolder": "source_folder",
+          "targetModule": "alpha"
+        }
+      ],
+      "refused": [],
+      "removedIndexes": [],
+      "reportedTargetFolders": [],
+      "retiredIndexTopDocs": [],
+      "splitIndexes": [],
+      "targetFolders": [
+        "source_folder"
+      ]
+    },
+    "base": "links",
+    "operation": "refuseCollisions"
+  }
+}

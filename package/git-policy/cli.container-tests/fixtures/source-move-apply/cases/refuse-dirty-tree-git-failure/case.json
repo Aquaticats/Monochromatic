@@ -1,0 +1,38 @@
+{
+  "expected": {
+    "calls": [
+      {
+        "args": [
+          "status",
+          "--porcelain",
+          "--untracked-files=all",
+          "--",
+          "package/git-policy/cli/src/native",
+          "package/git-policy/cli/layout-allow-list/folder-rule.txt",
+          "package/git-policy/cli/layout-allow-list/file-rule.txt"
+        ],
+        "cwd": "<root>"
+      }
+    ],
+    "error": {
+      "message": "git status --porcelain --untracked-files=all -- package/git-policy/cli/src/native package/git-policy/cli/layout-allow-list/folder-rule.txt package/git-policy/cli/layout-allow-list/file-rule.txt exited 128: fatal: not a repo",
+      "name": "Error"
+    },
+    "ok": false
+  },
+  "input": {
+    "gitAnswers": [
+      {
+        "prefix": [
+          "status"
+        ],
+        "status": 128,
+        "stderr": "fatal: not a repo",
+        "stdout": ""
+      }
+    ],
+    "sourceRoot": "native"
+  },
+  "name": "refuse-dirty-tree-git-failure",
+  "operation": "refuseDirtyTree"
+}

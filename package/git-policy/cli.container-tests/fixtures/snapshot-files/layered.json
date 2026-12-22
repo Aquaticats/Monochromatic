@@ -1,0 +1,372 @@
+{
+  "builderPreludeLines": [
+    {
+      "input": {
+        "environment": "HOME=/opt/tester-home CARGO_NET_OFFLINE=true"
+      },
+      "name": "captured-environment",
+      "output": [
+        "RUN [\"sh\",\"-c\",\"mkdir --parents /opt/tester-home/.cargo && chown --recursive 1000:1000 /opt/tester-home\"]",
+        "ENV HOME=/opt/tester-home CARGO_NET_OFFLINE=true",
+        "USER 1000:1000"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "invocation": {
+        "args": [
+          "metadata",
+          "--no-deps",
+          "--format-version",
+          "1",
+          "--offline",
+          "--locked",
+          "--manifest-path",
+          "<root>/package/fixture/crate/Cargo.toml"
+        ],
+        "cwd": "<root>"
+      },
+      "name": "dependency-stubs-success",
+      "outcome": {
+        "ok": true
+      },
+      "stubTree": [
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "Cargo.lock",
+          "text": "# fixture lock\n"
+        },
+        {
+          "kind": "file",
+          "mode": "640",
+          "path": "Cargo.toml",
+          "text": "[package]\nname = \"layered-fixture\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "build.rs",
+          "text": "fn main() {}\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "examples"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "examples/demo.rs",
+          "text": "fn main() {}\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "src/entry.rs",
+          "text": "fn main() {}\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "src/root.rs",
+          "text": ""
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "src/second.rs",
+          "text": ""
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "tests"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "tests/probe.rs",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "invocation": {
+        "args": [
+          "metadata",
+          "--no-deps",
+          "--format-version",
+          "1",
+          "--offline",
+          "--locked",
+          "--manifest-path",
+          "<root>/package/fixture/crate/Cargo.toml"
+        ],
+        "cwd": "<root>"
+      },
+      "name": "target-outside-crate-refusal",
+      "outcome": {
+        "error": {
+          "message": "Target <root>/outside/root.rs of fixture/crate lies outside the crate.",
+          "name": "NativeVerificationError"
+        },
+        "ok": false
+      },
+      "stubTree": []
+    },
+    {
+      "invocation": {
+        "args": [
+          "metadata",
+          "--no-deps",
+          "--format-version",
+          "1",
+          "--offline",
+          "--locked",
+          "--manifest-path",
+          "<root>/package/fixture/crate/Cargo.toml"
+        ],
+        "cwd": "<root>"
+      },
+      "name": "unsupported-target-kind-refusal",
+      "outcome": {
+        "error": {
+          "message": "Target benches/probe.rs of fixture/crate has kinds bench, none with a stand-in.",
+          "name": "NativeVerificationError"
+        },
+        "ok": false
+      },
+      "stubTree": []
+    },
+    {
+      "invocation": {
+        "args": [
+          "metadata",
+          "--no-deps",
+          "--format-version",
+          "1",
+          "--offline",
+          "--locked",
+          "--manifest-path",
+          "<root>/package/fixture/crate/Cargo.toml"
+        ],
+        "cwd": "<root>"
+      },
+      "name": "metadata-null-refusal",
+      "outcome": {
+        "error": {
+          "message": "Cargo metadata did not return an object.",
+          "name": "NativeVerificationError"
+        },
+        "ok": false
+      },
+      "stubTree": []
+    },
+    {
+      "invocation": {
+        "args": [
+          "metadata",
+          "--no-deps",
+          "--format-version",
+          "1",
+          "--offline",
+          "--locked",
+          "--manifest-path",
+          "<root>/package/fixture/crate/Cargo.toml"
+        ],
+        "cwd": "<root>"
+      },
+      "name": "metadata-array-without-packages-refusal",
+      "outcome": {
+        "error": {
+          "message": "Cargo metadata did not return a package list.",
+          "name": "NativeVerificationError"
+        },
+        "ok": false
+      },
+      "stubTree": []
+    },
+    {
+      "invocation": {
+        "args": [
+          "metadata",
+          "--no-deps",
+          "--format-version",
+          "1",
+          "--offline",
+          "--locked",
+          "--manifest-path",
+          "<root>/package/fixture/crate/Cargo.toml"
+        ],
+        "cwd": "<root>"
+      },
+      "name": "metadata-missing-packages-refusal",
+      "outcome": {
+        "error": {
+          "message": "Cargo metadata did not return a package list.",
+          "name": "NativeVerificationError"
+        },
+        "ok": false
+      },
+      "stubTree": []
+    },
+    {
+      "invocation": {
+        "args": [
+          "metadata",
+          "--no-deps",
+          "--format-version",
+          "1",
+          "--offline",
+          "--locked",
+          "--manifest-path",
+          "<root>/package/fixture/crate/Cargo.toml"
+        ],
+        "cwd": "<root>"
+      },
+      "name": "metadata-package-not-object-refusal",
+      "outcome": {
+        "error": {
+          "message": "Cargo metadata returned a package that is not an object.",
+          "name": "NativeVerificationError"
+        },
+        "ok": false
+      },
+      "stubTree": []
+    },
+    {
+      "invocation": {
+        "args": [
+          "metadata",
+          "--no-deps",
+          "--format-version",
+          "1",
+          "--offline",
+          "--locked",
+          "--manifest-path",
+          "<root>/package/fixture/crate/Cargo.toml"
+        ],
+        "cwd": "<root>"
+      },
+      "name": "metadata-package-without-targets-refusal",
+      "outcome": {
+        "error": {
+          "message": "Cargo metadata returned a package without targets.",
+          "name": "NativeVerificationError"
+        },
+        "ok": false
+      },
+      "stubTree": []
+    },
+    {
+      "invocation": {
+        "args": [
+          "metadata",
+          "--no-deps",
+          "--format-version",
+          "1",
+          "--offline",
+          "--locked",
+          "--manifest-path",
+          "<root>/package/fixture/crate/Cargo.toml"
+        ],
+        "cwd": "<root>"
+      },
+      "name": "metadata-target-without-kind-and-source-refusal",
+      "outcome": {
+        "error": {
+          "message": "Cargo metadata returned a target without kind and source path.",
+          "name": "NativeVerificationError"
+        },
+        "ok": false
+      },
+      "stubTree": []
+    },
+    {
+      "invocation": {
+        "args": [
+          "metadata",
+          "--no-deps",
+          "--format-version",
+          "1",
+          "--offline",
+          "--locked",
+          "--manifest-path",
+          "<root>/package/fixture/crate/Cargo.toml"
+        ],
+        "cwd": "<root>"
+      },
+      "name": "metadata-target-kind-not-string-list-refusal",
+      "outcome": {
+        "error": {
+          "message": "Cargo metadata returned a target without kind and source path.",
+          "name": "NativeVerificationError"
+        },
+        "ok": false
+      },
+      "stubTree": []
+    },
+    {
+      "invocation": {
+        "args": [
+          "metadata",
+          "--no-deps",
+          "--format-version",
+          "1",
+          "--offline",
+          "--locked",
+          "--manifest-path",
+          "<root>/package/fixture/crate/Cargo.toml"
+        ],
+        "cwd": "<root>"
+      },
+      "name": "cargo-metadata-nonzero-refusal",
+      "outcome": {
+        "error": {
+          "message": "cargo metadata failed (status 1, signal none). error: no package found\n",
+          "name": "NativeVerificationError"
+        },
+        "ok": false
+      },
+      "stubTree": []
+    },
+    {
+      "invocation": null,
+      "name": "cargo-metadata-start-refusal",
+      "outcome": {
+        "error": {
+          "message": "cargo metadata could not start or its output could not be read.",
+          "name": "NativeVerificationError"
+        },
+        "ok": false
+      },
+      "stubTree": []
+    }
+  ],
+  "imagePackageRoot": "/work/package",
+  "imageRootDirectory": "image-root",
+  "touchedCargoRun": [
+    {
+      "input": {
+        "cargoArguments": [
+          "nextest",
+          "two words",
+          "it's",
+          "$(not-run)"
+        ],
+        "touchedPaths": [
+          "/work/package/it's sources"
+        ]
+      },
+      "name": "hostile-shell-words",
+      "output": "RUN [\"sh\",\"-c\",\"find '/work/package/it'\\\\''s sources' -type f -exec touch {} + && cargo 'nextest' 'two words' 'it'\\\\''s' '$(not-run)'\"]"
+    }
+  ]
+}

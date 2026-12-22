@@ -1,0 +1,110 @@
+{
+  "expected": {
+    "apply": {
+      "error": {
+        "message": "'src/lib.rs' writes the folder 'old' two ways: this move rewrote its path and left crate::native::old:: standing, where the folder's files stand at src/new after this move; a file that names one folder as two paths is refused, so nothing of this move is written.",
+        "name": "SourceFolderMoveRefusalError"
+      },
+      "ok": false
+    },
+    "calls": [],
+    "filesAfterApply": {
+      "dirs": [
+        "src",
+        "src/old"
+      ],
+      "files": {
+        "src/lib.rs": "include_str!(\"src/old/a.rs\");\nuse crate::native::old::a;\n",
+        "src/old/a.rs": "fn a() {}\n"
+      },
+      "links": {}
+    },
+    "filesAfterUndo": {
+      "dirs": [
+        "src",
+        "src/old"
+      ],
+      "files": {
+        "src/lib.rs": "include_str!(\"src/old/a.rs\");\nuse crate::native::old::a;\n",
+        "src/old/a.rs": "fn a() {}\n"
+      },
+      "links": {}
+    },
+    "filesBefore": {
+      "dirs": [
+        "src",
+        "src/old"
+      ],
+      "files": {
+        "src/lib.rs": "include_str!(\"src/old/a.rs\");\nuse crate::native::old::a;\n",
+        "src/old/a.rs": "fn a() {}\n"
+      },
+      "links": {}
+    },
+    "undo": {
+      "ok": true,
+      "value": {
+        "index": {
+          "kind": "no-answer"
+        },
+        "paths": []
+      }
+    }
+  },
+  "input": {
+    "gitAnswers": [],
+    "integration": {
+      "disagreementMessages": {
+        "src/lib.rs": [
+          "'src/lib.rs' writes the folder 'old' two ways: this move rewrote its path and left crate::native::old:: standing, where the folder's files stand at src/new after this move; a file that names one folder as two paths is refused, so nothing of this move is written."
+        ]
+      }
+    },
+    "plan": {
+      "carried": [
+        {
+          "from": "old",
+          "pathUnderSrc": "native/old",
+          "to": [
+            "src/new"
+          ],
+          "under": [
+            "src/old"
+          ]
+        }
+      ],
+      "childFolders": [],
+      "folderPaths": {
+        "old": "new"
+      },
+      "levelTake": false,
+      "linksMade": [],
+      "moved": [],
+      "removed": [],
+      "removedLinks": [],
+      "rewrites": [],
+      "rewritten": [],
+      "sourceRoot": "native",
+      "texts": [
+        {
+          "path": "src/lib.rs",
+          "text": "include_str!(\"src/new/a.rs\");\nuse crate::native::old::a;\n"
+        }
+      ]
+    },
+    "sourceFolder": "old",
+    "startCommit": "abc123",
+    "tree": {
+      "dirs": [
+        "src/old"
+      ],
+      "files": {
+        "src/lib.rs": "include_str!(\"src/old/a.rs\");\nuse crate::native::old::a;\n",
+        "src/old/a.rs": "fn a() {}\n"
+      }
+    },
+    "written": []
+  },
+  "name": "apply-plan-refuses-disagreement",
+  "operation": "applyPlan"
+}

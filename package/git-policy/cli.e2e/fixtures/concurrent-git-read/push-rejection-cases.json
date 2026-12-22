@@ -1,0 +1,1162 @@
+{
+  "schemaVersion": 1,
+  "constants": {
+    "nonFastForward": "non-fast-forward",
+    "pushFailedNote": "auto-push to origin failed",
+    "reconcileFailedLine": "auto-push: not published:"
+  },
+  "cases": [
+    {
+      "name": "accepts the rejection on the attempt's own stderr",
+      "sourceTest": "accepts the rejection on the attempt's own stderr",
+      "input": {
+        "attempt": {
+          "label": "w1",
+          "token": "E2E-TOKEN-1",
+          "mode": "explicit",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [],
+          "headBefore": "0000000000000000000000000000000000000000",
+          "startedAt": 1,
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "The backup push of branch main failed for commit abcdef0.\n ! [rejected] main -> main (non-fast-forward)\nauto-push to origin failed\n",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": true
+        },
+        "attempts": [
+          {
+            "label": "w1",
+            "token": "E2E-TOKEN-1",
+            "mode": "explicit",
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "captured": [],
+            "headBefore": "0000000000000000000000000000000000000000",
+            "startedAt": 1,
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "The backup push of branch main failed for commit abcdef0.\n ! [rejected] main -> main (non-fast-forward)\nauto-push to origin failed\n",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          }
+        ],
+        "auxiliaries": []
+      },
+      "expected": true
+    },
+    {
+      "name": "accepts the notice a later wrapped command shows, from a commit",
+      "sourceTest": "accepts the notice a later wrapped command shows, from a commit or from any other wrapped command",
+      "input": {
+        "attempt": {
+          "label": "w1",
+          "token": "E2E-TOKEN-1",
+          "mode": "explicit",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [],
+          "headBefore": "0000000000000000000000000000000000000000",
+          "startedAt": 1,
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": true
+        },
+        "attempts": [
+          {
+            "label": "w1",
+            "token": "E2E-TOKEN-1",
+            "mode": "explicit",
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "captured": [],
+            "headBefore": "0000000000000000000000000000000000000000",
+            "startedAt": 1,
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          },
+          {
+            "label": "w2",
+            "token": "E2E-TOKEN-2",
+            "mode": "explicit",
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "captured": [],
+            "headBefore": "0000000000000000000000000000000000000000",
+            "startedAt": 2,
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "The backup push of branch main failed for commit abcdef0.\n ! [rejected] main -> main (non-fast-forward)\nauto-push to origin failed\n",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          }
+        ],
+        "auxiliaries": []
+      },
+      "expected": true
+    },
+    {
+      "name": "accepts the notice a later wrapped command shows, from any other wrapped command",
+      "sourceTest": "accepts the notice a later wrapped command shows, from a commit or from any other wrapped command",
+      "input": {
+        "attempt": {
+          "label": "w1",
+          "token": "E2E-TOKEN-1",
+          "mode": "explicit",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [],
+          "headBefore": "0000000000000000000000000000000000000000",
+          "startedAt": 1,
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": true
+        },
+        "attempts": [
+          {
+            "label": "w1",
+            "token": "E2E-TOKEN-1",
+            "mode": "explicit",
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "captured": [],
+            "headBefore": "0000000000000000000000000000000000000000",
+            "startedAt": 1,
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "status",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "The backup push of branch main failed for commit abcdef0.\n ! [rejected] main -> main (non-fast-forward)\nauto-push to origin failed\n",
+              "durationMs": 1
+            },
+            "mustSucceed": true,
+            "wrapper": true
+          }
+        ]
+      },
+      "expected": true
+    },
+    {
+      "name": "rejects a notice from an earlier command",
+      "sourceTest": "rejects a notice from an earlier command, from the foreign commit, or without the rejection",
+      "input": {
+        "attempt": {
+          "label": "w5",
+          "token": "E2E-TOKEN-5",
+          "mode": "explicit",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [],
+          "headBefore": "0000000000000000000000000000000000000000",
+          "startedAt": 5,
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": true
+        },
+        "attempts": [
+          {
+            "label": "w5",
+            "token": "E2E-TOKEN-5",
+            "mode": "explicit",
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "captured": [],
+            "headBefore": "0000000000000000000000000000000000000000",
+            "startedAt": 5,
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          },
+          {
+            "label": "w2",
+            "token": "E2E-TOKEN-2",
+            "mode": "explicit",
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "captured": [],
+            "headBefore": "0000000000000000000000000000000000000000",
+            "startedAt": 2,
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "The backup push of branch main failed for commit abcdef0.\n ! [rejected] main -> main (non-fast-forward)\nauto-push to origin failed\n",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          }
+        ],
+        "auxiliaries": []
+      },
+      "expected": false
+    },
+    {
+      "name": "rejects a notice from the foreign commit",
+      "sourceTest": "rejects a notice from an earlier command, from the foreign commit, or without the rejection",
+      "input": {
+        "attempt": {
+          "label": "w5",
+          "token": "E2E-TOKEN-5",
+          "mode": "explicit",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [],
+          "headBefore": "0000000000000000000000000000000000000000",
+          "startedAt": 5,
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": true
+        },
+        "attempts": [
+          {
+            "label": "w5",
+            "token": "E2E-TOKEN-5",
+            "mode": "explicit",
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "captured": [],
+            "headBefore": "0000000000000000000000000000000000000000",
+            "startedAt": 5,
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          },
+          {
+            "label": "w6",
+            "token": "E2E-TOKEN-6",
+            "mode": "foreign",
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "captured": [],
+            "headBefore": "0000000000000000000000000000000000000000",
+            "startedAt": 6,
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "The backup push of branch main failed for commit abcdef0.\n ! [rejected] main -> main (non-fast-forward)\nauto-push to origin failed\n",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          }
+        ],
+        "auxiliaries": []
+      },
+      "expected": false
+    },
+    {
+      "name": "rejects a later command without the rejection",
+      "sourceTest": "rejects a notice from an earlier command, from the foreign commit, or without the rejection",
+      "input": {
+        "attempt": {
+          "label": "w5",
+          "token": "E2E-TOKEN-5",
+          "mode": "explicit",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [],
+          "headBefore": "0000000000000000000000000000000000000000",
+          "startedAt": 5,
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": true
+        },
+        "attempts": [
+          {
+            "label": "w5",
+            "token": "E2E-TOKEN-5",
+            "mode": "explicit",
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "captured": [],
+            "headBefore": "0000000000000000000000000000000000000000",
+            "startedAt": 5,
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          },
+          {
+            "label": "w6",
+            "token": "E2E-TOKEN-6",
+            "mode": "explicit",
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "captured": [],
+            "headBefore": "0000000000000000000000000000000000000000",
+            "startedAt": 6,
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "quiet",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          }
+        ],
+        "auxiliaries": []
+      },
+      "expected": false
+    },
+    {
+      "name": "rejects the rejection word without a wrapper failure note",
+      "input": {
+        "attempt": {
+          "label": "w1",
+          "token": "E2E-TOKEN-1",
+          "mode": "explicit",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [],
+          "headBefore": "0000000000000000000000000000000000000000",
+          "startedAt": 1,
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "non-fast-forward",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": true
+        },
+        "attempts": [
+          {
+            "label": "w1",
+            "token": "E2E-TOKEN-1",
+            "mode": "explicit",
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "captured": [],
+            "headBefore": "0000000000000000000000000000000000000000",
+            "startedAt": 1,
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "non-fast-forward",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          }
+        ],
+        "auxiliaries": []
+      },
+      "expected": false
+    },
+    {
+      "name": "rejects the push failure note without the rejection word",
+      "input": {
+        "attempt": {
+          "label": "w1",
+          "token": "E2E-TOKEN-1",
+          "mode": "explicit",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [],
+          "headBefore": "0000000000000000000000000000000000000000",
+          "startedAt": 1,
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "auto-push to origin failed\n",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": true
+        },
+        "attempts": [
+          {
+            "label": "w1",
+            "token": "E2E-TOKEN-1",
+            "mode": "explicit",
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "captured": [],
+            "headBefore": "0000000000000000000000000000000000000000",
+            "startedAt": 1,
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "auto-push to origin failed\n",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          }
+        ],
+        "auxiliaries": []
+      },
+      "expected": false
+    },
+    {
+      "name": "rejects the reconcile failure line without the rejection word",
+      "input": {
+        "attempt": {
+          "label": "w1",
+          "token": "E2E-TOKEN-1",
+          "mode": "explicit",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [],
+          "headBefore": "0000000000000000000000000000000000000000",
+          "startedAt": 1,
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "auto-push: not published: conflict while merging\n",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": true
+        },
+        "attempts": [
+          {
+            "label": "w1",
+            "token": "E2E-TOKEN-1",
+            "mode": "explicit",
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "captured": [],
+            "headBefore": "0000000000000000000000000000000000000000",
+            "startedAt": 1,
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "auto-push: not published: conflict while merging\n",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          }
+        ],
+        "auxiliaries": []
+      },
+      "expected": false
+    },
+    {
+      "name": "accepts the rejection word with the reconcile failure line",
+      "input": {
+        "attempt": {
+          "label": "w1",
+          "token": "E2E-TOKEN-1",
+          "mode": "explicit",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [],
+          "headBefore": "0000000000000000000000000000000000000000",
+          "startedAt": 1,
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": " ! [rejected] main -> main (non-fast-forward)\nauto-push: not published: conflict while merging\n",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": true
+        },
+        "attempts": [
+          {
+            "label": "w1",
+            "token": "E2E-TOKEN-1",
+            "mode": "explicit",
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "captured": [],
+            "headBefore": "0000000000000000000000000000000000000000",
+            "startedAt": 1,
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": " ! [rejected] main -> main (non-fast-forward)\nauto-push: not published: conflict while merging\n",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          }
+        ],
+        "auxiliaries": []
+      },
+      "expected": true
+    },
+    {
+      "name": "matches both phrases inside surrounding text",
+      "input": {
+        "attempt": {
+          "label": "w1",
+          "token": "E2E-TOKEN-1",
+          "mode": "explicit",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [],
+          "headBefore": "0000000000000000000000000000000000000000",
+          "startedAt": 1,
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "prefix non-fast-forward middle auto-push: not published: suffix",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": true
+        },
+        "attempts": [
+          {
+            "label": "w1",
+            "token": "E2E-TOKEN-1",
+            "mode": "explicit",
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "captured": [],
+            "headBefore": "0000000000000000000000000000000000000000",
+            "startedAt": 1,
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "prefix non-fast-forward middle auto-push: not published: suffix",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          }
+        ],
+        "auxiliaries": []
+      },
+      "expected": true
+    },
+    {
+      "name": "checks the attempt's own stderr even for a foreign mode",
+      "input": {
+        "attempt": {
+          "label": "w1",
+          "token": "E2E-TOKEN-1",
+          "mode": "foreign",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [],
+          "headBefore": "0000000000000000000000000000000000000000",
+          "startedAt": 1,
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "The backup push of branch main failed for commit abcdef0.\n ! [rejected] main -> main (non-fast-forward)\nauto-push to origin failed\n",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": true
+        },
+        "attempts": [],
+        "auxiliaries": []
+      },
+      "expected": true
+    },
+    {
+      "name": "accepts a later amend attempt notice",
+      "input": {
+        "attempt": {
+          "label": "w1",
+          "token": "E2E-TOKEN-1",
+          "mode": "explicit",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [],
+          "headBefore": "0000000000000000000000000000000000000000",
+          "startedAt": 1,
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": true
+        },
+        "attempts": [
+          {
+            "label": "w1",
+            "token": "E2E-TOKEN-1",
+            "mode": "explicit",
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "captured": [],
+            "headBefore": "0000000000000000000000000000000000000000",
+            "startedAt": 1,
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          },
+          {
+            "label": "w2",
+            "token": "E2E-TOKEN-2",
+            "mode": "amend",
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "captured": [],
+            "headBefore": "0000000000000000000000000000000000000000",
+            "startedAt": 2,
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "The backup push of branch main failed for commit abcdef0.\n ! [rejected] main -> main (non-fast-forward)\nauto-push to origin failed\n",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          }
+        ],
+        "auxiliaries": []
+      },
+      "expected": true
+    },
+    {
+      "name": "accepts a later explicit attempt notice",
+      "input": {
+        "attempt": {
+          "label": "w1",
+          "token": "E2E-TOKEN-1",
+          "mode": "explicit",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [],
+          "headBefore": "0000000000000000000000000000000000000000",
+          "startedAt": 1,
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": true
+        },
+        "attempts": [
+          {
+            "label": "w1",
+            "token": "E2E-TOKEN-1",
+            "mode": "explicit",
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "captured": [],
+            "headBefore": "0000000000000000000000000000000000000000",
+            "startedAt": 1,
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          },
+          {
+            "label": "w2",
+            "token": "E2E-TOKEN-2",
+            "mode": "explicit",
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "captured": [],
+            "headBefore": "0000000000000000000000000000000000000000",
+            "startedAt": 2,
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "The backup push of branch main failed for commit abcdef0.\n ! [rejected] main -> main (non-fast-forward)\nauto-push to origin failed\n",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          }
+        ],
+        "auxiliaries": []
+      },
+      "expected": true
+    },
+    {
+      "name": "accepts a later index attempt notice",
+      "input": {
+        "attempt": {
+          "label": "w1",
+          "token": "E2E-TOKEN-1",
+          "mode": "explicit",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [],
+          "headBefore": "0000000000000000000000000000000000000000",
+          "startedAt": 1,
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": true
+        },
+        "attempts": [
+          {
+            "label": "w1",
+            "token": "E2E-TOKEN-1",
+            "mode": "explicit",
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "captured": [],
+            "headBefore": "0000000000000000000000000000000000000000",
+            "startedAt": 1,
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          },
+          {
+            "label": "w2",
+            "token": "E2E-TOKEN-2",
+            "mode": "index",
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "captured": [],
+            "headBefore": "0000000000000000000000000000000000000000",
+            "startedAt": 2,
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "The backup push of branch main failed for commit abcdef0.\n ! [rejected] main -> main (non-fast-forward)\nauto-push to origin failed\n",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          }
+        ],
+        "auxiliaries": []
+      },
+      "expected": true
+    },
+    {
+      "name": "rejects a later attempt with the same start time",
+      "input": {
+        "attempt": {
+          "label": "w1",
+          "token": "E2E-TOKEN-1",
+          "mode": "explicit",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [],
+          "headBefore": "0000000000000000000000000000000000000000",
+          "startedAt": 1,
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": true
+        },
+        "attempts": [
+          {
+            "label": "w1",
+            "token": "E2E-TOKEN-1",
+            "mode": "explicit",
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "captured": [],
+            "headBefore": "0000000000000000000000000000000000000000",
+            "startedAt": 1,
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          },
+          {
+            "label": "w1",
+            "token": "E2E-TOKEN-1",
+            "mode": "explicit",
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "captured": [],
+            "headBefore": "0000000000000000000000000000000000000000",
+            "startedAt": 1,
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "The backup push of branch main failed for commit abcdef0.\n ! [rejected] main -> main (non-fast-forward)\nauto-push to origin failed\n",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          }
+        ],
+        "auxiliaries": []
+      },
+      "expected": false
+    },
+    {
+      "name": "rejects a notice on a non-wrapper auxiliary command",
+      "input": {
+        "attempt": {
+          "label": "w1",
+          "token": "E2E-TOKEN-1",
+          "mode": "explicit",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [],
+          "headBefore": "0000000000000000000000000000000000000000",
+          "startedAt": 1,
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": true
+        },
+        "attempts": [
+          {
+            "label": "w1",
+            "token": "E2E-TOKEN-1",
+            "mode": "explicit",
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "captured": [],
+            "headBefore": "0000000000000000000000000000000000000000",
+            "startedAt": 1,
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "status",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "The backup push of branch main failed for commit abcdef0.\n ! [rejected] main -> main (non-fast-forward)\nauto-push to origin failed\n",
+              "durationMs": 1
+            },
+            "mustSucceed": true,
+            "wrapper": false
+          }
+        ]
+      },
+      "expected": false
+    },
+    {
+      "name": "rejects a partial rejection on a wrapper auxiliary command",
+      "input": {
+        "attempt": {
+          "label": "w1",
+          "token": "E2E-TOKEN-1",
+          "mode": "explicit",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [],
+          "headBefore": "0000000000000000000000000000000000000000",
+          "startedAt": 1,
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": true
+        },
+        "attempts": [
+          {
+            "label": "w1",
+            "token": "E2E-TOKEN-1",
+            "mode": "explicit",
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "captured": [],
+            "headBefore": "0000000000000000000000000000000000000000",
+            "startedAt": 1,
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "status",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "non-fast-forward\n",
+              "durationMs": 1
+            },
+            "mustSucceed": true,
+            "wrapper": true
+          }
+        ]
+      },
+      "expected": false
+    },
+    {
+      "name": "finds the notice on the second of several later attempts",
+      "input": {
+        "attempt": {
+          "label": "w1",
+          "token": "E2E-TOKEN-1",
+          "mode": "explicit",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [],
+          "headBefore": "0000000000000000000000000000000000000000",
+          "startedAt": 1,
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": true
+        },
+        "attempts": [
+          {
+            "label": "w1",
+            "token": "E2E-TOKEN-1",
+            "mode": "explicit",
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "captured": [],
+            "headBefore": "0000000000000000000000000000000000000000",
+            "startedAt": 1,
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          },
+          {
+            "label": "w2",
+            "token": "E2E-TOKEN-2",
+            "mode": "explicit",
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "captured": [],
+            "headBefore": "0000000000000000000000000000000000000000",
+            "startedAt": 2,
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "quiet",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          },
+          {
+            "label": "w3",
+            "token": "E2E-TOKEN-3",
+            "mode": "explicit",
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "captured": [],
+            "headBefore": "0000000000000000000000000000000000000000",
+            "startedAt": 3,
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "The backup push of branch main failed for commit abcdef0.\n ! [rejected] main -> main (non-fast-forward)\nauto-push to origin failed\n",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          }
+        ],
+        "auxiliaries": []
+      },
+      "expected": true
+    }
+  ]
+}

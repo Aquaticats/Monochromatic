@@ -1,0 +1,23 @@
+{
+  "request": {
+    "operation": "sourceTreeFiles",
+    "tree": {
+      "files": [
+        "real/a.rs"
+      ],
+      "symlinks": [
+        {
+          "path": "linked.rs",
+          "target": "real/a.rs",
+          "kind": "file"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": [
+      "<root>/real/a.rs"
+    ]
+  }
+}

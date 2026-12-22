@@ -1,0 +1,34 @@
+{
+  "request": {
+    "operation": "blockOf",
+    "childRequest": {
+      "value": {
+        "name": "layout-a",
+        "files": [
+          "package/a/core-rust/**/*.rs"
+        ],
+        "rules": {
+          "rust/folder-uses-links": {
+            "severity": "error",
+            "allow": "x"
+          }
+        }
+      }
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "files": [
+        "package/a/core-rust/**/*.rs"
+      ],
+      "name": "layout-a",
+      "rules": {
+        "rust/folder-uses-links": {
+          "allow": "x",
+          "severity": "error"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,152 @@
+{
+  "about": "gateManifestWriterOf runs one write at a time, calls manifestOf again for each write, and keeps later calls running after an earlier failure.",
+  "captureRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-manifest-writer.ts"
+  ],
+  "normalizedFields": [
+    "Custom write steps return fixed values and record start and end events in call order."
+  ],
+  "cases": [
+    {
+      "name": "accepted-writer-serializes-two-writes",
+      "operation": "writer-concurrent-success",
+      "input": {},
+      "expected": {
+        "events": [
+          "start",
+          "end",
+          "start",
+          "end"
+        ],
+        "results": [
+          {
+            "status": "fulfilled"
+          },
+          {
+            "status": "fulfilled"
+          }
+        ]
+      }
+    },
+    {
+      "name": "accepted-failed-write-does-not-poison-next-call",
+      "operation": "writer-sequential-failure-then-success",
+      "input": {},
+      "expected": {
+        "events": [
+          "start:1",
+          "end:1:error",
+          "start:2",
+          "end:2:ok"
+        ],
+        "results": [
+          {
+            "status": "rejected",
+            "error": {
+              "name": "Error",
+              "message": "first write refused"
+            }
+          },
+          {
+            "status": "fulfilled"
+          }
+        ]
+      }
+    },
+    {
+      "name": "accepted-concurrent-failure-still-runs-later-call",
+      "operation": "writer-concurrent-failure-then-success",
+      "input": {},
+      "expected": {
+        "events": [
+          "start:1",
+          "end:1:error",
+          "start:2",
+          "end:2:ok"
+        ],
+        "results": [
+          {
+            "status": "rejected",
+            "error": {
+              "name": "Error",
+              "message": "first concurrent write refused"
+            }
+          },
+          {
+            "status": "fulfilled"
+          }
+        ]
+      }
+    },
+    {
+      "name": "accepted-writer-rebuilds-manifest-on-each-call",
+      "operation": "writer-current-state-per-call",
+      "input": {},
+      "expected": {
+        "manifests": [
+          {
+            "evidenceDirectory": "/work/evidence",
+            "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "baseTag": "localhost/git-policy-native-test-base:abc-def",
+            "cachyosImage": "docker.io/cachyos/cachyos-v4:latest",
+            "cachyosImageId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "image": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "fixtureRoot": {
+              "path": "/work/package/git-policy/cli/target/gate-fixtures",
+              "mount": "rw,size=768m,mode=1777"
+            },
+            "limits": [
+              "--rm",
+              "--memory=2g"
+            ],
+            "clippyLimits": [
+              "--rm",
+              "--memory=8g"
+            ],
+            "run": {
+              "id": "native-HZPg8O",
+              "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+              "containers": []
+            },
+            "user": "1000:1000"
+          },
+          {
+            "evidenceDirectory": "/work/evidence",
+            "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "baseTag": "localhost/git-policy-native-test-base:abc-def",
+            "cachyosImage": "docker.io/cachyos/cachyos-v4:latest",
+            "cachyosImageId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "image": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "fixtureRoot": {
+              "path": "/work/package/git-policy/cli/target/gate-fixtures",
+              "mount": "rw,size=768m,mode=1777"
+            },
+            "limits": [
+              "--rm",
+              "--memory=2g"
+            ],
+            "clippyLimits": [
+              "--rm",
+              "--memory=8g"
+            ],
+            "run": {
+              "id": "native-HZPg8O",
+              "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+              "containers": [
+                {
+                  "role": "suite",
+                  "name": "gpc-gate-native-HZPg8O-suite",
+                  "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+                  "cidFile": "target/verification/native-HZPg8O/suite.cid",
+                  "id": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+                }
+              ]
+            },
+            "user": "1000:1000"
+          }
+        ]
+      }
+    }
+  ]
+}

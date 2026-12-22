@@ -1,0 +1,260 @@
+//! What:
+//!  Install lines for the releases a rented machine downloads outside apt:
+//!  manual pages,
+//!  git-lfs,
+//!  pnpm,
+//!  Pants,
+//!  the environment launcher and OpenSSH.
+//! Why:
+//!  Every block checks whether its program is present,
+//!  verifies its archive against a digest and links it where the action scripts find it.
+//!  Captured from `package/git-policy/cli/bin/native-rented-machine-preparation-downloaded-releases.ts`.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // gitManualPagesLinesOf(), gitLfsLinesOf(), pnpmLinesOf(release), pantsLinesOf(release), launcherLinesOf(), opensshLinesOf()
+//! ```
+
+/// What:
+/// imports RENTED_ENVIRONMENT_LAUNCHER_ENTRY,
+/// RENTED_GIT_LFS_PREFIX,
+/// RENTED_GIT_LFS_RELEASE.
+/// Why:
+/// the module keeps each helper it reads named at its boundary.
+use crate::remote_prepare_downloaded_release_constants::{
+    RENTED_ENVIRONMENT_LAUNCHER_ENTRY,
+    RENTED_GIT_LFS_PREFIX,
+    RENTED_GIT_LFS_RELEASE,
+    RENTED_GIT_LFS_TARBALL_SHA256,
+    RENTED_GIT_LFS_TARBALL_URL,
+    RENTED_GIT_MANPAGES_DIRECTORY,
+    RENTED_GIT_MANPAGES_TARBALL_SHA256,
+    RENTED_GIT_MANPAGES_TARBALL_URL,
+    RENTED_GIT_RELEASE,
+    RENTED_LAUNCHER_PATH,
+    RENTED_MACHINE_ROOT,
+    RENTED_OPENSSH_PREFIX,
+    RENTED_OPENSSH_PRIVSEP_PATH,
+    RENTED_OPENSSH_RELEASE,
+    RENTED_OPENSSH_TARBALL_SHA256,
+    RENTED_OPENSSH_TARBALL_URL,
+    RENTED_PANTS_PREFIX,
+    RENTED_PNPM_PREFIX,
+};
+/// What:
+/// imports crate::remote_prepare_release_types::DownloadedRelease.
+/// Why:
+/// the module keeps each helper it reads named at its boundary.
+use crate::remote_prepare_release_types::DownloadedRelease;
+
+/// What:
+///  `git_manual_pages_lines_of` restores man-db's diverted program and installs the built Git's manual pages.
+/// Why:
+///  Both `man --where githooks` and `git merge --help` read the built release's pages.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function gitManualPagesLinesOf(): string[]
+/// ```
+pub fn git_manual_pages_lines_of() -> Vec<String> {
+    return vec![
+        String::from("if test -f /usr/bin/man.REAL; then"),
+        String::from(
+            "  dpkg-divert --quiet --remove --rename /usr/bin/man || mv --force /usr/bin/man.REAL /usr/bin/man",
+        ),
+        String::from("fi"),
+        format!("if test ! -f {RENTED_GIT_MANPAGES_DIRECTORY}/man1/git-merge.1; then"),
+        format!("  echo \"RENTED-MACHINE: installing Git {RENTED_GIT_RELEASE} manual pages\""),
+        format!("  mkdir --parents {RENTED_GIT_MANPAGES_DIRECTORY}"),
+        format!(
+            "  curl --fail --location --retry 2 --max-time 300 --output /root/git-manpages.tar.xz {RENTED_GIT_MANPAGES_TARBALL_URL}"
+        ),
+        format!(
+            "  printf '%s  %s\\n' {RENTED_GIT_MANPAGES_TARBALL_SHA256} /root/git-manpages.tar.xz | sha256sum --check --strict -"
+        ),
+        format!(
+            "  tar --extract --xz --file /root/git-manpages.tar.xz --directory {RENTED_GIT_MANPAGES_DIRECTORY}"
+        ),
+        String::from("  rm --force /root/git-manpages.tar.xz"),
+        String::from("fi"),
+        String::from("mandb --quiet"),
+    ];
+}
+
+/// What:
+///  `git_lfs_lines_of` installs the git-lfs release from its archive and links it where Git finds it.
+/// Why:
+///  The hook bytes and upload refusals match this release rather than the distribution's older package.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function gitLfsLinesOf(): string[]
+/// ```
+pub fn git_lfs_lines_of() -> Vec<String> {
+    return vec![
+        format!("if test ! -x {RENTED_GIT_LFS_PREFIX}/git-lfs; then"),
+        format!("  echo \"RENTED-MACHINE: installing git-lfs {RENTED_GIT_LFS_RELEASE}\""),
+        format!("  mkdir --parents {RENTED_GIT_LFS_PREFIX}"),
+        format!(
+            "  curl --fail --location --retry 2 --max-time 300 --output /root/git-lfs.tar.gz {RENTED_GIT_LFS_TARBALL_URL}"
+        ),
+        format!(
+            "  printf '%s  %s\\n' {RENTED_GIT_LFS_TARBALL_SHA256} /root/git-lfs.tar.gz | sha256sum --check --strict -"
+        ),
+        String::from(
+            "  tar --extract --gzip --file /root/git-lfs.tar.gz --directory /root",
+        ),
+        format!(
+            "  install --mode=0755 /root/git-lfs-{RENTED_GIT_LFS_RELEASE}/git-lfs {RENTED_GIT_LFS_PREFIX}/git-lfs"
+        ),
+        String::from("  rm --force /root/git-lfs.tar.gz"),
+        format!(
+            "  rm --recursive --force /root/git-lfs-{RENTED_GIT_LFS_RELEASE}"
+        ),
+        String::from("fi"),
+        format!("if ! test /usr/bin/git-lfs -ef {RENTED_GIT_LFS_PREFIX}/git-lfs; then"),
+        format!(
+            "  ln --force --symbolic {RENTED_GIT_LFS_PREFIX}/git-lfs /usr/bin/git-lfs"
+        ),
+        String::from("fi"),
+        String::from("git-lfs --version"),
+    ];
+}
+
+/// What:
+///  `pnpm_lines_of` installs one locked pnpm release from its archive and links it by name.
+/// Why:
+///  A repair control starts a real pnpm and the archive carries the runtime it needs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pnpmLinesOf(release: PnpmRelease): string[]
+/// ```
+pub fn pnpm_lines_of(release: &DownloadedRelease) -> Vec<String> {
+    return vec![
+        format!("if test ! -x {RENTED_PNPM_PREFIX}/pnpm; then"),
+        format!("  echo \"RENTED-MACHINE: installing pnpm {}\"", release.release),
+        format!("  mkdir --parents {RENTED_PNPM_PREFIX}"),
+        format!(
+            "  curl --fail --location --retry 2 --max-time 600 --output /root/pnpm.tar.gz {}",
+            release.tarball_url
+        ),
+        format!(
+            "  printf '%s  %s\\n' {} /root/pnpm.tar.gz | sha256sum --check --strict -",
+            release.tarball_sha256
+        ),
+        format!(
+            "  tar --extract --gzip --file /root/pnpm.tar.gz --directory {RENTED_PNPM_PREFIX}"
+        ),
+        String::from("  rm --force /root/pnpm.tar.gz"),
+        String::from("fi"),
+        format!("chmod 0755 {RENTED_PNPM_PREFIX}/pnpm"),
+        format!(
+            "ln --force --symbolic {RENTED_PNPM_PREFIX}/pnpm /usr/local/bin/pnpm"
+        ),
+        String::from("pnpm --version"),
+    ];
+}
+
+/// What:
+///  `pants_lines_of` installs the locked Pants executable and links it on both search paths.
+/// Why:
+///  Tasks and fixture runs find pants in /usr/local/bin and /usr/bin.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pantsLinesOf(release: PantsRelease): string[]
+/// ```
+pub fn pants_lines_of(release: &DownloadedRelease) -> Vec<String> {
+    return vec![
+        format!("if test ! -x {RENTED_PANTS_PREFIX}/pants; then"),
+        format!(
+            "  echo \"RENTED-MACHINE: installing pants {}\"",
+            release.release
+        ),
+        format!("  mkdir --parents {RENTED_PANTS_PREFIX}"),
+        format!(
+            "  curl --fail --location --retry 2 --max-time 600 --output /root/pants {}",
+            release.tarball_url
+        ),
+        format!(
+            "  printf '%s  %s\\n' {} /root/pants | sha256sum --check --strict -",
+            release.tarball_sha256
+        ),
+        format!("  install --mode=0755 /root/pants {RENTED_PANTS_PREFIX}/pants"),
+        String::from("  rm --force /root/pants"),
+        String::from("fi"),
+        format!(
+            "ln --force --symbolic {RENTED_PANTS_PREFIX}/pants /usr/local/bin/pants"
+        ),
+        format!("ln --force --symbolic {RENTED_PANTS_PREFIX}/pants /usr/bin/pants"),
+        String::from("mkdir --parents /root/pants-version-check"),
+        String::from(": > /root/pants-version-check/pants.toml"),
+        String::from("cd /root/pants-version-check"),
+        String::from("pants --version"),
+        String::from("cd /"),
+        String::from("rm --recursive --force /root/pants-version-check"),
+    ];
+}
+
+/// What:
+///  `launcher_lines_of` writes the environment launcher command pointing at the unpacked tree's build.
+/// Why:
+///  A tree unpacked from an archive has no `.git` marker,
+///  so the launcher command supplies the package bin folders on its search path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function launcherLinesOf(): string[]
+/// ```
+pub fn launcher_lines_of() -> Vec<String> {
+    return vec![
+        format!("if test ! -x {RENTED_LAUNCHER_PATH}; then"),
+        String::from("  echo \"RENTED-MACHINE: installing the environment launcher\""),
+        format!(
+            "  printf '%s\\n' '#!/bin/sh' 'repository={RENTED_MACHINE_ROOT}/repository' 'if test -e \"$repository/.git\"; then' '  exec node {RENTED_ENVIRONMENT_LAUNCHER_ENTRY} \"$@\"' 'fi' 'PATH=\"$repository/node_modules/.bin:$PATH\" exec \"$@\"' > {RENTED_LAUNCHER_PATH}"
+        ),
+        format!("  chmod 0755 {RENTED_LAUNCHER_PATH}"),
+        String::from("fi"),
+    ];
+}
+
+/// What:
+///  `openssh_lines_of` builds the OpenSSH release into its own prefix and prints both versions.
+/// Why:
+///  Four terminal controls need an sshd that accepts PerSourcePenalties,
+///  and the machine's own sshd must stay untouched.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function opensshLinesOf(): string[]
+/// ```
+pub fn openssh_lines_of() -> Vec<String> {
+    return vec![
+        format!("if test ! -x {RENTED_OPENSSH_PREFIX}/sbin/sshd; then"),
+        format!(
+            "  echo \"RENTED-MACHINE: building OpenSSH {RENTED_OPENSSH_RELEASE} into {RENTED_OPENSSH_PREFIX}\""
+        ),
+        format!(
+            "  curl --fail --location --retry 2 --max-time 300 --output /root/openssh.tar.gz {RENTED_OPENSSH_TARBALL_URL}"
+        ),
+        format!(
+            "  printf '%s  %s\\n' {RENTED_OPENSSH_TARBALL_SHA256} /root/openssh.tar.gz | sha256sum --check --strict -"
+        ),
+        String::from(
+            "  tar --extract --gzip --file /root/openssh.tar.gz --directory /root",
+        ),
+        format!("  cd /root/openssh-{RENTED_OPENSSH_RELEASE}"),
+        format!(
+            "  ./configure --prefix={RENTED_OPENSSH_PREFIX} --with-privsep-path={RENTED_OPENSSH_PRIVSEP_PATH} --with-ssl-dir=/usr --with-zlib=/usr --without-pam --without-xauth"
+        ),
+        String::from("  make --jobs=\"$(nproc)\""),
+        String::from("  make install-nokeys"),
+        String::from("  cd /"),
+        String::from("  rm --force /root/openssh.tar.gz"),
+        format!("  rm --recursive --force /root/openssh-{RENTED_OPENSSH_RELEASE}"),
+        String::from("fi"),
+        format!("{RENTED_OPENSSH_PREFIX}/sbin/sshd -V"),
+        String::from("/usr/sbin/sshd -V"),
+    ];
+}

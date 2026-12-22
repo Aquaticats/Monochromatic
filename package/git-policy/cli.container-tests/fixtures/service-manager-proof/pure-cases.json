@@ -1,0 +1,539 @@
+{
+  "constants": {
+    "containerUser": "0",
+    "containerRuntimeDirectory": "/run/user/0",
+    "managerLogPath": "/run/user/0/user-manager.log",
+    "containerGit": "/usr/bin/git",
+    "releasePaths": {
+      "first": "/opt/release-a",
+      "second": "/opt/release-b",
+      "seed": "/opt/release-seed"
+    },
+    "worktreePaths": {
+      "first": "/work/one",
+      "second": "/work/two"
+    },
+    "readinessAttempts": 240,
+    "readinessPauseMilliseconds": 500,
+    "memoryLimit": "8g",
+    "millisecondsPerSecond": 1000,
+    "worktreeRoot": "/work",
+    "earlierRelease": "0.6.1-alpha.14",
+    "earlierNotesFolder": "monochromatic-git-policy-cli-worktree-notes",
+    "earlierRecordFile": "units-the-manager-was-told",
+    "earlierServiceText": "# Written by the git wrapper for its commit service (monochromatic-git-policy-cli-unit); the wrapper rewrites this file when it changes.\n# One instance per worktree: the instance name is a hash of the worktree's own Git directory (service_instance.rs).\n[Unit]\nDescription=Commit service of one worktree for the git wrapper\nRequires=monochromatic-git-policy-cli@%i.socket\nAfter=monochromatic-git-policy-cli@%i.socket\n\n[Service]\n# The wrapper replaces the program and Git words below, each written between two at-signs, with absolute paths. The program\n# is the wrapper's own executable, started in its service mode by the first three words after it (service_main.rs); the\n# manager starts it, never the wrapper. The socket comes from the socket unit, so the service is started again by the first\n# connection after an exit or a crash. The instance refuses every message about another worktree.\nExecStart=/run/user/0/systemd/user/monochromatic-git-policy-cli-worktree-notes/service-program monochromatic-git-policy-cli service run --journal %S/monochromatic-git-policy-cli/service/%i --git /usr/bin/git --instance %i\n# The journal keeps the identifier it has always shown for this service, also for the lines the manager captures from\n# standard error, which would otherwise carry the name of the executable.\nSyslogIdentifier=monochromatic-git-policy-cli-service\nStateDirectory=monochromatic-git-policy-cli/service/%i\nRestart=on-failure\n# A stop signals the service alone: the service ends the Git processes it waits on and lets a running branch write finish, up to its\n# own stop bound (stop_of_the_service_noticed_by_its_children.rs), so the manager must not signal those Gits itself. The manager\n# kills what is left of the unit when the service has exited or when the stop timeout below has passed. The timeout is written from\n# the service's stop bounds (service_provision_host_and_manager.rs), above its last-resort alarm; the host's default stop timeout\n# never applies, whatever a user's configuration sets it to.\nKillMode=mixed\nTimeoutStopSec=30\n# No resource limits of the wrapper's own: the service and the Git processes it starts get systemd's defaults, the same\n# resources plain Git gets. The memory, CPU, task and disk-weight limits this unit once set had no measurement behind\n# them, and a memory cap is charged with the page cache those Git processes read the repository's packs and index\n# through, so it made them read the same pages from disk again.\n",
+    "olderRelease": "/opt/release-old",
+    "installNotesFolder": "/run/user/0/systemd/user/monochromatic-git-policy-cli-worktree-notes",
+    "machineUnits": 200
+  },
+  "worktreeScripts": [
+    {
+      "name": "machine-paths",
+      "input": {
+        "root": "/work",
+        "first": "/work/one",
+        "second": "/work/two",
+        "git": "/usr/bin/git",
+        "user": "0"
+      },
+      "expected": "mkdir --parents /work\nchown 0:0 /work\nrm -rf /work/one /work/two\nmkdir --parents /work/one\ncd /work/one\n/usr/bin/git init --quiet --initial-branch=main .\n/usr/bin/git config user.email a@example.invalid\n/usr/bin/git config user.name 'a person'\nprintf \"base\\n\" > a.txt\n/usr/bin/git add a.txt\n/usr/bin/git commit --quiet --message base\ncd /work/one && /usr/bin/git worktree add --quiet --detach /work/two"
+    },
+    {
+      "name": "custom-paths",
+      "input": {
+        "root": "/srv/root",
+        "first": "/srv/root/left",
+        "second": "/srv/root/right",
+        "git": "/opt/custom/git",
+        "user": "1000"
+      },
+      "expected": "mkdir --parents /srv/root\nchown 1000:1000 /srv/root\nrm -rf /srv/root/left /srv/root/right\nmkdir --parents /srv/root/left\ncd /srv/root/left\n/opt/custom/git init --quiet --initial-branch=main .\n/opt/custom/git config user.email a@example.invalid\n/opt/custom/git config user.name 'a person'\nprintf \"base\\n\" > a.txt\n/opt/custom/git add a.txt\n/opt/custom/git commit --quiet --message base\ncd /srv/root/left && /opt/custom/git worktree add --quiet --detach /srv/root/right"
+    }
+  ],
+  "starters": [
+    {
+      "name": "default-caller",
+      "input": {
+        "release": "/opt/release-a",
+        "worktree": "/work/one",
+        "change": "p1"
+      },
+      "expected": "( printf 'base\\np1\\n' > /work/one/a.txt; cd /work/one; /opt/release-a/git add a.txt; /opt/release-a/git commit --message 'p1' -- a.txt >/dev/null 2>&1; echo \"done p1 $?\" ) &"
+    },
+    {
+      "name": "second-release",
+      "input": {
+        "release": "/opt/release-b",
+        "worktree": "/work/two",
+        "change": "p 4"
+      },
+      "expected": "( printf 'base\\np 4\\n' > /work/two/a.txt; cd /work/two; /opt/release-b/git add a.txt; /opt/release-b/git commit --message 'p 4' -- a.txt >/dev/null 2>&1; echo \"done p 4 $?\" ) &"
+    },
+    {
+      "name": "quoted-change",
+      "input": {
+        "release": "/opt/release-a",
+        "worktree": "/work/one",
+        "change": "a'b"
+      },
+      "expected": "( printf 'base\\na'b\\n' > /work/one/a.txt; cd /work/one; /opt/release-a/git add a.txt; /opt/release-a/git commit --message 'a'b' -- a.txt >/dev/null 2>&1; echo \"done a'b $?\" ) &"
+    }
+  ],
+  "desktopStates": [
+    {
+      "name": "alive",
+      "input": {
+        "service": "active",
+        "target": "active",
+        "owner": ":1.4"
+      },
+      "expected": {
+        "described": "service=active target=active owner=:1.4",
+        "alive": true
+      }
+    },
+    {
+      "name": "service-down",
+      "input": {
+        "service": "inactive",
+        "target": "inactive",
+        "owner": "none"
+      },
+      "expected": {
+        "described": "service=inactive target=inactive owner=none",
+        "alive": false
+      }
+    },
+    {
+      "name": "target-down",
+      "input": {
+        "service": "active",
+        "target": "failed",
+        "owner": ":1.4"
+      },
+      "expected": {
+        "described": "service=active target=failed owner=:1.4",
+        "alive": false
+      }
+    },
+    {
+      "name": "owner-none",
+      "input": {
+        "service": "active",
+        "target": "active",
+        "owner": "none"
+      },
+      "expected": {
+        "described": "service=active target=active owner=none",
+        "alive": false
+      }
+    },
+    {
+      "name": "empty",
+      "input": {
+        "service": "",
+        "target": "",
+        "owner": ""
+      },
+      "expected": {
+        "described": "service= target= owner=",
+        "alive": false
+      }
+    }
+  ],
+  "reloadDurationCases": [
+    {
+      "input": "Reloading finished in 487 ms.",
+      "expected": "reload 487 ms."
+    },
+    {
+      "input": "systemd[1]: Reloading finished in 1294 ms.",
+      "expected": "reload 1294 ms."
+    },
+    {
+      "input": "no reload phrase here",
+      "expected": "no reload phrase here"
+    },
+    {
+      "input": "",
+      "expected": ""
+    },
+    {
+      "input": "Reloading finished in 1 ms. then Reloading finished in 2 ms.",
+      "expected": "reload 2 ms."
+    },
+    {
+      "input": "Reloading finished in ",
+      "expected": "reload "
+    }
+  ],
+  "installOptionsCases": [
+    {
+      "name": "every-option",
+      "input": {
+        "argv": [
+          "--image",
+          "localhost/git-policy-native-test:example",
+          "--older-wrapper",
+          "/opt/git-0.6.1-alpha.20"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "image": "localhost/git-policy-native-test:example",
+          "olderWrapper": "/opt/git-0.6.1-alpha.20"
+        }
+      }
+    },
+    {
+      "name": "candidate-named",
+      "input": {
+        "argv": [
+          "--image",
+          "localhost/git-policy-native-test:example",
+          "--older-wrapper",
+          "/opt/git-0.6.1-alpha.20",
+          "--candidate-wrapper",
+          "/opt/git-0.6.1-alpha.21"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "image": "localhost/git-policy-native-test:example",
+          "olderWrapper": "/opt/git-0.6.1-alpha.20",
+          "candidateWrapper": "/opt/git-0.6.1-alpha.21"
+        }
+      }
+    },
+    {
+      "name": "duplicate-last-wins",
+      "input": {
+        "argv": [
+          "--image",
+          "first",
+          "--older-wrapper",
+          "/opt/old",
+          "--older-wrapper",
+          "/opt/new"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "image": "first",
+          "olderWrapper": "/opt/new"
+        }
+      }
+    },
+    {
+      "name": "empty-image",
+      "input": {
+        "argv": [
+          "--image",
+          "",
+          "--older-wrapper",
+          "/opt/git-0.6.1-alpha.20"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "image": "",
+          "olderWrapper": "/opt/git-0.6.1-alpha.20"
+        }
+      }
+    },
+    {
+      "name": "unknown-pair-ignored",
+      "input": {
+        "argv": [
+          "--unknown",
+          "value",
+          "--image",
+          "localhost/x",
+          "--older-wrapper",
+          "/opt/old"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "image": "localhost/x",
+          "olderWrapper": "/opt/old"
+        }
+      }
+    },
+    {
+      "name": "dangling-word-ignored",
+      "input": {
+        "argv": [
+          "--image",
+          "localhost/x",
+          "--older-wrapper",
+          "/opt/old",
+          "dangling"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "image": "localhost/x",
+          "olderWrapper": "/opt/old"
+        }
+      }
+    },
+    {
+      "name": "equals-spelling-is-not-an-option",
+      "input": {
+        "argv": [
+          "--image=localhost/x",
+          "--older-wrapper",
+          "/opt/old"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Usage: node bin/service-manager-install-proof.ts --image <tag> --older-wrapper <path> [--candidate-wrapper <path>]"
+        }
+      }
+    },
+    {
+      "name": "missing:",
+      "input": {
+        "argv": []
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Usage: node bin/service-manager-install-proof.ts --image <tag> --older-wrapper <path> [--candidate-wrapper <path>]"
+        }
+      }
+    },
+    {
+      "name": "missing:--image localhost/x",
+      "input": {
+        "argv": [
+          "--image",
+          "localhost/x"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Usage: node bin/service-manager-install-proof.ts --image <tag> --older-wrapper <path> [--candidate-wrapper <path>]"
+        }
+      }
+    },
+    {
+      "name": "missing:--older-wrapper /opt/git",
+      "input": {
+        "argv": [
+          "--older-wrapper",
+          "/opt/git"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Usage: node bin/service-manager-install-proof.ts --image <tag> --older-wrapper <path> [--candidate-wrapper <path>]"
+        }
+      }
+    },
+    {
+      "name": "missing:--image",
+      "input": {
+        "argv": [
+          "--image"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Usage: node bin/service-manager-install-proof.ts --image <tag> --older-wrapper <path> [--candidate-wrapper <path>]"
+        }
+      }
+    }
+  ],
+  "statusCases": [
+    {
+      "input": "[main 4f2c1de] install\n 1 file changed\nstatus=0\n",
+      "expected": 0
+    },
+    {
+      "input": "committed\nstatus=0\n",
+      "expected": 0
+    },
+    {
+      "input": "status=-15",
+      "expected": -15
+    },
+    {
+      "input": "status=007",
+      "expected": 7
+    },
+    {
+      "input": "no status line at all",
+      "expected": 1
+    },
+    {
+      "input": "status=",
+      "expected": 1
+    },
+    {
+      "input": "status=+1",
+      "expected": 1
+    },
+    {
+      "input": "status=1 2",
+      "expected": 1
+    },
+    {
+      "input": "status=one",
+      "expected": 1
+    },
+    {
+      "input": "xstatus=0",
+      "expected": 1
+    },
+    {
+      "input": "status=0\nstatus=1",
+      "expected": 0
+    },
+    {
+      "input": "status=-0",
+      "expected": 0
+    },
+    {
+      "input": "status= 0",
+      "expected": 1
+    },
+    {
+      "input": "a\r\nstatus=2\r\n",
+      "expected": 1
+    },
+    {
+      "input": "",
+      "expected": 1
+    }
+  ],
+  "nonEmptyLinesCases": [
+    {
+      "input": "a.service\n\n b.service \n",
+      "expected": [
+        "a.service",
+        "b.service"
+      ]
+    },
+    {
+      "input": "",
+      "expected": []
+    },
+    {
+      "input": "\n\n",
+      "expected": []
+    },
+    {
+      "input": "a.service\r\n b.service \r\n",
+      "expected": [
+        "a.service",
+        "b.service"
+      ]
+    },
+    {
+      "input": " \t\n service \n﻿last﻿\n",
+      "expected": [
+        "service",
+        "last"
+      ]
+    }
+  ],
+  "journalCountsCases": [
+    {
+      "input": "systemd[1]: monochromatic-git-policy-cli@work-one.service: started release=0.6.1-alpha.20\nsystemd[1]: monochromatic-git-policy-cli@work-two.service: started release=0.6.1-alpha.21\nsystemd[1]: monochromatic-git-policy-cli@work-two.service: Failed to locate executable: 203/EXEC\nsystemd[1]: monochromatic-git-policy-cli@work-two.service: start-limit-hit\nsystemd[1]: an unrelated unit: started release=0.6.0",
+      "expected": {
+        "starts": 3,
+        "execFailures": 1,
+        "limits": 1
+      }
+    },
+    {
+      "input": "",
+      "expected": {
+        "starts": 0,
+        "execFailures": 0,
+        "limits": 0
+      }
+    },
+    {
+      "input": "started release=a\nstarted release=b\n203/EXEC\nstart-limit-hit\nstart-limit-hit",
+      "expected": {
+        "starts": 2,
+        "execFailures": 1,
+        "limits": 2
+      }
+    },
+    {
+      "input": "no markers here\n",
+      "expected": {
+        "starts": 0,
+        "execFailures": 0,
+        "limits": 0
+      }
+    }
+  ],
+  "transportCases": [
+    {
+      "input": "can only create exec sessions on running containers",
+      "expected": true
+    },
+    {
+      "input": "prefix timed out waiting for file suffix",
+      "expected": true
+    },
+    {
+      "input": "container state improper",
+      "expected": true
+    },
+    {
+      "input": "no container with name or ID abc",
+      "expected": true
+    },
+    {
+      "input": "A dependency job for desktop-probe.target failed",
+      "expected": true
+    },
+    {
+      "input": "ordinary failure",
+      "expected": false
+    },
+    {
+      "input": "",
+      "expected": false
+    }
+  ],
+  "earlierUnitChecks": [
+    {
+      "name": "names-earlier-program",
+      "input": "ExecStart=/run/user/0/systemd/user/monochromatic-git-policy-cli-worktree-notes/service-program monochromatic-git-policy-cli service run",
+      "expected": true
+    },
+    {
+      "name": "fills-placeholders",
+      "input": "@SERVICE_BINARY@ @GIT@ @STOP_TIMEOUT_SECONDS@",
+      "expected": true
+    },
+    {
+      "name": "has-sections",
+      "input": "[Unit] [Service] Requires=monochromatic-git-policy-cli@%i.socket",
+      "expected": true
+    }
+  ]
+}

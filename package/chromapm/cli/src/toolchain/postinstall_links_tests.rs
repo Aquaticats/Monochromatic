@@ -10,7 +10,11 @@ use std::path::{
     PathBuf,
 };
 
-use super::cargo_installs::current_link;
+use super::cargo_installs::{
+    current_link,
+    version_directory,
+};
+use super::exposure::make_postinstall_links;
 use super::fakes::{
     Rig,
     write_executable,
@@ -22,6 +26,8 @@ use super::model::{
 };
 use super::postinstall_links::{
     LinkNotices,
+    read_record,
+    record_file,
     sync_postinstall_links,
 };
 use super::sync::SyncReport;
@@ -42,6 +48,48 @@ fn rig_with_program() -> Rig {
             .join(PROGRAM),
     );
     return rig;
+}
+
+/// What:
+/// A copy of the sample linked tool with its own id,
+/// program and postinstall link,
+/// with that program written in the rig's toolchain root.
+/// Why:
+/// One case needs independent links of two tools,
+/// and the sample lock declares only one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aLinkedTool(rig: Rig, id: string, bin: string, linkName: string, linkDir: string): LockedTool
+/// ```
+fn a_linked_tool(
+    rig: &Rig,
+    id: &str,
+    bin: &str,
+    link_name: &str,
+    link_dir: &str,
+) -> LockedTool {
+    let mut tool: LockedTool = rig
+        .lock
+        .tools
+        .iter()
+        .find(|tool| return tool.declaration.id == LINKED)
+        .expect("the sample lock holds the tool")
+        .clone();
+    tool.declaration.id = id.to_string();
+    tool.declaration.package_id = Some(bin.to_string());
+    tool.declaration.bins = vec![bin.to_string()];
+    tool.declaration.options.postinstall = Some(Postinstall::Link(PostinstallLink {
+        source_bin: bin.to_string(),
+        link_name: link_name.to_string(),
+        link_dir: Some(link_dir.to_string()),
+    }));
+    write_executable(
+        &version_directory(&rig.scope.toolchain_root, bin, &tool.version)
+            .join("bin")
+            .join(bin),
+    );
+    return tool;
 }
 
 /// The linked tool of the rig's lock.
@@ -497,6 +545,226 @@ fn an_earlier_install_keeps_a_recorded_alias_the_on_disk_lock_still_declares() {
     let record = super::postinstall_links::record_file(&rig.context());
     let read = super::postinstall_links::read_record(&record);
     assert_eq!(read.links.get(&path), Some(&target));
+}
+
+#[test]
+fn a_directory_at_the_first_postinstall_link_does_not_prevent_the_next() {
+    let mut rig = Rig::new();
+    let first: LockedTool = a_linked_tool(
+        &rig,
+        "cargo:first-linked",
+        "first-program",
+        "first-link",
+        ".cache/first-linked-bin",
+    );
+    let second: LockedTool = a_linked_tool(
+        &rig,
+        "cargo:second-linked",
+        "second-program",
+        "second-link",
+        ".cache/second-linked-bin",
+    );
+    rig.lock.tools = vec![first, second];
+    fs::write(&rig.scope.lock_file, super::lock::render_lock(&rig.lock))
+        .expect("publish the lock of the two linked tools");
+    let first_path: PathBuf = rig.scope.root.join(".cache/first-linked-bin/first-link");
+    fs::create_dir_all(&first_path).expect("a directory stands where the first link goes");
+    fs::write(first_path.join("a-person-file"), "keep\n").expect("write a file in the directory");
+    let user_target: PathBuf = rig.scope.root.join("user-target");
+    fs::write(&user_target, "person's target\n").expect("write an unrelated user's target");
+    let user_link: PathBuf = rig.scope.root.join(".cache/first-linked-bin/a-users-link");
+    std::os::unix::fs::symlink(&user_target, &user_link)
+        .expect("a user's link stands beside the blocked link");
+
+    let tools: Vec<&LockedTool> = rig.lock.tools.iter().collect();
+    let error = sync_postinstall_links(&rig.context(), &tools)
+        .expect_err("the directory at the first link fails that link");
+    assert!(
+        error.text().contains(&first_path.display().to_string()),
+        "{error}"
+    );
+    let second_path: PathBuf = rig.scope.root.join(".cache/second-linked-bin/second-link");
+    assert!(
+        second_path.is_symlink(),
+        "the later independent link is made after the first failed: {error}"
+    );
+    let second_target: PathBuf = version_directory(
+        &rig.scope.toolchain_root,
+        "second-program",
+        &rig.lock.tools[1].version,
+    )
+    .join("bin/second-program");
+    assert_eq!(
+        fs::read_link(&second_path).expect("the second link is a symlink"),
+        second_target
+    );
+    assert_eq!(
+        fs::read_to_string(first_path.join("a-person-file")).expect("the directory stays"),
+        "keep\n",
+        "the directory at the blocked link is untouched"
+    );
+    assert_eq!(
+        fs::read_link(&user_link).expect("the unrelated user link stays"),
+        user_target,
+        "an unrelated user link in the same folder is untouched"
+    );
+    let record = read_record(&record_file(&rig.context()));
+    assert_eq!(
+        record.links.get(&second_path),
+        Some(&second_target),
+        "the made link is recorded: {record:?}"
+    );
+    assert!(
+        !record.links.contains_key(&first_path),
+        "the blocked path is not recorded as a made link: {record:?}"
+    );
+}
+
+#[test]
+fn the_first_of_two_blocked_postinstall_links_is_reported_and_a_later_link_is_still_made() {
+    let mut rig = Rig::new();
+    let first: LockedTool = a_linked_tool(
+        &rig,
+        "cargo:first-blocked",
+        "first-blocked-program",
+        "first-blocked-link",
+        ".cache/first-blocked-bin",
+    );
+    let second: LockedTool = a_linked_tool(
+        &rig,
+        "cargo:second-blocked",
+        "second-blocked-program",
+        "second-blocked-link",
+        ".cache/second-blocked-bin",
+    );
+    let third: LockedTool = a_linked_tool(
+        &rig,
+        "cargo:third-linked",
+        "third-linked-program",
+        "third-linked-link",
+        ".cache/third-linked-bin",
+    );
+    rig.lock.tools = vec![first, second, third];
+    let first_path: PathBuf = rig
+        .scope
+        .root
+        .join(".cache/first-blocked-bin/first-blocked-link");
+    let second_path: PathBuf = rig
+        .scope
+        .root
+        .join(".cache/second-blocked-bin/second-blocked-link");
+    fs::create_dir_all(&first_path).expect("a directory blocks the first link");
+    fs::create_dir_all(&second_path).expect("a directory blocks the second link");
+    let tools: Vec<&LockedTool> = rig.lock.tools.iter().collect();
+    let outcome = make_postinstall_links(&rig.context(), &tools);
+    let error = outcome.error.as_ref().expect("both blocked links fail");
+    assert!(
+        error.text().contains(&first_path.display().to_string()),
+        "the first failure is kept: {error}"
+    );
+    assert!(
+        !error.text().contains(&second_path.display().to_string()),
+        "a later failure does not replace the first: {error}"
+    );
+    assert_eq!(outcome.made.len(), 1, "the third link is made: {outcome:?}");
+    assert_eq!(
+        outcome.made[0].path,
+        rig.scope
+            .root
+            .join(".cache/third-linked-bin/third-linked-link"),
+        "the later independent entry was attempted"
+    );
+    assert!(
+        first_path.is_dir() && second_path.is_dir(),
+        "both directories stay"
+    );
+}
+
+#[test]
+fn a_failed_link_keeps_a_declared_target_in_the_record_and_retires_a_stale_link() {
+    let mut rig = rig_with_program();
+    let stale: LockedTool = a_linked_tool(
+        &rig,
+        "cargo:stale-linked",
+        "stale-linked-program",
+        "stale-linked-link",
+        ".cache/stale-linked-bin",
+    );
+    rig.lock.tools.push(stale);
+    fs::write(&rig.scope.lock_file, super::lock::render_lock(&rig.lock))
+        .expect("publish the lock with both links");
+    sync(&rig);
+    let link = declared_link(&mut rig);
+    let declared_path: PathBuf = link_path(&rig, &link);
+    let declared_target: PathBuf =
+        fs::read_link(&declared_path).expect("the first pass made the declared link");
+    let stale_path: PathBuf = rig
+        .scope
+        .root
+        .join(".cache/stale-linked-bin/stale-linked-link");
+    assert!(
+        stale_path.is_symlink(),
+        "the first pass made the stale link"
+    );
+
+    let blocked: LockedTool = a_linked_tool(
+        &rig,
+        "cargo:blocked-linked",
+        "blocked-linked-program",
+        "blocked-linked-link",
+        ".cache/blocked-linked-bin",
+    );
+    rig.lock
+        .tools
+        .retain(|tool| return tool.declaration.id != "cargo:stale-linked");
+    rig.lock.tools.push(blocked);
+    fs::write(&rig.scope.lock_file, super::lock::render_lock(&rig.lock))
+        .expect("publish the lock that dropped the stale link");
+    let blocked_path: PathBuf = rig
+        .scope
+        .root
+        .join(".cache/blocked-linked-bin/blocked-linked-link");
+    fs::create_dir_all(&blocked_path).expect("a directory blocks the new link");
+    fs::remove_file(
+        current_link(&rig.scope.toolchain_root, "monochromatic-chromapm")
+            .join("bin")
+            .join(PROGRAM),
+    )
+    .expect("the declared program is temporarily absent, so its link is not remade");
+
+    let tools: Vec<&LockedTool> = rig.lock.tools.iter().collect();
+    let error = sync_postinstall_links(&rig.context(), &tools)
+        .expect_err("the blocked link fails the pass");
+    assert!(
+        error.text().contains(&blocked_path.display().to_string()),
+        "{error}"
+    );
+    assert!(
+        blocked_path.is_dir(),
+        "the directory that blocked the link stays"
+    );
+    assert!(
+        !exists_at(&stale_path),
+        "the stale link is retired even though another link failed"
+    );
+    assert_eq!(
+        fs::read_link(&declared_path).expect("the declared link stays"),
+        declared_target
+    );
+    let record = read_record(&record_file(&rig.context()));
+    assert_eq!(
+        record.links.get(&declared_path),
+        Some(&declared_target),
+        "a recorded target the lock still declares is protected: {record:?}"
+    );
+    assert!(
+        !record.links.contains_key(&stale_path),
+        "the stale record entry leaves with its link: {record:?}"
+    );
+    assert!(
+        !record.links.contains_key(&blocked_path),
+        "the blocked path is not recorded as made: {record:?}"
+    );
 }
 
 #[test]

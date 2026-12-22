@@ -1,0 +1,17 @@
+{
+  "request": {
+    "operation": "sourceFolder",
+    "childRequest": {
+      "paths": [
+        "the_crate/lib.rs"
+      ]
+    }
+  },
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "SourceLayoutError",
+      "message": "the crate's Cargo.toml names 'the_crate/lib.rs', which stands outside 'src/', so the move cannot read a source root"
+    }
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "about": "The package BUILD tasks that run the fresh build step and the proof steps they keep.",
+  "captureRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "sources": [
+    "package/git-policy/cli/BUILD",
+    "package/git-policy/cli/bin/native-build-fresh.ts",
+    "package/git-policy/cli/bin/native-build-fresh-steps.ts",
+    "package/git-policy/cli/bin/native-build-fresh-workspace.ts"
+  ],
+  "recordKind": "task-declarations",
+  "normalizedFields": [],
+  "buildTasks": [
+    {
+      "task": "native:build",
+      "profile": "dev",
+      "words": [
+        "node",
+        "bin/native-build-fresh.ts"
+      ]
+    },
+    {
+      "task": "native:build:release",
+      "profile": "release",
+      "words": [
+        "node",
+        "bin/native-build-fresh.ts",
+        "--release"
+      ]
+    },
+    {
+      "task": "build",
+      "profile": "release",
+      "words": [
+        "node",
+        "bin/native-build-fresh.ts",
+        "--release"
+      ]
+    }
+  ],
+  "proofTasks": [
+    {
+      "task": "test:service-manager",
+      "proof": "bin/service-manager-proof.ts",
+      "steps": [
+        [
+          "node",
+          "bin/native-build-fresh.ts"
+        ],
+        [
+          "node",
+          "bin/service-manager-proof.ts"
+        ]
+      ]
+    },
+    {
+      "task": "test:service-manager:install",
+      "proof": "bin/service-manager-install-proof.ts",
+      "steps": [
+        [
+          "node",
+          "bin/native-build-fresh.ts"
+        ],
+        [
+          "node",
+          "bin/service-manager-install-proof.ts"
+        ]
+      ]
+    }
+  ]
+}

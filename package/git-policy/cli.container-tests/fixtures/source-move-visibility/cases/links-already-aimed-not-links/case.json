@@ -1,0 +1,27 @@
+{
+  "expected": {
+    "ok": true,
+    "value": []
+  },
+  "name": "links-already-aimed-not-links",
+  "request": {
+    "base": "links",
+    "folderPaths": {
+      "target_one": "native/target_one"
+    },
+    "levelTake": false,
+    "links": [
+      {
+        "from": "src/native/reader_folder/uses/missing",
+        "to": "src/native/reader_folder/uses/source_folder"
+      },
+      {
+        "from": "src/native/reader_folder/uses/source_folder",
+        "to": "src/native/reader_folder/reader.rs"
+      }
+    ],
+    "operation": "linksAlreadyAimed",
+    "sourceFolder": "native/source_folder",
+    "sourceRoot": "native"
+  }
+}

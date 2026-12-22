@@ -1,0 +1,18 @@
+{
+  "request": {
+    "operation": "manifestPaths",
+    "childRequest": {
+      "text": "[package]\nedition = \"2021\"\n[lib]\npath = \"src/lib.rs\"\n[profile.x]\nedition = \"2024\"\n[[bin]]\npath = \"src/main.rs\"\n"
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "edition": "2024",
+      "paths": [
+        "src/lib.rs",
+        "src/main.rs"
+      ]
+    }
+  }
+}

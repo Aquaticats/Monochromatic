@@ -1,0 +1,37 @@
+{
+  "name": "cli-write-group-summary",
+  "topic": "links",
+  "request": {
+    "operation": "link.cli",
+    "write": true,
+    "allowList": null
+  },
+  "links": [],
+  "expected": {
+    "stdout": "native-write-uses-links: write run of layout-allow-list/folder-rule.txt\nline 1: wrote src/native/household/uses/neighbour -> ../../neighbour, and deleted the line\ntotals: entries read: 1, this tool's: 1, writes: 1, refusals: 0, faults: 0\n",
+    "stderr": "",
+    "exitCode": 0,
+    "after": {
+      "layout-allow-list/folder-rule.txt": {
+        "kind": "file",
+        "text": ""
+      },
+      "src/native/household/mod.rs": {
+        "kind": "file",
+        "text": "// A source file of the fixture crate.\n"
+      },
+      "src/native/household/one/mod.rs": {
+        "kind": "file",
+        "text": "// A source file of the fixture crate.\n"
+      },
+      "src/native/household/uses/neighbour": {
+        "kind": "link",
+        "text": "../../neighbour"
+      },
+      "src/native/neighbour/mod.rs": {
+        "kind": "file",
+        "text": "// A source file of the fixture crate.\n"
+      }
+    }
+  }
+}

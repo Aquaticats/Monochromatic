@@ -1,0 +1,530 @@
+{
+  "suite": "shared mutation shell body",
+  "sourceRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "nodeVersion": "v26.15.1",
+  "sourceFiles": [
+    "package/mutation-test/cli-cargo-mutants/src/shell-body.ts"
+  ],
+  "normalization": "No paths or clocks enter these cases.",
+  "cases": [
+    {
+      "id": "shape-base",
+      "operation": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "900",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--timeout' '900' '--file' 'src/native/a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "shape-five-attempts",
+      "operation": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 5,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "900",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3 4 5; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--timeout' '900' '--file' 'src/native/a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "shape-one-attempt",
+      "operation": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 1,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "900",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--timeout' '900' '--file' 'src/native/a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "appends-gate-slot-options-before-task-runner",
+      "operation": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [
+          "--slot-count",
+          "4"
+        ],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "900",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' '--slot-count' '4' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--timeout' '900' '--file' 'src/native/a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "quotes-adversarial-task-arguments",
+      "operation": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--file",
+          "src/native/plain.rs",
+          "--memory",
+          "plain.rs",
+          "--file",
+          "src/native/with space.rs",
+          "--memory",
+          "with space.rs",
+          "--file",
+          "src/native/single'quote.rs",
+          "--memory",
+          "single'quote.rs",
+          "--file",
+          "src/native/double\"quote.rs",
+          "--memory",
+          "double\"quote.rs",
+          "--file",
+          "src/native/dollar$HOME.rs",
+          "--memory",
+          "dollar$HOME.rs",
+          "--file",
+          "src/native/semi;colon.rs",
+          "--memory",
+          "semi;colon.rs",
+          "--file",
+          "src/native/amp&&pipe||bar|.rs",
+          "--memory",
+          "amp&&pipe||bar|.rs",
+          "--file",
+          "src/native/`backtick`.rs",
+          "--memory",
+          "`backtick`.rs",
+          "--file",
+          "src/native/$(substitution).rs",
+          "--memory",
+          "$(substitution).rs",
+          "--file",
+          "src/native/glob*?[x].rs",
+          "--memory",
+          "glob*?[x].rs",
+          "--file",
+          "src/native/back\\slash.rs",
+          "--memory",
+          "back\\slash.rs",
+          "--file",
+          "src/native/-leading-hyphen.rs",
+          "--memory",
+          "-leading-hyphen.rs",
+          "--file",
+          "src/native/new\nline.rs",
+          "--memory",
+          "new\nline.rs",
+          "--file",
+          "src/native/carriage\rreturn.rs",
+          "--memory",
+          "carriage\rreturn.rs",
+          "--file",
+          "src/native/'; touch pwned; echo '",
+          "--memory",
+          "'; touch pwned; echo '",
+          "--file",
+          "src/native/tab\tseparated.rs",
+          "--memory",
+          "tab\tseparated.rs",
+          "--file",
+          "src/native/dir/nested/file.rs",
+          "--memory",
+          "dir/nested/file.rs",
+          "--file",
+          "src/native/unicode-é中.rs",
+          "--memory",
+          "unicode-é中.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--file' 'src/native/plain.rs' '--memory' 'plain.rs' '--file' 'src/native/with space.rs' '--memory' 'with space.rs' '--file' 'src/native/single'\\''quote.rs' '--memory' 'single'\\''quote.rs' '--file' 'src/native/double\"quote.rs' '--memory' 'double\"quote.rs' '--file' 'src/native/dollar$HOME.rs' '--memory' 'dollar$HOME.rs' '--file' 'src/native/semi;colon.rs' '--memory' 'semi;colon.rs' '--file' 'src/native/amp&&pipe||bar|.rs' '--memory' 'amp&&pipe||bar|.rs' '--file' 'src/native/`backtick`.rs' '--memory' '`backtick`.rs' '--file' 'src/native/$(substitution).rs' '--memory' '$(substitution).rs' '--file' 'src/native/glob*?[x].rs' '--memory' 'glob*?[x].rs' '--file' 'src/native/back\\slash.rs' '--memory' 'back\\slash.rs' '--file' 'src/native/-leading-hyphen.rs' '--memory' '-leading-hyphen.rs' '--file' 'src/native/new\nline.rs' '--memory' 'new\nline.rs' '--file' 'src/native/carriage\rreturn.rs' '--memory' 'carriage\rreturn.rs' '--file' 'src/native/'\\''; touch pwned; echo '\\''' '--memory' ''\\''; touch pwned; echo '\\''' '--file' 'src/native/tab\tseparated.rs' '--memory' 'tab\tseparated.rs' '--file' 'src/native/dir/nested/file.rs' '--memory' 'dir/nested/file.rs' '--file' 'src/native/unicode-é中.rs' '--memory' 'unicode-é中.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "quotes-adversarial-gate-slot-path",
+      "operation": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "'; touch pwned; echo '",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "900",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node ''\\''; touch pwned; echo '\\''' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--timeout' '900' '--file' 'src/native/a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "quotes-custom-retry-marker",
+      "operation": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED\t'x'\\y\nline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "900",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--timeout' '900' '--file' 'src/native/a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED\t'\\''x'\\''\\y\nline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "quotes-adversarial-log-base",
+      "operation": "buildShellBody",
+      "input": {
+        "logBase": "dir/with space/$(x)`y`\nnext.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "900",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='dir/with space/$(x)`y`\nnext.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--timeout' '900' '--file' 'src/native/a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "quotes-adversarial-task",
+      "operation": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//p:t'$(x)`y`;z",
+        "taskArguments": [
+          "--timeout",
+          "900",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "log='/l/c.log'; for attempt in 1 2 3; do node '/x/gate-slot.ts' pants --no-pantsd run '//p:t'\\''$(x)`y`;z' -- '--timeout' '900' '--file' 'src/native/a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+      }
+    },
+    {
+      "id": "rejects-zero-attempt-count",
+      "operation": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 0,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "900",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "The attempt count must be a positive whole number, got 0."
+        }
+      }
+    },
+    {
+      "id": "rejects-negative-attempt-count",
+      "operation": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": -1,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "900",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "The attempt count must be a positive whole number, got -1."
+        }
+      }
+    },
+    {
+      "id": "rejects-fractional-attempt-count",
+      "operation": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 1.5,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "900",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "The attempt count must be a positive whole number, got 1.5."
+        }
+      }
+    },
+    {
+      "id": "rejects-unsafe-integer-attempt-count",
+      "operation": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 9007199254740992,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "900",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "The attempt count must be a positive whole number, got 9007199254740992."
+        }
+      }
+    },
+    {
+      "id": "rejects-nul-in-log-base",
+      "operation": "buildShellBody",
+      "input": {
+        "logBase": "a\u0000b",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "900",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "A shell body argument cannot contain a NUL character, got \"a\\u0000b\"."
+        }
+      }
+    },
+    {
+      "id": "rejects-nul-in-retry-marker",
+      "operation": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "a\u0000b",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "900",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "A shell body argument cannot contain a NUL character, got \"a\\u0000b\"."
+        }
+      }
+    },
+    {
+      "id": "rejects-nul-in-gate-slot-path",
+      "operation": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "a\u0000b",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "900",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "A shell body argument cannot contain a NUL character, got \"a\\u0000b\"."
+        }
+      }
+    },
+    {
+      "id": "rejects-nul-in-gate-slot-argument",
+      "operation": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [
+          "a\u0000b"
+        ],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--timeout",
+          "900",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "A shell body argument cannot contain a NUL character, got \"a\\u0000b\"."
+        }
+      }
+    },
+    {
+      "id": "rejects-nul-in-task",
+      "operation": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "a\u0000b",
+        "taskArguments": [
+          "--timeout",
+          "900",
+          "--file",
+          "src/native/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "A shell body argument cannot contain a NUL character, got \"a\\u0000b\"."
+        }
+      }
+    },
+    {
+      "id": "rejects-nul-in-task-argument",
+      "operation": "buildShellBody",
+      "input": {
+        "logBase": "/l/c.log",
+        "attempts": 3,
+        "retryMarker": "FAILED   Unmutated baseline",
+        "gateSlotPath": "/x/gate-slot.ts",
+        "gateSlotArguments": [],
+        "task": "//package/p/cli:native.mutation.scoped",
+        "taskArguments": [
+          "--file",
+          "a\u0000b"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "A shell body argument cannot contain a NUL character, got \"a\\u0000b\"."
+        }
+      }
+    }
+  ]
+}

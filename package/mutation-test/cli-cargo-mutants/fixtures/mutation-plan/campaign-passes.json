@@ -1,0 +1,1188 @@
+{
+  "suite": "shared mutation campaign passes",
+  "sourceRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "nodeVersion": "v26.15.1",
+  "sourceFiles": [
+    "package/mutation-test/cli-cargo-mutants/src/campaign-passes.ts",
+    "package/mutation-test/cli-cargo-mutants/src/campaign-pass-one.ts",
+    "package/mutation-test/cli-cargo-mutants/src/campaign-report.ts",
+    "package/mutation-test/cli-cargo-mutants/src/campaign-files.ts"
+  ],
+  "normalization": "The disposable fixture directory path is replaced by <root>; the mkdtemp suffix of the build context is replaced by fixture-context-<random>. Only selected evidence files, scored.log and podman create arguments are recorded.",
+  "cases": [
+    {
+      "id": "select-tests-adds-filterset-and-no-tests-before-first-bare-separator",
+      "operation": "selectTestsArguments",
+      "input": {
+        "command": [
+          "cargo",
+          "mutants",
+          "--file",
+          "a.rs",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ],
+        "filterset": "kind(lib) & test(/^(?:a|b)::/)"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "cargo",
+          "mutants",
+          "--file",
+          "a.rs",
+          "--cargo-test-arg=--filterset=kind(lib) & test(/^(?:a|b)::/)",
+          "--cargo-test-arg=--no-tests=pass",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      }
+    },
+    {
+      "id": "select-tests-appends-at-end-without-bare-separator",
+      "operation": "selectTestsArguments",
+      "input": {
+        "command": [
+          "cargo",
+          "mutants"
+        ],
+        "filterset": "all()"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "cargo",
+          "mutants",
+          "--cargo-test-arg=--filterset=all()",
+          "--cargo-test-arg=--no-tests=pass"
+        ]
+      }
+    },
+    {
+      "id": "select-tests-rejects-empty-expression",
+      "operation": "selectTestsArguments",
+      "input": {
+        "command": [
+          "cargo"
+        ],
+        "filterset": " "
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "A test selection needs a nextest filterset expression, but it is empty."
+        }
+      }
+    },
+    {
+      "id": "skip-baseline-replaces-run-after-flag",
+      "operation": "skipBaselineArguments",
+      "input": {
+        "command": [
+          "cargo",
+          "mutants",
+          "--baseline",
+          "run",
+          "--timeout",
+          "9"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "cargo",
+          "mutants",
+          "--baseline",
+          "skip",
+          "--timeout",
+          "9"
+        ]
+      }
+    },
+    {
+      "id": "skip-baseline-rejects-command-without-run",
+      "operation": "skipBaselineArguments",
+      "input": {
+        "command": [
+          "cargo",
+          "mutants",
+          "--baseline",
+          "skip"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "A baseline skip replaces a baseline run, but this campaign command has no --baseline run."
+        }
+      }
+    },
+    {
+      "id": "skip-baseline-rejects-command-without-flag",
+      "operation": "skipBaselineArguments",
+      "input": {
+        "command": [
+          "cargo",
+          "mutants"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "A baseline skip replaces a baseline run, but this campaign command has no --baseline run."
+        }
+      }
+    },
+    {
+      "id": "skip-baseline-rejects-flag-at-end",
+      "operation": "skipBaselineArguments",
+      "input": {
+        "command": [
+          "cargo",
+          "mutants",
+          "--baseline"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "A baseline skip replaces a baseline run, but this campaign command has no --baseline run."
+        }
+      }
+    },
+    {
+      "id": "two-pass-all-caught-in-pass-one",
+      "operation": "fixtureCampaignScenarios",
+      "input": {
+        "environments": [
+          {
+            "FAKE_MUTANTS": "src/a.rs:1:1: replace a,src/a.rs:2:1: replace b,src/a.rs:3:1: replace c,src/a.rs:4:1: replace d,src/a.rs:5:1: replace e",
+            "FIXTURE_PASS_ONE": "1",
+            "FIXTURE_BASELINE_PROOF": "gate evidence"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "files": {
+            "campaign.json": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\",\n    \"--in-place\",\n    \"--baseline\",\n    \"run\",\n    \"--iterate\",\n    \"--build-timeout\",\n    \"1\",\n    \"--timeout\",\n    \"1\",\n    \"--no-config\",\n    \"--no-shuffle\",\n    \"--test-tool\",\n    \"nextest\",\n    \"--output\",\n    \"/report\",\n    \"--cargo-arg=--offline\",\n    \"--cargo-arg=--locked\",\n    \"--exclude-re\",\n    \"replace \\\\+= with \\\\*=\",\n    \"--exclude-re\",\n    \"replace -= with /=\"\n  ],\n  \"passes\": 2\n}\n",
+            "exit.json": "{\n  \"status\": 0,\n  \"signal\": null,\n  \"reportCopied\": true,\n  \"passes\": {\n    \"passOne\": {\n      \"finished\": true,\n      \"attempt\": 1,\n      \"scored\": 5,\n      \"survivors\": 0\n    },\n    \"passTwo\": {\n      \"ran\": false,\n      \"unscoredSurvivors\": 0\n    }\n  }\n}\n",
+            "pass-1/exit.json": "{\n  \"status\": 0,\n  \"signal\": null,\n  \"reportCopied\": true,\n  \"attempt\": 1,\n  \"skippedMutants\": 0\n}\n",
+            "mutants.out/caught.txt": "src/a.rs:1:1: replace a\nsrc/a.rs:2:1: replace b\nsrc/a.rs:3:1: replace c\nsrc/a.rs:4:1: replace d\nsrc/a.rs:5:1: replace e\n",
+            "mutants.out/missed.txt": "",
+            "mutants.out/timeout.txt": "",
+            "mutants.out/unviable.txt": "",
+            "mutants.out/outcomes.json": "{\n  \"outcomes\": [\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:1:1: replace a\"\n        }\n      },\n      \"summary\": \"caught\"\n    },\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:2:1: replace b\"\n        }\n      },\n      \"summary\": \"caught\"\n    },\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:3:1: replace c\"\n        }\n      },\n      \"summary\": \"caught\"\n    },\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:4:1: replace d\"\n        }\n      },\n      \"summary\": \"caught\"\n    },\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:5:1: replace e\"\n        }\n      },\n      \"summary\": \"caught\"\n    }\n  ],\n  \"total_mutants\": 5,\n  \"caught\": 5,\n  \"missed\": 0,\n  \"timeout\": 0,\n  \"unviable\": 0,\n  \"success\": 0\n}\n",
+            "pass-1/mutants.out/caught.txt": "src/a.rs:1:1: replace a\nsrc/a.rs:2:1: replace b\nsrc/a.rs:3:1: replace c\nsrc/a.rs:4:1: replace d\nsrc/a.rs:5:1: replace e\n",
+            "pass-1/mutants.out/missed.txt": "",
+            "pass-1/mutants.out/timeout.txt": "",
+            "pass-1/mutants.out/unviable.txt": "",
+            "pass-1/mutants.out/mutants.json": "[\"src/a.rs:1:1: replace a\",\"src/a.rs:2:1: replace b\",\"src/a.rs:3:1: replace c\",\"src/a.rs:4:1: replace d\",\"src/a.rs:5:1: replace e\"]"
+          },
+          "scoredLog": [
+            "1:src/a.rs:1:1: replace a",
+            "1:src/a.rs:2:1: replace b",
+            "1:src/a.rs:3:1: replace c",
+            "1:src/a.rs:4:1: replace d",
+            "1:src/a.rs:5:1: replace e"
+          ],
+          "containersByRun": [
+            [
+              [
+                "create",
+                "--name",
+                "cargo-mutants-01b4b8fc3c88-pass-1",
+                "--init",
+                "--network=none",
+                "--userns=keep-id:uid=1000,gid=1000",
+                "--volume",
+                "<root>/work/target/verification/fixture-01b4b8fc3c88/pass-1/attempt-001:/report:z",
+                "--memory=2g",
+                "--cpus=2",
+                "--pids-limit=512",
+                "--blkio-weight=10",
+                "--cgroup-conf=io.weight=10",
+                "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "cargo",
+                "mutants",
+                "--in-place",
+                "--baseline",
+                "skip",
+                "--iterate",
+                "--build-timeout",
+                "1",
+                "--timeout",
+                "1",
+                "--no-config",
+                "--no-shuffle",
+                "--test-tool",
+                "nextest",
+                "--output",
+                "/report",
+                "--cargo-arg=--offline",
+                "--cargo-arg=--locked",
+                "--exclude-re",
+                "replace \\+= with \\*=",
+                "--exclude-re",
+                "replace -= with /=",
+                "--cargo-test-arg=--filterset=kind(lib)",
+                "--cargo-test-arg=--no-tests=pass"
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "two-pass-pass-two-catches-survivors",
+      "operation": "fixtureCampaignScenarios",
+      "input": {
+        "environments": [
+          {
+            "FAKE_MUTANTS": "src/a.rs:1:1: replace a,src/a.rs:2:1: replace b,src/a.rs:3:1: replace c,src/a.rs:4:1: replace d,src/a.rs:5:1: replace e",
+            "FIXTURE_PASS_ONE": "1",
+            "FIXTURE_BASELINE_PROOF": "gate evidence",
+            "FAKE_PASS_ONE_MISSED": "src/a.rs:2:1: replace b,src/a.rs:4:1: replace d"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "files": {
+            "campaign.json": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\",\n    \"--in-place\",\n    \"--baseline\",\n    \"run\",\n    \"--iterate\",\n    \"--build-timeout\",\n    \"1\",\n    \"--timeout\",\n    \"1\",\n    \"--no-config\",\n    \"--no-shuffle\",\n    \"--test-tool\",\n    \"nextest\",\n    \"--output\",\n    \"/report\",\n    \"--cargo-arg=--offline\",\n    \"--cargo-arg=--locked\",\n    \"--exclude-re\",\n    \"replace \\\\+= with \\\\*=\",\n    \"--exclude-re\",\n    \"replace -= with /=\"\n  ],\n  \"passes\": 2\n}\n",
+            "exit.json": "{\n  \"status\": 0,\n  \"signal\": null,\n  \"reportCopied\": true,\n  \"attempt\": 1,\n  \"skippedMutants\": 3,\n  \"passes\": {\n    \"passOne\": {\n      \"finished\": true,\n      \"attempt\": 1,\n      \"scored\": 5,\n      \"survivors\": 2\n    },\n    \"passTwo\": {\n      \"ran\": true,\n      \"unscoredSurvivors\": 2\n    }\n  }\n}\n",
+            "pass-1/exit.json": "{\n  \"status\": 2,\n  \"signal\": null,\n  \"reportCopied\": true,\n  \"attempt\": 1,\n  \"skippedMutants\": 0\n}\n",
+            "mutants.out/caught.txt": "src/a.rs:1:1: replace a\nsrc/a.rs:3:1: replace c\nsrc/a.rs:5:1: replace e\nsrc/a.rs:2:1: replace b\nsrc/a.rs:4:1: replace d\n",
+            "mutants.out/missed.txt": "",
+            "mutants.out/timeout.txt": "",
+            "mutants.out/unviable.txt": "",
+            "mutants.out/outcomes.json": "{\n  \"outcomes\": [\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:1:1: replace a\"\n        }\n      },\n      \"summary\": \"caught\"\n    },\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:3:1: replace c\"\n        }\n      },\n      \"summary\": \"caught\"\n    },\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:5:1: replace e\"\n        }\n      },\n      \"summary\": \"caught\"\n    },\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:2:1: replace b\"\n        }\n      },\n      \"summary\": \"caught\"\n    },\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:4:1: replace d\"\n        }\n      },\n      \"summary\": \"caught\"\n    }\n  ],\n  \"total_mutants\": 5,\n  \"caught\": 5,\n  \"missed\": 0,\n  \"timeout\": 0,\n  \"unviable\": 0,\n  \"success\": 0\n}\n",
+            "pass-1/mutants.out/caught.txt": "src/a.rs:1:1: replace a\nsrc/a.rs:3:1: replace c\nsrc/a.rs:5:1: replace e\n",
+            "pass-1/mutants.out/missed.txt": "src/a.rs:2:1: replace b\nsrc/a.rs:4:1: replace d\n",
+            "pass-1/mutants.out/timeout.txt": "",
+            "pass-1/mutants.out/unviable.txt": "",
+            "pass-1/mutants.out/mutants.json": "[\"src/a.rs:1:1: replace a\",\"src/a.rs:2:1: replace b\",\"src/a.rs:3:1: replace c\",\"src/a.rs:4:1: replace d\",\"src/a.rs:5:1: replace e\"]"
+          },
+          "scoredLog": [
+            "1:src/a.rs:1:1: replace a",
+            "1:src/a.rs:2:1: replace b",
+            "1:src/a.rs:3:1: replace c",
+            "1:src/a.rs:4:1: replace d",
+            "1:src/a.rs:5:1: replace e",
+            "2:src/a.rs:2:1: replace b",
+            "2:src/a.rs:4:1: replace d"
+          ],
+          "containersByRun": [
+            [
+              [
+                "create",
+                "--name",
+                "cargo-mutants-01b4b8fc3c88-pass-1",
+                "--init",
+                "--network=none",
+                "--userns=keep-id:uid=1000,gid=1000",
+                "--volume",
+                "<root>/work/target/verification/fixture-01b4b8fc3c88/pass-1/attempt-001:/report:z",
+                "--memory=2g",
+                "--cpus=2",
+                "--pids-limit=512",
+                "--blkio-weight=10",
+                "--cgroup-conf=io.weight=10",
+                "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "cargo",
+                "mutants",
+                "--in-place",
+                "--baseline",
+                "skip",
+                "--iterate",
+                "--build-timeout",
+                "1",
+                "--timeout",
+                "1",
+                "--no-config",
+                "--no-shuffle",
+                "--test-tool",
+                "nextest",
+                "--output",
+                "/report",
+                "--cargo-arg=--offline",
+                "--cargo-arg=--locked",
+                "--exclude-re",
+                "replace \\+= with \\*=",
+                "--exclude-re",
+                "replace -= with /=",
+                "--cargo-test-arg=--filterset=kind(lib)",
+                "--cargo-test-arg=--no-tests=pass"
+              ],
+              [
+                "create",
+                "--name",
+                "cargo-mutants-01b4b8fc3c88",
+                "--init",
+                "--network=none",
+                "--userns=keep-id:uid=1000,gid=1000",
+                "--volume",
+                "<root>/work/target/verification/fixture-01b4b8fc3c88/attempt-001:/report:z",
+                "--memory=2g",
+                "--cpus=2",
+                "--pids-limit=512",
+                "--blkio-weight=10",
+                "--cgroup-conf=io.weight=10",
+                "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "cargo",
+                "mutants",
+                "--in-place",
+                "--baseline",
+                "skip",
+                "--iterate",
+                "--build-timeout",
+                "1",
+                "--timeout",
+                "1",
+                "--no-config",
+                "--no-shuffle",
+                "--test-tool",
+                "nextest",
+                "--output",
+                "/report",
+                "--cargo-arg=--offline",
+                "--cargo-arg=--locked",
+                "--exclude-re",
+                "replace \\+= with \\*=",
+                "--exclude-re",
+                "replace -= with /="
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "two-pass-pass-one-timeout-caught-in-pass-two",
+      "operation": "fixtureCampaignScenarios",
+      "input": {
+        "environments": [
+          {
+            "FAKE_MUTANTS": "src/a.rs:1:1: replace a,src/a.rs:2:1: replace b,src/a.rs:3:1: replace c,src/a.rs:4:1: replace d,src/a.rs:5:1: replace e",
+            "FIXTURE_PASS_ONE": "1",
+            "FIXTURE_BASELINE_PROOF": "gate evidence",
+            "FAKE_PASS_ONE_MISSED": "src/a.rs:2:1: replace b",
+            "FAKE_PASS_ONE_TIMEOUT": "src/a.rs:3:1: replace c"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "files": {
+            "campaign.json": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\",\n    \"--in-place\",\n    \"--baseline\",\n    \"run\",\n    \"--iterate\",\n    \"--build-timeout\",\n    \"1\",\n    \"--timeout\",\n    \"1\",\n    \"--no-config\",\n    \"--no-shuffle\",\n    \"--test-tool\",\n    \"nextest\",\n    \"--output\",\n    \"/report\",\n    \"--cargo-arg=--offline\",\n    \"--cargo-arg=--locked\",\n    \"--exclude-re\",\n    \"replace \\\\+= with \\\\*=\",\n    \"--exclude-re\",\n    \"replace -= with /=\"\n  ],\n  \"passes\": 2\n}\n",
+            "exit.json": "{\n  \"status\": 0,\n  \"signal\": null,\n  \"reportCopied\": true,\n  \"attempt\": 1,\n  \"skippedMutants\": 3,\n  \"passes\": {\n    \"passOne\": {\n      \"finished\": true,\n      \"attempt\": 1,\n      \"scored\": 5,\n      \"survivors\": 2\n    },\n    \"passTwo\": {\n      \"ran\": true,\n      \"unscoredSurvivors\": 2\n    }\n  }\n}\n",
+            "pass-1/exit.json": "{\n  \"status\": 3,\n  \"signal\": null,\n  \"reportCopied\": true,\n  \"attempt\": 1,\n  \"skippedMutants\": 0\n}\n",
+            "mutants.out/caught.txt": "src/a.rs:1:1: replace a\nsrc/a.rs:4:1: replace d\nsrc/a.rs:5:1: replace e\nsrc/a.rs:2:1: replace b\nsrc/a.rs:3:1: replace c\n",
+            "mutants.out/missed.txt": "",
+            "mutants.out/timeout.txt": "",
+            "mutants.out/unviable.txt": "",
+            "mutants.out/outcomes.json": "{\n  \"outcomes\": [\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:1:1: replace a\"\n        }\n      },\n      \"summary\": \"caught\"\n    },\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:4:1: replace d\"\n        }\n      },\n      \"summary\": \"caught\"\n    },\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:5:1: replace e\"\n        }\n      },\n      \"summary\": \"caught\"\n    },\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:2:1: replace b\"\n        }\n      },\n      \"summary\": \"caught\"\n    },\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:3:1: replace c\"\n        }\n      },\n      \"summary\": \"caught\"\n    }\n  ],\n  \"total_mutants\": 5,\n  \"caught\": 5,\n  \"missed\": 0,\n  \"timeout\": 0,\n  \"unviable\": 0,\n  \"success\": 0\n}\n",
+            "pass-1/mutants.out/caught.txt": "src/a.rs:1:1: replace a\nsrc/a.rs:4:1: replace d\nsrc/a.rs:5:1: replace e\n",
+            "pass-1/mutants.out/missed.txt": "src/a.rs:2:1: replace b\n",
+            "pass-1/mutants.out/timeout.txt": "src/a.rs:3:1: replace c\n",
+            "pass-1/mutants.out/unviable.txt": "",
+            "pass-1/mutants.out/mutants.json": "[\"src/a.rs:1:1: replace a\",\"src/a.rs:2:1: replace b\",\"src/a.rs:3:1: replace c\",\"src/a.rs:4:1: replace d\",\"src/a.rs:5:1: replace e\"]"
+          },
+          "scoredLog": [
+            "1:src/a.rs:1:1: replace a",
+            "1:src/a.rs:2:1: replace b",
+            "1:src/a.rs:3:1: replace c",
+            "1:src/a.rs:4:1: replace d",
+            "1:src/a.rs:5:1: replace e",
+            "2:src/a.rs:2:1: replace b",
+            "2:src/a.rs:3:1: replace c"
+          ],
+          "containersByRun": [
+            [
+              [
+                "create",
+                "--name",
+                "cargo-mutants-01b4b8fc3c88-pass-1",
+                "--init",
+                "--network=none",
+                "--userns=keep-id:uid=1000,gid=1000",
+                "--volume",
+                "<root>/work/target/verification/fixture-01b4b8fc3c88/pass-1/attempt-001:/report:z",
+                "--memory=2g",
+                "--cpus=2",
+                "--pids-limit=512",
+                "--blkio-weight=10",
+                "--cgroup-conf=io.weight=10",
+                "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "cargo",
+                "mutants",
+                "--in-place",
+                "--baseline",
+                "skip",
+                "--iterate",
+                "--build-timeout",
+                "1",
+                "--timeout",
+                "1",
+                "--no-config",
+                "--no-shuffle",
+                "--test-tool",
+                "nextest",
+                "--output",
+                "/report",
+                "--cargo-arg=--offline",
+                "--cargo-arg=--locked",
+                "--exclude-re",
+                "replace \\+= with \\*=",
+                "--exclude-re",
+                "replace -= with /=",
+                "--cargo-test-arg=--filterset=kind(lib)",
+                "--cargo-test-arg=--no-tests=pass"
+              ],
+              [
+                "create",
+                "--name",
+                "cargo-mutants-01b4b8fc3c88",
+                "--init",
+                "--network=none",
+                "--userns=keep-id:uid=1000,gid=1000",
+                "--volume",
+                "<root>/work/target/verification/fixture-01b4b8fc3c88/attempt-001:/report:z",
+                "--memory=2g",
+                "--cpus=2",
+                "--pids-limit=512",
+                "--blkio-weight=10",
+                "--cgroup-conf=io.weight=10",
+                "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "cargo",
+                "mutants",
+                "--in-place",
+                "--baseline",
+                "skip",
+                "--iterate",
+                "--build-timeout",
+                "1",
+                "--timeout",
+                "1",
+                "--no-config",
+                "--no-shuffle",
+                "--test-tool",
+                "nextest",
+                "--output",
+                "/report",
+                "--cargo-arg=--offline",
+                "--cargo-arg=--locked",
+                "--exclude-re",
+                "replace \\+= with \\*=",
+                "--exclude-re",
+                "replace -= with /="
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "two-pass-pass-two-misses-one",
+      "operation": "fixtureCampaignScenarios",
+      "input": {
+        "environments": [
+          {
+            "FAKE_MUTANTS": "src/a.rs:1:1: replace a,src/a.rs:2:1: replace b,src/a.rs:3:1: replace c,src/a.rs:4:1: replace d,src/a.rs:5:1: replace e",
+            "FIXTURE_PASS_ONE": "1",
+            "FIXTURE_BASELINE_PROOF": "gate evidence",
+            "FAKE_MISSED": "src/a.rs:2:1: replace b",
+            "FAKE_PASS_ONE_MISSED": "src/a.rs:4:1: replace d"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "files": {
+            "campaign.json": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\",\n    \"--in-place\",\n    \"--baseline\",\n    \"run\",\n    \"--iterate\",\n    \"--build-timeout\",\n    \"1\",\n    \"--timeout\",\n    \"1\",\n    \"--no-config\",\n    \"--no-shuffle\",\n    \"--test-tool\",\n    \"nextest\",\n    \"--output\",\n    \"/report\",\n    \"--cargo-arg=--offline\",\n    \"--cargo-arg=--locked\",\n    \"--exclude-re\",\n    \"replace \\\\+= with \\\\*=\",\n    \"--exclude-re\",\n    \"replace -= with /=\"\n  ],\n  \"passes\": 2\n}\n",
+            "exit.json": "{\n  \"status\": 2,\n  \"signal\": null,\n  \"reportCopied\": true,\n  \"attempt\": 1,\n  \"skippedMutants\": 3,\n  \"passes\": {\n    \"passOne\": {\n      \"finished\": true,\n      \"attempt\": 1,\n      \"scored\": 5,\n      \"survivors\": 2\n    },\n    \"passTwo\": {\n      \"ran\": true,\n      \"unscoredSurvivors\": 2\n    }\n  }\n}\n",
+            "pass-1/exit.json": "{\n  \"status\": 2,\n  \"signal\": null,\n  \"reportCopied\": true,\n  \"attempt\": 1,\n  \"skippedMutants\": 0\n}\n",
+            "mutants.out/caught.txt": "src/a.rs:1:1: replace a\nsrc/a.rs:3:1: replace c\nsrc/a.rs:5:1: replace e\nsrc/a.rs:4:1: replace d\n",
+            "mutants.out/missed.txt": "src/a.rs:2:1: replace b\n",
+            "mutants.out/timeout.txt": "",
+            "mutants.out/unviable.txt": "",
+            "mutants.out/outcomes.json": "{\n  \"outcomes\": [\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:1:1: replace a\"\n        }\n      },\n      \"summary\": \"caught\"\n    },\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:3:1: replace c\"\n        }\n      },\n      \"summary\": \"caught\"\n    },\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:5:1: replace e\"\n        }\n      },\n      \"summary\": \"caught\"\n    },\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:2:1: replace b\"\n        }\n      },\n      \"summary\": \"missed\"\n    },\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:4:1: replace d\"\n        }\n      },\n      \"summary\": \"caught\"\n    }\n  ],\n  \"total_mutants\": 5,\n  \"caught\": 4,\n  \"missed\": 1,\n  \"timeout\": 0,\n  \"unviable\": 0,\n  \"success\": 0\n}\n",
+            "pass-1/mutants.out/caught.txt": "src/a.rs:1:1: replace a\nsrc/a.rs:3:1: replace c\nsrc/a.rs:5:1: replace e\n",
+            "pass-1/mutants.out/missed.txt": "src/a.rs:2:1: replace b\nsrc/a.rs:4:1: replace d\n",
+            "pass-1/mutants.out/timeout.txt": "",
+            "pass-1/mutants.out/unviable.txt": "",
+            "pass-1/mutants.out/mutants.json": "[\"src/a.rs:1:1: replace a\",\"src/a.rs:2:1: replace b\",\"src/a.rs:3:1: replace c\",\"src/a.rs:4:1: replace d\",\"src/a.rs:5:1: replace e\"]"
+          },
+          "scoredLog": [
+            "1:src/a.rs:1:1: replace a",
+            "1:src/a.rs:2:1: replace b",
+            "1:src/a.rs:3:1: replace c",
+            "1:src/a.rs:4:1: replace d",
+            "1:src/a.rs:5:1: replace e",
+            "2:src/a.rs:2:1: replace b",
+            "2:src/a.rs:4:1: replace d"
+          ],
+          "containersByRun": [
+            [
+              [
+                "create",
+                "--name",
+                "cargo-mutants-01b4b8fc3c88-pass-1",
+                "--init",
+                "--network=none",
+                "--userns=keep-id:uid=1000,gid=1000",
+                "--volume",
+                "<root>/work/target/verification/fixture-01b4b8fc3c88/pass-1/attempt-001:/report:z",
+                "--memory=2g",
+                "--cpus=2",
+                "--pids-limit=512",
+                "--blkio-weight=10",
+                "--cgroup-conf=io.weight=10",
+                "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "cargo",
+                "mutants",
+                "--in-place",
+                "--baseline",
+                "skip",
+                "--iterate",
+                "--build-timeout",
+                "1",
+                "--timeout",
+                "1",
+                "--no-config",
+                "--no-shuffle",
+                "--test-tool",
+                "nextest",
+                "--output",
+                "/report",
+                "--cargo-arg=--offline",
+                "--cargo-arg=--locked",
+                "--exclude-re",
+                "replace \\+= with \\*=",
+                "--exclude-re",
+                "replace -= with /=",
+                "--cargo-test-arg=--filterset=kind(lib)",
+                "--cargo-test-arg=--no-tests=pass"
+              ],
+              [
+                "create",
+                "--name",
+                "cargo-mutants-01b4b8fc3c88",
+                "--init",
+                "--network=none",
+                "--userns=keep-id:uid=1000,gid=1000",
+                "--volume",
+                "<root>/work/target/verification/fixture-01b4b8fc3c88/attempt-001:/report:z",
+                "--memory=2g",
+                "--cpus=2",
+                "--pids-limit=512",
+                "--blkio-weight=10",
+                "--cgroup-conf=io.weight=10",
+                "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "cargo",
+                "mutants",
+                "--in-place",
+                "--baseline",
+                "skip",
+                "--iterate",
+                "--build-timeout",
+                "1",
+                "--timeout",
+                "1",
+                "--no-config",
+                "--no-shuffle",
+                "--test-tool",
+                "nextest",
+                "--output",
+                "/report",
+                "--cargo-arg=--offline",
+                "--cargo-arg=--locked",
+                "--exclude-re",
+                "replace \\+= with \\*=",
+                "--exclude-re",
+                "replace -= with /="
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "two-pass-pass-one-stopped-before-finishing",
+      "operation": "fixtureCampaignScenarios",
+      "input": {
+        "environments": [
+          {
+            "FAKE_MUTANTS": "src/a.rs:1:1: replace a,src/a.rs:2:1: replace b,src/a.rs:3:1: replace c,src/a.rs:4:1: replace d,src/a.rs:5:1: replace e",
+            "FIXTURE_PASS_ONE": "1",
+            "FIXTURE_BASELINE_PROOF": "gate evidence",
+            "FAKE_PASS_ONE_MISSED": "src/a.rs:2:1: replace b",
+            "FAKE_KILL_AFTER": "3"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "files": {
+            "campaign.json": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\",\n    \"--in-place\",\n    \"--baseline\",\n    \"run\",\n    \"--iterate\",\n    \"--build-timeout\",\n    \"1\",\n    \"--timeout\",\n    \"1\",\n    \"--no-config\",\n    \"--no-shuffle\",\n    \"--test-tool\",\n    \"nextest\",\n    \"--output\",\n    \"/report\",\n    \"--cargo-arg=--offline\",\n    \"--cargo-arg=--locked\",\n    \"--exclude-re\",\n    \"replace \\\\+= with \\\\*=\",\n    \"--exclude-re\",\n    \"replace -= with /=\"\n  ],\n  \"passes\": 2\n}\n",
+            "exit.json": "{\n  \"status\": 137,\n  \"signal\": null,\n  \"reportCopied\": true,\n  \"passes\": {\n    \"passOne\": {\n      \"finished\": false,\n      \"attempt\": 1,\n      \"scored\": 3,\n      \"survivors\": 1\n    },\n    \"passTwo\": {\n      \"ran\": false,\n      \"unscoredSurvivors\": null\n    }\n  }\n}\n",
+            "pass-1/exit.json": "{\n  \"status\": 137,\n  \"signal\": null,\n  \"reportCopied\": true,\n  \"attempt\": 1,\n  \"skippedMutants\": 0\n}\n",
+            "mutants.out/caught.txt": "src/a.rs:1:1: replace a\nsrc/a.rs:3:1: replace c\n",
+            "mutants.out/missed.txt": "src/a.rs:2:1: replace b\n",
+            "mutants.out/timeout.txt": "",
+            "mutants.out/unviable.txt": "",
+            "mutants.out/outcomes.json": "{\n  \"outcomes\": [\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:1:1: replace a\"\n        }\n      },\n      \"summary\": \"caught\"\n    },\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:2:1: replace b\"\n        }\n      },\n      \"summary\": \"missed\"\n    },\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:3:1: replace c\"\n        }\n      },\n      \"summary\": \"caught\"\n    }\n  ],\n  \"total_mutants\": 3,\n  \"caught\": 2,\n  \"missed\": 1,\n  \"timeout\": 0,\n  \"unviable\": 0,\n  \"success\": 0\n}\n",
+            "pass-1/mutants.out/caught.txt": "src/a.rs:1:1: replace a\nsrc/a.rs:3:1: replace c\n",
+            "pass-1/mutants.out/missed.txt": "src/a.rs:2:1: replace b\n",
+            "pass-1/mutants.out/timeout.txt": "",
+            "pass-1/mutants.out/unviable.txt": "",
+            "pass-1/mutants.out/mutants.json": "[\"src/a.rs:1:1: replace a\",\"src/a.rs:2:1: replace b\",\"src/a.rs:3:1: replace c\",\"src/a.rs:4:1: replace d\",\"src/a.rs:5:1: replace e\"]"
+          },
+          "scoredLog": [
+            "1:src/a.rs:1:1: replace a",
+            "1:src/a.rs:2:1: replace b",
+            "1:src/a.rs:3:1: replace c"
+          ],
+          "containersByRun": [
+            [
+              [
+                "create",
+                "--name",
+                "cargo-mutants-01b4b8fc3c88-pass-1",
+                "--init",
+                "--network=none",
+                "--userns=keep-id:uid=1000,gid=1000",
+                "--volume",
+                "<root>/work/target/verification/fixture-01b4b8fc3c88/pass-1/attempt-001:/report:z",
+                "--memory=2g",
+                "--cpus=2",
+                "--pids-limit=512",
+                "--blkio-weight=10",
+                "--cgroup-conf=io.weight=10",
+                "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "cargo",
+                "mutants",
+                "--in-place",
+                "--baseline",
+                "skip",
+                "--iterate",
+                "--build-timeout",
+                "1",
+                "--timeout",
+                "1",
+                "--no-config",
+                "--no-shuffle",
+                "--test-tool",
+                "nextest",
+                "--output",
+                "/report",
+                "--cargo-arg=--offline",
+                "--cargo-arg=--locked",
+                "--exclude-re",
+                "replace \\+= with \\*=",
+                "--exclude-re",
+                "replace -= with /=",
+                "--cargo-test-arg=--filterset=kind(lib)",
+                "--cargo-test-arg=--no-tests=pass"
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "two-pass-rerun-after-kill-in-pass-one",
+      "operation": "fixtureCampaignScenarios",
+      "input": {
+        "environments": [
+          {
+            "FAKE_MUTANTS": "src/a.rs:1:1: replace a,src/a.rs:2:1: replace b,src/a.rs:3:1: replace c,src/a.rs:4:1: replace d,src/a.rs:5:1: replace e",
+            "FIXTURE_PASS_ONE": "1",
+            "FIXTURE_BASELINE_PROOF": "gate evidence",
+            "FAKE_PASS_ONE_MISSED": "src/a.rs:2:1: replace b,src/a.rs:4:1: replace d",
+            "FAKE_KILL_AFTER": "2"
+          },
+          {
+            "FAKE_MUTANTS": "src/a.rs:1:1: replace a,src/a.rs:2:1: replace b,src/a.rs:3:1: replace c,src/a.rs:4:1: replace d,src/a.rs:5:1: replace e",
+            "FIXTURE_PASS_ONE": "1",
+            "FIXTURE_BASELINE_PROOF": "gate evidence",
+            "FAKE_PASS_ONE_MISSED": "src/a.rs:2:1: replace b,src/a.rs:4:1: replace d"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "files": {
+            "campaign.json": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\",\n    \"--in-place\",\n    \"--baseline\",\n    \"run\",\n    \"--iterate\",\n    \"--build-timeout\",\n    \"1\",\n    \"--timeout\",\n    \"1\",\n    \"--no-config\",\n    \"--no-shuffle\",\n    \"--test-tool\",\n    \"nextest\",\n    \"--output\",\n    \"/report\",\n    \"--cargo-arg=--offline\",\n    \"--cargo-arg=--locked\",\n    \"--exclude-re\",\n    \"replace \\\\+= with \\\\*=\",\n    \"--exclude-re\",\n    \"replace -= with /=\"\n  ],\n  \"passes\": 2\n}\n",
+            "exit.json": "{\n  \"status\": 0,\n  \"signal\": null,\n  \"reportCopied\": true,\n  \"attempt\": 1,\n  \"skippedMutants\": 3,\n  \"passes\": {\n    \"passOne\": {\n      \"finished\": true,\n      \"attempt\": 2,\n      \"scored\": 5,\n      \"survivors\": 2\n    },\n    \"passTwo\": {\n      \"ran\": true,\n      \"unscoredSurvivors\": 2\n    }\n  }\n}\n",
+            "pass-1/exit.json": "{\n  \"status\": 2,\n  \"signal\": null,\n  \"reportCopied\": true,\n  \"attempt\": 2,\n  \"skippedMutants\": 2\n}\n",
+            "mutants.out/caught.txt": "src/a.rs:1:1: replace a\nsrc/a.rs:3:1: replace c\nsrc/a.rs:5:1: replace e\nsrc/a.rs:2:1: replace b\nsrc/a.rs:4:1: replace d\n",
+            "mutants.out/missed.txt": "",
+            "mutants.out/timeout.txt": "",
+            "mutants.out/unviable.txt": "",
+            "mutants.out/outcomes.json": "{\n  \"outcomes\": [\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:1:1: replace a\"\n        }\n      },\n      \"summary\": \"caught\"\n    },\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:3:1: replace c\"\n        }\n      },\n      \"summary\": \"caught\"\n    },\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:5:1: replace e\"\n        }\n      },\n      \"summary\": \"caught\"\n    },\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:2:1: replace b\"\n        }\n      },\n      \"summary\": \"caught\"\n    },\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:4:1: replace d\"\n        }\n      },\n      \"summary\": \"caught\"\n    }\n  ],\n  \"total_mutants\": 5,\n  \"caught\": 5,\n  \"missed\": 0,\n  \"timeout\": 0,\n  \"unviable\": 0,\n  \"success\": 0\n}\n",
+            "pass-1/mutants.out/caught.txt": "src/a.rs:1:1: replace a\nsrc/a.rs:3:1: replace c\nsrc/a.rs:5:1: replace e\n",
+            "pass-1/mutants.out/missed.txt": "src/a.rs:2:1: replace b\nsrc/a.rs:4:1: replace d\n",
+            "pass-1/mutants.out/timeout.txt": "",
+            "pass-1/mutants.out/unviable.txt": "",
+            "pass-1/mutants.out/mutants.json": "[\"src/a.rs:1:1: replace a\",\"src/a.rs:2:1: replace b\",\"src/a.rs:3:1: replace c\",\"src/a.rs:4:1: replace d\",\"src/a.rs:5:1: replace e\"]"
+          },
+          "scoredLog": [
+            "1:src/a.rs:1:1: replace a",
+            "1:src/a.rs:2:1: replace b",
+            "2:src/a.rs:3:1: replace c",
+            "2:src/a.rs:4:1: replace d",
+            "2:src/a.rs:5:1: replace e",
+            "3:src/a.rs:2:1: replace b",
+            "3:src/a.rs:4:1: replace d"
+          ],
+          "containersByRun": [
+            [
+              [
+                "create",
+                "--name",
+                "cargo-mutants-01b4b8fc3c88-pass-1",
+                "--init",
+                "--network=none",
+                "--userns=keep-id:uid=1000,gid=1000",
+                "--volume",
+                "<root>/work/target/verification/fixture-01b4b8fc3c88/pass-1/attempt-001:/report:z",
+                "--memory=2g",
+                "--cpus=2",
+                "--pids-limit=512",
+                "--blkio-weight=10",
+                "--cgroup-conf=io.weight=10",
+                "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "cargo",
+                "mutants",
+                "--in-place",
+                "--baseline",
+                "skip",
+                "--iterate",
+                "--build-timeout",
+                "1",
+                "--timeout",
+                "1",
+                "--no-config",
+                "--no-shuffle",
+                "--test-tool",
+                "nextest",
+                "--output",
+                "/report",
+                "--cargo-arg=--offline",
+                "--cargo-arg=--locked",
+                "--exclude-re",
+                "replace \\+= with \\*=",
+                "--exclude-re",
+                "replace -= with /=",
+                "--cargo-test-arg=--filterset=kind(lib)",
+                "--cargo-test-arg=--no-tests=pass"
+              ]
+            ],
+            [
+              [
+                "create",
+                "--name",
+                "cargo-mutants-01b4b8fc3c88-pass-1",
+                "--init",
+                "--network=none",
+                "--userns=keep-id:uid=1000,gid=1000",
+                "--volume",
+                "<root>/work/target/verification/fixture-01b4b8fc3c88/pass-1/attempt-002:/report:z",
+                "--memory=2g",
+                "--cpus=2",
+                "--pids-limit=512",
+                "--blkio-weight=10",
+                "--cgroup-conf=io.weight=10",
+                "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "cargo",
+                "mutants",
+                "--in-place",
+                "--baseline",
+                "skip",
+                "--iterate",
+                "--build-timeout",
+                "1",
+                "--timeout",
+                "1",
+                "--no-config",
+                "--no-shuffle",
+                "--test-tool",
+                "nextest",
+                "--output",
+                "/report",
+                "--cargo-arg=--offline",
+                "--cargo-arg=--locked",
+                "--exclude-re",
+                "replace \\+= with \\*=",
+                "--exclude-re",
+                "replace -= with /=",
+                "--cargo-test-arg=--filterset=kind(lib)",
+                "--cargo-test-arg=--no-tests=pass"
+              ],
+              [
+                "create",
+                "--name",
+                "cargo-mutants-01b4b8fc3c88",
+                "--init",
+                "--network=none",
+                "--userns=keep-id:uid=1000,gid=1000",
+                "--volume",
+                "<root>/work/target/verification/fixture-01b4b8fc3c88/attempt-001:/report:z",
+                "--memory=2g",
+                "--cpus=2",
+                "--pids-limit=512",
+                "--blkio-weight=10",
+                "--cgroup-conf=io.weight=10",
+                "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "cargo",
+                "mutants",
+                "--in-place",
+                "--baseline",
+                "skip",
+                "--iterate",
+                "--build-timeout",
+                "1",
+                "--timeout",
+                "1",
+                "--no-config",
+                "--no-shuffle",
+                "--test-tool",
+                "nextest",
+                "--output",
+                "/report",
+                "--cargo-arg=--offline",
+                "--cargo-arg=--locked",
+                "--exclude-re",
+                "replace \\+= with \\*=",
+                "--exclude-re",
+                "replace -= with /="
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "two-pass-rerun-after-kill-in-pass-two",
+      "operation": "fixtureCampaignScenarios",
+      "input": {
+        "environments": [
+          {
+            "FAKE_MUTANTS": "src/a.rs:1:1: replace a,src/a.rs:2:1: replace b,src/a.rs:3:1: replace c,src/a.rs:4:1: replace d,src/a.rs:5:1: replace e",
+            "FIXTURE_PASS_ONE": "1",
+            "FIXTURE_BASELINE_PROOF": "gate evidence",
+            "FAKE_PASS_ONE_MISSED": "src/a.rs:2:1: replace b,src/a.rs:4:1: replace d",
+            "FAKE_KILL_AFTER": "1",
+            "FAKE_KILL_START": "2"
+          },
+          {
+            "FAKE_MUTANTS": "src/a.rs:1:1: replace a,src/a.rs:2:1: replace b,src/a.rs:3:1: replace c,src/a.rs:4:1: replace d,src/a.rs:5:1: replace e",
+            "FIXTURE_PASS_ONE": "1",
+            "FIXTURE_BASELINE_PROOF": "gate evidence",
+            "FAKE_PASS_ONE_MISSED": "src/a.rs:2:1: replace b,src/a.rs:4:1: replace d"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "files": {
+            "campaign.json": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\",\n    \"--in-place\",\n    \"--baseline\",\n    \"run\",\n    \"--iterate\",\n    \"--build-timeout\",\n    \"1\",\n    \"--timeout\",\n    \"1\",\n    \"--no-config\",\n    \"--no-shuffle\",\n    \"--test-tool\",\n    \"nextest\",\n    \"--output\",\n    \"/report\",\n    \"--cargo-arg=--offline\",\n    \"--cargo-arg=--locked\",\n    \"--exclude-re\",\n    \"replace \\\\+= with \\\\*=\",\n    \"--exclude-re\",\n    \"replace -= with /=\"\n  ],\n  \"passes\": 2\n}\n",
+            "exit.json": "{\n  \"status\": 0,\n  \"signal\": null,\n  \"reportCopied\": true,\n  \"attempt\": 2,\n  \"skippedMutants\": 4,\n  \"passes\": {\n    \"passOne\": {\n      \"finished\": true,\n      \"attempt\": null,\n      \"scored\": 5,\n      \"survivors\": 2\n    },\n    \"passTwo\": {\n      \"ran\": true,\n      \"unscoredSurvivors\": 1\n    }\n  }\n}\n",
+            "pass-1/exit.json": "{\n  \"status\": 2,\n  \"signal\": null,\n  \"reportCopied\": true,\n  \"attempt\": 1,\n  \"skippedMutants\": 0\n}\n",
+            "mutants.out/caught.txt": "src/a.rs:1:1: replace a\nsrc/a.rs:3:1: replace c\nsrc/a.rs:5:1: replace e\nsrc/a.rs:2:1: replace b\nsrc/a.rs:4:1: replace d\n",
+            "mutants.out/missed.txt": "",
+            "mutants.out/timeout.txt": "",
+            "mutants.out/unviable.txt": "",
+            "mutants.out/outcomes.json": "{\n  \"outcomes\": [\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:1:1: replace a\"\n        }\n      },\n      \"summary\": \"caught\"\n    },\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:3:1: replace c\"\n        }\n      },\n      \"summary\": \"caught\"\n    },\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:5:1: replace e\"\n        }\n      },\n      \"summary\": \"caught\"\n    },\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:2:1: replace b\"\n        }\n      },\n      \"summary\": \"caught\"\n    },\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:4:1: replace d\"\n        }\n      },\n      \"summary\": \"caught\"\n    }\n  ],\n  \"total_mutants\": 5,\n  \"caught\": 5,\n  \"missed\": 0,\n  \"timeout\": 0,\n  \"unviable\": 0,\n  \"success\": 0\n}\n",
+            "pass-1/mutants.out/caught.txt": "src/a.rs:1:1: replace a\nsrc/a.rs:3:1: replace c\nsrc/a.rs:5:1: replace e\n",
+            "pass-1/mutants.out/missed.txt": "src/a.rs:2:1: replace b\nsrc/a.rs:4:1: replace d\n",
+            "pass-1/mutants.out/timeout.txt": "",
+            "pass-1/mutants.out/unviable.txt": "",
+            "pass-1/mutants.out/mutants.json": "[\"src/a.rs:1:1: replace a\",\"src/a.rs:2:1: replace b\",\"src/a.rs:3:1: replace c\",\"src/a.rs:4:1: replace d\",\"src/a.rs:5:1: replace e\"]"
+          },
+          "scoredLog": [
+            "1:src/a.rs:1:1: replace a",
+            "1:src/a.rs:2:1: replace b",
+            "1:src/a.rs:3:1: replace c",
+            "1:src/a.rs:4:1: replace d",
+            "1:src/a.rs:5:1: replace e",
+            "2:src/a.rs:2:1: replace b",
+            "3:src/a.rs:4:1: replace d"
+          ],
+          "containersByRun": [
+            [
+              [
+                "create",
+                "--name",
+                "cargo-mutants-01b4b8fc3c88-pass-1",
+                "--init",
+                "--network=none",
+                "--userns=keep-id:uid=1000,gid=1000",
+                "--volume",
+                "<root>/work/target/verification/fixture-01b4b8fc3c88/pass-1/attempt-001:/report:z",
+                "--memory=2g",
+                "--cpus=2",
+                "--pids-limit=512",
+                "--blkio-weight=10",
+                "--cgroup-conf=io.weight=10",
+                "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "cargo",
+                "mutants",
+                "--in-place",
+                "--baseline",
+                "skip",
+                "--iterate",
+                "--build-timeout",
+                "1",
+                "--timeout",
+                "1",
+                "--no-config",
+                "--no-shuffle",
+                "--test-tool",
+                "nextest",
+                "--output",
+                "/report",
+                "--cargo-arg=--offline",
+                "--cargo-arg=--locked",
+                "--exclude-re",
+                "replace \\+= with \\*=",
+                "--exclude-re",
+                "replace -= with /=",
+                "--cargo-test-arg=--filterset=kind(lib)",
+                "--cargo-test-arg=--no-tests=pass"
+              ],
+              [
+                "create",
+                "--name",
+                "cargo-mutants-01b4b8fc3c88",
+                "--init",
+                "--network=none",
+                "--userns=keep-id:uid=1000,gid=1000",
+                "--volume",
+                "<root>/work/target/verification/fixture-01b4b8fc3c88/attempt-001:/report:z",
+                "--memory=2g",
+                "--cpus=2",
+                "--pids-limit=512",
+                "--blkio-weight=10",
+                "--cgroup-conf=io.weight=10",
+                "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "cargo",
+                "mutants",
+                "--in-place",
+                "--baseline",
+                "skip",
+                "--iterate",
+                "--build-timeout",
+                "1",
+                "--timeout",
+                "1",
+                "--no-config",
+                "--no-shuffle",
+                "--test-tool",
+                "nextest",
+                "--output",
+                "/report",
+                "--cargo-arg=--offline",
+                "--cargo-arg=--locked",
+                "--exclude-re",
+                "replace \\+= with \\*=",
+                "--exclude-re",
+                "replace -= with /="
+              ]
+            ],
+            [
+              [
+                "create",
+                "--name",
+                "cargo-mutants-01b4b8fc3c88",
+                "--init",
+                "--network=none",
+                "--userns=keep-id:uid=1000,gid=1000",
+                "--volume",
+                "<root>/work/target/verification/fixture-01b4b8fc3c88/attempt-002:/report:z",
+                "--memory=2g",
+                "--cpus=2",
+                "--pids-limit=512",
+                "--blkio-weight=10",
+                "--cgroup-conf=io.weight=10",
+                "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "cargo",
+                "mutants",
+                "--in-place",
+                "--baseline",
+                "skip",
+                "--iterate",
+                "--build-timeout",
+                "1",
+                "--timeout",
+                "1",
+                "--no-config",
+                "--no-shuffle",
+                "--test-tool",
+                "nextest",
+                "--output",
+                "/report",
+                "--cargo-arg=--offline",
+                "--cargo-arg=--locked",
+                "--exclude-re",
+                "replace \\+= with \\*=",
+                "--exclude-re",
+                "replace -= with /="
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "two-pass-rerun-of-finished-campaign-scores-nothing",
+      "operation": "fixtureCampaignScenarios",
+      "input": {
+        "environments": [
+          {
+            "FAKE_MUTANTS": "src/a.rs:1:1: replace a,src/a.rs:2:1: replace b,src/a.rs:3:1: replace c,src/a.rs:4:1: replace d,src/a.rs:5:1: replace e",
+            "FIXTURE_PASS_ONE": "1",
+            "FIXTURE_BASELINE_PROOF": "gate evidence",
+            "FAKE_MISSED": "src/a.rs:2:1: replace b",
+            "FAKE_PASS_ONE_MISSED": "src/a.rs:4:1: replace d"
+          },
+          {
+            "FAKE_MUTANTS": "src/a.rs:1:1: replace a,src/a.rs:2:1: replace b,src/a.rs:3:1: replace c,src/a.rs:4:1: replace d,src/a.rs:5:1: replace e",
+            "FIXTURE_PASS_ONE": "1",
+            "FIXTURE_BASELINE_PROOF": "gate evidence",
+            "FAKE_MISSED": "src/a.rs:2:1: replace b",
+            "FAKE_PASS_ONE_MISSED": "src/a.rs:4:1: replace d"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "files": {
+            "campaign.json": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\",\n    \"--in-place\",\n    \"--baseline\",\n    \"run\",\n    \"--iterate\",\n    \"--build-timeout\",\n    \"1\",\n    \"--timeout\",\n    \"1\",\n    \"--no-config\",\n    \"--no-shuffle\",\n    \"--test-tool\",\n    \"nextest\",\n    \"--output\",\n    \"/report\",\n    \"--cargo-arg=--offline\",\n    \"--cargo-arg=--locked\",\n    \"--exclude-re\",\n    \"replace \\\\+= with \\\\*=\",\n    \"--exclude-re\",\n    \"replace -= with /=\"\n  ],\n  \"passes\": 2\n}\n",
+            "exit.json": "{\n  \"status\": 2,\n  \"signal\": null,\n  \"reportCopied\": true,\n  \"passes\": {\n    \"passOne\": {\n      \"finished\": true,\n      \"attempt\": null,\n      \"scored\": 5,\n      \"survivors\": 2\n    },\n    \"passTwo\": {\n      \"ran\": false,\n      \"unscoredSurvivors\": 0\n    }\n  }\n}\n",
+            "pass-1/exit.json": "{\n  \"status\": 2,\n  \"signal\": null,\n  \"reportCopied\": true,\n  \"attempt\": 1,\n  \"skippedMutants\": 0\n}\n",
+            "mutants.out/caught.txt": "src/a.rs:1:1: replace a\nsrc/a.rs:3:1: replace c\nsrc/a.rs:5:1: replace e\nsrc/a.rs:4:1: replace d\n",
+            "mutants.out/missed.txt": "src/a.rs:2:1: replace b\n",
+            "mutants.out/timeout.txt": "",
+            "mutants.out/unviable.txt": "",
+            "mutants.out/outcomes.json": "{\n  \"outcomes\": [\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:1:1: replace a\"\n        }\n      },\n      \"summary\": \"caught\"\n    },\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:3:1: replace c\"\n        }\n      },\n      \"summary\": \"caught\"\n    },\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:5:1: replace e\"\n        }\n      },\n      \"summary\": \"caught\"\n    },\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:2:1: replace b\"\n        }\n      },\n      \"summary\": \"missed\"\n    },\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"src/a.rs:4:1: replace d\"\n        }\n      },\n      \"summary\": \"caught\"\n    }\n  ],\n  \"total_mutants\": 5,\n  \"caught\": 4,\n  \"missed\": 1,\n  \"timeout\": 0,\n  \"unviable\": 0,\n  \"success\": 0\n}\n",
+            "pass-1/mutants.out/caught.txt": "src/a.rs:1:1: replace a\nsrc/a.rs:3:1: replace c\nsrc/a.rs:5:1: replace e\n",
+            "pass-1/mutants.out/missed.txt": "src/a.rs:2:1: replace b\nsrc/a.rs:4:1: replace d\n",
+            "pass-1/mutants.out/timeout.txt": "",
+            "pass-1/mutants.out/unviable.txt": "",
+            "pass-1/mutants.out/mutants.json": "[\"src/a.rs:1:1: replace a\",\"src/a.rs:2:1: replace b\",\"src/a.rs:3:1: replace c\",\"src/a.rs:4:1: replace d\",\"src/a.rs:5:1: replace e\"]"
+          },
+          "scoredLog": [
+            "1:src/a.rs:1:1: replace a",
+            "1:src/a.rs:2:1: replace b",
+            "1:src/a.rs:3:1: replace c",
+            "1:src/a.rs:4:1: replace d",
+            "1:src/a.rs:5:1: replace e",
+            "2:src/a.rs:2:1: replace b",
+            "2:src/a.rs:4:1: replace d"
+          ],
+          "containersByRun": [
+            [
+              [
+                "create",
+                "--name",
+                "cargo-mutants-01b4b8fc3c88-pass-1",
+                "--init",
+                "--network=none",
+                "--userns=keep-id:uid=1000,gid=1000",
+                "--volume",
+                "<root>/work/target/verification/fixture-01b4b8fc3c88/pass-1/attempt-001:/report:z",
+                "--memory=2g",
+                "--cpus=2",
+                "--pids-limit=512",
+                "--blkio-weight=10",
+                "--cgroup-conf=io.weight=10",
+                "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "cargo",
+                "mutants",
+                "--in-place",
+                "--baseline",
+                "skip",
+                "--iterate",
+                "--build-timeout",
+                "1",
+                "--timeout",
+                "1",
+                "--no-config",
+                "--no-shuffle",
+                "--test-tool",
+                "nextest",
+                "--output",
+                "/report",
+                "--cargo-arg=--offline",
+                "--cargo-arg=--locked",
+                "--exclude-re",
+                "replace \\+= with \\*=",
+                "--exclude-re",
+                "replace -= with /=",
+                "--cargo-test-arg=--filterset=kind(lib)",
+                "--cargo-test-arg=--no-tests=pass"
+              ],
+              [
+                "create",
+                "--name",
+                "cargo-mutants-01b4b8fc3c88",
+                "--init",
+                "--network=none",
+                "--userns=keep-id:uid=1000,gid=1000",
+                "--volume",
+                "<root>/work/target/verification/fixture-01b4b8fc3c88/attempt-001:/report:z",
+                "--memory=2g",
+                "--cpus=2",
+                "--pids-limit=512",
+                "--blkio-weight=10",
+                "--cgroup-conf=io.weight=10",
+                "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "cargo",
+                "mutants",
+                "--in-place",
+                "--baseline",
+                "skip",
+                "--iterate",
+                "--build-timeout",
+                "1",
+                "--timeout",
+                "1",
+                "--no-config",
+                "--no-shuffle",
+                "--test-tool",
+                "nextest",
+                "--output",
+                "/report",
+                "--cargo-arg=--offline",
+                "--cargo-arg=--locked",
+                "--exclude-re",
+                "replace \\+= with \\*=",
+                "--exclude-re",
+                "replace -= with /="
+              ]
+            ],
+            []
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "sourceCommit": "5f58fa190e2fb2d4ac805d07f60001d7ca83aab9",
+  "serviceModeWords": [
+    "monochromatic-git-policy-cli",
+    "service",
+    "run"
+  ],
+  "runtimeCases": [
+    {
+      "root": "/work/2.55.0/baseline",
+      "runtime": "/work/2.55.0/r/19038ce6"
+    },
+    {
+      "root": "/work/2.55.0/baseline/",
+      "runtime": "/work/2.55.0/r/0ddef2d8"
+    },
+    {
+      "root": "/work/2.55.0/a/../baseline",
+      "runtime": "/work/2.55.0/r/7c669977"
+    },
+    {
+      "root": "/x",
+      "runtime": "/r/b3d1db31"
+    },
+    {
+      "root": "/",
+      "runtime": "/r/8a5edab2"
+    },
+    {
+      "root": "baseline",
+      "runtime": "r/8ba8496a"
+    },
+    {
+      "root": "./baseline",
+      "runtime": "r/07c46b53"
+    },
+    {
+      "root": "a/b/",
+      "runtime": "a/r/ff3b4c42"
+    },
+    {
+      "root": "",
+      "runtime": "r/e3b0c442"
+    },
+    {
+      "root": "//work//x//",
+      "runtime": "/work/r/717d3da7"
+    },
+    {
+      "root": "/work/é/基线",
+      "runtime": "/work/é/r/c6408f4d"
+    }
+  ],
+  "instanceCases": [
+    {
+      "path": "/nonexistent/instance-vector",
+      "instance": "b82882c15388721fd60c7ae28508d85b"
+    },
+    {
+      "path": "/usr/bin",
+      "instance": "90040ef3d96599c9662611da1ed03592"
+    },
+    {
+      "path": "/usr/bin/.././bin",
+      "instance": "90040ef3d96599c9662611da1ed03592"
+    },
+    {
+      "path": "/usr/bin//",
+      "instance": "90040ef3d96599c9662611da1ed03592"
+    },
+    {
+      "path": "/",
+      "instance": "d228cb69251a8caf78912b704e4a2e56"
+    },
+    {
+      "path": "",
+      "instance": "6c62272e07bb014262b821756295c58d"
+    }
+  ],
+  "instanceErrorCase": {
+    "path": "loop",
+    "expectedInstance": "691e7dbc63757277b806e95d7414a7eb",
+    "expectedStderr": "Cannot resolve loop: <OS error>"
+  }
+}

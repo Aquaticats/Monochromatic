@@ -1,0 +1,54 @@
+{
+  "name": "sweep-second-sweep",
+  "command": "sweep",
+  "base": "main",
+  "args": [],
+  "env": {},
+  "cwdMode": "root",
+  "overlayStoredAsFixture": true,
+  "script": {
+    "layout": {
+      "programCrate": "cli",
+      "sourceFolder": "native",
+      "edition": "2024"
+    },
+    "placements": {
+      "native/first_folder": {
+        "refusal": "the source folder 'native/first_folder' is not in this crate: '<root>/src/native/first_folder' holds nothing"
+      },
+      "native/second_folder": {
+        "refusal": "the source folder 'native/second_folder' is not in this crate: '<root>/src/native/second_folder' holds nothing"
+      },
+      "native/kept_folder": {
+        "placements": [
+          {
+            "source": "native/kept_folder/kept_module.rs",
+            "module": "kept_module",
+            "target": "native/kept_folder/kept_module.rs",
+            "targetModule": "kept_module",
+            "targetFolder": "kept_folder",
+            "modulePath": "kept_folder",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ],
+        "refused": [],
+        "splitIndexes": [],
+        "removedIndexes": [],
+        "retiredIndexTopDocs": [],
+        "reportedTargetFolders": [],
+        "targetFolders": [
+          "kept_folder"
+        ]
+      }
+    },
+    "moveResults": {},
+    "dirtyRefusals": {},
+    "overwriteBaseTree": true
+  },
+  "expected": {
+    "status": 0,
+    "stdout": "native-move-every-source-folder: moved every folder the data places, in the order the plan's \"Move order\" gives\nalready at its target: native/kept_folder (1 files)\nnot in this crate: 'native/first_folder'\nnot in this crate: 'native/second_folder'\nfolders: 0 moved, 0 refused, 1 already at their target, 2 not in this crate, 0 left, 0 unnamed\nplacements: 0 placed, 0 refused\n",
+    "stderr": ""
+  }
+}

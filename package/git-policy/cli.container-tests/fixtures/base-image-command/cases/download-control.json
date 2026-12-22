@@ -1,0 +1,323 @@
+{
+  "cases": [
+    {
+      "name": "download-control-rejects-extra-arguments",
+      "args": [
+        "--wat"
+      ],
+      "config": {
+        "pull": {
+          "stdout": "f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+          "stderr": "",
+          "status": 0
+        },
+        "inspect": {
+          "docker.io/cachyos/cachyos-v4:latest": {
+            "stdout": "sha256:f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+            "stderr": "",
+            "status": 0
+          },
+          "default": {
+            "stdout": "",
+            "stderr": "Error: image not known",
+            "status": 125
+          }
+        },
+        "build": {
+          "stdout": "",
+          "stderr": "",
+          "status": 0
+        },
+        "run": {
+          "pacman": {
+            "stdout": "git 2.50.0-1\ngit-lfs 3.8.0-1\nnodejs 25.0.0-1\npnpm 10.0.0-1\nstrace 6.12-1\ncargo-nextest 0.9.99-1",
+            "stderr": "",
+            "status": 0
+          },
+          "/usr/bin/git": {
+            "stdout": "git version 2.50.0",
+            "stderr": "",
+            "status": 0
+          },
+          "rustc": {
+            "stdout": "rustc 1.95.0-nightly (abc 2026-11-30)",
+            "stderr": "",
+            "status": 0
+          }
+        }
+      },
+      "status": 1,
+      "stdout": "",
+      "stderr": "",
+      "calls": [],
+      "error": {
+        "name": "NativeVerificationError",
+        "message": "Only --base-image <reference>, --memory <size>, --cpus <count> and --pids-limit <count> are accepted, got --wat."
+      }
+    },
+    {
+      "name": "download-control-rejects-missing-base-image-value",
+      "args": [
+        "--base-image"
+      ],
+      "config": {
+        "pull": {
+          "stdout": "f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+          "stderr": "",
+          "status": 0
+        },
+        "inspect": {
+          "docker.io/cachyos/cachyos-v4:latest": {
+            "stdout": "sha256:f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+            "stderr": "",
+            "status": 0
+          },
+          "default": {
+            "stdout": "",
+            "stderr": "Error: image not known",
+            "status": 125
+          }
+        },
+        "build": {
+          "stdout": "",
+          "stderr": "",
+          "status": 0
+        },
+        "run": {
+          "pacman": {
+            "stdout": "git 2.50.0-1\ngit-lfs 3.8.0-1\nnodejs 25.0.0-1\npnpm 10.0.0-1\nstrace 6.12-1\ncargo-nextest 0.9.99-1",
+            "stderr": "",
+            "status": 0
+          },
+          "/usr/bin/git": {
+            "stdout": "git version 2.50.0",
+            "stderr": "",
+            "status": 0
+          },
+          "rustc": {
+            "stdout": "rustc 1.95.0-nightly (abc 2026-11-30)",
+            "stderr": "",
+            "status": 0
+          }
+        }
+      },
+      "status": 1,
+      "stdout": "",
+      "stderr": "",
+      "calls": [],
+      "error": {
+        "name": "NativeVerificationError",
+        "message": "--base-image needs an image reference."
+      }
+    },
+    {
+      "name": "download-control-rejects-empty-base-image-value",
+      "args": [
+        "--base-image",
+        ""
+      ],
+      "config": {
+        "pull": {
+          "stdout": "f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+          "stderr": "",
+          "status": 0
+        },
+        "inspect": {
+          "docker.io/cachyos/cachyos-v4:latest": {
+            "stdout": "sha256:f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+            "stderr": "",
+            "status": 0
+          },
+          "default": {
+            "stdout": "",
+            "stderr": "Error: image not known",
+            "status": 125
+          }
+        },
+        "build": {
+          "stdout": "",
+          "stderr": "",
+          "status": 0
+        },
+        "run": {
+          "pacman": {
+            "stdout": "git 2.50.0-1\ngit-lfs 3.8.0-1\nnodejs 25.0.0-1\npnpm 10.0.0-1\nstrace 6.12-1\ncargo-nextest 0.9.99-1",
+            "stderr": "",
+            "status": 0
+          },
+          "/usr/bin/git": {
+            "stdout": "git version 2.50.0",
+            "stderr": "",
+            "status": 0
+          },
+          "rustc": {
+            "stdout": "rustc 1.95.0-nightly (abc 2026-11-30)",
+            "stderr": "",
+            "status": 0
+          }
+        }
+      },
+      "status": 1,
+      "stdout": "",
+      "stderr": "",
+      "calls": [],
+      "error": {
+        "name": "NativeVerificationError",
+        "message": "--base-image needs an image reference."
+      }
+    },
+    {
+      "name": "download-control-uses-explicit-base-image",
+      "args": [
+        "--base-image",
+        "localhost/explicit-base:latest",
+        "--memory",
+        "3g"
+      ],
+      "config": {
+        "pull": {
+          "stdout": "f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+          "stderr": "",
+          "status": 0
+        },
+        "inspect": {
+          "docker.io/cachyos/cachyos-v4:latest": {
+            "stdout": "sha256:f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+            "stderr": "",
+            "status": 0
+          },
+          "default": {
+            "stdout": "",
+            "stderr": "Error: image not known",
+            "status": 125
+          }
+        },
+        "build": {
+          "stdout": "",
+          "stderr": "",
+          "status": 0
+        },
+        "run": {
+          "default": {
+            "stdout": "--- explicit-case\n    ok",
+            "stderr": "",
+            "status": 0
+          }
+        }
+      },
+      "status": 0,
+      "stdout": "--- explicit-case\n    ok\n",
+      "stderr": "",
+      "calls": [
+        [
+          "build",
+          "--pull=never",
+          "--build-arg",
+          "CONTROL_BASE_IMAGE=localhost/explicit-base:latest",
+          "--memory=3g",
+          "--cpu-period=100000",
+          "--cpu-quota=200000",
+          "--tag",
+          "localhost/git-policy-native-test-base-control:latest",
+          "--file",
+          "<repo>/package/git-policy/cli/native-test-base/control.Containerfile",
+          "<repo>/package/git-policy/cli/native-test-base"
+        ],
+        [
+          "run",
+          "--rm",
+          "--init",
+          "--network=none",
+          "--memory=3g",
+          "--cpus=2",
+          "--pids-limit=512",
+          "localhost/git-policy-native-test-base-control:latest"
+        ]
+      ]
+    },
+    {
+      "name": "download-control-builds-cached-gate-base-and-reports-failure",
+      "args": [],
+      "config": {
+        "pull": {
+          "stdout": "f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+          "stderr": "",
+          "status": 0
+        },
+        "inspect": {
+          "docker.io/cachyos/cachyos-v4:latest": {
+            "stdout": "sha256:f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+            "stderr": "",
+            "status": 0
+          },
+          "default": {
+            "stdout": "sha256:4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        "build": {
+          "stdout": "",
+          "stderr": "",
+          "status": 0
+        },
+        "run": {
+          "default": {
+            "stdout": "--- failing-case\n    FINDING something",
+            "stderr": "the control said no",
+            "status": 7
+          }
+        }
+      },
+      "status": 7,
+      "stdout": "Found or built the gate base localhost/git-policy-native-test-base:f13681d171c4-951e68909188 (4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78) on <cachyos-image> (f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41).\n--- failing-case\n    FINDING something\n",
+      "stderr": "the control said no\nThe control of the gate base image's download step refused what the step did (status 7, signal none).\n",
+      "calls": [
+        [
+          "pull",
+          "--quiet",
+          "--policy=newer",
+          "<cachyos-image>"
+        ],
+        [
+          "image",
+          "inspect",
+          "<cachyos-image>",
+          "--format",
+          "{{.Id}}"
+        ],
+        [
+          "image",
+          "inspect",
+          "localhost/git-policy-native-test-base:f13681d171c4-951e68909188",
+          "--format",
+          "{{.Id}}"
+        ],
+        [
+          "build",
+          "--pull=never",
+          "--build-arg",
+          "CONTROL_BASE_IMAGE=4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+          "--memory=2g",
+          "--cpu-period=100000",
+          "--cpu-quota=200000",
+          "--tag",
+          "localhost/git-policy-native-test-base-control:latest",
+          "--file",
+          "<repo>/package/git-policy/cli/native-test-base/control.Containerfile",
+          "<repo>/package/git-policy/cli/native-test-base"
+        ],
+        [
+          "run",
+          "--rm",
+          "--init",
+          "--network=none",
+          "--memory=2g",
+          "--cpus=2",
+          "--pids-limit=512",
+          "localhost/git-policy-native-test-base-control:latest"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+//! Typed integration points for the gate program's podman, image, syscall
+//! profile, Clippy toolchain and PID-namespace control operations.
+
+use std::path::Path;
+
+use crate::remote_verdict_error::RemoteVerdictError;
+
+/// What pulling the base image reported.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PulledBase {
+    /// The CachyOS image reference the pull used.
+    pub cachyos_image: String,
+}
+
+/// The seccomp profile arguments and the lines to print.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SyscallProfile {
+    /// The `podman run` arguments.
+    pub arguments: Vec<String>,
+    /// The lines the gate prints.
+    pub lines: Vec<String>,
+}
+
+/// What building the test image came to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum BuiltImage {
+    /// The build wrote an image with this ID.
+    Built {
+        /// The image ID every later container runs from.
+        image: String,
+    },
+    /// The build ended nonzero.
+    Failed,
+}
+
+/// The locked Clippy toolchain and its mounted sysroot.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ClippyToolchain {
+    /// The dated toolchain name.
+    pub toolchain: String,
+    /// The sysroot directory mounted read-only.
+    pub sysroot: String,
+}
+
+/// One command the gate program starts.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProgramCommandRequest {
+    /// The program word, `podman` or another.
+    pub program: String,
+    /// The argument words, each whole.
+    pub args: Vec<String>,
+    /// The optional bound in milliseconds.
+    pub deadline_milliseconds: Option<i64>,
+    /// Whether both streams are captured.
+    pub capture: bool,
+    /// Whether a nonzero exit is returned as evidence.
+    pub allow_failure: bool,
+}
+
+/// The complete container bounds the gate program passes to podman.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProgramContainerBounds {
+    /// Complete `podman run` arguments for the suite.
+    pub suite: Vec<String>,
+    /// Complete `podman run` arguments for Clippy.
+    pub clippy: Vec<String>,
+}
+
+/// Typed operations the gate program calls.
+pub trait RemoteGateProgramOperations {
+    /// Run the four PID-namespace controls and answer zero only when all passed.
+    fn pid_namespace_controls(&self) -> Result<i32, RemoteVerdictError>;
+    /// The disk-weight arguments this machine's containers carry.
+    fn disk_weight_arguments(&self) -> Vec<String>;
+    /// Build the two containers' bounds from the gate's measured limits.
+    fn container_bounds(
+        &self,
+        include_disk_weight: bool,
+        syscall_profile: &SyscallProfile,
+    ) -> ProgramContainerBounds;
+    /// Pull the CachyOS base image this machine's CPU runs.
+    fn pull_the_base(&self) -> Result<PulledBase, RemoteVerdictError>;
+    /// Derive the seccomp profile the containers carry.
+    fn syscall_profile(
+        &self,
+        evidence_directory: &Path,
+    ) -> Result<SyscallProfile, RemoteVerdictError>;
+    /// Ensure the derived base image exists and answer its ID.
+    fn ensure_the_base(
+        &self,
+        pulled: &PulledBase,
+    ) -> Result<String, RemoteVerdictError>;
+    /// Build the test image and answer its ID or failure.
+    fn build_the_test_image(
+        &self,
+        base: &str,
+        context: &Path,
+        test_image: &str,
+    ) -> Result<BuiltImage, RemoteVerdictError>;
+    /// Read the repository's locked Rust toolchain and sysroot.
+    fn gate_clippy_toolchain(
+        &self,
+        crate_directory: &Path,
+    ) -> Result<ClippyToolchain, RemoteVerdictError>;
+    /// Run one command directly without a shell.
+    fn run_command(
+        &self,
+        request: &ProgramCommandRequest,
+    ) -> Result<i32, RemoteVerdictError>;
+}

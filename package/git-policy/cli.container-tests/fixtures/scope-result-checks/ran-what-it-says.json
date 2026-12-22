@@ -1,0 +1,607 @@
+{
+  "about": "What a passing check says it ran: unit test file discovery, suite line counting and refusals.",
+  "captureRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "producer": [
+    "package/test-harness/core/src/describe.ts",
+    "package/test-harness/core/src/verdict.ts",
+    "package/logger/core/src/tagged.ts",
+    "package/logger/core/src/sink/console.ts"
+  ],
+  "cases": {
+    "unitTestFilePattern": "**/*.unit.test.ts",
+    "unitTestFilesOf": [
+      {
+        "name": "pattern-tree-with-exclusions",
+        "input": {
+          "directories": [
+            "package/a",
+            "package/a/nested",
+            "package/a/node_modules/dep",
+            "package/a/sub/node_modules/dep",
+            "package/a/.hidden_folder",
+            "package/a/outer.expensive.directory",
+            "package/b"
+          ],
+          "files": {
+            "package/a/first.unit.test.ts": "",
+            "package/a/second.unit.test.ts": "",
+            "package/a/nested/third.unit.test.ts": "",
+            "package/a/slow.expensive.unit.test.ts": "",
+            "package/a/node_modules/dep/dep.unit.test.ts": "",
+            "package/a/sub/node_modules/dep/deep.unit.test.ts": "",
+            "package/a/weird-node_modules-name.unit.test.ts": "",
+            "package/a/helper.ts": "",
+            "package/a/.hidden.unit.test.ts": "",
+            "package/a/.hidden_folder/fourth.unit.test.ts": "",
+            "package/a/outer.expensive.directory/fifth.unit.test.ts": "",
+            "package/b/other.unit.test.ts": ""
+          },
+          "packageDirectory": "package/a"
+        },
+        "expected": {
+          "kind": "files",
+          "files": [
+            "first.unit.test.ts",
+            "nested/third.unit.test.ts",
+            "second.unit.test.ts"
+          ]
+        }
+      },
+      {
+        "name": "code-unit-sort-order",
+        "input": {
+          "directories": [
+            "package/a"
+          ],
+          "files": {
+            "package/a/b.unit.test.ts": "",
+            "package/a/A.unit.test.ts": "",
+            "package/a/a.unit.test.ts": "",
+            "package/a/10.unit.test.ts": "",
+            "package/a/2.unit.test.ts": "",
+            "package/a/_x.unit.test.ts": ""
+          },
+          "packageDirectory": "package/a"
+        },
+        "expected": {
+          "kind": "files",
+          "files": [
+            "10.unit.test.ts",
+            "2.unit.test.ts",
+            "A.unit.test.ts",
+            "_x.unit.test.ts",
+            "a.unit.test.ts",
+            "b.unit.test.ts"
+          ]
+        }
+      },
+      {
+        "name": "empty-package-folder",
+        "input": {
+          "directories": [
+            "package/a"
+          ],
+          "files": {},
+          "packageDirectory": "package/a"
+        },
+        "expected": {
+          "kind": "files",
+          "files": []
+        }
+      }
+    ],
+    "suitePassCountOf": [
+      {
+        "name": "two-suites-and-debug-and-text",
+        "input": {
+          "output": "[info] [2026-12-21T00:00:00.000Z] [first] [PASS] a test (13ms)\n[debug] [2026-12-21T00:00:00.000Z] [a test] [PASS] (13ms)\n[info] [2026-12-21T00:00:00.000Z] [second] [PASS] a test (13ms)\na test said [PASS] somewhere in its own text\n[info] [no stamp and no tag at all\n"
+        },
+        "output": 2
+      },
+      {
+        "name": "empty-output",
+        "input": {
+          "output": ""
+        },
+        "output": 0
+      },
+      {
+        "name": "only-newline",
+        "input": {
+          "output": "\n"
+        },
+        "output": 0
+      },
+      {
+        "name": "stamp-without-close",
+        "input": {
+          "output": "[info] [2026-12-21T00:00:00.000Z [suite] [PASS] x (1ms)"
+        },
+        "output": 1
+      },
+      {
+        "name": "truncated-before-pass-close",
+        "input": {
+          "output": "[info] [2026-12-21T00:00:00.000Z] [suite] [PASS"
+        },
+        "output": 0
+      },
+      {
+        "name": "truncated-after-pass-list",
+        "input": {
+          "output": "[info] [2026-12-21T00:00:00.000Z] [suite] [PASS] child"
+        },
+        "output": 1
+      },
+      {
+        "name": "pass-tag-without-trailing-space",
+        "input": {
+          "output": "[info] [2026-12-21T00:00:00.000Z] [suite] [PASS]child"
+        },
+        "output": 0
+      },
+      {
+        "name": "pass-at-end-of-line",
+        "input": {
+          "output": "[info] [2026-12-21T00:00:00.000Z] [suite] [PASS]"
+        },
+        "output": 0
+      },
+      {
+        "name": "empty-suite-body",
+        "input": {
+          "output": "[info] [2026-12-21T00:00:00.000Z] [empty] [PASS] (1ms)"
+        },
+        "output": 1
+      },
+      {
+        "name": "two-pass-tags-one-line",
+        "input": {
+          "output": "[info] [2026-12-21T00:00:00.000Z] [suite] [PASS] a [PASS] b (1ms)"
+        },
+        "output": 1
+      },
+      {
+        "name": "crlf-lines",
+        "input": {
+          "output": "[info] [2026-12-21T00:00:00.000Z] [first] [PASS] a test (1ms)\r\n[info] [2026-12-21T00:00:00.000Z] [second] [PASS] b test (2ms)\r\n"
+        },
+        "output": 2
+      },
+      {
+        "name": "pass-before-stamp-close-text",
+        "input": {
+          "output": "[info] [stamp [PASS] x] [suite] [PASS] y (1ms)"
+        },
+        "output": 1
+      },
+      {
+        "name": "info-line-without-stamp-close-before-pass",
+        "input": {
+          "output": "[info] [2026-12-21T00:00:00.000Z [PASS] x"
+        },
+        "output": 0
+      },
+      {
+        "name": "info-line-empty-level-prefix",
+        "input": {
+          "output": "[info] [] [suite] [PASS] x (1ms)"
+        },
+        "output": 1
+      },
+      {
+        "name": "info-line-double-space",
+        "input": {
+          "output": "[info]  [2026-12-21T00:00:00.000Z] [suite] [PASS] x (1ms)"
+        },
+        "output": 0
+      }
+    ],
+    "ranWhatItSaysOf": [
+      {
+        "name": "package-refuses-no-suite",
+        "input": {
+          "directories": [
+            "package/a"
+          ],
+          "files": {
+            "package/a/first.unit.test.ts": "",
+            "package/a/second.unit.test.ts": "",
+            "package/a/slow.expensive.unit.test.ts": "",
+            "package/a/node_modules/dep/dep.unit.test.ts": "",
+            "package/a/helper.ts": "",
+            "package/b/other.unit.test.ts": ""
+          },
+          "task": "//package/a:test.unit",
+          "output": "ok 2 tests\n",
+          "worktree": "."
+        },
+        "expected": {
+          "kind": "answered",
+          "lines": [
+            "//package/a:test.unit: exit 0, but its output holds no [PASS] suite line, where the package holds 2 unit test files",
+            "//package/a:test.unit: the harness prints a [PASS] line for each suite it runs, so a real run of 2 unit test files reports at least 2, and this run does not count as passed"
+          ],
+          "refused": true
+        }
+      },
+      {
+        "name": "package-refuses-fewer-suites-than-files",
+        "input": {
+          "directories": [
+            "package/a"
+          ],
+          "files": {
+            "package/a/first.unit.test.ts": "",
+            "package/a/second.unit.test.ts": "",
+            "package/a/slow.expensive.unit.test.ts": "",
+            "package/a/node_modules/dep/dep.unit.test.ts": "",
+            "package/a/helper.ts": "",
+            "package/b/other.unit.test.ts": ""
+          },
+          "task": "//package/a:test.unit",
+          "output": "[info] [2026-12-21T00:00:00.000Z] [first] [PASS] a test (1ms)\n",
+          "worktree": "."
+        },
+        "expected": {
+          "kind": "answered",
+          "lines": [
+            "//package/a:test.unit: exit 0, but 1 suite reported [PASS], where the package holds 2 unit test files",
+            "//package/a:test.unit: the harness prints a [PASS] line for each suite it runs, so a real run of 2 unit test files reports at least 2, and this run does not count as passed"
+          ],
+          "refused": true
+        }
+      },
+      {
+        "name": "package-refuses-no-unit-test-file",
+        "input": {
+          "directories": [
+            "package/a"
+          ],
+          "files": {
+            "package/a/helper.ts": ""
+          },
+          "task": "//package/a:test.unit",
+          "output": "\n",
+          "worktree": "."
+        },
+        "expected": {
+          "kind": "answered",
+          "lines": [
+            "//package/a:test.unit: exit 0, but the package holds no unit test file, so this check ran no test",
+            "//package/a:test.unit: this run does not count as passed"
+          ],
+          "refused": true
+        }
+      },
+      {
+        "name": "package-names-files-and-suites",
+        "input": {
+          "directories": [
+            "package/a"
+          ],
+          "files": {
+            "package/a/first.unit.test.ts": "",
+            "package/a/second.unit.test.ts": "",
+            "package/a/slow.expensive.unit.test.ts": "",
+            "package/a/node_modules/dep/dep.unit.test.ts": "",
+            "package/a/helper.ts": "",
+            "package/b/other.unit.test.ts": ""
+          },
+          "task": "//package/a:test.unit",
+          "output": "[info] [2026-12-21T00:00:00.000Z] [first] [PASS] a test (1ms)\n[info] [2026-12-21T00:00:00.000Z] [second] [PASS] b test (2ms)\n[info] [2026-12-21T00:00:00.000Z] [second again] [PASS] c test (3ms)\n",
+          "worktree": "."
+        },
+        "expected": {
+          "kind": "answered",
+          "lines": [
+            "//package/a:test.unit: 2 unit test files, and 3 suites reported [PASS]"
+          ],
+          "refused": false
+        }
+      },
+      {
+        "name": "package-found-at-worktree-itself",
+        "input": {
+          "directories": [
+            "package/a"
+          ],
+          "files": {
+            "package/a/first.unit.test.ts": "",
+            "package/a/second.unit.test.ts": "",
+            "package/a/slow.expensive.unit.test.ts": "",
+            "package/a/node_modules/dep/dep.unit.test.ts": "",
+            "package/a/helper.ts": "",
+            "package/b/other.unit.test.ts": ""
+          },
+          "task": "//package/a:test.unit",
+          "output": "[info] [2026-12-21T00:00:00.000Z] [first] [PASS] a test (1ms)\n[info] [2026-12-21T00:00:00.000Z] [second] [PASS] b test (2ms)\n",
+          "worktree": "package/a"
+        },
+        "expected": {
+          "kind": "answered",
+          "lines": [
+            "//package/a:test.unit: 2 unit test files, and 2 suites reported [PASS]"
+          ],
+          "refused": false
+        }
+      },
+      {
+        "name": "package-found-above-nested-worktree",
+        "input": {
+          "directories": [
+            "package/a"
+          ],
+          "files": {
+            "package/a/first.unit.test.ts": "",
+            "package/a/second.unit.test.ts": "",
+            "package/a/slow.expensive.unit.test.ts": "",
+            "package/a/node_modules/dep/dep.unit.test.ts": "",
+            "package/a/helper.ts": "",
+            "package/b/other.unit.test.ts": ""
+          },
+          "task": "//package/a:test.unit",
+          "output": "[info] [2026-12-21T00:00:00.000Z] [first] [PASS] a test (1ms)\n[info] [2026-12-21T00:00:00.000Z] [second] [PASS] b test (2ms)\n",
+          "worktree": "package/a/nested-placeholder"
+        },
+        "expected": {
+          "kind": "answered",
+          "lines": [
+            "//package/a:test.unit: 2 unit test files, and 2 suites reported [PASS]"
+          ],
+          "refused": false
+        }
+      },
+      {
+        "name": "package-not-found",
+        "input": {
+          "directories": [
+            "worktree"
+          ],
+          "files": {},
+          "task": "//package/absent:test.unit",
+          "output": "[info] [2026-12-21T00:00:00.000Z] [a] [PASS] b (1ms)\n",
+          "worktree": "worktree"
+        },
+        "expected": {
+          "kind": "answered",
+          "lines": [
+            "//package/absent:test.unit: exit 0, but no folder at or above <case>/worktree holds the path package/absent the task names",
+            "//package/absent:test.unit: this run does not count as passed"
+          ],
+          "refused": true
+        }
+      },
+      {
+        "name": "package-outside-checkout-boundary",
+        "input": {
+          "directories": [
+            "package/a",
+            "checkout"
+          ],
+          "files": {
+            "package/a/first.unit.test.ts": "",
+            "package/a/second.unit.test.ts": "",
+            "package/a/slow.expensive.unit.test.ts": "",
+            "package/a/node_modules/dep/dep.unit.test.ts": "",
+            "package/a/helper.ts": "",
+            "package/b/other.unit.test.ts": "",
+            "checkout/.git": "gitdir: elsewhere\n"
+          },
+          "task": "//package/a:test.unit",
+          "output": "[info] [2026-12-21T00:00:00.000Z] [a] [PASS] b (1ms)\n",
+          "worktree": "checkout"
+        },
+        "expected": {
+          "kind": "answered",
+          "lines": [
+            "//package/a:test.unit: exit 0, but no folder at or above <case>/checkout holds the path package/a the task names",
+            "//package/a:test.unit: this run does not count as passed"
+          ],
+          "refused": true
+        }
+      },
+      {
+        "name": "no-package-one-file-three-suites",
+        "input": {
+          "directories": [
+            "package/a"
+          ],
+          "files": {
+            "package/a/only.unit.test.ts": ""
+          },
+          "task": "//package/a:test.unit",
+          "output": "[info] [2026-12-21T00:00:00.000Z] [first] [PASS] a test (1ms)\n[info] [2026-12-21T00:00:00.000Z] [second] [PASS] b test (2ms)\n[info] [2026-12-21T00:00:00.000Z] [third] [PASS] c test (3ms)\n",
+          "worktree": "."
+        },
+        "expected": {
+          "kind": "answered",
+          "lines": [
+            "//package/a:test.unit: 1 unit test file, and 3 suites reported [PASS]"
+          ],
+          "refused": false
+        }
+      },
+      {
+        "name": "no-package-task-passes",
+        "input": {
+          "directories": [],
+          "files": {},
+          "task": "//:test.unit",
+          "output": "[info] [2026-12-21T00:00:00.000Z] [a] [PASS] b (1ms)\n",
+          "worktree": "."
+        },
+        "expected": {
+          "kind": "answered",
+          "lines": [
+            "//:test.unit: 1 suite reported [PASS], and no count of unit test files is derived for a task that names no package"
+          ],
+          "refused": false
+        }
+      },
+      {
+        "name": "no-package-task-refuses-empty",
+        "input": {
+          "directories": [],
+          "files": {},
+          "task": "//:test.unit",
+          "output": "",
+          "worktree": "."
+        },
+        "expected": {
+          "kind": "answered",
+          "lines": [
+            "//:test.unit: exit 0, but its output holds no [PASS] suite line, so it checked nothing",
+            "//:test.unit: this run does not count as passed"
+          ],
+          "refused": true
+        }
+      },
+      {
+        "name": "type-check-reports-no-count",
+        "input": {
+          "directories": [],
+          "files": {},
+          "task": "//package/a:lint.types",
+          "output": "",
+          "worktree": "."
+        },
+        "expected": {
+          "kind": "answered",
+          "lines": [
+            "//package/a:lint.types: the type checker reports no count of the files it checked",
+            "//package/a:lint.types: a build that passes prints one TSFILE line, which listEmittedFiles asks for, naming the build-info file it wrote",
+            "//package/a:lint.types: --extendedDiagnostics is the flag that reports the count as Aggregate Files, and lint.types passes none"
+          ],
+          "refused": false
+        }
+      },
+      {
+        "name": "bare-type-check-reports-no-count",
+        "input": {
+          "directories": [],
+          "files": {},
+          "task": "lint.types",
+          "output": "",
+          "worktree": "."
+        },
+        "expected": {
+          "kind": "answered",
+          "lines": [
+            "lint.types: the type checker reports no count of the files it checked",
+            "lint.types: a build that passes prints one TSFILE line, which listEmittedFiles asks for, naming the build-info file it wrote",
+            "lint.types: --extendedDiagnostics is the flag that reports the count as Aggregate Files, and lint.types passes none"
+          ],
+          "refused": false
+        }
+      },
+      {
+        "name": "other-task-answers-nothing",
+        "input": {
+          "directories": [],
+          "files": {},
+          "task": "//package/a:native:clippy",
+          "output": "[info] [2026-12-21T00:00:00.000Z] [a] [PASS] b (1ms)\n",
+          "worktree": "."
+        },
+        "expected": {
+          "kind": "answered",
+          "lines": [],
+          "refused": false
+        }
+      },
+      {
+        "name": "task-without-colon-answers-nothing",
+        "input": {
+          "directories": [],
+          "files": {},
+          "task": "//package/a",
+          "output": "",
+          "worktree": "."
+        },
+        "expected": {
+          "kind": "answered",
+          "lines": [],
+          "refused": false
+        }
+      },
+      {
+        "name": "bare-unit-task-without-checkout-prefix",
+        "input": {
+          "directories": [],
+          "files": {},
+          "task": "test.unit",
+          "output": "[info] [2026-12-21T00:00:00.000Z] [a] [PASS] b (1ms)\n",
+          "worktree": "."
+        },
+        "expected": {
+          "kind": "answered",
+          "lines": [
+            "test.unit: 1 suite reported [PASS], and no count of unit test files is derived for a task that names no package"
+          ],
+          "refused": false
+        }
+      },
+      {
+        "name": "bare-unit-task-refuses-empty",
+        "input": {
+          "directories": [],
+          "files": {},
+          "task": "test.unit",
+          "output": "",
+          "worktree": "."
+        },
+        "expected": {
+          "kind": "answered",
+          "lines": [
+            "test.unit: exit 0, but its output holds no [PASS] suite line, so it checked nothing",
+            "test.unit: this run does not count as passed"
+          ],
+          "refused": true
+        }
+      },
+      {
+        "name": "truncated-suite-line-counts",
+        "input": {
+          "directories": [
+            "package/a"
+          ],
+          "files": {
+            "package/a/only.unit.test.ts": ""
+          },
+          "task": "//package/a:test.unit",
+          "output": "[info] [2026-12-21T00:00:00.000Z] [suite] [PASS] child (1ms)\n[info] [2026-12-21T00:00:00.000Z] [second] [PASS] child",
+          "worktree": "."
+        },
+        "expected": {
+          "kind": "answered",
+          "lines": [
+            "//package/a:test.unit: 1 unit test file, and 2 suites reported [PASS]"
+          ],
+          "refused": false
+        }
+      },
+      {
+        "name": "relative-task-path-normalizes",
+        "input": {
+          "directories": [
+            "package/b"
+          ],
+          "files": {
+            "package/b/only.unit.test.ts": ""
+          },
+          "task": "//package/a/../b:test.unit",
+          "output": "[info] [2026-12-21T00:00:00.000Z] [only] [PASS] a test (1ms)\n",
+          "worktree": "."
+        },
+        "expected": {
+          "kind": "answered",
+          "lines": [
+            "//package/a/../b:test.unit: 1 unit test file, and 1 suite reported [PASS]"
+          ],
+          "refused": false
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "expected": {
+    "calls": [
+      {
+        "args": [
+          "commit",
+          "--message",
+          "move old",
+          "--",
+          "package/git-policy/cli/src/a.rs"
+        ],
+        "cwd": "<root>"
+      },
+      {
+        "args": [
+          "rev-parse",
+          "HEAD"
+        ],
+        "cwd": "<root>"
+      }
+    ],
+    "ok": true,
+    "value": "deadbeef"
+  },
+  "input": {
+    "gitAnswers": [
+      {
+        "prefix": [
+          "commit"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout": "committed\n"
+      },
+      {
+        "match": [
+          "rev-parse",
+          "HEAD"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout": "deadbeef\n"
+      }
+    ],
+    "message": "move old",
+    "paths": [
+      "package/git-policy/cli/src/a.rs"
+    ]
+  },
+  "name": "commit-move-with-message",
+  "operation": "commitMove"
+}

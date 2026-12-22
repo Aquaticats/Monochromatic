@@ -1,0 +1,246 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "revision": "05ebeceef77c305fc473a743cab99ed153af6618",
+    "files": [
+      "package/git-policy/cli/e2e/leftover-fixture.ts",
+      "package/git-policy/cli/e2e/leftover.unit.test.ts",
+      "package/git-policy/cli/e2e/client-connection-fixture.ts",
+      "package/git-policy/cli/e2e/barrier-fixture.ts",
+      "package/git-policy/cli/e2e/process-fixture.ts"
+    ]
+  },
+  "normalization": {
+    "normalizedFields": [],
+    "note": "Clock readings are injected with fixed Date.now for scratch aging and advancing Date.now for the collection deadline; temporary work paths and process ids are not recorded. Scratch tree mtime offsets and unrelated file mtimes are exact integer milliseconds."
+  },
+  "constants": {
+    "SCRATCH_TREE_ABANDONED_AFTER_MS": 7200000
+  },
+  "classifyLeftovers": [
+    {
+      "name": "keeps persistent roots and ignores objects",
+      "input": [
+        "HEAD",
+        "cli-git-transactions",
+        "monochromatic-git-policy-cli",
+        "cli-git/shadow",
+        "cli-git-captures",
+        "cli-git-captures/worktree-id",
+        "cli-git-captures/sequence",
+        "cli-git-captures/landed",
+        "worktrees/linked/cli-git-captures/sequence",
+        "objects/pack/tmp.lock",
+        "refs/heads/main"
+      ],
+      "output": []
+    },
+    {
+      "name": "reports a commit client scratch directory once, in the common directory, in the repository scratch directory and in a linked worktree directory",
+      "input": [
+        "cli-git-service-7321ec41",
+        "cli-git-service-7321ec41/captured.index",
+        "worktrees/linked/cli-git-service-0f0f",
+        "worktrees/linked/cli-git-service-0f0f/commit.index",
+        "monochromatic-git-policy-cli-service-aa11",
+        "monochromatic-git-policy-cli-service-aa11/captured.index",
+        "monochromatic-git-policy-cli-scratch",
+        "monochromatic-git-policy-cli-scratch/monochromatic-git-policy-cli-service-0a1b2c3d-0",
+        "monochromatic-git-policy-cli-scratch/monochromatic-git-policy-cli-service-0a1b2c3d-0/commit.index",
+        "monochromatic-git-policy-cli-scratch/monochromatic-git-policy-cli-service-0a1b2c3d-0/shadow/HEAD",
+        "cli-git-scratch",
+        "cli-git-scratch/cli-git-service-4e5f6a7b-0",
+        "cli-git-scratch/cli-git-service-4e5f6a7b-0/commit.index",
+        "monochromatic-git-policy-cli/work/done/push-abc"
+      ],
+      "output": [
+        "cli-git-scratch/cli-git-service-4e5f6a7b-0",
+        "cli-git-service-7321ec41",
+        "monochromatic-git-policy-cli-scratch/monochromatic-git-policy-cli-service-0a1b2c3d-0",
+        "monochromatic-git-policy-cli-service-aa11",
+        "worktrees/linked/cli-git-service-0f0f"
+      ]
+    },
+    {
+      "name": "does not report after-commit work records or a staging file as Git leftovers, and still reports a lock in the same folder",
+      "input": [
+        "monochromatic-git-policy-cli",
+        "monochromatic-git-policy-cli/work",
+        "monochromatic-git-policy-cli/work/pending",
+        "monochromatic-git-policy-cli/work/pending/maintenance-0a1b2c3d",
+        "monochromatic-git-policy-cli/work/pending/.maintenance-0a1b2c3d.83T9Ia.partial",
+        "monochromatic-git-policy-cli/work/pending/push-4e5f6a7b-11223344",
+        "monochromatic-git-policy-cli/work/claimed/maintenance-0a1b2c3d~holder~stamp",
+        "monochromatic-git-policy-cli/work/pending/index.lock"
+      ],
+      "output": [
+        "monochromatic-git-policy-cli/work/pending/index.lock"
+      ]
+    },
+    {
+      "name": "does not report non-service scratch entries",
+      "input": [
+        "monochromatic-git-policy-cli-scratch",
+        "monochromatic-git-policy-cli-scratch/not-a-service-tree",
+        "not-monochromatic-git-policy-cli-service-0a1b",
+        "monochromatic-git-policy-cli-service"
+      ],
+      "output": []
+    },
+    {
+      "name": "reports a shadow repository under the data folder of either spelling and keeps the folder itself",
+      "input": [
+        "monochromatic-git-policy-cli",
+        "monochromatic-git-policy-cli/shadow",
+        "monochromatic-git-policy-cli/shadow/0a1b",
+        "monochromatic-git-policy-cli/shadow/0a1b/HEAD",
+        "cli-git/shadow/0c2d"
+      ],
+      "output": [
+        "cli-git/shadow/0c2d",
+        "monochromatic-git-policy-cli/shadow/0a1b"
+      ]
+    },
+    {
+      "name": "reports locks, lock directories, transactions, staging directories, legacy directories, shadow repositories, and transient capture-store entries once each",
+      "input": [
+        "index.lock",
+        "next-index-12.lock",
+        "refs/heads/main.lock",
+        "cli-git-transactions/landing.lock",
+        "cli-git-transactions/landing.lock/owner.json",
+        "cli-git-transactions/0a1b",
+        "cli-git-transactions/0a1b/owner.json",
+        "cli-git-transactions/.staging-3",
+        "cli-git-transaction",
+        "cli-git-transaction/journal.json",
+        "cli-git/shadow/0a1b",
+        "cli-git/shadow/0a1b/HEAD",
+        "worktrees/linked/index.lock",
+        "worktrees/linked/cli-git-transactions/9f/owner.json",
+        "cli-git-captures/capture.lock",
+        "cli-git-captures/capture.lock/owner.json",
+        "cli-git-captures/sequence.0c.tmp",
+        "cli-git-captures/landed/abc.json",
+        "worktrees/linked/cli-git-captures/landed/def.json"
+      ],
+      "output": [
+        "cli-git-captures/capture.lock",
+        "cli-git-captures/landed/abc.json",
+        "cli-git-captures/sequence.0c.tmp",
+        "cli-git-transaction",
+        "cli-git-transactions/.staging-3",
+        "cli-git-transactions/0a1b",
+        "cli-git-transactions/landing.lock",
+        "cli-git/shadow/0a1b",
+        "index.lock",
+        "next-index-12.lock",
+        "refs/heads/main.lock",
+        "worktrees/linked/cli-git-captures/landed/def.json",
+        "worktrees/linked/cli-git-transactions/9f",
+        "worktrees/linked/index.lock"
+      ]
+    },
+    {
+      "name": "empty entry list yields no leftovers",
+      "input": [],
+      "output": []
+    },
+    {
+      "name": "deduplicates repeated roots and nested entries",
+      "input": [
+        "cli-git-service-0a1b",
+        "cli-git-service-0a1b",
+        "cli-git-service-0a1b/captured.index",
+        "cli-git-transactions/1a/owner.json",
+        "cli-git-transactions/1a/journal.json",
+        "objects/aa/bb.lock",
+        "objects/aa/cc.lock"
+      ],
+      "output": [
+        "cli-git-service-0a1b",
+        "cli-git-transactions/1a"
+      ]
+    }
+  ],
+  "nestedLeftovers": {
+    "name": "real nested common directory listing classifies each leftover root once",
+    "entries": [
+      "cli-git-captures",
+      "cli-git-scratch",
+      "cli-git-transactions",
+      "index.lock",
+      "monochromatic-git-policy-cli",
+      "objects",
+      "cli-git-captures/landed",
+      "cli-git-captures/sequence",
+      "cli-git-scratch/cli-git-service-4e5f6a7b-0",
+      "cli-git-transactions/0a1b",
+      "monochromatic-git-policy-cli/shadow",
+      "monochromatic-git-policy-cli/work",
+      "objects/pack",
+      "cli-git-captures/landed/abc.json",
+      "cli-git-scratch/cli-git-service-4e5f6a7b-0/commit.index",
+      "cli-git-transactions/0a1b/owner.json",
+      "monochromatic-git-policy-cli/shadow/0a1b",
+      "monochromatic-git-policy-cli/work/pending",
+      "objects/pack/tmp.lock",
+      "monochromatic-git-policy-cli/shadow/0a1b/HEAD",
+      "monochromatic-git-policy-cli/work/pending/index.lock",
+      "monochromatic-git-policy-cli/work/pending/push-4e5f6a7b-11223344"
+    ],
+    "output": [
+      "cli-git-captures/landed/abc.json",
+      "cli-git-scratch/cli-git-service-4e5f6a7b-0",
+      "cli-git-transactions/0a1b",
+      "index.lock",
+      "monochromatic-git-policy-cli/shadow/0a1b",
+      "monochromatic-git-policy-cli/work/pending/index.lock"
+    ],
+    "observationIdentities": [
+      ".git/cli-git-captures/landed/abc.json",
+      ".git/cli-git-scratch/cli-git-service-4e5f6a7b-0",
+      ".git/cli-git-transactions/0a1b",
+      ".git/index.lock",
+      ".git/monochromatic-git-policy-cli/shadow/0a1b",
+      ".git/monochromatic-git-policy-cli/work/pending/index.lock"
+    ]
+  },
+  "scratchAge": {
+    "fixedNowMilliseconds": 1800000000000,
+    "keptTimeMilliseconds": 1767225600000,
+    "scratchTreeAbandonedAfterMilliseconds": 7200000,
+    "currentTreeMtimeOffsetMilliseconds": -7260000,
+    "earlierTreeMtimeOffsetMilliseconds": -7260000,
+    "agedTreeAgeMilliseconds": 7260000,
+    "agedTreeAgeBeyondAbandonmentMilliseconds": 60000,
+    "unrelatedEntryMtimeMilliseconds": 1767225600000,
+    "serviceFileMtimeMilliseconds": 1767225600000,
+    "collectedAfterRemoval": [],
+    "collectedAfterRemovalSecond": [],
+    "ageMissingRoots": {
+      "rejected": false
+    },
+    "collectedFromMissing": [],
+    "remainingTrees": {
+      "names": [
+        "monochromatic-git-policy-cli-service-0a1b-0",
+        "cli-git-service-0c2d-0"
+      ]
+    },
+    "rejections": [
+      {
+        "name": "age a non-directory scratch root",
+        "rejected": true,
+        "errorName": "Error",
+        "errorCode": "ENOTDIR"
+      },
+      {
+        "name": "wait with a non-directory scratch root",
+        "rejected": true,
+        "errorName": "Error",
+        "errorCode": "ENOTDIR"
+      }
+    ]
+  }
+}

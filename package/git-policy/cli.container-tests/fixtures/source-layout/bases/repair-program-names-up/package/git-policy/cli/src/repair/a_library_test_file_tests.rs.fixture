@@ -1,0 +1,3 @@
+//! A library test file that names a module the plan places in the program.
+
+use crate::foundation::a_program_module::AThing;

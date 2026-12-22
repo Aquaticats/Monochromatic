@@ -1,0 +1,16 @@
+{
+  "request": {
+    "operation": "blockOf",
+    "childRequest": {
+      "value": []
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "files": [],
+      "name": "",
+      "rules": {}
+    }
+  }
+}

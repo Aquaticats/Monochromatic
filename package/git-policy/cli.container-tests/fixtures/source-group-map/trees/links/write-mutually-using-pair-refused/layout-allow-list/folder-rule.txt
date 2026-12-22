@@ -1,0 +1,4 @@
+# a fixture list
+uses src/native/alpha -> src/native/beta
+uses src/native/beta -> src/native/alpha
+missing-link src/native/alpha -> src/native/beta

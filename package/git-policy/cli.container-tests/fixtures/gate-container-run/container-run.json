@@ -1,0 +1,1097 @@
+{
+  "about": "runGateContainer over a disposable stand-in podman: identity arguments, limits, ID announcement, deadline, process-group cleanup, removal, memory-watch hook and failure paths.",
+  "captureCommit": "2d62fe86f14607f7458401a242d814985ab8f450",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-container.ts",
+    "package/git-policy/cli/bin/native-gate-container-id-file.ts",
+    "package/git-policy/cli/bin/native-gate-container-identity.ts",
+    "package/git-policy/cli/bin/native-gate-container-memory.ts",
+    "package/git-policy/cli/bin/native-verification-process.ts"
+  ],
+  "normalizedFields": [
+    "The disposable case root is recorded as <root>.",
+    "Text after the colon in a refusal message is recorded as <runtime-error>.",
+    "Naming line text and the memory kill line are recorded as inputs computed from the live modules.",
+    "Stand-in podman behavior is described by scenario words; the committed fixture contains no Node or shell program.",
+    "Timing values are not recorded."
+  ],
+  "cases": [
+    {
+      "name": "runs container writes ID and removes it",
+      "input": {
+        "cidFile": "<root>/suite.cid",
+        "identity": {
+          "role": "suite",
+          "name": "gpc-gate-native-HZPg8O-suite",
+          "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+        },
+        "limits": [
+          "--memory=2g",
+          "--cpus=4",
+          "--pids-limit=1024",
+          "--blkio-weight=10"
+        ],
+        "args": [
+          "image"
+        ],
+        "capture": true,
+        "allowFailure": false,
+        "deadlineMilliseconds": 15000,
+        "scenario": {
+          "writeId": true,
+          "writeEmptyId": false,
+          "sleep": false,
+          "ignoreTerm": false,
+          "descendant": false,
+          "overflow": false,
+          "exit": null,
+          "stdout": "",
+          "stderr": "",
+          "rmExit": null
+        },
+        "memoryState": "survived",
+        "killedLine": null,
+        "naming": {
+          "identity": {
+            "role": "suite",
+            "name": "gpc-gate-native-HZPg8O-suite",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+          },
+          "cidFile": "<root>/suite.cid",
+          "containerArguments": [
+            "--name",
+            "gpc-gate-native-HZPg8O-suite",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+          ],
+          "containerLine": "Gate container suite: name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/suite.cid",
+          "idLine": "Gate container suite: ID 3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e (name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)",
+          "notCreatedLine": "Gate container suite: its client ended before writing an ID to <root>/suite.cid, so it created no container, and podman's own failure is what the gate refuses with.",
+          "noIdLine": "Gate container suite: no ID reached <root>/suite.cid in 15000 ms, so this container is known by its name gpc-gate-native-HZPg8O-suite and its label dev.monochromatic.git-policy.gate-run=native-HZPg8O alone."
+        }
+      },
+      "expected": {
+        "ok": true,
+        "outcome": {
+          "status": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "calls": [
+          [
+            "run",
+            "--cidfile",
+            "<root>/suite.cid",
+            "--name",
+            "gpc-gate-native-HZPg8O-suite",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "--memory=2g",
+            "--cpus=4",
+            "--pids-limit=1024",
+            "--blkio-weight=10",
+            "image"
+          ],
+          [
+            "rm",
+            "--force",
+            "--ignore",
+            "--time",
+            "0",
+            "--cidfile",
+            "<root>/suite.cid"
+          ]
+        ],
+        "started": [
+          "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+        ],
+        "lines": [
+          "Gate container suite: name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/suite.cid",
+          "Gate container suite: ID 3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e (name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)"
+        ],
+        "watched": [
+          "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+        ],
+        "stopped": true
+      }
+    },
+    {
+      "name": "reports a memory kill beside outcome",
+      "input": {
+        "cidFile": "<root>/suite.cid",
+        "identity": {
+          "role": "suite",
+          "name": "gpc-gate-native-HZPg8O-suite",
+          "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+        },
+        "limits": [
+          "--memory=2g",
+          "--cpus=4",
+          "--pids-limit=1024",
+          "--blkio-weight=10"
+        ],
+        "args": [
+          "image"
+        ],
+        "capture": true,
+        "allowFailure": false,
+        "deadlineMilliseconds": 15000,
+        "scenario": {
+          "writeId": true,
+          "writeEmptyId": false,
+          "sleep": false,
+          "ignoreTerm": false,
+          "descendant": false,
+          "overflow": false,
+          "exit": null,
+          "stdout": "",
+          "stderr": "",
+          "rmExit": null
+        },
+        "memoryState": "killed",
+        "killedLine": "The suite's container was killed for memory: its cgroup counted 1 out-of-memory kill at the 2.0 GiB memory.max bound it was given, with a peak of 2,048.0 MiB. That is the bound and not a failing test: raise it with --memory after the task name, or with --container-memory when native:gate starts the run.",
+        "naming": {
+          "identity": {
+            "role": "suite",
+            "name": "gpc-gate-native-HZPg8O-suite",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+          },
+          "cidFile": "<root>/suite.cid",
+          "containerArguments": [
+            "--name",
+            "gpc-gate-native-HZPg8O-suite",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+          ],
+          "containerLine": "Gate container suite: name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/suite.cid",
+          "idLine": "Gate container suite: ID 3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e (name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)",
+          "notCreatedLine": "Gate container suite: its client ended before writing an ID to <root>/suite.cid, so it created no container, and podman's own failure is what the gate refuses with.",
+          "noIdLine": "Gate container suite: no ID reached <root>/suite.cid in 15000 ms, so this container is known by its name gpc-gate-native-HZPg8O-suite and its label dev.monochromatic.git-policy.gate-run=native-HZPg8O alone."
+        }
+      },
+      "expected": {
+        "ok": true,
+        "outcome": {
+          "status": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "calls": [
+          [
+            "run",
+            "--cidfile",
+            "<root>/suite.cid",
+            "--name",
+            "gpc-gate-native-HZPg8O-suite",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "--memory=2g",
+            "--cpus=4",
+            "--pids-limit=1024",
+            "--blkio-weight=10",
+            "image"
+          ],
+          [
+            "rm",
+            "--force",
+            "--ignore",
+            "--time",
+            "0",
+            "--cidfile",
+            "<root>/suite.cid"
+          ]
+        ],
+        "started": [
+          "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+        ],
+        "lines": [
+          "Gate container suite: name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/suite.cid",
+          "Gate container suite: ID 3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e (name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)",
+          "The suite's container was killed for memory: its cgroup counted 1 out-of-memory kill at the 2.0 GiB memory.max bound it was given, with a peak of 2,048.0 MiB. That is the bound and not a failing test: raise it with --memory after the task name, or with --container-memory when native:gate starts the run."
+        ],
+        "watched": [
+          "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+        ],
+        "stopped": true
+      }
+    },
+    {
+      "name": "removes container of a client its deadline stopped",
+      "input": {
+        "cidFile": "<root>/suite.cid",
+        "identity": {
+          "role": "suite",
+          "name": "gpc-gate-native-HZPg8O-suite",
+          "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+        },
+        "limits": [
+          "--memory=2g",
+          "--cpus=4",
+          "--pids-limit=1024",
+          "--blkio-weight=10"
+        ],
+        "args": [
+          "image"
+        ],
+        "capture": true,
+        "allowFailure": false,
+        "deadlineMilliseconds": 5000,
+        "scenario": {
+          "writeId": true,
+          "writeEmptyId": false,
+          "sleep": true,
+          "ignoreTerm": false,
+          "descendant": false,
+          "overflow": false,
+          "exit": null,
+          "stdout": "",
+          "stderr": "",
+          "rmExit": null
+        },
+        "memoryState": "survived",
+        "killedLine": null,
+        "naming": {
+          "identity": {
+            "role": "suite",
+            "name": "gpc-gate-native-HZPg8O-suite",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+          },
+          "cidFile": "<root>/suite.cid",
+          "containerArguments": [
+            "--name",
+            "gpc-gate-native-HZPg8O-suite",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+          ],
+          "containerLine": "Gate container suite: name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/suite.cid",
+          "idLine": "Gate container suite: ID 3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e (name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)",
+          "notCreatedLine": "Gate container suite: its client ended before writing an ID to <root>/suite.cid, so it created no container, and podman's own failure is what the gate refuses with.",
+          "noIdLine": "Gate container suite: no ID reached <root>/suite.cid in 5000 ms, so this container is known by its name gpc-gate-native-HZPg8O-suite and its label dev.monochromatic.git-policy.gate-run=native-HZPg8O alone."
+        }
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CommandStoppedAtItsDeadlineError",
+          "message": "podman run was still running after 5000 ms, the bound it is given, so it and everything it started were stopped."
+        },
+        "calls": [
+          [
+            "run",
+            "--cidfile",
+            "<root>/suite.cid",
+            "--name",
+            "gpc-gate-native-HZPg8O-suite",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "--memory=2g",
+            "--cpus=4",
+            "--pids-limit=1024",
+            "--blkio-weight=10",
+            "image"
+          ],
+          [
+            "rm",
+            "--force",
+            "--ignore",
+            "--time",
+            "0",
+            "--cidfile",
+            "<root>/suite.cid"
+          ]
+        ],
+        "started": [
+          "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+        ],
+        "lines": [
+          "Gate container suite: name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/suite.cid",
+          "Gate container suite: ID 3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e (name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)"
+        ],
+        "watched": [
+          "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+        ],
+        "stopped": true
+      }
+    },
+    {
+      "name": "removes container of a client that ignores SIGTERM",
+      "input": {
+        "cidFile": "<root>/suite.cid",
+        "identity": {
+          "role": "suite",
+          "name": "gpc-gate-native-HZPg8O-suite",
+          "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+        },
+        "limits": [
+          "--memory=2g",
+          "--cpus=4",
+          "--pids-limit=1024",
+          "--blkio-weight=10"
+        ],
+        "args": [
+          "image"
+        ],
+        "capture": true,
+        "allowFailure": false,
+        "deadlineMilliseconds": 5000,
+        "scenario": {
+          "writeId": true,
+          "writeEmptyId": false,
+          "sleep": false,
+          "ignoreTerm": true,
+          "descendant": false,
+          "overflow": false,
+          "exit": null,
+          "stdout": "",
+          "stderr": "",
+          "rmExit": null
+        },
+        "memoryState": "survived",
+        "killedLine": null,
+        "naming": {
+          "identity": {
+            "role": "suite",
+            "name": "gpc-gate-native-HZPg8O-suite",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+          },
+          "cidFile": "<root>/suite.cid",
+          "containerArguments": [
+            "--name",
+            "gpc-gate-native-HZPg8O-suite",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+          ],
+          "containerLine": "Gate container suite: name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/suite.cid",
+          "idLine": "Gate container suite: ID 3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e (name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)",
+          "notCreatedLine": "Gate container suite: its client ended before writing an ID to <root>/suite.cid, so it created no container, and podman's own failure is what the gate refuses with.",
+          "noIdLine": "Gate container suite: no ID reached <root>/suite.cid in 5000 ms, so this container is known by its name gpc-gate-native-HZPg8O-suite and its label dev.monochromatic.git-policy.gate-run=native-HZPg8O alone."
+        }
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CommandStoppedAtItsDeadlineError",
+          "message": "podman run was still running after 5000 ms, the bound it is given, so it and everything it started were stopped."
+        },
+        "calls": [
+          [
+            "run",
+            "--cidfile",
+            "<root>/suite.cid",
+            "--name",
+            "gpc-gate-native-HZPg8O-suite",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "--memory=2g",
+            "--cpus=4",
+            "--pids-limit=1024",
+            "--blkio-weight=10",
+            "image"
+          ],
+          [
+            "rm",
+            "--force",
+            "--ignore",
+            "--time",
+            "0",
+            "--cidfile",
+            "<root>/suite.cid"
+          ]
+        ],
+        "started": [
+          "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+        ],
+        "lines": [
+          "Gate container suite: name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/suite.cid",
+          "Gate container suite: ID 3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e (name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)"
+        ],
+        "watched": [
+          "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+        ],
+        "stopped": true
+      }
+    },
+    {
+      "name": "stops descendant that holds output pipe at deadline",
+      "input": {
+        "cidFile": "<root>/suite.cid",
+        "identity": {
+          "role": "suite",
+          "name": "gpc-gate-native-HZPg8O-suite",
+          "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+        },
+        "limits": [
+          "--memory=2g",
+          "--cpus=4",
+          "--pids-limit=1024",
+          "--blkio-weight=10"
+        ],
+        "args": [
+          "image"
+        ],
+        "capture": true,
+        "allowFailure": false,
+        "deadlineMilliseconds": 5000,
+        "scenario": {
+          "writeId": true,
+          "writeEmptyId": false,
+          "sleep": false,
+          "ignoreTerm": false,
+          "descendant": true,
+          "overflow": false,
+          "exit": null,
+          "stdout": "",
+          "stderr": "",
+          "rmExit": null
+        },
+        "memoryState": "survived",
+        "killedLine": null,
+        "naming": {
+          "identity": {
+            "role": "suite",
+            "name": "gpc-gate-native-HZPg8O-suite",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+          },
+          "cidFile": "<root>/suite.cid",
+          "containerArguments": [
+            "--name",
+            "gpc-gate-native-HZPg8O-suite",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+          ],
+          "containerLine": "Gate container suite: name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/suite.cid",
+          "idLine": "Gate container suite: ID 3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e (name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)",
+          "notCreatedLine": "Gate container suite: its client ended before writing an ID to <root>/suite.cid, so it created no container, and podman's own failure is what the gate refuses with.",
+          "noIdLine": "Gate container suite: no ID reached <root>/suite.cid in 5000 ms, so this container is known by its name gpc-gate-native-HZPg8O-suite and its label dev.monochromatic.git-policy.gate-run=native-HZPg8O alone."
+        }
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CommandStoppedAtItsDeadlineError",
+          "message": "podman run was still running after 5000 ms, the bound it is given, so it and everything it started were stopped."
+        },
+        "calls": [
+          [
+            "run",
+            "--cidfile",
+            "<root>/suite.cid",
+            "--name",
+            "gpc-gate-native-HZPg8O-suite",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "--memory=2g",
+            "--cpus=4",
+            "--pids-limit=1024",
+            "--blkio-weight=10",
+            "image"
+          ],
+          [
+            "rm",
+            "--force",
+            "--ignore",
+            "--time",
+            "0",
+            "--cidfile",
+            "<root>/suite.cid"
+          ]
+        ],
+        "started": [
+          "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+        ],
+        "lines": [
+          "Gate container suite: name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/suite.cid",
+          "Gate container suite: ID 3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e (name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)"
+        ],
+        "watched": [
+          "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+        ],
+        "stopped": true
+      }
+    },
+    {
+      "name": "reports nonzero client status and removes container",
+      "input": {
+        "cidFile": "<root>/suite.cid",
+        "identity": {
+          "role": "suite",
+          "name": "gpc-gate-native-HZPg8O-suite",
+          "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+        },
+        "limits": [
+          "--memory=2g",
+          "--cpus=4",
+          "--pids-limit=1024",
+          "--blkio-weight=10"
+        ],
+        "args": [
+          "image"
+        ],
+        "capture": true,
+        "allowFailure": false,
+        "deadlineMilliseconds": 15000,
+        "scenario": {
+          "writeId": true,
+          "writeEmptyId": false,
+          "sleep": false,
+          "ignoreTerm": false,
+          "descendant": false,
+          "overflow": false,
+          "exit": 2,
+          "stdout": "",
+          "stderr": "boom",
+          "rmExit": null
+        },
+        "memoryState": "survived",
+        "killedLine": null,
+        "naming": {
+          "identity": {
+            "role": "suite",
+            "name": "gpc-gate-native-HZPg8O-suite",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+          },
+          "cidFile": "<root>/suite.cid",
+          "containerArguments": [
+            "--name",
+            "gpc-gate-native-HZPg8O-suite",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+          ],
+          "containerLine": "Gate container suite: name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/suite.cid",
+          "idLine": "Gate container suite: ID 3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e (name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)",
+          "notCreatedLine": "Gate container suite: its client ended before writing an ID to <root>/suite.cid, so it created no container, and podman's own failure is what the gate refuses with.",
+          "noIdLine": "Gate container suite: no ID reached <root>/suite.cid in 15000 ms, so this container is known by its name gpc-gate-native-HZPg8O-suite and its label dev.monochromatic.git-policy.gate-run=native-HZPg8O alone."
+        }
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "podman run failed (status 2, signal none). boom"
+        },
+        "calls": [
+          [
+            "run",
+            "--cidfile",
+            "<root>/suite.cid",
+            "--name",
+            "gpc-gate-native-HZPg8O-suite",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "--memory=2g",
+            "--cpus=4",
+            "--pids-limit=1024",
+            "--blkio-weight=10",
+            "image"
+          ],
+          [
+            "rm",
+            "--force",
+            "--ignore",
+            "--time",
+            "0",
+            "--cidfile",
+            "<root>/suite.cid"
+          ]
+        ],
+        "started": [
+          "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+        ],
+        "lines": [
+          "Gate container suite: name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/suite.cid",
+          "Gate container suite: ID 3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e (name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)"
+        ],
+        "watched": [
+          "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+        ],
+        "stopped": true
+      }
+    },
+    {
+      "name": "returns nonzero client status when failure is allowed",
+      "input": {
+        "cidFile": "<root>/suite.cid",
+        "identity": {
+          "role": "suite",
+          "name": "gpc-gate-native-HZPg8O-suite",
+          "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+        },
+        "limits": [
+          "--memory=2g",
+          "--cpus=4",
+          "--pids-limit=1024",
+          "--blkio-weight=10"
+        ],
+        "args": [
+          "image"
+        ],
+        "capture": true,
+        "allowFailure": true,
+        "deadlineMilliseconds": 15000,
+        "scenario": {
+          "writeId": true,
+          "writeEmptyId": false,
+          "sleep": false,
+          "ignoreTerm": false,
+          "descendant": false,
+          "overflow": false,
+          "exit": 2,
+          "stdout": "",
+          "stderr": "boom",
+          "rmExit": null
+        },
+        "memoryState": "survived",
+        "killedLine": null,
+        "naming": {
+          "identity": {
+            "role": "suite",
+            "name": "gpc-gate-native-HZPg8O-suite",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+          },
+          "cidFile": "<root>/suite.cid",
+          "containerArguments": [
+            "--name",
+            "gpc-gate-native-HZPg8O-suite",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+          ],
+          "containerLine": "Gate container suite: name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/suite.cid",
+          "idLine": "Gate container suite: ID 3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e (name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)",
+          "notCreatedLine": "Gate container suite: its client ended before writing an ID to <root>/suite.cid, so it created no container, and podman's own failure is what the gate refuses with.",
+          "noIdLine": "Gate container suite: no ID reached <root>/suite.cid in 15000 ms, so this container is known by its name gpc-gate-native-HZPg8O-suite and its label dev.monochromatic.git-policy.gate-run=native-HZPg8O alone."
+        }
+      },
+      "expected": {
+        "ok": true,
+        "outcome": {
+          "status": 2,
+          "stdout": "",
+          "stderr": "boom"
+        },
+        "calls": [
+          [
+            "run",
+            "--cidfile",
+            "<root>/suite.cid",
+            "--name",
+            "gpc-gate-native-HZPg8O-suite",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "--memory=2g",
+            "--cpus=4",
+            "--pids-limit=1024",
+            "--blkio-weight=10",
+            "image"
+          ],
+          [
+            "rm",
+            "--force",
+            "--ignore",
+            "--time",
+            "0",
+            "--cidfile",
+            "<root>/suite.cid"
+          ]
+        ],
+        "started": [
+          "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+        ],
+        "lines": [
+          "Gate container suite: name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/suite.cid",
+          "Gate container suite: ID 3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e (name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)"
+        ],
+        "watched": [
+          "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+        ],
+        "stopped": true
+      }
+    },
+    {
+      "name": "prints that client created no container when no ID was written",
+      "input": {
+        "cidFile": "<root>/suite.cid",
+        "identity": {
+          "role": "suite",
+          "name": "gpc-gate-native-HZPg8O-suite",
+          "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+        },
+        "limits": [
+          "--memory=2g",
+          "--cpus=4",
+          "--pids-limit=1024",
+          "--blkio-weight=10"
+        ],
+        "args": [
+          "image"
+        ],
+        "capture": true,
+        "allowFailure": false,
+        "deadlineMilliseconds": 15000,
+        "scenario": {
+          "writeId": false,
+          "writeEmptyId": false,
+          "sleep": false,
+          "ignoreTerm": false,
+          "descendant": false,
+          "overflow": false,
+          "exit": null,
+          "stdout": "",
+          "stderr": "",
+          "rmExit": null
+        },
+        "memoryState": "survived",
+        "killedLine": null,
+        "naming": {
+          "identity": {
+            "role": "suite",
+            "name": "gpc-gate-native-HZPg8O-suite",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+          },
+          "cidFile": "<root>/suite.cid",
+          "containerArguments": [
+            "--name",
+            "gpc-gate-native-HZPg8O-suite",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+          ],
+          "containerLine": "Gate container suite: name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/suite.cid",
+          "idLine": "Gate container suite: ID 3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e (name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)",
+          "notCreatedLine": "Gate container suite: its client ended before writing an ID to <root>/suite.cid, so it created no container, and podman's own failure is what the gate refuses with.",
+          "noIdLine": "Gate container suite: no ID reached <root>/suite.cid in 15000 ms, so this container is known by its name gpc-gate-native-HZPg8O-suite and its label dev.monochromatic.git-policy.gate-run=native-HZPg8O alone."
+        }
+      },
+      "expected": {
+        "ok": true,
+        "outcome": {
+          "status": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "calls": [
+          [
+            "run",
+            "--cidfile",
+            "<root>/suite.cid",
+            "--name",
+            "gpc-gate-native-HZPg8O-suite",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "--memory=2g",
+            "--cpus=4",
+            "--pids-limit=1024",
+            "--blkio-weight=10",
+            "image"
+          ],
+          [
+            "rm",
+            "--force",
+            "--ignore",
+            "--time",
+            "0",
+            "--cidfile",
+            "<root>/suite.cid"
+          ]
+        ],
+        "started": [],
+        "lines": [
+          "Gate container suite: name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/suite.cid",
+          "Gate container suite: its client ended before writing an ID to <root>/suite.cid, so it created no container, and podman's own failure is what the gate refuses with."
+        ],
+        "watched": [],
+        "stopped": false
+      }
+    },
+    {
+      "name": "treats empty ID file as no ID created",
+      "input": {
+        "cidFile": "<root>/suite.cid",
+        "identity": {
+          "role": "suite",
+          "name": "gpc-gate-native-HZPg8O-suite",
+          "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+        },
+        "limits": [
+          "--memory=2g",
+          "--cpus=4",
+          "--pids-limit=1024",
+          "--blkio-weight=10"
+        ],
+        "args": [
+          "image"
+        ],
+        "capture": true,
+        "allowFailure": false,
+        "deadlineMilliseconds": 15000,
+        "scenario": {
+          "writeId": true,
+          "writeEmptyId": true,
+          "sleep": false,
+          "ignoreTerm": false,
+          "descendant": false,
+          "overflow": false,
+          "exit": null,
+          "stdout": "",
+          "stderr": "",
+          "rmExit": null
+        },
+        "memoryState": "survived",
+        "killedLine": null,
+        "naming": {
+          "identity": {
+            "role": "suite",
+            "name": "gpc-gate-native-HZPg8O-suite",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+          },
+          "cidFile": "<root>/suite.cid",
+          "containerArguments": [
+            "--name",
+            "gpc-gate-native-HZPg8O-suite",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+          ],
+          "containerLine": "Gate container suite: name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/suite.cid",
+          "idLine": "Gate container suite: ID 3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e (name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)",
+          "notCreatedLine": "Gate container suite: its client ended before writing an ID to <root>/suite.cid, so it created no container, and podman's own failure is what the gate refuses with.",
+          "noIdLine": "Gate container suite: no ID reached <root>/suite.cid in 15000 ms, so this container is known by its name gpc-gate-native-HZPg8O-suite and its label dev.monochromatic.git-policy.gate-run=native-HZPg8O alone."
+        }
+      },
+      "expected": {
+        "ok": true,
+        "outcome": {
+          "status": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "calls": [
+          [
+            "run",
+            "--cidfile",
+            "<root>/suite.cid",
+            "--name",
+            "gpc-gate-native-HZPg8O-suite",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "--memory=2g",
+            "--cpus=4",
+            "--pids-limit=1024",
+            "--blkio-weight=10",
+            "image"
+          ],
+          [
+            "rm",
+            "--force",
+            "--ignore",
+            "--time",
+            "0",
+            "--cidfile",
+            "<root>/suite.cid"
+          ]
+        ],
+        "started": [],
+        "lines": [
+          "Gate container suite: name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/suite.cid",
+          "Gate container suite: its client ended before writing an ID to <root>/suite.cid, so it created no container, and podman's own failure is what the gate refuses with."
+        ],
+        "watched": [],
+        "stopped": false
+      }
+    },
+    {
+      "name": "allows removal nonzero status without failing run",
+      "input": {
+        "cidFile": "<root>/suite.cid",
+        "identity": {
+          "role": "suite",
+          "name": "gpc-gate-native-HZPg8O-suite",
+          "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+        },
+        "limits": [
+          "--memory=2g",
+          "--cpus=4",
+          "--pids-limit=1024",
+          "--blkio-weight=10"
+        ],
+        "args": [
+          "image"
+        ],
+        "capture": true,
+        "allowFailure": false,
+        "deadlineMilliseconds": 15000,
+        "scenario": {
+          "writeId": true,
+          "writeEmptyId": false,
+          "sleep": false,
+          "ignoreTerm": false,
+          "descendant": false,
+          "overflow": false,
+          "exit": null,
+          "stdout": "",
+          "stderr": "",
+          "rmExit": 5
+        },
+        "memoryState": "survived",
+        "killedLine": null,
+        "naming": {
+          "identity": {
+            "role": "suite",
+            "name": "gpc-gate-native-HZPg8O-suite",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+          },
+          "cidFile": "<root>/suite.cid",
+          "containerArguments": [
+            "--name",
+            "gpc-gate-native-HZPg8O-suite",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+          ],
+          "containerLine": "Gate container suite: name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/suite.cid",
+          "idLine": "Gate container suite: ID 3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e (name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)",
+          "notCreatedLine": "Gate container suite: its client ended before writing an ID to <root>/suite.cid, so it created no container, and podman's own failure is what the gate refuses with.",
+          "noIdLine": "Gate container suite: no ID reached <root>/suite.cid in 15000 ms, so this container is known by its name gpc-gate-native-HZPg8O-suite and its label dev.monochromatic.git-policy.gate-run=native-HZPg8O alone."
+        }
+      },
+      "expected": {
+        "ok": true,
+        "outcome": {
+          "status": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "calls": [
+          [
+            "run",
+            "--cidfile",
+            "<root>/suite.cid",
+            "--name",
+            "gpc-gate-native-HZPg8O-suite",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "--memory=2g",
+            "--cpus=4",
+            "--pids-limit=1024",
+            "--blkio-weight=10",
+            "image"
+          ],
+          [
+            "rm",
+            "--force",
+            "--ignore",
+            "--time",
+            "0",
+            "--cidfile",
+            "<root>/suite.cid"
+          ]
+        ],
+        "started": [
+          "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+        ],
+        "lines": [
+          "Gate container suite: name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/suite.cid",
+          "Gate container suite: ID 3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e (name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)"
+        ],
+        "watched": [
+          "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+        ],
+        "stopped": true
+      }
+    },
+    {
+      "name": "reports client output past capture limit",
+      "input": {
+        "cidFile": "<root>/suite.cid",
+        "identity": {
+          "role": "suite",
+          "name": "gpc-gate-native-HZPg8O-suite",
+          "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+        },
+        "limits": [
+          "--memory=2g",
+          "--cpus=4",
+          "--pids-limit=1024",
+          "--blkio-weight=10"
+        ],
+        "args": [
+          "image"
+        ],
+        "capture": true,
+        "allowFailure": false,
+        "deadlineMilliseconds": 8000,
+        "scenario": {
+          "writeId": true,
+          "writeEmptyId": false,
+          "sleep": false,
+          "ignoreTerm": false,
+          "descendant": false,
+          "overflow": true,
+          "exit": null,
+          "stdout": "",
+          "stderr": "",
+          "rmExit": null
+        },
+        "memoryState": "survived",
+        "killedLine": null,
+        "naming": {
+          "identity": {
+            "role": "suite",
+            "name": "gpc-gate-native-HZPg8O-suite",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+          },
+          "cidFile": "<root>/suite.cid",
+          "containerArguments": [
+            "--name",
+            "gpc-gate-native-HZPg8O-suite",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+          ],
+          "containerLine": "Gate container suite: name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/suite.cid",
+          "idLine": "Gate container suite: ID 3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e (name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)",
+          "notCreatedLine": "Gate container suite: its client ended before writing an ID to <root>/suite.cid, so it created no container, and podman's own failure is what the gate refuses with.",
+          "noIdLine": "Gate container suite: no ID reached <root>/suite.cid in 8000 ms, so this container is known by its name gpc-gate-native-HZPg8O-suite and its label dev.monochromatic.git-policy.gate-run=native-HZPg8O alone."
+        }
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "podman run produced more than 67108864 bytes on one output stream."
+        },
+        "calls": [
+          [
+            "run",
+            "--cidfile",
+            "<root>/suite.cid",
+            "--name",
+            "gpc-gate-native-HZPg8O-suite",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "--memory=2g",
+            "--cpus=4",
+            "--pids-limit=1024",
+            "--blkio-weight=10",
+            "image"
+          ],
+          [
+            "rm",
+            "--force",
+            "--ignore",
+            "--time",
+            "0",
+            "--cidfile",
+            "<root>/suite.cid"
+          ]
+        ],
+        "started": [
+          "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+        ],
+        "lines": [
+          "Gate container suite: name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/suite.cid",
+          "Gate container suite: ID 3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e (name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)"
+        ],
+        "watched": [
+          "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+        ],
+        "stopped": true
+      }
+    }
+  ]
+}

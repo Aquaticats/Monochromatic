@@ -1,0 +1,24 @@
+{
+  "request": {
+    "operation": "repairLiveLibraryTests",
+    "childRequest": {
+      "library": "fix-packages-after-copying-a-folder"
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "names": [
+        "package_repair_cargo_concurrent_tests",
+        "package_repair_prewarm_entry_tests",
+        "package_repair_relink_words_tests",
+        "package_repair_report_tests",
+        "package_repair_toolchain_copy_removal_tests",
+        "package_repair_tree_clone_placing_tests",
+        "quoting_bytes_for_a_shell_command_tests"
+      ],
+      "programPaths": [],
+      "testFiles": 7
+    }
+  }
+}

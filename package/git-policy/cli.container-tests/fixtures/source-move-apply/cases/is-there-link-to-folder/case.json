@@ -1,0 +1,20 @@
+{
+  "expected": {
+    "calls": [],
+    "ok": true,
+    "value": true
+  },
+  "input": {
+    "path": "src/link",
+    "tree": {
+      "dirs": [
+        "src/real"
+      ],
+      "links": {
+        "src/link": "real"
+      }
+    }
+  },
+  "name": "is-there-link-to-folder",
+  "operation": "isThere"
+}

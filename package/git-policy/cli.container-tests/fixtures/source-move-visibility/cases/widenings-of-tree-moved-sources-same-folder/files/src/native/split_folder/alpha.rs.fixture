@@ -1,0 +1,2 @@
+//! Alpha moved with beta.
+pub fn reads() { named_from_the_other_target(); }

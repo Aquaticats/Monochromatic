@@ -1,0 +1,20 @@
+{
+  "expected": {
+    "calls": [],
+    "error": {
+      "message": "the check command 'i=1; while [ \"$i\" -le 25 ]; do printf 'l%s\\n' \"$i\"; i=$((i+1)); done; printf 'e1\\n' >&2; exit 9' exited 9 before the commit:\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\n\ne1\n",
+      "name": "SourceFolderMoveRefusalError"
+    },
+    "ok": false
+  },
+  "input": {
+    "checkAnswer": {
+      "status": 9,
+      "stderr": "e1\n",
+      "stdout": "l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\n"
+    },
+    "command": "i=1; while [ \"$i\" -le 25 ]; do printf 'l%s\\n' \"$i\"; i=$((i+1)); done; printf 'e1\\n' >&2; exit 9"
+  },
+  "name": "run-check-failure-long-tail",
+  "operation": "runCheck"
+}

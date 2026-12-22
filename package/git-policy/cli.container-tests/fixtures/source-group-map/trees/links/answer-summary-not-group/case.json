@@ -1,0 +1,28 @@
+{
+  "name": "answer-summary-not-group",
+  "topic": "links",
+  "request": {
+    "operation": "folderRule.answerOf",
+    "owed": {
+      "line": 1,
+      "text": "summary-missing src/a src/b",
+      "from": "src/a",
+      "to": "src/b",
+      "summary": true
+    },
+    "decidingUse": {
+      "kind": "absent"
+    }
+  },
+  "links": [],
+  "expected": {
+    "ok": true,
+    "value": {
+      "kind": "refused",
+      "line": 1,
+      "text": "summary-missing src/a src/b",
+      "decidedBy": 1,
+      "reason": "src/a is not a group folder of this tree, so its summary link is not this tool's to write"
+    }
+  }
+}

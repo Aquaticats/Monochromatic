@@ -1,0 +1,29 @@
+{
+  "name": "a-name-that-is-no-Rust-module-name",
+  "topic": "group",
+  "request": {
+    "operation": "group.findingsAndCheckFromRoot"
+  },
+  "links": [],
+  "expected": {
+    "findings": [
+      "the row cli/the-second-folder names a target folder no row source holds",
+      "the target folder cli/the_second_folder has no row",
+      "the target folder cli/the_second_folder stands under no shelf",
+      "the-second-folder is no Rust module name"
+    ],
+    "check": {
+      "ok": false,
+      "error": {
+        "name": "TheGroupOfEachTargetFolderError",
+        "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the row cli/the-second-folder names a target folder no row source holds\n  the target folder cli/the_second_folder has no row\n  the target folder cli/the_second_folder stands under no shelf\n  the-second-folder is no Rust module name",
+        "findings": [
+          "the row cli/the-second-folder names a target folder no row source holds",
+          "the target folder cli/the_second_folder has no row",
+          "the target folder cli/the_second_folder stands under no shelf",
+          "the-second-folder is no Rust module name"
+        ]
+      }
+    }
+  }
+}

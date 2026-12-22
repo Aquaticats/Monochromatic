@@ -1,0 +1,632 @@
+{
+  "suite": "campaign-files pure builders and messages",
+  "source": "package/mutation-test/cli-cargo-mutants/src/campaign-files.ts",
+  "capturedAtRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "cases": [
+    {
+      "id": "constants",
+      "operation": "campaignFilesConstants",
+      "setup": {},
+      "input": {},
+      "expected": {
+        "value": {
+          "defaultBuildTimeoutSeconds": 300,
+          "maximumBuildTimeoutSeconds": 3600
+        },
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "is-content-addressed-empty-text",
+      "operation": "isContentAddressedId",
+      "setup": {},
+      "input": {
+        "text": ""
+      },
+      "expected": {
+        "value": false,
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "is-content-addressed-short-id",
+      "operation": "isContentAddressedId",
+      "setup": {},
+      "input": {
+        "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "expected": {
+        "value": false,
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "is-content-addressed-long-id",
+      "operation": "isContentAddressedId",
+      "setup": {},
+      "input": {
+        "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "expected": {
+        "value": false,
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "is-content-addressed-uppercase-digit",
+      "operation": "isContentAddressedId",
+      "setup": {},
+      "input": {
+        "text": "Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "expected": {
+        "value": false,
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "is-content-addressed-non-hex-letter",
+      "operation": "isContentAddressedId",
+      "setup": {},
+      "input": {
+        "text": "gaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "expected": {
+        "value": false,
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "is-content-addressed-newline-id",
+      "operation": "isContentAddressedId",
+      "setup": {},
+      "input": {
+        "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
+      },
+      "expected": {
+        "value": false,
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "is-content-addressed-64-a-digits",
+      "operation": "isContentAddressedId",
+      "setup": {},
+      "input": {
+        "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "expected": {
+        "value": true,
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "is-content-addressed-0123456789abcdef-repeated",
+      "operation": "isContentAddressedId",
+      "setup": {},
+      "input": {
+        "text": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+      },
+      "expected": {
+        "value": true,
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "campaign-command-default-tail",
+      "operation": "campaignCommand",
+      "setup": {},
+      "input": {
+        "outputDirectory": "/work/mutation-report",
+        "timeoutSeconds": 180,
+        "buildTimeoutSeconds": 300,
+        "additionalExclusions": [],
+        "tail": [
+          "--file",
+          "src/a.rs",
+          "--re"
+        ]
+      },
+      "expected": {
+        "value": [
+          "cargo",
+          "mutants",
+          "--in-place",
+          "--baseline",
+          "run",
+          "--iterate",
+          "--build-timeout",
+          "300",
+          "--timeout",
+          "180",
+          "--no-config",
+          "--no-shuffle",
+          "--test-tool",
+          "nextest",
+          "--output",
+          "/work/mutation-report",
+          "--cargo-arg=--offline",
+          "--cargo-arg=--locked",
+          "--exclude-re",
+          "replace \\+= with \\*=",
+          "--exclude-re",
+          "replace -= with /=",
+          "--file",
+          "src/a.rs",
+          "--re"
+        ],
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "campaign-command-project-config",
+      "operation": "campaignCommand",
+      "setup": {},
+      "input": {
+        "outputDirectory": "/r",
+        "timeoutSeconds": 1,
+        "buildTimeoutSeconds": 2,
+        "additionalExclusions": [],
+        "tail": [],
+        "useProjectConfig": true
+      },
+      "expected": {
+        "value": [
+          "cargo",
+          "mutants",
+          "--in-place",
+          "--baseline",
+          "run",
+          "--iterate",
+          "--build-timeout",
+          "2",
+          "--timeout",
+          "1",
+          "--no-shuffle",
+          "--test-tool",
+          "nextest",
+          "--output",
+          "/r",
+          "--cargo-arg=--offline",
+          "--cargo-arg=--locked",
+          "--exclude-re",
+          "replace \\+= with \\*=",
+          "--exclude-re",
+          "replace -= with /="
+        ],
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "campaign-command-extra-exclusion",
+      "operation": "campaignCommand",
+      "setup": {},
+      "input": {
+        "outputDirectory": "/r",
+        "timeoutSeconds": 1,
+        "buildTimeoutSeconds": 2,
+        "additionalExclusions": [
+          "extra"
+        ],
+        "tail": [
+          "--tail"
+        ]
+      },
+      "expected": {
+        "value": [
+          "cargo",
+          "mutants",
+          "--in-place",
+          "--baseline",
+          "run",
+          "--iterate",
+          "--build-timeout",
+          "2",
+          "--timeout",
+          "1",
+          "--no-config",
+          "--no-shuffle",
+          "--test-tool",
+          "nextest",
+          "--output",
+          "/r",
+          "--cargo-arg=--offline",
+          "--cargo-arg=--locked",
+          "--exclude-re",
+          "replace \\+= with \\*=",
+          "--exclude-re",
+          "replace -= with /=",
+          "--exclude-re",
+          "extra",
+          "--tail"
+        ],
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "select-tests-no-bare-dashes",
+      "operation": "selectTestsArguments",
+      "setup": {},
+      "input": {
+        "command": [
+          "cargo",
+          "mutants",
+          "--file",
+          "a.rs"
+        ],
+        "filterset": "kind(lib) & test(/^a::/)"
+      },
+      "expected": {
+        "value": [
+          "cargo",
+          "mutants",
+          "--file",
+          "a.rs",
+          "--cargo-test-arg=--filterset=kind(lib) & test(/^a::/)",
+          "--cargo-test-arg=--no-tests=pass"
+        ],
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "select-tests-before-bare-dashes",
+      "operation": "selectTestsArguments",
+      "setup": {},
+      "input": {
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--nocapture"
+        ],
+        "filterset": "test(/x y/)"
+      },
+      "expected": {
+        "value": [
+          "cargo",
+          "mutants",
+          "--cargo-test-arg=--filterset=test(/x y/)",
+          "--cargo-test-arg=--no-tests=pass",
+          "--",
+          "--nocapture"
+        ],
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "select-tests-filterset-leading-space",
+      "operation": "selectTestsArguments",
+      "setup": {},
+      "input": {
+        "command": [
+          "cargo",
+          "mutants"
+        ],
+        "filterset": "   "
+      },
+      "expected": {
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "A test selection needs a nextest filterset expression, but it is empty."
+        },
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "select-tests-empty-filterset",
+      "operation": "selectTestsArguments",
+      "setup": {},
+      "input": {
+        "command": [],
+        "filterset": ""
+      },
+      "expected": {
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "A test selection needs a nextest filterset expression, but it is empty."
+        },
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "skip-baseline-run",
+      "operation": "skipBaselineArguments",
+      "setup": {},
+      "input": {
+        "command": [
+          "cargo",
+          "mutants",
+          "--baseline",
+          "run",
+          "--iterate",
+          "--file",
+          "run"
+        ]
+      },
+      "expected": {
+        "value": [
+          "cargo",
+          "mutants",
+          "--baseline",
+          "skip",
+          "--iterate",
+          "--file",
+          "run"
+        ],
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "skip-baseline-already-skip",
+      "operation": "skipBaselineArguments",
+      "setup": {},
+      "input": {
+        "command": [
+          "cargo",
+          "mutants",
+          "--baseline",
+          "skip"
+        ]
+      },
+      "expected": {
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "A baseline skip replaces a baseline run, but this campaign command has no --baseline run."
+        },
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "skip-baseline-absent",
+      "operation": "skipBaselineArguments",
+      "setup": {},
+      "input": {
+        "command": [
+          "cargo",
+          "mutants"
+        ]
+      },
+      "expected": {
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "A baseline skip replaces a baseline run, but this campaign command has no --baseline run."
+        },
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "skip-baseline-trailing-flag",
+      "operation": "skipBaselineArguments",
+      "setup": {},
+      "input": {
+        "command": [
+          "cargo",
+          "mutants",
+          "--baseline"
+        ]
+      },
+      "expected": {
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "A baseline skip replaces a baseline run, but this campaign command has no --baseline run."
+        },
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "containerfile-quotes-and-spaces",
+      "operation": "campaignContainerfile",
+      "setup": {},
+      "input": {
+        "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "command": [
+          "cargo",
+          "mutants",
+          "--file",
+          "a b.rs",
+          "quote\"back\\slash"
+        ]
+      },
+      "expected": {
+        "value": "# The tested image ID binds this campaign to an exact source snapshot.\nFROM aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nCOPY cargo-mutants /usr/local/cargo/bin/cargo-mutants\nRUN [\"cargo\", \"mutants\", \"--version\"]\nENV CARGO_NET_OFFLINE=true\nCMD [\"cargo\",\"mutants\",\"--file\",\"a b.rs\",\"quote\\\"back\\\\slash\"]\n",
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "evidence-json-object",
+      "operation": "evidenceJson",
+      "setup": {},
+      "input": {
+        "record": {
+          "a": [
+            1
+          ],
+          "b": "x"
+        }
+      },
+      "expected": {
+        "value": "{\n  \"a\": [\n    1\n  ],\n  \"b\": \"x\"\n}\n",
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "evidence-json-null-omission",
+      "operation": "evidenceJson",
+      "setup": {},
+      "input": {
+        "record": {
+          "a": null,
+          "b": true
+        },
+        "isRecord": true
+      },
+      "expected": {
+        "value": "{\n  \"a\": null,\n  \"b\": true\n}\n",
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "exit-record-minimal",
+      "operation": "exitRecordJson",
+      "setup": {},
+      "input": {
+        "status": 0,
+        "reportCopied": true
+      },
+      "expected": {
+        "value": "{\n  \"status\": 0,\n  \"signal\": null,\n  \"reportCopied\": true\n}\n",
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "exit-record-attempt-skipped",
+      "operation": "exitRecordJson",
+      "setup": {},
+      "input": {
+        "status": 0,
+        "reportCopied": true,
+        "attempt": 2,
+        "skippedMutants": 7
+      },
+      "expected": {
+        "value": "{\n  \"status\": 0,\n  \"signal\": null,\n  \"reportCopied\": true,\n  \"attempt\": 2,\n  \"skippedMutants\": 7\n}\n",
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "exit-record-signal-copy-error",
+      "operation": "exitRecordJson",
+      "setup": {},
+      "input": {
+        "status": null,
+        "signal": "SIGKILL",
+        "reportCopied": false,
+        "reportCopyError": "no such file"
+      },
+      "expected": {
+        "value": "{\n  \"status\": null,\n  \"signal\": \"SIGKILL\",\n  \"reportCopied\": false,\n  \"reportCopyError\": \"no such file\"\n}\n",
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "exit-record-passes",
+      "operation": "exitRecordJson",
+      "setup": {},
+      "input": {
+        "status": 3,
+        "reportCopied": true,
+        "attempt": 1,
+        "skippedMutants": 0,
+        "passes": {
+          "first": "caught"
+        }
+      },
+      "expected": {
+        "value": "{\n  \"status\": 3,\n  \"signal\": null,\n  \"reportCopied\": true,\n  \"attempt\": 1,\n  \"skippedMutants\": 0,\n  \"passes\": {\n    \"first\": \"caught\"\n  }\n}\n",
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "failure-message-timeout",
+      "operation": "campaignFailureMessage",
+      "setup": {},
+      "input": {
+        "status": 3,
+        "reportCopied": true,
+        "evidence": "/e"
+      },
+      "expected": {
+        "value": "Mutation campaign exited 3 (a mutant timed out in its build or in its tests; the TIMEOUT lines name the phase, and --build-timeout or --timeout raises the limit); report copied; inspect /e.",
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "failure-message-other",
+      "operation": "campaignFailureMessage",
+      "setup": {},
+      "input": {
+        "status": 4,
+        "reportCopied": true,
+        "evidence": "/e"
+      },
+      "expected": {
+        "value": "Mutation campaign exited 4; report copied; inspect /e.",
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "failure-message-not-copied",
+      "operation": "campaignFailureMessage",
+      "setup": {},
+      "input": {
+        "status": 1,
+        "reportCopied": false,
+        "evidence": "/e"
+      },
+      "expected": {
+        "value": "Mutation campaign exited 1; report not generated or not copied; inspect /e.",
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "request": {
+    "operation": "sourceTreeFiles",
+    "tree": {
+      "files": [
+        "a.rs",
+        "used/used_by_the_other_folder.rs"
+      ],
+      "symlinks": [
+        {
+          "path": "using/uses",
+          "target": "../used",
+          "kind": "dir"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": [
+      "<root>/a.rs",
+      "<root>/used/used_by_the_other_folder.rs"
+    ]
+  }
+}

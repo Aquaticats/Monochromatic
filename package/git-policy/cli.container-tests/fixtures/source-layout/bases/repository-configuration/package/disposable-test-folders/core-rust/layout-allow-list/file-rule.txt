@@ -1,0 +1,10 @@
+# The test-folders package's file uses inside one folder that a loop tolerates, one line per use.
+# What: the uses of a file loop that the allow list of rust/file-order-in-folder tolerates until a round untangles them.
+# Why: the plan gives every lifted package the two layout rules with allow lists of its own, written by the round that
+#      lifts it (doc/planning/cli-git-source-layout-target-tree.md, section "What the split's command reads once a
+#      library has left the crate"). The round that lifted these files tolerated nothing at their new paths, so this
+#      list starts empty.
+# How: a line is `file-uses <folder> <file> -> <file>`, the folder relative to
+#      package/disposable-test-folders/core-rust.
+#      A line matches only while the use is still made and its two files are still in one loop.
+#      A line that matches nothing is a finding, so a round that untangles a use deletes its line.

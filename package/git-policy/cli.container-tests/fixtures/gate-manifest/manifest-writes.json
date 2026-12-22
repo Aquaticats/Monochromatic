@@ -1,0 +1,569 @@
+{
+  "about": "writeGateManifest writes manifest.json atomically from a partial file, omits evidenceDirectory, and leaves the old target or a partial file on refused writes.",
+  "captureRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-manifest.ts"
+  ],
+  "recordKind": "manifest.json record written by the gate run",
+  "parsedInto": "the manifest.json file text and the directory tree around it after one write call",
+  "acceptedAsEvidence": "conditional: accepted as proof only together with a matching passed.json",
+  "normalizedFields": [
+    "The evidenceDirectory input uses <root>/evidence; the probe materializes it under a disposable case directory.",
+    "Expected files list paths relative to the case directory; file text is UTF-8 and bytes are a number list.",
+    "Refused writes record the Node error name and code; runtime error wording is not recorded."
+  ],
+  "cases": [
+    {
+      "name": "accepted-written-manifest-suite-and-clippy",
+      "operation": "write-gate-manifest",
+      "input": {
+        "manifest": {
+          "evidenceDirectory": "<root>/evidence",
+          "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "baseTag": "localhost/git-policy-native-test-base:abc-def",
+          "cachyosImage": "docker.io/cachyos/cachyos-v4:latest",
+          "cachyosImageId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "image": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "fixtureRoot": {
+            "path": "/work/package/git-policy/cli/target/gate-fixtures",
+            "mount": "rw,size=768m,mode=1777"
+          },
+          "limits": [
+            "--rm",
+            "--memory=2g"
+          ],
+          "clippyLimits": [
+            "--rm",
+            "--memory=8g"
+          ],
+          "run": {
+            "id": "native-HZPg8O",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "containers": [
+              {
+                "role": "suite",
+                "name": "gpc-gate-native-HZPg8O-suite",
+                "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+                "cidFile": "target/verification/native-HZPg8O/suite.cid",
+                "id": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+              },
+              {
+                "role": "clippy",
+                "name": "gpc-gate-native-HZPg8O-clippy",
+                "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+                "cidFile": "target/verification/native-HZPg8O/clippy.cid",
+                "id": "9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a"
+              }
+            ]
+          },
+          "user": "1000:1000"
+        },
+        "setup": [
+          {
+            "action": "mkdir",
+            "path": "evidence"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "ok": true
+        },
+        "files": [
+          {
+            "path": "evidence",
+            "kind": "directory"
+          },
+          {
+            "path": "evidence/manifest.json",
+            "kind": "file",
+            "text": "{\n  \"base\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:abc-def\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"image\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--memory=2g\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--memory=8g\"\n  ],\n  \"run\": {\n    \"id\": \"native-HZPg8O\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n    \"containers\": [\n      {\n        \"role\": \"suite\",\n        \"name\": \"gpc-gate-native-HZPg8O-suite\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"target/verification/native-HZPg8O/suite.cid\",\n        \"id\": \"3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e\"\n      },\n      {\n        \"role\": \"clippy\",\n        \"name\": \"gpc-gate-native-HZPg8O-clippy\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"target/verification/native-HZPg8O/clippy.cid\",\n        \"id\": \"9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a\"\n      }\n    ]\n  },\n  \"user\": \"1000:1000\"\n}\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "accepted-written-manifest-empty-containers",
+      "operation": "write-gate-manifest",
+      "input": {
+        "manifest": {
+          "evidenceDirectory": "<root>/evidence",
+          "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "baseTag": "localhost/git-policy-native-test-base:abc-def",
+          "cachyosImage": "docker.io/cachyos/cachyos-v4:latest",
+          "cachyosImageId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "image": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "fixtureRoot": {
+            "path": "/work/package/git-policy/cli/target/gate-fixtures",
+            "mount": "rw,size=768m,mode=1777"
+          },
+          "limits": [
+            "--rm",
+            "--memory=2g"
+          ],
+          "clippyLimits": [
+            "--rm",
+            "--memory=8g"
+          ],
+          "run": {
+            "id": "native-HZPg8O",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "containers": []
+          },
+          "user": "1000:1000"
+        },
+        "setup": [
+          {
+            "action": "mkdir",
+            "path": "evidence"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "ok": true
+        },
+        "files": [
+          {
+            "path": "evidence",
+            "kind": "directory"
+          },
+          {
+            "path": "evidence/manifest.json",
+            "kind": "file",
+            "text": "{\n  \"base\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:abc-def\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"image\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--memory=2g\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--memory=8g\"\n  ],\n  \"run\": {\n    \"id\": \"native-HZPg8O\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "accepted-written-manifest-escaped-text",
+      "operation": "write-gate-manifest",
+      "input": {
+        "manifest": {
+          "evidenceDirectory": "<root>/evidence",
+          "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "baseTag": "tag\"quote\\slash/tab\tline\ncr\rback\bform\ffeed\u0001\u001f",
+          "cachyosImage": "docker.io/cachyos/émoji-😀- - ",
+          "cachyosImageId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "image": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "fixtureRoot": {
+            "path": "/work/package/git-policy/cli/target/gate-fixtures",
+            "mount": "rw,size=768m,mode=1777"
+          },
+          "limits": [
+            "--rm",
+            "--memory=2g"
+          ],
+          "clippyLimits": [
+            "--rm",
+            "--memory=8g"
+          ],
+          "run": {
+            "id": "native-HZPg8O",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "containers": []
+          },
+          "user": "1000:1000 "
+        },
+        "setup": [
+          {
+            "action": "mkdir",
+            "path": "evidence"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "ok": true
+        },
+        "files": [
+          {
+            "path": "evidence",
+            "kind": "directory"
+          },
+          {
+            "path": "evidence/manifest.json",
+            "kind": "file",
+            "text": "{\n  \"base\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"baseTag\": \"tag\\\"quote\\\\slash/tab\\tline\\ncr\\rback\\bform\\ffeed\\u0001\\u001f\",\n  \"cachyosImage\": \"docker.io/cachyos/émoji-😀- - \",\n  \"cachyosImageId\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"image\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--memory=2g\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--memory=8g\"\n  ],\n  \"run\": {\n    \"id\": \"native-HZPg8O\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000 \"\n}\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "accepted-overwrites-existing-manifest-and-stale-partial",
+      "operation": "write-gate-manifest",
+      "input": {
+        "manifest": {
+          "evidenceDirectory": "<root>/evidence",
+          "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "baseTag": "localhost/git-policy-native-test-base:abc-def",
+          "cachyosImage": "docker.io/cachyos/cachyos-v4:latest",
+          "cachyosImageId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "image": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "fixtureRoot": {
+            "path": "/work/package/git-policy/cli/target/gate-fixtures",
+            "mount": "rw,size=768m,mode=1777"
+          },
+          "limits": [
+            "--rm",
+            "--memory=2g"
+          ],
+          "clippyLimits": [
+            "--rm",
+            "--memory=8g"
+          ],
+          "run": {
+            "id": "native-HZPg8O",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "containers": []
+          },
+          "user": "1000:1000"
+        },
+        "setup": [
+          {
+            "action": "mkdir",
+            "path": "evidence"
+          },
+          {
+            "action": "writeFile",
+            "path": "evidence/manifest.json",
+            "text": "{\"old\":true}\n"
+          },
+          {
+            "action": "writeFile",
+            "path": "evidence/manifest.json.partial",
+            "text": "{\"torn\":"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "ok": true
+        },
+        "files": [
+          {
+            "path": "evidence",
+            "kind": "directory"
+          },
+          {
+            "path": "evidence/manifest.json",
+            "kind": "file",
+            "text": "{\n  \"base\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:abc-def\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"image\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--memory=2g\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--memory=8g\"\n  ],\n  \"run\": {\n    \"id\": \"native-HZPg8O\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejected-missing-evidence-directory",
+      "operation": "write-gate-manifest",
+      "input": {
+        "manifest": {
+          "evidenceDirectory": "<root>/evidence",
+          "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "baseTag": "localhost/git-policy-native-test-base:abc-def",
+          "cachyosImage": "docker.io/cachyos/cachyos-v4:latest",
+          "cachyosImageId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "image": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "fixtureRoot": {
+            "path": "/work/package/git-policy/cli/target/gate-fixtures",
+            "mount": "rw,size=768m,mode=1777"
+          },
+          "limits": [
+            "--rm",
+            "--memory=2g"
+          ],
+          "clippyLimits": [
+            "--rm",
+            "--memory=8g"
+          ],
+          "run": {
+            "id": "native-HZPg8O",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "containers": []
+          },
+          "user": "1000:1000"
+        },
+        "setup": []
+      },
+      "expected": {
+        "result": {
+          "ok": false,
+          "error": {
+            "name": "Error",
+            "code": "ENOENT"
+          }
+        },
+        "files": []
+      }
+    },
+    {
+      "name": "rejected-evidence-directory-is-file",
+      "operation": "write-gate-manifest",
+      "input": {
+        "manifest": {
+          "evidenceDirectory": "<root>/evidence",
+          "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "baseTag": "localhost/git-policy-native-test-base:abc-def",
+          "cachyosImage": "docker.io/cachyos/cachyos-v4:latest",
+          "cachyosImageId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "image": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "fixtureRoot": {
+            "path": "/work/package/git-policy/cli/target/gate-fixtures",
+            "mount": "rw,size=768m,mode=1777"
+          },
+          "limits": [
+            "--rm",
+            "--memory=2g"
+          ],
+          "clippyLimits": [
+            "--rm",
+            "--memory=8g"
+          ],
+          "run": {
+            "id": "native-HZPg8O",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "containers": []
+          },
+          "user": "1000:1000"
+        },
+        "setup": [
+          {
+            "action": "writeFile",
+            "path": "evidence",
+            "text": "not a directory"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "ok": false,
+          "error": {
+            "name": "Error",
+            "code": "ENOTDIR"
+          }
+        },
+        "files": [
+          {
+            "path": "evidence",
+            "kind": "file",
+            "text": "not a directory"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejected-partial-path-is-directory",
+      "operation": "write-gate-manifest",
+      "input": {
+        "manifest": {
+          "evidenceDirectory": "<root>/evidence",
+          "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "baseTag": "localhost/git-policy-native-test-base:abc-def",
+          "cachyosImage": "docker.io/cachyos/cachyos-v4:latest",
+          "cachyosImageId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "image": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "fixtureRoot": {
+            "path": "/work/package/git-policy/cli/target/gate-fixtures",
+            "mount": "rw,size=768m,mode=1777"
+          },
+          "limits": [
+            "--rm",
+            "--memory=2g"
+          ],
+          "clippyLimits": [
+            "--rm",
+            "--memory=8g"
+          ],
+          "run": {
+            "id": "native-HZPg8O",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "containers": []
+          },
+          "user": "1000:1000"
+        },
+        "setup": [
+          {
+            "action": "mkdir",
+            "path": "evidence"
+          },
+          {
+            "action": "writeFile",
+            "path": "evidence/manifest.json",
+            "text": "{\"old\":true}\n"
+          },
+          {
+            "action": "mkdir",
+            "path": "evidence/manifest.json.partial"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "ok": false,
+          "error": {
+            "name": "Error",
+            "code": "EISDIR"
+          }
+        },
+        "files": [
+          {
+            "path": "evidence",
+            "kind": "directory"
+          },
+          {
+            "path": "evidence/manifest.json",
+            "kind": "file",
+            "text": "{\"old\":true}\n"
+          },
+          {
+            "path": "evidence/manifest.json.partial",
+            "kind": "directory"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejected-target-is-directory-leaves-partial",
+      "operation": "write-gate-manifest",
+      "input": {
+        "manifest": {
+          "evidenceDirectory": "<root>/evidence",
+          "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "baseTag": "localhost/git-policy-native-test-base:abc-def",
+          "cachyosImage": "docker.io/cachyos/cachyos-v4:latest",
+          "cachyosImageId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "image": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "fixtureRoot": {
+            "path": "/work/package/git-policy/cli/target/gate-fixtures",
+            "mount": "rw,size=768m,mode=1777"
+          },
+          "limits": [
+            "--rm",
+            "--memory=2g"
+          ],
+          "clippyLimits": [
+            "--rm",
+            "--memory=8g"
+          ],
+          "run": {
+            "id": "native-HZPg8O",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "containers": []
+          },
+          "user": "1000:1000"
+        },
+        "setup": [
+          {
+            "action": "mkdir",
+            "path": "evidence"
+          },
+          {
+            "action": "mkdir",
+            "path": "evidence/manifest.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "ok": false,
+          "error": {
+            "name": "Error",
+            "code": "EISDIR"
+          }
+        },
+        "files": [
+          {
+            "path": "evidence",
+            "kind": "directory"
+          },
+          {
+            "path": "evidence/manifest.json",
+            "kind": "directory"
+          },
+          {
+            "path": "evidence/manifest.json.partial",
+            "kind": "file",
+            "text": "{\n  \"base\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:abc-def\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"image\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--memory=2g\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--memory=8g\"\n  ],\n  \"run\": {\n    \"id\": \"native-HZPg8O\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejected-target-is-nonempty-directory-leaves-partial",
+      "operation": "write-gate-manifest",
+      "input": {
+        "manifest": {
+          "evidenceDirectory": "<root>/evidence",
+          "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "baseTag": "localhost/git-policy-native-test-base:abc-def",
+          "cachyosImage": "docker.io/cachyos/cachyos-v4:latest",
+          "cachyosImageId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "image": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "fixtureRoot": {
+            "path": "/work/package/git-policy/cli/target/gate-fixtures",
+            "mount": "rw,size=768m,mode=1777"
+          },
+          "limits": [
+            "--rm",
+            "--memory=2g"
+          ],
+          "clippyLimits": [
+            "--rm",
+            "--memory=8g"
+          ],
+          "run": {
+            "id": "native-HZPg8O",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "containers": []
+          },
+          "user": "1000:1000"
+        },
+        "setup": [
+          {
+            "action": "mkdir",
+            "path": "evidence"
+          },
+          {
+            "action": "mkdir",
+            "path": "evidence/manifest.json"
+          },
+          {
+            "action": "writeFile",
+            "path": "evidence/manifest.json/inside.txt",
+            "text": "kept\n"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "ok": false,
+          "error": {
+            "name": "Error",
+            "code": "EISDIR"
+          }
+        },
+        "files": [
+          {
+            "path": "evidence",
+            "kind": "directory"
+          },
+          {
+            "path": "evidence/manifest.json",
+            "kind": "directory"
+          },
+          {
+            "path": "evidence/manifest.json/inside.txt",
+            "kind": "file",
+            "text": "kept\n"
+          },
+          {
+            "path": "evidence/manifest.json.partial",
+            "kind": "file",
+            "text": "{\n  \"base\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:abc-def\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"image\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--memory=2g\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--memory=8g\"\n  ],\n  \"run\": {\n    \"id\": \"native-HZPg8O\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n"
+          }
+        ]
+      }
+    }
+  ]
+}

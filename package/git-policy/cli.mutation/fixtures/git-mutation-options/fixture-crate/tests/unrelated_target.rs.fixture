@@ -1,0 +1,6 @@
+use git_mutation_fixture_lib::delta;
+
+#[test]
+fn unrelated_uses_delta() {
+    let _ = delta::delta_value();
+}

@@ -1,0 +1,26 @@
+{
+  "expected": {
+    "calls": [],
+    "error": {
+      "message": "git status --porcelain --untracked-files=all -- package/git-policy/cli/src/native package/git-policy/cli/layout-allow-list/folder-rule.txt package/git-policy/cli/layout-allow-list/file-rule.txt exited 1: ",
+      "name": "Error"
+    },
+    "ok": false
+  },
+  "input": {
+    "gitAnswers": [
+      {
+        "prefix": [
+          "status"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout": ""
+      }
+    ],
+    "gitMissing": true,
+    "sourceRoot": "native"
+  },
+  "name": "refuse-dirty-tree-start-failure",
+  "operation": "refuseDirtyTree"
+}

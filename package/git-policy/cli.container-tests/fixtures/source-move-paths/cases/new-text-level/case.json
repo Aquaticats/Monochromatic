@@ -1,0 +1,178 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "newSourceText": [
+        [
+          "src/native/app/other.rs",
+          "//! src/the_first/a.rs\npub struct Other;\n"
+        ],
+        [
+          "src/native/source_folder/a.rs",
+          "//! a\npub struct A;\n"
+        ],
+        [
+          "src/native/source_folder/mod.rs",
+          "pub mod a;\n"
+        ]
+      ],
+      "oldSourceText": [
+        [
+          "src/native/app/other.rs",
+          "//! src/native/source_folder/a.rs\npub struct Other;\n"
+        ],
+        [
+          "src/native/source_folder/a.rs",
+          "//! a\npub struct A;\n"
+        ],
+        [
+          "src/native/source_folder/mod.rs",
+          "pub mod a;\n"
+        ]
+      ],
+      "rewritten": [
+        {
+          "lines": [
+            1
+          ],
+          "path": "src/app/other.rs"
+        },
+        {
+          "lines": [
+            1
+          ],
+          "path": "bin/tool.ts"
+        }
+      ],
+      "texts": [
+        [
+          "src/app/other.rs",
+          "//! src/the_first/a.rs\npub struct Other;\n"
+        ],
+        [
+          "bin/tool.ts",
+          "export const ONE = 'src/the_first/a.rs';\n"
+        ]
+      ],
+      "widened": [],
+      "widenedFields": []
+    }
+  },
+  "name": "new-text-level",
+  "request": {
+    "base": "new-text-level",
+    "carried": [
+      {
+        "from": "source_folder",
+        "pathUnderSrc": "native/source_folder",
+        "to": [
+          "src/the_first/"
+        ],
+        "under": [
+          "src/native/source_folder/mod.rs",
+          "src/native/source_folder/a.rs",
+          "native/source_folder/mod.rs",
+          "native/source_folder/a.rs",
+          "source_folder"
+        ]
+      }
+    ],
+    "childFolders": [],
+    "declaredPairs": [],
+    "folderOf": [
+      [
+        "src/native/source_folder/a.rs",
+        "the_first"
+      ],
+      [
+        "src/native/source_folder/mod.rs",
+        "the_first"
+      ]
+    ],
+    "levelTake": true,
+    "newPathOf": [
+      [
+        "src/native/source_folder/a.rs",
+        "src/the_first/a.rs"
+      ],
+      [
+        "src/native/source_folder/mod.rs",
+        "src/the_first/mod.rs"
+      ]
+    ],
+    "oldFolder": "source_folder",
+    "operation": "new-text",
+    "paths": [
+      {
+        "from": "src/native/source_folder/mod.rs",
+        "to": "src/the_first/mod.rs"
+      },
+      {
+        "from": "src/native/source_folder/a.rs",
+        "to": "src/the_first/a.rs"
+      },
+      {
+        "from": "native/source_folder/mod.rs",
+        "to": "the_first/mod.rs"
+      },
+      {
+        "from": "native/source_folder/a.rs",
+        "to": "the_first/a.rs"
+      },
+      {
+        "aListOfEveryTargetFolder": true,
+        "aWholePath": true,
+        "from": "src/native/source_folder/",
+        "to": "src/the_first/"
+      },
+      {
+        "aWholePath": true,
+        "from": "source_folder/",
+        "to": "the_first/"
+      },
+      {
+        "from": "src/native",
+        "to": "src"
+      }
+    ],
+    "placementMoved": [
+      {
+        "from": "src/native/source_folder/a.rs",
+        "to": "src/the_first/a.rs"
+      },
+      {
+        "from": "src/native/source_folder/mod.rs",
+        "to": "src/the_first/mod.rs"
+      }
+    ],
+    "placements": [
+      {
+        "crate": "cli",
+        "module": "a",
+        "modulePath": "the_first",
+        "rule": "row",
+        "shelf": "the_first",
+        "source": "native/source_folder/a.rs",
+        "target": "the_first/a.rs",
+        "targetFolder": "the_first",
+        "targetModule": "a"
+      },
+      {
+        "crate": "cli",
+        "module": "mod",
+        "modulePath": "the_first",
+        "rule": "row",
+        "shelf": "the_first",
+        "source": "native/source_folder/mod.rs",
+        "target": "the_first/mod.rs",
+        "targetFolder": "the_first",
+        "targetModule": "mod"
+      }
+    ],
+    "reexports": [],
+    "removed": [],
+    "sourceFolder": "native/source_folder",
+    "sourceRoot": "native",
+    "theFolderGoes": true
+  }
+}

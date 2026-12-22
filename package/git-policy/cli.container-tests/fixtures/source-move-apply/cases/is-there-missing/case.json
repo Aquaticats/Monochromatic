@@ -1,0 +1,13 @@
+{
+  "expected": {
+    "calls": [],
+    "ok": true,
+    "value": false
+  },
+  "input": {
+    "path": "src/missing.rs",
+    "tree": {}
+  },
+  "name": "is-there-missing",
+  "operation": "isThere"
+}

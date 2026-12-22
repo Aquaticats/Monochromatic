@@ -1,0 +1,16 @@
+//! The beta module, which goes to the second target.
+/// The beta value.
+pub struct Beta;
+/// A function a file of the other target folder names.
+pub(super) fn named_from_the_other_target() {}
+/// A function a file of the folder that stands still names.
+pub(in crate::split_folder) fn named_from_outside_the_folder() {}
+/// A function only its own folder's files name.
+pub(super) fn named_beside_it() {}
+/// A function another folder writes only as the name of its own item.
+pub(super) fn a_name_another_folder_has_its_own() {}
+/// A type whose restricted field takes the visibility the type ends with.
+pub(crate) struct Carried {
+    /// A field only its own module names today.
+    pub(super) kept_beside_it: u8,
+}

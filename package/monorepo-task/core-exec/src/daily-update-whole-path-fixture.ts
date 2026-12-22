@@ -25,6 +25,7 @@ import {
   join,
 } from 'node:path';
 
+import { FAKE_GH, } from './daily-update-whole-path-github-fixture.ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   FAILED_PACKAGES_PATH,
@@ -54,7 +55,6 @@ import {
 } from './daily-update-whole-path-repository-fixture.ts';
 import {
   FAKE_CARGO_SHADOW,
-  FAKE_GH,
   FAKE_PANTS,
   FAKE_PNPM,
 } from './daily-update-whole-path-scripts-fixture.ts';

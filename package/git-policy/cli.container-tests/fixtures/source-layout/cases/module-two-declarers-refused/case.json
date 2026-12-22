@@ -1,0 +1,16 @@
+{
+  "request": {
+    "operation": "rustSourceFileOfModule",
+    "base": "module-two-declarers",
+    "childRequest": {
+      "module": "the_module_a_move_keeps"
+    }
+  },
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "RustModuleFileError",
+      "message": "2 files the crate's declarations read declare a module named \"the_module_a_move_keeps\", so this reading names no one of them: a_box::the_module_a_move_keeps (src/a_box/the_module_a_move_keeps.rs), another_box::the_module_a_move_keeps (src/another_box/the_module_a_move_keeps.rs); searched the modules of src/lib.rs"
+    }
+  }
+}

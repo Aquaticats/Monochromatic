@@ -1,0 +1,18 @@
+{
+  "expected": {
+    "calls": [],
+    "ok": true,
+    "value": {
+      "exitCode": 1,
+      "tail": "out\n"
+    }
+  },
+  "input": {
+    "caught": {
+      "code": "ENOENT",
+      "stdout": "out"
+    }
+  },
+  "name": "process-error-string-code",
+  "operation": "processErrorText"
+}

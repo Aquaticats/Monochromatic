@@ -1,0 +1,12 @@
+{
+  "expected": {
+    "ok": true,
+    "value": true
+  },
+  "name": "is-a-link-symlink",
+  "request": {
+    "base": "links",
+    "operation": "isALink",
+    "path": "src/native/reader_folder/uses/source_folder"
+  }
+}

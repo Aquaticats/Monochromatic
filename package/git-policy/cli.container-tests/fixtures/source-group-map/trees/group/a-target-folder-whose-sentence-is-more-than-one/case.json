@@ -1,0 +1,23 @@
+{
+  "name": "a-target-folder-whose-sentence-is-more-than-one",
+  "topic": "group",
+  "request": {
+    "operation": "group.findingsAndCheckFromRoot"
+  },
+  "links": [],
+  "expected": {
+    "findings": [
+      "the row cli/the_second_folder says what it holds in more than one sentence"
+    ],
+    "check": {
+      "ok": false,
+      "error": {
+        "name": "TheGroupOfEachTargetFolderError",
+        "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the row cli/the_second_folder says what it holds in more than one sentence",
+        "findings": [
+          "the row cli/the_second_folder says what it holds in more than one sentence"
+        ]
+      }
+    }
+  }
+}

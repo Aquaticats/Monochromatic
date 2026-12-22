@@ -21,7 +21,7 @@ import { runChecks, } from './daily-update-check-run.ts';
 import { fetchChangedCargoLocks, } from './daily-update-fetch-changed-cargo-locks.ts';
 import {
   landedCommitsLogLines,
-  landedCommitsOf,
+  historyForReport,
 } from './daily-update-landed-commits.ts';
 import { forkTestComparisons, } from './daily-update-fork-test-issues.ts';
 import { publishIssues, } from './daily-update-issue-publish.ts';
@@ -307,8 +307,12 @@ export async function checkAfterUpdate({
   /**
    Commits that landed on the branch during the run, not made by the update, read before the issues are written.
    */
-  const landedCommits = await landedCommitsOf({
+  const {
+    landedCommits,
+    historyUnavailable,
+  } = await historyForReport({
     effects,
+    problems,
     startHead,
     updateCommits,
   },);
@@ -330,6 +334,7 @@ export async function checkAfterUpdate({
         baselineCommit: before.headBefore,
         buildFailed: after.status === 'build-failed',
         landedCommits,
+        historyUnavailable,
         moves: await movesFor({
           checkEffects,
           check: comparison.check,
