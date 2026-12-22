@@ -108,7 +108,7 @@ Recheck the Rust replay over the committed corpus from the repository root:
 
 ```sh
 # package/git-policy/cli.container-tests/fixtures/fresh-build/README.md
-pants --no-pantsd export-codegen //package/git-policy/cli.container-tests:test.selected -- fresh_build
+pants --no-pantsd run //package/git-policy/cli.container-tests:test.selected -- fresh_build
 ```
 
 Recheck the pure profile parser and workspace readers against the live TypeScript:
