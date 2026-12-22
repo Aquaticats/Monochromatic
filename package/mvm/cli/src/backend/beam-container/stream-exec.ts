@@ -23,7 +23,10 @@ import {
   BEAM_REMEDY,
   beamCommand,
 } from '../beam/config.ts';
-import { beamContainerIdOf, EXEC_TIMEOUT_SECONDS, } from './exec.ts';
+import {
+  beamContainerIdOf,
+  EXEC_TIMEOUT_SECONDS,
+} from './exec.ts';
 
 //region Constants
 

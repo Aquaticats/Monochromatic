@@ -629,8 +629,8 @@ function startChild({
 },): {
   readonly child: ReturnType<typeof startProcess>;
   readonly ended: Promise<{
-    readonly code: number | null;
-    readonly signal: NodeJS.Signals | null;
+    readonly code?: number;
+    readonly signal?: NodeJS.Signals;
     readonly stderr: string;
     readonly stdout: string;
   }>;
@@ -666,13 +666,34 @@ function startChild({
   const ended = (async function waitForClose() {
     const result: readonly unknown[] = await closed;
     return {
-      code: ((typeof result[0]) === 'number') ? result[0] : null,
-      signal: ((typeof result[1]) === 'string') ? result[1] as NodeJS.Signals : null,
+      ...(((typeof result[0]) === 'number') ? { code: result[0], } : {}),
+      ...(((typeof result[1]) === 'string')
+        ? { signal: result[1] as NodeJS.Signals, }
+        : {}),
       stderr: Buffer.concat(stderr,).toString('utf8',),
       stdout: Buffer.concat(stdout,).toString('utf8',),
     };
   })();
   return { child, ended, };
+}
+
+/**
+ Whether one Beam CLI invocation names the given container subcommand.
+
+ @param call - words the stand-in recorded
+
+ @param subcommand - container subcommand to match
+
+ @returns true when the call runs that subcommand
+ */
+function isContainerSubcommand(call: readonly string[], subcommand: string,): boolean {
+  /**
+   Where the container subcommand stands.
+   */
+  if (!call.includes('container',))
+    return false;
+  const at = call.indexOf('container',);
+  return call[at + 1] === subcommand;
 }
 
 /**
@@ -697,11 +718,7 @@ async function waitForContainerExec({
     // oxlint-disable-next-line no-await-in-loop -- the call log is the only event this wait can read
     const calls = await beamCalls({ state, },);
     if (calls.some(function isContainerExec(call,) {
-      /**
-       Where the container subcommand stands.
-       */
-      const at = call.indexOf('container',);
-      return (at !== -1) && (call[at + 1] === 'exec');
+      return isContainerSubcommand(call, 'exec',);
     },))
       return;
     if (child.exitCode !== null)
@@ -756,7 +773,7 @@ await describe({
         /**
          The create request the Beam container port sent its backend.
          */
-        const forwarded = providers['beam-container'].creates[0];
+        const [forwarded,] = providers['beam-container'].creates;
         expect(forwarded,).toMatchObject({
           cpuTier: 'performance',
           location: 'us-central1',
@@ -851,11 +868,7 @@ await describe({
         expect(ending.stderr,).toContain('no standing filesystem between executions',);
         expect(Object.keys((await readBeamWorld({ state, },)).containers ?? {},),).toEqual([],);
         expect((await beamCalls({ state, },)).some(function isStop(call,) {
-          /**
-           Where the container subcommand stands.
-           */
-          const at = call.indexOf('container',);
-          return (at !== -1) && (call[at + 1] === 'stop');
+          return isContainerSubcommand(call, 'stop',);
         },),).toBe(true,);
       },
       timeout: CHILD_CASE_TIMEOUT_MS,
@@ -931,26 +944,22 @@ await describe({
           state,
           work: fixture.work,
         },);
-        try {
-          await waitForContainerExec({ child, state, },);
-          child.kill('SIGTERM',);
-          /**
-           What the interrupted child answered.
-           */
-          const ending = await ended;
-          expect(ending.code === 0 && ending.signal === null,).toBe(false,);
-        }
-        finally {
-          if (child.exitCode === null)
-            child.kill('SIGKILL',);
-        }
+        using _killChild = {
+          [Symbol.dispose](): void {
+            if (child.exitCode === null)
+              child.kill('SIGKILL',);
+          },
+        };
+        await waitForContainerExec({ child, state, },);
+        child.kill('SIGTERM',);
+        /**
+         What the interrupted child answered.
+         */
+        const ending = await ended;
+        expect(ending.signal,).toBe('SIGTERM',);
         expect(Object.keys((await readBeamWorld({ state, },)).containers ?? {},),).toEqual([],);
         expect((await beamCalls({ state, },)).some(function isStop(call,) {
-          /**
-           Where the container subcommand stands.
-           */
-          const at = call.indexOf('container',);
-          return (at !== -1) && (call[at + 1] === 'stop');
+          return isContainerSubcommand(call, 'stop',);
         },),).toBe(true,);
       },
       timeout: CHILD_CASE_TIMEOUT_MS,
@@ -1013,7 +1022,7 @@ await describe({
         /**
          The final message a person reads.
          */
-        const message = (caught as Error).message;
+        const { message, } = caught as Error;
         expect(message,).toContain('no provider offer can run this job',);
         expect(message,).toContain('this workstation',);
         expect(message,).toContain('memory',);

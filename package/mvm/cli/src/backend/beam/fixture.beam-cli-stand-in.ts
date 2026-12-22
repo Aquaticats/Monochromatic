@@ -1359,13 +1359,19 @@ function containerCreateWordsOf(args: readonly string[],): ContainerCreateWords 
   /**
    Name flag value, empty when omitted.
    */
-  let name = '';
-  for (let index = 0; index < args.length; index += 1) {
-    if (args[index] === '--name') {
-      name = args[index + 1] ?? '';
-      index += 1;
+  const name = (function nameFromCreateArgs(): string {
+    /**
+     Name flag value, empty when omitted.
+     */
+    let found = '';
+    for (let index = 0; index < args.length; index += 1) {
+      if (args[index] === '--name') {
+        found = args[index + 1] ?? '';
+        index += 1;
+      }
     }
-  }
+    return found;
+  })();
   return { name, };
 }
 
@@ -1422,27 +1428,19 @@ async function containerCreate(args: readonly string[],): Promise<void> {
  @returns the sandbox identifier
  */
 function containerExecIdOf(args: readonly string[],): string {
-  /**
-   Where the scan stands.
-   */
-  let index = 0;
-  while (index < args.length) {
+  for (let index = 0; index < args.length; index += 1) {
     /**
      Current word.
      */
     const word = args[index] ?? '';
     if ((word === '--cwd') || (word === '--timeout')) {
-      index += 2;
-      continue;
-    }
-    if (word === '--') {
       index += 1;
       continue;
     }
-    if (word.startsWith('--',)) {
-      index += 1;
+    if (word === '--')
       continue;
-    }
+    if (word.startsWith('--',))
+      continue;
     return word;
   }
   return '';

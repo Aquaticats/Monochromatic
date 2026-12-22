@@ -20,10 +20,8 @@ import { localDateString, } from '../price-lists/price-list-types.ts';
 import type { GcloudPricedOffer, } from '../gcloud/create-offers.ts';
 import type { CloudRunPricedOffer, } from '../gcloud-run/offers.ts';
 import type { ProviderName, } from '../provider-records.ts';
-import {
-  runCommitWithPorts,
-  type RunCommitOutcome,
-} from '../run-commit/run-commit-core.ts';
+import { runCommitWithPorts, } from '../run-commit/run-commit-core.ts';
+import type { RunCommitOutcome, } from '../run-commit/run-commit-outcome.ts';
 import type {
   RunCommitAttempt,
   RunCommitPort,
@@ -405,7 +403,10 @@ export async function runCommitOverChain({
       ...args,
       needs,
     },
-    attemptsFor: async function virtualAttempts({ notePassover, plan, }) {
+    attemptsFor: async function virtualAttempts({
+      notePassover,
+      plan,
+    }) {
       return await buildRunCommitAttempts({
         args,
         ctx,

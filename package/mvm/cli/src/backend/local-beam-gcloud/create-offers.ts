@@ -19,6 +19,7 @@
  */
 
 import type { GcloudPricedOffer, } from '../gcloud/create-offers.ts';
+import { beamContainerExclusionNotes, } from './beam-container-exclusion-notes.ts';
 import {
   beamContainerOfferArgs,
   beamOfferArgs,
@@ -474,18 +475,9 @@ export function planCloudOffers({
       priceListFallbackNote({
         prices: runPrices,
         provider: 'Cloud Run',
-      },)
+      },),
+      ...beamContainerExclusionNotes(args,),
     );
-    if (!beamContainerCanRun) {
-      notes.push(
-        'Beam was left out because the call names an image: Beam\'s container sandbox cannot start from a named image, and leaving --image out brings Beam back',
-      );
-    }
-    if ((args.location ?? '') !== '') {
-      notes.push(
-        'Beam was left out because the call names a location: Beam\'s container sandbox cannot start in a named location, and leaving --location out brings Beam back',
-      );
-    }
   }
   return {
     notes: notes.filter(function nonEmpty(note,) {

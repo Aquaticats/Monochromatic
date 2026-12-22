@@ -18,11 +18,14 @@
  @module
  */
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+
 import {
   beamContainerBackend,
   createLocalBeamGcloudBackend,
   type Backend,
   type CreatedMachine,
+  type Leftover,
   type VmInfo,
 } from '../../../dist/final/node/index.mjs';
 
@@ -80,7 +83,7 @@ function refuseCalls(kind: string,): Backend {
     exec: function exec(): Promise<never> {
       return Promise.reject(new Error(`the run-commit container case reached the ${kind} provider`,),);
     },
-    leftovers: function leftovers(): Promise<readonly []> {
+    leftovers: function leftovers(): Promise<readonly Leftover[]> {
       return Promise.reject(new Error(`the run-commit container case reached the ${kind} provider`,),);
     },
     list: function list(): Promise<readonly VmInfo[]> {
@@ -124,7 +127,14 @@ const backend = createLocalBeamGcloudBackend({
       usable: true,
     },);
   },
-  logReadings: function logReadings(): void {},
+  logReadings: function logReadings(readings,) {
+    /**
+     Resource readings the fixture must have measured.
+     */
+    const { readings: measured, } = readings;
+    if (measured.length === 0)
+      throw new Error('the over-threshold fixture must measure at least one resource',);
+  },
   probeResources: function overThreshold() {
     return Promise.resolve({
       atOrAboveThreshold: true,
@@ -159,7 +169,7 @@ try {
 }
 catch (error: unknown) {
   process.stderr
-    .write(`${error instanceof Error ? error.message : String(error)}\n`,);
+    .write(`${caughtValueText(error,)}\n`,);
   process.exitCode = 1;
 }
 
