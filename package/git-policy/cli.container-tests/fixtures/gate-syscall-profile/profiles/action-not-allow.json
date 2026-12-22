@@ -1,0 +1,10 @@
+{
+	"syscalls": [
+		{
+			"names": [
+				"mount"
+			],
+			"action": "SCMP_ACT_ERRNO"
+		}
+	]
+}
