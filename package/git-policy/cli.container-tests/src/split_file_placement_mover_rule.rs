@@ -12,10 +12,12 @@
 //! // placementRowOfOneFile and isSplitIntoOtherFolders in the-crate-split-rounds-left-placements-one-files-place.ts
 //! ```
 
-/// Import the current placement data, row and index records.
+/// Import the current placement data,
+/// row and index records.
 use crate::crate_loop_placement_data::PlacementData as LoopPlacementData;
 use crate::crate_loop_reading_steps::PlacementRow;
-/// Import the mover records, row answer and one file rule.
+/// Import the mover records,
+/// row answer and one file rule.
 use crate::source_placement::{
     OneFilesPlacement,
     PlacementInputs,

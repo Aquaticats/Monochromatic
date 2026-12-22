@@ -38,7 +38,8 @@ pub enum PlacementRule {
     Row(RowRule),
     /// The sidecar rule that follows the file's subject.
     SidecarFollowingSubject,
-    /// The folder a move already wrote, where the file stands.
+    /// The folder a move already wrote,
+    /// where the file stands.
     FolderTheMoveAlreadyWrote,
 }
 
@@ -79,7 +80,8 @@ impl fmt::Display for PlacementRule {
     }
 }
 
-/// One file's placed row and rule, each absent when no rule places it.
+/// One file's placed row and rule,
+/// each absent when no rule places it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -227,7 +229,8 @@ impl From<PlacementDataError> for PlacementError {
 /// ```
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PlacementFolderFiles {
-    /// Each folder's own files, keyed by its path under `src`.
+    /// Each folder's own files,
+    /// keyed by its path under `src`.
     pub own: BTreeMap<String, Vec<SourceFile>>,
     /// Each folder's own files and every file below it,
     /// keyed by its path under `src`.

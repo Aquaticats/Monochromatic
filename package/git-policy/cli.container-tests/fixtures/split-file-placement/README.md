@@ -29,7 +29,8 @@ the shared placement input readers already captured under
 `fixtures/split-placement-inputs`,
 and the source path readers already captured under
 `fixtures/split-rust-source-paths`.
-The placement tree reader, the per-folder file list reader and round five and
+The placement tree reader,
+the per-folder file list reader and round five and
 round seven lines belong to other pending groups.
 
 ## Cases

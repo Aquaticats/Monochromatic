@@ -42,7 +42,8 @@ use crate::split_file_placement_types::{
     PlacementOfFile,
     PlacementRule,
 };
-/// Import the placement order, row rule and index.
+/// Import the placement order,
+/// row rule and index.
 use crate::split_placement_destinations::{
     PlacementIndex,
     RowRule,
@@ -76,7 +77,8 @@ use std::path::MAIN_SEPARATOR;
 pub struct PlacementsInput<'a> {
     /// The plan's data with the facts its own reader built.
     pub data: &'a PlacementDataWithTheFacts,
-    /// The tree's prepared facts, and none to fall back on the data's tree.
+    /// The tree's prepared facts,
+    /// and none to fall back on the data's tree.
     pub tree: Option<&'a PlacementTree>,
     /// Each folder's files from the pending per-folder file reader.
     pub files: Option<&'a PlacementFolderFiles>,
@@ -90,19 +92,24 @@ pub struct PlacementsInput<'a> {
 /// ```
 #[derive(Debug, Clone)]
 pub struct Placements<'a> {
-    /// The caller's data, kept for the standings accessor.
+    /// The caller's data,
+    /// kept for the standings accessor.
     data: &'a PlacementDataWithTheFacts,
     /// The data in the destination module's placement data shape.
     loop_data: LoopPlacementData,
     /// The rows of the data read once for every file.
     index: PlacementIndex,
-    /// The caller's tree, and none when the caller handed none.
+    /// The caller's tree,
+    /// and none when the caller handed none.
     tree: Option<&'a PlacementTree>,
-    /// The tree's facts, the caller's or the data's own.
+    /// The tree's facts,
+    /// the caller's or the data's own.
     facts: Option<&'a PlacementTree>,
-    /// The mover's own reading of the data, when the data holds it.
+    /// The mover's own reading of the data,
+    /// when the data holds it.
     mover: Option<&'a TheMoversReading>,
-    /// The per-folder files, when the caller prepared them.
+    /// The per-folder files,
+    /// when the caller prepared them.
     files: Option<&'a PlacementFolderFiles>,
     /// The folders the plan names as target folders.
     target_folders: BTreeMap<String, PlacementTargetFolder>,
