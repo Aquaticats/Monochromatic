@@ -2306,3 +2306,102 @@ pub mod check_guest_deferred_origin_command;
 /// await steps[chosen.step](chosen);
 /// ```
 pub mod check_guest_deferred_origin;
+
+/// Fixed words,
+/// time bounds,
+/// claim markers and guest scripts of the Sanoid schedule guest driver.
+/// Why:
+/// The port keeps every TypeScript printed text and script in one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from e2e/sanoid-coverage-guest.ts
+/// ```
+pub mod check_guest_snapshot_schedule_constants;
+
+/// Command line options,
+/// backend resolution,
+/// default log folder and step word table of the Sanoid schedule guest driver.
+/// Why:
+/// The port keeps the shared legacy word scan and backend resolution order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // guestDriverOptions and guestBackend of the TypeScript driver
+/// ```
+pub mod check_guest_snapshot_schedule_options;
+
+/// Host environment,
+/// provider-aware guest script words,
+/// one guest script run and the listing runner adapter.
+/// Why:
+/// A virtual-provider guest needs its recorded concrete provider for hostname.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // executionBackendWordsWithProvider and machineListing
+/// ```
+pub mod check_guest_snapshot_schedule_environment;
+
+/// Borrowed backend,
+/// package root and environment values one run's steps read.
+/// Why:
+/// One typed context record keeps every step signature short.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // module-level backend, packageRoot and process.env
+/// ```
+pub mod check_guest_snapshot_schedule_context;
+
+/// One shared standard-output writer for steps and the lifecycle reporter.
+/// Why:
+/// Both write one ordered stream through shared references.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.stdout.write(text);
+/// ```
+pub mod check_guest_snapshot_schedule_stdout;
+
+/// The create step that reads the guest listing before asking the recipe.
+/// Why:
+/// An unreadable listing or a listed guest must create nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // async function create({ chosen })
+/// ```
+pub mod check_guest_snapshot_schedule_create_step;
+
+/// The prepare,
+/// build and arm steps of the Sanoid schedule guest driver.
+/// Why:
+/// Each runs one recipe or guest script and the arm judges its claim markers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // async functions prepare, build and arm
+/// ```
+pub mod check_guest_snapshot_schedule_guest_steps;
+
+/// The destroy step,
+/// shared all-run lifecycle and injected reporter of the driver.
+/// Why:
+/// The lifecycle keeps the TypeScript order and multiple-failure reporting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // async functions destroy and all, using runWholeGuestRun
+/// ```
+pub mod check_guest_snapshot_schedule_lifecycle;
+
+/// The reusable top-level Sanoid schedule guest driver entry and failure type.
+/// Why:
+/// The executable and reference tests share one path from argv to output.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // top-level module code of e2e/sanoid-coverage-guest.ts
+/// ```
+pub mod check_guest_snapshot_schedule_run;

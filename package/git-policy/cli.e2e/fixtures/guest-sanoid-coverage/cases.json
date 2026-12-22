@@ -1,0 +1,3217 @@
+{
+  "about": "Deterministic reference corpus for e2e/sanoid-coverage-guest.ts captured from live TypeScript",
+  "captureCommit": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+  "sourceLastChanged": "96669ef1447167999594c301db8162b73ad57755",
+  "sourceFiles": [
+    "package/git-policy/cli/e2e/sanoid-coverage-guest.ts",
+    "package/git-policy/cli/bin/mvm-guest-backend.ts",
+    "package/git-policy/cli/bin/mvm-guest-arm-log.ts",
+    "package/git-policy/cli/bin/mvm-guest-bounds.ts",
+    "package/git-policy/cli/bin/mvm-guest-error.ts",
+    "package/git-policy/cli/bin/mvm-guest-guest-facts.ts",
+    "package/git-policy/cli/bin/mvm-guest-host-command.ts",
+    "package/git-policy/cli/bin/mvm-guest-options.ts",
+    "package/git-policy/cli/bin/mvm-guest-script.ts",
+    "package/git-policy/cli/bin/mvm-guest-whole-run.ts",
+    "package/git-policy/cli/bin/mvm-guest-listing.ts",
+    "package/git-policy/cli/bin/native-rented-machine-listing.ts"
+  ],
+  "sourceTestFiles": [
+    "package/git-policy/cli/e2e/guest-drivers-ask-whether-their-guest-is-listed.unit.test.ts",
+    "package/git-policy/cli/e2e/a-check-gives-its-children-a-home.unit.test.ts",
+    "package/git-policy/cli/e2e/guest-driver-commands-name-env-local-json.unit.test.ts",
+    "package/git-policy/cli/bin/mvm-guest-whole-run.unit.test.ts",
+    "package/git-policy/cli/bin/mvm-guest-options.unit.test.ts",
+    "package/git-policy/cli/bin/mvm-guest-arm-log.unit.test.ts"
+  ],
+  "cases": [
+    {
+      "name": "create-listing-unreadable-provider-500",
+      "input": {
+        "argv": [
+          "create",
+          "--backend",
+          "ovh",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "answers": {
+          "mvm": [
+            {
+              "status": 1,
+              "stderr": "mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error\n"
+            }
+          ]
+        },
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 1,
+        "stdout": "",
+        "stderr": "GuestDriverError: could not read whether 'zh-r1' stands, so this call created nothing: mvm --backend ovh list failed and said:\nmvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error\nRun the same call again when that listing answers: it makes the machine only when the listing was read and names none of that name.\n",
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "list"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "files": [],
+        "snapshotExists": false,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "create-listing-unreadable-empty",
+      "input": {
+        "argv": [
+          "create",
+          "--backend",
+          "beam",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "answers": {
+          "mvm": [
+            {
+              "status": 7
+            }
+          ]
+        },
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 1,
+        "stdout": "",
+        "stderr": "GuestDriverError: could not read whether 'zh-r1' stands, so this call created nothing: mvm --backend beam list failed and said:\nit exited 7 and wrote nothing\nRun the same call again when that listing answers: it makes the machine only when the listing was read and names none of that name.\n",
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "beam",
+              "list"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "files": [],
+        "snapshotExists": false,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "create-listing-unreadable-stdout-only",
+      "input": {
+        "argv": [
+          "create",
+          "--backend",
+          "gcloud",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "answers": {
+          "mvm": [
+            {
+              "status": 2,
+              "stdout": "line one\nline two\n",
+              "stderr": "   \n"
+            }
+          ]
+        },
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 1,
+        "stdout": "",
+        "stderr": "GuestDriverError: could not read whether 'zh-r1' stands, so this call created nothing: mvm --backend gcloud list failed and said:\nline one\nline two\nRun the same call again when that listing answers: it makes the machine only when the listing was read and names none of that name.\n",
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "gcloud",
+              "list"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "files": [],
+        "snapshotExists": false,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "create-listing-listed",
+      "input": {
+        "argv": [
+          "create",
+          "--backend",
+          "ovh",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "answers": {
+          "mvm": [
+            {
+              "status": 0,
+              "stdout": "zh-r1   active\n"
+            }
+          ]
+        },
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 1,
+        "stdout": "",
+        "stderr": "GuestDriverError: a guest named zh-r1 is already listed; name another with --name\n",
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "list"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "files": [],
+        "snapshotExists": false,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "create-listing-read-other",
+      "input": {
+        "argv": [
+          "create",
+          "--backend",
+          "ovh",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "answers": {
+          "mvm": [
+            {
+              "status": 0,
+              "stdout": "zh-r2   active\n"
+            }
+          ],
+          "node": [
+            {
+              "status": 0
+            }
+          ]
+        },
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "list"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "create",
+              "--backend",
+              "ovh",
+              "--name",
+              "zh-r1",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "files": [],
+        "snapshotExists": false,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "create-recipe-failed",
+      "input": {
+        "argv": [
+          "create",
+          "--backend",
+          "ovh",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "answers": {
+          "mvm": [
+            {
+              "status": 0,
+              "stdout": ""
+            }
+          ],
+          "node": [
+            {
+              "status": 3
+            }
+          ]
+        },
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 1,
+        "stdout": "",
+        "stderr": "GuestDriverError: the guest recipe's create step exited 3\n",
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "list"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "create",
+              "--backend",
+              "ovh",
+              "--name",
+              "zh-r1",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "files": [],
+        "snapshotExists": false,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "prepare-success-libvirt",
+      "input": {
+        "argv": [
+          "prepare",
+          "--backend",
+          "libvirt",
+          "--name",
+          "g1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "answers": {
+          "node": [
+            {
+              "status": 0
+            }
+          ],
+          "mvm": [
+            {
+              "status": 0,
+              "stdout": "installed 2.2 at /usr/sbin/sanoid\n"
+            }
+          ]
+        },
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "prepare",
+              "--backend",
+              "libvirt",
+              "--name",
+              "g1",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "g1",
+              "--",
+              "test \"$(hostname)\" = g1 && timeout 540 sh -ec 'set -eu\nexport DEBIAN_FRONTEND=noninteractive\napt-get --option Acquire::Retries=2 --yes install sanoid > /root/sanoid-install.log 2>&1\ninstalled=$(command -v sanoid)\ninstalled_version=$(\"$installed\" --version)\necho \"installed $installed_version at $installed\" >> /root/sanoid-install.log\ncase \"$installed_version\" in *2.2*) ;; *) echo \"the Ubuntu package is not 2.2: $installed_version\" >&2; exit 1;; esac\ncurl --fail --location --retry 3 --max-time 600 --output /root/sanoid-2.3.0.tar.gz https://github.com/jimsalterjrs/sanoid/archive/refs/tags/v2.3.0.tar.gz >> /root/sanoid-install.log 2>&1\nprintf '\\''%s  %s\\n'\\'' 1d8735a271a34ec87ea46313a66f6f20bd38b583886924574d3c1f72ea173620 /root/sanoid-2.3.0.tar.gz | sha256sum --check --strict - >> /root/sanoid-install.log 2>&1\ntar --extract --gzip --file /root/sanoid-2.3.0.tar.gz --directory /opt\nmeasured=$(perl /opt/sanoid-2.3.0/sanoid --version)\ncase \"$measured\" in *2.3.0*) ;; *) echo \"the archive is not 2.3.0: $measured\" >&2; exit 1;; esac\necho \"measured $measured from the archive\" >> /root/sanoid-install.log\ntail --lines=6 /root/sanoid-install.log'"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "files": [
+          {
+            "path": "logs/guest-sanoid-install.log",
+            "mode": 384,
+            "content": "installed 2.2 at /usr/sbin/sanoid\n"
+          }
+        ],
+        "snapshotExists": false,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "prepare-success-ovh",
+      "input": {
+        "argv": [
+          "prepare",
+          "--backend",
+          "ovh",
+          "--name",
+          "g2",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "answers": {
+          "node": [
+            {
+              "status": 0
+            }
+          ],
+          "mvm": [
+            {
+              "status": 0,
+              "stdout": "installed 2.2 at /usr/sbin/sanoid\n"
+            }
+          ]
+        },
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "prepare",
+              "--backend",
+              "ovh",
+              "--name",
+              "g2",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "g2",
+              "--",
+              "test \"$(hostname)\" = mvm-g2 && sudo --non-interactive -- timeout 540 sh -ec 'set -eu\nexport DEBIAN_FRONTEND=noninteractive\napt-get --option Acquire::Retries=2 --yes install sanoid > /root/sanoid-install.log 2>&1\ninstalled=$(command -v sanoid)\ninstalled_version=$(\"$installed\" --version)\necho \"installed $installed_version at $installed\" >> /root/sanoid-install.log\ncase \"$installed_version\" in *2.2*) ;; *) echo \"the Ubuntu package is not 2.2: $installed_version\" >&2; exit 1;; esac\ncurl --fail --location --retry 3 --max-time 600 --output /root/sanoid-2.3.0.tar.gz https://github.com/jimsalterjrs/sanoid/archive/refs/tags/v2.3.0.tar.gz >> /root/sanoid-install.log 2>&1\nprintf '\\''%s  %s\\n'\\'' 1d8735a271a34ec87ea46313a66f6f20bd38b583886924574d3c1f72ea173620 /root/sanoid-2.3.0.tar.gz | sha256sum --check --strict - >> /root/sanoid-install.log 2>&1\ntar --extract --gzip --file /root/sanoid-2.3.0.tar.gz --directory /opt\nmeasured=$(perl /opt/sanoid-2.3.0/sanoid --version)\ncase \"$measured\" in *2.3.0*) ;; *) echo \"the archive is not 2.3.0: $measured\" >&2; exit 1;; esac\necho \"measured $measured from the archive\" >> /root/sanoid-install.log\ntail --lines=6 /root/sanoid-install.log'"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "files": [
+          {
+            "path": "logs/guest-sanoid-install.log",
+            "mode": 384,
+            "content": "installed 2.2 at /usr/sbin/sanoid\n"
+          }
+        ],
+        "snapshotExists": false,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "prepare-install-failed",
+      "input": {
+        "argv": [
+          "prepare",
+          "--backend",
+          "ovh",
+          "--name",
+          "g2",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "answers": {
+          "node": [
+            {
+              "status": 0
+            }
+          ],
+          "mvm": [
+            {
+              "status": 4,
+              "stderr": "apt failed\n"
+            }
+          ]
+        },
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 1,
+        "stdout": "",
+        "stderr": "GuestDriverError: mvm exec exited 4; see guest-sanoid-install.log\n",
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "prepare",
+              "--backend",
+              "ovh",
+              "--name",
+              "g2",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "g2",
+              "--",
+              "test \"$(hostname)\" = mvm-g2 && sudo --non-interactive -- timeout 540 sh -ec 'set -eu\nexport DEBIAN_FRONTEND=noninteractive\napt-get --option Acquire::Retries=2 --yes install sanoid > /root/sanoid-install.log 2>&1\ninstalled=$(command -v sanoid)\ninstalled_version=$(\"$installed\" --version)\necho \"installed $installed_version at $installed\" >> /root/sanoid-install.log\ncase \"$installed_version\" in *2.2*) ;; *) echo \"the Ubuntu package is not 2.2: $installed_version\" >&2; exit 1;; esac\ncurl --fail --location --retry 3 --max-time 600 --output /root/sanoid-2.3.0.tar.gz https://github.com/jimsalterjrs/sanoid/archive/refs/tags/v2.3.0.tar.gz >> /root/sanoid-install.log 2>&1\nprintf '\\''%s  %s\\n'\\'' 1d8735a271a34ec87ea46313a66f6f20bd38b583886924574d3c1f72ea173620 /root/sanoid-2.3.0.tar.gz | sha256sum --check --strict - >> /root/sanoid-install.log 2>&1\ntar --extract --gzip --file /root/sanoid-2.3.0.tar.gz --directory /opt\nmeasured=$(perl /opt/sanoid-2.3.0/sanoid --version)\ncase \"$measured\" in *2.3.0*) ;; *) echo \"the archive is not 2.3.0: $measured\" >&2; exit 1;; esac\necho \"measured $measured from the archive\" >> /root/sanoid-install.log\ntail --lines=6 /root/sanoid-install.log'"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "files": [
+          {
+            "path": "logs/guest-sanoid-install.log",
+            "mode": 384,
+            "content": "apt failed\n"
+          }
+        ],
+        "snapshotExists": false,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "prepare-recipe-failed-ovh",
+      "input": {
+        "argv": [
+          "prepare",
+          "--backend",
+          "ovh",
+          "--name",
+          "g2",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "answers": {
+          "node": [
+            {
+              "status": 2
+            }
+          ]
+        },
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 1,
+        "stdout": "",
+        "stderr": "GuestDriverError: the guest recipe's prepare step exited 2\n",
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "prepare",
+              "--backend",
+              "ovh",
+              "--name",
+              "g2",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "files": [],
+        "snapshotExists": false,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "build-success-libvirt",
+      "input": {
+        "argv": [
+          "build",
+          "--backend",
+          "libvirt",
+          "--name",
+          "g1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "answers": {
+          "tar": [
+            {
+              "status": 0
+            }
+          ],
+          "mvm": [
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "built\n"
+            }
+          ]
+        },
+        "preStale": true,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "g1",
+              "<case>/logs/subject.tar.gz",
+              "/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "g1",
+              "--",
+              "test \"$(hostname)\" = g1 && timeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-sanoid-coverage\nmkdir --parents /opt/git-policy-cli-sanoid-coverage\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-sanoid-coverage\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CARGO_BUILD_JOBS=2\nif cargo build --locked --test native_binary > /root/sanoid-coverage-build.log 2>&1; then status=0; else status=$?; fi\ngrep --extended-regexp \"^(error|warning)\" --after-context=6 /root/sanoid-coverage-build.log | tail --lines=80 || true\ntail --lines=5 /root/sanoid-coverage-build.log\nexit $status'"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "files": [
+          {
+            "path": "logs/guest-crate-build.log",
+            "mode": 384,
+            "content": "built\n"
+          },
+          {
+            "path": "logs/guest-push.log",
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "logs/host-package.log",
+            "mode": 384,
+            "content": ""
+          }
+        ],
+        "snapshotExists": true,
+        "staleRemoved": true
+      }
+    },
+    {
+      "name": "build-success-ovh",
+      "input": {
+        "argv": [
+          "build",
+          "--backend",
+          "ovh",
+          "--name",
+          "g2",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "answers": {
+          "tar": [
+            {
+              "status": 0
+            }
+          ],
+          "mvm": [
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "built\n"
+            }
+          ]
+        },
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "g2",
+              "<case>/logs/subject.tar.gz",
+              "/mnt/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "g2",
+              "--",
+              "test \"$(hostname)\" = mvm-g2 && sudo --non-interactive -- timeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-sanoid-coverage\nmkdir --parents /opt/git-policy-cli-sanoid-coverage\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-sanoid-coverage\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CARGO_BUILD_JOBS=2\nif cargo build --locked --test native_binary > /root/sanoid-coverage-build.log 2>&1; then status=0; else status=$?; fi\ngrep --extended-regexp \"^(error|warning)\" --after-context=6 /root/sanoid-coverage-build.log | tail --lines=80 || true\ntail --lines=5 /root/sanoid-coverage-build.log\nexit $status'"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "files": [
+          {
+            "path": "logs/guest-crate-build.log",
+            "mode": 384,
+            "content": "built\n"
+          },
+          {
+            "path": "logs/guest-push.log",
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "logs/host-package.log",
+            "mode": 384,
+            "content": ""
+          }
+        ],
+        "snapshotExists": true,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "build-tar-failed",
+      "input": {
+        "argv": [
+          "build",
+          "--backend",
+          "libvirt",
+          "--name",
+          "g1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "answers": {
+          "tar": [
+            {
+              "status": 2,
+              "stderr": "tar: boom\n"
+            }
+          ]
+        },
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 1,
+        "stdout": "",
+        "stderr": "GuestDriverError: tar --create --gzip --file <case>/logs/subject.tar.gz --exclude=target --directory <case>/logs/snapshot . exited 2, and the last lines it wrote are:\ntar: boom\nits whole output is kept in <case>/logs/host-package.log.failed, which a later call cannot write over;\nhost-package.log holds this call's output alone, and the next call of this task opens it again\n",
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "files": [
+          {
+            "path": "logs/host-package.log",
+            "mode": 384,
+            "content": "tar: boom\n"
+          },
+          {
+            "path": "logs/host-package.log.failed",
+            "mode": 384,
+            "content": "tar: boom\n"
+          }
+        ],
+        "snapshotExists": true,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "build-push-failed",
+      "input": {
+        "argv": [
+          "build",
+          "--backend",
+          "ovh",
+          "--name",
+          "g2",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "answers": {
+          "tar": [
+            {
+              "status": 0
+            }
+          ],
+          "mvm": [
+            {
+              "status": 3,
+              "stderr": "push refused\n"
+            }
+          ]
+        },
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 1,
+        "stdout": "",
+        "stderr": "GuestDriverError: mvm --backend ovh push g2 <case>/logs/subject.tar.gz /mnt/shared/subject.tar.gz exited 3, and the last lines it wrote are:\npush refused\nits whole output is kept in <case>/logs/guest-push.log.failed, which a later call cannot write over;\nguest-push.log holds this call's output alone, and the next call of this task opens it again\n",
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "g2",
+              "<case>/logs/subject.tar.gz",
+              "/mnt/shared/subject.tar.gz"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "files": [
+          {
+            "path": "logs/guest-push.log",
+            "mode": 384,
+            "content": "push refused\n"
+          },
+          {
+            "path": "logs/guest-push.log.failed",
+            "mode": 384,
+            "content": "push refused\n"
+          },
+          {
+            "path": "logs/host-package.log",
+            "mode": 384,
+            "content": ""
+          }
+        ],
+        "snapshotExists": true,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "build-guest-failed",
+      "input": {
+        "argv": [
+          "build",
+          "--backend",
+          "libvirt",
+          "--name",
+          "g1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "answers": {
+          "tar": [
+            {
+              "status": 0
+            }
+          ],
+          "mvm": [
+            {
+              "status": 0
+            },
+            {
+              "status": 5,
+              "stderr": "build failed\n"
+            }
+          ]
+        },
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 1,
+        "stdout": "",
+        "stderr": "GuestDriverError: mvm exec exited 5; see guest-crate-build.log\n",
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "g1",
+              "<case>/logs/subject.tar.gz",
+              "/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "g1",
+              "--",
+              "test \"$(hostname)\" = g1 && timeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-sanoid-coverage\nmkdir --parents /opt/git-policy-cli-sanoid-coverage\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-sanoid-coverage\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CARGO_BUILD_JOBS=2\nif cargo build --locked --test native_binary > /root/sanoid-coverage-build.log 2>&1; then status=0; else status=$?; fi\ngrep --extended-regexp \"^(error|warning)\" --after-context=6 /root/sanoid-coverage-build.log | tail --lines=80 || true\ntail --lines=5 /root/sanoid-coverage-build.log\nexit $status'"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "files": [
+          {
+            "path": "logs/guest-crate-build.log",
+            "mode": 384,
+            "content": "build failed\n"
+          },
+          {
+            "path": "logs/guest-push.log",
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "logs/host-package.log",
+            "mode": 384,
+            "content": ""
+          }
+        ],
+        "snapshotExists": true,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "arm-success-ovh",
+      "input": {
+        "argv": [
+          "arm",
+          "--backend",
+          "ovh",
+          "--name",
+          "g1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "answers": {
+          "mvm": [
+            {
+              "status": 0,
+              "stdout": "SANOID-GUEST layout-built\nSANOID-GUEST coverage-passes\nSANOID-GUEST 2-3-0-covers-home-only\nSANOID-GUEST 2-3-0-order-captures-the-exclusion\nSANOID-GUEST 2-3-0-zfs-recursion-captures-the-exclusion\nSANOID-GUEST 2-2-0-covers-home-only\nSANOID-GUEST 2-2-0-order-captures-the-exclusion\nSANOID-GUEST prune-keeps-the-pinned-origin\nSANOID-GUEST marker-finding-and-correction-apply\nSANOID-GUEST order-finding-and-correction-apply\nSANOID-GUEST recursion-finding-and-correction-apply\nSANOID-GUEST store-finding-and-nothing-reaches-it\nSANOID-GUEST guard-scope-names-what-it-cannot-prune\n"
+            }
+          ]
+        },
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 0,
+        "stdout": "sanoid coverage arm passed 13 claim(s)\n",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "g1",
+              "--",
+              "test \"$(hostname)\" = mvm-g1 && sudo --non-interactive -- timeout 1140 sh -ec 'set -eu\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nexport CARGO_BUILD_JOBS=2\nexport CLI_GIT_ZFS_SANOID_GUEST=mvm-g1\nif /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi\ncat /root/sanoid-coverage-arm.log\nexit $status'"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "files": [
+          {
+            "path": "logs/guest-arm.log",
+            "mode": 384,
+            "content": "SANOID-GUEST layout-built\nSANOID-GUEST coverage-passes\nSANOID-GUEST 2-3-0-covers-home-only\nSANOID-GUEST 2-3-0-order-captures-the-exclusion\nSANOID-GUEST 2-3-0-zfs-recursion-captures-the-exclusion\nSANOID-GUEST 2-2-0-covers-home-only\nSANOID-GUEST 2-2-0-order-captures-the-exclusion\nSANOID-GUEST prune-keeps-the-pinned-origin\nSANOID-GUEST marker-finding-and-correction-apply\nSANOID-GUEST order-finding-and-correction-apply\nSANOID-GUEST recursion-finding-and-correction-apply\nSANOID-GUEST store-finding-and-nothing-reaches-it\nSANOID-GUEST guard-scope-names-what-it-cannot-prune\n"
+          }
+        ],
+        "snapshotExists": false,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "arm-markers-inside-longer-lines",
+      "input": {
+        "argv": [
+          "arm",
+          "--backend",
+          "libvirt",
+          "--name",
+          "g1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "answers": {
+          "mvm": [
+            {
+              "status": 0,
+              "stdout": "     1  SANOID-GUEST layout-built\n     1  SANOID-GUEST coverage-passes\n     1  SANOID-GUEST 2-3-0-covers-home-only\n     1  SANOID-GUEST 2-3-0-order-captures-the-exclusion\n     1  SANOID-GUEST 2-3-0-zfs-recursion-captures-the-exclusion\n     1  SANOID-GUEST 2-2-0-covers-home-only\n     1  SANOID-GUEST 2-2-0-order-captures-the-exclusion\n     1  SANOID-GUEST prune-keeps-the-pinned-origin\n     1  SANOID-GUEST marker-finding-and-correction-apply\n     1  SANOID-GUEST order-finding-and-correction-apply\n     1  SANOID-GUEST recursion-finding-and-correction-apply\n     1  SANOID-GUEST store-finding-and-nothing-reaches-it\n     1  SANOID-GUEST guard-scope-names-what-it-cannot-prune\n"
+            }
+          ]
+        },
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 0,
+        "stdout": "sanoid coverage arm passed 13 claim(s)\n",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "g1",
+              "--",
+              "test \"$(hostname)\" = g1 && timeout 1140 sh -ec 'set -eu\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nexport CARGO_BUILD_JOBS=2\nexport CLI_GIT_ZFS_SANOID_GUEST=g1\nif /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi\ncat /root/sanoid-coverage-arm.log\nexit $status'"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "files": [
+          {
+            "path": "logs/guest-arm.log",
+            "mode": 384,
+            "content": "     1  SANOID-GUEST layout-built\n     1  SANOID-GUEST coverage-passes\n     1  SANOID-GUEST 2-3-0-covers-home-only\n     1  SANOID-GUEST 2-3-0-order-captures-the-exclusion\n     1  SANOID-GUEST 2-3-0-zfs-recursion-captures-the-exclusion\n     1  SANOID-GUEST 2-2-0-covers-home-only\n     1  SANOID-GUEST 2-2-0-order-captures-the-exclusion\n     1  SANOID-GUEST prune-keeps-the-pinned-origin\n     1  SANOID-GUEST marker-finding-and-correction-apply\n     1  SANOID-GUEST order-finding-and-correction-apply\n     1  SANOID-GUEST recursion-finding-and-correction-apply\n     1  SANOID-GUEST store-finding-and-nothing-reaches-it\n     1  SANOID-GUEST guard-scope-names-what-it-cannot-prune\n"
+          }
+        ],
+        "snapshotExists": false,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "arm-skip",
+      "input": {
+        "argv": [
+          "arm",
+          "--backend",
+          "libvirt",
+          "--name",
+          "g1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "answers": {
+          "mvm": [
+            {
+              "status": 0,
+              "stdout": "prefix\nSKIP did not run\nSANOID-GUEST layout-built\nSANOID-GUEST coverage-passes\nSANOID-GUEST 2-3-0-covers-home-only\nSANOID-GUEST 2-3-0-order-captures-the-exclusion\nSANOID-GUEST 2-3-0-zfs-recursion-captures-the-exclusion\nSANOID-GUEST 2-2-0-covers-home-only\nSANOID-GUEST 2-2-0-order-captures-the-exclusion\nSANOID-GUEST prune-keeps-the-pinned-origin\nSANOID-GUEST marker-finding-and-correction-apply\nSANOID-GUEST order-finding-and-correction-apply\nSANOID-GUEST recursion-finding-and-correction-apply\nSANOID-GUEST store-finding-and-nothing-reaches-it\nSANOID-GUEST guard-scope-names-what-it-cannot-prune\n"
+            }
+          ]
+        },
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 1,
+        "stdout": "",
+        "stderr": "GuestDriverError: the arm printed SKIP inside the guest: its variables did not reach it\n",
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "g1",
+              "--",
+              "test \"$(hostname)\" = g1 && timeout 1140 sh -ec 'set -eu\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nexport CARGO_BUILD_JOBS=2\nexport CLI_GIT_ZFS_SANOID_GUEST=g1\nif /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi\ncat /root/sanoid-coverage-arm.log\nexit $status'"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "files": [
+          {
+            "path": "logs/guest-arm.log",
+            "mode": 384,
+            "content": "prefix\nSKIP did not run\nSANOID-GUEST layout-built\nSANOID-GUEST coverage-passes\nSANOID-GUEST 2-3-0-covers-home-only\nSANOID-GUEST 2-3-0-order-captures-the-exclusion\nSANOID-GUEST 2-3-0-zfs-recursion-captures-the-exclusion\nSANOID-GUEST 2-2-0-covers-home-only\nSANOID-GUEST 2-2-0-order-captures-the-exclusion\nSANOID-GUEST prune-keeps-the-pinned-origin\nSANOID-GUEST marker-finding-and-correction-apply\nSANOID-GUEST order-finding-and-correction-apply\nSANOID-GUEST recursion-finding-and-correction-apply\nSANOID-GUEST store-finding-and-nothing-reaches-it\nSANOID-GUEST guard-scope-names-what-it-cannot-prune\n"
+          }
+        ],
+        "snapshotExists": false,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "arm-missing-marker",
+      "input": {
+        "argv": [
+          "arm",
+          "--backend",
+          "libvirt",
+          "--name",
+          "g1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "answers": {
+          "mvm": [
+            {
+              "status": 0,
+              "stdout": "SANOID-GUEST layout-built\nSANOID-GUEST coverage-passes\nSANOID-GUEST 2-3-0-covers-home-only\nSANOID-GUEST 2-3-0-zfs-recursion-captures-the-exclusion\nSANOID-GUEST 2-2-0-covers-home-only\nSANOID-GUEST prune-keeps-the-pinned-origin\nSANOID-GUEST marker-finding-and-correction-apply\nSANOID-GUEST order-finding-and-correction-apply\nSANOID-GUEST recursion-finding-and-correction-apply\nSANOID-GUEST store-finding-and-nothing-reaches-it\nSANOID-GUEST guard-scope-names-what-it-cannot-prune\n"
+            }
+          ]
+        },
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 1,
+        "stdout": "",
+        "stderr": "GuestDriverError: the arm's own output lacks SANOID-GUEST 2-3-0-order-captures-the-exclusion; the arm printed fewer claims than it must\n",
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "g1",
+              "--",
+              "test \"$(hostname)\" = g1 && timeout 1140 sh -ec 'set -eu\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nexport CARGO_BUILD_JOBS=2\nexport CLI_GIT_ZFS_SANOID_GUEST=g1\nif /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi\ncat /root/sanoid-coverage-arm.log\nexit $status'"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "files": [
+          {
+            "path": "logs/guest-arm.log",
+            "mode": 384,
+            "content": "SANOID-GUEST layout-built\nSANOID-GUEST coverage-passes\nSANOID-GUEST 2-3-0-covers-home-only\nSANOID-GUEST 2-3-0-zfs-recursion-captures-the-exclusion\nSANOID-GUEST 2-2-0-covers-home-only\nSANOID-GUEST prune-keeps-the-pinned-origin\nSANOID-GUEST marker-finding-and-correction-apply\nSANOID-GUEST order-finding-and-correction-apply\nSANOID-GUEST recursion-finding-and-correction-apply\nSANOID-GUEST store-finding-and-nothing-reaches-it\nSANOID-GUEST guard-scope-names-what-it-cannot-prune\n"
+          }
+        ],
+        "snapshotExists": false,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "arm-empty-log",
+      "input": {
+        "argv": [
+          "arm",
+          "--backend",
+          "libvirt",
+          "--name",
+          "g1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "answers": {
+          "mvm": [
+            {
+              "status": 0,
+              "stdout": ""
+            }
+          ]
+        },
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 1,
+        "stdout": "",
+        "stderr": "GuestDriverError: the arm's own output lacks SANOID-GUEST layout-built; the arm printed fewer claims than it must\n",
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "g1",
+              "--",
+              "test \"$(hostname)\" = g1 && timeout 1140 sh -ec 'set -eu\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nexport CARGO_BUILD_JOBS=2\nexport CLI_GIT_ZFS_SANOID_GUEST=g1\nif /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi\ncat /root/sanoid-coverage-arm.log\nexit $status'"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "files": [
+          {
+            "path": "logs/guest-arm.log",
+            "mode": 384,
+            "content": ""
+          }
+        ],
+        "snapshotExists": false,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "arm-exec-failed",
+      "input": {
+        "argv": [
+          "arm",
+          "--backend",
+          "libvirt",
+          "--name",
+          "g1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "answers": {
+          "mvm": [
+            {
+              "status": 10,
+              "stderr": "arm crashed\n"
+            }
+          ]
+        },
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 1,
+        "stdout": "",
+        "stderr": "GuestDriverError: mvm exec exited 10; see guest-arm.log\n",
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "g1",
+              "--",
+              "test \"$(hostname)\" = g1 && timeout 1140 sh -ec 'set -eu\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nexport CARGO_BUILD_JOBS=2\nexport CLI_GIT_ZFS_SANOID_GUEST=g1\nif /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi\ncat /root/sanoid-coverage-arm.log\nexit $status'"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "files": [
+          {
+            "path": "logs/guest-arm.log",
+            "mode": 384,
+            "content": "arm crashed\n"
+          }
+        ],
+        "snapshotExists": false,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "arm-provider-record-libvirt",
+      "input": {
+        "argv": [
+          "arm",
+          "--backend",
+          "local-beam-gcloud",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {
+          "MVM_PROVIDER_RECORDS_DIR": "<case>/provider-records"
+        },
+        "answers": {
+          "mvm": [
+            {
+              "status": 0,
+              "stdout": "SANOID-GUEST layout-built\nSANOID-GUEST coverage-passes\nSANOID-GUEST 2-3-0-covers-home-only\nSANOID-GUEST 2-3-0-order-captures-the-exclusion\nSANOID-GUEST 2-3-0-zfs-recursion-captures-the-exclusion\nSANOID-GUEST 2-2-0-covers-home-only\nSANOID-GUEST 2-2-0-order-captures-the-exclusion\nSANOID-GUEST prune-keeps-the-pinned-origin\nSANOID-GUEST marker-finding-and-correction-apply\nSANOID-GUEST order-finding-and-correction-apply\nSANOID-GUEST recursion-finding-and-correction-apply\nSANOID-GUEST store-finding-and-nothing-reaches-it\nSANOID-GUEST guard-scope-names-what-it-cannot-prune\n"
+            }
+          ]
+        },
+        "preStale": false,
+        "providerRecord": {
+          "name": "zh-r1",
+          "text": "{\"provider\":\"libvirt\"}\n"
+        },
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 0,
+        "stdout": "sanoid coverage arm passed 13 claim(s)\n",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "exec",
+              "zh-r1",
+              "--",
+              "test \"$(hostname)\" = zh-r1 && sudo --non-interactive -- timeout 1140 sh -ec 'set -eu\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nexport CARGO_BUILD_JOBS=2\nexport CLI_GIT_ZFS_SANOID_GUEST=zh-r1\nif /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi\ncat /root/sanoid-coverage-arm.log\nexit $status'"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "files": [
+          {
+            "path": "logs/guest-arm.log",
+            "mode": 384,
+            "content": "SANOID-GUEST layout-built\nSANOID-GUEST coverage-passes\nSANOID-GUEST 2-3-0-covers-home-only\nSANOID-GUEST 2-3-0-order-captures-the-exclusion\nSANOID-GUEST 2-3-0-zfs-recursion-captures-the-exclusion\nSANOID-GUEST 2-2-0-covers-home-only\nSANOID-GUEST 2-2-0-order-captures-the-exclusion\nSANOID-GUEST prune-keeps-the-pinned-origin\nSANOID-GUEST marker-finding-and-correction-apply\nSANOID-GUEST order-finding-and-correction-apply\nSANOID-GUEST recursion-finding-and-correction-apply\nSANOID-GUEST store-finding-and-nothing-reaches-it\nSANOID-GUEST guard-scope-names-what-it-cannot-prune\n"
+          }
+        ],
+        "snapshotExists": false,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "arm-provider-record-missing",
+      "input": {
+        "argv": [
+          "arm",
+          "--backend",
+          "local-beam-gcloud",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {
+          "MVM_PROVIDER_RECORDS_DIR": "<case>/provider-records"
+        },
+        "answers": {
+          "mvm": [
+            {
+              "status": 0,
+              "stdout": "SANOID-GUEST layout-built\nSANOID-GUEST coverage-passes\nSANOID-GUEST 2-3-0-covers-home-only\nSANOID-GUEST 2-3-0-order-captures-the-exclusion\nSANOID-GUEST 2-3-0-zfs-recursion-captures-the-exclusion\nSANOID-GUEST 2-2-0-covers-home-only\nSANOID-GUEST 2-2-0-order-captures-the-exclusion\nSANOID-GUEST prune-keeps-the-pinned-origin\nSANOID-GUEST marker-finding-and-correction-apply\nSANOID-GUEST order-finding-and-correction-apply\nSANOID-GUEST recursion-finding-and-correction-apply\nSANOID-GUEST store-finding-and-nothing-reaches-it\nSANOID-GUEST guard-scope-names-what-it-cannot-prune\n"
+            }
+          ]
+        },
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 0,
+        "stdout": "sanoid coverage arm passed 13 claim(s)\n",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "exec",
+              "zh-r1",
+              "--",
+              "test \"$(hostname)\" = mvm-zh-r1 && sudo --non-interactive -- timeout 1140 sh -ec 'set -eu\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nexport CARGO_BUILD_JOBS=2\nexport CLI_GIT_ZFS_SANOID_GUEST=mvm-zh-r1\nif /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi\ncat /root/sanoid-coverage-arm.log\nexit $status'"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "files": [
+          {
+            "path": "logs/guest-arm.log",
+            "mode": 384,
+            "content": "SANOID-GUEST layout-built\nSANOID-GUEST coverage-passes\nSANOID-GUEST 2-3-0-covers-home-only\nSANOID-GUEST 2-3-0-order-captures-the-exclusion\nSANOID-GUEST 2-3-0-zfs-recursion-captures-the-exclusion\nSANOID-GUEST 2-2-0-covers-home-only\nSANOID-GUEST 2-2-0-order-captures-the-exclusion\nSANOID-GUEST prune-keeps-the-pinned-origin\nSANOID-GUEST marker-finding-and-correction-apply\nSANOID-GUEST order-finding-and-correction-apply\nSANOID-GUEST recursion-finding-and-correction-apply\nSANOID-GUEST store-finding-and-nothing-reaches-it\nSANOID-GUEST guard-scope-names-what-it-cannot-prune\n"
+          }
+        ],
+        "snapshotExists": false,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "destroy-success-libvirt",
+      "input": {
+        "argv": [
+          "destroy",
+          "--backend",
+          "libvirt",
+          "--name",
+          "g1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "answers": {
+          "node": [
+            {
+              "status": 0
+            }
+          ]
+        },
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "destroy",
+              "--backend",
+              "libvirt",
+              "--name",
+              "g1",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "files": [],
+        "snapshotExists": false,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "destroy-keep-guest",
+      "input": {
+        "argv": [
+          "destroy",
+          "--backend",
+          "libvirt",
+          "--name",
+          "g1",
+          "--log-dir",
+          "<case>/logs",
+          "--keep-guest"
+        ],
+        "env": {},
+        "answers": {},
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 0,
+        "stdout": "kept g1\n",
+        "stderr": "",
+        "calls": [],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "files": [],
+        "snapshotExists": false,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "destroy-recipe-failed",
+      "input": {
+        "argv": [
+          "destroy",
+          "--backend",
+          "libvirt",
+          "--name",
+          "g1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "answers": {
+          "node": [
+            {
+              "status": 6
+            }
+          ]
+        },
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 1,
+        "stdout": "",
+        "stderr": "GuestDriverError: the guest recipe's destroy step exited 6\n",
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "destroy",
+              "--backend",
+              "libvirt",
+              "--name",
+              "g1",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "files": [],
+        "snapshotExists": false,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "all-success-libvirt",
+      "input": {
+        "argv": [
+          "all",
+          "--backend",
+          "libvirt",
+          "--name",
+          "g1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "answers": {
+          "mvm": [
+            {
+              "status": 0,
+              "stdout": ""
+            },
+            {
+              "status": 0,
+              "stdout": "installed 2.2 at /usr/sbin/sanoid\n"
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "built\n"
+            },
+            {
+              "status": 0,
+              "stdout": "SANOID-GUEST layout-built\nSANOID-GUEST coverage-passes\nSANOID-GUEST 2-3-0-covers-home-only\nSANOID-GUEST 2-3-0-order-captures-the-exclusion\nSANOID-GUEST 2-3-0-zfs-recursion-captures-the-exclusion\nSANOID-GUEST 2-2-0-covers-home-only\nSANOID-GUEST 2-2-0-order-captures-the-exclusion\nSANOID-GUEST prune-keeps-the-pinned-origin\nSANOID-GUEST marker-finding-and-correction-apply\nSANOID-GUEST order-finding-and-correction-apply\nSANOID-GUEST recursion-finding-and-correction-apply\nSANOID-GUEST store-finding-and-nothing-reaches-it\nSANOID-GUEST guard-scope-names-what-it-cannot-prune\n"
+            }
+          ],
+          "node": [
+            {
+              "status": 0
+            }
+          ],
+          "tar": [
+            {
+              "status": 0
+            }
+          ]
+        },
+        "preStale": true,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 0,
+        "stdout": "sanoid coverage arm passed 13 claim(s)\n",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "list"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "create",
+              "--backend",
+              "libvirt",
+              "--name",
+              "g1",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "prepare",
+              "--backend",
+              "libvirt",
+              "--name",
+              "g1",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "g1",
+              "--",
+              "test \"$(hostname)\" = g1 && timeout 540 sh -ec 'set -eu\nexport DEBIAN_FRONTEND=noninteractive\napt-get --option Acquire::Retries=2 --yes install sanoid > /root/sanoid-install.log 2>&1\ninstalled=$(command -v sanoid)\ninstalled_version=$(\"$installed\" --version)\necho \"installed $installed_version at $installed\" >> /root/sanoid-install.log\ncase \"$installed_version\" in *2.2*) ;; *) echo \"the Ubuntu package is not 2.2: $installed_version\" >&2; exit 1;; esac\ncurl --fail --location --retry 3 --max-time 600 --output /root/sanoid-2.3.0.tar.gz https://github.com/jimsalterjrs/sanoid/archive/refs/tags/v2.3.0.tar.gz >> /root/sanoid-install.log 2>&1\nprintf '\\''%s  %s\\n'\\'' 1d8735a271a34ec87ea46313a66f6f20bd38b583886924574d3c1f72ea173620 /root/sanoid-2.3.0.tar.gz | sha256sum --check --strict - >> /root/sanoid-install.log 2>&1\ntar --extract --gzip --file /root/sanoid-2.3.0.tar.gz --directory /opt\nmeasured=$(perl /opt/sanoid-2.3.0/sanoid --version)\ncase \"$measured\" in *2.3.0*) ;; *) echo \"the archive is not 2.3.0: $measured\" >&2; exit 1;; esac\necho \"measured $measured from the archive\" >> /root/sanoid-install.log\ntail --lines=6 /root/sanoid-install.log'"
+            ]
+          },
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "g1",
+              "<case>/logs/subject.tar.gz",
+              "/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "g1",
+              "--",
+              "test \"$(hostname)\" = g1 && timeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-sanoid-coverage\nmkdir --parents /opt/git-policy-cli-sanoid-coverage\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-sanoid-coverage\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CARGO_BUILD_JOBS=2\nif cargo build --locked --test native_binary > /root/sanoid-coverage-build.log 2>&1; then status=0; else status=$?; fi\ngrep --extended-regexp \"^(error|warning)\" --after-context=6 /root/sanoid-coverage-build.log | tail --lines=80 || true\ntail --lines=5 /root/sanoid-coverage-build.log\nexit $status'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "g1",
+              "--",
+              "test \"$(hostname)\" = g1 && timeout 1140 sh -ec 'set -eu\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nexport CARGO_BUILD_JOBS=2\nexport CLI_GIT_ZFS_SANOID_GUEST=g1\nif /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi\ncat /root/sanoid-coverage-arm.log\nexit $status'"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "destroy",
+              "--backend",
+              "libvirt",
+              "--name",
+              "g1",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "files": [
+          {
+            "path": "logs/guest-arm.log",
+            "mode": 384,
+            "content": "SANOID-GUEST layout-built\nSANOID-GUEST coverage-passes\nSANOID-GUEST 2-3-0-covers-home-only\nSANOID-GUEST 2-3-0-order-captures-the-exclusion\nSANOID-GUEST 2-3-0-zfs-recursion-captures-the-exclusion\nSANOID-GUEST 2-2-0-covers-home-only\nSANOID-GUEST 2-2-0-order-captures-the-exclusion\nSANOID-GUEST prune-keeps-the-pinned-origin\nSANOID-GUEST marker-finding-and-correction-apply\nSANOID-GUEST order-finding-and-correction-apply\nSANOID-GUEST recursion-finding-and-correction-apply\nSANOID-GUEST store-finding-and-nothing-reaches-it\nSANOID-GUEST guard-scope-names-what-it-cannot-prune\n"
+          },
+          {
+            "path": "logs/guest-crate-build.log",
+            "mode": 384,
+            "content": "built\n"
+          },
+          {
+            "path": "logs/guest-push.log",
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "logs/guest-sanoid-install.log",
+            "mode": 384,
+            "content": "installed 2.2 at /usr/sbin/sanoid\n"
+          },
+          {
+            "path": "logs/host-package.log",
+            "mode": 384,
+            "content": ""
+          }
+        ],
+        "snapshotExists": true,
+        "staleRemoved": true
+      }
+    },
+    {
+      "name": "all-create-listing-listed",
+      "input": {
+        "argv": [
+          "all",
+          "--backend",
+          "libvirt",
+          "--name",
+          "g1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "answers": {
+          "mvm": [
+            {
+              "status": 0,
+              "stdout": "g1   active\n"
+            }
+          ]
+        },
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 1,
+        "stdout": "",
+        "stderr": "git-policy sanoid-coverage guest: no guest was destroyed, because this run did not create 'g1'\nGuestDriverError: a guest named g1 is already listed; name another with --name\n",
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "list"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "files": [],
+        "snapshotExists": false,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "all-create-recipe-failed",
+      "input": {
+        "argv": [
+          "all",
+          "--backend",
+          "libvirt",
+          "--name",
+          "g1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "answers": {
+          "mvm": [
+            {
+              "status": 0,
+              "stdout": ""
+            }
+          ],
+          "node": [
+            {
+              "status": 1
+            }
+          ]
+        },
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 1,
+        "stdout": "",
+        "stderr": "git-policy sanoid-coverage guest: no guest was destroyed, because this run did not create 'g1'\nGuestDriverError: the guest recipe's create step exited 1\n",
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "list"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "create",
+              "--backend",
+              "libvirt",
+              "--name",
+              "g1",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "files": [],
+        "snapshotExists": false,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "all-prepare-failed",
+      "input": {
+        "argv": [
+          "all",
+          "--backend",
+          "libvirt",
+          "--name",
+          "g1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "answers": {
+          "mvm": [
+            {
+              "status": 0,
+              "stdout": ""
+            }
+          ],
+          "node": [
+            {
+              "status": 0
+            },
+            {
+              "status": 1
+            },
+            {
+              "status": 0
+            }
+          ]
+        },
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 1,
+        "stdout": "",
+        "stderr": "GuestDriverError: the guest recipe's prepare step exited 1\n",
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "list"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "create",
+              "--backend",
+              "libvirt",
+              "--name",
+              "g1",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "prepare",
+              "--backend",
+              "libvirt",
+              "--name",
+              "g1",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "destroy",
+              "--backend",
+              "libvirt",
+              "--name",
+              "g1",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "files": [],
+        "snapshotExists": false,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "all-work-failed-destroy-also-failed",
+      "input": {
+        "argv": [
+          "all",
+          "--backend",
+          "libvirt",
+          "--name",
+          "g1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "answers": {
+          "mvm": [
+            {
+              "status": 0,
+              "stdout": ""
+            },
+            {
+              "status": 0,
+              "stdout": "installed\n"
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 5,
+              "stderr": "build failed\n"
+            }
+          ],
+          "node": [
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 6
+            }
+          ],
+          "tar": [
+            {
+              "status": 0
+            }
+          ]
+        },
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 1,
+        "stdout": "",
+        "stderr": "git-policy guest run: destroying 'g1' also failed: GuestDriverError: the guest recipe's destroy step exited 6\nGuestDriverError: mvm exec exited 5; see guest-crate-build.log\n",
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "list"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "create",
+              "--backend",
+              "libvirt",
+              "--name",
+              "g1",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "prepare",
+              "--backend",
+              "libvirt",
+              "--name",
+              "g1",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "g1",
+              "--",
+              "test \"$(hostname)\" = g1 && timeout 540 sh -ec 'set -eu\nexport DEBIAN_FRONTEND=noninteractive\napt-get --option Acquire::Retries=2 --yes install sanoid > /root/sanoid-install.log 2>&1\ninstalled=$(command -v sanoid)\ninstalled_version=$(\"$installed\" --version)\necho \"installed $installed_version at $installed\" >> /root/sanoid-install.log\ncase \"$installed_version\" in *2.2*) ;; *) echo \"the Ubuntu package is not 2.2: $installed_version\" >&2; exit 1;; esac\ncurl --fail --location --retry 3 --max-time 600 --output /root/sanoid-2.3.0.tar.gz https://github.com/jimsalterjrs/sanoid/archive/refs/tags/v2.3.0.tar.gz >> /root/sanoid-install.log 2>&1\nprintf '\\''%s  %s\\n'\\'' 1d8735a271a34ec87ea46313a66f6f20bd38b583886924574d3c1f72ea173620 /root/sanoid-2.3.0.tar.gz | sha256sum --check --strict - >> /root/sanoid-install.log 2>&1\ntar --extract --gzip --file /root/sanoid-2.3.0.tar.gz --directory /opt\nmeasured=$(perl /opt/sanoid-2.3.0/sanoid --version)\ncase \"$measured\" in *2.3.0*) ;; *) echo \"the archive is not 2.3.0: $measured\" >&2; exit 1;; esac\necho \"measured $measured from the archive\" >> /root/sanoid-install.log\ntail --lines=6 /root/sanoid-install.log'"
+            ]
+          },
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "g1",
+              "<case>/logs/subject.tar.gz",
+              "/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "g1",
+              "--",
+              "test \"$(hostname)\" = g1 && timeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-sanoid-coverage\nmkdir --parents /opt/git-policy-cli-sanoid-coverage\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-sanoid-coverage\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CARGO_BUILD_JOBS=2\nif cargo build --locked --test native_binary > /root/sanoid-coverage-build.log 2>&1; then status=0; else status=$?; fi\ngrep --extended-regexp \"^(error|warning)\" --after-context=6 /root/sanoid-coverage-build.log | tail --lines=80 || true\ntail --lines=5 /root/sanoid-coverage-build.log\nexit $status'"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "destroy",
+              "--backend",
+              "libvirt",
+              "--name",
+              "g1",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "files": [
+          {
+            "path": "logs/guest-crate-build.log",
+            "mode": 384,
+            "content": "build failed\n"
+          },
+          {
+            "path": "logs/guest-push.log",
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "logs/guest-sanoid-install.log",
+            "mode": 384,
+            "content": "installed\n"
+          },
+          {
+            "path": "logs/host-package.log",
+            "mode": 384,
+            "content": ""
+          }
+        ],
+        "snapshotExists": true,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "all-keep-guest-work-failed",
+      "input": {
+        "argv": [
+          "all",
+          "--backend",
+          "libvirt",
+          "--name",
+          "g1",
+          "--log-dir",
+          "<case>/logs",
+          "--keep-guest"
+        ],
+        "env": {},
+        "answers": {
+          "mvm": [
+            {
+              "status": 0,
+              "stdout": ""
+            },
+            {
+              "status": 0,
+              "stdout": "installed\n"
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "SKIP did not run\nSANOID-GUEST layout-built\nSANOID-GUEST coverage-passes\nSANOID-GUEST 2-3-0-covers-home-only\nSANOID-GUEST 2-3-0-order-captures-the-exclusion\nSANOID-GUEST 2-3-0-zfs-recursion-captures-the-exclusion\nSANOID-GUEST 2-2-0-covers-home-only\nSANOID-GUEST 2-2-0-order-captures-the-exclusion\nSANOID-GUEST prune-keeps-the-pinned-origin\nSANOID-GUEST marker-finding-and-correction-apply\nSANOID-GUEST order-finding-and-correction-apply\nSANOID-GUEST recursion-finding-and-correction-apply\nSANOID-GUEST store-finding-and-nothing-reaches-it\nSANOID-GUEST guard-scope-names-what-it-cannot-prune\n"
+            }
+          ],
+          "node": [
+            {
+              "status": 0
+            }
+          ],
+          "tar": [
+            {
+              "status": 0
+            }
+          ]
+        },
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 1,
+        "stdout": "git-policy sanoid-coverage guest: --keep-guest kept 'g1' to inspect and destroy\n",
+        "stderr": "GuestDriverError: the arm printed SKIP inside the guest: its variables did not reach it\n",
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "list"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "create",
+              "--backend",
+              "libvirt",
+              "--name",
+              "g1",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "prepare",
+              "--backend",
+              "libvirt",
+              "--name",
+              "g1",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "g1",
+              "--",
+              "test \"$(hostname)\" = g1 && timeout 540 sh -ec 'set -eu\nexport DEBIAN_FRONTEND=noninteractive\napt-get --option Acquire::Retries=2 --yes install sanoid > /root/sanoid-install.log 2>&1\ninstalled=$(command -v sanoid)\ninstalled_version=$(\"$installed\" --version)\necho \"installed $installed_version at $installed\" >> /root/sanoid-install.log\ncase \"$installed_version\" in *2.2*) ;; *) echo \"the Ubuntu package is not 2.2: $installed_version\" >&2; exit 1;; esac\ncurl --fail --location --retry 3 --max-time 600 --output /root/sanoid-2.3.0.tar.gz https://github.com/jimsalterjrs/sanoid/archive/refs/tags/v2.3.0.tar.gz >> /root/sanoid-install.log 2>&1\nprintf '\\''%s  %s\\n'\\'' 1d8735a271a34ec87ea46313a66f6f20bd38b583886924574d3c1f72ea173620 /root/sanoid-2.3.0.tar.gz | sha256sum --check --strict - >> /root/sanoid-install.log 2>&1\ntar --extract --gzip --file /root/sanoid-2.3.0.tar.gz --directory /opt\nmeasured=$(perl /opt/sanoid-2.3.0/sanoid --version)\ncase \"$measured\" in *2.3.0*) ;; *) echo \"the archive is not 2.3.0: $measured\" >&2; exit 1;; esac\necho \"measured $measured from the archive\" >> /root/sanoid-install.log\ntail --lines=6 /root/sanoid-install.log'"
+            ]
+          },
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "g1",
+              "<case>/logs/subject.tar.gz",
+              "/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "g1",
+              "--",
+              "test \"$(hostname)\" = g1 && timeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-sanoid-coverage\nmkdir --parents /opt/git-policy-cli-sanoid-coverage\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-sanoid-coverage\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CARGO_BUILD_JOBS=2\nif cargo build --locked --test native_binary > /root/sanoid-coverage-build.log 2>&1; then status=0; else status=$?; fi\ngrep --extended-regexp \"^(error|warning)\" --after-context=6 /root/sanoid-coverage-build.log | tail --lines=80 || true\ntail --lines=5 /root/sanoid-coverage-build.log\nexit $status'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "g1",
+              "--",
+              "test \"$(hostname)\" = g1 && timeout 1140 sh -ec 'set -eu\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nexport CARGO_BUILD_JOBS=2\nexport CLI_GIT_ZFS_SANOID_GUEST=g1\nif /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi\ncat /root/sanoid-coverage-arm.log\nexit $status'"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "files": [
+          {
+            "path": "logs/guest-arm.log",
+            "mode": 384,
+            "content": "SKIP did not run\nSANOID-GUEST layout-built\nSANOID-GUEST coverage-passes\nSANOID-GUEST 2-3-0-covers-home-only\nSANOID-GUEST 2-3-0-order-captures-the-exclusion\nSANOID-GUEST 2-3-0-zfs-recursion-captures-the-exclusion\nSANOID-GUEST 2-2-0-covers-home-only\nSANOID-GUEST 2-2-0-order-captures-the-exclusion\nSANOID-GUEST prune-keeps-the-pinned-origin\nSANOID-GUEST marker-finding-and-correction-apply\nSANOID-GUEST order-finding-and-correction-apply\nSANOID-GUEST recursion-finding-and-correction-apply\nSANOID-GUEST store-finding-and-nothing-reaches-it\nSANOID-GUEST guard-scope-names-what-it-cannot-prune\n"
+          },
+          {
+            "path": "logs/guest-crate-build.log",
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "logs/guest-push.log",
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "logs/guest-sanoid-install.log",
+            "mode": 384,
+            "content": "installed\n"
+          },
+          {
+            "path": "logs/host-package.log",
+            "mode": 384,
+            "content": ""
+          }
+        ],
+        "snapshotExists": true,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "all-arm-failed-destroy-succeeds",
+      "input": {
+        "argv": [
+          "all",
+          "--backend",
+          "libvirt",
+          "--name",
+          "g1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "answers": {
+          "mvm": [
+            {
+              "status": 0,
+              "stdout": ""
+            },
+            {
+              "status": 0,
+              "stdout": "installed\n"
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "SKIP did not run\nSANOID-GUEST layout-built\nSANOID-GUEST coverage-passes\nSANOID-GUEST 2-3-0-covers-home-only\nSANOID-GUEST 2-3-0-order-captures-the-exclusion\nSANOID-GUEST 2-3-0-zfs-recursion-captures-the-exclusion\nSANOID-GUEST 2-2-0-covers-home-only\nSANOID-GUEST 2-2-0-order-captures-the-exclusion\nSANOID-GUEST prune-keeps-the-pinned-origin\nSANOID-GUEST marker-finding-and-correction-apply\nSANOID-GUEST order-finding-and-correction-apply\nSANOID-GUEST recursion-finding-and-correction-apply\nSANOID-GUEST store-finding-and-nothing-reaches-it\nSANOID-GUEST guard-scope-names-what-it-cannot-prune\n"
+            }
+          ],
+          "node": [
+            {
+              "status": 0
+            }
+          ],
+          "tar": [
+            {
+              "status": 0
+            }
+          ]
+        },
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 1,
+        "stdout": "",
+        "stderr": "GuestDriverError: the arm printed SKIP inside the guest: its variables did not reach it\n",
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "list"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "create",
+              "--backend",
+              "libvirt",
+              "--name",
+              "g1",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "prepare",
+              "--backend",
+              "libvirt",
+              "--name",
+              "g1",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "g1",
+              "--",
+              "test \"$(hostname)\" = g1 && timeout 540 sh -ec 'set -eu\nexport DEBIAN_FRONTEND=noninteractive\napt-get --option Acquire::Retries=2 --yes install sanoid > /root/sanoid-install.log 2>&1\ninstalled=$(command -v sanoid)\ninstalled_version=$(\"$installed\" --version)\necho \"installed $installed_version at $installed\" >> /root/sanoid-install.log\ncase \"$installed_version\" in *2.2*) ;; *) echo \"the Ubuntu package is not 2.2: $installed_version\" >&2; exit 1;; esac\ncurl --fail --location --retry 3 --max-time 600 --output /root/sanoid-2.3.0.tar.gz https://github.com/jimsalterjrs/sanoid/archive/refs/tags/v2.3.0.tar.gz >> /root/sanoid-install.log 2>&1\nprintf '\\''%s  %s\\n'\\'' 1d8735a271a34ec87ea46313a66f6f20bd38b583886924574d3c1f72ea173620 /root/sanoid-2.3.0.tar.gz | sha256sum --check --strict - >> /root/sanoid-install.log 2>&1\ntar --extract --gzip --file /root/sanoid-2.3.0.tar.gz --directory /opt\nmeasured=$(perl /opt/sanoid-2.3.0/sanoid --version)\ncase \"$measured\" in *2.3.0*) ;; *) echo \"the archive is not 2.3.0: $measured\" >&2; exit 1;; esac\necho \"measured $measured from the archive\" >> /root/sanoid-install.log\ntail --lines=6 /root/sanoid-install.log'"
+            ]
+          },
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "g1",
+              "<case>/logs/subject.tar.gz",
+              "/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "g1",
+              "--",
+              "test \"$(hostname)\" = g1 && timeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-sanoid-coverage\nmkdir --parents /opt/git-policy-cli-sanoid-coverage\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-sanoid-coverage\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CARGO_BUILD_JOBS=2\nif cargo build --locked --test native_binary > /root/sanoid-coverage-build.log 2>&1; then status=0; else status=$?; fi\ngrep --extended-regexp \"^(error|warning)\" --after-context=6 /root/sanoid-coverage-build.log | tail --lines=80 || true\ntail --lines=5 /root/sanoid-coverage-build.log\nexit $status'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "g1",
+              "--",
+              "test \"$(hostname)\" = g1 && timeout 1140 sh -ec 'set -eu\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nexport CARGO_BUILD_JOBS=2\nexport CLI_GIT_ZFS_SANOID_GUEST=g1\nif /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi\ncat /root/sanoid-coverage-arm.log\nexit $status'"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "destroy",
+              "--backend",
+              "libvirt",
+              "--name",
+              "g1",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "files": [
+          {
+            "path": "logs/guest-arm.log",
+            "mode": 384,
+            "content": "SKIP did not run\nSANOID-GUEST layout-built\nSANOID-GUEST coverage-passes\nSANOID-GUEST 2-3-0-covers-home-only\nSANOID-GUEST 2-3-0-order-captures-the-exclusion\nSANOID-GUEST 2-3-0-zfs-recursion-captures-the-exclusion\nSANOID-GUEST 2-2-0-covers-home-only\nSANOID-GUEST 2-2-0-order-captures-the-exclusion\nSANOID-GUEST prune-keeps-the-pinned-origin\nSANOID-GUEST marker-finding-and-correction-apply\nSANOID-GUEST order-finding-and-correction-apply\nSANOID-GUEST recursion-finding-and-correction-apply\nSANOID-GUEST store-finding-and-nothing-reaches-it\nSANOID-GUEST guard-scope-names-what-it-cannot-prune\n"
+          },
+          {
+            "path": "logs/guest-crate-build.log",
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "logs/guest-push.log",
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "logs/guest-sanoid-install.log",
+            "mode": 384,
+            "content": "installed\n"
+          },
+          {
+            "path": "logs/host-package.log",
+            "mode": 384,
+            "content": ""
+          }
+        ],
+        "snapshotExists": true,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "all-destroy-failed-after-arm",
+      "input": {
+        "argv": [
+          "all",
+          "--backend",
+          "libvirt",
+          "--name",
+          "g1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "answers": {
+          "mvm": [
+            {
+              "status": 0,
+              "stdout": ""
+            },
+            {
+              "status": 0,
+              "stdout": "installed\n"
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "SANOID-GUEST layout-built\nSANOID-GUEST coverage-passes\nSANOID-GUEST 2-3-0-covers-home-only\nSANOID-GUEST 2-3-0-order-captures-the-exclusion\nSANOID-GUEST 2-3-0-zfs-recursion-captures-the-exclusion\nSANOID-GUEST 2-2-0-covers-home-only\nSANOID-GUEST 2-2-0-order-captures-the-exclusion\nSANOID-GUEST prune-keeps-the-pinned-origin\nSANOID-GUEST marker-finding-and-correction-apply\nSANOID-GUEST order-finding-and-correction-apply\nSANOID-GUEST recursion-finding-and-correction-apply\nSANOID-GUEST store-finding-and-nothing-reaches-it\nSANOID-GUEST guard-scope-names-what-it-cannot-prune\n"
+            }
+          ],
+          "node": [
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 7
+            }
+          ],
+          "tar": [
+            {
+              "status": 0
+            }
+          ]
+        },
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 1,
+        "stdout": "sanoid coverage arm passed 13 claim(s)\n",
+        "stderr": "GuestDriverError: the guest recipe's destroy step exited 7\n",
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "list"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "create",
+              "--backend",
+              "libvirt",
+              "--name",
+              "g1",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "prepare",
+              "--backend",
+              "libvirt",
+              "--name",
+              "g1",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "g1",
+              "--",
+              "test \"$(hostname)\" = g1 && timeout 540 sh -ec 'set -eu\nexport DEBIAN_FRONTEND=noninteractive\napt-get --option Acquire::Retries=2 --yes install sanoid > /root/sanoid-install.log 2>&1\ninstalled=$(command -v sanoid)\ninstalled_version=$(\"$installed\" --version)\necho \"installed $installed_version at $installed\" >> /root/sanoid-install.log\ncase \"$installed_version\" in *2.2*) ;; *) echo \"the Ubuntu package is not 2.2: $installed_version\" >&2; exit 1;; esac\ncurl --fail --location --retry 3 --max-time 600 --output /root/sanoid-2.3.0.tar.gz https://github.com/jimsalterjrs/sanoid/archive/refs/tags/v2.3.0.tar.gz >> /root/sanoid-install.log 2>&1\nprintf '\\''%s  %s\\n'\\'' 1d8735a271a34ec87ea46313a66f6f20bd38b583886924574d3c1f72ea173620 /root/sanoid-2.3.0.tar.gz | sha256sum --check --strict - >> /root/sanoid-install.log 2>&1\ntar --extract --gzip --file /root/sanoid-2.3.0.tar.gz --directory /opt\nmeasured=$(perl /opt/sanoid-2.3.0/sanoid --version)\ncase \"$measured\" in *2.3.0*) ;; *) echo \"the archive is not 2.3.0: $measured\" >&2; exit 1;; esac\necho \"measured $measured from the archive\" >> /root/sanoid-install.log\ntail --lines=6 /root/sanoid-install.log'"
+            ]
+          },
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "g1",
+              "<case>/logs/subject.tar.gz",
+              "/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "g1",
+              "--",
+              "test \"$(hostname)\" = g1 && timeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-sanoid-coverage\nmkdir --parents /opt/git-policy-cli-sanoid-coverage\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-sanoid-coverage\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CARGO_BUILD_JOBS=2\nif cargo build --locked --test native_binary > /root/sanoid-coverage-build.log 2>&1; then status=0; else status=$?; fi\ngrep --extended-regexp \"^(error|warning)\" --after-context=6 /root/sanoid-coverage-build.log | tail --lines=80 || true\ntail --lines=5 /root/sanoid-coverage-build.log\nexit $status'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "g1",
+              "--",
+              "test \"$(hostname)\" = g1 && timeout 1140 sh -ec 'set -eu\ncd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nexport CARGO_BUILD_JOBS=2\nexport CLI_GIT_ZFS_SANOID_GUEST=g1\nif /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi\ncat /root/sanoid-coverage-arm.log\nexit $status'"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "destroy",
+              "--backend",
+              "libvirt",
+              "--name",
+              "g1",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "files": [
+          {
+            "path": "logs/guest-arm.log",
+            "mode": 384,
+            "content": "SANOID-GUEST layout-built\nSANOID-GUEST coverage-passes\nSANOID-GUEST 2-3-0-covers-home-only\nSANOID-GUEST 2-3-0-order-captures-the-exclusion\nSANOID-GUEST 2-3-0-zfs-recursion-captures-the-exclusion\nSANOID-GUEST 2-2-0-covers-home-only\nSANOID-GUEST 2-2-0-order-captures-the-exclusion\nSANOID-GUEST prune-keeps-the-pinned-origin\nSANOID-GUEST marker-finding-and-correction-apply\nSANOID-GUEST order-finding-and-correction-apply\nSANOID-GUEST recursion-finding-and-correction-apply\nSANOID-GUEST store-finding-and-nothing-reaches-it\nSANOID-GUEST guard-scope-names-what-it-cannot-prune\n"
+          },
+          {
+            "path": "logs/guest-crate-build.log",
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "logs/guest-push.log",
+            "mode": 384,
+            "content": ""
+          },
+          {
+            "path": "logs/guest-sanoid-install.log",
+            "mode": 384,
+            "content": "installed\n"
+          },
+          {
+            "path": "logs/host-package.log",
+            "mode": 384,
+            "content": ""
+          }
+        ],
+        "snapshotExists": true,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "missing-backend",
+      "input": {
+        "argv": [
+          "create",
+          "--name",
+          "g1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "answers": {},
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 1,
+        "stdout": "",
+        "stderr": "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+        "calls": [],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": false
+        },
+        "files": [],
+        "snapshotExists": false,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "unknown-backend-in-env",
+      "input": {
+        "argv": [
+          "create",
+          "--name",
+          "g1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {
+          "MVM_BACKEND": "hetzner"
+        },
+        "answers": {},
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 1,
+        "stdout": "",
+        "stderr": "Error: unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+        "calls": [],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": false
+        },
+        "files": [],
+        "snapshotExists": false,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "backend-from-env",
+      "input": {
+        "argv": [
+          "create",
+          "--name",
+          "g1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {
+          "MVM_BACKEND": "beam"
+        },
+        "answers": {
+          "mvm": [
+            {
+              "status": 0,
+              "stdout": ""
+            }
+          ],
+          "node": [
+            {
+              "status": 0
+            }
+          ]
+        },
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "beam",
+              "list"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "create",
+              "--backend",
+              "beam",
+              "--name",
+              "g1",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "files": [],
+        "snapshotExists": false,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "backend-flag-wins-over-env",
+      "input": {
+        "argv": [
+          "create",
+          "--backend",
+          "libvirt",
+          "--name",
+          "g1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {
+          "MVM_BACKEND": "ovh"
+        },
+        "answers": {
+          "mvm": [
+            {
+              "status": 0,
+              "stdout": ""
+            }
+          ],
+          "node": [
+            {
+              "status": 0
+            }
+          ]
+        },
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "list"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "create",
+              "--backend",
+              "libvirt",
+              "--name",
+              "g1",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "files": [],
+        "snapshotExists": false,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "unknown-step",
+      "input": {
+        "argv": [
+          "frobnicate",
+          "--backend",
+          "libvirt",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "answers": {},
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 1,
+        "stdout": "",
+        "stderr": "GuestDriverError: unknown step 'frobnicate'; use create, prepare, build, arm, destroy, all\n",
+        "calls": [],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": false
+        },
+        "files": [],
+        "snapshotExists": false,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "missing-step",
+      "input": {
+        "argv": [],
+        "env": {
+          "MVM_BACKEND": "libvirt"
+        },
+        "answers": {},
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": false
+      },
+      "expected": {
+        "exitStatus": 1,
+        "stdout": "",
+        "stderr": "GuestDriverError: unknown step ''; use create, prepare, build, arm, destroy, all\n",
+        "calls": [],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": false
+        },
+        "files": [],
+        "snapshotExists": false,
+        "staleRemoved": null
+      }
+    },
+    {
+      "name": "default-options-and-default-log-folder",
+      "input": {
+        "argv": [
+          "destroy",
+          "--backend",
+          "libvirt",
+          "--keep-guest"
+        ],
+        "env": {},
+        "answers": {},
+        "preStale": false,
+        "providerRecord": null,
+        "defaultLogDirectory": true
+      },
+      "expected": {
+        "exitStatus": 0,
+        "stdout": "kept git-policy-sanoid-coverage\n",
+        "stderr": "",
+        "calls": [],
+        "logDirectory": {
+          "path": "<default-log-dir>",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "files": [],
+        "snapshotExists": false,
+        "staleRemoved": null
+      }
+    }
+  ]
+}
