@@ -2020,3 +2020,99 @@ mod concurrent_live_workloads;
 
 /// Run the catalog with a real per-scenario service, repository and observations.
 pub mod concurrent_live_catalog;
+
+/// What:
+///  The removal-force guest arm catalog and its selection helpers.
+/// Why:
+///  The driver and tests name the same arms,
+///  filtersets and marker lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { REMOVAL_FORCE_ARMS, filtersetOf, markersOf, selectedArms } from './removal-force-guest-arms.ts';
+/// ```
+pub mod check_guest_removal_force_arms;
+
+/// What:
+///  The removal-force guest build and arm shell scripts and constants.
+/// Why:
+///  The guest files and captured script cases compare this exact text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ARM_LOG, CRATE_DIR, THE_POOLS, armScript, buildScript } from './removal-force-guest-arm-scripts.ts';
+/// ```
+pub mod check_guest_removal_force_arm_scripts;
+
+/// What:
+///  The clap grammar for the removal-force guest driver.
+/// Why:
+///  The binary parses its documented step and flags through one typed command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // argv: [step, '--name', guest, '--log-dir', folder, '--fresh', '--keep-guest', '--arms', list, '--backend', kind]
+/// ```
+pub mod check_guest_removal_force_command;
+
+/// What:
+///  The removal-force driver constants,
+///  defaults,
+///  options and backend-followed-by-arm resolution.
+/// Why:
+///  The port keeps the captured timeouts,
+///  guest name,
+///  log paths and validation order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const backend = guestBackend();
+/// const options = options();
+/// ```
+pub mod check_guest_removal_force_options;
+
+/// What:
+///  The removal-force driver's build,
+///  arm,
+///  recipe and whole-run steps over one injected runner.
+/// Why:
+///  The steps call the shared guest operations and stay testable without a
+///  real guest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await build({ chosen });
+/// await arm({ chosen });
+/// await runWholeGuestRun({ label, chosen, keepGuest, steps });
+/// ```
+pub mod check_guest_removal_force_steps;
+
+/// What:
+///  The removal-force driver CLI dispatch and its environment record.
+/// Why:
+///  Callers and tests exercise validation,
+///  folder creation and step order without process-wide state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const backend = guestBackend();
+/// const runOptions = options();
+/// await mkdir(runOptions.logDir, { recursive: true, mode: FOLDER_MODE });
+/// await step(runOptions);
+/// ```
+pub mod check_guest_removal_force_cli;
+
+/// What:
+///  The reusable removal-force guest driver facade.
+/// Why:
+///  Callers and the binary import one module that re-exports the driver's
+///  arm catalog,
+///  scripts,
+///  options,
+///  steps and CLI entry points.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { REMOVAL_FORCE_ARMS, armScript, buildScript, selectedArms } from './removal-force-guest.ts';
+/// ```
+pub mod check_guest_removal_force;
