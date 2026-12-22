@@ -2,7 +2,8 @@
 
 Status:
 unapproved and non-final.
-This corpus freezes the TypeScript behavior of the round eight byte-test reading and its published-name reader before the Rust port.
+This corpus freezes the TypeScript behavior of the round eight byte-test reading
+and its published-name reader before the Rust port.
 The captured source revision is `73ee5ac9fa27a4058bafe76b5b2167246d7e7e07`.
 
 ## Boundary
