@@ -1,0 +1,47 @@
+{
+  "name": "lifted-crates-typescript-version-bump-lifted-file",
+  "operation": "liftedCratesOf",
+  "request": {
+    "base": "lifted/version-bump-lifted",
+    "programRoots": [
+      "running_every_check_in_order"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "chainsOfFiles": [
+        [
+          "<root>/package/dependent-version-bump-check/core-rust/src/a_library_reader.rs",
+          [
+            "a_library_reader"
+          ]
+        ],
+        [
+          "<root>/package/dependent-version-bump-check/core-rust/src/another_library_module.rs",
+          [
+            "another_library_module"
+          ]
+        ]
+      ],
+      "crates": [
+        [
+          "dependent-version-bump-check",
+          {
+            "chains": [
+              "a_library_reader",
+              "another_library_module"
+            ],
+            "items": [
+              "AnotherThing"
+            ],
+            "programRoots": [
+              "running_every_check_in_order"
+            ]
+          }
+        ]
+      ]
+    }
+  },
+  "sourceTest": "package/git-policy/cli/bin/the-version-bump-library-names-no-program-file.unit.test.ts::reports a lifted library file that names a program module by the program crate's name"
+}

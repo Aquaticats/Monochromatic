@@ -1,0 +1,10 @@
+[package]
+name = "monochromatic-first-library"
+version = "0.0.0"
+
+[dependencies]
+alpha = "1"
+monochromatic-git-policy-cli = { package = "monochromatic-git-policy-cli", path = "../../git-policy/cli" }
+
+[target.'cfg(unix)'.dev-dependencies]
+monochromatic-second-library = { path = "../second-library/core-rust" }

@@ -1,0 +1,20 @@
+{
+  "name": "manifest-use-absent-package",
+  "operation": "libraryManifestUsesOf",
+  "request": {
+    "base": "manifests/absent",
+    "lifted": [
+      "first-library"
+    ],
+    "folded": [],
+    "order": [
+      "first-library",
+      "cli"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": []
+  },
+  "sourceTest": "package/git-policy/cli/bin/the-crate-split-rounds-left-round-five-reads-a-lifted-librarys-manifest.unit.test.ts::round 5 reads a package folder with sources and no manifest as not there, as it did before"
+}

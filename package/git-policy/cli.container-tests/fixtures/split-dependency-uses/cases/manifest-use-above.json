@@ -1,0 +1,22 @@
+{
+  "name": "manifest-use-above",
+  "operation": "libraryManifestUsesOf",
+  "request": {
+    "base": "manifests/above",
+    "lifted": [
+      "first-library",
+      "second-library"
+    ],
+    "folded": [],
+    "order": [
+      "first-library",
+      "second-library",
+      "cli"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": []
+  },
+  "sourceTest": "package/git-policy/cli/bin/the-crate-split-rounds-left-round-five-reads-a-lifted-librarys-manifest.unit.test.ts::round 5 reads done when a lifted library's manifest lists a library the order puts above its own"
+}

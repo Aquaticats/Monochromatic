@@ -1,0 +1,18 @@
+{
+  "name": "lifted-crates-typescript-version-bump-no-program-under-level",
+  "operation": "liftedCratesOf",
+  "request": {
+    "base": "lifted/empty",
+    "programRoots": [
+      "native"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "chainsOfFiles": [],
+      "crates": []
+    }
+  },
+  "sourceTest": "package/git-policy/cli/bin/the-version-bump-library-names-no-program-file.unit.test.ts::reports no path of a library file that names no program module, in either shape"
+}

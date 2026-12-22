@@ -1,0 +1,12 @@
+{
+  "name": "helper-library-manifest-of-dot-segments-root",
+  "operation": "libraryManifestOf",
+  "request": {
+    "root": "/repo/./a/..",
+    "library": "safe-file-saving"
+  },
+  "expected": {
+    "ok": true,
+    "value": "/repo/package/safe-file-saving/core-rust/Cargo.toml"
+  }
+}

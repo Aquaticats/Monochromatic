@@ -1,0 +1,12 @@
+{
+  "name": "helper-named-in-tree-sibling-prefix-root",
+  "operation": "namedInTree",
+  "request": {
+    "root": "/repo/a",
+    "path": "/repo/ab/x"
+  },
+  "expected": {
+    "ok": true,
+    "value": "../ab/x"
+  }
+}

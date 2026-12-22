@@ -1,0 +1,18 @@
+{
+  "name": "lifted-crates-typescript-version-bump-one-level-up",
+  "operation": "liftedCratesOf",
+  "request": {
+    "base": "lifted/empty",
+    "programRoots": [
+      "running_every_check_in_order"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "chainsOfFiles": [],
+      "crates": []
+    }
+  },
+  "sourceTest": "package/git-policy/cli/bin/the-version-bump-library-names-no-program-file.unit.test.ts::reports the same library file one level up, by the row keyed with the level"
+}
