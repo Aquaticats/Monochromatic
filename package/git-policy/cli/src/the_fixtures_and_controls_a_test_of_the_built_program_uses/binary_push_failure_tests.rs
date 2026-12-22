@@ -86,6 +86,14 @@ const REFUSAL: &str = "refusing this push by test policy";
 /// far beyond what a healthy run needs.
 const PATIENCE: Duration = Duration::from_secs(60);
 
+/// How many times a second the holding hook looks at its gate.
+const HOLDING_HOOK_LOOKS_PER_SECOND: u64 = 20;
+
+/// The pause between two looks of the holding hook,
+/// as the shell word `sleep` reads it:
+/// one second split by `HOLDING_HOOK_LOOKS_PER_SECOND`.
+const HOLDING_HOOK_LOOK_PAUSE: &str = "0.05";
+
 /// A repository with a tracked file,
 /// a bare remote that has the branch,
 /// and a service the commits go through.
@@ -754,6 +762,52 @@ fn linked_git_dir(
     return PathBuf::from(String::from_utf8_lossy(&named.stdout).trim());
 }
 
+/// What:
+///  A `pre-receive` hook of the bare remote that records the refs a push asks it to take,
+///  marks `started`,
+///  and holds that push until `gate` is removed,
+///  refusing once `PATIENCE` has passed.
+/// Why:
+///  The backup push runs in the commit service beside the removal a person asked for,
+///  so the control needs the remote to hold the push open while the worktree is still there,
+///  and to let it finish once the worktree is gone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // pre-receive: record refs, touch started, while (exists(gate) && looks < 60*20) sleep(0.05); exit(!exists(gate))
+/// ```
+fn hold_pushes_at_the_remote(
+    remote: &Path,
+    gate: &Path,
+    started: &Path,
+    refs_record: &Path,
+) {
+    let hook: PathBuf = remote.join("hooks/pre-receive");
+    std::fs::create_dir_all(hook.parent().expect("hooks directory")).expect("hooks");
+    let limit: u64 = PATIENCE.as_secs() * HOLDING_HOOK_LOOKS_PER_SECOND;
+    let source: String = format!(
+        "#!/bin/sh\n\
+         while read -r old new ref; do\n\
+         printf '%s %s %s\\n' \"$old\" \"$new\" \"$ref\" >> '{refs}'\n\
+         done\n\
+         : > '{started}'\n\
+         looks=0\n\
+         while [ -e '{gate}' ] && [ \"$looks\" -lt {limit} ]; do\n\
+         sleep {pause}\n\
+         looks=$((looks + 1))\n\
+         done\n\
+         [ ! -e '{gate}' ]\n",
+        refs = refs_record.display(),
+        started = started.display(),
+        gate = gate.display(),
+        limit = limit,
+        pause = HOLDING_HOOK_LOOK_PAUSE,
+    );
+    std::fs::write(hook.as_path(), source.as_str()).expect("hook source");
+    std::fs::set_permissions(hook.as_path(), std::fs::Permissions::from_mode(0o755))
+        .expect("hook mode");
+}
+
 /// A failed push is recorded under the Git directory of the worktree that made the commit and shown to the commands of
 ///  that worktree,
 /// and not to commands of another worktree of the repository,
@@ -1086,6 +1140,97 @@ fn a_refused_removal_reports_nothing_and_keeps_the_pending_push() {
             .count()
             >= 1,
         "the pending push is still queued"
+    );
+    remove_settled(&setup.fixture);
+}
+
+/// What:
+///  A commit made in a linked worktree through the service whose backup push is held at the remote
+///  can still be removed unforced while the remote holds that push,
+///  and the released push then reaches the branch's exact commit.
+/// Why:
+///  The service push must not run its Git children with the removable worktree as their working directory:
+///  a process whose working directory is inside the worktree is a holder the removal guard rightly refuses,
+///  and the Pi finish path removes the worktree right after committing (issue 7160).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// commitThroughService(linked); await hookHolds(); const removed = wrapped('worktree', 'remove', linked); expect(removed.code).toBe(0); unlink(gate); expect(remoteTip('feature')).toBe(commit);
+/// ```
+#[test]
+fn a_held_service_push_lets_its_committed_worktree_be_removed() {
+    let setup: Setup = setup("push-held-worktree-removal");
+    let linked: PathBuf = linked_worktree(&setup, "feature");
+    let own: PathBuf = linked_git_dir(&setup, linked.as_path());
+    setup.service.serve(&setup.fixture, own.as_path());
+    let gate: PathBuf = setup.fixture.root.join("push-gate");
+    let started: PathBuf = setup.fixture.root.join("push-started");
+    let refs: PathBuf = setup.fixture.root.join("push-refs");
+    std::fs::write(&gate, b"").expect("the gate holds the next push");
+    hold_pushes_at_the_remote(
+        setup.remote.as_path(),
+        gate.as_path(),
+        started.as_path(),
+        refs.as_path(),
+    );
+    let commit: String = commit_through_service_in(&setup, linked.as_path(), "second\n");
+    wait_until("the remote's hook took the backup push", &|| {
+        return started.exists();
+    });
+    let taken: String =
+        std::fs::read_to_string(&refs).expect("the hook recorded the refs it was asked to take");
+    assert!(
+        taken.lines().any(|line| {
+            let mut fields = line.split_whitespace();
+            let _old = fields.next();
+            return fields.next() == Some(commit.as_str())
+                && fields.next() == Some("refs/heads/feature");
+        }),
+        "the held push is the one for the committed branch and commit: {taken}"
+    );
+    assert!(
+        gate.exists(),
+        "the remote still holds the push before the removal"
+    );
+    let removed: Observed = run_wrapped(
+        &setup.fixture,
+        &setup.repo,
+        &["worktree", "remove", linked.to_str().expect("UTF-8")],
+    );
+    let said: String = stderr_text(&removed);
+    assert_eq!(
+        removed.code,
+        Some(0),
+        "an unforced removal through the wrapper must succeed while the remote still holds the backup push: {said}"
+    );
+    assert!(!linked.exists(), "the worktree is removed: {said}");
+    assert!(!own.exists(), "its registration is removed: {said}");
+    assert!(
+        gate.exists(),
+        "the remote still held the push through the removal"
+    );
+    std::fs::remove_file(&gate).expect("the gate releases the push");
+    wait_until(
+        "the remote takes the released push at the branch's exact commit",
+        &|| {
+            let named = run_direct(
+                &setup.fixture,
+                setup.remote.as_path(),
+                &["rev-parse", "--verify", "refs/heads/feature"],
+            );
+            return named.code == Some(0)
+                && String::from_utf8_lossy(named.stdout.as_slice()).trim() == commit.as_str();
+        },
+    );
+    let delivered = git(
+        &setup.fixture,
+        setup.remote.as_path(),
+        &["rev-parse", "refs/heads/feature"],
+    );
+    assert_eq!(
+        String::from_utf8_lossy(delivered.stdout.as_slice()).trim(),
+        commit,
+        "the remote's feature branch holds the released push's exact commit"
     );
     remove_settled(&setup.fixture);
 }
