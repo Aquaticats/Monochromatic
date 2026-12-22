@@ -46,7 +46,16 @@ and no implementation of it is tracked.
 
 ## What the writer appends
 
-A record only when at least one hit in it is new after its check against the shared log's tail.
+The writer appends a record only when it finds a new hit.
+It counts a block, sentence and pattern once per Pi session and hook event.
+The same sentence on `tool_call` and `turn_end` counts separately.
+A repeat in another session counts again,
+even when the same writer handles both sessions.
+The [owner's choice][session-count] applies to Pi and keeps both writers off.
+Repeated observations can bring forward the trim of older records.
+
+[session-count]: ../../../doc/decision/ownership-of-mvm-git-pi-chromapm-and-the-shadows.md
+
 The record's own bytes are the only thing a hit adds:
 every other field describes an event a later record overrides,
 so an event whose every hit is already on record writes nothing.
@@ -57,7 +66,7 @@ section "The shadow log keeps only records with a new hit,
 under a size bound").
 
 Under the log's lock the writer re-reads the log's tail into its per-process seen set before deduplicating,
-so a hit another writer appended since this process last looked is already on record,
+so a hit another writer appended for that session and event is already on record,
 and only one writer appends it.
 A hit joins the seen set only after its record's bytes were written,
 so an append that fails can be tried again with its hits intact,

@@ -188,29 +188,40 @@ function caughtValueName(error: unknown,): string {
 }
 
 /**
- Builds the de-duplication key of one hit under an event name.
+ Distinguish the same dismissal in different Pi sessions and hook events.
+ Encode fields together so punctuation in a session name cannot join keys.
+
+ @param sessionId - session whose repetitions count together
 
  @param hit - hit to key
 
  @param hookEvent - event the hit was recorded under
 
- @returns key of the form `blockHash:sentenceIndex:pattern:hookEvent`
+ @returns stable identity for this observation in memory and on replay
 
  @example
  ```ts
- hitKey({ hit, hookEvent: 'tool_call' });
+ hitKey({ sessionId, hit, hookEvent: 'tool_call' });
  ```
  */
 function hitKey(
   {
+    sessionId,
     hit,
     hookEvent,
   }: {
+    readonly sessionId: string;
     readonly hit: DismissalHit;
     readonly hookEvent: string;
   },
 ): string {
-  return `${hit.blockHash}:${hit.sentenceIndex}:${hit.pattern}:${hookEvent}`;
+  return JSON.stringify([
+    sessionId,
+    hookEvent,
+    hit.blockHash,
+    hit.sentenceIndex,
+    hit.pattern,
+  ],);
 }
 
 /**
@@ -258,6 +269,7 @@ function createShadowWriter(logPath: string,): ShadowWriter {
         if (record === NOT_PARSED) continue;
         for (const hit of record.hits) {
           seen.add(hitKey({
+            sessionId: record.sessionId,
             hit,
             hookEvent: record.hookEvent,
           },),);
@@ -300,6 +312,7 @@ function createShadowWriter(logPath: string,): ShadowWriter {
           .hits
           .some(function unseenHit(hit,) {
             return !seen.has(hitKey({
+              sessionId: record.sessionId,
               hit,
               hookEvent: record.hookEvent,
             },),);
@@ -319,6 +332,7 @@ function createShadowWriter(logPath: string,): ShadowWriter {
            Deduplication key of the hit under this event.
            */
           const key = hitKey({
+            sessionId: record.sessionId,
             hit,
             hookEvent: record.hookEvent,
           },);
