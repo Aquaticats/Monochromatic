@@ -661,3 +661,136 @@ pub mod concurrent_repository_setup;
 /// // from './repository-fixture.ts'
 /// ```
 pub mod concurrent_repository_fixture;
+
+/// What:
+///  The typed process boundary for the concurrent worker fixtures.
+/// Why:
+///  Worker starts,
+///  settlement,
+///  kills and checked reads go through one trait with a shared-supervisor implementation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './process-fixture.ts'
+/// ```
+pub mod concurrent_worker_process;
+
+/// What:
+///  The production process boundary built on the shared supervisor.
+/// Why:
+///  The worker's real starts,
+///  queries and kills use the repository's process library through the typed trait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // process-fixture.ts implementation
+/// ```
+pub mod concurrent_worker_supervised_process;
+
+/// What:
+///  The typed repository metadata the concurrent worker fixtures read.
+/// Why:
+///  Worker code depends on the seven fields it uses instead of a sibling scenario model.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // ScenarioRepository fields used by worker-fixture.ts
+/// ```
+pub mod concurrent_worker_repository;
+
+/// What:
+///  The editor options that drive a worker commit attempt.
+/// Why:
+///  The worker consumes the captured editor helper's arguments and environment map.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './editor-attempt-fixture.ts'
+/// ```
+pub mod concurrent_worker_editor_attempt;
+
+/// What:
+///  Worktree writes and reads,
+///  index entry capture and attempt tokens.
+/// Why:
+///  The concurrent worker records worktree intent and captures selected content before launch.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './worker-fixture.ts'
+/// ```
+pub mod concurrent_worker_worktree;
+
+/// What:
+///  Commit attempt launch,
+///  settlement with ledger updates and auxiliary wrapper commands.
+/// Why:
+///  The concurrent suite records every commit attempt and auxiliary wrapper command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './worker-fixture.ts'
+/// ```
+pub mod concurrent_worker_attempt_launch;
+
+/// What:
+///  Starting a foreign real-Git commit that bypasses the wrapper.
+/// Why:
+///  The suite injects a real-Git commit that holds the index lock through its editor.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './foreign-commit-fixture.ts'
+/// ```
+pub mod concurrent_worker_foreign_commit;
+
+/// What:
+///  Shared fixture reading and recording stand-ins for the concurrent worker tests.
+/// Why:
+///  The launch,
+///  foreign commit and worktree sidecar tests read the same captured references.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // test-only fixture helpers
+/// ```
+#[cfg(test)]
+pub(crate) mod concurrent_worker_test_support;
+
+/// What:
+///  The recording process stand-in for the concurrent worker launch tests.
+/// Why:
+///  Captured launch cases need deterministic exits,
+///  held starts and refusal without a wrapper service.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // recording process stand-in
+/// ```
+#[cfg(test)]
+pub(crate) mod concurrent_worker_recording_process;
+
+/// What:
+///  Construction of the recording process stand-in from one captured case.
+/// Why:
+///  Launch and foreign tests parse fixture head answers and responses in one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // recording stand-in configured from a captured case
+/// ```
+#[cfg(test)]
+pub(crate) mod concurrent_worker_recording_input;
+
+/// What:
+///  Replay of captured foreign commit cases against the recording stand-in.
+/// Why:
+///  The foreign commit test checks arguments,
+///  environments and ledger records from one shared assertion.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // foreign commit fixture assertions
+/// ```
+#[cfg(test)]
+pub(crate) mod concurrent_worker_foreign_replay;

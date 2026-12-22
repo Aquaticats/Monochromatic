@@ -1,0 +1,1684 @@
+{
+  "cases": [
+    {
+      "name": "explicit-editor-trailer",
+      "input": {
+        "files": [
+          {
+            "path": "a.txt",
+            "bytes": [
+              97,
+              10
+            ]
+          },
+          {
+            "path": "b.txt",
+            "bytes": [
+              98,
+              10
+            ]
+          }
+        ],
+        "headOutput": "  0123456789abcdef0123456789abcdef01234567  \n",
+        "realGitResponses": [],
+        "start": {
+          "kind": "exit",
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "action": {
+          "kind": "startAttempt",
+          "label": "edited-a",
+          "paths": [
+            "a.txt"
+          ],
+          "mode": "explicit",
+          "editorTrailer": true
+        }
+      },
+      "result": {
+        "value": {
+          "label": "edited-a",
+          "token": "E2E-TOKEN-edited-a",
+          "mode": "explicit",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [
+            {
+              "path": "a.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  97,
+                  10
+                ]
+              }
+            }
+          ],
+          "headBefore": "0123456789abcdef0123456789abcdef01234567",
+          "expectedBranch": "main",
+          "requiresRemote": true,
+          "startedAt": 0,
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 0
+          },
+          "killed": false
+        },
+        "rejection": null,
+        "ledger": {
+          "worktree": [],
+          "staged": [],
+          "attempts": [
+            {
+              "label": "edited-a",
+              "token": "E2E-TOKEN-edited-a",
+              "mode": "explicit",
+              "selectedPaths": [
+                "a.txt"
+              ],
+              "captured": [
+                {
+                  "path": "a.txt",
+                  "bytes": {
+                    "type": "Buffer",
+                    "data": [
+                      97,
+                      10
+                    ]
+                  }
+                }
+              ],
+              "headBefore": "0123456789abcdef0123456789abcdef01234567",
+              "expectedBranch": "main",
+              "requiresRemote": true,
+              "startedAt": 0,
+              "outcome": {
+                "exitCode": 0,
+                "stdout": "",
+                "stderr": "",
+                "durationMs": 0
+              },
+              "killed": false
+            }
+          ],
+          "auxiliaries": []
+        },
+        "wrapperInvocations": [
+          {
+            "command": "git",
+            "args": [
+              "commit",
+              "--quiet",
+              "--message",
+              "e2e edited-a [E2E-TOKEN-edited-a]",
+              "-e",
+              "--",
+              "a.txt"
+            ],
+            "cwd": "<root>/repo",
+            "env": {
+              "E2E_EDITOR_TRAILER": "1",
+              "E2E_LOG_DIR": "<root>/logs",
+              "E2E_MARKER_DIR": "<root>/markers",
+              "E2E_TOKEN": "E2E-TOKEN-edited-a",
+              "GIT_CONFIG_NOSYSTEM": "1",
+              "GIT_EDITOR": "<root>/tools/scripted-editor",
+              "HOME": "<root>/home",
+              "LANG": "C",
+              "LC_ALL": "C",
+              "PATH": "<root>/wrapbin:/usr/bin:/bin",
+              "XDG_CONFIG_HOME": "<root>/home/.config",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          }
+        ],
+        "realGitInvocations": [
+          {
+            "command": "<root>/standin/realgit",
+            "args": [
+              "rev-parse",
+              "HEAD"
+            ],
+            "cwd": "<root>/repo",
+            "env": {
+              "E2E_LOG_DIR": "<root>/logs",
+              "E2E_MARKER_DIR": "<root>/markers",
+              "GIT_CONFIG_NOSYSTEM": "1",
+              "HOME": "<root>/home",
+              "LANG": "C",
+              "LC_ALL": "C",
+              "PATH": "/usr/bin:/bin",
+              "XDG_CONFIG_HOME": "<root>/home/.config"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "explicit-no-editor",
+      "input": {
+        "files": [
+          {
+            "path": "a.txt",
+            "bytes": [
+              97,
+              10
+            ]
+          }
+        ],
+        "headOutput": "abcdefabcdefabcdefabcdefabcdefabcdefabcd\n",
+        "realGitResponses": [],
+        "start": {
+          "kind": "exit",
+          "exitCode": 0,
+          "stdout": "committed\n",
+          "stderr": ""
+        },
+        "action": {
+          "kind": "startAttempt",
+          "label": "w1",
+          "paths": [
+            "a.txt"
+          ],
+          "mode": "explicit"
+        }
+      },
+      "result": {
+        "value": {
+          "label": "w1",
+          "token": "E2E-TOKEN-w1",
+          "mode": "explicit",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [
+            {
+              "path": "a.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  97,
+                  10
+                ]
+              }
+            }
+          ],
+          "headBefore": "abcdefabcdefabcdefabcdefabcdefabcdefabcd",
+          "expectedBranch": "main",
+          "requiresRemote": true,
+          "startedAt": 0,
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "committed\n",
+            "stderr": "",
+            "durationMs": 0
+          },
+          "killed": false
+        },
+        "rejection": null,
+        "ledger": {
+          "worktree": [],
+          "staged": [],
+          "attempts": [
+            {
+              "label": "w1",
+              "token": "E2E-TOKEN-w1",
+              "mode": "explicit",
+              "selectedPaths": [
+                "a.txt"
+              ],
+              "captured": [
+                {
+                  "path": "a.txt",
+                  "bytes": {
+                    "type": "Buffer",
+                    "data": [
+                      97,
+                      10
+                    ]
+                  }
+                }
+              ],
+              "headBefore": "abcdefabcdefabcdefabcdefabcdefabcdefabcd",
+              "expectedBranch": "main",
+              "requiresRemote": true,
+              "startedAt": 0,
+              "outcome": {
+                "exitCode": 0,
+                "stdout": "committed\n",
+                "stderr": "",
+                "durationMs": 0
+              },
+              "killed": false
+            }
+          ],
+          "auxiliaries": []
+        },
+        "wrapperInvocations": [
+          {
+            "command": "git",
+            "args": [
+              "commit",
+              "--quiet",
+              "--message",
+              "e2e w1 [E2E-TOKEN-w1]",
+              "--",
+              "a.txt"
+            ],
+            "cwd": "<root>/repo",
+            "env": {
+              "E2E_LOG_DIR": "<root>/logs",
+              "E2E_MARKER_DIR": "<root>/markers",
+              "E2E_TOKEN": "E2E-TOKEN-w1",
+              "GIT_CONFIG_NOSYSTEM": "1",
+              "HOME": "<root>/home",
+              "LANG": "C",
+              "LC_ALL": "C",
+              "PATH": "<root>/wrapbin:/usr/bin:/bin",
+              "XDG_CONFIG_HOME": "<root>/home/.config",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          }
+        ],
+        "realGitInvocations": [
+          {
+            "command": "<root>/standin/realgit",
+            "args": [
+              "rev-parse",
+              "HEAD"
+            ],
+            "cwd": "<root>/repo",
+            "env": {
+              "E2E_LOG_DIR": "<root>/logs",
+              "E2E_MARKER_DIR": "<root>/markers",
+              "GIT_CONFIG_NOSYSTEM": "1",
+              "HOME": "<root>/home",
+              "LANG": "C",
+              "LC_ALL": "C",
+              "PATH": "/usr/bin:/bin",
+              "XDG_CONFIG_HOME": "<root>/home/.config"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "amend",
+      "input": {
+        "files": [
+          {
+            "path": "a.txt",
+            "bytes": [
+              97,
+              10
+            ]
+          }
+        ],
+        "headOutput": "1111111111111111111111111111111111111111\n",
+        "realGitResponses": [],
+        "start": {
+          "kind": "exit",
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "action": {
+          "kind": "startAttempt",
+          "label": "amend",
+          "paths": [
+            "a.txt"
+          ],
+          "mode": "amend"
+        }
+      },
+      "result": {
+        "value": {
+          "label": "amend",
+          "token": "E2E-TOKEN-amend",
+          "mode": "amend",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [
+            {
+              "path": "a.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  97,
+                  10
+                ]
+              }
+            }
+          ],
+          "headBefore": "1111111111111111111111111111111111111111",
+          "expectedBranch": "main",
+          "requiresRemote": false,
+          "startedAt": 0,
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 0
+          },
+          "killed": false
+        },
+        "rejection": null,
+        "ledger": {
+          "worktree": [],
+          "staged": [],
+          "attempts": [
+            {
+              "label": "amend",
+              "token": "E2E-TOKEN-amend",
+              "mode": "amend",
+              "selectedPaths": [
+                "a.txt"
+              ],
+              "captured": [
+                {
+                  "path": "a.txt",
+                  "bytes": {
+                    "type": "Buffer",
+                    "data": [
+                      97,
+                      10
+                    ]
+                  }
+                }
+              ],
+              "headBefore": "1111111111111111111111111111111111111111",
+              "expectedBranch": "main",
+              "requiresRemote": false,
+              "startedAt": 0,
+              "outcome": {
+                "exitCode": 0,
+                "stdout": "",
+                "stderr": "",
+                "durationMs": 0
+              },
+              "killed": false
+            }
+          ],
+          "auxiliaries": []
+        },
+        "wrapperInvocations": [
+          {
+            "command": "git",
+            "args": [
+              "commit",
+              "--quiet",
+              "--message",
+              "e2e amend [E2E-TOKEN-amend]",
+              "--amend",
+              "--",
+              "a.txt"
+            ],
+            "cwd": "<root>/repo",
+            "env": {
+              "E2E_LOG_DIR": "<root>/logs",
+              "E2E_MARKER_DIR": "<root>/markers",
+              "E2E_TOKEN": "E2E-TOKEN-amend",
+              "GIT_CONFIG_NOSYSTEM": "1",
+              "HOME": "<root>/home",
+              "LANG": "C",
+              "LC_ALL": "C",
+              "PATH": "<root>/wrapbin:/usr/bin:/bin",
+              "XDG_CONFIG_HOME": "<root>/home/.config",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          }
+        ],
+        "realGitInvocations": [
+          {
+            "command": "<root>/standin/realgit",
+            "args": [
+              "rev-parse",
+              "HEAD"
+            ],
+            "cwd": "<root>/repo",
+            "env": {
+              "E2E_LOG_DIR": "<root>/logs",
+              "E2E_MARKER_DIR": "<root>/markers",
+              "GIT_CONFIG_NOSYSTEM": "1",
+              "HOME": "<root>/home",
+              "LANG": "C",
+              "LC_ALL": "C",
+              "PATH": "/usr/bin:/bin",
+              "XDG_CONFIG_HOME": "<root>/home/.config"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "index-captures-staged-bytes",
+      "input": {
+        "files": [
+          {
+            "path": "a.txt",
+            "bytes": [
+              119,
+              111,
+              114,
+              107,
+              116,
+              114,
+              101,
+              101,
+              10
+            ]
+          }
+        ],
+        "headOutput": "2222222222222222222222222222222222222222\n",
+        "realGitResponses": [
+          {
+            "args": [
+              "ls-files",
+              "--stage",
+              "-z",
+              "--",
+              "a.txt"
+            ],
+            "stdout": "100644 3333333333333333333333333333333333333333 0\ta.txt\u0000",
+            "exitCode": 0
+          },
+          {
+            "args": [
+              "cat-file",
+              "blob",
+              "3333333333333333333333333333333333333333"
+            ],
+            "stdoutBytes": [
+              105,
+              110,
+              100,
+              101,
+              120,
+              101,
+              100,
+              10
+            ],
+            "exitCode": 0
+          }
+        ],
+        "start": {
+          "kind": "exit",
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "action": {
+          "kind": "startAttempt",
+          "label": "index",
+          "paths": [
+            "a.txt"
+          ],
+          "mode": "index"
+        }
+      },
+      "result": {
+        "value": {
+          "label": "index",
+          "token": "E2E-TOKEN-index",
+          "mode": "index",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [
+            {
+              "path": "a.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  105,
+                  110,
+                  100,
+                  101,
+                  120,
+                  101,
+                  100,
+                  10
+                ]
+              }
+            }
+          ],
+          "headBefore": "2222222222222222222222222222222222222222",
+          "expectedBranch": "main",
+          "requiresRemote": true,
+          "startedAt": 0,
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 0
+          },
+          "killed": false
+        },
+        "rejection": null,
+        "ledger": {
+          "worktree": [],
+          "staged": [],
+          "attempts": [
+            {
+              "label": "index",
+              "token": "E2E-TOKEN-index",
+              "mode": "index",
+              "selectedPaths": [
+                "a.txt"
+              ],
+              "captured": [
+                {
+                  "path": "a.txt",
+                  "bytes": {
+                    "type": "Buffer",
+                    "data": [
+                      105,
+                      110,
+                      100,
+                      101,
+                      120,
+                      101,
+                      100,
+                      10
+                    ]
+                  }
+                }
+              ],
+              "headBefore": "2222222222222222222222222222222222222222",
+              "expectedBranch": "main",
+              "requiresRemote": true,
+              "startedAt": 0,
+              "outcome": {
+                "exitCode": 0,
+                "stdout": "",
+                "stderr": "",
+                "durationMs": 0
+              },
+              "killed": false
+            }
+          ],
+          "auxiliaries": []
+        },
+        "wrapperInvocations": [
+          {
+            "command": "git",
+            "args": [
+              "commit",
+              "--quiet",
+              "--message",
+              "e2e index [E2E-TOKEN-index]",
+              "--no-only"
+            ],
+            "cwd": "<root>/repo",
+            "env": {
+              "E2E_LOG_DIR": "<root>/logs",
+              "E2E_MARKER_DIR": "<root>/markers",
+              "E2E_TOKEN": "E2E-TOKEN-index",
+              "GIT_CONFIG_NOSYSTEM": "1",
+              "HOME": "<root>/home",
+              "LANG": "C",
+              "LC_ALL": "C",
+              "PATH": "<root>/wrapbin:/usr/bin:/bin",
+              "XDG_CONFIG_HOME": "<root>/home/.config",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          }
+        ],
+        "realGitInvocations": [
+          {
+            "command": "<root>/standin/realgit",
+            "args": [
+              "ls-files",
+              "--stage",
+              "-z",
+              "--",
+              "a.txt"
+            ],
+            "cwd": "<root>/repo",
+            "env": {
+              "E2E_LOG_DIR": "<root>/logs",
+              "E2E_MARKER_DIR": "<root>/markers",
+              "GIT_CONFIG_NOSYSTEM": "1",
+              "HOME": "<root>/home",
+              "LANG": "C",
+              "LC_ALL": "C",
+              "PATH": "/usr/bin:/bin",
+              "XDG_CONFIG_HOME": "<root>/home/.config"
+            }
+          },
+          {
+            "command": "<root>/standin/realgit",
+            "args": [
+              "cat-file",
+              "blob",
+              "3333333333333333333333333333333333333333"
+            ],
+            "cwd": "<root>/repo",
+            "env": {
+              "E2E_LOG_DIR": "<root>/logs",
+              "E2E_MARKER_DIR": "<root>/markers",
+              "GIT_CONFIG_NOSYSTEM": "1",
+              "HOME": "<root>/home",
+              "LANG": "C",
+              "LC_ALL": "C",
+              "PATH": "/usr/bin:/bin",
+              "XDG_CONFIG_HOME": "<root>/home/.config"
+            }
+          },
+          {
+            "command": "<root>/standin/realgit",
+            "args": [
+              "rev-parse",
+              "HEAD"
+            ],
+            "cwd": "<root>/repo",
+            "env": {
+              "E2E_LOG_DIR": "<root>/logs",
+              "E2E_MARKER_DIR": "<root>/markers",
+              "GIT_CONFIG_NOSYSTEM": "1",
+              "HOME": "<root>/home",
+              "LANG": "C",
+              "LC_ALL": "C",
+              "PATH": "/usr/bin:/bin",
+              "XDG_CONFIG_HOME": "<root>/home/.config"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "explicit-refused-outcome",
+      "input": {
+        "files": [
+          {
+            "path": "a.txt",
+            "bytes": [
+              97,
+              10
+            ]
+          }
+        ],
+        "headOutput": "4444444444444444444444444444444444444444\n",
+        "realGitResponses": [],
+        "start": {
+          "kind": "exit",
+          "exitCode": 1,
+          "stdout": "partial\n",
+          "stderr": "fatal: fixture refused\n"
+        },
+        "action": {
+          "kind": "startAttempt",
+          "label": "refused",
+          "paths": [
+            "a.txt"
+          ],
+          "mode": "explicit",
+          "env": {
+            "E2E_EXTRA": "value"
+          }
+        }
+      },
+      "result": {
+        "value": {
+          "label": "refused",
+          "token": "E2E-TOKEN-refused",
+          "mode": "explicit",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [
+            {
+              "path": "a.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  97,
+                  10
+                ]
+              }
+            }
+          ],
+          "headBefore": "4444444444444444444444444444444444444444",
+          "expectedBranch": "main",
+          "requiresRemote": true,
+          "startedAt": 0,
+          "outcome": {
+            "exitCode": 1,
+            "stdout": "partial\n",
+            "stderr": "fatal: fixture refused\n",
+            "durationMs": 0
+          },
+          "killed": false
+        },
+        "rejection": null,
+        "ledger": {
+          "worktree": [],
+          "staged": [],
+          "attempts": [
+            {
+              "label": "refused",
+              "token": "E2E-TOKEN-refused",
+              "mode": "explicit",
+              "selectedPaths": [
+                "a.txt"
+              ],
+              "captured": [
+                {
+                  "path": "a.txt",
+                  "bytes": {
+                    "type": "Buffer",
+                    "data": [
+                      97,
+                      10
+                    ]
+                  }
+                }
+              ],
+              "headBefore": "4444444444444444444444444444444444444444",
+              "expectedBranch": "main",
+              "requiresRemote": true,
+              "startedAt": 0,
+              "outcome": {
+                "exitCode": 1,
+                "stdout": "partial\n",
+                "stderr": "fatal: fixture refused\n",
+                "durationMs": 0
+              },
+              "killed": false
+            }
+          ],
+          "auxiliaries": []
+        },
+        "wrapperInvocations": [
+          {
+            "command": "git",
+            "args": [
+              "commit",
+              "--quiet",
+              "--message",
+              "e2e refused [E2E-TOKEN-refused]",
+              "--",
+              "a.txt"
+            ],
+            "cwd": "<root>/repo",
+            "env": {
+              "E2E_EXTRA": "value",
+              "E2E_LOG_DIR": "<root>/logs",
+              "E2E_MARKER_DIR": "<root>/markers",
+              "E2E_TOKEN": "E2E-TOKEN-refused",
+              "GIT_CONFIG_NOSYSTEM": "1",
+              "HOME": "<root>/home",
+              "LANG": "C",
+              "LC_ALL": "C",
+              "PATH": "<root>/wrapbin:/usr/bin:/bin",
+              "XDG_CONFIG_HOME": "<root>/home/.config",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          }
+        ],
+        "realGitInvocations": [
+          {
+            "command": "<root>/standin/realgit",
+            "args": [
+              "rev-parse",
+              "HEAD"
+            ],
+            "cwd": "<root>/repo",
+            "env": {
+              "E2E_LOG_DIR": "<root>/logs",
+              "E2E_MARKER_DIR": "<root>/markers",
+              "GIT_CONFIG_NOSYSTEM": "1",
+              "HOME": "<root>/home",
+              "LANG": "C",
+              "LC_ALL": "C",
+              "PATH": "/usr/bin:/bin",
+              "XDG_CONFIG_HOME": "<root>/home/.config"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-lockfile-pid",
+      "input": {
+        "files": [
+          {
+            "path": "f.txt",
+            "bytes": [
+              102,
+              111,
+              114,
+              101,
+              105,
+              103,
+              110,
+              10
+            ]
+          }
+        ],
+        "headOutput": "5555555555555555555555555555555555555555\n",
+        "realGitResponses": [],
+        "start": {
+          "kind": "exit",
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "action": {
+          "kind": "startForeignCommit",
+          "label": "foreign",
+          "paths": [
+            "f.txt"
+          ],
+          "lockfilePid": true
+        }
+      },
+      "result": {
+        "value": {
+          "label": "foreign",
+          "token": "E2E-TOKEN-foreign",
+          "mode": "foreign",
+          "selectedPaths": [
+            "f.txt"
+          ],
+          "captured": [
+            {
+              "path": "f.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  102,
+                  111,
+                  114,
+                  101,
+                  105,
+                  103,
+                  110,
+                  10
+                ]
+              }
+            }
+          ],
+          "headBefore": "5555555555555555555555555555555555555555",
+          "expectedBranch": "main",
+          "requiresRemote": false,
+          "startedAt": 0,
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 0
+          },
+          "killed": false
+        },
+        "rejection": null,
+        "ledger": {
+          "worktree": [],
+          "staged": [],
+          "attempts": [
+            {
+              "label": "foreign",
+              "token": "E2E-TOKEN-foreign",
+              "mode": "foreign",
+              "selectedPaths": [
+                "f.txt"
+              ],
+              "captured": [
+                {
+                  "path": "f.txt",
+                  "bytes": {
+                    "type": "Buffer",
+                    "data": [
+                      102,
+                      111,
+                      114,
+                      101,
+                      105,
+                      103,
+                      110,
+                      10
+                    ]
+                  }
+                }
+              ],
+              "headBefore": "5555555555555555555555555555555555555555",
+              "expectedBranch": "main",
+              "requiresRemote": false,
+              "startedAt": 0,
+              "outcome": {
+                "exitCode": 0,
+                "stdout": "",
+                "stderr": "",
+                "durationMs": 0
+              },
+              "killed": false
+            }
+          ],
+          "auxiliaries": []
+        },
+        "wrapperInvocations": [],
+        "realGitInvocations": [
+          {
+            "command": "<root>/standin/realgit",
+            "args": [
+              "rev-parse",
+              "HEAD"
+            ],
+            "cwd": "<root>/repo",
+            "env": {
+              "E2E_LOG_DIR": "<root>/logs",
+              "E2E_MARKER_DIR": "<root>/markers",
+              "GIT_CONFIG_NOSYSTEM": "1",
+              "HOME": "<root>/home",
+              "LANG": "C",
+              "LC_ALL": "C",
+              "PATH": "/usr/bin:/bin",
+              "XDG_CONFIG_HOME": "<root>/home/.config"
+            }
+          },
+          {
+            "command": "<root>/standin/realgit",
+            "args": [
+              "-c",
+              "core.lockfilePid=true",
+              "commit",
+              "--quiet",
+              "--all"
+            ],
+            "cwd": "<root>/repo",
+            "env": {
+              "E2E_LOG_DIR": "<root>/logs",
+              "E2E_MARKER_DIR": "<root>/markers",
+              "E2E_TOKEN": "E2E-TOKEN-foreign",
+              "GIT_CONFIG_NOSYSTEM": "1",
+              "GIT_EDITOR": "<root>/tools/editor",
+              "HOME": "<root>/home",
+              "LANG": "C",
+              "LC_ALL": "C",
+              "PATH": "/usr/bin:/bin",
+              "XDG_CONFIG_HOME": "<root>/home/.config"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-refused-outcome",
+      "input": {
+        "files": [
+          {
+            "path": "f.txt",
+            "bytes": [
+              102,
+              10
+            ]
+          }
+        ],
+        "headOutput": "6666666666666666666666666666666666666666\n",
+        "realGitResponses": [],
+        "start": {
+          "kind": "exit",
+          "exitCode": 1,
+          "stdout": "",
+          "stderr": "fatal: foreign refused\n"
+        },
+        "action": {
+          "kind": "startForeignCommit",
+          "label": "foreign-refused",
+          "paths": [
+            "f.txt"
+          ],
+          "lockfilePid": false
+        }
+      },
+      "result": {
+        "value": {
+          "label": "foreign-refused",
+          "token": "E2E-TOKEN-foreign-refused",
+          "mode": "foreign",
+          "selectedPaths": [
+            "f.txt"
+          ],
+          "captured": [
+            {
+              "path": "f.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  102,
+                  10
+                ]
+              }
+            }
+          ],
+          "headBefore": "6666666666666666666666666666666666666666",
+          "expectedBranch": "main",
+          "requiresRemote": false,
+          "startedAt": 0,
+          "outcome": {
+            "exitCode": 1,
+            "stdout": "",
+            "stderr": "fatal: foreign refused\n",
+            "durationMs": 0
+          },
+          "killed": false
+        },
+        "rejection": null,
+        "ledger": {
+          "worktree": [],
+          "staged": [],
+          "attempts": [
+            {
+              "label": "foreign-refused",
+              "token": "E2E-TOKEN-foreign-refused",
+              "mode": "foreign",
+              "selectedPaths": [
+                "f.txt"
+              ],
+              "captured": [
+                {
+                  "path": "f.txt",
+                  "bytes": {
+                    "type": "Buffer",
+                    "data": [
+                      102,
+                      10
+                    ]
+                  }
+                }
+              ],
+              "headBefore": "6666666666666666666666666666666666666666",
+              "expectedBranch": "main",
+              "requiresRemote": false,
+              "startedAt": 0,
+              "outcome": {
+                "exitCode": 1,
+                "stdout": "",
+                "stderr": "fatal: foreign refused\n",
+                "durationMs": 0
+              },
+              "killed": false
+            }
+          ],
+          "auxiliaries": []
+        },
+        "wrapperInvocations": [],
+        "realGitInvocations": [
+          {
+            "command": "<root>/standin/realgit",
+            "args": [
+              "rev-parse",
+              "HEAD"
+            ],
+            "cwd": "<root>/repo",
+            "env": {
+              "E2E_LOG_DIR": "<root>/logs",
+              "E2E_MARKER_DIR": "<root>/markers",
+              "GIT_CONFIG_NOSYSTEM": "1",
+              "HOME": "<root>/home",
+              "LANG": "C",
+              "LC_ALL": "C",
+              "PATH": "/usr/bin:/bin",
+              "XDG_CONFIG_HOME": "<root>/home/.config"
+            }
+          },
+          {
+            "command": "<root>/standin/realgit",
+            "args": [
+              "commit",
+              "--quiet",
+              "--all"
+            ],
+            "cwd": "<root>/repo",
+            "env": {
+              "E2E_LOG_DIR": "<root>/logs",
+              "E2E_MARKER_DIR": "<root>/markers",
+              "E2E_TOKEN": "E2E-TOKEN-foreign-refused",
+              "GIT_CONFIG_NOSYSTEM": "1",
+              "GIT_EDITOR": "<root>/tools/editor",
+              "HOME": "<root>/home",
+              "LANG": "C",
+              "LC_ALL": "C",
+              "PATH": "/usr/bin:/bin",
+              "XDG_CONFIG_HOME": "<root>/home/.config"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "run-wrapper-success",
+      "input": {
+        "files": [
+          {
+            "path": "b.txt",
+            "bytes": [
+              98,
+              10
+            ]
+          }
+        ],
+        "headOutput": "",
+        "realGitResponses": [],
+        "start": {
+          "kind": "exit",
+          "exitCode": 0,
+          "stdout": "added\n",
+          "stderr": ""
+        },
+        "action": {
+          "kind": "runWrapper",
+          "label": "add b",
+          "args": [
+            "add",
+            "--",
+            "b.txt"
+          ],
+          "mustSucceed": true
+        }
+      },
+      "result": {
+        "value": {
+          "exitCode": 0,
+          "stdout": "added\n",
+          "stderr": "",
+          "durationMs": 0
+        },
+        "rejection": null,
+        "ledger": {
+          "worktree": [],
+          "staged": [],
+          "attempts": [],
+          "auxiliaries": [
+            {
+              "label": "add b",
+              "outcome": {
+                "exitCode": 0,
+                "stdout": "added\n",
+                "stderr": "",
+                "durationMs": 0
+              },
+              "mustSucceed": true,
+              "wrapper": true
+            }
+          ]
+        },
+        "wrapperInvocations": [
+          {
+            "command": "git",
+            "args": [
+              "add",
+              "--",
+              "b.txt"
+            ],
+            "cwd": "<root>/repo",
+            "env": {
+              "E2E_LOG_DIR": "<root>/logs",
+              "E2E_MARKER_DIR": "<root>/markers",
+              "GIT_CONFIG_NOSYSTEM": "1",
+              "HOME": "<root>/home",
+              "LANG": "C",
+              "LC_ALL": "C",
+              "PATH": "<root>/wrapbin:/usr/bin:/bin",
+              "XDG_CONFIG_HOME": "<root>/home/.config",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          }
+        ],
+        "realGitInvocations": []
+      }
+    },
+    {
+      "name": "run-wrapper-failure",
+      "input": {
+        "files": [],
+        "headOutput": "",
+        "realGitResponses": [],
+        "start": {
+          "kind": "exit",
+          "exitCode": 1,
+          "stdout": "out\n",
+          "stderr": "err\n"
+        },
+        "action": {
+          "kind": "runWrapper",
+          "label": "status",
+          "args": [
+            "status",
+            "--porcelain"
+          ],
+          "mustSucceed": false
+        }
+      },
+      "result": {
+        "value": {
+          "exitCode": 1,
+          "stdout": "out\n",
+          "stderr": "err\n",
+          "durationMs": 0
+        },
+        "rejection": null,
+        "ledger": {
+          "worktree": [],
+          "staged": [],
+          "attempts": [],
+          "auxiliaries": [
+            {
+              "label": "status",
+              "outcome": {
+                "exitCode": 1,
+                "stdout": "out\n",
+                "stderr": "err\n",
+                "durationMs": 0
+              },
+              "mustSucceed": false,
+              "wrapper": true
+            }
+          ]
+        },
+        "wrapperInvocations": [
+          {
+            "command": "git",
+            "args": [
+              "status",
+              "--porcelain"
+            ],
+            "cwd": "<root>/repo",
+            "env": {
+              "E2E_LOG_DIR": "<root>/logs",
+              "E2E_MARKER_DIR": "<root>/markers",
+              "GIT_CONFIG_NOSYSTEM": "1",
+              "HOME": "<root>/home",
+              "LANG": "C",
+              "LC_ALL": "C",
+              "PATH": "<root>/wrapbin:/usr/bin:/bin",
+              "XDG_CONFIG_HOME": "<root>/home/.config",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          }
+        ],
+        "realGitInvocations": []
+      }
+    },
+    {
+      "name": "start-missing-program-rejected",
+      "input": {
+        "files": [
+          {
+            "path": "a.txt",
+            "bytes": [
+              97,
+              10
+            ]
+          }
+        ],
+        "headOutput": "7777777777777777777777777777777777777777\n",
+        "realGitResponses": [],
+        "start": {
+          "kind": "error",
+          "message": "could not start git"
+        },
+        "action": {
+          "kind": "startAttempt",
+          "label": "missing",
+          "paths": [
+            "a.txt"
+          ],
+          "mode": "explicit"
+        }
+      },
+      "result": {
+        "value": null,
+        "rejection": {
+          "name": "FixtureCommandError",
+          "code": null,
+          "errno": null,
+          "message": "could not start git"
+        },
+        "ledger": {
+          "worktree": [],
+          "staged": [],
+          "attempts": [],
+          "auxiliaries": []
+        },
+        "wrapperInvocations": [],
+        "realGitInvocations": [
+          {
+            "command": "<root>/standin/realgit",
+            "args": [
+              "rev-parse",
+              "HEAD"
+            ],
+            "cwd": "<root>/repo",
+            "env": {
+              "E2E_LOG_DIR": "<root>/logs",
+              "E2E_MARKER_DIR": "<root>/markers",
+              "GIT_CONFIG_NOSYSTEM": "1",
+              "HOME": "<root>/home",
+              "LANG": "C",
+              "LC_ALL": "C",
+              "PATH": "/usr/bin:/bin",
+              "XDG_CONFIG_HOME": "<root>/home/.config"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "kill-while-held",
+      "input": {
+        "files": [
+          {
+            "path": "a.txt",
+            "bytes": [
+              118,
+              105,
+              99,
+              116,
+              105,
+              109,
+              10
+            ]
+          }
+        ],
+        "headOutput": "8888888888888888888888888888888888888888\n",
+        "realGitResponses": [],
+        "start": {
+          "kind": "hold"
+        },
+        "action": {
+          "kind": "startAttemptNewKill",
+          "label": "victim",
+          "paths": [
+            "a.txt"
+          ],
+          "mode": "explicit"
+        }
+      },
+      "result": {
+        "value": {
+          "label": "victim",
+          "token": "E2E-TOKEN-victim",
+          "mode": "explicit",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [
+            {
+              "path": "a.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  118,
+                  105,
+                  99,
+                  116,
+                  105,
+                  109,
+                  10
+                ]
+              }
+            }
+          ],
+          "headBefore": "8888888888888888888888888888888888888888",
+          "expectedBranch": "main",
+          "requiresRemote": true,
+          "startedAt": 0,
+          "outcome": {
+            "exitCode": -1,
+            "signal": "SIGKILL",
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 0
+          },
+          "killed": true
+        },
+        "rejection": null,
+        "ledger": {
+          "worktree": [],
+          "staged": [],
+          "attempts": [
+            {
+              "label": "victim",
+              "token": "E2E-TOKEN-victim",
+              "mode": "explicit",
+              "selectedPaths": [
+                "a.txt"
+              ],
+              "captured": [
+                {
+                  "path": "a.txt",
+                  "bytes": {
+                    "type": "Buffer",
+                    "data": [
+                      118,
+                      105,
+                      99,
+                      116,
+                      105,
+                      109,
+                      10
+                    ]
+                  }
+                }
+              ],
+              "headBefore": "8888888888888888888888888888888888888888",
+              "expectedBranch": "main",
+              "requiresRemote": true,
+              "startedAt": 0,
+              "outcome": {
+                "exitCode": -1,
+                "signal": "SIGKILL",
+                "stdout": "",
+                "stderr": "",
+                "durationMs": 0
+              },
+              "killed": true
+            }
+          ],
+          "auxiliaries": []
+        },
+        "wrapperInvocations": [
+          {
+            "command": "git",
+            "args": [
+              "commit",
+              "--quiet",
+              "--message",
+              "e2e victim [E2E-TOKEN-victim]",
+              "--",
+              "a.txt"
+            ],
+            "cwd": "<root>/repo",
+            "env": {
+              "E2E_LOG_DIR": "<root>/logs",
+              "E2E_MARKER_DIR": "<root>/markers",
+              "E2E_TOKEN": "E2E-TOKEN-victim",
+              "GIT_CONFIG_NOSYSTEM": "1",
+              "HOME": "<root>/home",
+              "LANG": "C",
+              "LC_ALL": "C",
+              "PATH": "<root>/wrapbin:/usr/bin:/bin",
+              "XDG_CONFIG_HOME": "<root>/home/.config",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          }
+        ],
+        "realGitInvocations": [
+          {
+            "command": "<root>/standin/realgit",
+            "args": [
+              "rev-parse",
+              "HEAD"
+            ],
+            "cwd": "<root>/repo",
+            "env": {
+              "E2E_LOG_DIR": "<root>/logs",
+              "E2E_MARKER_DIR": "<root>/markers",
+              "GIT_CONFIG_NOSYSTEM": "1",
+              "HOME": "<root>/home",
+              "LANG": "C",
+              "LC_ALL": "C",
+              "PATH": "/usr/bin:/bin",
+              "XDG_CONFIG_HOME": "<root>/home/.config"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "kill-after-settled-is-noop",
+      "input": {
+        "files": [
+          {
+            "path": "a.txt",
+            "bytes": [
+              97,
+              10
+            ]
+          }
+        ],
+        "headOutput": "9999999999999999999999999999999999999999\n",
+        "realGitResponses": [],
+        "start": {
+          "kind": "exit",
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "action": {
+          "kind": "startAttemptKillAfterSettled",
+          "label": "settled",
+          "paths": [
+            "a.txt"
+          ],
+          "mode": "explicit"
+        }
+      },
+      "result": {
+        "value": {
+          "label": "settled",
+          "token": "E2E-TOKEN-settled",
+          "mode": "explicit",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [
+            {
+              "path": "a.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  97,
+                  10
+                ]
+              }
+            }
+          ],
+          "headBefore": "9999999999999999999999999999999999999999",
+          "expectedBranch": "main",
+          "requiresRemote": true,
+          "startedAt": 0,
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 0
+          },
+          "killed": false
+        },
+        "rejection": null,
+        "ledger": {
+          "worktree": [],
+          "staged": [],
+          "attempts": [
+            {
+              "label": "settled",
+              "token": "E2E-TOKEN-settled",
+              "mode": "explicit",
+              "selectedPaths": [
+                "a.txt"
+              ],
+              "captured": [
+                {
+                  "path": "a.txt",
+                  "bytes": {
+                    "type": "Buffer",
+                    "data": [
+                      97,
+                      10
+                    ]
+                  }
+                }
+              ],
+              "headBefore": "9999999999999999999999999999999999999999",
+              "expectedBranch": "main",
+              "requiresRemote": true,
+              "startedAt": 0,
+              "outcome": {
+                "exitCode": 0,
+                "stdout": "",
+                "stderr": "",
+                "durationMs": 0
+              },
+              "killed": false
+            }
+          ],
+          "auxiliaries": []
+        },
+        "wrapperInvocations": [
+          {
+            "command": "git",
+            "args": [
+              "commit",
+              "--quiet",
+              "--message",
+              "e2e settled [E2E-TOKEN-settled]",
+              "--",
+              "a.txt"
+            ],
+            "cwd": "<root>/repo",
+            "env": {
+              "E2E_LOG_DIR": "<root>/logs",
+              "E2E_MARKER_DIR": "<root>/markers",
+              "E2E_TOKEN": "E2E-TOKEN-settled",
+              "GIT_CONFIG_NOSYSTEM": "1",
+              "HOME": "<root>/home",
+              "LANG": "C",
+              "LC_ALL": "C",
+              "PATH": "<root>/wrapbin:/usr/bin:/bin",
+              "XDG_CONFIG_HOME": "<root>/home/.config",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          }
+        ],
+        "realGitInvocations": [
+          {
+            "command": "<root>/standin/realgit",
+            "args": [
+              "rev-parse",
+              "HEAD"
+            ],
+            "cwd": "<root>/repo",
+            "env": {
+              "E2E_LOG_DIR": "<root>/logs",
+              "E2E_MARKER_DIR": "<root>/markers",
+              "GIT_CONFIG_NOSYSTEM": "1",
+              "HOME": "<root>/home",
+              "LANG": "C",
+              "LC_ALL": "C",
+              "PATH": "/usr/bin:/bin",
+              "XDG_CONFIG_HOME": "<root>/home/.config"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
