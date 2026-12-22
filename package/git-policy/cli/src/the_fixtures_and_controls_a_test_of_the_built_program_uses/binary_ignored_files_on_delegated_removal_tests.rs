@@ -91,3 +91,16 @@ fn a_direct_removal_records_the_callers_ignore_rule() {
 fn a_delegated_removal_records_the_callers_ignore_rule() {
     recorded_removal("delegated-callers-rule", &[], true);
 }
+
+/// Git passes a shell alias's arguments to the nested command.
+/// The setting belongs to that invocation even when the outer command only names an alias.
+#[test]
+fn a_shell_alias_for_git_records_the_callers_ignore_rule() {
+    recorded_removal("shell-alias-callers-rule", &["-c", "alias.delegate=!git", "delegate"], true);
+}
+
+/// Changing directories to reach the repository must not move the target a second time.
+#[test]
+fn a_repository_selector_does_not_move_the_ignored_file_query() {
+    recorded_removal("changed-directory-callers-rule", &["-C", "../repo"], true);
+}
