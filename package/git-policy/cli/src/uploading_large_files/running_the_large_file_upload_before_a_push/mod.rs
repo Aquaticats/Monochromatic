@@ -37,6 +37,8 @@
 //!   beside the plan itself so that neither file passes the package's length limit.
 //! - `where_a_service_transfer_starts.rs`:
 //!   preserve worktree settings while a service push waits outside a removable checkout.
+//! - `which_settings_a_linked_lfs_upload_uses.rs`:
+//!   keep the original LFS settings across a change to the main checkout.
 //! - `lfs_bounded_push.rs`:
 //!   the auto-push's bounded `git push`,
 //!   preceded by the upload,
@@ -83,6 +85,9 @@ pub mod lfs_push_precheck;
 
 /// The service transfer directory and explicit repository paths.
 mod where_a_service_transfer_starts;
+
+/// A stable LFS settings file for the duration of the upload.
+mod which_settings_a_linked_lfs_upload_uses;
 
 /// The auto-push's bounded `git push`,
 /// preceded by the upload,

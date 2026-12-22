@@ -70,7 +70,8 @@ use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_l
 /// Owned OS strings for Git arguments.
 use std::ffi::OsString;
 /// Keep planning in the checkout and long transfers in a stable directory when possible.
-use super::where_a_service_transfer_starts::{shared_lfs_settings, verified_transfer, verified_transfer_awaiting};
+use super::where_a_service_transfer_starts::{verified_transfer, verified_transfer_awaiting};
+use super::which_settings_a_linked_lfs_upload_uses::{pin_upload, pin_upload_awaiting};
 /// The directory the worktree's layout is read from.
 use std::path::PathBuf;
 
@@ -189,12 +190,7 @@ pub fn run_push(
         git.cwd.as_path(),
         with_real_git(git.environment.as_slice(), git.real_git.as_path()).as_slice(),
     );
-    let outside_tree = if !git.lfs || shared_lfs_settings(layout.as_ref()) {
-        verified_transfer(git, layout.as_ref(), arguments)
-    } else {
-        None
-    };
-    let transfer = outside_tree.as_ref().unwrap_or(git);
+    let outside_tree = verified_transfer(git, layout.as_ref(), arguments);
     if git.lfs {
         if let Some(refusal) =
             lfs_refusal(&[], region, git.environment.as_slice(), git.cwd.as_path())
@@ -223,10 +219,12 @@ pub fn run_push(
         };
         match planned {
             Ok(Some(plan)) => {
-                if let Some(narrowed) = narrow_plan(plan, layout.as_ref())
-                    && let Some(failed) = run_upload_bounded(transfer, &narrowed)?
-                {
-                    return Ok(failed);
+                if let Some(narrowed) = narrow_plan(plan, layout.as_ref()) {
+                    let fixed = pin_upload(git, outside_tree.as_ref(), layout.as_ref());
+                    let transfer = fixed.as_ref().map_or(git, |checkout| &checkout.git);
+                    if let Some(failed) = run_upload_bounded(transfer, &narrowed)? {
+                        return Ok(failed);
+                    }
                 }
             }
             Ok(None) => {}
@@ -243,7 +241,7 @@ pub fn run_push(
     // No low-speed abort of the wrapper's own is added to a push (`bounded_push.rs`): it waits while
     //  its connection is open. A limit and time the person set in the environment or in `http.lowSpeedLimit` and
     //  `http.lowSpeedTime` still reach Git (`http.c`, lines 453 to 460 and 1477 to 1478) and still apply.
-    let command = git_command(transfer, arguments);
+    let command = git_command(outside_tree.as_ref().unwrap_or(git), arguments);
     return run_bounded_push(
         command,
         push_patience(git.environment.as_slice()),
@@ -276,20 +274,12 @@ pub async fn run_push_awaiting(
     let region: &[OsString] = arguments.get(1..).unwrap_or_default();
     let directory: PathBuf = git.cwd.clone();
     let config = with_real_git(git.environment.as_slice(), git.real_git.as_path());
-    let lfs = git.lfs;
-    let (layout, transferable) = run_blocking_job_within_the_budget(move || {
-        let found = read_layout_after_success(directory.as_path(), config.as_slice());
-        let ready = !lfs || shared_lfs_settings(found.as_ref());
-        return (found, ready);
+    let layout = run_blocking_job_within_the_budget(move || {
+        return read_layout_after_success(directory.as_path(), config.as_slice());
     })
     .await
     .map_err(refused_job)?;
-    let outside_tree = if transferable {
-        verified_transfer_awaiting(git, layout.as_ref(), arguments).await
-    } else {
-        None
-    };
-    let transfer = outside_tree.as_ref().unwrap_or(git);
+    let outside_tree = verified_transfer_awaiting(git, layout.as_ref(), arguments).await;
     if git.lfs {
         // The pre-check looks `git-lfs` up on the caller's `PATH`, which asks the filesystem, so it is a job of the
         //  blocking pool and never the task that other work of the round shares.
@@ -337,10 +327,12 @@ pub async fn run_push_awaiting(
                 //  the files are read again, and a plan that cannot be narrowed is still pushed by `git-lfs` and Git.
                 // The reading of the worktree's layout asks the filesystem, so it is a job of the blocking pool and never
                 //  the task that other work of the round shares.
-                if let Some(narrowed) = narrow_plan(plan, layout.as_ref())
-                    && let Some(failed) = run_upload_bounded_awaiting(transfer, &narrowed).await?
-                {
-                    return Ok(failed);
+                if let Some(narrowed) = narrow_plan(plan, layout.as_ref()) {
+                    let fixed = pin_upload_awaiting(git, outside_tree.as_ref(), layout.as_ref()).await;
+                    let transfer = fixed.as_ref().map_or(git, |checkout| &checkout.git);
+                    if let Some(failed) = run_upload_bounded_awaiting(transfer, &narrowed).await? {
+                        return Ok(failed);
+                    }
                 }
             }
             Ok(None) => {}
@@ -357,7 +349,7 @@ pub async fn run_push_awaiting(
     // No low-speed abort of the wrapper's own is added to a push (`bounded_push.rs`): it waits while
     //  its connection is open. A limit and time the person set in the environment or in `http.lowSpeedLimit` and
     //  `http.lowSpeedTime` still reach Git (`http.c`, lines 453 to 460 and 1477 to 1478) and still apply.
-    let command = git_command(transfer, arguments);
+    let command = git_command(outside_tree.as_ref().unwrap_or(git), arguments);
     return run_bounded_push_awaiting(
         command,
         push_patience(git.environment.as_slice()),

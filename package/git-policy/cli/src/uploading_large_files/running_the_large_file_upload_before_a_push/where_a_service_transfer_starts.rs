@@ -14,7 +14,6 @@
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_location_without_git::RepoLayout;
 use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::bounded_query_run_of_one_command::QueryOutput;
 use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::{PushGit, run_query, run_query_awaiting};
-use crate::reading_what_git_saved_on_disk::finding_the_git_folders::disk_and_directory_facts::small_file_bytes;
 use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_with_overlay;
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::turning_the_text_of_a_git_settings_file_into_entries::repo_read_config_text::parse_config_text;
 use std::ffi::{OsStr, OsString};
@@ -270,7 +269,7 @@ pub(super) async fn verified_transfer_awaiting(
 
 /// A repository-local LFS file is portable only for recognized endpoints.
 /// Unsupported entries and relative file addresses keep their original context.
-fn independent_lfs_config(bytes: &[u8]) -> bool {
+pub(super) fn independent_lfs_config(bytes: &[u8]) -> bool {
     let Some(entries) = parse_config_text(bytes) else {
         return false;
     };
@@ -281,41 +280,15 @@ fn independent_lfs_config(bytes: &[u8]) -> bool {
         let Ok(value) = std::str::from_utf8(&raw) else {
             return false;
         };
-        if !matches!(entry.key.as_str(), "lfs.url" | "lfs.pushurl") || !independent(value) {
+        // Avoid making another copy of an endpoint with user information or a query.
+        if !matches!(entry.key.as_str(), "lfs.url" | "lfs.pushurl")
+            || value.contains(['@', '?', '#'])
+            || !independent(value)
+        {
             return false;
         }
     }
     return true;
-}
-
-/// Uncertain,
-/// non-regular or different checkout-specific LFS settings
-/// keep the upload in the linked worktree until the last transfer finishes.
-/// Called with repository discovery on the blocking pool.
-pub(super) fn shared_lfs_settings(location: Option<&RepoLayout>) -> bool {
-    let Some(repo) = location else {
-        return false;
-    };
-    if repo.git_dir == repo.common_dir {
-        return false;
-    }
-    let Some(root) = repo.common_dir.parent() else {
-        return false;
-    };
-    let first = repo.worktree_root.join(".lfsconfig");
-    let second = root.join(".lfsconfig");
-    match (std::fs::symlink_metadata(&first), std::fs::symlink_metadata(&second)) {
-        (Err(left), Err(right)) => {
-            return left.kind() == std::io::ErrorKind::NotFound && right.kind() == std::io::ErrorKind::NotFound;
-        }
-        (Ok(left), Ok(right)) if left.is_file() && right.is_file() && left.len() == right.len() => {
-            let Some(bytes) = small_file_bytes(&first) else {
-                return false;
-            };
-            return independent_lfs_config(&bytes) && small_file_bytes(&second).as_ref() == Some(&bytes);
-        }
-        _ => return false,
-    }
 }
 
 /// The query and fallback controls run without accessing a real remote.
