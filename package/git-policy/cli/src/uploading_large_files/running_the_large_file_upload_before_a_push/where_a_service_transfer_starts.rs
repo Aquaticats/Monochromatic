@@ -106,8 +106,13 @@ pub(super) fn outside(
     }
     // A relative PATH entry would search for another program after changing directory.
     for (key, value) in &git.environment {
-        if key == "PATH" && std::env::split_paths(value).any(|path| return !path.is_absolute()) {
-            return None;
+        if key != "PATH" {
+            continue;
+        }
+        for directory in std::env::split_paths(value) {
+            if directory.is_relative() {
+                return None;
+            }
         }
     }
     let overlay = [

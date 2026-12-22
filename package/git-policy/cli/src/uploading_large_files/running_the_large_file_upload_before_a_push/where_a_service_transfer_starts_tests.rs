@@ -6,7 +6,8 @@ use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_ob
 use std::ffi::OsString;
 use std::path::PathBuf;
 
-/// No files are needed. The service already resolved these locations.
+/// No files are needed.
+/// The service already resolved these locations.
 fn linked() -> (PushGit, RepoLayout) {
     let checkout = PathBuf::from("/checkout/worktrees/feature");
     let shared = PathBuf::from("/checkout/.git");
