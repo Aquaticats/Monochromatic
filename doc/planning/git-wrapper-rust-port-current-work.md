@@ -717,3 +717,66 @@ showed nothing a Cloud Run command had printed,
 deleted the record of a machine made while it listed the others,
 and never read the processor load.
 This record cites no owner acceptance of these changes.
+
+## The first whole gate through Rust at 2026-12-22T15:37:11-05:00
+
+A whole gate of `eda055a941` started through `gate_scope_launch`,
+and `gate_verdict` reported its result:
+14,618 of 14,623 tests passed and five failed.
+Two starts before it ended at once,
+because the Pants task passed no systemd addresses and the gate's unit had no search path with `pants`.
+The TypeScript had both defects.
+`f9eb30e8786` repaired them.
+
+None of the five failures is a fault of the wrapper:
+
+- Two doctor tests answered for the slot's `.git` with the state of its registration,
+  a reading the doctor gained later.
+- One test needs a process of another account.
+  In the gate's container process 1 belongs to the account that runs the tests,
+  so the test now names itself as not run there.
+- One file declared its own copy of the shared line feed test.
+- One test expected an interrupted add to be removed without a force after its clone was made.
+  `2d3147fc104` keeps such a clone,
+  as the [owner's answer](../decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md)
+  about unmounted clones asks.
+
+The three TypeScript checks beside that gate could not find `pants`.
+Two files build the arguments of their unit,
+and both pass the search path as of `5c1390c25ee`.
+Another whole gate has to show all of this passing.
+
+The removal guest checks found two faults in the root handler,
+both repaired on `fix/git-policy-cli-remove-a-clone-that-is-not-mounted`:
+
+- [Issue 7217](https://github.com/Aquaticats/Monochromatic/issues/7217):
+  a clone that was not mounted could not be removed,
+  because the handler refused to unmount it.
+- [Issue 7218](https://github.com/Aquaticats/Monochromatic/issues/7218):
+  no force could go past a removal plan that cannot be read,
+  because the handler read the same plan.
+
+Both leave the worktree in place and destroy nothing.
+They reach a person with the next wrapper release and an update of the installed root handler.
+
+Ten of the fifteen guest checks have passed in Rust:
+those the section before this one lists,
+and removal lineage,
+the managed Git lock,
+cancel and settle,
+and the deferred origin.
+Slot moves,
+forced removal,
+adoption,
+step 21 and the checkout boot have repairs and have not passed yet.
+
+`07e0e49414e` starts the rented test,
+destroy,
+branch and gate commands through Rust,
+on `refactor/git-policy-cli-run-the-rented-gate-in-rust`.
+The branch check and the rented gate had still started TypeScript from inside the Rust programs.
+All 27 compared refusals of the test and destroy commands match the TypeScript,
+and 14 of 18 for the other two;
+both versions refuse the remaining four,
+with other words or another exit number.
+This record cites no owner acceptance of these changes.
