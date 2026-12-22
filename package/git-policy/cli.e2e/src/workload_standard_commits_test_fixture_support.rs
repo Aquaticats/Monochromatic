@@ -113,7 +113,8 @@ pub(crate) struct FixtureAttempt {
     pub selected_paths: Vec<String>,
     /// Captured paths with content states.
     pub captured: Vec<FixturePathState>,
-    /// Normalized start time, always zero.
+    /// Normalized start time,
+    /// always zero.
     pub started_at: f64,
     /// Head object name read before launch.
     pub head_before: String,

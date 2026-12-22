@@ -112,7 +112,9 @@ use std::sync::atomic::{
 };
 /// Import future and polling types for dynamic joining.
 /// What:
-///     `Future`, `Pin`, `Context` and `Poll` let the runner poll a dynamic list of lane futures fairly.
+///     `Future`,
+/// `Pin`,
+/// `Context` and `Poll` let the runner poll a dynamic list of lane futures fairly.
 /// Why:
 ///     No third-party join combinator is a direct dependency of this crate.
 ///

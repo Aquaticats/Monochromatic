@@ -63,7 +63,8 @@ impl RunningConnectionWait for ImmediateSettledConnection {
 pub(crate) struct GatedConnectionWait {
     /// Gate for each connection wait in call order.
     gates: Mutex<VecDeque<Option<Arc<ClaimSignal>>>>,
-    /// Number of wait calls reached, stored in a broadcast watch channel.
+    /// Number of wait calls reached,
+    /// stored in a broadcast watch channel.
     calls: watch::Sender<usize>,
 }
 

@@ -187,7 +187,8 @@ impl RunningWorkerProcess for NativeRunning {
     /// What:
     ///  Mark the process settled on a kill request.
     /// Why:
-    ///  The trace workloads do not kill attempts, but the trait requires the operation.
+    ///  The trace workloads do not kill attempts,
+    ///  but the trait requires the operation.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

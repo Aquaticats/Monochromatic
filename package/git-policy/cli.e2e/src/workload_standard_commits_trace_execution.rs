@@ -212,7 +212,8 @@ use std::sync::Arc;
 use tokio::sync::Mutex;
 
 /// What:
-///  New bytes for one change, or the instruction to delete the path.
+///  New bytes for one change,
+///  or the instruction to delete the path.
 /// Why:
 ///  A deletion writes no content while every other change returns exact bytes.
 ///
