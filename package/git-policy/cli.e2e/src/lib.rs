@@ -595,3 +595,69 @@ pub(crate) mod concurrent_process_commands;
 /// waitForMarker({ path, timeoutMs, isSettled });
 /// ```
 pub(crate) mod concurrent_process_markers;
+
+/// What:
+///  The scenario repository option and ready-repository records.
+/// Why:
+///  Setup and workloads read one typed field set with TypeScript's field names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './repository-model-fixture.ts'
+/// ```
+pub mod concurrent_repository_model;
+
+/// What:
+///  The exact repository command record and async runner trait.
+/// Why:
+///  Repository setup crosses the injected command runner boundary without shell text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './process-fixture.ts': CommandSpec and runChecked
+/// ```
+pub mod concurrent_repository_command;
+
+/// What:
+///  Wrapper selection parsing and ELF executable verification.
+/// Why:
+///  The suite must place and verify the native wrapper that shadows real Git.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './wrapper-selection-fixture.ts'
+/// ```
+pub mod concurrent_repository_wrapper_selection;
+
+/// What:
+///  Real Git execution and sequential configuration writers.
+/// Why:
+///  Fixture setup bypasses the wrapper for bootstrap and observation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './real-git-fixture.ts'
+/// ```
+pub mod concurrent_repository_real_git;
+
+/// What:
+///  Seeded remote and repository creation with signing and config hooks.
+/// Why:
+///  Scenario setup materialises exact seed files and requested extras.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './repository-setup-fixture.ts'
+/// ```
+pub mod concurrent_repository_setup;
+
+/// What:
+///  Creation of a ready scenario repository with injectable service and helpers.
+/// Why:
+///  One call assembles paths, environments and options for a scenario workload.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './repository-fixture.ts'
+/// ```
+pub mod concurrent_repository_fixture;
