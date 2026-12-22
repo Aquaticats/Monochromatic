@@ -188,6 +188,59 @@ await describe({
           },
         },),
         it({
+          name: 'stages present optional dependencies and skips absent ones',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(scratchRoot(), 'cli-dependencies-optional-',),
+            );
+            const packageDirectory = join(directory.path, 'pkg',);
+            const cliPath = join(packageDirectory, 'dist', 'final', 'node', 'cli.mjs',);
+            await mkdir(join(packageDirectory, 'dist', 'final', 'node',), { recursive: true, },);
+            await writeFile(
+              join(packageDirectory, 'package.json',),
+              JSON.stringify({ name: 'optional-cli', dependencies: {}, },),
+              'utf8',
+            );
+            await writeFile(
+              cliPath,
+              'import "dep-with-optional";\n',
+              'utf8',
+            );
+            await writePackage({
+              root: packageDirectory,
+              name: 'dep-with-optional',
+              manifest: {
+                optionalDependencies: {
+                  'optional-present': '1.0.0',
+                  'optional-absent': '1.0.0',
+                },
+              },
+              entry: 'export const value = 1;\n',
+            },);
+            await writePackage({
+              root: packageDirectory,
+              name: 'optional-present',
+              manifest: {},
+              entry: 'export const present = true;\n',
+            },);
+            const binDirectory = join(directory.path, 'input', 'bin',);
+            await mkdir(binDirectory, { recursive: true, },);
+            await stageCliDependencies({
+              cliExecutablePath: cliPath,
+              binDirectory,
+            },);
+            expect(
+              await exists(join(binDirectory, 'node_modules', 'dep-with-optional', 'index.js',),),
+            ).toBe(true,);
+            expect(
+              await exists(join(binDirectory, 'node_modules', 'optional-present', 'index.js',),),
+            ).toBe(true,);
+            expect(
+              await exists(join(binDirectory, 'node_modules', 'optional-absent',),),
+            ).toBe(false,);
+          },
+        },),
+        it({
           name: 'refuses a built CLI whose imported package is not installed',
           fn: async () => {
             await using directory = await mkdtempDisposable(

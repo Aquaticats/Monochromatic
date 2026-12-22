@@ -65,20 +65,49 @@ function parseManifestJson({
 }
 
 /**
- Reads runtime dependency names of an installed package.
+ One runtime dependency named by an installed package manifest.
+ */
+export type RuntimeDependency = {
+  /**
+   Package name from the dependency table.
+   */
+  readonly name: string;
+  /**
+   Whether the dependency is listed under `optionalDependencies`.
+   */
+  readonly optional: boolean;
+};
+
+/**
+ Dependency tables read from an installed package manifest, in staging order.
+ */
+const RUNTIME_DEPENDENCY_TABLES = [
+  {
+    field: 'dependencies',
+    optional: false,
+  },
+  {
+    field: 'optionalDependencies',
+    optional: true,
+  },
+] as const;
+
+/**
+ Reads runtime dependencies of an installed package, keeping track of which
+ table each came from so an absent optional dependency does not fail staging.
 
  @param packageDirectory - installed package folder
 
- @returns dependency names from `dependencies` and `optionalDependencies`
+ @returns dependencies from `dependencies` and `optionalDependencies`
 
  @example
  ```ts
- const dependencies = await runtimeDependencyNames(packageDirectory);
+ const dependencies = await runtimeDependencies(packageDirectory);
  ```
  */
-export async function runtimeDependencyNames(
+export async function runtimeDependencies(
   packageDirectory: string,
-): Promise<readonly string[]> {
+): Promise<readonly RuntimeDependency[]> {
   /**
    Manifest text of the installed package.
    */
@@ -96,21 +125,32 @@ export async function runtimeDependencyNames(
     );
   }
   /**
-   Names collected from both dependency tables.
+   Dependencies collected from both tables, each name once in first-seen order.
    */
-  const names: string[] = [];
-  for (const field of [
-    'dependencies',
-    'optionalDependencies',
-  ]) {
+  const dependencies: RuntimeDependency[] = [];
+  /**
+   Names already collected, so an optional table entry cannot repeat a required one.
+   */
+  const seen = new Set<string>();
+  for (const {
+    field,
+    optional,
+  } of RUNTIME_DEPENDENCY_TABLES) {
     /**
      Dependency table value from the manifest.
      */
     const table: unknown = manifest[field];
     if (!isUnknownRecord(table,))
       continue;
-    for (const name of Object.keys(table,))
-      names.push(name,);
+    for (const name of Object.keys(table,)) {
+      if (seen.has(name,))
+        continue;
+      seen.add(name,);
+      dependencies.push({
+        name,
+        optional,
+      },);
+    }
   }
-  return names;
+  return dependencies;
 }

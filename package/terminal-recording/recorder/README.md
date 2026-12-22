@@ -408,6 +408,9 @@ with their runtime dependencies,
 are dereferenced into a `node_modules` folder beside the staged command,
 so a CLI such as `watch-restart` finds `chokidar` without any host folder
 being mounted or shown.
+An optional dependency of a staged package is staged when it is installed
+and skipped when it is absent,
+so platform bindings for other operating systems do not stop staging.
 
 Inside the container:
 

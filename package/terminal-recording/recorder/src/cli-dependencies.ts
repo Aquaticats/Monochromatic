@@ -24,7 +24,7 @@ import {
 } from 'node:path';
 
 import { RecordingEnvironmentError, } from './errors.ts';
-import { runtimeDependencyNames, } from './package-manifest-dependencies.ts';
+import { runtimeDependencies, } from './package-manifest-dependencies.ts';
 
 /**
  Pattern matching an import specifier inside generated `.mjs` output.
@@ -420,15 +420,15 @@ export async function stageCliDependencies({
     },);
     /* oxlint-disable eslint/no-await-in-loop -- reads dependencies before queuing them. */
     /**
-     Runtime dependency names of the staged package.
+     Runtime dependencies of the staged package.
      */
-    const dependencies = await runtimeDependencyNames(installedDirectory,);
+    const dependencies = await runtimeDependencies(installedDirectory,);
     /* oxlint-enable eslint/no-await-in-loop */
     for (const dependency of dependencies) {
       pending.push({
-        name: dependency,
+        name: dependency.name,
         fromDirectory: installedDirectory,
-        optional: false,
+        optional: dependency.optional,
       },);
     }
   }
