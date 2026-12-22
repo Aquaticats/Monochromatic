@@ -1,0 +1,19 @@
+{
+  "request": {
+    "operation": "readSourceLayout",
+    "base": "layout-crate",
+    "childRequest": {
+      "crateRoot": ".",
+      "dataPath": "data.json",
+      "liftsPath": "lifts.json"
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "edition": "2024",
+      "programCrate": "the_program",
+      "sourceFolder": "native"
+    }
+  }
+}

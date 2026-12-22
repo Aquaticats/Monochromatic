@@ -1,0 +1,25 @@
+{
+  "request": {
+    "operation": "programCrate",
+    "childRequest": {
+      "dataCrates": [
+        "a_library"
+      ],
+      "lifts": {
+        "lifted": [
+          "a_lifted"
+        ],
+        "folded": [
+          "a_library"
+        ]
+      }
+    }
+  },
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "SourceLayoutError",
+      "message": "the planning data uses 1 crate names (a_library) and the libraries file names 2 (a_library, a_lifted): the program crate's name is the one name the libraries file does not, and this data leaves 0 (none)"
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "request": {
+    "operation": "layoutBlocksReadingOf",
+    "base": "layout-lists",
+    "childRequest": {
+      "covered": [
+        "dependent-version-bump-check",
+        "disposable-test-folders",
+        "fix-packages-after-copying-a-folder",
+        "parallel-work-within-a-budget",
+        "starting-and-watching-programs"
+      ]
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "covered": [
+        {
+          "block": "layout-disposable-test-folders",
+          "job": "disposable-test-folders"
+        },
+        {
+          "block": "layout-dependent-version-bump-check",
+          "job": "dependent-version-bump-check"
+        },
+        {
+          "block": "layout-parallel-work-within-a-budget",
+          "job": "parallel-work-within-a-budget"
+        },
+        {
+          "block": "layout-fix-packages-after-copying-a-folder",
+          "job": "fix-packages-after-copying-a-folder"
+        }
+      ],
+      "faults": [
+        {
+          "block": "monochromatic-lint.config.jsonc",
+          "message": "The package starting-and-watching-programs is named among the packages this project has covered, and no block of monochromatic-lint.config.jsonc of the shape \"layout-<job>\" covers package/starting-and-watching-programs/core-rust/**/*.rs with the two allow lists beside its crate."
+        }
+      ]
+    }
+  }
+}

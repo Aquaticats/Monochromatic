@@ -1,0 +1,21 @@
+{
+  "request": {
+    "operation": "layoutBlocksReadingOf",
+    "base": "layout-lists",
+    "childRequest": {
+      "covered": []
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "covered": [],
+      "faults": [
+        {
+          "block": "layout-disposable-test-folders",
+          "message": "The block \"layout-disposable-test-folders\" names 2 package folders under package/<job>/core-rust (disposable-test-folders, dependent-version-bump-check), and a layout block of a lifted package names exactly one."
+        }
+      ]
+    }
+  }
+}

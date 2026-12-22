@@ -1,0 +1,18 @@
+{
+  "request": {
+    "operation": "readSourceLayout",
+    "base": "layout-crate",
+    "childRequest": {
+      "crateRoot": ".",
+      "dataPath": "data.json",
+      "liftsPath": "lifts-custom.json"
+    }
+  },
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "SourceLayoutError",
+      "message": "the planning data uses 2 crate names (a_library, the_program) and the libraries file names 1 (a_lifted_crate): the program crate's name is the one name the libraries file does not, and this data leaves 2 (a_library, the_program)"
+    }
+  }
+}

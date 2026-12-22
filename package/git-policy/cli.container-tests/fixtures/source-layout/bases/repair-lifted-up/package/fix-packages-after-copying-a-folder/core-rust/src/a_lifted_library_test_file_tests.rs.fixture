@@ -1,0 +1,4 @@
+//! A library test file, standing in the library's own package, that names a program module and one of its own crate.
+
+use crate::a_library_module::AnotherThing;
+use monochromatic_git_policy_cli::foundation::a_program_module::AThing;

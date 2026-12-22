@@ -1,0 +1,36 @@
+{
+  "request": {
+    "operation": "faultsOfBlock",
+    "tree": {
+      "files": [
+        "package/a/core-rust/layout-allow-list/folder-rule.txt",
+        "package/a/core-rust/layout-allow-list/file-rule.txt"
+      ]
+    },
+    "childRequest": {
+      "job": "a",
+      "block": "layout-a",
+      "files": [
+        "package/a/core-rust/**/*.rs"
+      ],
+      "rules": {
+        "rust/folder-uses-links": {
+          "severity": "error"
+        },
+        "rust/file-order-in-folder": {
+          "severity": "error",
+          "allow": "package/a/core-rust/layout-allow-list/file-rule.txt"
+        }
+      }
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "block": "layout-a",
+        "message": "The block \"layout-a\" names no allow list for rust/folder-uses-links, and the list beside a's crate stands at package/a/core-rust/layout-allow-list/folder-rule.txt."
+      }
+    ]
+  }
+}

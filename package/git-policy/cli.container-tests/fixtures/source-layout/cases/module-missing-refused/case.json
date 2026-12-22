@@ -1,0 +1,16 @@
+{
+  "request": {
+    "operation": "rustSourceFileOfModule",
+    "base": "module-missing",
+    "childRequest": {
+      "module": "a_module_no_file_declares"
+    }
+  },
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "RustModuleFileError",
+      "message": "no file the crate's declarations read declares a module named \"a_module_no_file_declares\": searched the modules of src/lib.rs, found 0 declaring that name; a module a move renamed or dropped leaves this reading with nothing to read"
+    }
+  }
+}

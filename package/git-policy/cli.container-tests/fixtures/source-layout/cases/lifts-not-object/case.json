@@ -1,0 +1,15 @@
+{
+  "request": {
+    "operation": "readLiftedCrates",
+    "childRequest": {
+      "path": "lifts.json"
+    }
+  },
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "SourceLayoutError",
+      "message": "the libraries file '<root>/lifts.json' holds no JSON object, so its two lists cannot be read"
+    }
+  }
+}
