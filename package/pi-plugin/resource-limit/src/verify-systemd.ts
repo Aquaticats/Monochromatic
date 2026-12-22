@@ -27,8 +27,11 @@ import {
  Check the application result separately from controller startup.
 
  @param session - isolate the scope from unrelated Pi sessions
+
  @param home - separate test data from the caller's files
+
  @param profile - expected controller limits
+
  @param action - choose how the approved child ends
  */
 async function checkChild({
@@ -72,8 +75,10 @@ async function checkChild({
     ],
     env: {
       HOME: home,
-      PATH: process.env.PATH,
-      XDG_RUNTIME_DIR: process.env.XDG_RUNTIME_DIR,
+      PATH: process.env
+        .PATH,
+      XDG_RUNTIME_DIR: process.env
+        .XDG_RUNTIME_DIR,
     },
     signal: cancel.signal,
     onData(chunk,) {
@@ -102,13 +107,15 @@ async function checkChild({
     );
     assert.equal(
       result.exitCode,
-      SIGNAL_OFFSET + constants.signals.SIGTERM,
+      SIGNAL_OFFSET + constants.signals
+        .SIGTERM,
     );
   }
   else if (action === 'cancel') {
     assert.equal(
       result.exitCode,
-      SIGNAL_OFFSET + constants.signals.SIGKILL,
+      SIGNAL_OFFSET + constants.signals
+        .SIGKILL,
     );
   }
   else {
@@ -117,7 +124,8 @@ async function checkChild({
       0,
     );
   }
-  process.stdout.write(`verified ${profile} ${action}\n`,);
+  process.stdout
+    .write(`verified ${profile} ${action}\n`,);
 }
 
 //endregion One disposable scoped process
@@ -135,17 +143,26 @@ await mkdir(
   testRoot,
   { recursive: true, },
 );
-/** The existing manager owns the login's real runtime directory. */
+/**
+ The existing manager owns the login's real runtime directory.
+ */
 await using scratch = await mkdtempDisposable(join(
   testRoot,
   'session-budget-',
 ),);
-/** Capture warnings without suppressing a failure of the verification. */
+/**
+ Capture warnings without suppressing a failure of the verification.
+ */
 const warnings: string[] = [];
-/** Every invocation owns a new slice. */
+/**
+ Every invocation owns a new slice.
+ */
 const session = await beginSession(function record(message,) {
   warnings.push(message,);
 },);
+/**
+ Keep the owner alive until all submitted probes finish, including failed ones.
+ */
 await using owner = {
   async [Symbol.asyncDispose](): Promise<void> {
     await endSession(session,);
@@ -155,34 +172,52 @@ assert.deepEqual(
   warnings,
   [],
 );
-/** The unscoped controller must differ from each actual scoped program. */
+/**
+ The unscoped controller must differ from each actual scoped program.
+ */
 const parent = await ownGroup();
 assert.equal(
   parent.startsWith(`${session.group}/`,),
   false,
 );
-for (const profile of [
-  'session',
-  'command',
-  'process',
-] as const) {
-  await checkChild({
+/**
+ No case depends on a different process exiting first.
+ Keep every failure until the controller has collected its other children.
+ */
+const results = await Promise.allSettled([
+  checkChild({
     session,
     home: scratch.path,
-    profile,
+    profile: 'session',
     action: 'exit',
-  },);
-}
-for (const action of [
-  'signal',
-  'cancel',
-] as const) {
-  await checkChild({
+  },),
+  checkChild({
     session,
     home: scratch.path,
     profile: 'command',
-    action,
-  },);
+    action: 'exit',
+  },),
+  checkChild({
+    session,
+    home: scratch.path,
+    profile: 'process',
+    action: 'exit',
+  },),
+  checkChild({
+    session,
+    home: scratch.path,
+    profile: 'command',
+    action: 'signal',
+  },),
+  checkChild({
+    session,
+    home: scratch.path,
+    profile: 'command',
+    action: 'cancel',
+  },),
+],);
+for (const result of results) {
+  if (result.status === 'rejected') throw result.reason;
 }
 
 //endregion Real user manager

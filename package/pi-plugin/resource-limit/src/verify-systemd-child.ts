@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { readFile, } from 'node:fs/promises';
 import { setTimeout as wait, } from 'node:timers/promises';
+import { FIRST_ARGUMENT, } from './artifacts.ts';
 import {
   ownGroup,
   verifyBudget,
@@ -18,8 +19,11 @@ import { inheritedSession, } from './session-owner.ts';
 /**
  The node executable and this probe's path precede the arguments.
  */
-const [, , profile, action,] = process.argv;
-assert.ok((profile === 'session') || (profile === 'command') || (profile === 'process'),);
+const [profile, action,] = process.argv
+  .slice(FIRST_ARGUMENT,);
+assert.ok(
+  (profile === 'session') || (profile === 'command') || (profile === 'process'),
+);
 /**
  Check both the inherited owner and the caller's kernel membership.
  */
@@ -28,7 +32,9 @@ const session = await inheritedSession();
  Session limits apply to the parent slice of a top-level Pi host.
  */
 const group = await ownGroup();
-assert.ok(group.startsWith(`${session.group}/`,),);
+assert.ok(
+  group.startsWith(`${session.group}/`,),
+);
 await verifyBudget({
   group: (profile === 'session') ? session.group : group,
   profile,
@@ -53,12 +59,16 @@ assert.ok(descriptors !== undefined,);
 /**
  Skip the name before reading the two values.
  */
-const [soft, hard,] = descriptors.slice('Max open files'.length,)
-  .trim()
-  .split(/ +/u,);
+const [soft, hard,] = descriptors
+  .slice('Max open files'.length,)
+  .split(' ',)
+  .filter(function nonempty(part,) {
+    return part.length > 0;
+  },);
 assert.equal(
   soft,
-  String(PROFILES[profile].nofile,),
+  String(PROFILES[profile]
+    .nofile,),
 );
 assert.equal(
   hard,
@@ -69,7 +79,8 @@ assert.equal(
 
 //region The caller checks that approval produces exactly one reply
 
-process.stdout.write(`${profile} ready\n`,);
+process.stdout
+  .write(`${profile} ready\n`,);
 if (action === 'signal') {
   process.kill(
     process.pid,
