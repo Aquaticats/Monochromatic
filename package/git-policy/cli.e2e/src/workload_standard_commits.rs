@@ -223,21 +223,10 @@ mod trace_runner;
 #[path = "workload_standard_commits_trace_scenarios.rs"]
 mod trace_scenarios;
 
-/// Re-export the connection observation integration trait and refusal type.
-/// What:
-///     `RunningConnectionWait` is the typed seam for observing a wrapper socket,
-///     and `UnavailableRunningConnection` reports the missing running-process number reader.
-/// Why:
-///     Integration code can supply a correct observer without changing workload dispatch.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { RunningConnectionWait, UnavailableRunningConnection } from './client-connection-fixture.ts';
-/// ```
-pub use self::connection::{
-    RunningConnectionWait,
-    UnavailableRunningConnection,
-};
+/// The trace and client interruption workloads can observe the same running worker.
+pub use self::connection::RunningConnectionWait;
+/// The live observer follows the actual client PID until connection or exit.
+use crate::concurrent_live_queue::LiveQueue;
 /// Re-export the trace operation runner for callers that own a connection observer.
 /// What:
 ///     `run_trace_operations` executes planned trace operations with bounded in-flight lanes.
@@ -426,19 +415,12 @@ pub async fn run(
     context: ScenarioContext<'_, ScenarioRepository>,
     process: &dyn ConcurrentWorkerProcess,
 ) -> Result<Expectations, String> {
-    // What: Use the unavailable connection observer for the exact public entry.
-    // Why: The current worker trait has no process-number reader,
-    //  so trace scenarios report a typed missing prerequisite instead of faking a connection.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // await runWithConnection(name, context, process, unavailableConnection);
-    // ```
+    // Use the process that owns each path claim to observe its preparation.
     return run_with_connection(
         name,
         context,
         process,
-        &UnavailableRunningConnection,
+        &LiveQueue { process },
     )
     .await;
 }
@@ -447,7 +429,7 @@ pub async fn run(
 ///  Run one named workload scenario with an explicit service connection observer.
 /// Why:
 ///  Trace replay waits for the wrapper's connection at a typed seam,
-///  so integration can supply a correct observer while the default entry reports its absence.
+///  so tests can release a claim at a known point in the workload.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

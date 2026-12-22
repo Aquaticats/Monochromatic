@@ -76,15 +76,20 @@ fn observed(answer: ConnectionWait) -> QueueConnection {
 }
 
 /// Only seeing the client hold a socket proves that it connected to the frozen service.
-async fn connection_of(worker: &dyn RunningWorkerProcess) -> Result<QueueConnection, String> {
+pub(crate) async fn worker_connection(worker: &dyn RunningWorkerProcess) -> Result<ConnectionWait, String> {
     if worker.is_settled() {
-        return Ok(QueueConnection::Settled);
+        return Ok(ConnectionWait::Settled);
     }
     let Some(pid) = worker.process_id() else {
         return Err(String::from("an active queued commit has no process ID to check for a connection"));
     };
     let client = WaitingClient { pid, worker };
-    return Ok(observed(wait_for_connection(&client).await?));
+    return wait_for_connection(&client).await;
+}
+
+/// Keep the queue's result vocabulary local to the queue.
+async fn connection_of(worker: &dyn RunningWorkerProcess) -> Result<QueueConnection, String> {
+    return Ok(observed(worker_connection(worker).await?));
 }
 
 /// What:

@@ -85,7 +85,7 @@ use std::pin::Pin;
 ///  Observe whether a running wrapper connected to its commit service or settled.
 /// Why:
 ///  Trace path claims wait for the wrapper's preparation to end,
-///  and the existing worker handle trait exposes no process number for the procfs socket check.
+///  and a client can exit before the first socket lookup.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -107,46 +107,14 @@ pub trait RunningConnectionWait: Send + Sync {
     ) -> WorkerFuture<'a, ConnectionWait>;
 }
 
-/// What:
-///  A connection observer that reports the missing running-process number reader.
-/// Why:
-///  The current `RunningWorkerProcess` trait has no `pid` accessor,
-///  so no faithful socket observation can be made from the exact workload entry without a stub success.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // unavailable when running.pid is absent
-/// ```
-pub struct UnavailableRunningConnection;
-
-/// What:
-///  Implementation of the connection observation trait.
-/// Why:
-///  The default public workload entry reaches this refusal for trace scenarios rather than inventing a result.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// throw new Error('...');
-/// ```
-impl RunningConnectionWait for UnavailableRunningConnection {
-    /// What:
-    ///  Refuse the connection wait with a message naming the missing prerequisite.
-    /// Why:
-    ///  The caller must supply a `RunningConnectionWait` backed by a process handle that exposes its process number.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// throw new Error('...');
-    /// ```
+/// Worker IDs and settlement come from the same process used for queued commits.
+impl RunningConnectionWait for crate::concurrent_live_queue::LiveQueue<'_> {
+    /// Only a socket or the client's exit can release the trace claim before its deadline.
     fn wait_for_connection<'a>(
         &'a self,
-        _running: &'a dyn RunningWorkerProcess,
+        running: &'a dyn RunningWorkerProcess,
     ) -> WorkerFuture<'a, ConnectionWait> {
-        return Box::pin(async {
-            return Err(String::from(
-                "the running worker process handle exposes no process number, so the service connection cannot be observed; provide a RunningConnectionWait implementation",
-            ));
-        });
+        return Box::pin(crate::concurrent_live_queue::worker_connection(running));
     }
 }
 
