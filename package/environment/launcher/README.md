@@ -39,6 +39,10 @@ then run a program with the environment they compute:
 </picture>
 </a>
 
+Both files set `MODE`:
+the value from the tool environment file,
+`.cache/chromapm.env.json`,
+is the one the program gets.
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 
