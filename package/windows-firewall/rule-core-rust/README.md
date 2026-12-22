@@ -70,6 +70,11 @@ compared part by part without regard to letter case,
 so `C:\Games` does not cover `C:\Games2\a.exe`,
 and non-ASCII letters compare too.
 
+A [`PresentFile`](src/windows_rules.rs) carries both the path as found and its real path links resolve to.
+Folder rules are judged by the path as found,
+while the exact Windows rule names the real path,
+because Windows compares a rule with a program's real path rather than the path through a junction or symbolic link.
+
 ## Exact Windows rules
 
 [`compute_windows_rules`](src/windows_rules.rs) expands active stored rules and the
@@ -96,6 +101,10 @@ because a block beats an allow in Windows.
 In that case the block is kept,
 the allow is not emitted,
 and the result names both rules in a `RuleConflict` for a screen to explain.
+The same real file found twice gives one rule.
+Two answers that reach one real file through different folders also decide together:
+a block wins over an allow,
+and the clash is returned as a `RuleConflict`.
 
 A program's unlimited allow inside a blocked folder replaces that file's folder block,
 so the program's own rule survives any number of later checks.

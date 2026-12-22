@@ -64,13 +64,24 @@ fn folder_rule(
     );
 }
 
-/// Builds one present file with a signer.
+/// Builds one present file with a signer and the same real path.
 fn present(
     path: &str,
     signer: Option<&str>,
 ) -> PresentFile {
+    return present_real(path, path, signer);
+}
+
+/// Builds one present file whose path as found differs from its real path through a link,
+/// with a signer.
+fn present_real(
+    path: &str,
+    real_path: &str,
+    signer: Option<&str>,
+) -> PresentFile {
     return PresentFile {
         path: WindowsPath::new(path),
+        real_path: WindowsPath::new(real_path),
         // `.map` and `.to_string()` produce an owned signer when one is present.
         signer: signer.map(|company: &str| return company.to_string()),
     };
@@ -735,5 +746,64 @@ fn paths_with_spaces_and_non_ascii_expand() {
             r"c:\program files (x86)\übung\Café.exe",
             Action::Allow
         )]
+    );
+}
+
+/// A rule for a file found through a link names the real path,
+/// while the folder is judged by the found path.
+#[test]
+fn windows_rule_for_file_uses_real_path_under_found_folder() {
+    let folder: Rule = folder_rule(r"C:\Games", Action::Block);
+    let files: Vec<PresentFile> = vec![present_real(
+        r"C:\Games\link\a.exe",
+        r"C:\Shared\a.exe",
+        None,
+    )];
+    let desired: DesiredRules = compute_windows_rules(&[folder], &files, 0, 50);
+    assert!(desired.conflicts.is_empty());
+    assert_eq!(
+        desired.rules,
+        vec![exact_program(r"C:\Shared\a.exe", Action::Block)]
+    );
+}
+
+/// The same real file found twice gives one Windows rule.
+#[test]
+fn same_real_file_found_twice_gives_one_rule() {
+    let folder: Rule = folder_rule(r"C:\Games", Action::Block);
+    let files: Vec<PresentFile> = vec![
+        present(r"C:\Games\a.exe", None),
+        present_real(r"C:\Games\link\a.exe", r"C:\Games\a.exe", None),
+    ];
+    let desired: DesiredRules = compute_windows_rules(&[folder], &files, 0, 50);
+    assert!(desired.conflicts.is_empty());
+    assert_eq!(
+        desired.rules,
+        vec![exact_program(r"C:\Games\a.exe", Action::Block)]
+    );
+}
+
+/// Two folders reaching one real file through different links make a block win and report a conflict.
+#[test]
+fn two_folders_reaching_one_real_file_report_block_conflict() {
+    let block_folder: Rule = folder_rule(r"C:\Games", Action::Block);
+    let allow_folder: Rule = folder_rule(r"C:\Tools", Action::Allow);
+    let rules: Vec<Rule> = vec![block_folder.clone(), allow_folder.clone()];
+    let files: Vec<PresentFile> = vec![
+        present_real(r"C:\Games\link\a.exe", r"C:\Shared\a.exe", None),
+        present_real(r"C:\Tools\link\a.exe", r"C:\Shared\a.exe", None),
+    ];
+    let desired: DesiredRules = compute_windows_rules(&rules, &files, 0, 50);
+    assert_eq!(
+        desired.rules,
+        vec![exact_program(r"C:\Shared\a.exe", Action::Block)]
+    );
+    assert_eq!(
+        desired.conflicts,
+        vec![RuleConflict {
+            file: WindowsPath::new(r"C:\Shared\a.exe"),
+            block: block_folder,
+            allow: allow_folder,
+        }]
     );
 }

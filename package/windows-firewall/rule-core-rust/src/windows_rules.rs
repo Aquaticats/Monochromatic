@@ -109,18 +109,26 @@ use std::collections::BTreeMap;
 const HOME_REMOTE_ADDRESS: &str = "LocalSubnet";
 
 /// What:
-///     `PresentFile` is one file found on the PC and the valid signer its signature names.
+///     `PresentFile` is one file found on the PC,
+///     its path as found,
+///     its real path and its signer.
 /// Why:
-///     Folder and update-following rules need the file's path and signer together.
+///     Folder rules judge the path as found,
+///     Windows Firewall needs the real path links resolve to,
+///     and update-following notes need the valid signer beside the path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PresentFile = { path: WindowsPath; signer?: string };
+/// type PresentFile = { path: WindowsPath; realPath: WindowsPath; signer?: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct PresentFile {
-    /// Where the file is now.
+    /// Where the file was found,
+    /// used to judge folder rules.
     pub path: WindowsPath,
+    /// The real path links resolve to,
+    /// used in the Windows rule.
+    pub real_path: WindowsPath,
     /// The company its valid signature names,
     /// or `None` when it has none.
     pub signer: Option<String>,
@@ -266,6 +274,8 @@ pub fn compute_windows_rules(
     // An owned list starts empty; `Vec::new()` makes one.
     let mut desired: Vec<WindowsRule> = Vec::new();
     let mut conflicts: Vec<RuleConflict> = Vec::new();
+    // Answers are grouped by the real file path, so two paths reaching one real file decide together.
+    let mut answers_by_real: BTreeMap<&WindowsPath, Vec<&Rule>> = BTreeMap::new();
     for file in present {
         // `.as_deref()` lends the signer text instead of copying the owned String.
         let answers: Vec<&Rule> = answers_for_file(
@@ -275,20 +285,24 @@ pub fn compute_windows_rules(
             now_unix_seconds,
             current_boot_id,
         );
-        // Collect the allows that a wider block covers.
+        let entry = answers_by_real.entry(&file.real_path).or_default();
+        entry.extend(answers);
+    }
+    for (real_path, answers) in &answers_by_real {
+        // Collect the allows that a wider block covers, including across two folders reaching one real file.
         let mut hidden_allows: Vec<&Rule> = Vec::new();
-        for candidate in &answers {
+        for candidate in answers {
             if candidate.action != Action::Allow {
                 continue;
             }
-            for blocker in &answers {
+            for blocker in answers {
                 if blocker.action != Action::Block {
                     continue;
                 }
                 if block_covers_allow(blocker, candidate) {
                     // `(*blocker).clone()` and `(*candidate).clone()` own copies for the conflict record.
                     let conflict: RuleConflict = RuleConflict {
-                        file: file.path.clone(),
+                        file: (*real_path).clone(),
                         block: (*blocker).clone(),
                         allow: (*candidate).clone(),
                     };
@@ -301,11 +315,11 @@ pub fn compute_windows_rules(
                 }
             }
         }
-        for candidate in &answers {
+        for candidate in answers {
             if hidden_allows.contains(candidate) {
                 continue;
             }
-            if let Some(windows_rule) = windows_rule_for_file(&file.path, candidate) {
+            if let Some(windows_rule) = windows_rule_for_file(real_path, candidate) {
                 desired.push(windows_rule);
             }
         }
