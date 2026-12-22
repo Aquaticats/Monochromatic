@@ -130,6 +130,16 @@ fn check_command_case(
     name: &str,
 ) -> CommandOutcome {
     let outcome: CommandOutcome = run_command(arguments, root, root);
+    // Each case names its own disposable checkout or refuses before opening one.
+    let process = std::process::Command::new(env!("CARGO_BIN_EXE_read_crate_loops"))
+        .args(arguments)
+        .current_dir(root)
+        .env("HOME", root)
+        .output()
+        .expect("start the compiled loop reader");
+    assert_eq!(process.status.code(), Some(outcome.status), "binary status {name}");
+    assert_eq!(process.stdout, outcome.stdout.as_bytes(), "binary stdout {name}");
+    assert_eq!(process.stderr, outcome.stderr.as_bytes(), "binary stderr {name}");
     assert_eq!(
         outcome.status,
         expected["status"].as_i64().expect("status is a number") as i32,
