@@ -772,3 +772,157 @@ pub mod mutation_plan_campaign_passes;
 /// import { mapInSequence } from './in-sequence.ts';
 /// ```
 pub mod mutation_plan_in_sequence;
+
+/// What:
+///  Typed outcomes of supervised programs,
+///  signal names and exit-status mapping.
+/// Why:
+///  Program runners share one result record and Node-compatible signal names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ProgramResult = { status: number; stderr: string };
+/// ```
+pub mod bounded_tool_output;
+
+/// What:
+///  Typed failures of the supervised program runner.
+/// Why:
+///  Start,
+///  wait,
+///  deadline and tooling refusals keep Node error names and exact messages.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CargoMutantsToolingError } from './error.ts';
+/// ```
+pub mod bounded_tool_error;
+
+/// What:
+///  Process-group end and the fixture reaper.
+/// Why:
+///  A fixture program and its descendants end with their leader or their owner process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { killGroup, watchGroup, unwatchGroup } from './fixture-process-group.ts';
+/// ```
+pub mod bounded_tool_process_group;
+
+/// What:
+///  Typed options for one supervised tool call.
+/// Why:
+///  The program,
+///  captured and fixture runners share one options record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Options = { deadlineMs?: number; stdin: StandardInput; stdout: OutputTarget; stderr: OutputTarget };
+/// ```
+pub mod bounded_tool_command_options;
+
+/// What:
+///  Bridge from synchronous callers to the tokio supervisor.
+/// Why:
+///  Sync calls run in place on a multi-thread runtime and on a fresh runtime otherwise.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await future;
+/// ```
+pub mod bounded_tool_runtime_bridge;
+
+/// What:
+///  Reusable typed tool calls with working directory,
+///  arguments,
+///  standard-input bytes and bounded captured output under tokio.
+/// Why:
+///  Git and fixture callers share one supervised command API.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const result = await runCaptured({ program, args, capture: true });
+/// ```
+pub mod bounded_tool_command;
+
+/// What:
+///  The typed request that builds a command and chooses its deadline.
+/// Why:
+///  The Git crate names program,
+///  arguments,
+///  working directory and input bytes in one value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Request = { program: string; args: string[]; cwd?: string; input?: Buffer };
+/// ```
+pub mod bounded_tool_command_request;
+
+/// What:
+///  The `runProgram` behavior with status,
+///  captured standard error and optional deadline.
+/// Why:
+///  Launch and claim-sync callers need the exact TypeScript result and diagnostics.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runProgram } from './run-program.ts';
+/// ```
+pub mod bounded_tool_program;
+
+/// What:
+///  The `runCaptured` behavior with status,
+///  signal name and both captured streams.
+/// Why:
+///  Podman and scope callers need exact captured outcomes and environment replacement.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runCaptured } from './run-captured.ts';
+/// ```
+pub mod bounded_tool_captured;
+
+/// What:
+///  Disposable fixture directory layout and environment.
+/// Why:
+///  Fixture programs run in a clean directory under the build directory with recorded artifacts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const fake = await createFakePodman();
+/// ```
+pub mod bounded_tool_fixture_directory;
+
+/// What:
+///  Readers for fixture call logs and evidence trees.
+/// Why:
+///  Fixture outcomes compare recorded calls and target files consistently.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readTree, splitCalls } from './fixture-program-reading.ts';
+/// ```
+pub mod bounded_tool_fixture_reading;
+
+/// What:
+///  The `runInFixture` behavior with ceilings,
+///  process groups and artifact reads.
+/// Why:
+///  Fixture controls run native programs without leaving descendants or losing recorded artifacts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runInFixture, runShellCommand } from './run-fixture-program.ts';
+/// ```
+pub mod bounded_tool_run_fixture;
+
+/// What:
+///  Executors for the inert modes of the native fixture helper binary.
+/// Why:
+///  The helper binary parses its modes with clap and delegates each inert behavior to one tested function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runMode(mode): number { ... }
+/// ```
+pub mod bounded_tool_fixture_actions;

@@ -1,0 +1,128 @@
+{
+  "sourceCommit": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "module": "src/run-captured.ts",
+  "cases": [
+    {
+      "id": "runs with the caller environment when none is given",
+      "input": {
+        "program": "<PROGRAM>",
+        "args": [
+          "env-pair",
+          "RUN_CAPTURED_PROBE",
+          "RUN_CAPTURED_INHERITED"
+        ],
+        "capture": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "status": 0,
+          "signal": "",
+          "stdout": "unset inherited",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "id": "runs with exactly the given environment, nothing inherited",
+      "input": {
+        "program": "<PROGRAM>",
+        "args": [
+          "env-pair",
+          "RUN_CAPTURED_PROBE",
+          "RUN_CAPTURED_INHERITED"
+        ],
+        "capture": true,
+        "environment": {
+          "RUN_CAPTURED_PROBE": "given"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "status": 0,
+          "signal": "",
+          "stdout": "given unset",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "id": "captures standard output and error apart for a failing program",
+      "input": {
+        "program": "<PROGRAM>",
+        "args": [
+          "streams",
+          "out",
+          "err",
+          "7"
+        ],
+        "capture": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "status": 7,
+          "signal": "",
+          "stdout": "out",
+          "stderr": "err"
+        }
+      }
+    },
+    {
+      "id": "reports the signal that ended the call and status one",
+      "input": {
+        "program": "<PROGRAM>",
+        "args": [
+          "signal",
+          "SIGKILL"
+        ],
+        "capture": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "status": 1,
+          "signal": "SIGKILL",
+          "stdout": "",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "id": "returns empty captured streams when capture is off",
+      "input": {
+        "program": "<PROGRAM>",
+        "args": [
+          "exit",
+          "0"
+        ],
+        "capture": false
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "status": 0,
+          "signal": "",
+          "stdout": "",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "id": "rejects when the program is not installed",
+      "input": {
+        "program": "definitely-not-an-installed-program",
+        "args": [],
+        "capture": true
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "Error",
+          "message": "spawn definitely-not-an-installed-program ENOENT"
+        }
+      }
+    }
+  ]
+}
