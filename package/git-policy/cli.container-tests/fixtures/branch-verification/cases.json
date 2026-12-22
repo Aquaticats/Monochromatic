@@ -1345,7 +1345,18 @@
       "sourceTest": "reads the main checkout from the first worktree block",
       "operation": "mainCheckoutOf",
       "input": {
-        "root": "<root>/repo"
+        "root": "<root>/repo",
+        "answers": [
+          {
+            "args": [
+              "worktree",
+              "list",
+              "--porcelain"
+            ],
+            "status": 0,
+            "stdout": "worktree /w\nHEAD abc\n\nworktree /v\nbranch refs/heads/topic\n"
+          }
+        ]
       },
       "expected": {
         "ok": true,
@@ -1365,7 +1376,18 @@
       "sourceTest": "refuses a worktree listing that failed",
       "operation": "mainCheckoutOf",
       "input": {
-        "root": "<root>/repo"
+        "root": "<root>/repo",
+        "answers": [
+          {
+            "args": [
+              "worktree",
+              "list",
+              "--porcelain"
+            ],
+            "status": 1,
+            "stderr": "fatal: not a repository\n"
+          }
+        ]
       },
       "expected": {
         "ok": false,
@@ -1388,7 +1410,18 @@
       "sourceTest": "refuses a listing with no worktree block",
       "operation": "mainCheckoutOf",
       "input": {
-        "root": "<root>/repo"
+        "root": "<root>/repo",
+        "answers": [
+          {
+            "args": [
+              "worktree",
+              "list",
+              "--porcelain"
+            ],
+            "status": 0,
+            "stdout": ""
+          }
+        ]
       },
       "expected": {
         "ok": false,
@@ -1411,7 +1444,18 @@
       "sourceTest": "refuses the first block when it names no worktree path",
       "operation": "mainCheckoutOf",
       "input": {
-        "root": "<root>/repo"
+        "root": "<root>/repo",
+        "answers": [
+          {
+            "args": [
+              "worktree",
+              "list",
+              "--porcelain"
+            ],
+            "status": 0,
+            "stdout": "HEAD abc\n"
+          }
+        ]
       },
       "expected": {
         "ok": false,
@@ -1435,7 +1479,18 @@
       "operation": "standingWorktreeOf",
       "input": {
         "repositoryRoot": "<root>/repo",
-        "branch": "fix/topic"
+        "branch": "fix/topic",
+        "answers": [
+          {
+            "args": [
+              "worktree",
+              "list",
+              "--porcelain"
+            ],
+            "status": 0,
+            "stdout": "worktree /w\nHEAD abc\n\nworktree /v\nbranch refs/heads/fix/topic\n"
+          }
+        ]
       },
       "expected": {
         "ok": true,
@@ -1456,7 +1511,18 @@
       "operation": "standingWorktreeOf",
       "input": {
         "repositoryRoot": "<root>/repo",
-        "branch": "fix/topic"
+        "branch": "fix/topic",
+        "answers": [
+          {
+            "args": [
+              "worktree",
+              "list",
+              "--porcelain"
+            ],
+            "status": 0,
+            "stdout": "worktree /w\nHEAD abc\nbranch refs/heads/other\n"
+          }
+        ]
       },
       "expected": {
         "ok": true,
@@ -1479,7 +1545,18 @@
       "operation": "standingWorktreeOf",
       "input": {
         "repositoryRoot": "<root>/repo",
-        "branch": "fix/topic"
+        "branch": "fix/topic",
+        "answers": [
+          {
+            "args": [
+              "worktree",
+              "list",
+              "--porcelain"
+            ],
+            "status": 0,
+            "stdout": "HEAD abc\nbranch refs/heads/fix/topic\n"
+          }
+        ]
       },
       "expected": {
         "ok": true,
@@ -1502,7 +1579,18 @@
       "operation": "standingWorktreeOf",
       "input": {
         "repositoryRoot": "<root>/repo",
-        "branch": "fix/topic"
+        "branch": "fix/topic",
+        "answers": [
+          {
+            "args": [
+              "worktree",
+              "list",
+              "--porcelain"
+            ],
+            "status": 1,
+            "stdout": "out\n"
+          }
+        ]
       },
       "expected": {
         "ok": false,
@@ -1525,7 +1613,8 @@
       "sourceTest": "tells a regular file from a folder and a missing path",
       "operation": "isAFileAt",
       "input": {
-        "path": "<root>/a-file"
+        "path": "<root>/a-file",
+        "answers": []
       },
       "expected": {
         "ok": true,
@@ -1539,7 +1628,8 @@
       "sourceTest": "tells a regular file from a folder and a missing path",
       "operation": "isAFileAt",
       "input": {
-        "path": "<root>/a-folder"
+        "path": "<root>/a-folder",
+        "answers": []
       },
       "expected": {
         "ok": true,
@@ -1553,7 +1643,8 @@
       "sourceTest": "tells a regular file from a folder and a missing path",
       "operation": "isAFileAt",
       "input": {
-        "path": "<root>/absent-file"
+        "path": "<root>/absent-file",
+        "answers": []
       },
       "expected": {
         "ok": true,
@@ -1568,7 +1659,17 @@
       "operation": "removeMadeWorktree",
       "input": {
         "repositoryRoot": "<root>/repo",
-        "worktree": "<root>/made"
+        "worktree": "<root>/made",
+        "answers": [
+          {
+            "args": [
+              "worktree",
+              "remove",
+              "<root>/made"
+            ],
+            "status": 0
+          }
+        ]
       },
       "expected": {
         "ok": true,
@@ -1593,7 +1694,18 @@
       "operation": "removeMadeWorktree",
       "input": {
         "repositoryRoot": "<root>/repo",
-        "worktree": "<root>/made"
+        "worktree": "<root>/made",
+        "answers": [
+          {
+            "args": [
+              "worktree",
+              "remove",
+              "<root>/made"
+            ],
+            "status": 1,
+            "stderr": "fatal: cannot remove\n"
+          }
+        ]
       },
       "expected": {
         "ok": true,
@@ -1618,7 +1730,18 @@
       "operation": "ensureWorktreeForBranch",
       "input": {
         "repositoryRoot": "<root>/repo",
-        "branch": "fix/topic"
+        "branch": "fix/topic",
+        "answers": [
+          {
+            "args": [
+              "worktree",
+              "list",
+              "--porcelain"
+            ],
+            "status": 0,
+            "stdout": "worktree <root>/half\nHEAD abc\nbranch refs/heads/fix/topic\n"
+          }
+        ]
       },
       "expected": {
         "ok": false,
@@ -1642,7 +1765,36 @@
       "operation": "ensureWorktreeForBranch",
       "input": {
         "repositoryRoot": "<root>/repo",
-        "branch": "fix/topic"
+        "branch": "fix/topic",
+        "answers": [
+          {
+            "args": [
+              "worktree",
+              "list",
+              "--porcelain"
+            ],
+            "status": 0,
+            "stdout": "worktree /repo\nHEAD abc\n"
+          },
+          {
+            "args": [
+              "worktree",
+              "add",
+              "<root>/repo/.claude/worktrees/checked-at-beam-topic",
+              "fix/topic"
+            ],
+            "status": 0
+          },
+          {
+            "args": [
+              "worktree",
+              "list",
+              "--porcelain"
+            ],
+            "status": 0,
+            "stdout": "worktree /repo\nHEAD abc\n\nworktree <root>/repo/.claude/worktrees/checked-at-beam-topic\nHEAD abc\nbranch refs/heads/fix/topic\n"
+          }
+        ]
       },
       "expected": {
         "ok": true,
@@ -1680,7 +1832,37 @@
       "operation": "ensureWorktreeForBranch",
       "input": {
         "repositoryRoot": "<root>/repo",
-        "branch": "fix/topic"
+        "branch": "fix/topic",
+        "answers": [
+          {
+            "args": [
+              "worktree",
+              "list",
+              "--porcelain"
+            ],
+            "status": 0,
+            "stdout": "worktree /repo\nHEAD abc\n"
+          },
+          {
+            "args": [
+              "worktree",
+              "add",
+              "<root>/repo/.claude/worktrees/checked-at-beam-topic",
+              "fix/topic"
+            ],
+            "status": 1,
+            "stderr": "fatal: branch checked out elsewhere\n"
+          },
+          {
+            "args": [
+              "worktree",
+              "list",
+              "--porcelain"
+            ],
+            "status": 0,
+            "stdout": "worktree /repo\nHEAD abc\n"
+          }
+        ]
       },
       "expected": {
         "ok": false,
@@ -1714,7 +1896,18 @@
       "sourceTest": "reads status and ignores Pants work folder",
       "operation": "worktreeChangesOf",
       "input": {
-        "worktree": "<root>/repo"
+        "worktree": "<root>/repo",
+        "answers": [
+          {
+            "args": [
+              "--no-optional-locks",
+              "status",
+              "--short"
+            ],
+            "status": 0,
+            "stdout": " M tracked.txt\n?? .pants.d/\n?? other.txt\n"
+          }
+        ]
       },
       "expected": {
         "ok": true,
@@ -1734,7 +1927,18 @@
       "sourceTest": "reads an empty status as clean",
       "operation": "worktreeChangesOf",
       "input": {
-        "worktree": "<root>/repo"
+        "worktree": "<root>/repo",
+        "answers": [
+          {
+            "args": [
+              "--no-optional-locks",
+              "status",
+              "--short"
+            ],
+            "status": 0,
+            "stdout": "\n"
+          }
+        ]
       },
       "expected": {
         "ok": true,
@@ -1754,7 +1958,19 @@
       "sourceTest": "refuses a failed status query with its tail",
       "operation": "worktreeChangesOf",
       "input": {
-        "worktree": "<root>/repo"
+        "worktree": "<root>/repo",
+        "answers": [
+          {
+            "args": [
+              "--no-optional-locks",
+              "status",
+              "--short"
+            ],
+            "status": 1,
+            "stderr": "fatal: boom\n",
+            "stdout": "ignored\n"
+          }
+        ]
       },
       "expected": {
         "ok": false,
@@ -1777,7 +1993,18 @@
       "sourceTest": "accepts a clean worktree",
       "operation": "assertWorktreeClean",
       "input": {
-        "worktree": "<root>/repo"
+        "worktree": "<root>/repo",
+        "answers": [
+          {
+            "args": [
+              "--no-optional-locks",
+              "status",
+              "--short"
+            ],
+            "status": 0,
+            "stdout": ""
+          }
+        ]
       },
       "expected": {
         "ok": true,
@@ -1797,7 +2024,18 @@
       "sourceTest": "refuses a worktree with uncommitted changes",
       "operation": "assertWorktreeClean",
       "input": {
-        "worktree": "<root>/repo"
+        "worktree": "<root>/repo",
+        "answers": [
+          {
+            "args": [
+              "--no-optional-locks",
+              "status",
+              "--short"
+            ],
+            "status": 0,
+            "stdout": " M a.txt\n"
+          }
+        ]
       },
       "expected": {
         "ok": false,
@@ -1820,7 +2058,18 @@
       "sourceTest": "cuts a long status list at the refusal width",
       "operation": "assertWorktreeClean",
       "input": {
-        "worktree": "<root>/repo"
+        "worktree": "<root>/repo",
+        "answers": [
+          {
+            "args": [
+              "--no-optional-locks",
+              "status",
+              "--short"
+            ],
+            "status": 0,
+            "stdout": " M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n"
+          }
+        ]
       },
       "expected": {
         "ok": false,
@@ -1844,7 +2093,8 @@
       "operation": "mergeMainIntoBranchIfAsked",
       "input": {
         "worktree": "<root>/repo",
-        "mergeMain": false
+        "mergeMain": false,
+        "answers": []
       },
       "expected": {
         "ok": true,
@@ -1861,7 +2111,18 @@
       "operation": "mergeMainIntoBranchIfAsked",
       "input": {
         "worktree": "<root>/repo",
-        "mergeMain": true
+        "mergeMain": true,
+        "answers": [
+          {
+            "args": [
+              "merge",
+              "--no-edit",
+              "main"
+            ],
+            "status": 0,
+            "stdout": "Already up to date.\n"
+          }
+        ]
       },
       "expected": {
         "ok": true,
@@ -1886,7 +2147,28 @@
       "operation": "mergeMainIntoBranchIfAsked",
       "input": {
         "worktree": "<root>/repo",
-        "mergeMain": true
+        "mergeMain": true,
+        "answers": [
+          {
+            "args": [
+              "merge",
+              "--no-edit",
+              "main"
+            ],
+            "status": 1,
+            "stdout": "CONFLICT\n",
+            "stderr": "boom\n"
+          },
+          {
+            "args": [
+              "diff",
+              "--name-only",
+              "--diff-filter=U"
+            ],
+            "status": 0,
+            "stdout": "a.txt\nb.txt\n"
+          }
+        ]
       },
       "expected": {
         "ok": false,
@@ -1914,7 +2196,17 @@
       "sourceTest": "reads and trims the worktree head commit",
       "operation": "headCommitOfWorktree",
       "input": {
-        "worktree": "<root>/repo"
+        "worktree": "<root>/repo",
+        "answers": [
+          {
+            "args": [
+              "rev-parse",
+              "HEAD"
+            ],
+            "status": 0,
+            "stdout": "abc123\n"
+          }
+        ]
       },
       "expected": {
         "ok": true,
@@ -1933,7 +2225,17 @@
       "sourceTest": "refuses when git cannot name the head commit",
       "operation": "headCommitOfWorktree",
       "input": {
-        "worktree": "<root>/repo"
+        "worktree": "<root>/repo",
+        "answers": [
+          {
+            "args": [
+              "rev-parse",
+              "HEAD"
+            ],
+            "status": 128,
+            "stderr": "fatal: no head\n"
+          }
+        ]
       },
       "expected": {
         "ok": false,
@@ -1996,7 +2298,27 @@
       "input": {
         "worktree": "<root>/repo",
         "branch": "fix/topic",
-        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "answers": [
+          {
+            "args": [
+              "ls-remote",
+              "origin",
+              "refs/heads/fix/topic"
+            ],
+            "status": 0,
+            "stdout": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\trefs/heads/fix/topic\n"
+          },
+          {
+            "args": [
+              "ls-remote",
+              "origin",
+              "refs/heads/fix/topic"
+            ],
+            "status": 0,
+            "stdout": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\trefs/heads/fix/topic\n"
+          }
+        ]
       },
       "expected": {
         "ok": true,
@@ -2027,7 +2349,36 @@
       "input": {
         "worktree": "<root>/repo",
         "branch": "fix/topic",
-        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "answers": [
+          {
+            "args": [
+              "ls-remote",
+              "origin",
+              "refs/heads/fix/topic"
+            ],
+            "status": 0,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "push",
+              "origin",
+              "refs/heads/fix/topic:refs/heads/fix/topic"
+            ],
+            "status": 0,
+            "stdout": "pushed\n"
+          },
+          {
+            "args": [
+              "ls-remote",
+              "origin",
+              "refs/heads/fix/topic"
+            ],
+            "status": 0,
+            "stdout": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\trefs/heads/fix/topic\n"
+          }
+        ]
       },
       "expected": {
         "ok": true,
@@ -2064,7 +2415,36 @@
       "input": {
         "worktree": "<root>/repo",
         "branch": "fix/topic",
-        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "answers": [
+          {
+            "args": [
+              "ls-remote",
+              "origin",
+              "refs/heads/fix/topic"
+            ],
+            "status": 0,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "push",
+              "origin",
+              "refs/heads/fix/topic:refs/heads/fix/topic"
+            ],
+            "status": 1,
+            "stderr": "rejected\n"
+          },
+          {
+            "args": [
+              "ls-remote",
+              "origin",
+              "refs/heads/fix/topic"
+            ],
+            "status": 0,
+            "stdout": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\trefs/heads/fix/topic\n"
+          }
+        ]
       },
       "expected": {
         "ok": true,
@@ -4834,7 +5214,14 @@
       "operation": "listPrefixOf",
       "input": {
         "prefix": "qa-",
-        "backendKind": "local-beam-gcloud"
+        "backendKind": "local-beam-gcloud",
+        "mvmAnswers": [
+          {
+            "status": 0,
+            "stdout": "qa-r1                    active libvirt\n",
+            "stderr": ""
+          }
+        ]
       },
       "expected": {
         "listed": {
@@ -4865,7 +5252,14 @@
       "operation": "listPrefixOf",
       "input": {
         "prefix": "qa-",
-        "backendKind": "ovh"
+        "backendKind": "ovh",
+        "mvmAnswers": [
+          {
+            "status": 1,
+            "stderr": "listing failed\n",
+            "stdout": "ignored\n"
+          }
+        ]
       },
       "expected": {
         "listed": {
@@ -4895,7 +5289,19 @@
       "input": {
         "letters": "qa",
         "testLetters": "qb",
-        "backendKind": "local-beam-gcloud"
+        "backendKind": "local-beam-gcloud",
+        "mvmAnswers": [
+          {
+            "status": 0,
+            "stdout": "qa-r1 active\nqa-r2 active\nqa-r1 active\nzb-r1 active\n",
+            "stderr": ""
+          },
+          {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        ]
       },
       "expected": {
         "state": {
@@ -4974,7 +5380,51 @@
         },
         "argv": [
           "<root>/main-one-machine-green-and-lands/beam.json"
-        ]
+        ],
+        "taskAnswers": [
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 100,
+            "stdout": "        FAIL [   1.000s] (1/1) crate known::a_test\n     Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped\n"
+          },
+          {
+            "status": 0,
+            "stdout": "     Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped\n"
+          },
+          {
+            "status": 0,
+            "stdout": "     Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped\n"
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ],
+        "landingAnswers": [
+          {
+            "status": 0,
+            "stdout": "bundles exit 0 \nLANDED fix/topic\n"
+          }
+        ],
+        "mvmAnswers": [
+          {
+            "status": 0,
+            "stdout": ""
+          },
+          {
+            "status": 0,
+            "stdout": ""
+          }
+        ],
+        "measureWorktree": true,
+        "captureSlots": false
       },
       "expected": {
         "ok": true,
@@ -5139,7 +5589,43 @@
         },
         "argv": [
           "<root>/main-two-machines-slots/beam.json"
-        ]
+        ],
+        "taskAnswers": [
+          {
+            "status": 0
+          },
+          {
+            "status": 0,
+            "stdout": "     Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped\n"
+          },
+          {
+            "status": 0,
+            "stdout": "     Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped\n"
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ],
+        "landingAnswers": [
+          {
+            "status": 0
+          }
+        ],
+        "mvmAnswers": [
+          {
+            "status": 0,
+            "stdout": ""
+          },
+          {
+            "status": 0,
+            "stdout": ""
+          }
+        ],
+        "measureWorktree": false,
+        "captureSlots": true
       },
       "expected": {
         "ok": true,
@@ -5280,7 +5766,36 @@
         },
         "argv": [
           "<root>/main-red-test-does-not-land/beam.json"
-        ]
+        ],
+        "taskAnswers": [
+          {
+            "status": 100,
+            "stdout": "        FAIL [   1.000s] (1/1) crate a::new_failure\n     Summary [   1.000s] 1 test run: 0 passed, 1 failed\n"
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ],
+        "landingAnswers": [
+          {
+            "status": 0
+          }
+        ],
+        "mvmAnswers": [
+          {
+            "status": 0,
+            "stdout": ""
+          },
+          {
+            "status": 0,
+            "stdout": ""
+          }
+        ],
+        "measureWorktree": true,
+        "captureSlots": false
       },
       "expected": {
         "ok": true,
@@ -5382,7 +5897,36 @@
         },
         "argv": [
           "<root>/main-no-tests-does-not-land/beam.json"
-        ]
+        ],
+        "taskAnswers": [
+          {
+            "status": 0,
+            "stdout": "nothing ran\n"
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ],
+        "landingAnswers": [
+          {
+            "status": 0
+          }
+        ],
+        "mvmAnswers": [
+          {
+            "status": 0,
+            "stdout": ""
+          },
+          {
+            "status": 0,
+            "stdout": ""
+          }
+        ],
+        "measureWorktree": false,
+        "captureSlots": false
       },
       "expected": {
         "ok": true,
@@ -5484,7 +6028,39 @@
         },
         "argv": [
           "<root>/main-account-full-waits/beam.json"
-        ]
+        ],
+        "taskAnswers": [
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ],
+        "landingAnswers": [
+          {
+            "status": 0
+          }
+        ],
+        "mvmAnswers": [
+          {
+            "status": 0,
+            "stdout": ""
+          },
+          {
+            "status": 0,
+            "stdout": ""
+          }
+        ],
+        "measureWorktree": false,
+        "captureSlots": false
       },
       "expected": {
         "ok": true,
@@ -5599,7 +6175,32 @@
         },
         "argv": [
           "<root>/main-leftover-listing-does-not-land/beam.json"
-        ]
+        ],
+        "taskAnswers": [
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ],
+        "landingAnswers": [
+          {
+            "status": 0
+          }
+        ],
+        "mvmAnswers": [
+          {
+            "status": 0,
+            "stdout": "qa-r1 active\n"
+          },
+          {
+            "status": 0,
+            "stdout": ""
+          }
+        ],
+        "measureWorktree": false,
+        "captureSlots": false
       },
       "expected": {
         "ok": true,
@@ -5685,7 +6286,36 @@
         },
         "argv": [
           "<root>/main-step-throws-cleans-up/beam.json"
-        ]
+        ],
+        "taskAnswers": [
+          {
+            "status": 0,
+            "throw": "step exploded"
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ],
+        "landingAnswers": [
+          {
+            "status": 0
+          }
+        ],
+        "mvmAnswers": [
+          {
+            "status": 0,
+            "stdout": ""
+          },
+          {
+            "status": 0,
+            "stdout": ""
+          }
+        ],
+        "measureWorktree": true,
+        "captureSlots": false
       },
       "expected": {
         "ok": false,
@@ -5777,7 +6407,38 @@
         },
         "argv": [
           "<root>/main-landing-failure/beam.json"
-        ]
+        ],
+        "taskAnswers": [
+          {
+            "status": 0,
+            "stdout": "     Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped\n"
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ],
+        "landingAnswers": [
+          {
+            "status": 2,
+            "stdout": "RED one check\n",
+            "stderr": "error: failed\n"
+          }
+        ],
+        "mvmAnswers": [
+          {
+            "status": 0,
+            "stdout": ""
+          },
+          {
+            "status": 0,
+            "stdout": ""
+          }
+        ],
+        "measureWorktree": true,
+        "captureSlots": false
       },
       "expected": {
         "ok": true,
