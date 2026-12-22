@@ -305,6 +305,28 @@ fn required(variable: &str) -> String {
     });
 }
 
+/// An idle history event can be held after another test has used the sweep allowance.
+/// The handler admits an unanswered request in the same window.
+/// Leave the actual budget in place and keep serving the add until the existing deadline.
+fn idle_sweep_waits_for_work(code: Option<i32>, report: &str) -> bool {
+    use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::running_the_root_handler_and_the_sweep_it_begins::handler_mode_dispatch::EXIT_REFUSED;
+    return code == Some(EXIT_REFUSED) && report.lines().any(|line| {
+        return line.starts_with("held: the pass budget is spent for this window (")
+            && line.ends_with("asks the next trigger to sweep.");
+    });
+}
+
+/// A refused pass is an error unless it names the idle event allowance.
+#[test]
+fn only_the_named_idle_sweep_can_wait_for_the_next_request() {
+    use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::running_the_root_handler_and_the_sweep_it_begins::handler_mode_dispatch::EXIT_REFUSED;
+    let line = "held: the pass budget is spent for this window (1000 ms spent, 1000 ms allowed in 60 s from 2026-12-22T05:37:51.003Z). The mark /run/git-worktree-clone-mount-sweeps/another-pass-is-due asks the next trigger to sweep.";
+    assert!(idle_sweep_waits_for_work(Some(EXIT_REFUSED), line));
+    assert!(!idle_sweep_waits_for_work(None, line));
+    assert!(!idle_sweep_waits_for_work(Some(EXIT_REFUSED), "the clone cannot be mounted"));
+    assert!(!idle_sweep_waits_for_work(Some(EXIT_REFUSED), "held: the pass budget is spent for this window ("));
+}
+
 /// The fixture the arm drives.
 struct Fixture {
     /// The checkout root.
@@ -483,7 +505,9 @@ impl Fixture {
             );
         let output: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
             .expect("the root handler's sweep runs within the arm's ceiling");
-        if !output.status.success() {
+        if !output.status.success()
+            && !idle_sweep_waits_for_work(output.status.code(), &String::from_utf8_lossy(&output.stderr))
+        {
             panic!(
                 "the root handler sweep failed ({:?}): stdout `{}`, stderr `{}`",
                 output.status.code(),
