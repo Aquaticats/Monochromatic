@@ -10,6 +10,53 @@ and built artifacts use `Error.isError` (`doc/decision/npm-publishing.md`,
 
 Watch source files and restart a long-running child process on content change.
 
+## What it does
+
+Give it the folders to watch and the command to run:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/watch-restart/cli/asset/readme/restart-on-change.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/restart-on-change-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/restart-on-change-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/restart-on-change-still-light.svg">
+<img src="asset/readme/restart-on-change-animated-light.svg" width="1124" height="464" alt="Terminal recording: watch-restart starts a small server, src/server.js is edited, and watch-restart stops the server and starts the new version.">
+</picture>
+</a>
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+A line that starts with `[outside the terminal]` is the recording's own note that a file was changed.
+
+A save that changes no byte restarts nothing:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/watch-restart/cli/asset/readme/ignore-unchanged-save.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/ignore-unchanged-save-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/ignore-unchanged-save-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/ignore-unchanged-save-still-light.svg">
+<img src="asset/readme/ignore-unchanged-save-animated-light.svg" width="1124" height="508" alt="Terminal recording: saving src/server.js with the same text does nothing, and a real edit makes watch-restart restart the server.">
+</picture>
+</a>
+
+`--ext` limits the restarts to the file types you name:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/watch-restart/cli/asset/readme/watch-only-js-files.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/watch-only-js-files-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/watch-only-js-files-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/watch-only-js-files-still-light.svg">
+<img src="asset/readme/watch-only-js-files-animated-light.svg" width="1124" height="508" alt="Terminal recording: with --ext .js, editing src/notes.txt does nothing, and editing src/server.js makes watch-restart restart the server.">
+</picture>
+</a>
+
+**Known issue**:
+the line that starts with `logger file sink:` is an internal notice.
+It appears at each start in a folder with no `node_modules` in it or above it,
+and nothing is wrong when you see it
+([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
+
+## Why it exists
+
 Replaces `watchexec` in editord's dev loop and is reusable as a library for any workspace dev server.
 Two failures the previous loop paid for are excluded by construction:
 signal propagation through deep process trees (the watcher owns one child,
