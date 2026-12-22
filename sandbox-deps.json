@@ -5990,6 +5990,16 @@
         "version": "1.6.0(typescript@7.1.2)"
       }
     },
+    "package/search-shadow/cli": {
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      }
+    },
     "package/shell-argument/core": {
       "@monochromatic-dev/config-typescript": {
         "kind": "workspace",
