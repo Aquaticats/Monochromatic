@@ -1,0 +1,217 @@
+{
+  "about": "Guest recipe path and the argument words runGuestRecipeStep and recipeStepOf build.",
+  "captureRevision": "a7c5042df5536aaa9debc6f8c26679c8d3376b61",
+  "sources": [
+    "package/git-policy/cli/bin/mvm-guest-bounds.ts",
+    "package/git-policy/cli/bin/mvm-guest-options.ts",
+    "package/git-policy/cli/bin/mvm-guest-listing.ts",
+    "package/git-policy/cli/bin/mvm-guest-backend.ts",
+    "package/git-policy/cli/bin/mvm-guest-command-line.ts",
+    "package/git-policy/cli/bin/mvm-guest-recipe-step.ts",
+    "package/git-policy/cli/bin/mvm-guest-guest-facts.ts",
+    "package/git-policy/cli/bin/mvm-guest-reboot-request.ts",
+    "package/git-policy/cli/bin/mvm-guest-error.ts"
+  ],
+  "guestRecipePath": {
+    "relativeToRepo": "package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+    "exists": true
+  },
+  "recipeStepCases": [
+    {
+      "name": "create-libvirt",
+      "input": {
+        "name": "git-policy-lock",
+        "logDirectory": "/logs",
+        "step": "create",
+        "extraArgumentWords": [],
+        "backendKind": "libvirt"
+      },
+      "expected": {
+        "outcome": {
+          "ok": true
+        },
+        "argumentWords": [
+          "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+          "create",
+          "--backend",
+          "libvirt",
+          "--name",
+          "git-policy-lock",
+          "--log-dir",
+          "/logs",
+          "--needs-vm",
+          "kernel-modules"
+        ]
+      }
+    },
+    {
+      "name": "prepare-ovh-extra-words",
+      "input": {
+        "name": "git-policy-lock",
+        "logDirectory": "/logs",
+        "step": "prepare",
+        "extraArgumentWords": [
+          "--template",
+          "custom"
+        ],
+        "backendKind": "ovh"
+      },
+      "expected": {
+        "outcome": {
+          "ok": true
+        },
+        "argumentWords": [
+          "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+          "prepare",
+          "--backend",
+          "ovh",
+          "--name",
+          "git-policy-lock",
+          "--log-dir",
+          "/logs",
+          "--template",
+          "custom"
+        ]
+      }
+    },
+    {
+      "name": "destroy-beam",
+      "input": {
+        "name": "git-policy-lock",
+        "logDirectory": "/logs",
+        "step": "destroy",
+        "extraArgumentWords": [],
+        "backendKind": "beam"
+      },
+      "expected": {
+        "outcome": {
+          "ok": true
+        },
+        "argumentWords": [
+          "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+          "destroy",
+          "--backend",
+          "beam",
+          "--name",
+          "git-policy-lock",
+          "--log-dir",
+          "/logs"
+        ]
+      }
+    },
+    {
+      "name": "create-gcloud",
+      "input": {
+        "name": "git-policy-lock",
+        "logDirectory": "/logs",
+        "step": "create",
+        "extraArgumentWords": [],
+        "backendKind": "gcloud"
+      },
+      "expected": {
+        "outcome": {
+          "ok": true
+        },
+        "argumentWords": [
+          "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+          "create",
+          "--backend",
+          "gcloud",
+          "--name",
+          "git-policy-lock",
+          "--log-dir",
+          "/logs",
+          "--needs-vm",
+          "kernel-modules"
+        ]
+      }
+    },
+    {
+      "name": "prepare-local-beam-gcloud",
+      "input": {
+        "name": "git-policy-lock",
+        "logDirectory": "/logs",
+        "step": "prepare",
+        "extraArgumentWords": [],
+        "backendKind": "local-beam-gcloud"
+      },
+      "expected": {
+        "outcome": {
+          "ok": true
+        },
+        "argumentWords": [
+          "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+          "prepare",
+          "--backend",
+          "local-beam-gcloud",
+          "--name",
+          "git-policy-lock",
+          "--log-dir",
+          "/logs"
+        ]
+      }
+    }
+  ],
+  "failureCase": {
+    "name": "destroy-nonzero-refusal",
+    "input": {
+      "name": "git-policy-lock",
+      "logDirectory": "/logs",
+      "step": "destroy",
+      "extraArgumentWords": [],
+      "backendKind": "libvirt",
+      "exitCode": 1
+    },
+    "expected": {
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "GuestDriverError",
+          "message": "the guest recipe's destroy step exited 1"
+        }
+      },
+      "argumentWords": [
+        "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+        "destroy",
+        "--backend",
+        "libvirt",
+        "--name",
+        "git-policy-lock",
+        "--log-dir",
+        "/logs"
+      ]
+    }
+  },
+  "recipeStepOfCase": {
+    "name": "closure-prepares-with-environment-backend",
+    "input": {
+      "step": "prepare",
+      "extraArgumentWords": [
+        "--template",
+        "custom"
+      ],
+      "chosen": {
+        "name": "git-policy-lock",
+        "logDir": "/logs"
+      },
+      "environmentBackend": "ovh"
+    },
+    "expected": {
+      "outcome": {
+        "ok": true
+      },
+      "argumentWords": [
+        "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+        "prepare",
+        "--backend",
+        "ovh",
+        "--name",
+        "git-policy-lock",
+        "--log-dir",
+        "/logs",
+        "--template",
+        "custom"
+      ]
+    }
+  }
+}
