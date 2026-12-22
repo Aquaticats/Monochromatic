@@ -491,3 +491,51 @@ The normal task built `0.6.1-alpha.135` and passed.
 The configurable command ran all six scenarios with the installed release,
 including the signed commits.
 Its maximum signed delta was 343.5 ms.
+
+## Cases omitted by the first guest and command adapters at 2026-12-22T09:09:09-05:00
+
+Pi ported the guest calls,
+including the adoption,
+shutdown,
+forced removal and measurement programs.
+Codex compared the results and combined the branches.
+The check used stand-ins for guests and explicit captured program arguments.
+It did not start a rental or run guest scripts on the host.
+The combined selection reported 157 passes and the package lint passed.
+
+Codex checked the TypeScript lookup with empty,
+local,
+remote,
+unknown and damaged provider records.
+The first Rust test returned `mvm-machine` after the provider chose libvirt,
+which answers `machine`.
+At `29e79c9631e` both command builders consult the current record,
+unless the caller explicitly supplied the provider.
+A missing record stays quiet.
+Other read and parse errors identify the path without printing the input.
+The combined selection passed 119 tests.
+The test now encodes records without an implicit unwrap and passed the lint.
+
+Pi checked command startup,
+stream routing,
+the distinction between a missing worker and a failed status command,
+and commands with a capped output or a live descendant.
+Codex combined the shared implementation and the Git adapters.
+The mutation tooling selection passed 30 tests with stand-ins.
+The campaign remains on hold.
+The container selection passed 85 of 86 tests.
+Its single failure expected the tag for the recipe that still installed Node.
+Codex checked the TypeScript producer and the SHA256 digest of each recipe separately.
+The expected comparison now verifies the captured input reproduces the captured tag,
+then computes the current suffix without using the code under test.
+The recorded tag prefix,
+other arguments,
+exit status and streams remain checked.
+All 13 cases in the affected binary passed at `5dd24ebb166`.
+
+Codex parsed the live TypeScript sources at `29e79c9631e` and checked references by filename.
+The dependency loop group in `85c3b7f754c` removed 20 files with 6,229 lines.
+That commit records each original test title and its named Rust checks.
+Type checking and lint passed on the 792 files remaining in the wrapper.
+Keep testing each remaining caller before switching it.
+No acceptance of the implementation is recorded here.
