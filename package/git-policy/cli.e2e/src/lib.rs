@@ -123,3 +123,39 @@ pub mod commit_shape_trace_reader;
 /// import { parseGeneratorOptions } from './commit-shape-trace-generator.ts';
 /// ```
 pub mod commit_shape_miner_options;
+
+/// What:
+///  The observation records consumed by the pure concurrency invariant checker.
+/// Why:
+///  The checker reads typed content,
+///  attempt,
+///  auxiliary,
+///  repository and violation records without touching Git or processes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import type { RunObservation, Violation } from './invariant-model-fixture.ts';
+/// ```
+pub mod commit_invariants_observation;
+
+/// What:
+///  The pure invariant checker for one scenario run.
+/// Why:
+///  It turns a complete observation into ordered violations for the scenario verdict.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { checkInvariants, describeContent, sameContent } from './invariant-fixture.ts';
+/// ```
+pub mod commit_invariants_checker;
+
+/// What:
+///  The pure scenario verdict over invariant violations.
+/// Why:
+///  Ordinary scenarios and positive controls need separate pass decisions without starting a run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { judge } from './scenario-model-fixture-the-scenario-types.ts';
+/// ```
+pub mod commit_invariants_verdict;

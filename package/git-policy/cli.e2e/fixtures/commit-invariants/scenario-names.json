@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "revision": "c8a5c30d661342654e448deb87025d4fad25e0e2",
+    "files": [
+      "package/git-policy/cli/e2e/scenario-catalog-fixture.ts",
+      "package/git-policy/cli/e2e/scenario-model-fixture-the-scenario-types.ts"
+    ]
+  },
+  "normalization": {
+    "normalizedFields": [],
+    "note": "Scenario names are listed in current TypeScript catalog order with no normalization."
+  },
+  "names": [
+    "baseline-explicit-commit",
+    "baseline-index-commit",
+    "baseline-trace-sequential",
+    "baseline-amend",
+    "baseline-lint-staged",
+    "baseline-hooks-config",
+    "baseline-ssh-signing",
+    "baseline-checker-positive-control",
+    "baseline-editor-trailer",
+    "baseline-sigkill-after-landing",
+    "concurrent-disjoint-paths",
+    "concurrent-trace-replay",
+    "shared-file-non-overlapping-hunks",
+    "shared-file-overlapping-hunks",
+    "shared-file-adjacent-edits",
+    "interleaved-index-writers",
+    "hooks-config-concurrent",
+    "ssh-signing-concurrent",
+    "lint-staged-stash-concurrent",
+    "amend-during-commits",
+    "branch-switch-during-commit",
+    "foreign-index-lock-holder",
+    "gc-prune-during-commits",
+    "foreign-index-lock-unproven",
+    "sigkill-editor-open",
+    "sigkill-editor-written",
+    "sigkill-queued",
+    "sigkill-after-landing",
+    "sigkill-offset",
+    "sigkill-service-after-objects",
+    "sigkill-service-after-intent",
+    "sigkill-service-after-ref",
+    "sigkill-service-after-index",
+    "sigkill-service-before-ack",
+    "sigkill-service-offset",
+    "sigkill-service-during-work",
+    "sigkill-service-then-idle",
+    "replay-unavailable-fails-fast",
+    "replay-unavailable-disjoint-burst"
+  ]
+}
