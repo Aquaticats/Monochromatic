@@ -1,0 +1,113 @@
+{
+  "source": "package/mutation-test/cli-cargo-mutants/src/campaign-protocol.ts",
+  "capturedAtRevision": "f87292823fbc2cbcbb2b0bcd235f6ab8b445d324",
+  "cases": [
+    {
+      "id": "protocol-writes-record",
+      "operation": "recordStartedMarkerProtocol",
+      "setup": {
+        "dirs": [
+          "attempt-001"
+        ]
+      },
+      "input": {
+        "attemptDirectory": "<root>/attempt-001"
+      },
+      "expected": {
+        "value": null,
+        "files": {
+          "<root>/attempt-001/attempt-protocol.json": "{\n  \"version\": 1\n}\n"
+        },
+        "dirs": [
+          "<root>/attempt-001"
+        ]
+      }
+    },
+    {
+      "id": "protocol-overwrites-stale-record",
+      "operation": "recordStartedMarkerProtocol",
+      "setup": {
+        "files": {
+          "attempt-001/attempt-protocol.json": "{\"version\":0,\"extra\":true}\n"
+        }
+      },
+      "input": {
+        "attemptDirectory": "<root>/attempt-001"
+      },
+      "expected": {
+        "value": null,
+        "files": {
+          "<root>/attempt-001/attempt-protocol.json": "{\n  \"version\": 1\n}\n"
+        },
+        "dirs": [
+          "<root>/attempt-001"
+        ]
+      }
+    },
+    {
+      "id": "protocol-keeps-list-files-beside-it",
+      "operation": "recordStartedMarkerProtocol",
+      "setup": {
+        "files": {
+          "attempt-001/mutants.out/caught.txt": "a\n",
+          "attempt-001/mutants.out/missed.txt": "m\n"
+        }
+      },
+      "input": {
+        "attemptDirectory": "<root>/attempt-001"
+      },
+      "expected": {
+        "value": null,
+        "files": {
+          "<root>/attempt-001/attempt-protocol.json": "{\n  \"version\": 1\n}\n",
+          "<root>/attempt-001/mutants.out/caught.txt": "a\n",
+          "<root>/attempt-001/mutants.out/missed.txt": "m\n"
+        },
+        "dirs": [
+          "<root>/attempt-001",
+          "<root>/attempt-001/mutants.out"
+        ]
+      }
+    },
+    {
+      "id": "protocol-rejects-absent-attempt-directory",
+      "operation": "recordStartedMarkerProtocol",
+      "setup": {},
+      "input": {
+        "attemptDirectory": "<root>/missing"
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "code": "ENOENT",
+          "message": "<system error message>"
+        },
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "protocol-rejects-file-in-place-of-attempt-directory",
+      "operation": "recordStartedMarkerProtocol",
+      "setup": {
+        "files": {
+          "attempt-file": "not a directory\n"
+        }
+      },
+      "input": {
+        "attemptDirectory": "<root>/attempt-file"
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "code": "ENOTDIR",
+          "message": "<system error message>"
+        },
+        "files": {
+          "<root>/attempt-file": "not a directory\n"
+        },
+        "dirs": []
+      }
+    }
+  ]
+}

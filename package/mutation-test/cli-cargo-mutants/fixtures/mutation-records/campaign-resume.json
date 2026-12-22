@@ -1,0 +1,218 @@
+{
+  "source": [
+    "package/mutation-test/cli-cargo-mutants/src/campaign-attempt.ts",
+    "package/mutation-test/cli-cargo-mutants/src/campaign-protocol.ts",
+    "package/mutation-test/cli-cargo-mutants/src/campaign-ledger.ts"
+  ],
+  "capturedAtRevision": "f87292823fbc2cbcbb2b0bcd235f6ab8b445d324",
+  "cases": [
+    {
+      "id": "open-first-attempt",
+      "operation": "openAttempt",
+      "setup": {},
+      "input": {
+        "evidence": "<root>"
+      },
+      "expected": {
+        "value": {
+          "number": 1,
+          "reportDirectory": "<root>/attempt-001",
+          "scoredBefore": {
+            "caught": [],
+            "missed": [],
+            "timeout": [],
+            "unviable": []
+          },
+          "seededMutants": 0
+        },
+        "files": {
+          "<root>/attempt-001/attempt-protocol.json": "{\n  \"version\": 1\n}\n"
+        },
+        "dirs": [
+          "<root>/attempt-001"
+        ],
+        "modes": {
+          "<root>/attempt-001": 511
+        }
+      }
+    },
+    {
+      "id": "open-resuming-seeds-earlier-outcomes",
+      "operation": "openAttempt",
+      "setup": {
+        "files": {
+          "attempt-001/mutants.out/caught.txt": "a\nb\n",
+          "attempt-001/mutants.out/missed.txt": "m\ntorn"
+        }
+      },
+      "input": {
+        "evidence": "<root>"
+      },
+      "expected": {
+        "value": {
+          "number": 2,
+          "reportDirectory": "<root>/attempt-002",
+          "scoredBefore": {
+            "caught": [
+              "a",
+              "b"
+            ],
+            "missed": [
+              "m"
+            ],
+            "timeout": [],
+            "unviable": []
+          },
+          "seededMutants": 3
+        },
+        "files": {
+          "<root>/attempt-001/mutants.out/caught.txt": "a\nb\n",
+          "<root>/attempt-001/mutants.out/missed.txt": "m\ntorn",
+          "<root>/attempt-002/attempt-protocol.json": "{\n  \"version\": 1\n}\n",
+          "<root>/attempt-002/mutants.out/previously_caught.txt": "a\nb\nm\n"
+        },
+        "dirs": [
+          "<root>/attempt-001",
+          "<root>/attempt-001/mutants.out",
+          "<root>/attempt-002",
+          "<root>/attempt-002/mutants.out"
+        ],
+        "modes": {
+          "<root>/attempt-002/mutants.out": 511
+        }
+      }
+    },
+    {
+      "id": "open-merges-inherited-names",
+      "operation": "openAttempt",
+      "setup": {
+        "files": {
+          "attempt-001/mutants.out/caught.txt": "a\na\n",
+          "attempt-001/mutants.out/unviable.txt": "u1\n"
+        }
+      },
+      "input": {
+        "evidence": "<root>",
+        "inherited": {
+          "caught": [
+            "a",
+            "b"
+          ],
+          "missed": [
+            "m"
+          ],
+          "timeout": [
+            "t1"
+          ],
+          "unviable": []
+        }
+      },
+      "expected": {
+        "value": {
+          "number": 2,
+          "reportDirectory": "<root>/attempt-002",
+          "scoredBefore": {
+            "caught": [
+              "a"
+            ],
+            "missed": [],
+            "timeout": [],
+            "unviable": [
+              "u1"
+            ]
+          },
+          "seededMutants": 5
+        },
+        "files": {
+          "<root>/attempt-001/mutants.out/caught.txt": "a\na\n",
+          "<root>/attempt-001/mutants.out/unviable.txt": "u1\n",
+          "<root>/attempt-002/attempt-protocol.json": "{\n  \"version\": 1\n}\n",
+          "<root>/attempt-002/mutants.out/previously_caught.txt": "a\nb\nm\nt1\nu1\n"
+        },
+        "dirs": [
+          "<root>/attempt-001",
+          "<root>/attempt-001/mutants.out",
+          "<root>/attempt-002",
+          "<root>/attempt-002/mutants.out"
+        ]
+      }
+    },
+    {
+      "id": "open-empty-earlier-attempt-seeds-nothing",
+      "operation": "openAttempt",
+      "setup": {
+        "dirs": [
+          "attempt-001"
+        ]
+      },
+      "input": {
+        "evidence": "<root>"
+      },
+      "expected": {
+        "value": {
+          "number": 2,
+          "reportDirectory": "<root>/attempt-002",
+          "scoredBefore": {
+            "caught": [],
+            "missed": [],
+            "timeout": [],
+            "unviable": []
+          },
+          "seededMutants": 0
+        },
+        "files": {
+          "<root>/attempt-002/attempt-protocol.json": "{\n  \"version\": 1\n}\n"
+        },
+        "dirs": [
+          "<root>/attempt-001",
+          "<root>/attempt-002"
+        ]
+      }
+    },
+    {
+      "id": "open-rejects-stale-attempt-file",
+      "operation": "openAttempt",
+      "setup": {
+        "dirs": [
+          "attempt-001"
+        ],
+        "files": {
+          "attempt-002": "stale\n"
+        }
+      },
+      "input": {
+        "evidence": "<root>"
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "code": "ENOTDIR",
+          "message": "<system error message>"
+        },
+        "files": {
+          "<root>/attempt-002": "stale\n"
+        },
+        "dirs": [
+          "<root>/attempt-001"
+        ]
+      }
+    },
+    {
+      "id": "open-rejects-absent-evidence",
+      "operation": "openAttempt",
+      "setup": {},
+      "input": {
+        "evidence": "<root>/missing"
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "code": "ENOENT",
+          "message": "<system error message>"
+        },
+        "files": {},
+        "dirs": []
+      }
+    }
+  ]
+}

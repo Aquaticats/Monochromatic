@@ -1,0 +1,1561 @@
+{
+  "source": "package/mutation-test/cli-cargo-mutants/src/campaign-ledger.ts",
+  "capturedAtRevision": "f87292823fbc2cbcbb2b0bcd235f6ab8b445d324",
+  "cases": [
+    {
+      "id": "ledger-constants",
+      "operation": "constants",
+      "setup": {},
+      "input": {},
+      "expected": {
+        "value": {
+          "reportDirectoryName": "mutants.out",
+          "scoredListNames": [
+            "caught.txt",
+            "missed.txt",
+            "timeout.txt",
+            "unviable.txt"
+          ],
+          "campaignKeyLength": 12,
+          "attemptProtocolFile": "attempt-protocol.json",
+          "startedMarkerProtocolVersion": 1
+        },
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "key-base",
+      "operation": "campaignKey",
+      "setup": {},
+      "input": {
+        "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "command": [
+          "cargo",
+          "mutants"
+        ]
+      },
+      "expected": {
+        "value": "9692fec34d7e",
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "key-empty-key-parts-equals-base",
+      "operation": "campaignKey",
+      "setup": {},
+      "input": {
+        "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "command": [
+          "cargo",
+          "mutants"
+        ],
+        "keyParts": []
+      },
+      "expected": {
+        "value": "9692fec34d7e",
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "key-product-conditions",
+      "operation": "campaignKey",
+      "setup": {},
+      "input": {
+        "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "command": [
+          "cargo",
+          "mutants"
+        ],
+        "keyParts": [
+          "controls-a",
+          "harness-a"
+        ]
+      },
+      "expected": {
+        "value": "18b7c1d68878",
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "key-reordered-conditions",
+      "operation": "campaignKey",
+      "setup": {},
+      "input": {
+        "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "command": [
+          "cargo",
+          "mutants"
+        ],
+        "keyParts": [
+          "harness-a",
+          "controls-a"
+        ]
+      },
+      "expected": {
+        "value": "543669a24476",
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "key-concatenated-conditions",
+      "operation": "campaignKey",
+      "setup": {},
+      "input": {
+        "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "command": [
+          "cargo",
+          "mutants"
+        ],
+        "keyParts": [
+          "controls-aharness-a"
+        ]
+      },
+      "expected": {
+        "value": "5bb8d4dcc720",
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "key-other-image",
+      "operation": "campaignKey",
+      "setup": {},
+      "input": {
+        "baseImage": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "command": [
+          "cargo",
+          "mutants"
+        ]
+      },
+      "expected": {
+        "value": "afcf7e2424c0",
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "key-other-command",
+      "operation": "campaignKey",
+      "setup": {},
+      "input": {
+        "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "command": [
+          "cargo",
+          "mutants",
+          "--file",
+          "src/a.rs"
+        ]
+      },
+      "expected": {
+        "value": "18f33fadbe1e",
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "key-joined-arguments",
+      "operation": "campaignKey",
+      "setup": {},
+      "input": {
+        "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "command": [
+          "a",
+          "bc"
+        ]
+      },
+      "expected": {
+        "value": "e5079023766f",
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "key-split-arguments",
+      "operation": "campaignKey",
+      "setup": {},
+      "input": {
+        "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "command": [
+          "ab",
+          "c"
+        ]
+      },
+      "expected": {
+        "value": "2ddc8afb5b5a",
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "key-escaped-unicode-text",
+      "operation": "campaignKey",
+      "setup": {},
+      "input": {
+        "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "command": [
+          "cargo",
+          "--file",
+          "src/é😀\"\\\n\t\u0001/a.rs"
+        ],
+        "keyParts": [
+          "a\"b\\c\nd\te\bf\ff\r",
+          "café",
+          "😀",
+          "sl/ash"
+        ]
+      },
+      "expected": {
+        "value": "e78232902cf0",
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "key-empty-command",
+      "operation": "campaignKey",
+      "setup": {},
+      "input": {
+        "baseImage": "",
+        "command": []
+      },
+      "expected": {
+        "value": "aa5598c670c7",
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "read-list-absent",
+      "operation": "readScoredList",
+      "setup": {},
+      "input": {
+        "file": "<root>/absent.txt"
+      },
+      "expected": {
+        "value": [],
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "read-list-empty",
+      "operation": "readScoredList",
+      "setup": {
+        "files": {
+          "caught.txt": ""
+        }
+      },
+      "input": {
+        "file": "<root>/caught.txt"
+      },
+      "expected": {
+        "value": [],
+        "files": {
+          "<root>/caught.txt": ""
+        },
+        "dirs": []
+      }
+    },
+    {
+      "id": "read-list-one-complete-line",
+      "operation": "readScoredList",
+      "setup": {
+        "files": {
+          "caught.txt": "one\n"
+        }
+      },
+      "input": {
+        "file": "<root>/caught.txt"
+      },
+      "expected": {
+        "value": [
+          "one"
+        ],
+        "files": {
+          "<root>/caught.txt": "one\n"
+        },
+        "dirs": []
+      }
+    },
+    {
+      "id": "read-list-two-complete-lines",
+      "operation": "readScoredList",
+      "setup": {
+        "files": {
+          "caught.txt": "one\ntwo\n"
+        }
+      },
+      "input": {
+        "file": "<root>/caught.txt"
+      },
+      "expected": {
+        "value": [
+          "one",
+          "two"
+        ],
+        "files": {
+          "<root>/caught.txt": "one\ntwo\n"
+        },
+        "dirs": []
+      }
+    },
+    {
+      "id": "read-list-drops-torn-last-line",
+      "operation": "readScoredList",
+      "setup": {
+        "files": {
+          "caught.txt": "one\ntwo\nthr"
+        }
+      },
+      "input": {
+        "file": "<root>/caught.txt"
+      },
+      "expected": {
+        "value": [
+          "one",
+          "two"
+        ],
+        "files": {
+          "<root>/caught.txt": "one\ntwo\nthr"
+        },
+        "dirs": []
+      }
+    },
+    {
+      "id": "read-list-keeps-empty-lines",
+      "operation": "readScoredList",
+      "setup": {
+        "files": {
+          "caught.txt": "a\n\nb\n"
+        }
+      },
+      "input": {
+        "file": "<root>/caught.txt"
+      },
+      "expected": {
+        "value": [
+          "a",
+          "",
+          "b"
+        ],
+        "files": {
+          "<root>/caught.txt": "a\n\nb\n"
+        },
+        "dirs": []
+      }
+    },
+    {
+      "id": "read-list-keeps-carriage-returns",
+      "operation": "readScoredList",
+      "setup": {
+        "files": {
+          "caught.txt": "a\r\nb\r\n"
+        }
+      },
+      "input": {
+        "file": "<root>/caught.txt"
+      },
+      "expected": {
+        "value": [
+          "a\r",
+          "b\r"
+        ],
+        "files": {
+          "<root>/caught.txt": "a\r\nb\r\n"
+        },
+        "dirs": []
+      }
+    },
+    {
+      "id": "read-list-only-newline",
+      "operation": "readScoredList",
+      "setup": {
+        "files": {
+          "caught.txt": "\n"
+        }
+      },
+      "input": {
+        "file": "<root>/caught.txt"
+      },
+      "expected": {
+        "value": [
+          ""
+        ],
+        "files": {
+          "<root>/caught.txt": "\n"
+        },
+        "dirs": []
+      }
+    },
+    {
+      "id": "read-list-without-newline-is-empty",
+      "operation": "readScoredList",
+      "setup": {
+        "files": {
+          "caught.txt": "only"
+        }
+      },
+      "input": {
+        "file": "<root>/caught.txt"
+      },
+      "expected": {
+        "value": [],
+        "files": {
+          "<root>/caught.txt": "only"
+        },
+        "dirs": []
+      }
+    },
+    {
+      "id": "read-list-keeps-duplicates",
+      "operation": "readScoredList",
+      "setup": {
+        "files": {
+          "caught.txt": "a\na\n"
+        }
+      },
+      "input": {
+        "file": "<root>/caught.txt"
+      },
+      "expected": {
+        "value": [
+          "a",
+          "a"
+        ],
+        "files": {
+          "<root>/caught.txt": "a\na\n"
+        },
+        "dirs": []
+      }
+    },
+    {
+      "id": "read-list-rejects-directory",
+      "operation": "readScoredList",
+      "setup": {
+        "dirs": [
+          "listdir"
+        ]
+      },
+      "input": {
+        "file": "<root>/listdir"
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "code": "EISDIR",
+          "message": "<system error message>"
+        },
+        "files": {},
+        "dirs": [
+          "<root>/listdir"
+        ]
+      }
+    },
+    {
+      "id": "attempt-dirs-absent-evidence",
+      "operation": "attemptDirectories",
+      "setup": {},
+      "input": {
+        "evidence": "<root>/missing"
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "code": "ENOENT",
+          "message": "<system error message>"
+        },
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "attempt-dirs-empty",
+      "operation": "attemptDirectories",
+      "setup": {},
+      "input": {
+        "evidence": "<root>"
+      },
+      "expected": {
+        "value": [],
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "attempt-dirs-sorted-and-filtered",
+      "operation": "attemptDirectories",
+      "setup": {
+        "dirs": [
+          "attempt-001",
+          "attempt-002",
+          "attempt-010",
+          "attempt-1",
+          "attempt-000",
+          "attempt-01a",
+          "attempt-001x",
+          "attempt-",
+          "attempt-x",
+          "notattempt-003"
+        ]
+      },
+      "input": {
+        "evidence": "<root>"
+      },
+      "expected": {
+        "value": [
+          "<root>/attempt-000",
+          "<root>/attempt-001",
+          "<root>/attempt-002",
+          "<root>/attempt-010",
+          "<root>/attempt-1"
+        ],
+        "files": {},
+        "dirs": [
+          "<root>/attempt-",
+          "<root>/attempt-000",
+          "<root>/attempt-001",
+          "<root>/attempt-001x",
+          "<root>/attempt-002",
+          "<root>/attempt-010",
+          "<root>/attempt-01a",
+          "<root>/attempt-1",
+          "<root>/attempt-x",
+          "<root>/notattempt-003"
+        ]
+      }
+    },
+    {
+      "id": "attempt-dirs-include-files-with-attempt-names",
+      "operation": "attemptDirectories",
+      "setup": {
+        "dirs": [
+          "attempt-001"
+        ],
+        "files": {
+          "attempt-002": "stale\n",
+          "attempt-003": "stale\n"
+        }
+      },
+      "input": {
+        "evidence": "<root>"
+      },
+      "expected": {
+        "value": [
+          "<root>/attempt-001",
+          "<root>/attempt-002",
+          "<root>/attempt-003"
+        ],
+        "files": {
+          "<root>/attempt-002": "stale\n",
+          "<root>/attempt-003": "stale\n"
+        },
+        "dirs": [
+          "<root>/attempt-001"
+        ]
+      }
+    },
+    {
+      "id": "attempt-dirs-reject-file-evidence",
+      "operation": "attemptDirectories",
+      "setup": {
+        "files": {
+          "evidence-file": "x\n"
+        }
+      },
+      "input": {
+        "evidence": "<root>/evidence-file"
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "code": "ENOTDIR",
+          "message": "<system error message>"
+        },
+        "files": {
+          "<root>/evidence-file": "x\n"
+        },
+        "dirs": []
+      }
+    },
+    {
+      "id": "create-attempt-first",
+      "operation": "createAttemptDirectory",
+      "setup": {},
+      "input": {
+        "evidence": "<root>"
+      },
+      "expected": {
+        "value": {
+          "number": 1,
+          "path": "<root>/attempt-001"
+        },
+        "files": {},
+        "dirs": [
+          "<root>/attempt-001"
+        ],
+        "modes": {
+          "<root>/attempt-001": 511
+        }
+      }
+    },
+    {
+      "id": "create-attempt-next",
+      "operation": "createAttemptDirectory",
+      "setup": {
+        "dirs": [
+          "attempt-001"
+        ]
+      },
+      "input": {
+        "evidence": "<root>"
+      },
+      "expected": {
+        "value": {
+          "number": 2,
+          "path": "<root>/attempt-002"
+        },
+        "files": {},
+        "dirs": [
+          "<root>/attempt-001",
+          "<root>/attempt-002"
+        ],
+        "modes": {
+          "<root>/attempt-002": 511
+        }
+      }
+    },
+    {
+      "id": "create-attempt-counts-gap",
+      "operation": "createAttemptDirectory",
+      "setup": {
+        "dirs": [
+          "attempt-005"
+        ]
+      },
+      "input": {
+        "evidence": "<root>"
+      },
+      "expected": {
+        "value": {
+          "number": 2,
+          "path": "<root>/attempt-002"
+        },
+        "files": {},
+        "dirs": [
+          "<root>/attempt-002",
+          "<root>/attempt-005"
+        ],
+        "modes": {
+          "<root>/attempt-002": 511
+        }
+      }
+    },
+    {
+      "id": "create-attempt-rejects-existing-target",
+      "operation": "createAttemptDirectory",
+      "setup": {
+        "dirs": [
+          "attempt-001"
+        ],
+        "files": {
+          "attempt-003": "stale file\n"
+        }
+      },
+      "input": {
+        "evidence": "<root>"
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "code": "EEXIST",
+          "message": "<system error message>"
+        },
+        "files": {
+          "<root>/attempt-003": "stale file\n"
+        },
+        "dirs": [
+          "<root>/attempt-001"
+        ]
+      }
+    },
+    {
+      "id": "create-attempt-rejects-absent-evidence",
+      "operation": "createAttemptDirectory",
+      "setup": {},
+      "input": {
+        "evidence": "<root>/missing"
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "code": "ENOENT",
+          "message": "<system error message>"
+        },
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "read-names-empty",
+      "operation": "readScoredNames",
+      "setup": {},
+      "input": {
+        "evidence": "<root>"
+      },
+      "expected": {
+        "value": {
+          "caught": [],
+          "missed": [],
+          "timeout": [],
+          "unviable": []
+        },
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "read-names-unions-attempts",
+      "operation": "readScoredNames",
+      "setup": {
+        "files": {
+          "attempt-001/mutants.out/caught.txt": "a\nb\n",
+          "attempt-001/mutants.out/missed.txt": "m\n",
+          "attempt-002/mutants.out/caught.txt": "b\nc\ntorn",
+          "attempt-002/mutants.out/timeout.txt": "t\n",
+          "attempt-002/mutants.out/unviable.txt": "u\na\n"
+        },
+        "dirs": [
+          "attempt-003"
+        ]
+      },
+      "input": {
+        "evidence": "<root>"
+      },
+      "expected": {
+        "value": {
+          "caught": [
+            "a",
+            "b",
+            "c"
+          ],
+          "missed": [
+            "m"
+          ],
+          "timeout": [
+            "t"
+          ],
+          "unviable": [
+            "u",
+            "a"
+          ]
+        },
+        "files": {
+          "<root>/attempt-001/mutants.out/caught.txt": "a\nb\n",
+          "<root>/attempt-001/mutants.out/missed.txt": "m\n",
+          "<root>/attempt-002/mutants.out/caught.txt": "b\nc\ntorn",
+          "<root>/attempt-002/mutants.out/timeout.txt": "t\n",
+          "<root>/attempt-002/mutants.out/unviable.txt": "u\na\n"
+        },
+        "dirs": [
+          "<root>/attempt-001",
+          "<root>/attempt-001/mutants.out",
+          "<root>/attempt-002",
+          "<root>/attempt-002/mutants.out",
+          "<root>/attempt-003"
+        ]
+      }
+    },
+    {
+      "id": "read-names-rejects-stale-attempt-file",
+      "operation": "readScoredNames",
+      "setup": {
+        "dirs": [
+          "attempt-001"
+        ],
+        "files": {
+          "attempt-002": "stale\n"
+        }
+      },
+      "input": {
+        "evidence": "<root>"
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "code": "ENOTDIR",
+          "message": "<system error message>"
+        },
+        "files": {
+          "<root>/attempt-002": "stale\n"
+        },
+        "dirs": [
+          "<root>/attempt-001"
+        ]
+      }
+    },
+    {
+      "id": "read-names-rejects-absent-evidence",
+      "operation": "readScoredNames",
+      "setup": {},
+      "input": {
+        "evidence": "<root>/missing"
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "code": "ENOENT",
+          "message": "<system error message>"
+        },
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "scored-count-mixed",
+      "operation": "scoredCount",
+      "setup": {},
+      "input": {
+        "names": {
+          "caught": [
+            "c1",
+            "c2"
+          ],
+          "missed": [
+            "m1"
+          ],
+          "timeout": [
+            "t1"
+          ],
+          "unviable": [
+            "u1"
+          ]
+        }
+      },
+      "expected": {
+        "value": 5,
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "scored-count-empty",
+      "operation": "scoredCount",
+      "setup": {},
+      "input": {
+        "names": {
+          "caught": [],
+          "missed": [],
+          "timeout": [],
+          "unviable": []
+        }
+      },
+      "expected": {
+        "value": 0,
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "scored-count-keeps-duplicates",
+      "operation": "scoredCount",
+      "setup": {},
+      "input": {
+        "names": {
+          "caught": [
+            "a",
+            "a"
+          ],
+          "missed": [
+            "a"
+          ],
+          "timeout": [],
+          "unviable": []
+        }
+      },
+      "expected": {
+        "value": 3,
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "seed-scored-names-mixed",
+      "operation": "seedScoredNames",
+      "setup": {
+        "dirs": [
+          "attempt-001"
+        ]
+      },
+      "input": {
+        "attemptDirectory": "<root>/attempt-001",
+        "names": {
+          "caught": [
+            "c1",
+            "c2"
+          ],
+          "missed": [
+            "m1"
+          ],
+          "timeout": [
+            "t1"
+          ],
+          "unviable": [
+            "u1"
+          ]
+        }
+      },
+      "expected": {
+        "value": null,
+        "files": {
+          "<root>/attempt-001/mutants.out/previously_caught.txt": "c1\nc2\nm1\nt1\nu1\n"
+        },
+        "dirs": [
+          "<root>/attempt-001",
+          "<root>/attempt-001/mutants.out"
+        ],
+        "modes": {
+          "<root>/attempt-001/mutants.out": 511
+        }
+      }
+    },
+    {
+      "id": "seed-scored-names-empty",
+      "operation": "seedScoredNames",
+      "setup": {
+        "dirs": [
+          "attempt-001"
+        ]
+      },
+      "input": {
+        "attemptDirectory": "<root>/attempt-001",
+        "names": {
+          "caught": [],
+          "missed": [],
+          "timeout": [],
+          "unviable": []
+        }
+      },
+      "expected": {
+        "value": null,
+        "files": {
+          "<root>/attempt-001/mutants.out/previously_caught.txt": ""
+        },
+        "dirs": [
+          "<root>/attempt-001",
+          "<root>/attempt-001/mutants.out"
+        ],
+        "modes": {
+          "<root>/attempt-001/mutants.out": 511
+        }
+      }
+    },
+    {
+      "id": "seed-scored-names-keeps-duplicates",
+      "operation": "seedScoredNames",
+      "setup": {
+        "dirs": [
+          "attempt-001"
+        ]
+      },
+      "input": {
+        "attemptDirectory": "<root>/attempt-001",
+        "names": {
+          "caught": [
+            "a",
+            "a"
+          ],
+          "missed": [
+            "a"
+          ],
+          "timeout": [],
+          "unviable": []
+        }
+      },
+      "expected": {
+        "value": null,
+        "files": {
+          "<root>/attempt-001/mutants.out/previously_caught.txt": "a\na\na\n"
+        },
+        "dirs": [
+          "<root>/attempt-001",
+          "<root>/attempt-001/mutants.out"
+        ]
+      }
+    },
+    {
+      "id": "seed-scored-names-rejects-existing-report-directory",
+      "operation": "seedScoredNames",
+      "setup": {
+        "dirs": [
+          "attempt-001/mutants.out"
+        ]
+      },
+      "input": {
+        "attemptDirectory": "<root>/attempt-001",
+        "names": {
+          "caught": [
+            "a"
+          ],
+          "missed": [],
+          "timeout": [],
+          "unviable": []
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "code": "EEXIST",
+          "message": "<system error message>"
+        },
+        "files": {},
+        "dirs": [
+          "<root>/attempt-001",
+          "<root>/attempt-001/mutants.out"
+        ]
+      }
+    },
+    {
+      "id": "seed-scored-names-rejects-absent-attempt",
+      "operation": "seedScoredNames",
+      "setup": {},
+      "input": {
+        "attemptDirectory": "<root>/missing",
+        "names": {
+          "caught": [
+            "a"
+          ],
+          "missed": [],
+          "timeout": [],
+          "unviable": []
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "code": "ENOENT",
+          "message": "<system error message>"
+        },
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "merge-no-parts",
+      "operation": "mergeScoredNames",
+      "setup": {},
+      "input": {
+        "parts": []
+      },
+      "expected": {
+        "value": {
+          "caught": [],
+          "missed": [],
+          "timeout": [],
+          "unviable": []
+        },
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "merge-single-mixed",
+      "operation": "mergeScoredNames",
+      "setup": {},
+      "input": {
+        "parts": [
+          {
+            "caught": [
+              "c"
+            ],
+            "missed": [
+              "m"
+            ],
+            "timeout": [
+              "t"
+            ],
+            "unviable": [
+              "u"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "value": {
+          "caught": [
+            "c"
+          ],
+          "missed": [
+            "m"
+          ],
+          "timeout": [
+            "t"
+          ],
+          "unviable": [
+            "u"
+          ]
+        },
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "merge-overlaps-and-order",
+      "operation": "mergeScoredNames",
+      "setup": {},
+      "input": {
+        "parts": [
+          {
+            "caught": [
+              "a",
+              "a",
+              "b"
+            ],
+            "missed": [
+              "m1"
+            ],
+            "timeout": [],
+            "unviable": [
+              "u1"
+            ]
+          },
+          {
+            "caught": [
+              "b",
+              "c"
+            ],
+            "missed": [
+              "m1",
+              "m2"
+            ],
+            "timeout": [
+              "a"
+            ],
+            "unviable": []
+          },
+          {
+            "caught": [],
+            "missed": [],
+            "timeout": [
+              "t2",
+              "a"
+            ],
+            "unviable": [
+              "u1"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "value": {
+          "caught": [
+            "a",
+            "b",
+            "c"
+          ],
+          "missed": [
+            "m1",
+            "m2"
+          ],
+          "timeout": [
+            "a",
+            "t2"
+          ],
+          "unviable": [
+            "u1"
+          ]
+        },
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "identity-writes-one-pass",
+      "operation": "recordCampaignIdentity",
+      "setup": {},
+      "input": {
+        "evidence": "<root>",
+        "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "command": [
+          "cargo",
+          "mutants"
+        ]
+      },
+      "expected": {
+        "value": null,
+        "files": {
+          "<root>/campaign.json": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\"\n  ]\n}\n"
+        },
+        "dirs": []
+      }
+    },
+    {
+      "id": "identity-writes-two-pass",
+      "operation": "recordCampaignIdentity",
+      "setup": {},
+      "input": {
+        "evidence": "<root>",
+        "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "command": [
+          "cargo",
+          "mutants"
+        ],
+        "passes": 2
+      },
+      "expected": {
+        "value": null,
+        "files": {
+          "<root>/campaign.json": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\"\n  ],\n  \"passes\": 2\n}\n"
+        },
+        "dirs": []
+      }
+    },
+    {
+      "id": "identity-writes-key-parts",
+      "operation": "recordCampaignIdentity",
+      "setup": {},
+      "input": {
+        "evidence": "<root>",
+        "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "command": [
+          "cargo",
+          "mutants"
+        ],
+        "keyParts": [
+          "controls-a",
+          "harness-a"
+        ]
+      },
+      "expected": {
+        "value": null,
+        "files": {
+          "<root>/campaign.json": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\"\n  ],\n  \"keyParts\": [\n    \"controls-a\",\n    \"harness-a\"\n  ]\n}\n"
+        },
+        "dirs": []
+      }
+    },
+    {
+      "id": "identity-empty-key-parts-leave-file-as-before",
+      "operation": "recordCampaignIdentity",
+      "setup": {},
+      "input": {
+        "evidence": "<root>",
+        "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "command": [
+          "cargo",
+          "mutants"
+        ],
+        "keyParts": []
+      },
+      "expected": {
+        "value": null,
+        "files": {
+          "<root>/campaign.json": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\"\n  ]\n}\n"
+        },
+        "dirs": []
+      }
+    },
+    {
+      "id": "identity-writes-key-parts-and-passes",
+      "operation": "recordCampaignIdentity",
+      "setup": {},
+      "input": {
+        "evidence": "<root>",
+        "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "command": [
+          "cargo",
+          "mutants"
+        ],
+        "keyParts": [
+          "controls-a",
+          "harness-a"
+        ],
+        "passes": 2
+      },
+      "expected": {
+        "value": null,
+        "files": {
+          "<root>/campaign.json": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\"\n  ],\n  \"keyParts\": [\n    \"controls-a\",\n    \"harness-a\"\n  ],\n  \"passes\": 2\n}\n"
+        },
+        "dirs": []
+      }
+    },
+    {
+      "id": "identity-repeats-identical-write",
+      "operation": "recordCampaignIdentity",
+      "setup": {},
+      "input": {
+        "evidence": "<root>",
+        "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "command": [
+          "cargo",
+          "mutants"
+        ],
+        "repeat": 2
+      },
+      "expected": {
+        "value": null,
+        "files": {
+          "<root>/campaign.json": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\"\n  ]\n}\n"
+        },
+        "dirs": []
+      }
+    },
+    {
+      "id": "identity-rejects-other-command",
+      "operation": "recordCampaignIdentity",
+      "setup": {
+        "files": {
+          "campaign.json": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\"\n  ]\n}\n"
+        }
+      },
+      "input": {
+        "evidence": "<root>",
+        "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "command": [
+          "cargo",
+          "mutants",
+          "--other"
+        ]
+      },
+      "expected": {
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "<root> belongs to another image, command or set of product conditions (<root>/campaign.json); move it away to start this campaign afresh."
+        },
+        "files": {
+          "<root>/campaign.json": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\"\n  ]\n}\n"
+        },
+        "dirs": []
+      }
+    },
+    {
+      "id": "identity-rejects-other-image",
+      "operation": "recordCampaignIdentity",
+      "setup": {
+        "files": {
+          "campaign.json": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\"\n  ]\n}\n"
+        }
+      },
+      "input": {
+        "evidence": "<root>",
+        "baseImage": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "command": [
+          "cargo",
+          "mutants"
+        ]
+      },
+      "expected": {
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "<root> belongs to another image, command or set of product conditions (<root>/campaign.json); move it away to start this campaign afresh."
+        },
+        "files": {
+          "<root>/campaign.json": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\"\n  ]\n}\n"
+        },
+        "dirs": []
+      }
+    },
+    {
+      "id": "identity-rejects-other-key-parts",
+      "operation": "recordCampaignIdentity",
+      "setup": {
+        "files": {
+          "campaign.json": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\"\n  ],\n  \"keyParts\": [\n    \"controls-a\",\n    \"harness-a\"\n  ]\n}\n"
+        }
+      },
+      "input": {
+        "evidence": "<root>",
+        "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "command": [
+          "cargo",
+          "mutants"
+        ],
+        "keyParts": [
+          "controls-b",
+          "harness-a"
+        ]
+      },
+      "expected": {
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "<root> belongs to another image, command or set of product conditions (<root>/campaign.json); move it away to start this campaign afresh."
+        },
+        "files": {
+          "<root>/campaign.json": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\"\n  ],\n  \"keyParts\": [\n    \"controls-a\",\n    \"harness-a\"\n  ]\n}\n"
+        },
+        "dirs": []
+      }
+    },
+    {
+      "id": "identity-rejects-omitted-key-parts-when-conditions-asked",
+      "operation": "recordCampaignIdentity",
+      "setup": {
+        "files": {
+          "campaign.json": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\"\n  ]\n}\n"
+        }
+      },
+      "input": {
+        "evidence": "<root>",
+        "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "command": [
+          "cargo",
+          "mutants"
+        ],
+        "keyParts": [
+          "controls-a"
+        ]
+      },
+      "expected": {
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "<root> belongs to another image, command or set of product conditions (<root>/campaign.json); move it away to start this campaign afresh."
+        },
+        "files": {
+          "<root>/campaign.json": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\"\n  ]\n}\n"
+        },
+        "dirs": []
+      }
+    },
+    {
+      "id": "identity-rejects-noncanonical-same-identity",
+      "operation": "recordCampaignIdentity",
+      "setup": {
+        "files": {
+          "campaign.json": "{\"baseImage\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"command\":[\"cargo\",\"mutants\"]}"
+        }
+      },
+      "input": {
+        "evidence": "<root>",
+        "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "command": [
+          "cargo",
+          "mutants"
+        ]
+      },
+      "expected": {
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "<root> holds a one-pass run of this campaign, and running it as a one-pass one would score its mutants again. Run it the same way as before, or move <root> away to start this campaign afresh."
+        },
+        "files": {
+          "<root>/campaign.json": "{\"baseImage\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"command\":[\"cargo\",\"mutants\"]}"
+        },
+        "dirs": []
+      }
+    },
+    {
+      "id": "identity-rejects-two-pass-directory-as-one-pass",
+      "operation": "recordCampaignIdentity",
+      "setup": {
+        "files": {
+          "campaign.json": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\"\n  ],\n  \"passes\": 2\n}\n"
+        }
+      },
+      "input": {
+        "evidence": "<root>",
+        "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "command": [
+          "cargo",
+          "mutants"
+        ]
+      },
+      "expected": {
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "<root> holds a two-pass run of this campaign, and running it as a one-pass one would score its mutants again. Run it the same way as before, or move <root> away to start this campaign afresh."
+        },
+        "files": {
+          "<root>/campaign.json": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\"\n  ],\n  \"passes\": 2\n}\n"
+        },
+        "dirs": []
+      }
+    },
+    {
+      "id": "identity-rejects-one-pass-directory-as-two-pass",
+      "operation": "recordCampaignIdentity",
+      "setup": {
+        "files": {
+          "campaign.json": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\"\n  ]\n}\n"
+        }
+      },
+      "input": {
+        "evidence": "<root>",
+        "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "command": [
+          "cargo",
+          "mutants"
+        ],
+        "passes": 2
+      },
+      "expected": {
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "<root> holds a one-pass run of this campaign, and running it as a two-pass one would score its mutants again. Run it the same way as before, or move <root> away to start this campaign afresh."
+        },
+        "files": {
+          "<root>/campaign.json": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\"\n  ]\n}\n"
+        },
+        "dirs": []
+      }
+    },
+    {
+      "id": "identity-rejects-array-record",
+      "operation": "recordCampaignIdentity",
+      "setup": {
+        "files": {
+          "campaign.json": "[]\n"
+        }
+      },
+      "input": {
+        "evidence": "<root>",
+        "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "command": [
+          "cargo",
+          "mutants"
+        ]
+      },
+      "expected": {
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "<root> belongs to another image, command or set of product conditions (<root>/campaign.json); move it away to start this campaign afresh."
+        },
+        "files": {
+          "<root>/campaign.json": "[]\n"
+        },
+        "dirs": []
+      }
+    },
+    {
+      "id": "identity-rejects-torn-json",
+      "operation": "recordCampaignIdentity",
+      "setup": {
+        "files": {
+          "campaign.json": "{\n"
+        }
+      },
+      "input": {
+        "evidence": "<root>",
+        "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "command": [
+          "cargo",
+          "mutants"
+        ]
+      },
+      "expected": {
+        "error": {
+          "name": "SyntaxError",
+          "message": "<JSON.parse error>"
+        },
+        "files": {
+          "<root>/campaign.json": "{\n"
+        },
+        "dirs": []
+      }
+    }
+  ]
+}
