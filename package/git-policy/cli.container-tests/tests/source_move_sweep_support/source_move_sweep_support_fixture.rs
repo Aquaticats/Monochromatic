@@ -59,9 +59,6 @@ fn create_directories(
     root: &Path,
     meta_path: &Path,
 ) {
-    if !meta_path.is_file() {
-        return;
-    }
     let meta: Value = read_json(meta_path);
     if let Some(directories) = meta.get("directories").and_then(Value::as_array) {
         for directory in directories {
@@ -78,7 +75,7 @@ pub fn materialize_base(name: &str) -> TempDir {
         .expect("disposable base fixture is created");
     let source: PathBuf = fixture_root().join("bases").join(name);
     copy_tree(&source, temp.path());
-    create_directories(temp.path(), &source.join("meta.json"));
+    create_directories(temp.path(), &source.join("meta.json.fixture"));
     return temp;
 }
 
@@ -89,9 +86,12 @@ pub fn materialize_named_tree(
         .prefix(name)
         .tempdir_in(scratch_parent())
         .expect("disposable fixture directory is created");
-    let source: PathBuf = fixture_root().join("trees").join(name);
+    // The repository ignores build directories called target.
+    // The captured tree keeps an inert name until it is materialized.
+    let directory = if name == "target" { "target.fixture" } else { name };
+    let source: PathBuf = fixture_root().join("trees").join(directory);
     copy_tree(&source, temp.path());
-    create_directories(temp.path(), &source.join("meta.json"));
+    create_directories(temp.path(), &source.join("meta.json.fixture"));
     return temp;
 }
 
