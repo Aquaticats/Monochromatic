@@ -1,0 +1,1 @@
+export const path: string = 'src/native/source_folder/first_module.rs';

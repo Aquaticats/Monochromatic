@@ -1,0 +1,7 @@
+//! The standing folder's module that names the moved folder.
+use crate::source_folder::first_module::first;
+
+/// Names the moved folder's first function.
+pub fn standing() {
+    first();
+}

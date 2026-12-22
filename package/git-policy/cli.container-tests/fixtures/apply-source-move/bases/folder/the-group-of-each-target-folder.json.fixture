@@ -1,0 +1,49 @@
+{
+  "shelves": {
+    "target_folder": {
+      "kind": "entry",
+      "purpose": "The fixture target folder.",
+      "children": [
+        "target_folder"
+      ]
+    },
+    "standing_folder": {
+      "kind": "entry",
+      "purpose": "The fixture standing folder.",
+      "children": [
+        "standing_folder"
+      ]
+    },
+    "testing": {
+      "kind": "entry",
+      "purpose": "The fixture testing folder.",
+      "children": [
+        "testing"
+      ]
+    }
+  },
+  "target_folders": {
+    "cli/target_folder": {
+      "crate": "cli",
+      "folder": "target_folder",
+      "stands_under": "target_folder",
+      "why": "The fixture keeps this folder as an entry of one folder.",
+      "what_it_holds": "The target folder's job sentence."
+    },
+    "cli/standing_folder": {
+      "crate": "cli",
+      "folder": "standing_folder",
+      "stands_under": "standing_folder",
+      "why": "The fixture keeps this folder as an entry of one folder.",
+      "what_it_holds": "The standing folder's job sentence."
+    },
+    "cli/testing": {
+      "crate": "cli",
+      "folder": "testing",
+      "stands_under": "testing",
+      "why": "The fixture keeps this folder as an entry of one folder.",
+      "what_it_holds": "The testing folder's job sentence."
+    }
+  },
+  "libraries": {}
+}

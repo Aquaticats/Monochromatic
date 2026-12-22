@@ -1,0 +1,2 @@
+/// A test support helper the moving files use.
+pub fn fixture() {}
