@@ -1,0 +1,19 @@
+{
+  "target_folders": {
+    "a-library-the-plan-gives-no-file/reading_a_library": {
+      "crate": "a-library-the-plan-gives-no-file",
+      "folder": "reading_a_library",
+      "stands_under": "a_library_the_plan_gives_no_file",
+      "why": "The fixture puts the folder of a lifted crate under no shelf above it.",
+      "what_it_holds": "The fixture's one file of that folder."
+    }
+  },
+  "libraries": {
+    "a-library-the-plan-gives-no-file": {
+      "spelled_as": "a_library_the_plan_gives_no_file",
+      "stands": "lifted",
+      "holds_target_folders": true,
+      "why": "The fixture lifts this library."
+    }
+  }
+}

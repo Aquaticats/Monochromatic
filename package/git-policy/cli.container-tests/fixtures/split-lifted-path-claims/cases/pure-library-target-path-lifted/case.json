@@ -1,0 +1,26 @@
+{
+  "request": {
+    "operation": "libraryTargetPathOf",
+    "row": {
+      "crate": "disposable-test-folders",
+      "folder": "running_a_child",
+      "file": "a_test_folders_module"
+    },
+    "key": "a_test_folders_module",
+    "level": "",
+    "stands": {
+      "shelves": {
+        "disposable-test-folders/running_a_child": "running_a_child"
+      },
+      "liftedCrates": [
+        "disposable-test-folders"
+      ]
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "path": "src/running_a_child/a_test_folders_module.rs"
+    }
+  }
+}

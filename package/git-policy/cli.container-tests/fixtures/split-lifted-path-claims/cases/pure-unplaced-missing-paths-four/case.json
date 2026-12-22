@@ -1,0 +1,29 @@
+{
+  "request": {
+    "operation": "unplacedFilesSentenceOf",
+    "library": "disposable-test-folders",
+    "expected": {
+      "paths": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ],
+      "count": 5,
+      "missingShelves": []
+    },
+    "pathsNoFileStandsAt": [
+      "a",
+      "b",
+      "c",
+      "d"
+    ],
+    "shelfReadable": true
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "sentence": "no file stands at 4 of the 5 paths the placing names for disposable-test-folders inside its package, first a, b, c, ..."
+    }
+  }
+}

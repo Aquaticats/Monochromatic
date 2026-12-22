@@ -1,0 +1,7 @@
+//! A file of a library the plan lifted out of the program crate.
+
+pub const PLACED: u8 = 1;
+
+#[cfg(test)]
+#[path = "a_test_folders_module_tests.rs"]
+mod a_test_folders_module_tests;

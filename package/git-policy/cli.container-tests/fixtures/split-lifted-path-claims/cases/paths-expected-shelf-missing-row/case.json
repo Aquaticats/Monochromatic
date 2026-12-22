@@ -1,0 +1,18 @@
+{
+  "request": {
+    "operation": "expectedFilesOf",
+    "library": "dependent-version-bump-check",
+    "base": "reading-left",
+    "hasOverlay": true
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "paths": [],
+      "count": 0,
+      "missingShelves": [
+        "dependent-version-bump-check/reading_a_version"
+      ]
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "target_folders": {
+    "disposable-test-folders/running_a_child": {
+      "crate": "disposable-test-folders",
+      "folder": "running_a_child",
+      "stands_under": "disposable_test_folders",
+      "why": "The fixture puts every folder of a lifted crate under no shelf above it.",
+      "what_it_holds": "The fixture's files of one folder."
+    },
+    "parallel-work-within-a-budget/running_jobs_side_by_side": {
+      "crate": "parallel-work-within-a-budget",
+      "folder": "running_jobs_side_by_side",
+      "stands_under": "parallel_work_within_a_budget",
+      "why": "The fixture puts every folder of a lifted crate under no shelf above it.",
+      "what_it_holds": "The fixture's files of one folder."
+    },
+    "a-library-whose-planning-row-names-no-file/reading_a_version": {
+      "crate": "a-library-whose-planning-row-names-no-file",
+      "folder": "reading_a_version",
+      "stands_under": "a_library_whose_planning_row_names_no_file",
+      "why": "The fixture puts every folder of a lifted crate under no shelf above it.",
+      "what_it_holds": "The fixture's files of one folder."
+    },
+    "a-library-whose-decided-row-names-no-file/repairing_a_package": {
+      "crate": "a-library-whose-decided-row-names-no-file",
+      "folder": "repairing_a_package",
+      "stands_under": "a_library_whose_decided_row_names_no_file",
+      "why": "The fixture puts every folder of a lifted crate under no shelf above it.",
+      "what_it_holds": "The fixture's files of one folder."
+    }
+  },
+  "libraries": {
+    "disposable-test-folders": {
+      "spelled_as": "disposable_test_folders",
+      "stands": "lifted",
+      "holds_target_folders": true,
+      "why": "The fixture lifts this library."
+    },
+    "parallel-work-within-a-budget": {
+      "spelled_as": "parallel_work_within_a_budget",
+      "stands": "lifted",
+      "holds_target_folders": true,
+      "why": "The fixture lifts this library."
+    },
+    "a-library-whose-planning-row-names-no-file": {
+      "spelled_as": "a_library_whose_planning_row_names_no_file",
+      "stands": "lifted",
+      "holds_target_folders": true,
+      "why": "The fixture lifts this library."
+    },
+    "a-library-whose-decided-row-names-no-file": {
+      "spelled_as": "a_library_whose_decided_row_names_no_file",
+      "stands": "lifted",
+      "holds_target_folders": true,
+      "why": "The fixture lifts this library."
+    }
+  }
+}

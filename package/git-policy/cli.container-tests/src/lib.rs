@@ -3334,3 +3334,65 @@ pub mod split_program_dependencies_round_thirteen;
 /// Why:
 ///  One import reaches every record and function this group ported.
 pub mod split_program_dependencies;
+
+/// What:
+///  The refusals of reading a library's lifted paths and lift state.
+/// Why:
+///  Callers branch on the TypeScript class name and print one sentence.
+pub mod split_lifted_path_claims_error;
+
+/// What:
+///  The public records of a lifted library's path claims.
+/// Why:
+///  Follow-up rounds bind to these typed records.
+pub mod split_lifted_path_claims_types;
+
+/// What:
+///  The conversions into the existing tree facts and declarations readers.
+/// Why:
+///  One conversion serves every lifted path reading.
+pub mod split_lifted_path_claims_conversions;
+
+/// What:
+///  The target path,
+///  sentence and missing-file shapes of a lifted file claim.
+/// Why:
+///  These pure shapes answer where a row puts a file and how a line speaks.
+pub mod split_lifted_path_claims_shapes;
+
+/// What:
+///  The sidecar path a library's package keeps beside its subject.
+/// Why:
+///  A sidecar the lift lost still has an expected path.
+pub mod split_lifted_path_claims_sidecars;
+
+/// What:
+///  Every path a lifted library's files must stand at.
+/// Why:
+///  A lift compares its files with every row and declaration.
+pub mod split_lifted_path_claims_expected_files;
+
+/// What:
+///  The paths one lift owes and the paths no file stands at.
+/// Why:
+///  Round eleven reads the paths a lift wrote.
+pub mod split_lifted_path_claims_owed;
+
+/// What:
+///  The program manifest dependency check and program files naming a crate.
+/// Why:
+///  Both read one library's crate name out of the program's text.
+pub mod split_lifted_path_claims_manifest_names;
+
+/// What:
+///  Whether each lifted library has left the program crate.
+/// Why:
+///  Rounds 3,
+///  9,
+///  10 and 11 read one record per library.
+pub mod split_lifted_path_claims_readings;
+
+/// The public facade of the split lifted path claims group.
+/// Why:
+///  One import reaches every record and function this group ported.
+pub mod split_lifted_path_claims;

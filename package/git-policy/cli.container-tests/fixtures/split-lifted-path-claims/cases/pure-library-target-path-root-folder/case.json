@@ -1,0 +1,22 @@
+{
+  "request": {
+    "operation": "libraryTargetPathOf",
+    "row": {
+      "crate": "cli",
+      "folder": "",
+      "file": "root_module"
+    },
+    "key": "root_module",
+    "level": "",
+    "stands": {
+      "shelves": {},
+      "liftedCrates": []
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "path": "src/root_module.rs"
+    }
+  }
+}

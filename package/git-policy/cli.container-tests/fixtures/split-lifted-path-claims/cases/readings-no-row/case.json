@@ -1,0 +1,35 @@
+{
+  "request": {
+    "operation": "liftedLibraryReadingsOf",
+    "libraries": [
+      "a-library-the-plan-gives-no-file"
+    ],
+    "base": "no-row-fixture"
+  },
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "library": "a-library-the-plan-gives-no-file",
+        "manifest": "package/a-library-the-plan-gives-no-file/core-rust/Cargo.toml",
+        "manifestStands": true,
+        "packageSources": 1,
+        "namedPlaces": 0,
+        "stillStanding": [],
+        "pathsNoFileStandsAt": [],
+        "filesExpected": 0,
+        "programFilesNaming": [],
+        "manifestNames": false,
+        "readmeStands": true,
+        "buildStands": true,
+        "unpinnedDependencies": [],
+        "programDependencies": [],
+        "programPaths": [],
+        "lifted": false,
+        "why": [
+          "no row of doc/planning/cli-git-source-layout-groups.json names it, so the plan gives it no file"
+        ]
+      }
+    ]
+  }
+}
