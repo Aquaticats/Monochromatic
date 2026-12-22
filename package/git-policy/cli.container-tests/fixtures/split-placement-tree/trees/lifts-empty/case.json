@@ -1,0 +1,47 @@
+{
+  "name": "lifts-empty",
+  "request": {
+    "base": "minimal",
+    "operation": "placementDataOf",
+    "directories": [
+      "package/git-policy/cli/src"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "decided": {},
+      "folded": [],
+      "folderTargets": {},
+      "lifted": [],
+      "liftedLibrariesProblem": "package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json names no lifted library",
+      "mover": {
+        "data": {
+          "folderPlacement": {},
+          "itemPlacements": {},
+          "newTargetFolders": {},
+          "placements": {},
+          "rowsWhoseFileIsGone": []
+        },
+        "decided": {},
+        "programCrate": "cli",
+        "sourceFolder": ""
+      },
+      "placements": {},
+      "standsProblem": "no file names the shelf of each target folder at package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+      "testTargets": [],
+      "tree": {
+        "declarers": {},
+        "paths": [],
+        "sourceRoot": "<root>/package/git-policy/cli/src",
+        "sources": {
+          "files": [],
+          "sources": [],
+          "texts": {}
+        },
+        "standing": {},
+        "subjects": {}
+      }
+    }
+  }
+}

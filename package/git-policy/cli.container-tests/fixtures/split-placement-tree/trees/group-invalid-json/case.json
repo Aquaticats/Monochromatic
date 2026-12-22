@@ -1,0 +1,36 @@
+{
+  "name": "group-invalid-json",
+  "request": {
+    "base": "minimal",
+    "operation": "placementDataOf",
+    "directories": [
+      "package/git-policy/cli/src"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "decided": {},
+      "folded": [],
+      "folderTargets": {},
+      "lifted": [],
+      "liftedLibrariesProblem": "no list of lifted libraries stands at package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json",
+      "moverProblem": "<json-parse-error>",
+      "placements": {},
+      "standsProblem": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json is not valid JSON: <json-parse-error>",
+      "testTargets": [],
+      "tree": {
+        "declarers": {},
+        "paths": [],
+        "sourceRoot": "<root>/package/git-policy/cli/src",
+        "sources": {
+          "files": [],
+          "sources": [],
+          "texts": {}
+        },
+        "standing": {},
+        "subjects": {}
+      }
+    }
+  }
+}

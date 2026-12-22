@@ -1,0 +1,278 @@
+{
+  "name": "files-nested-folders-and-sidecars",
+  "request": {
+    "operation": "filesOfEachFolderOf",
+    "input": {
+      "sourceRoot": "/repo/package/git-policy/cli/src",
+      "testTargets": [
+        "a/b/root_tests.rs",
+        "missing/target_tests.rs"
+      ],
+      "sources": [
+        {
+          "path": "/repo/package/git-policy/cli/src/z_root.rs",
+          "text": "//! Root.\n"
+        },
+        {
+          "path": "/repo/package/git-policy/cli/src/a/b/thing.rs",
+          "text": "//! Thing in b.\n"
+        },
+        {
+          "path": "/repo/package/git-policy/cli/src/a/thing.rs",
+          "text": "//! Thing in a.\n"
+        },
+        {
+          "path": "/repo/package/git-policy/cli/src/a/declaring.rs",
+          "text": "#[path = \"thing.rs\"]\nmod thing;\n"
+        },
+        {
+          "path": "/repo/package/git-policy/cli/src/a/b/root_tests.rs",
+          "text": "#[path = \"helper_tests.rs\"]\nmod tests;\n"
+        },
+        {
+          "path": "/repo/package/git-policy/cli/src/a/b/helper_tests.rs",
+          "text": "//! Helper sidecar.\n"
+        },
+        {
+          "path": "/repo/package/git-policy/cli/src/a/b/mod.rs",
+          "text": "mod thing;\n"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "below": {
+        "": [
+          {
+            "declaredBy": [
+              "a/b/root_tests.rs"
+            ],
+            "module": "helper_tests",
+            "path": "a/b/helper_tests.rs",
+            "sidecar": true,
+            "testTarget": false,
+            "text": "//! Helper sidecar.\n"
+          },
+          {
+            "declaredBy": [],
+            "module": "mod",
+            "path": "a/b/mod.rs",
+            "sidecar": false,
+            "testTarget": false,
+            "text": "mod thing;\n"
+          },
+          {
+            "declaredBy": [],
+            "module": "root_tests",
+            "path": "a/b/root_tests.rs",
+            "sidecar": true,
+            "testTarget": true,
+            "text": "#[path = \"helper_tests.rs\"]\nmod tests;\n"
+          },
+          {
+            "declaredBy": [
+              "a/declaring.rs"
+            ],
+            "module": "thing",
+            "path": "a/b/thing.rs",
+            "sidecar": false,
+            "testTarget": false,
+            "text": "//! Thing in b.\n"
+          },
+          {
+            "declaredBy": [],
+            "module": "declaring",
+            "path": "a/declaring.rs",
+            "sidecar": false,
+            "testTarget": false,
+            "text": "#[path = \"thing.rs\"]\nmod thing;\n"
+          },
+          {
+            "declaredBy": [
+              "a/declaring.rs"
+            ],
+            "module": "thing",
+            "path": "a/thing.rs",
+            "sidecar": false,
+            "testTarget": false,
+            "text": "//! Thing in a.\n"
+          },
+          {
+            "declaredBy": [],
+            "module": "z_root",
+            "path": "z_root.rs",
+            "sidecar": false,
+            "testTarget": false,
+            "text": "//! Root.\n"
+          }
+        ],
+        "a": [
+          {
+            "declaredBy": [
+              "a/b/root_tests.rs"
+            ],
+            "module": "helper_tests",
+            "path": "a/b/helper_tests.rs",
+            "sidecar": true,
+            "testTarget": false,
+            "text": "//! Helper sidecar.\n"
+          },
+          {
+            "declaredBy": [],
+            "module": "mod",
+            "path": "a/b/mod.rs",
+            "sidecar": false,
+            "testTarget": false,
+            "text": "mod thing;\n"
+          },
+          {
+            "declaredBy": [],
+            "module": "root_tests",
+            "path": "a/b/root_tests.rs",
+            "sidecar": true,
+            "testTarget": true,
+            "text": "#[path = \"helper_tests.rs\"]\nmod tests;\n"
+          },
+          {
+            "declaredBy": [
+              "a/declaring.rs"
+            ],
+            "module": "thing",
+            "path": "a/b/thing.rs",
+            "sidecar": false,
+            "testTarget": false,
+            "text": "//! Thing in b.\n"
+          },
+          {
+            "declaredBy": [],
+            "module": "declaring",
+            "path": "a/declaring.rs",
+            "sidecar": false,
+            "testTarget": false,
+            "text": "#[path = \"thing.rs\"]\nmod thing;\n"
+          },
+          {
+            "declaredBy": [
+              "a/declaring.rs"
+            ],
+            "module": "thing",
+            "path": "a/thing.rs",
+            "sidecar": false,
+            "testTarget": false,
+            "text": "//! Thing in a.\n"
+          }
+        ],
+        "a/b": [
+          {
+            "declaredBy": [
+              "a/b/root_tests.rs"
+            ],
+            "module": "helper_tests",
+            "path": "a/b/helper_tests.rs",
+            "sidecar": true,
+            "testTarget": false,
+            "text": "//! Helper sidecar.\n"
+          },
+          {
+            "declaredBy": [],
+            "module": "mod",
+            "path": "a/b/mod.rs",
+            "sidecar": false,
+            "testTarget": false,
+            "text": "mod thing;\n"
+          },
+          {
+            "declaredBy": [],
+            "module": "root_tests",
+            "path": "a/b/root_tests.rs",
+            "sidecar": true,
+            "testTarget": true,
+            "text": "#[path = \"helper_tests.rs\"]\nmod tests;\n"
+          },
+          {
+            "declaredBy": [
+              "a/declaring.rs"
+            ],
+            "module": "thing",
+            "path": "a/b/thing.rs",
+            "sidecar": false,
+            "testTarget": false,
+            "text": "//! Thing in b.\n"
+          }
+        ]
+      },
+      "own": {
+        "": [
+          {
+            "declaredBy": [],
+            "module": "z_root",
+            "path": "z_root.rs",
+            "sidecar": false,
+            "testTarget": false,
+            "text": "//! Root.\n"
+          }
+        ],
+        "a": [
+          {
+            "declaredBy": [],
+            "module": "declaring",
+            "path": "a/declaring.rs",
+            "sidecar": false,
+            "testTarget": false,
+            "text": "#[path = \"thing.rs\"]\nmod thing;\n"
+          },
+          {
+            "declaredBy": [
+              "a/declaring.rs"
+            ],
+            "module": "thing",
+            "path": "a/thing.rs",
+            "sidecar": false,
+            "testTarget": false,
+            "text": "//! Thing in a.\n"
+          }
+        ],
+        "a/b": [
+          {
+            "declaredBy": [
+              "a/b/root_tests.rs"
+            ],
+            "module": "helper_tests",
+            "path": "a/b/helper_tests.rs",
+            "sidecar": true,
+            "testTarget": false,
+            "text": "//! Helper sidecar.\n"
+          },
+          {
+            "declaredBy": [],
+            "module": "mod",
+            "path": "a/b/mod.rs",
+            "sidecar": false,
+            "testTarget": false,
+            "text": "mod thing;\n"
+          },
+          {
+            "declaredBy": [],
+            "module": "root_tests",
+            "path": "a/b/root_tests.rs",
+            "sidecar": true,
+            "testTarget": true,
+            "text": "#[path = \"helper_tests.rs\"]\nmod tests;\n"
+          },
+          {
+            "declaredBy": [
+              "a/declaring.rs"
+            ],
+            "module": "thing",
+            "path": "a/b/thing.rs",
+            "sidecar": false,
+            "testTarget": false,
+            "text": "//! Thing in b.\n"
+          }
+        ]
+      }
+    }
+  }
+}
