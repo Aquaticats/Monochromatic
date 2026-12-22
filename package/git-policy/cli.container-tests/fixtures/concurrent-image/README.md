@@ -63,6 +63,15 @@ The corpus holds 26 cases across five groups:
   malformed `--cpus`,
   and an unknown option left as extra arguments.
 
+`inputs/` holds the five files read by the runner whose bytes affect build tags,
+build arguments or the Containerfile text:
+the two Containerfiles,
+`chromapm.lock.json`,
+`browserslist-data.lock.json`,
+and `native-test-base/browserslist-data-download.py`.
+The replay test materializes them into each disposable mirror.
+The rest of the synthetic snapshot crate files are minimal placeholders created by the replay test.
+
 Each case records its input arguments and environment,
 the inert stand-in responses,
 the process exit status,
