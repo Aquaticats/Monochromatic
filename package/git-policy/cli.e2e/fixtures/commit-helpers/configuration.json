@@ -1,0 +1,197 @@
+{
+  "configHookName": {
+    "accepted": [
+      {
+        "event": "pre-commit",
+        "result": "e2e-pre-commit"
+      },
+      {
+        "event": "prepare-commit-msg",
+        "result": "e2e-prepare-commit-msg"
+      },
+      {
+        "event": "commit-msg",
+        "result": "e2e-commit-msg"
+      },
+      {
+        "event": "post-commit",
+        "result": "e2e-post-commit"
+      }
+    ],
+    "runtimePassthrough": [
+      {
+        "event": "",
+        "result": "e2e-"
+      },
+      {
+        "event": "UPPER",
+        "result": "e2e-UPPER"
+      },
+      {
+        "event": "a b",
+        "result": "e2e-a b"
+      }
+    ]
+  },
+  "hookDisableArguments": {
+    "rows": [
+      {
+        "events": [],
+        "args": []
+      },
+      {
+        "events": [
+          "pre-commit"
+        ],
+        "args": [
+          "-c",
+          "hook.e2e-pre-commit.enabled=false"
+        ]
+      },
+      {
+        "events": [
+          "pre-commit",
+          "prepare-commit-msg",
+          "commit-msg",
+          "post-commit"
+        ],
+        "args": [
+          "-c",
+          "hook.e2e-pre-commit.enabled=false",
+          "-c",
+          "hook.e2e-prepare-commit-msg.enabled=false",
+          "-c",
+          "hook.e2e-commit-msg.enabled=false",
+          "-c",
+          "hook.e2e-post-commit.enabled=false"
+        ]
+      }
+    ]
+  },
+  "configHookArguments": {
+    "rows": [
+      {
+        "hookProgram": "/work/s1/tools/e2e-hook.cjs",
+        "events": [
+          "pre-commit"
+        ],
+        "arguments": [
+          [
+            "config",
+            "hook.e2e-pre-commit.command",
+            "/work/s1/tools/e2e-hook.cjs pre-commit"
+          ],
+          [
+            "config",
+            "--add",
+            "hook.e2e-pre-commit.event",
+            "pre-commit"
+          ]
+        ]
+      },
+      {
+        "hookProgram": "/work/s1/tools/e2e-hook.cjs",
+        "events": [
+          "pre-commit",
+          "prepare-commit-msg",
+          "commit-msg",
+          "post-commit"
+        ],
+        "arguments": [
+          [
+            "config",
+            "hook.e2e-pre-commit.command",
+            "/work/s1/tools/e2e-hook.cjs pre-commit"
+          ],
+          [
+            "config",
+            "--add",
+            "hook.e2e-pre-commit.event",
+            "pre-commit"
+          ],
+          [
+            "config",
+            "hook.e2e-prepare-commit-msg.command",
+            "/work/s1/tools/e2e-hook.cjs prepare-commit-msg"
+          ],
+          [
+            "config",
+            "--add",
+            "hook.e2e-prepare-commit-msg.event",
+            "prepare-commit-msg"
+          ],
+          [
+            "config",
+            "hook.e2e-commit-msg.command",
+            "/work/s1/tools/e2e-hook.cjs commit-msg"
+          ],
+          [
+            "config",
+            "--add",
+            "hook.e2e-commit-msg.event",
+            "commit-msg"
+          ],
+          [
+            "config",
+            "hook.e2e-post-commit.command",
+            "/work/s1/tools/e2e-hook.cjs post-commit"
+          ],
+          [
+            "config",
+            "--add",
+            "hook.e2e-post-commit.event",
+            "post-commit"
+          ]
+        ]
+      },
+      {
+        "hookProgram": "path with space/hook",
+        "events": [
+          "commit-msg"
+        ],
+        "arguments": [
+          [
+            "config",
+            "hook.e2e-commit-msg.command",
+            "path with space/hook commit-msg"
+          ],
+          [
+            "config",
+            "--add",
+            "hook.e2e-commit-msg.event",
+            "commit-msg"
+          ]
+        ]
+      }
+    ]
+  },
+  "editorOptions": {
+    "rows": [
+      {
+        "scriptedEditorProgram": "/work/s1/tools/scripted-editor.cjs",
+        "trailer": false,
+        "result": {
+          "extraArgs": [
+            "-e"
+          ],
+          "env": {
+            "GIT_EDITOR": "/work/s1/tools/scripted-editor.cjs"
+          }
+        }
+      },
+      {
+        "scriptedEditorProgram": "/work/s1/tools/scripted-editor.cjs",
+        "trailer": true,
+        "result": {
+          "extraArgs": [
+            "-e"
+          ],
+          "env": {
+            "GIT_EDITOR": "/work/s1/tools/scripted-editor.cjs",
+            "E2E_EDITOR_TRAILER": "1"
+          }
+        }
+      }
+    ]
+  }
+}
