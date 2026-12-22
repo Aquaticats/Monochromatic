@@ -55,7 +55,9 @@ fn the_digest_keeps_the_order_and_paths_of_existing_rollback_records() {
         let folder = std::fs::File::open(parent).expect("the parent opens");
         let name = path.file_name().expect("a name").to_os_string();
         let metadata = std::fs::symlink_metadata(root.join(path)).expect("the entry");
-        super::add_entry(&mut expected, path, &folder, &name, &metadata).expect("the entry reads");
+        let mut encoded = Vec::new();
+        super::add_entry(&mut encoded, path, &folder, &name, &metadata).expect("the entry reads");
+        expected.update(&encoded);
     }
     assert_eq!(
         digest_of_the_tree(&root).expect("the queued walk"),
@@ -287,5 +289,30 @@ fn legacy_and_split_proofs_preserve_the_existing_field_order() {
     let split = format!("{}{}:{files}", super::SPLIT_TREE, git);
     assert_eq!(super::digest_for_rollback(&root, &old).expect("legacy"), old);
     assert_eq!(super::digest_for_rollback(&root, &split).expect("split"), split);
+    remove(&root);
+}
+
+/// A refused or missing name must leave the next lookup anchored to the original folder.
+/// A dangling symlink is itself evidence and must not be followed.
+#[test]
+fn one_failed_lookup_leaves_the_held_directory_ready_for_its_siblings() {
+    use std::ffi::OsString;
+    use std::io::ErrorKind;
+    let root = fixture("metadata-siblings");
+    let held = std::fs::File::open(&root).expect("hold the parent");
+    std::os::unix::fs::symlink("../outside", root.join("link")).expect("link");
+    let names = ["..", "/absolute", "part/file", "missing", "link"].map(OsString::from);
+    let mut read = super::metadata_of_siblings(&held, Vec::from(names));
+    for name in ["..", "/absolute", "part/file"] {
+        let (actual, answer) = read.next().expect("a refused name");
+        assert_eq!(actual, name);
+        assert_eq!(answer.expect_err("one component only").kind(), ErrorKind::InvalidInput);
+    }
+    let (_, missing) = read.next().expect("missing file");
+    assert_eq!(missing.expect_err("the file is absent").kind(), ErrorKind::NotFound);
+    let (link, metadata) = read.next().expect("the last entry");
+    assert_eq!(link, "link");
+    assert!(metadata.expect("symlink metadata").is_symlink());
+    assert!(read.next().is_none());
     remove(&root);
 }

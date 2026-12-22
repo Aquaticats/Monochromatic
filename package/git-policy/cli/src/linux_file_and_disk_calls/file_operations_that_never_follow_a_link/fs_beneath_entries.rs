@@ -164,9 +164,33 @@ pub fn entry_metadata_at(
     dir: &File,
     name: &OsStr,
 ) -> std::io::Result<std::fs::Metadata> {
-    // The name is one plain component, so the lookup below the descriptor's magic link resolves nothing else.
+    let mut prefix = handle_path(dir);
+    return metadata_using_prefix(&mut prefix, name);
+}
+
+/// Use the open directory's path buffer for every sibling. The returned iterator borrows
+/// the directory so its descriptor cannot be recycled before the last lookup.
+pub(crate) fn metadata_of_siblings(
+    dir: &File,
+    names: Vec<OsString>,
+) -> impl Iterator<Item = (OsString, std::io::Result<std::fs::Metadata>)> + '_ {
+    let mut prefix = handle_path(dir);
+    return names.into_iter().map(move |name| {
+        let metadata = metadata_using_prefix(&mut prefix, &name);
+        return (name, metadata);
+    });
+}
+
+/// Only plain names can be appended. Restore the prefix even after a failed lookup.
+fn metadata_using_prefix(
+    prefix: &mut PathBuf,
+    name: &OsStr,
+) -> std::io::Result<std::fs::Metadata> {
     name_of(name)?;
-    return std::fs::symlink_metadata(handle_path(dir).join(name));
+    prefix.push(name);
+    let result = std::fs::symlink_metadata(&prefix);
+    prefix.pop();
+    return result;
 }
 
 /// Set the access and modification times of the entry `name` in `dir`,
