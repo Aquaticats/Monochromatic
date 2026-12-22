@@ -363,3 +363,8 @@ pub fn write_planted_controls_record(
     write_file_atomically(file.as_path(), text.as_str())?;
     return Ok(file);
 }
+
+/// Direct controls for the default sync deadline stay out of the release executable.
+#[cfg(test)]
+#[path = "planted_evidence_record_write_sync_tests.rs"]
+mod sync_deadline_tests;

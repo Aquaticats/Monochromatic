@@ -1,0 +1,38 @@
+{
+  "about": "writePlantedControlsRecord and writeFileAtomically with real sync failures on a closed PATH, captured from the current TypeScript implementation.",
+  "sourceHead": "0b697af5a5f",
+  "sourceModule": "package/git-policy/cli/bin/native-planted-controls-record.ts",
+  "recordName": "planted-controls-passed.json",
+  "priorText": "{\n  \"prior\": true\n}\n",
+  "expectedEntries": [
+    "planted-controls-passed.json"
+  ],
+  "productionDeadlineMilliseconds": 60000,
+  "testDeadlineMilliseconds": 400,
+  "cases": [
+    {
+      "name": "missing sync keeps the prior record and removes the temporary record",
+      "operation": "write-planted-controls-record",
+      "expected": {
+        "name": "NativeVerificationError",
+        "message": "Cannot sync <root>/evidence/planted-controls-passed.json.<temp>.tmp with GNU coreutils: NativeVerificationError: sync --data could not start or its output could not be read. spawn sync ENOENT"
+      }
+    },
+    {
+      "name": "sync with status 1 keeps the prior record and removes the temporary record",
+      "operation": "write-planted-controls-record",
+      "expected": {
+        "name": "NativeVerificationError",
+        "message": "Cannot sync <root>/evidence/planted-controls-passed.json.<temp>.tmp with GNU coreutils: NativeVerificationError: sync --data failed (status 1, signal none). "
+      }
+    },
+    {
+      "name": "stalled sync reports its short deadline and keeps the prior record",
+      "operation": "write-file-atomically-short-deadline",
+      "expected": {
+        "name": "NativeVerificationError",
+        "message": "Cannot sync <root>/evidence/planted-controls-passed.json.<temp>.tmp with GNU coreutils: CommandStoppedAtItsDeadlineError: sync --data was still running after 400 ms, the bound it is given, so it and everything it started were stopped."
+      }
+    }
+  ]
+}

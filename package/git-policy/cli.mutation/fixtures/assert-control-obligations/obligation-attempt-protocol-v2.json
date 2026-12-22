@@ -1,0 +1,36 @@
+{
+  "about": "validatePlanted fed attempt-protocol version 2 through the obligation path directly, captured from the current TypeScript implementation.",
+  "sourceHead": "0b697af5a5f",
+  "sourceModule": "package/git-policy/cli/bin/native-planted-controls-obligation.ts",
+  "evidencePrefix": "native-mutation-",
+  "inspect": {
+    "state": "active",
+    "invocation": "invocation-1"
+  },
+  "directories": [
+    "native-mutation-campaign",
+    "native-mutation-campaign/pass-1",
+    "native-mutation-campaign/attempt-001/mutants.out"
+  ],
+  "files": {
+    "native-mutation-campaign/pass-1/manifest.json": "{\"baseImage\":\"x\"}",
+    "native-mutation-campaign/exit.json": "{}",
+    "native-mutation-campaign/attempt-001/mutants.out/previously_caught.txt": "a\n",
+    "native-mutation-campaign/attempt-001/attempt-protocol.json": "{\"version\":2}"
+  },
+  "evidence": "native-mutation-campaign",
+  "currentVersion": 1,
+  "feedVersion": 2,
+  "expected": {
+    "validations": [
+      {
+        "directory": "<root>/native-mutation-campaign",
+        "state": "invalid",
+        "reason": "<root>/native-mutation-campaign holds an attempt and no manifest, and no attempt record shows that its runner wrote the started marker (container-started.json) before every start (attempt-protocol.json); a run of an older runner killed before it scored anything looks the same, so whether it deferred anything cannot be known"
+      }
+    ],
+    "descriptions": [
+      "Planted controls of <root>/native-mutation-campaign: invalid, <root>/native-mutation-campaign holds an attempt and no manifest, and no attempt record shows that its runner wrote the started marker (container-started.json) before every start (attempt-protocol.json); a run of an older runner killed before it scored anything looks the same, so whether it deferred anything cannot be known."
+    ]
+  }
+}

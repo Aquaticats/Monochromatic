@@ -1,0 +1,265 @@
+{
+  "about": "Pass-one selection on the real package/git-policy/cli crate, captured from the current TypeScript implementation with a disposable probe.",
+  "sourceHead": "0b697af5a5f",
+  "sourceModule": "package/git-policy/cli/bin/native-pass-one.ts",
+  "crateDirectory": "package/git-policy/cli",
+  "command": [
+    "cargo",
+    "mutants",
+    "--",
+    "--",
+    "--skip",
+    "x"
+  ],
+  "measuredKillers": {
+    "answers_to_the_wrappers_own_git_queries": [
+      "trying_in_process_answers_first",
+      "content_the_parent_commit_already_has",
+      "commit_convergence",
+      "config_snapshot",
+      "typed_configuration_values"
+    ],
+    "short_object_names": [
+      "short_object_names",
+      "landed_summary"
+    ],
+    "repository_location_without_git": [
+      "repository_location_without_git",
+      "git_system_config",
+      "capture_invocation",
+      "exact_large_files_a_push_introduces"
+    ]
+  },
+  "cases": {
+    "answers_to_the_wrappers_own_git_queries": {
+      "file": "src/running_the_real_git_program/answering_questions_without_starting_git/answers_to_the_wrappers_own_git_queries.rs",
+      "folder": "running_the_real_git_program",
+      "killerFolders": {
+        "trying_in_process_answers_first": "running_the_real_git_program",
+        "content_the_parent_commit_already_has": "reading_what_a_commit_would_save",
+        "commit_convergence": "the_commit_command",
+        "config_snapshot": "running_the_real_git_program",
+        "typed_configuration_values": "reading_what_git_saved_on_disk"
+      },
+      "killerFiles": {
+        "trying_in_process_answers_first": "src/running_the_real_git_program/answering_questions_without_starting_git/trying_in_process_answers_first.rs",
+        "content_the_parent_commit_already_has": "src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings/content_the_parent_commit_already_has.rs",
+        "commit_convergence": "src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_convergence.rs",
+        "config_snapshot": "src/running_the_real_git_program/reading_every_git_setting_once_and_looking_them_up/config_snapshot.rs",
+        "typed_configuration_values": "src/reading_what_git_saved_on_disk/reading_git_settings_from_files/typed_configuration_values.rs"
+      },
+      "expected": {
+        "command": [
+          "cargo",
+          "mutants",
+          "--cargo-test-arg=--filterset=(kind(lib) & test(/^(?:a_hidden_copy_of_git_data_for_preparing_commits|asking_the_commit_service_to_save_a_commit|checking_the_source_tree_against_the_rules|combining_two_versions_of_the_same_file|converting_the_main_checkout|extra_working_folders_for_one_project|linux_file_and_disk_calls|making_and_mounting_a_worktree_clone|merging_without_touching_your_files|names_kept_from_the_earlier_release|pushing_after_a_commit_and_pushing_by_hand|reading_what_a_commit_would_save|reading_what_git_saved_on_disk|relaying_what_git_writes_while_a_typed_command_runs|removing_a_worktree_clone_and_settling_what_it_leaves|reviewing_landed_commits_against_standards|rules_about_what_a_command_may_do|running_every_check_in_order|running_the_real_git_program|saving_copies_of_what_a_command_would_throw_away|starting_our_own_push_and_clearing_the_locks_before_it|the_background_commit_helper|the_commit_command|the_doctor_report_of_your_setup|the_link_between_a_worktree_and_its_git_registration|the_parts_that_run_as_root_and_the_scans_they_make|the_programs_a_machine_start_runs_and_the_dataset_it_reads|the_real_git_and_the_stand_ins_a_control_starts|understanding_the_git_command_you_typed|uploading_large_files|waiting_your_turn_to_change_git_files|waits_logs_names_and_checksums_used_everywhere|what_happens_when_you_type_a_command|what_the_wrapper_and_the_commit_helper_say_to_each_other|your_settings_for_this_wrapper)::/)) | binary(=native_candidates)",
+          "--cargo-test-arg=--no-tests=pass",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ],
+        "scope": {
+          "libraryModules": [
+            "a_hidden_copy_of_git_data_for_preparing_commits",
+            "asking_the_commit_service_to_save_a_commit",
+            "checking_the_source_tree_against_the_rules",
+            "combining_two_versions_of_the_same_file",
+            "converting_the_main_checkout",
+            "extra_working_folders_for_one_project",
+            "linux_file_and_disk_calls",
+            "making_and_mounting_a_worktree_clone",
+            "merging_without_touching_your_files",
+            "names_kept_from_the_earlier_release",
+            "pushing_after_a_commit_and_pushing_by_hand",
+            "reading_what_a_commit_would_save",
+            "reading_what_git_saved_on_disk",
+            "relaying_what_git_writes_while_a_typed_command_runs",
+            "removing_a_worktree_clone_and_settling_what_it_leaves",
+            "reviewing_landed_commits_against_standards",
+            "rules_about_what_a_command_may_do",
+            "running_every_check_in_order",
+            "running_the_real_git_program",
+            "saving_copies_of_what_a_command_would_throw_away",
+            "starting_our_own_push_and_clearing_the_locks_before_it",
+            "the_background_commit_helper",
+            "the_commit_command",
+            "the_doctor_report_of_your_setup",
+            "the_link_between_a_worktree_and_its_git_registration",
+            "the_parts_that_run_as_root_and_the_scans_they_make",
+            "the_programs_a_machine_start_runs_and_the_dataset_it_reads",
+            "the_real_git_and_the_stand_ins_a_control_starts",
+            "understanding_the_git_command_you_typed",
+            "uploading_large_files",
+            "waiting_your_turn_to_change_git_files",
+            "waits_logs_names_and_checksums_used_everywhere",
+            "what_happens_when_you_type_a_command",
+            "what_the_wrapper_and_the_commit_helper_say_to_each_other",
+            "your_settings_for_this_wrapper"
+          ],
+          "libraryModuleCount": 35,
+          "testTargets": [
+            "native_candidates"
+          ],
+          "mutatedModules": [
+            "running_the_real_git_program"
+          ]
+        },
+        "filterset": "(kind(lib) & test(/^(?:a_hidden_copy_of_git_data_for_preparing_commits|asking_the_commit_service_to_save_a_commit|checking_the_source_tree_against_the_rules|combining_two_versions_of_the_same_file|converting_the_main_checkout|extra_working_folders_for_one_project|linux_file_and_disk_calls|making_and_mounting_a_worktree_clone|merging_without_touching_your_files|names_kept_from_the_earlier_release|pushing_after_a_commit_and_pushing_by_hand|reading_what_a_commit_would_save|reading_what_git_saved_on_disk|relaying_what_git_writes_while_a_typed_command_runs|removing_a_worktree_clone_and_settling_what_it_leaves|reviewing_landed_commits_against_standards|rules_about_what_a_command_may_do|running_every_check_in_order|running_the_real_git_program|saving_copies_of_what_a_command_would_throw_away|starting_our_own_push_and_clearing_the_locks_before_it|the_background_commit_helper|the_commit_command|the_doctor_report_of_your_setup|the_link_between_a_worktree_and_its_git_registration|the_parts_that_run_as_root_and_the_scans_they_make|the_programs_a_machine_start_runs_and_the_dataset_it_reads|the_real_git_and_the_stand_ins_a_control_starts|understanding_the_git_command_you_typed|uploading_large_files|waiting_your_turn_to_change_git_files|waits_logs_names_and_checksums_used_everywhere|what_happens_when_you_type_a_command|what_the_wrapper_and_the_commit_helper_say_to_each_other|your_settings_for_this_wrapper)::/)) | binary(=native_candidates)"
+      }
+    },
+    "short_object_names": {
+      "file": "src/reading_what_git_saved_on_disk/reading_saved_commits_and_files/short_object_names.rs",
+      "folder": "reading_what_git_saved_on_disk",
+      "killerFolders": {
+        "short_object_names": "reading_what_git_saved_on_disk",
+        "landed_summary": "asking_the_commit_service_to_save_a_commit"
+      },
+      "killerFiles": {
+        "short_object_names": "src/reading_what_git_saved_on_disk/reading_saved_commits_and_files/short_object_names.rs",
+        "landed_summary": "src/asking_the_commit_service_to_save_a_commit/sending_a_commit_request_to_the_service_and_starting_it/landed_summary.rs"
+      },
+      "expected": {
+        "command": [
+          "cargo",
+          "mutants",
+          "--cargo-test-arg=--filterset=(kind(lib) & test(/^(?:a_hidden_copy_of_git_data_for_preparing_commits|asking_the_commit_service_to_save_a_commit|checking_the_source_tree_against_the_rules|combining_two_versions_of_the_same_file|converting_the_main_checkout|extra_working_folders_for_one_project|linux_file_and_disk_calls|making_and_mounting_a_worktree_clone|merging_without_touching_your_files|names_kept_from_the_earlier_release|pushing_after_a_commit_and_pushing_by_hand|reading_what_a_commit_would_save|reading_what_git_saved_on_disk|relaying_what_git_writes_while_a_typed_command_runs|removing_a_worktree_clone_and_settling_what_it_leaves|reviewing_landed_commits_against_standards|rules_about_what_a_command_may_do|running_every_check_in_order|running_the_real_git_program|saving_copies_of_what_a_command_would_throw_away|starting_our_own_push_and_clearing_the_locks_before_it|the_background_commit_helper|the_commit_command|the_doctor_report_of_your_setup|the_link_between_a_worktree_and_its_git_registration|the_parts_that_run_as_root_and_the_scans_they_make|the_programs_a_machine_start_runs_and_the_dataset_it_reads|the_real_git_and_the_stand_ins_a_control_starts|understanding_the_git_command_you_typed|uploading_large_files|waiting_your_turn_to_change_git_files|waits_logs_names_and_checksums_used_everywhere|what_happens_when_you_type_a_command|what_the_wrapper_and_the_commit_helper_say_to_each_other|your_settings_for_this_wrapper)::/)) | binary(=native_candidates)",
+          "--cargo-test-arg=--no-tests=pass",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ],
+        "scope": {
+          "libraryModules": [
+            "a_hidden_copy_of_git_data_for_preparing_commits",
+            "asking_the_commit_service_to_save_a_commit",
+            "checking_the_source_tree_against_the_rules",
+            "combining_two_versions_of_the_same_file",
+            "converting_the_main_checkout",
+            "extra_working_folders_for_one_project",
+            "linux_file_and_disk_calls",
+            "making_and_mounting_a_worktree_clone",
+            "merging_without_touching_your_files",
+            "names_kept_from_the_earlier_release",
+            "pushing_after_a_commit_and_pushing_by_hand",
+            "reading_what_a_commit_would_save",
+            "reading_what_git_saved_on_disk",
+            "relaying_what_git_writes_while_a_typed_command_runs",
+            "removing_a_worktree_clone_and_settling_what_it_leaves",
+            "reviewing_landed_commits_against_standards",
+            "rules_about_what_a_command_may_do",
+            "running_every_check_in_order",
+            "running_the_real_git_program",
+            "saving_copies_of_what_a_command_would_throw_away",
+            "starting_our_own_push_and_clearing_the_locks_before_it",
+            "the_background_commit_helper",
+            "the_commit_command",
+            "the_doctor_report_of_your_setup",
+            "the_link_between_a_worktree_and_its_git_registration",
+            "the_parts_that_run_as_root_and_the_scans_they_make",
+            "the_programs_a_machine_start_runs_and_the_dataset_it_reads",
+            "the_real_git_and_the_stand_ins_a_control_starts",
+            "understanding_the_git_command_you_typed",
+            "uploading_large_files",
+            "waiting_your_turn_to_change_git_files",
+            "waits_logs_names_and_checksums_used_everywhere",
+            "what_happens_when_you_type_a_command",
+            "what_the_wrapper_and_the_commit_helper_say_to_each_other",
+            "your_settings_for_this_wrapper"
+          ],
+          "libraryModuleCount": 35,
+          "testTargets": [
+            "native_candidates"
+          ],
+          "mutatedModules": [
+            "reading_what_git_saved_on_disk"
+          ]
+        },
+        "filterset": "(kind(lib) & test(/^(?:a_hidden_copy_of_git_data_for_preparing_commits|asking_the_commit_service_to_save_a_commit|checking_the_source_tree_against_the_rules|combining_two_versions_of_the_same_file|converting_the_main_checkout|extra_working_folders_for_one_project|linux_file_and_disk_calls|making_and_mounting_a_worktree_clone|merging_without_touching_your_files|names_kept_from_the_earlier_release|pushing_after_a_commit_and_pushing_by_hand|reading_what_a_commit_would_save|reading_what_git_saved_on_disk|relaying_what_git_writes_while_a_typed_command_runs|removing_a_worktree_clone_and_settling_what_it_leaves|reviewing_landed_commits_against_standards|rules_about_what_a_command_may_do|running_every_check_in_order|running_the_real_git_program|saving_copies_of_what_a_command_would_throw_away|starting_our_own_push_and_clearing_the_locks_before_it|the_background_commit_helper|the_commit_command|the_doctor_report_of_your_setup|the_link_between_a_worktree_and_its_git_registration|the_parts_that_run_as_root_and_the_scans_they_make|the_programs_a_machine_start_runs_and_the_dataset_it_reads|the_real_git_and_the_stand_ins_a_control_starts|understanding_the_git_command_you_typed|uploading_large_files|waiting_your_turn_to_change_git_files|waits_logs_names_and_checksums_used_everywhere|what_happens_when_you_type_a_command|what_the_wrapper_and_the_commit_helper_say_to_each_other|your_settings_for_this_wrapper)::/)) | binary(=native_candidates)"
+      }
+    },
+    "repository_location_without_git": {
+      "file": "src/reading_what_git_saved_on_disk/finding_the_git_folders/repository_location_without_git.rs",
+      "folder": "reading_what_git_saved_on_disk",
+      "killerFolders": {
+        "repository_location_without_git": "reading_what_git_saved_on_disk",
+        "git_system_config": "reading_what_git_saved_on_disk",
+        "capture_invocation": "a_hidden_copy_of_git_data_for_preparing_commits",
+        "exact_large_files_a_push_introduces": "uploading_large_files"
+      },
+      "killerFiles": {
+        "repository_location_without_git": "src/reading_what_git_saved_on_disk/finding_the_git_folders/repository_location_without_git.rs",
+        "git_system_config": "src/reading_what_git_saved_on_disk/asking_the_real_git_which_settings_files_it_reads/git_system_config.rs",
+        "capture_invocation": "src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/capture_invocation.rs",
+        "exact_large_files_a_push_introduces": "src/uploading_large_files/reading_what_a_push_would_upload/exact_large_files_a_push_introduces.rs"
+      },
+      "expected": {
+        "command": [
+          "cargo",
+          "mutants",
+          "--cargo-test-arg=--filterset=(kind(lib) & test(/^(?:a_hidden_copy_of_git_data_for_preparing_commits|asking_the_commit_service_to_save_a_commit|checking_the_source_tree_against_the_rules|combining_two_versions_of_the_same_file|converting_the_main_checkout|extra_working_folders_for_one_project|linux_file_and_disk_calls|making_and_mounting_a_worktree_clone|merging_without_touching_your_files|names_kept_from_the_earlier_release|pushing_after_a_commit_and_pushing_by_hand|reading_what_a_commit_would_save|reading_what_git_saved_on_disk|relaying_what_git_writes_while_a_typed_command_runs|removing_a_worktree_clone_and_settling_what_it_leaves|reviewing_landed_commits_against_standards|rules_about_what_a_command_may_do|running_every_check_in_order|running_the_real_git_program|saving_copies_of_what_a_command_would_throw_away|starting_our_own_push_and_clearing_the_locks_before_it|the_background_commit_helper|the_commit_command|the_doctor_report_of_your_setup|the_link_between_a_worktree_and_its_git_registration|the_parts_that_run_as_root_and_the_scans_they_make|the_programs_a_machine_start_runs_and_the_dataset_it_reads|the_real_git_and_the_stand_ins_a_control_starts|understanding_the_git_command_you_typed|uploading_large_files|waiting_your_turn_to_change_git_files|waits_logs_names_and_checksums_used_everywhere|what_happens_when_you_type_a_command|what_the_wrapper_and_the_commit_helper_say_to_each_other|your_settings_for_this_wrapper)::/)) | binary(=native_candidates)",
+          "--cargo-test-arg=--no-tests=pass",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ],
+        "scope": {
+          "libraryModules": [
+            "a_hidden_copy_of_git_data_for_preparing_commits",
+            "asking_the_commit_service_to_save_a_commit",
+            "checking_the_source_tree_against_the_rules",
+            "combining_two_versions_of_the_same_file",
+            "converting_the_main_checkout",
+            "extra_working_folders_for_one_project",
+            "linux_file_and_disk_calls",
+            "making_and_mounting_a_worktree_clone",
+            "merging_without_touching_your_files",
+            "names_kept_from_the_earlier_release",
+            "pushing_after_a_commit_and_pushing_by_hand",
+            "reading_what_a_commit_would_save",
+            "reading_what_git_saved_on_disk",
+            "relaying_what_git_writes_while_a_typed_command_runs",
+            "removing_a_worktree_clone_and_settling_what_it_leaves",
+            "reviewing_landed_commits_against_standards",
+            "rules_about_what_a_command_may_do",
+            "running_every_check_in_order",
+            "running_the_real_git_program",
+            "saving_copies_of_what_a_command_would_throw_away",
+            "starting_our_own_push_and_clearing_the_locks_before_it",
+            "the_background_commit_helper",
+            "the_commit_command",
+            "the_doctor_report_of_your_setup",
+            "the_link_between_a_worktree_and_its_git_registration",
+            "the_parts_that_run_as_root_and_the_scans_they_make",
+            "the_programs_a_machine_start_runs_and_the_dataset_it_reads",
+            "the_real_git_and_the_stand_ins_a_control_starts",
+            "understanding_the_git_command_you_typed",
+            "uploading_large_files",
+            "waiting_your_turn_to_change_git_files",
+            "waits_logs_names_and_checksums_used_everywhere",
+            "what_happens_when_you_type_a_command",
+            "what_the_wrapper_and_the_commit_helper_say_to_each_other",
+            "your_settings_for_this_wrapper"
+          ],
+          "libraryModuleCount": 35,
+          "testTargets": [
+            "native_candidates"
+          ],
+          "mutatedModules": [
+            "reading_what_git_saved_on_disk"
+          ]
+        },
+        "filterset": "(kind(lib) & test(/^(?:a_hidden_copy_of_git_data_for_preparing_commits|asking_the_commit_service_to_save_a_commit|checking_the_source_tree_against_the_rules|combining_two_versions_of_the_same_file|converting_the_main_checkout|extra_working_folders_for_one_project|linux_file_and_disk_calls|making_and_mounting_a_worktree_clone|merging_without_touching_your_files|names_kept_from_the_earlier_release|pushing_after_a_commit_and_pushing_by_hand|reading_what_a_commit_would_save|reading_what_git_saved_on_disk|relaying_what_git_writes_while_a_typed_command_runs|removing_a_worktree_clone_and_settling_what_it_leaves|reviewing_landed_commits_against_standards|rules_about_what_a_command_may_do|running_every_check_in_order|running_the_real_git_program|saving_copies_of_what_a_command_would_throw_away|starting_our_own_push_and_clearing_the_locks_before_it|the_background_commit_helper|the_commit_command|the_doctor_report_of_your_setup|the_link_between_a_worktree_and_its_git_registration|the_parts_that_run_as_root_and_the_scans_they_make|the_programs_a_machine_start_runs_and_the_dataset_it_reads|the_real_git_and_the_stand_ins_a_control_starts|understanding_the_git_command_you_typed|uploading_large_files|waiting_your_turn_to_change_git_files|waits_logs_names_and_checksums_used_everywhere|what_happens_when_you_type_a_command|what_the_wrapper_and_the_commit_helper_say_to_each_other|your_settings_for_this_wrapper)::/)) | binary(=native_candidates)"
+      }
+    }
+  },
+  "slowTestTargets": [
+    "native_binary"
+  ],
+  "slowTestTargetsExcluded": [
+    "native_candidates"
+  ],
+  "slowFiltersetHasSlowTarget": false
+}
