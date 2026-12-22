@@ -31,14 +31,12 @@ and a port cannot be written without a protocol.
 A rule lasts until a Unix time in seconds,
 until the PC restarts,
 or forever.
-The time is passed in to every check,
-and this crate never reads a clock.
-An answer until restart stores the boot start it was given with,
-and a check compares that with the boot start passed in for this run.
-Five seconds of difference still counts as the same boot,
-because Windows works boot time out from the wall clock minus uptime,
-and clock sync or rounding can shift it by a few seconds.
-The tolerance is `BOOT_TIME_TOLERANCE_SECONDS`.
+The time and the current boot id are passed in to every check,
+and this crate never reads a clock or the registry.
+An answer until restart stores the Windows boot id it was given with,
+the registry value `BootId`,
+and a check compares that with the current boot id passed in for equality.
+The boot id grows by one on each restart and does not move with clock corrections.
 
 ## Which answers apply
 
@@ -113,15 +111,15 @@ so a failed save leaves the old rules whole.
 
 - `follows_update(old_path, old_signer, new_path, new_signer)`:
   whether a signed update keeps a program rule.
-- `answers_for_file(rules, path, signer, now, current_boot_started)`:
+- `answers_for_file(rules, path, signer, now, current_boot_id)`:
   every active stored answer that applies for one file.
-- `remove_ended(rules, now, current_boot_started)`:
-  removes rules whose time passed or whose boot start is another boot.
-- `compute_windows_rules(rules, present, now, current_boot_started)`:
+- `remove_ended(rules, now, current_boot_id)`:
+  removes rules whose time passed or whose boot id is another boot.
+- `compute_windows_rules(rules, present, now, current_boot_id)`:
   the exact Windows rules that must exist and the conflicts found.
 - `plan_changes(desired, existing)`:
   the smallest list of additions and removals.
-- `reconcile(rules, present, existing, now, current_boot_started)`:
+- `reconcile(rules, present, existing, now, current_boot_id)`: 
   both steps and the conflicts in one call.
 - `read_rules_file(path)`:
   reads the versioned JSON rules file.

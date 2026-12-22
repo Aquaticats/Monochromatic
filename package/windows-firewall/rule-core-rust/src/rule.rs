@@ -41,18 +41,6 @@ use serde::{
     Serialize,
 };
 
-/// How many seconds of boot-start difference still counts as the same boot.
-///
-/// Windows works boot time out from the wall clock minus uptime,
-/// and clock sync or rounding can shift that answer by a few seconds between two calls.
-/// Five seconds covers those shifts,
-/// while a real restart changes the boot start by far more.
-///
-/// `i64` is the type of the Unix time fields it compares,
-/// so no cast is needed;
-/// `u32` could not hold the subtraction result.
-pub const BOOT_TIME_TOLERANCE_SECONDS: i64 = 5;
-
 /// What:
 ///     `Action` is what a rule does:
 ///     allow the traffic or block it.
@@ -314,7 +302,7 @@ impl Target {
 /// ```ts
 /// type Expiry =
 ///   | { at: { unix_seconds: number } }
-///   | { until_restart: { boot_started_unix_seconds: number } }
+///   | { until_restart: { boot_id: number } }
 ///   | 'forever';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -328,10 +316,14 @@ pub enum Expiry {
         unix_seconds: i64,
     },
     /// Lasts until the PC restarts,
-    /// measured against the boot start stored when the rule was made.
+    /// measured against the boot id stored when the rule was made.
     UntilRestart {
-        /// The Unix time in seconds when the PC had started when this answer was given.
-        boot_started_unix_seconds: i64,
+        /// The number Windows gives this start,
+        /// the registry value `BootId`,
+        /// which grows by one on each restart and does not move with clock corrections.
+        /// `u32` is the width of a Windows registry `DWORD`,
+        /// where `u64` would be wider than the value Windows stores and `u8` would run out.
+        boot_id: u32,
     },
     /// Never ends by itself.
     Forever,
@@ -452,20 +444,20 @@ impl Rule {
 
     /// What:
     ///     `is_active` says whether the rule still applies at `now_unix_seconds`,
-    ///     with `current_boot_started_unix_seconds` telling when this PC started.
+    ///     with `current_boot_id` telling which start of Windows this run is.
     /// Why:
-    ///     The time is passed in rather than read inside,
+    ///     The time and boot id are passed in rather than read inside,
     ///     so tests and callers use one clock,
     ///     and an answer given after a restart still lasts until the next one.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// isActive(nowUnixSeconds: number, currentBootStartedUnixSeconds: number): boolean
+    /// isActive(nowUnixSeconds: number, currentBootId: number): boolean
     /// ```
     pub fn is_active(
         &self,
         now_unix_seconds: i64,
-        current_boot_started_unix_seconds: i64,
+        current_boot_id: u32,
     ) -> bool {
         // `match` over `&self.expiry` borrows the enum and picks one arm exhaustively.
         match &self.expiry {
@@ -473,12 +465,10 @@ impl Rule {
                 unix_seconds,
             } => return now_unix_seconds < *unix_seconds,
             Expiry::UntilRestart {
-                boot_started_unix_seconds,
+                boot_id,
             } => {
-                // `abs()` turns a difference either way into a distance;
-                // the stored and current boot starts are the same boot within the tolerance.
-                let distance: i64 = boot_started_unix_seconds - current_boot_started_unix_seconds;
-                return distance.abs() <= BOOT_TIME_TOLERANCE_SECONDS;
+                // The same start of Windows has exactly the same boot id.
+                return *boot_id == current_boot_id;
             }
             Expiry::Forever => return true,
         }
@@ -492,18 +482,18 @@ impl Rule {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function removeEnded(rules: Rule[], nowUnixSeconds: number, currentBootStartedUnixSeconds: number): void
+/// function removeEnded(rules: Rule[], nowUnixSeconds: number, currentBootId: number): void
 /// ```
 pub fn remove_ended(
     rules: &mut Vec<Rule>,
     now_unix_seconds: i64,
-    current_boot_started_unix_seconds: i64,
+    current_boot_id: u32,
 ) {
     // Build a fresh list of the rules that still apply, then move it back into the caller's list;
     // no closure is needed, which the repository's closure check asks for.
     let mut kept: Vec<Rule> = Vec::new();
     for rule in rules.drain(..) {
-        if rule.is_active(now_unix_seconds, current_boot_started_unix_seconds) {
+        if rule.is_active(now_unix_seconds, current_boot_id) {
             kept.push(rule);
         }
     }

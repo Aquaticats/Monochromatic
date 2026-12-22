@@ -37,7 +37,7 @@
 //! ```ts
 //! export { WindowsPath } from './windows_path.ts';
 //! export { followsUpdate } from './update_following.ts';
-//! export { Action, BOOT_TIME_TOLERANCE_SECONDS, Direction, Expiry, Limit, Networks, PortLimit, PortProtocol, Protocol, Rule, Target, removeEnded } from './rule.ts';
+//! export { Action, Direction, Expiry, Limit, Networks, PortLimit, PortProtocol, Protocol, Rule, Target, removeEnded } from './rule.ts';
 //! export { answersForFile } from './precedence.ts';
 //! export { DesiredRules, PresentFile, RuleChanges, RuleConflict, WindowsRule, computeWindowsRules, planChanges, reconcile } from './windows_rules.ts';
 //! export { StoredRules, StoreError, readRulesFile, writeRulesFile, RULES_FILE_VERSION } from './store.ts';
@@ -136,11 +136,10 @@ pub use precedence::answers_for_file;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { Action, BOOT_TIME_TOLERANCE_SECONDS, Direction, Expiry, Limit, Networks, PortLimit, PortProtocol, Protocol, Rule, Target, removeEnded } from './rule.ts';
+/// export { Action, Direction, Expiry, Limit, Networks, PortLimit, PortProtocol, Protocol, Rule, Target, removeEnded } from './rule.ts';
 /// ```
 pub use rule::{
     Action,
-    BOOT_TIME_TOLERANCE_SECONDS,
     Direction,
     Expiry,
     Limit,

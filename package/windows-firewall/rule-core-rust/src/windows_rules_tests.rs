@@ -556,16 +556,16 @@ fn ended_rules_do_not_contribute() {
             path: WindowsPath::new(r"C:\Games"),
         },
         Expiry::UntilRestart {
-            boot_started_unix_seconds: 500,
+            boot_id: 4,
         },
     );
     let restart_rules: Vec<Rule> = vec![restart];
     assert!(
-        compute_windows_rules(&restart_rules, &files, 0, 9_000)
+        compute_windows_rules(&restart_rules, &files, 0, 5)
             .rules
             .is_empty()
     );
-    let same_boot: DesiredRules = compute_windows_rules(&restart_rules, &files, 0, 500);
+    let same_boot: DesiredRules = compute_windows_rules(&restart_rules, &files, 0, 4);
     assert_eq!(same_boot.rules.len(), 1);
     let forever: Rule = folder_rule(r"C:\Games", Action::Block);
     assert_eq!(

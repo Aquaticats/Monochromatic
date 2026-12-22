@@ -10,10 +10,10 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! export function computeWindowsRules(stored: Rule[], present: PresentFile[],
-//!   now: number, currentBootStartedUnixSeconds: number): DesiredRules
+//!   now: number, currentBootId: number): DesiredRules
 //! export function planChanges(desired: WindowsRule[], existing: WindowsRule[]): RuleChanges
 //! export function reconcile(stored: Rule[], present: PresentFile[], existing: WindowsRule[],
-//!   now: number, currentBootStartedUnixSeconds: number): RuleChanges
+//!   now: number, currentBootId: number): RuleChanges
 //! ```
 
 /// What:
@@ -243,13 +243,13 @@ pub struct RuleChanges {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function computeWindowsRules(rules: Rule[], present: PresentFile[],
-///   nowUnixSeconds: number, currentBootStartedUnixSeconds: number): DesiredRules
+///   nowUnixSeconds: number, currentBootId: number): DesiredRules
 /// ```
 pub fn compute_windows_rules(
     rules: &[Rule],
     present: &[PresentFile],
     now_unix_seconds: i64,
-    current_boot_started_unix_seconds: i64,
+    current_boot_id: u32,
 ) -> DesiredRules {
     // An owned list starts empty; `Vec::new()` makes one.
     let mut desired: Vec<WindowsRule> = Vec::new();
@@ -261,7 +261,7 @@ pub fn compute_windows_rules(
             &file.path,
             file.signer.as_deref(),
             now_unix_seconds,
-            current_boot_started_unix_seconds,
+            current_boot_id,
         );
         // Collect the allows that a wider block covers.
         let mut hidden_allows: Vec<&Rule> = Vec::new();
@@ -299,7 +299,7 @@ pub fn compute_windows_rules(
         }
     }
     for rule in rules {
-        if !rule.is_active(now_unix_seconds, current_boot_started_unix_seconds) {
+        if !rule.is_active(now_unix_seconds, current_boot_id) {
             continue;
         }
         if let Some(windows_rule) = windows_rule_for_port(rule) {
@@ -577,21 +577,17 @@ fn count_rules(rules: &[WindowsRule]) -> BTreeMap<&WindowsRule, usize> {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function reconcile(rules: Rule[], present: PresentFile[], existing: WindowsRule[],
-///   nowUnixSeconds: number, currentBootStartedUnixSeconds: number): RuleChanges
+///   nowUnixSeconds: number, currentBootId: number): RuleChanges
 /// ```
 pub fn reconcile(
     rules: &[Rule],
     present: &[PresentFile],
     existing: &[WindowsRule],
     now_unix_seconds: i64,
-    current_boot_started_unix_seconds: i64,
+    current_boot_id: u32,
 ) -> RuleChanges {
-    let desired: DesiredRules = compute_windows_rules(
-        rules,
-        present,
-        now_unix_seconds,
-        current_boot_started_unix_seconds,
-    );
+    let desired: DesiredRules =
+        compute_windows_rules(rules, present, now_unix_seconds, current_boot_id);
     // `&desired.rules` lends the list to the diff without giving it up.
     let mut changes: RuleChanges = plan_changes(&desired.rules, existing);
     // The conflicts come from the same desired computation the diff used.

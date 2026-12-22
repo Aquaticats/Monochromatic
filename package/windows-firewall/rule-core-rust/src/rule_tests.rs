@@ -63,9 +63,19 @@ fn folder_rule_has_no_limit() {
     assert_eq!(rule.target.limit(), None);
 }
 
-/// Each expiry kind answers for the right times and boot starts.
+/// An answer until restart stores Windows' boot id and lasts only while that id is the same.
 #[test]
-fn expiry_kinds_and_boot_tolerance() {
+fn until_restart_compares_boot_id_for_equality() {
+    let stored_text: &str = r#"{"action":"block","target":{"kind":"folder","path":"C:\\Games"},"expiry":{"until_restart":{"boot_id":4}}}"#;
+    let rule: Rule = serde_json::from_str(stored_text).expect("an until-restart rule parses");
+    assert!(rule.is_active(5_000, 4));
+    assert!(!rule.is_active(5_000, 5));
+    assert!(!rule.is_active(5_000, 3));
+}
+
+/// Each expiry kind answers for the right times and boot ids.
+#[test]
+fn expiry_kinds_and_boot_identity() {
     let timed: Expiry = Expiry::At {
         unix_seconds: 1_000,
     };
@@ -89,17 +99,16 @@ fn expiry_kinds_and_boot_tolerance() {
             protocol: PortProtocol::Udp,
         },
         Expiry::UntilRestart {
-            boot_started_unix_seconds: 500,
+            boot_id: 4,
         },
     );
-    // Windows computes boot time from the clock and uptime, so small shifts keep the same boot.
-    assert!(until_restart.is_active(5_000, 500));
-    assert!(until_restart.is_active(5_000, 500 + BOOT_TIME_TOLERANCE_SECONDS));
-    assert!(until_restart.is_active(5_000, 500 - BOOT_TIME_TOLERANCE_SECONDS));
-    assert!(!until_restart.is_active(5_000, 500 + BOOT_TIME_TOLERANCE_SECONDS + 1));
-    assert!(!until_restart.is_active(5_000, 500 - BOOT_TIME_TOLERANCE_SECONDS - 1));
-    // A new boot start is far away from the stored one.
-    assert!(!until_restart.is_active(5_000, 9_000));
+    // The same boot id is the same start of Windows, whatever the clock says.
+    assert!(until_restart.is_active(5_000, 4));
+    assert!(until_restart.is_active(1_000, 4));
+    // The ids Windows gave over two restarts were 4, 5 and 6.
+    assert!(!until_restart.is_active(5_000, 5));
+    assert!(!until_restart.is_active(5_000, 6));
+    assert!(!until_restart.is_active(5_000, 3));
 
     let forever: Rule = Rule::new(
         Action::Allow,
@@ -136,7 +145,7 @@ fn remove_ended_keeps_active_rules() {
                 protocol: PortProtocol::Tcp,
             },
             Expiry::UntilRestart {
-                boot_started_unix_seconds: 100,
+                boot_id: 4,
             },
         ),
         Rule::new(
@@ -148,7 +157,7 @@ fn remove_ended_keeps_active_rules() {
             Expiry::Forever,
         ),
     ];
-    remove_ended(&mut rules, 1_000, 9_000);
+    remove_ended(&mut rules, 1_000, 5);
     assert_eq!(rules.len(), 1);
     assert_eq!(
         rules[0].target,

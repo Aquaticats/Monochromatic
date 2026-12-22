@@ -144,19 +144,19 @@ fn expired_and_other_boot_rules_do_not_answer() {
             path: WindowsPath::new(r"C:\Games"),
         },
         Expiry::UntilRestart {
-            boot_started_unix_seconds: 500,
+            boot_id: 4,
         },
     );
     let rules: Vec<Rule> = vec![timed.clone(), restart.clone()];
-    let before_restart: Vec<&Rule> = answers_for_file(&rules, &file, None, 100, 500);
+    let before_restart: Vec<&Rule> = answers_for_file(&rules, &file, None, 100, 4);
     assert_eq!(before_restart.len(), 1);
     assert_eq!(
         before_restart[0].expiry,
         Expiry::UntilRestart {
-            boot_started_unix_seconds: 500,
+            boot_id: 4,
         }
     );
-    let after_restart: Vec<&Rule> = answers_for_file(&rules, &file, None, 100, 9_000);
+    let after_restart: Vec<&Rule> = answers_for_file(&rules, &file, None, 100, 5);
     assert!(after_restart.is_empty());
     let forever_rules: Vec<Rule> = vec![folder_rule(r"C:\Games", Action::Allow)];
     assert_eq!(

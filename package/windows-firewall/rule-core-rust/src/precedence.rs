@@ -8,7 +8,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! export function answersForFile(rules: Rule[], path: WindowsPath, signer: string | undefined,
-//!   now: number, currentBootStartedUnixSeconds: number): Rule[]
+//!   now: number, currentBootId: number): Rule[]
 //! ```
 
 /// What:
@@ -57,14 +57,14 @@ use crate::windows_path::WindowsPath;
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function answersForFile(rules: Rule[], path: WindowsPath, signer: string | undefined,
-///   now: number, currentBootStartedUnixSeconds: number): Rule[]
+///   now: number, currentBootId: number): Rule[]
 /// ```
 pub fn answers_for_file<'a>(
     rules: &'a [Rule],
     path: &WindowsPath,
     signer: Option<&str>,
     now_unix_seconds: i64,
-    current_boot_started_unix_seconds: i64,
+    current_boot_id: u32,
 ) -> Vec<&'a Rule> {
     // `Vec::new()` starts the answer list empty.
     let mut answers: Vec<&'a Rule> = Vec::new();
@@ -74,7 +74,7 @@ pub fn answers_for_file<'a>(
     let mut has_unlimited_program_rule: bool = false;
     // `for` walks every stored rule in order; a later folder rule of the same depth wins.
     for rule in rules {
-        if !rule.is_active(now_unix_seconds, current_boot_started_unix_seconds) {
+        if !rule.is_active(now_unix_seconds, current_boot_id) {
             continue;
         }
         // `match` on a borrow of the target extracts fields without moving them out of storage.

@@ -72,7 +72,7 @@ fn sample_rules() -> Vec<Rule> {
             path: WindowsPath::new(r"C:\Program Files\Adobe"),
         },
         Expiry::UntilRestart {
-            boot_started_unix_seconds: 500,
+            boot_id: 4,
         },
     );
     let program: Rule = Rule::new(
@@ -110,7 +110,7 @@ fn rules_round_trip_through_versioned_json_file() {
     assert!(text.contains("\"version\": 1"));
     assert!(text.contains("\"kind\": \"folder\""));
     assert!(text.contains("\"until_restart\""));
-    assert!(text.contains("\"boot_started_unix_seconds\": 500"));
+    assert!(text.contains("\"boot_id\": 4"));
     assert!(text.ends_with('\n'));
     let read_back: StoredRules = read_rules_file(&path).expect("the rules file is read");
     assert_eq!(read_back, stored);
