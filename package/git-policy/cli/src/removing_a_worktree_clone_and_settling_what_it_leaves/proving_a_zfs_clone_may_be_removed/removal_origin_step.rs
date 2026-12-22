@@ -203,7 +203,7 @@ fn refusal_words(
 }
 
 /// Whether a standing record names the same objects as the one this run wants.
-fn same_identity(
+pub(crate) fn same_identity(
     standing: &OriginCleanupRecord,
     wanted: &OriginCleanupRecord,
 ) -> bool {
