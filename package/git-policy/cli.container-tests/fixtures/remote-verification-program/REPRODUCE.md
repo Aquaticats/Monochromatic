@@ -38,7 +38,7 @@ Replay every case through the package's Rust test target:
 
 ```sh
 # package/git-policy/cli.container-tests/fixtures/remote-verification-program/REPRODUCE.md
-pants --no-pantsd export-codegen //package/git-policy/cli.container-tests:test.selected -- remote_verification_program
+pants --no-pantsd run //package/git-policy/cli.container-tests:test.selected -- remote_verification_program
 ```
 
 ## TypeScript sources and tests at the capture revision
