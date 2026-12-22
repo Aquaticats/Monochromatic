@@ -600,6 +600,101 @@ fn asks_the_root_modes_of_every_release_from_the_first_one_that_answers_them_and
 }
 
 /// What:
+///  `orders_releases_the_way_a_rollback_moves_prereleases_by_their_identifiers_and_a_release_above_its_prereleases`
+///  checks every adjacent captured release pair in both directions and equal to itself.
+/// Why:
+///  This replaces the TypeScript rollback ordering control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (let index = 0; index < ascending.length - 1; index += 1) {
+///   expect(Math.sign(compareReleases({ left: older, right: newer }))).toBe(-1);
+/// }
+/// ```
+#[test]
+fn orders_releases_the_way_a_rollback_moves_prereleases_by_their_identifiers_and_a_release_above_its_prereleases() {
+    // What: `ascending` lists releases oldest first from the captured TypeScript control.
+    // Why:
+    //  Each adjacent pair and its reverse exercises prerelease identifier and core ordering.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ascending = ['0.6.1-alpha.9', '0.6.1-alpha.10', ...];
+    // ```
+    let ascending: [&str; 8] = [
+        "0.6.1-alpha.9",
+        "0.6.1-alpha.10",
+        "0.6.1-alpha.46",
+        "0.6.1-alpha.46.beta",
+        "0.6.1-beta.1",
+        "0.6.1",
+        "0.6.2-alpha.1",
+        "0.7.0",
+    ];
+    // What: `index` walks every adjacent release pair.
+    // Why:
+    //  Each pair must compare lower forward, higher backward and equal to itself.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (let index = 0; index < ascending.length - 1; index += 1) { ... }
+    // ```
+    let mut index: usize = 0;
+    while index < ascending.len() - 1 {
+        // What: `older` and `newer` borrow the adjacent captured releases.
+        // Why:
+        //  Both comparison directions use the pair.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const older = ascending[index]; const newer = ascending[index + 1];
+        // ```
+        let older: &str = ascending[index];
+        let newer: &str = ascending[index + 1];
+        // What: The older release compares lower than the newer one.
+        // Why:
+        //  Rollback moves from newer to older on this order.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // expect(signOf(compareReleases({ left: older, right: newer }))).toBe(-1);
+        // ```
+        assert_eq!(
+            sign_of(compare_releases(older, newer).expect("older release is orderable")),
+            -1,
+            "{older} against {newer}"
+        );
+        // What: The newer release compares higher than the older one.
+        // Why:
+        //  Comparison must be antisymmetric.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // expect(signOf(compareReleases({ left: newer, right: older }))).toBe(1);
+        // ```
+        assert_eq!(
+            sign_of(compare_releases(newer, older).expect("newer release is orderable")),
+            1,
+            "{newer} against {older}"
+        );
+        // What: The older release compares equal to itself.
+        // Why:
+        //  Equality must hold before ties are used by the lock planner.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // expect(signOf(compareReleases({ left: older, right: older }))).toBe(0);
+        // ```
+        assert_eq!(
+            sign_of(compare_releases(older, older).expect("same release is orderable")),
+            0,
+            "{older} against itself"
+        );
+        index += 1;
+    }
+}
+
+/// What:
 ///  `keeps_the_first_release_that_answers_the_root_modes_in_step_with_the_release_list`
 ///  checks the captured floor against its release witness list.
 /// Why:
