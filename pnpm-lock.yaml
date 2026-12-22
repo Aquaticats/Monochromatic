@@ -1327,6 +1327,9 @@ importers:
       '@monochromatic-dev/container-limit-core':
         specifier: workspace:*
         version: link:../../container-limit/core
+      '@monochromatic-dev/terminal-recording-recorder':
+        specifier: workspace:*
+        version: link:../../terminal-recording/recorder
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12

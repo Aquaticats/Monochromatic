@@ -1041,6 +1041,10 @@
         "kind": "workspace",
         "path": "package/container-limit/core"
       },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      },
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"

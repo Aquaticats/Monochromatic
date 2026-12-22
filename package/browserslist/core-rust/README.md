@@ -7,6 +7,36 @@ from `caniuse-lite` and `node-releases` data pinned by hash in a committed lock.
 It supports only the seven query lines the repository uses.
 Every other query form or config feature fails with an error whose message starts with `not implemented`.
 
+## What it does
+
+The recordings resolve a config file to its target browsers.
+Each recording starts with a sample lock and cache built from the crate's committed `caniuse-lite` and `node-releases` data files,
+and runs offline.
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+
+Resolve a `.browserslistrc` to the target browser list:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/browserslist/core-rust/asset/readme/resolve-a-config.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/resolve-a-config-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/resolve-a-config-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/resolve-a-config-still-light.svg">
+<img src="asset/readme/resolve-a-config-animated-light.svg" width="1024" height="596" alt="Terminal recording: monochromatic-browserslist shows a .browserslistrc and the locked data versions, then resolves the config to its target browser list.">
+</picture>
+</a>
+
+A query outside the seven supported lines is refused with an error naming the query and its line:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/browserslist/core-rust/asset/readme/refuse-an-unsupported-query.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-an-unsupported-query-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-an-unsupported-query-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-an-unsupported-query-still-light.svg">
+<img src="asset/readme/refuse-an-unsupported-query-animated-light.svg" width="1024" height="244" alt="Terminal recording: monochromatic-browserslist shows an unsupported config with last 2 Chrome versions, then refuses it with a not implemented error naming the query and line.">
+</picture>
+</a>
+
 ## Why this crate exists
 
 The user decided on 2026-10-30:
@@ -253,7 +283,7 @@ in file order.
   the class sets `prototype = Error.prototype` without an error slot,
   so `Error.isError` rejects it.
 - `pants --no-pantsd run //package/browserslist/core-rust:lint.scripts.oxlint -- bin/oracle-container.ts bin/regenerate-conformance.ts bin/run-command.ts`
-  and `:lint:scripts:types` check the maintenance scripts;
+  and `pants --no-pantsd export-codegen //package/browserslist/core-rust:lint.scripts.types` check the maintenance scripts;
   a fresh worktree needs `pnpm install --offline --ignore-scripts` first
   (`doc/troubleshooting/oxlint-task-fails-in-worktree-without-node-modules.md`).
 
