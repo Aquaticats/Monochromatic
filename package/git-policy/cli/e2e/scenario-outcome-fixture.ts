@@ -50,3 +50,72 @@ export function isPrunedBeforeLanding(attempt: Pick<AttemptRecord, 'outcome'>,):
       .stderr
       .includes('were removed from the repository while the commit was being made, so it was not made.',);
 }
+
+//region Amend landing
+
+/**
+ Facts an amend landing is judged on.
+ */
+export type AmendLandingFacts = Readonly<{
+  /**
+   Commit `HEAD` named when the amend was invoked, which an amend that stays in place replaces.
+   */
+  requestedBase: string;
+  /**
+   Parents of the requested base, empty for a root commit.
+   */
+  requestedBaseParents: readonly string[];
+  /**
+   Parents of the landed commit carrying the amend token.
+   */
+  observedParents: readonly string[];
+  /**
+   Paths the amend selected.
+   */
+  selectedPaths: readonly string[];
+  /**
+   Paths the landed commit changes against its observed parent.
+   */
+  changedAgainstParent: readonly string[];
+  /**
+   Paths the landed commit changes against the requested base.
+   */
+  changedAgainstRequestedBase: readonly string[];
+  /**
+   Whether the requested base is an ancestor of the observed parent.
+   */
+  requestedBaseIsAncestorOfParent: boolean;
+}>;
+
+/**
+ Whether a landed amend replaced its requested base, or sits on a branch that moved past it.
+
+ @param facts - observed parent, change and path facts of the landing
+
+ @returns verdict and diagnostic detail
+
+ @example
+ ```ts
+ amendLandingVerdict(facts);
+ ```
+ */
+export function amendLandingVerdict({
+  requestedBaseParents,
+  observedParents,
+}: AmendLandingFacts,): Readonly<{ holds: boolean; detail: string; }> {
+  /**
+   Whether the landed commit took exactly the requested base's parents, as a replacement does.
+   */
+  const replaced = (observedParents.length === requestedBaseParents.length)
+    && requestedBaseParents.every(function sameParent(parent, index,) {
+      return observedParents[index] === parent;
+    },);
+  return replaced
+    ? { holds: true, detail: '', }
+    : {
+      holds: false,
+      detail: `amend landed on parent ${observedParents.join(' ',)}, expected the requested base's parents`,
+    };
+}
+
+//endregion Amend landing
