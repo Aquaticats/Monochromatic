@@ -980,6 +980,17 @@ pub mod concurrent_catalog_git_version;
 pub mod concurrent_catalog_scenario_outcome;
 
 /// What:
+///  The amend landing expectation read path over the observation read boundary.
+/// Why:
+///  It turns real repository reads and the existing pure verdict into one named expectation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './scenario-expectation-fixture.ts'
+/// ```
+pub mod scenario_expectations;
+
+/// What:
 ///  Scenario catalog entry types,
 ///  context and run constants.
 /// Why:
