@@ -1,0 +1,1683 @@
+{
+  "about": "Concrete native-mutation-parallel launcher behavior through the actual TypeScript program with inert programs on a closed fake PATH.",
+  "sourceCommit": "b2d331183bd3312fb277dc2ac5c9ea1e42f05fec",
+  "modules": [
+    "package/git-policy/cli/bin/native-mutation-parallel.ts",
+    "package/git-policy/cli/bin/native-planted-parallel.ts",
+    "package/git-policy/cli/bin/native-planted-controls-proof.ts",
+    "package/git-policy/cli/bin/native-planted-controls-unit.ts",
+    "package/git-policy/cli/bin/native-gate-image-tag.ts",
+    "package/mutation-test/cli-cargo-mutants/src/plan.ts",
+    "package/mutation-test/cli-cargo-mutants/src/unit-images.ts",
+    "package/mutation-test/cli-cargo-mutants/src/start-units.ts",
+    "package/mutation-test/cli-cargo-mutants/src/launch-units.ts"
+  ],
+  "closedPath": "<root>/fake-bin",
+  "baseEnvironment": {
+    "PATH": "<root>/fake-bin",
+    "HOME": "<root>/home",
+    "XDG_RUNTIME_DIR": "<root>/runtime",
+    "FAKE_DIR": "<root>/fake-state"
+  },
+  "normalizedFields": [
+    "The disposable case root is <root>, and the repository checkout is <repo>.",
+    "The random 32 lowercase hex launch token after -planted-<12 hex>- is <launch-token>.",
+    "Unexpected Node failures keep only their first Error: line; stack frames, internal preamble and Node.js version are omitted."
+  ],
+  "cases": [
+    {
+      "name": "launches the planted controls unit and the campaign unit",
+      "term": "native-mutation-parallel starts the controls unit with the inspected image ID and waits for both unit names",
+      "operation": "launch-git-workers",
+      "input": {
+        "args": [
+          "--task",
+          "//p:t",
+          "--tag-env",
+          "GIT_POLICY_NATIVE_IMAGE_TAG",
+          "--setenv",
+          "FAKE_DIR=<root>/fake-state",
+          "--root",
+          "<root>/work",
+          "--log-dir",
+          "<root>/logs",
+          "w",
+          "a.rs"
+        ],
+        "environment": {},
+        "files": {},
+        "images": {
+          "localhost/git-policy-native-test:development": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "standIns": {
+          "unitState": {
+            "state": "active",
+            "invocation": "invocation-started"
+          }
+        },
+        "observeDirectories": [
+          "logs",
+          "home/temp/agent/tmp"
+        ]
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "Image tags: 1 unit tags in localhost/git-policy-native-test now name image aaaaaaaaaaaa, the image of localhost/git-policy-native-test:development.\nPlanted controls for image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: no record proves them, so unit mutpar-w-planted-aaaaaaaaaaaa-<launch-token> (invocation invocation-started) runs them beside the campaign units (log <root>/logs/mutpar-w-planted-aaaaaaaaaaaa-<launch-token>.log.1). The campaign units skip them without proof; their results hold only once that unit ends with a planted-controls-passed.json, and its log ends with the record path or with the control that was not noticed.\nmutpar-w-a: started\nwait with: systemctl --user is-active mutpar-w-planted-aaaaaaaaaaaa-<launch-token> mutpar-w-a\n",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:development",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "development",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "w0",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "podman",
+            "args": [
+              "tag",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "localhost/git-policy-native-test:w0"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "w0",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "w0",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "w0",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "systemd-run",
+            "args": [
+              "--user",
+              "--unit=mutpar-w-planted-aaaaaaaaaaaa-<launch-token>",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>/work",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w0",
+              "--setenv=FAKE_DIR=<root>/fake-state",
+              "--setenv=TMPDIR=<root>/home/temp/agent/tmp",
+              "--setenv=PATH=<root>/fake-bin",
+              "--setenv=HOME=<root>/home",
+              "sh",
+              "-c",
+              "log='<root>/logs/mutpar-w-planted-aaaaaaaaaaaa-<launch-token>.log'; for attempt in 1; do node '<repo>/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:planted' -- '--image' 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "systemctl",
+            "args": [
+              "--user",
+              "show",
+              "--property=ActiveState",
+              "--property=InvocationID",
+              "mutpar-w-planted-aaaaaaaaaaaa-<launch-token>"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "systemd-run",
+            "args": [
+              "--user",
+              "--unit=mutpar-w-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>/work",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w0",
+              "--setenv=FAKE_DIR=<root>/fake-state",
+              "--setenv=NATIVE_MUTATION_PLANTED_UNITS=[{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"mutpar-w-planted-aaaaaaaaaaaa-<launch-token>\",\"log\":\"<root>/logs/mutpar-w-planted-aaaaaaaaaaaa-<launch-token>.log.1\",\"invocation\":\"invocation-started\"}]",
+              "--setenv=TMPDIR=<root>/home/temp/agent/tmp",
+              "--setenv=PATH=<root>/fake-bin",
+              "--setenv=HOME=<root>/home",
+              "sh",
+              "-c",
+              "log='<root>/logs/mutpar-w-a.log'; for attempt in 1 2 3; do node '<repo>/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//p:t' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          }
+        ],
+        "directories": [
+          "logs",
+          "home/temp/agent/tmp"
+        ]
+      }
+    },
+    {
+      "name": "missing gate image prints only the tooling refusal",
+      "term": "a missing gate image exits nonzero with the tooling message and starts nothing",
+      "operation": "launch-git-workers",
+      "input": {
+        "args": [
+          "--task",
+          "//p:t",
+          "--tag-env",
+          "GIT_POLICY_NATIVE_IMAGE_TAG",
+          "--setenv",
+          "FAKE_DIR=<root>/fake-state",
+          "--root",
+          "<root>/work",
+          "--log-dir",
+          "<root>/logs",
+          "w",
+          "a.rs"
+        ],
+        "environment": {},
+        "files": {},
+        "images": {},
+        "standIns": {},
+        "observeDirectories": [
+          "logs"
+        ]
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "Nothing was started: the image localhost/git-policy-native-test:development to make the unit tags from does not exist (podman: Error: localhost/git-policy-native-test:development: image not known). Build the gate image first, or name the tag of one that exists with --from-tag; `podman images localhost/git-policy-native-test` lists them.\n",
+        "calls": [
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:development",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "development",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          }
+        ],
+        "directories": []
+      }
+    },
+    {
+      "name": "timeout zero refuses before any program runs",
+      "term": "the shared option parser tooling refusal prints plainly and starts no program",
+      "operation": "launch-git-workers",
+      "input": {
+        "args": [
+          "--task",
+          "//p:t",
+          "--tag-env",
+          "GIT_POLICY_NATIVE_IMAGE_TAG",
+          "--timeout",
+          "0",
+          "--setenv",
+          "FAKE_DIR=<root>/fake-state",
+          "--root",
+          "<root>/work",
+          "--log-dir",
+          "<root>/logs",
+          "w",
+          "a.rs"
+        ],
+        "environment": {},
+        "files": {},
+        "images": {
+          "localhost/git-policy-native-test:development": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "standIns": {},
+        "observeDirectories": [
+          "logs"
+        ]
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "--timeout must be a positive whole number, got \"0\".\n",
+        "calls": [],
+        "directories": []
+      }
+    },
+    {
+      "name": "unexpected directory refusal keeps the error line",
+      "term": "a log path that is a file fails after the image line with the Node-style error sentence",
+      "operation": "launch-git-workers",
+      "input": {
+        "args": [
+          "--task",
+          "//p:t",
+          "--tag-env",
+          "GIT_POLICY_NATIVE_IMAGE_TAG",
+          "--setenv",
+          "FAKE_DIR=<root>/fake-state",
+          "--root",
+          "<root>/work",
+          "--log-dir",
+          "<root>/a-file",
+          "w",
+          "a.rs"
+        ],
+        "environment": {},
+        "files": {
+          "a-file": "not a directory\n"
+        },
+        "images": {
+          "localhost/git-policy-native-test:development": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "standIns": {
+          "unitState": {
+            "state": "active",
+            "invocation": "invocation-started"
+          }
+        },
+        "observeDirectories": [
+          "home/temp/agent/tmp"
+        ]
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "Image tags: 1 unit tags in localhost/git-policy-native-test now name image aaaaaaaaaaaa, the image of localhost/git-policy-native-test:development.\n",
+        "stderr": "Error: EEXIST: file already exists, mkdir '<root>/a-file'\n",
+        "calls": [
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:development",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "development",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "w0",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "podman",
+            "args": [
+              "tag",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "localhost/git-policy-native-test:w0"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "w0",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "w0",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          }
+        ],
+        "directories": []
+      }
+    },
+    {
+      "name": "a refused controls unit leaves the campaign units to plant the controls themselves",
+      "term": "when the controls unit start is refused the campaign unit carries no skip entry",
+      "operation": "launch-git-workers",
+      "input": {
+        "args": [
+          "--task",
+          "//p:t",
+          "--tag-env",
+          "GIT_POLICY_NATIVE_IMAGE_TAG",
+          "--setenv",
+          "FAKE_DIR=<root>/fake-state",
+          "--root",
+          "<root>/work",
+          "--log-dir",
+          "<root>/logs",
+          "w",
+          "a.rs"
+        ],
+        "environment": {},
+        "files": {},
+        "images": {
+          "localhost/git-policy-native-test:development": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "standIns": {
+          "systemdRunFailure": "planted",
+          "unitState": {
+            "state": "active",
+            "invocation": "invocation-started"
+          }
+        },
+        "observeDirectories": [
+          "logs",
+          "home/temp/agent/tmp"
+        ]
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "Image tags: 1 unit tags in localhost/git-policy-native-test now name image aaaaaaaaaaaa, the image of localhost/git-policy-native-test:development.\nPlanted controls for image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: no record proves them and unit mutpar-w-planted-aaaaaaaaaaaa-<launch-token> did not start (mutpar-w-planted-aaaaaaaaaaaa-<launch-token>: Failed to start transient service unit: fake systemd-run failure for mutpar-w-planted-aaaaaaaaaaaa-<launch-token>); the campaign units plant the controls themselves.\nmutpar-w-a: started\nwait with: systemctl --user is-active mutpar-w-a\n",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:development",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "development",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "w0",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "podman",
+            "args": [
+              "tag",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "localhost/git-policy-native-test:w0"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "w0",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "w0",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "w0",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "systemd-run",
+            "args": [
+              "--user",
+              "--unit=mutpar-w-planted-aaaaaaaaaaaa-<launch-token>",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>/work",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w0",
+              "--setenv=FAKE_DIR=<root>/fake-state",
+              "--setenv=TMPDIR=<root>/home/temp/agent/tmp",
+              "--setenv=PATH=<root>/fake-bin",
+              "--setenv=HOME=<root>/home",
+              "sh",
+              "-c",
+              "log='<root>/logs/mutpar-w-planted-aaaaaaaaaaaa-<launch-token>.log'; for attempt in 1; do node '<repo>/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:planted' -- '--image' 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "systemd-run",
+            "args": [
+              "--user",
+              "--unit=mutpar-w-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>/work",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w0",
+              "--setenv=FAKE_DIR=<root>/fake-state",
+              "--setenv=TMPDIR=<root>/home/temp/agent/tmp",
+              "--setenv=PATH=<root>/fake-bin",
+              "--setenv=HOME=<root>/home",
+              "sh",
+              "-c",
+              "log='<root>/logs/mutpar-w-a.log'; for attempt in 1 2 3; do node '<repo>/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//p:t' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          }
+        ],
+        "directories": [
+          "logs",
+          "home/temp/agent/tmp"
+        ]
+      }
+    },
+    {
+      "name": "a refused campaign unit reports the partial launch and exits one",
+      "term": "a campaign unit systemd-run refusal prints the summary and guidance without a wait hint",
+      "operation": "launch-git-workers",
+      "input": {
+        "args": [
+          "--task",
+          "//p:t",
+          "--tag-env",
+          "GIT_POLICY_NATIVE_IMAGE_TAG",
+          "--setenv",
+          "FAKE_DIR=<root>/fake-state",
+          "--root",
+          "<root>/work",
+          "--log-dir",
+          "<root>/logs",
+          "w",
+          "a.rs"
+        ],
+        "environment": {},
+        "files": {},
+        "images": {
+          "localhost/git-policy-native-test:development": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "standIns": {
+          "systemdRunFailure": "campaign",
+          "unitState": {
+            "state": "active",
+            "invocation": "invocation-started"
+          }
+        },
+        "observeDirectories": [
+          "logs",
+          "home/temp/agent/tmp"
+        ]
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "Image tags: 1 unit tags in localhost/git-policy-native-test now name image aaaaaaaaaaaa, the image of localhost/git-policy-native-test:development.\nPlanted controls for image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: no record proves them, so unit mutpar-w-planted-aaaaaaaaaaaa-<launch-token> (invocation invocation-started) runs them beside the campaign units (log <root>/logs/mutpar-w-planted-aaaaaaaaaaaa-<launch-token>.log.1). The campaign units skip them without proof; their results hold only once that unit ends with a planted-controls-passed.json, and its log ends with the record path or with the control that was not noticed.\nmutpar-w-a: Failed to start transient service unit: fake systemd-run failure for mutpar-w-a\nStarted 0 of 1 units; 1 did not start:\n- a.rs (mutpar-w-a); the systemd-run error is on that unit's line above\nThe units that started keep running: they are independent, and a stopped one resumes when launched again.\nTo start the failed files, launch only them under another label: a tag belongs to a file's position in the list, so the same label would reuse the tags of the running units.\n",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:development",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "development",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "w0",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "podman",
+            "args": [
+              "tag",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "localhost/git-policy-native-test:w0"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "w0",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "w0",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "w0",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "systemd-run",
+            "args": [
+              "--user",
+              "--unit=mutpar-w-planted-aaaaaaaaaaaa-<launch-token>",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>/work",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w0",
+              "--setenv=FAKE_DIR=<root>/fake-state",
+              "--setenv=TMPDIR=<root>/home/temp/agent/tmp",
+              "--setenv=PATH=<root>/fake-bin",
+              "--setenv=HOME=<root>/home",
+              "sh",
+              "-c",
+              "log='<root>/logs/mutpar-w-planted-aaaaaaaaaaaa-<launch-token>.log'; for attempt in 1; do node '<repo>/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:planted' -- '--image' 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "systemctl",
+            "args": [
+              "--user",
+              "show",
+              "--property=ActiveState",
+              "--property=InvocationID",
+              "mutpar-w-planted-aaaaaaaaaaaa-<launch-token>"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "systemd-run",
+            "args": [
+              "--user",
+              "--unit=mutpar-w-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>/work",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w0",
+              "--setenv=FAKE_DIR=<root>/fake-state",
+              "--setenv=NATIVE_MUTATION_PLANTED_UNITS=[{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"mutpar-w-planted-aaaaaaaaaaaa-<launch-token>\",\"log\":\"<root>/logs/mutpar-w-planted-aaaaaaaaaaaa-<launch-token>.log.1\",\"invocation\":\"invocation-started\"}]",
+              "--setenv=TMPDIR=<root>/home/temp/agent/tmp",
+              "--setenv=PATH=<root>/fake-bin",
+              "--setenv=HOME=<root>/home",
+              "sh",
+              "-c",
+              "log='<root>/logs/mutpar-w-a.log'; for attempt in 1 2 3; do node '<repo>/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//p:t' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          }
+        ],
+        "directories": [
+          "logs",
+          "home/temp/agent/tmp"
+        ]
+      }
+    },
+    {
+      "name": "an inactive controls unit is reported and not offered to campaign units",
+      "term": "systemctl inspection showing an inactive state makes the campaign unit plant the controls itself",
+      "operation": "launch-git-workers",
+      "input": {
+        "args": [
+          "--task",
+          "//p:t",
+          "--tag-env",
+          "GIT_POLICY_NATIVE_IMAGE_TAG",
+          "--setenv",
+          "FAKE_DIR=<root>/fake-state",
+          "--root",
+          "<root>/work",
+          "--log-dir",
+          "<root>/logs",
+          "w",
+          "a.rs"
+        ],
+        "environment": {},
+        "files": {},
+        "images": {
+          "localhost/git-policy-native-test:development": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "standIns": {
+          "unitState": {
+            "state": "inactive",
+            "invocation": "invocation-started"
+          }
+        },
+        "observeDirectories": [
+          "logs",
+          "home/temp/agent/tmp"
+        ]
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "Image tags: 1 unit tags in localhost/git-policy-native-test now name image aaaaaaaaaaaa, the image of localhost/git-policy-native-test:development.\nPlanted controls for image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: unit mutpar-w-planted-aaaaaaaaaaaa-<launch-token> started but is already inactive, so the campaign units plant the controls themselves; see <root>/logs/mutpar-w-planted-aaaaaaaaaaaa-<launch-token>.log.1.\nmutpar-w-a: started\nwait with: systemctl --user is-active mutpar-w-a\n",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:development",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "development",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "w0",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "podman",
+            "args": [
+              "tag",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "localhost/git-policy-native-test:w0"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "w0",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "w0",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "w0",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "systemd-run",
+            "args": [
+              "--user",
+              "--unit=mutpar-w-planted-aaaaaaaaaaaa-<launch-token>",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>/work",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w0",
+              "--setenv=FAKE_DIR=<root>/fake-state",
+              "--setenv=TMPDIR=<root>/home/temp/agent/tmp",
+              "--setenv=PATH=<root>/fake-bin",
+              "--setenv=HOME=<root>/home",
+              "sh",
+              "-c",
+              "log='<root>/logs/mutpar-w-planted-aaaaaaaaaaaa-<launch-token>.log'; for attempt in 1; do node '<repo>/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:planted' -- '--image' 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "systemctl",
+            "args": [
+              "--user",
+              "show",
+              "--property=ActiveState",
+              "--property=InvocationID",
+              "mutpar-w-planted-aaaaaaaaaaaa-<launch-token>"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "systemd-run",
+            "args": [
+              "--user",
+              "--unit=mutpar-w-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>/work",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w0",
+              "--setenv=FAKE_DIR=<root>/fake-state",
+              "--setenv=TMPDIR=<root>/home/temp/agent/tmp",
+              "--setenv=PATH=<root>/fake-bin",
+              "--setenv=HOME=<root>/home",
+              "sh",
+              "-c",
+              "log='<root>/logs/mutpar-w-a.log'; for attempt in 1 2 3; do node '<repo>/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//p:t' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          }
+        ],
+        "directories": [
+          "logs",
+          "home/temp/agent/tmp"
+        ]
+      }
+    },
+    {
+      "name": "an ended controls unit with no invocation is named gone",
+      "term": "systemctl inspection with empty state and invocation reports gone and leaves the campaign unit without a skip",
+      "operation": "launch-git-workers",
+      "input": {
+        "args": [
+          "--task",
+          "//p:t",
+          "--tag-env",
+          "GIT_POLICY_NATIVE_IMAGE_TAG",
+          "--setenv",
+          "FAKE_DIR=<root>/fake-state",
+          "--root",
+          "<root>/work",
+          "--log-dir",
+          "<root>/logs",
+          "w",
+          "a.rs"
+        ],
+        "environment": {},
+        "files": {},
+        "images": {
+          "localhost/git-policy-native-test:development": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "standIns": {
+          "unitState": {
+            "state": "",
+            "invocation": ""
+          }
+        },
+        "observeDirectories": [
+          "logs",
+          "home/temp/agent/tmp"
+        ]
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "Image tags: 1 unit tags in localhost/git-policy-native-test now name image aaaaaaaaaaaa, the image of localhost/git-policy-native-test:development.\nPlanted controls for image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: unit mutpar-w-planted-aaaaaaaaaaaa-<launch-token> started but is already gone, so the campaign units plant the controls themselves; see <root>/logs/mutpar-w-planted-aaaaaaaaaaaa-<launch-token>.log.1.\nmutpar-w-a: started\nwait with: systemctl --user is-active mutpar-w-a\n",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:development",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "development",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "w0",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "podman",
+            "args": [
+              "tag",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "localhost/git-policy-native-test:w0"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "w0",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "w0",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "w0",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "systemd-run",
+            "args": [
+              "--user",
+              "--unit=mutpar-w-planted-aaaaaaaaaaaa-<launch-token>",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>/work",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w0",
+              "--setenv=FAKE_DIR=<root>/fake-state",
+              "--setenv=TMPDIR=<root>/home/temp/agent/tmp",
+              "--setenv=PATH=<root>/fake-bin",
+              "--setenv=HOME=<root>/home",
+              "sh",
+              "-c",
+              "log='<root>/logs/mutpar-w-planted-aaaaaaaaaaaa-<launch-token>.log'; for attempt in 1; do node '<repo>/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:planted' -- '--image' 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "systemctl",
+            "args": [
+              "--user",
+              "show",
+              "--property=ActiveState",
+              "--property=InvocationID",
+              "mutpar-w-planted-aaaaaaaaaaaa-<launch-token>"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "systemd-run",
+            "args": [
+              "--user",
+              "--unit=mutpar-w-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>/work",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w0",
+              "--setenv=FAKE_DIR=<root>/fake-state",
+              "--setenv=TMPDIR=<root>/home/temp/agent/tmp",
+              "--setenv=PATH=<root>/fake-bin",
+              "--setenv=HOME=<root>/home",
+              "sh",
+              "-c",
+              "log='<root>/logs/mutpar-w-a.log'; for attempt in 1 2 3; do node '<repo>/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//p:t' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          }
+        ],
+        "directories": [
+          "logs",
+          "home/temp/agent/tmp"
+        ]
+      }
+    },
+    {
+      "name": "a tag that lands on another image refuses the launch",
+      "term": "ensureUnitImages reports a moved tag read-back naming both images",
+      "operation": "launch-git-workers",
+      "input": {
+        "args": [
+          "--task",
+          "//p:t",
+          "--tag-env",
+          "GIT_POLICY_NATIVE_IMAGE_TAG",
+          "--setenv",
+          "FAKE_DIR=<root>/fake-state",
+          "--root",
+          "<root>/work",
+          "--log-dir",
+          "<root>/logs",
+          "w",
+          "a.rs"
+        ],
+        "environment": {},
+        "files": {},
+        "images": {
+          "localhost/git-policy-native-test:development": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "standIns": {
+          "podmanTagLandsOn": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "unitState": {
+            "state": "active",
+            "invocation": "invocation-started"
+          }
+        },
+        "observeDirectories": [
+          "logs"
+        ]
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "Nothing was started: the tag localhost/git-policy-native-test:w0 does not name the image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa that localhost/git-policy-native-test:development names (it names bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb). Make it with `podman tag aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa localhost/git-policy-native-test:w0`, then launch again.\n",
+        "calls": [
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:development",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "development",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "w0",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "podman",
+            "args": [
+              "tag",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "localhost/git-policy-native-test:w0"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "w0",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "w0",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          }
+        ],
+        "directories": []
+      }
+    },
+    {
+      "name": "a failed podman tag refuses the launch before directories",
+      "term": "a nonzero podman tag status is a tooling refusal after the image line",
+      "operation": "launch-git-workers",
+      "input": {
+        "args": [
+          "--task",
+          "//p:t",
+          "--tag-env",
+          "GIT_POLICY_NATIVE_IMAGE_TAG",
+          "--setenv",
+          "FAKE_DIR=<root>/fake-state",
+          "--root",
+          "<root>/work",
+          "--log-dir",
+          "<root>/logs",
+          "w",
+          "a.rs"
+        ],
+        "environment": {},
+        "files": {},
+        "images": {
+          "localhost/git-policy-native-test:development": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "standIns": {
+          "podmanTagFails": true,
+          "unitState": {
+            "state": "active",
+            "invocation": "invocation-started"
+          }
+        },
+        "observeDirectories": [
+          "logs"
+        ]
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "Nothing was started: `podman tag aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa localhost/git-policy-native-test:w0` failed (status 125): Error: tag denied\n",
+        "calls": [
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:development",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "development",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "w0",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "podman",
+            "args": [
+              "tag",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "localhost/git-policy-native-test:w0"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "w0",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          }
+        ],
+        "directories": []
+      }
+    },
+    {
+      "name": "a custom gate image tag is resolved from the environment",
+      "term": "GIT_POLICY_NATIVE_IMAGE_TAG names the source tag and the unit tag still follows the label position",
+      "operation": "launch-git-workers",
+      "input": {
+        "args": [
+          "--task",
+          "//p:t",
+          "--tag-env",
+          "GIT_POLICY_NATIVE_IMAGE_TAG",
+          "--setenv",
+          "FAKE_DIR=<root>/fake-state",
+          "--root",
+          "<root>/work",
+          "--log-dir",
+          "<root>/logs",
+          "w",
+          "a.rs"
+        ],
+        "environment": {
+          "GIT_POLICY_NATIVE_IMAGE_TAG": "ci-42"
+        },
+        "files": {},
+        "images": {
+          "localhost/git-policy-native-test:ci-42": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "standIns": {
+          "unitState": {
+            "state": "active",
+            "invocation": "invocation-started"
+          }
+        },
+        "observeDirectories": [
+          "logs",
+          "home/temp/agent/tmp"
+        ]
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "Image tags: 1 unit tags in localhost/git-policy-native-test now name image aaaaaaaaaaaa, the image of localhost/git-policy-native-test:ci-42.\nPlanted controls for image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: no record proves them, so unit mutpar-w-planted-aaaaaaaaaaaa-<launch-token> (invocation invocation-started) runs them beside the campaign units (log <root>/logs/mutpar-w-planted-aaaaaaaaaaaa-<launch-token>.log.1). The campaign units skip them without proof; their results hold only once that unit ends with a planted-controls-passed.json, and its log ends with the record path or with the control that was not noticed.\nmutpar-w-a: started\nwait with: systemctl --user is-active mutpar-w-planted-aaaaaaaaaaaa-<launch-token> mutpar-w-a\n",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:ci-42",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "ci-42",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "w0",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "podman",
+            "args": [
+              "tag",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "localhost/git-policy-native-test:w0"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "w0",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "w0",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "w0",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "TMPDIR": "<root>/home/temp/agent/tmp",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "systemd-run",
+            "args": [
+              "--user",
+              "--unit=mutpar-w-planted-aaaaaaaaaaaa-<launch-token>",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>/work",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w0",
+              "--setenv=FAKE_DIR=<root>/fake-state",
+              "--setenv=TMPDIR=<root>/home/temp/agent/tmp",
+              "--setenv=PATH=<root>/fake-bin",
+              "--setenv=HOME=<root>/home",
+              "sh",
+              "-c",
+              "log='<root>/logs/mutpar-w-planted-aaaaaaaaaaaa-<launch-token>.log'; for attempt in 1; do node '<repo>/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:planted' -- '--image' 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "ci-42",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "systemctl",
+            "args": [
+              "--user",
+              "show",
+              "--property=ActiveState",
+              "--property=InvocationID",
+              "mutpar-w-planted-aaaaaaaaaaaa-<launch-token>"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "ci-42",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          },
+          {
+            "program": "systemd-run",
+            "args": [
+              "--user",
+              "--unit=mutpar-w-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>/work",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w0",
+              "--setenv=FAKE_DIR=<root>/fake-state",
+              "--setenv=NATIVE_MUTATION_PLANTED_UNITS=[{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"mutpar-w-planted-aaaaaaaaaaaa-<launch-token>\",\"log\":\"<root>/logs/mutpar-w-planted-aaaaaaaaaaaa-<launch-token>.log.1\",\"invocation\":\"invocation-started\"}]",
+              "--setenv=TMPDIR=<root>/home/temp/agent/tmp",
+              "--setenv=PATH=<root>/fake-bin",
+              "--setenv=HOME=<root>/home",
+              "sh",
+              "-c",
+              "log='<root>/logs/mutpar-w-a.log'; for attempt in 1 2 3; do node '<repo>/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//p:t' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake-state",
+              "GIT_POLICY_NATIVE_IMAGE_TAG": "ci-42",
+              "HOME": "<root>/home",
+              "PATH": "<root>/fake-bin",
+              "XDG_RUNTIME_DIR": "<root>/runtime"
+            }
+          }
+        ],
+        "directories": [
+          "logs",
+          "home/temp/agent/tmp"
+        ]
+      }
+    }
+  ]
+}
