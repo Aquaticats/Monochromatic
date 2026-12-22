@@ -1024,3 +1024,60 @@ pub mod guest_script_detached_start;
 
 /// Waiting for a detached guest script and judging its pulled log.
 pub mod guest_script_detached_await;
+
+/// Typed failures of the source move apply family.
+pub mod source_move_apply_error;
+
+/// Failed process exit code and output tail helpers.
+pub mod source_move_apply_process_error;
+
+/// Node path spelling helpers for the source move apply family.
+pub mod source_move_apply_paths;
+
+/// Narrow option and Git context records of the source move apply family.
+pub mod source_move_apply_options;
+
+/// Folder planning and presence checks for applying a move.
+pub mod source_move_apply_folders;
+
+/// Reading one file's text or its missing answer.
+pub mod source_move_apply_texts;
+
+/// Git command boundary with an injected backend.
+pub mod source_move_apply_git_command;
+
+/// Shared Git boundary wrapper for commit helpers.
+pub mod source_move_apply_commit_paths_git_boundary;
+
+/// Repository paths, emptied folders and staging.
+pub mod source_move_apply_commit_paths;
+
+/// Uncommitted-path refusal, unstaging and committing.
+pub mod source_move_apply_commit;
+
+/// Bounded check command boundary.
+pub mod source_move_apply_check;
+
+/// Undo log recording and restoring move writes.
+pub mod source_move_apply_undo_log;
+
+/// Every path an apply plan writes in touch order.
+pub mod source_move_apply_written_paths;
+
+/// Narrow apply plan records and integration traits.
+pub mod source_move_apply_plan_types;
+
+/// Rename and link re-aiming step of plan application.
+pub mod source_move_apply_plan_moves;
+
+/// Text, list, removal, folder and link steps of plan application.
+pub mod source_move_apply_plan_files;
+
+/// Applying a plan to a disposable crate root.
+pub mod source_move_apply_plan;
+
+/// Bounded formatter run over written Rust files.
+pub mod source_move_apply_format;
+
+/// Refusing a move from an uncommitted tree.
+pub mod source_move_apply_refuse_dirty_tree;
