@@ -1,0 +1,136 @@
+[
+  {
+    "operation": "logTailOf",
+    "text": "",
+    "result": []
+  },
+  {
+    "operation": "logTailOf",
+    "text": "DONE=0\n",
+    "result": []
+  },
+  {
+    "operation": "logTailOf",
+    "text": "warning: unused import\nDONE=1\n",
+    "result": [
+      "warning: unused import"
+    ]
+  },
+  {
+    "operation": "logTailOf",
+    "text": "DONE=x\n",
+    "result": []
+  },
+  {
+    "operation": "logTailOf",
+    "text": "a\nb\nc\nDONE=3\n",
+    "result": [
+      "a",
+      "b",
+      "c"
+    ]
+  },
+  {
+    "operation": "logTailOf",
+    "text": "line1\nline2\nDONE=0\n",
+    "result": [
+      "line1",
+      "line2"
+    ]
+  },
+  {
+    "operation": "logTailOf",
+    "text": "rustc line 0\nrustc line 1\nrustc line 2\nrustc line 3\nrustc line 4\nrustc line 5\nrustc line 6\nrustc line 7\nrustc line 8\nrustc line 9\nrustc line 10\nrustc line 11\nrustc line 12\nrustc line 13\nrustc line 14\n",
+    "result": [
+      "rustc line 3",
+      "rustc line 4",
+      "rustc line 5",
+      "rustc line 6",
+      "rustc line 7",
+      "rustc line 8",
+      "rustc line 9",
+      "rustc line 10",
+      "rustc line 11",
+      "rustc line 12",
+      "rustc line 13",
+      "rustc line 14"
+    ]
+  },
+  {
+    "operation": "logTailOf",
+    "text": "build failed\nDONE=124\n",
+    "result": [
+      "build failed"
+    ]
+  },
+  {
+    "operation": "guestBuildEndOf",
+    "text": "build\nDONE=0\n",
+    "result": {
+      "failed": false
+    }
+  },
+  {
+    "operation": "guestBuildEndOf",
+    "text": "error[E0308]: mismatched types\nerror: could not compile\nDONE=101\n",
+    "result": {
+      "failed": true,
+      "status": "101",
+      "tail": [
+        "error[E0308]: mismatched types",
+        "error: could not compile"
+      ]
+    }
+  },
+  {
+    "operation": "guestBuildEndOf",
+    "text": "tail line\nDONE=124\n",
+    "result": {
+      "failed": true,
+      "status": "124",
+      "tail": [
+        "tail line"
+      ]
+    }
+  },
+  {
+    "operation": "guestBuildEndOf",
+    "text": "no status here\n",
+    "result": {
+      "failed": true,
+      "status": "without a status",
+      "tail": [
+        "no status here"
+      ]
+    }
+  },
+  {
+    "operation": "guestBuildEndOf",
+    "text": "DONE=x\n",
+    "result": {
+      "failed": true,
+      "status": "without a status",
+      "tail": []
+    }
+  },
+  {
+    "operation": "guestBuildEndOf",
+    "text": "first\nDONE=0x1\nDONE=2\n",
+    "result": {
+      "failed": true,
+      "status": "2",
+      "tail": [
+        "first"
+      ]
+    }
+  },
+  {
+    "operation": "guestBuildEndOf",
+    "text": "DONE=1\nDONE=0\n",
+    "result": {
+      "failed": true,
+      "status": "1",
+      "tail": []
+    }
+  }
+]
