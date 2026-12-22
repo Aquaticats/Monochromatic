@@ -2664,3 +2664,59 @@ pub(crate) mod gate_checks_test_base_fixture_support;
 /// Disposable repository mirrors and assertions for the test base controls.
 #[cfg(test)]
 pub(crate) mod gate_checks_test_base_mirror_support;
+
+/// The typed refusal of a rented branch check with its class name and sentence.
+pub mod remote_branch_error;
+
+/// The supported known-failure pattern forms of a branch settings file.
+pub mod remote_branch_pattern;
+
+/// The printed lines of a rented branch check.
+pub mod remote_branch_lines;
+
+/// Machine text masking of one rented step's output.
+pub mod remote_branch_mask_text;
+
+/// Masking and judging one rented step's output.
+pub mod remote_branch_mask;
+
+/// The settings file one rented branch check reads.
+pub mod remote_branch_settings;
+
+/// Task words,
+/// log names and the account-full test of a branch step.
+pub mod remote_branch_task;
+
+/// The typed command seam for Git,
+/// rented tasks,
+/// prefix listings and landing.
+pub mod remote_branch_commands;
+
+/// The branch worktree lookup,
+/// creation,
+/// removal and file checks.
+pub mod remote_branch_worktree;
+
+/// Worktree cleanliness,
+/// main merge,
+/// head reading and branch publication.
+pub mod remote_branch_branching;
+
+/// Landing command selection,
+/// log writing and summary printing.
+pub mod remote_branch_landing;
+
+/// Machine prefix destroy and listing proof at the end of a branch check.
+pub mod remote_branch_cleanup;
+
+/// One rented branch step with account-full wait,
+/// log and printed line.
+pub mod remote_branch_step;
+
+/// The caller options,
+/// clock,
+/// sleep and default root of one branch check.
+pub mod remote_branch_options;
+
+/// The branch check orchestration equivalent to `native:rented:branch`.
+pub mod remote_branch;
