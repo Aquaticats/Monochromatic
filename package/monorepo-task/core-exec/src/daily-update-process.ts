@@ -77,15 +77,12 @@ async function issueDestination({
       project = '',
       ...extra
     ] = target.split('/',);
-    if (
-      (exitCode === 0)
-      && (host !== '')
-      && (owner !== '')
-      && (project !== '')
-      && (extra.length === 0)
-      && !target.includes('\n',)
-    )
-      return target;
+    if ((exitCode === 0) && (extra.length === 0)) {
+      if ((host !== '') && (owner !== '') && (project !== '')) {
+        if (!target.includes('\n',))
+          return target;
+      }
+    }
     log(`gh repo view did not identify the repository before the update (exit ${String(exitCode,)}). Issue filing will ask gh in the checkout again.`,);
   }
   catch (error) {
