@@ -4401,6 +4401,24 @@ fn an_unproved_mount_only_blocks_commands_that_need_that_worktree() {
         assert!(diagnostic.contains(name), "{args:?}: {diagnostic}");
         assert!(blocked.stdout.is_empty(), "the query reached Git: {args:?}");
     }
+    let registration = fixture.common().join("worktrees").join(name);
+    let registered = registration.to_str().expect("worktree registration");
+    let against_registration = fixture.run_wrapper_at_without_handler(
+        &fixture.root, &["--git-dir", registered, "rev-parse", "--absolute-git-dir"],
+    );
+    assert!(
+        !against_registration.status.success() && against_registration.stdout.is_empty(),
+        "a query reached a registration that recovery can remove: {registered}"
+    );
+    for (variable, value) in [("GIT_DIR", own), ("GIT_WORK_TREE", path), ("GIT_DIR", registered)] {
+        let mut selected = fixture.wrapper_command_at(&fixture.root, &["rev-parse", "--absolute-git-dir"]);
+        selected.env(variable, value);
+        let answer = output_of_within_bound(&mut selected, COMMAND_CEILING).expect("explicit target");
+        assert!(
+            !answer.status.success() && answer.stdout.is_empty(),
+            "an environment target reached Git: {variable}={value}"
+        );
+    }
     let blocked = fixture.run_wrapper_at_without_handler(&slot, &["rev-parse", "--show-toplevel"]);
     assert!(!blocked.status.success() && blocked.stdout.is_empty());
     assert!(fixture.mounted_at(&slot));
