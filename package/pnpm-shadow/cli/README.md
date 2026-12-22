@@ -63,7 +63,8 @@ Manifests that use `catalog:` and `workspace:*` pass without a warning:
 </picture>
 </a>
 
-A command that neither resolves nor changes dependencies, such as `pnpm run`,
+A command that neither resolves nor changes dependencies,
+such as `pnpm run`,
 goes straight to pnpm with no scan;
 a lone `pnpm --version` ends with the wrapper's own line on standard error:
 
