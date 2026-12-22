@@ -1,0 +1,51 @@
+{
+  "sourceRevision": "9c793d149739949f0625f0e2066e4bed260034a3",
+  "captureRevision": "01d55b912ae30d722a780a88bb96adcc417120cd",
+  "sourceFiles": [
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-inline-modules-in-a-text.ts",
+      "sha256": "b95c97d046ee91828fff9e95a9757fafa8abb55b99089e19f6e59dc92ac3d81f",
+      "bytes": 15282
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-whether-a-path-stays-inside-a-body.ts",
+      "sha256": "7c83e51aeee705c2f07628da35adb9f8941aa525c86e4d0d619a12ec1d637ab2",
+      "bytes": 13478
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-re-exports-in-a-text-and-of-an-inline-module.unit.test.ts",
+      "sha256": "d18429116a3abe6b9b3991ffdc07dd5489fdf3443785fbc33213b0ba3bc0137c",
+      "bytes": 54276
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-code-scans.ts",
+      "sha256": "47d78d2d02a8b1afa8933e6be5d57a2ec29f11e36808ffeed45e6da5bd05313e",
+      "bytes": 9170
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-code-readings.ts",
+      "sha256": "43da36ba7caf240a936e92f56a9fb9f4cddeea7191aa776399a09abb43b8189e",
+      "bytes": 18888
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-sources.ts",
+      "sha256": "d0e562c34625f2ca2795ec418f4d30d81e29ec74ab34e22096735c7d350c6b1f",
+      "bytes": 5846
+    }
+  ],
+  "fixtures": [
+    {
+      "path": "cases/named-tests.json",
+      "sha256": "4e46cd2fd5b0a6d52d7781c0f52d17f1c34ec60ba9183421ad31f479540d0a7e",
+      "bytes": 243013
+    },
+    {
+      "path": "cases/extra-cases.json",
+      "sha256": "33ff1689021b9a748fe84ee41a376317826fed5c9b69405f6bd794eba6b696dd",
+      "bytes": 9061
+    }
+  ],
+  "namedTests": 41,
+  "extraCases": 15,
+  "normalizations": []
+}

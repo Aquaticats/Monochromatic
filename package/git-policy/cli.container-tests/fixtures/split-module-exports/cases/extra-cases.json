@@ -1,0 +1,415 @@
+{
+  "moduleShapeOf": [
+    {
+      "name": "a macro_rules! with no bracket after its name declares nothing",
+      "text": "macro_rules! make\n",
+      "shape": {
+        "declarations": [],
+        "enclosingOfLine": [
+          -1,
+          -1
+        ],
+        "offsetOfLine": [
+          0,
+          18
+        ],
+        "macroHeldBy": [],
+        "items": [],
+        "publishedImportsHeldBy": []
+      }
+    },
+    {
+      "name": "an extern C literal before a function name is stepped over",
+      "text": "mod other {\n    pub extern \"C\" fn c_name() {}\n}\n",
+      "shape": {
+        "declarations": [
+          {
+            "name": "other",
+            "namesAFile": false,
+            "enclosing": -1,
+            "body": 0
+          }
+        ],
+        "enclosingOfLine": [
+          -1,
+          0,
+          0,
+          -1
+        ],
+        "offsetOfLine": [
+          0,
+          12,
+          46,
+          48
+        ],
+        "macroHeldBy": [],
+        "items": [
+          {
+            "name": "c_name",
+            "enclosing": 0
+          }
+        ],
+        "publishedImportsHeldBy": []
+      }
+    },
+    {
+      "name": "an item inside a function body records its enclosing bracket",
+      "text": "pub fn holder() { pub struct Inner; }\n",
+      "shape": {
+        "declarations": [],
+        "enclosingOfLine": [
+          -1,
+          -1
+        ],
+        "offsetOfLine": [
+          0,
+          38
+        ],
+        "macroHeldBy": [],
+        "items": [
+          {
+            "name": "holder",
+            "enclosing": -1
+          },
+          {
+            "name": "Inner",
+            "enclosing": 1
+          }
+        ],
+        "publishedImportsHeldBy": []
+      }
+    },
+    {
+      "name": "a non-ASCII character before a declaration keeps whole-character offsets",
+      "text": "é\nmod other {}\n",
+      "shape": {
+        "declarations": [
+          {
+            "name": "other",
+            "namesAFile": false,
+            "enclosing": -1,
+            "body": 0
+          }
+        ],
+        "enclosingOfLine": [
+          -1,
+          -1,
+          -1
+        ],
+        "offsetOfLine": [
+          0,
+          2,
+          15
+        ],
+        "macroHeldBy": [],
+        "items": [],
+        "publishedImportsHeldBy": []
+      }
+    },
+    {
+      "name": "a mod keyword at the end with no name declares nothing",
+      "text": "mod",
+      "shape": {
+        "declarations": [],
+        "enclosingOfLine": [
+          -1
+        ],
+        "offsetOfLine": [
+          0
+        ],
+        "macroHeldBy": [],
+        "items": [],
+        "publishedImportsHeldBy": []
+      }
+    },
+    {
+      "name": "a mod name with no terminator declares nothing",
+      "text": "mod other\n",
+      "shape": {
+        "declarations": [],
+        "enclosingOfLine": [
+          -1,
+          -1
+        ],
+        "offsetOfLine": [
+          0,
+          10
+        ],
+        "macroHeldBy": [],
+        "items": [],
+        "publishedImportsHeldBy": []
+      }
+    },
+    {
+      "name": "a declaration under a macro body is read as no item",
+      "text": "mod other {\n    macro_rules! make {\n        () => {\n            pub struct Hidden;\n        };\n    }\n    pub struct Shown;\n}\n",
+      "shape": {
+        "declarations": [
+          {
+            "name": "other",
+            "namesAFile": false,
+            "enclosing": -1,
+            "body": 0
+          }
+        ],
+        "enclosingOfLine": [
+          -1,
+          0,
+          1,
+          3,
+          3,
+          1,
+          0,
+          0,
+          -1
+        ],
+        "offsetOfLine": [
+          0,
+          12,
+          36,
+          52,
+          83,
+          94,
+          100,
+          122,
+          124
+        ],
+        "macroHeldBy": [
+          0
+        ],
+        "items": [
+          {
+            "name": "Shown",
+            "enclosing": 0
+          }
+        ],
+        "publishedImportsHeldBy": []
+      }
+    }
+  ],
+  "reExportsANameOfAnInlineModule": [
+    {
+      "name": "an empty use tree is not certain to stay inside",
+      "code": "pub use ;\n",
+      "at": 8,
+      "enclosing": -1,
+      "shape": {
+        "declarations": [],
+        "enclosingOfLine": [
+          -1,
+          -1
+        ],
+        "offsetOfLine": [
+          0,
+          10
+        ],
+        "macroHeldBy": [],
+        "items": [],
+        "publishedImportsHeldBy": [
+          -1
+        ]
+      },
+      "result": false
+    },
+    {
+      "name": "a self path with nothing after it is not certain",
+      "code": "mod other { pub struct A; }\npub use self;\n",
+      "at": 36,
+      "enclosing": -1,
+      "shape": {
+        "declarations": [
+          {
+            "name": "other",
+            "namesAFile": false,
+            "enclosing": -1,
+            "body": 0
+          }
+        ],
+        "enclosingOfLine": [
+          -1,
+          -1,
+          -1
+        ],
+        "offsetOfLine": [
+          0,
+          28,
+          42
+        ],
+        "macroHeldBy": [],
+        "items": [
+          {
+            "name": "A",
+            "enclosing": 0
+          }
+        ],
+        "publishedImportsHeldBy": [
+          -1
+        ]
+      },
+      "result": false
+    },
+    {
+      "name": "a body entry that opens no body is not certain",
+      "code": "pub use other::A;\n",
+      "at": 8,
+      "enclosing": -1,
+      "shape": {
+        "declarations": [
+          {
+            "name": "other",
+            "namesAFile": false,
+            "enclosing": -1,
+            "body": -1
+          }
+        ],
+        "enclosingOfLine": [
+          -1,
+          -1
+        ],
+        "offsetOfLine": [
+          0,
+          18
+        ],
+        "macroHeldBy": [],
+        "items": [],
+        "publishedImportsHeldBy": []
+      },
+      "result": false
+    },
+    {
+      "name": "a body item beside a macro makes its path count",
+      "code": "mod other { macro_rules! make { () => {} } pub struct A; }\npub use other::A;\n",
+      "at": 67,
+      "enclosing": -1,
+      "shape": {
+        "declarations": [
+          {
+            "name": "other",
+            "namesAFile": false,
+            "enclosing": -1,
+            "body": 0
+          }
+        ],
+        "enclosingOfLine": [
+          -1,
+          -1,
+          -1
+        ],
+        "offsetOfLine": [
+          0,
+          59,
+          77
+        ],
+        "macroHeldBy": [
+          0
+        ],
+        "items": [
+          {
+            "name": "A",
+            "enclosing": 0
+          }
+        ],
+        "publishedImportsHeldBy": [
+          -1
+        ]
+      },
+      "result": false
+    },
+    {
+      "name": "a glob over a body holding only items stays inside",
+      "code": "mod other { pub struct A; pub struct B; }\npub use other::*;\n",
+      "at": 50,
+      "enclosing": -1,
+      "shape": {
+        "declarations": [
+          {
+            "name": "other",
+            "namesAFile": false,
+            "enclosing": -1,
+            "body": 0
+          }
+        ],
+        "enclosingOfLine": [
+          -1,
+          -1,
+          -1
+        ],
+        "offsetOfLine": [
+          0,
+          42,
+          60
+        ],
+        "macroHeldBy": [],
+        "items": [
+          {
+            "name": "A",
+            "enclosing": 0
+          },
+          {
+            "name": "B",
+            "enclosing": 0
+          }
+        ],
+        "publishedImportsHeldBy": [
+          -1
+        ]
+      },
+      "result": true
+    },
+    {
+      "name": "a brace list of two entries naming one body item stays inside",
+      "code": "mod outer { pub mod other { pub struct A; } }\npub use outer::other::{A, A};\n",
+      "at": 54,
+      "enclosing": -1,
+      "shape": {
+        "declarations": [
+          {
+            "name": "outer",
+            "namesAFile": false,
+            "enclosing": -1,
+            "body": 0
+          },
+          {
+            "name": "other",
+            "namesAFile": false,
+            "enclosing": 0,
+            "body": 1
+          }
+        ],
+        "enclosingOfLine": [
+          -1,
+          -1,
+          -1
+        ],
+        "offsetOfLine": [
+          0,
+          46,
+          76
+        ],
+        "macroHeldBy": [],
+        "items": [
+          {
+            "name": "A",
+            "enclosing": 1
+          }
+        ],
+        "publishedImportsHeldBy": [
+          -1
+        ]
+      },
+      "result": true
+    }
+  ],
+  "textOutsideItsCommentsAndLiterals": [
+    {
+      "name": "blanks a nested block comment and literals holding non-ASCII text",
+      "text": "/* outer /* inner */ pub use crate::x::X; */\nlet b = b\"pub use crate::y::Y; é\";\nlet c = 'é';\npub use crate::z::Z;\n",
+      "code": "                                            \nlet b =                          ;\nlet c =    ;\npub use crate::z::Z;\n"
+    },
+    {
+      "name": "blanks an unclosed block comment to the end of the text",
+      "text": "pub use crate::a::A;\n/* unclosed pub use crate::b::B;\n",
+      "code": "pub use crate::a::A;\n                                \n"
+    }
+  ]
+}
