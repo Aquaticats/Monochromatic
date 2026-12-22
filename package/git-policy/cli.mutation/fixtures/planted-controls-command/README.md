@@ -142,6 +142,5 @@ pants --no-pantsd export-codegen //package/git-policy/cli.mutation:test.selected
 - The capture ran with the disk weight switch off,
   so the expected limits omit the disk weight arguments.
   The production adapter reads the switch from its process environment as TypeScript does.
-- This document and corpus are unapproved and non-final.
-  Capture and byte-equality comparison were done;
-  Rust replay and the planted-defect proof are open at capture time.
+- The port, replay tests and planted-defect proof landed in later commits.
+  This document and corpus remain unapproved and non-final.
