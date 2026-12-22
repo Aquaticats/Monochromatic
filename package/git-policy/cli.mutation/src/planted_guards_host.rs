@@ -63,7 +63,8 @@ use git_policy_cli_container_tests::base_image_command_process::run_command;
 ///     Node-style IO errors and tooling errors.
 ///     Its sibling a plain `String` would lose the error class name and Node code.
 /// Why:
-///     run failures and file refusals compare by name, code and exact sentence.
+///     run failures and file refusals compare by name,
+///     code and exact sentence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -76,7 +77,8 @@ use crate::planted_evidence_error::PlantedEvidenceError;
 ///     `fs::read` and `fs::write` are direct filesystem operations without a shell.
 ///     Their siblings `File` handles would need explicit closing in the trait implementation.
 /// Why:
-///     the runner reads the image copy, writes the planted copy and writes the evidence log.
+///     the runner reads the image copy,
+///     writes the planted copy and writes the evidence log.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -137,7 +139,8 @@ pub trait PlantedGuardHost {
     ) -> Result<CommandOutcome, PlantedEvidenceError>;
     /// Read one file as JavaScript's UTF-8 decoding does.
     fn read_text(&mut self, path: &Path) -> Result<String, PlantedEvidenceError>;
-    /// Write one text file, creating or replacing it.
+    /// Write one text file,
+    /// creating or replacing it.
     fn write_text(
         &mut self,
         path: &Path,

@@ -44,7 +44,8 @@ use git_policy_cli_mutation::planted_guards_host::PlantedGuardHost;
 /// Import the shared command outcome record.
 ///
 /// What:
-///     `CommandOutcome` holds optional status, optional signal name and both streams.
+///     `CommandOutcome` holds optional status,
+///     optional signal name and both streams.
 ///     Its sibling a tuple would hide which string is stderr.
 /// Why:
 ///     run refusals and the outcome judge read these fields.
@@ -60,7 +61,8 @@ use git_policy_cli_container_tests::base_image_command_process::CommandOutcome;
 ///     `PlantedEvidenceError` keeps NativeVerificationError and Node-style IO details.
 ///     Its sibling a string would lose error name and code.
 /// Why:
-///     command and file failures compare by name, code and sentence.
+///     command and file failures compare by name,
+///     code and sentence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -155,7 +157,9 @@ const CONTAINER_PACKAGE_PREFIX: &str = "/work/package/git-policy/cli/";
 ///     recorded calls and console lines.
 ///     Its sibling the production host would run real Podman commands.
 /// Why:
-///     replay verifies the runner's order, files, outputs and errors without external actions.
+///     replay verifies the runner's order,
+///     files,
+///     outputs and errors without external actions.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -759,7 +763,8 @@ impl RecordedStandInHost {
 
 /// Inert host effects for replay through the production planted runner.
 impl PlantedGuardHost for RecordedStandInHost {
-    /// Record, answer and enforce allow-failure for one Podman call.
+    /// Record,
+    /// answer and enforce allow-failure for one Podman call.
     ///
     /// What:
     ///     `run_podman` records the argument array,
@@ -877,7 +882,8 @@ impl PlantedGuardHost for RecordedStandInHost {
     ///     `write_text` creates or truncates the path and writes UTF-8 bytes.
     ///     Its sibling atomic writing would add a temporary file absent from the capture.
     /// Why:
-    ///     context copies, logs and results use plain direct writes.
+    ///     context copies,
+    ///     logs and results use plain direct writes.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

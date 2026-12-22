@@ -3,7 +3,8 @@
 //! What:
 //!  `plantedControls` is the entry table followed by the commit table and the landing table.
 //! Why:
-//!  Evidence digests, campaign runs and results logs all index one combined table.
+//!  Evidence digests,
+//!  campaign runs and results logs all index one combined table.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -14,7 +15,8 @@
 ///
 /// What:
 ///     `planted_entry_controls` owns the twelve entry and configuration guard removals.
-///     Its siblings are the commit and landing tables, which follow it in the combined list.
+///     Its siblings are the commit and landing tables,
+///     which follow it in the combined list.
 /// Why:
 ///     the combined table starts with these rows in their captured order.
 ///
@@ -26,7 +28,10 @@ use crate::planted_guards_entry_controls::planted_entry_controls;
 /// Import the commit-path control table.
 ///
 /// What:
-///     `planted_commit_controls` owns the eighteen replay, capture, shadow, maintenance and push removals.
+///     `planted_commit_controls` owns the eighteen replay,
+///     capture,
+///     shadow,
+///     maintenance and push removals.
 ///     Its siblings are the entry and landing tables.
 /// Why:
 ///     these rows follow the entry rows in the combined table.
@@ -66,7 +71,8 @@ use crate::planted_evidence_record::PlantedControl;
 /// All planted guard-removal controls in captured table order.
 ///
 /// What:
-///     `planted_controls() -> Vec<PlantedControl>` joins the entry, commit and landing tables in that order.
+///     `planted_controls() -> Vec<PlantedControl>` joins the entry,
+///     commit and landing tables in that order.
 ///     Its sibling a constant slice cannot own rows returned by the three family functions.
 /// Why:
 ///     the campaign runner indexes this one table and preserves its order.

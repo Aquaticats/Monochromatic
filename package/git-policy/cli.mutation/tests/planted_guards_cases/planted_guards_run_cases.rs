@@ -23,7 +23,8 @@
 /// new RecordedStandInHost(input.standIn);
 /// ```
 use crate::planted_guards_stand_in_host::RecordedStandInHost;
-/// Import fixture readers, materializers and value builders.
+/// Import fixture readers,
+/// materializers and value builders.
 ///
 /// What:
 ///     The shared support loads cases,
@@ -65,7 +66,9 @@ use git_policy_cli_mutation::planted_guards_run_controls::run_planted_controls;
 /// Import the shared setting record.
 ///
 /// What:
-///     `PlantedControlSetting` owns base image, limits, context and evidence text.
+///     `PlantedControlSetting` owns base image,
+///     limits,
+///     context and evidence text.
 ///     Its sibling separate strings would hide the setting fields.
 /// Why:
 ///     each fixture input builds the setting the runner receives.
@@ -78,7 +81,9 @@ use git_policy_cli_mutation::planted_evidence_ensure::PlantedControlSetting;
 /// Import parsed JSON values for fixture inputs and outputs.
 ///
 /// What:
-///     `Value` holds cases, settings, scenarios and expected artifacts.
+///     `Value` holds cases,
+///     settings,
+///     scenarios and expected artifacts.
 ///     Its sibling Rust structs would mirror the captured JSON shape twice.
 /// Why:
 ///     the fixture is compared as JSON values.

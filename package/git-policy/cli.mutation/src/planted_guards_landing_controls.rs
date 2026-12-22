@@ -13,7 +13,10 @@
 /// Import the shared planted-control record type.
 ///
 /// What:
-///     `PlantedControl` owns one control name, file, replaced text, replacement text and test name.
+///     `PlantedControl` owns one control name,
+///     file,
+///     replaced text,
+///     replacement text and test name.
 ///     Its siblings are a tuple (would hide each field name) and borrowed strings (would not outlive the table).
 /// Why:
 ///     The campaign table and record digest use this exact record type.

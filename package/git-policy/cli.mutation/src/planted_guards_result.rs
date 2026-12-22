@@ -13,7 +13,10 @@
 /// Import the control record whose fields each result repeats.
 ///
 /// What:
-///     `PlantedControl` owns name, file, from, to and failing.
+///     `PlantedControl` owns name,
+///     file,
+///     from,
+///     to and failing.
 ///     Its sibling copying five loose strings would lose the shared record shape.
 /// Why:
 ///     each result owns its control so the results file prints it after a run.
@@ -29,7 +32,14 @@ use crate::planted_evidence_record::PlantedControl;
 ///     `JsObject` stores inserted keys in order.
 ///     Its sibling `serde_json::Map` sorts keys and would change the captured bytes.
 /// Why:
-///     the results file must keep name, file, from, to, failing, status, noticed, buildFailure order.
+///     the results file must keep name,
+///     file,
+///     from,
+///     to,
+///     failing,
+///     status,
+///     noticed,
+///     buildFailure order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -39,7 +49,9 @@ use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_json::JsObjec
 /// Import the ordered JSON value type.
 ///
 /// What:
-///     `JsValue` builds arrays, strings, booleans and whole numbers.
+///     `JsValue` builds arrays,
+///     strings,
+///     booleans and whole numbers.
 ///     Its sibling `serde_json::Value` would sort object keys when serialized.
 /// Why:
 ///     result construction uses the shared JavaScript-compatible JSON model.

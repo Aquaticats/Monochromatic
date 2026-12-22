@@ -8,7 +8,8 @@
 //! Why:
 //!  The captured TypeScript behavior is the durable oracle for the port.
 
-/// Import fixture readers, materializers and artifact snapshots.
+/// Import fixture readers,
+/// materializers and artifact snapshots.
 ///
 /// What:
 ///     The support module provides JSON readers,

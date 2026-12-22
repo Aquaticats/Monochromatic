@@ -1,4 +1,5 @@
-//! Shared readers, disposable roots and artifact snapshots for the planted guard fixtures.
+//! Shared readers,
+//! disposable roots and artifact snapshots for the planted guard fixtures.
 //!
 //! What:
 //!  Loads the committed fixture files,
@@ -258,7 +259,10 @@ pub fn controls_of_value(value: &Value) -> Vec<PlantedControl> {
 /// Build the captured JSON object of one planted control.
 ///
 /// What:
-///     `control_value` inserts name, file, from, to and failing in order.
+///     `control_value` inserts name,
+///     file,
+///     from,
+///     to and failing in order.
 ///     Its sibling serializing the struct directly would depend on field declaration order.
 /// Why:
 ///     table fixtures compare complete control objects.
@@ -347,7 +351,9 @@ pub fn controls_value(controls: &[PlantedControl]) -> Value {
 /// Build the captured JSON object of one planted result.
 ///
 /// What:
-///     `result_value` inserts control fields, optional status, noticed and optional build failure.
+///     `result_value` inserts control fields,
+///     optional status,
+///     noticed and optional build failure.
 ///     Its sibling an untyped map would lose the optional omission rules.
 /// Why:
 ///     run fixture cases compare returned results.
@@ -598,7 +604,8 @@ pub fn normalize_root(
 ///     replacing detail after a Node filesystem code with `<runtime-error>`.
 ///     Its sibling comparing raw OS wording would differ between Node and Rust.
 /// Why:
-///     rejected cases compare class name, Node code and the stable message prefix.
+///     rejected cases compare class name,
+///     Node code and the stable message prefix.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -663,7 +670,9 @@ pub fn error_value(
 ///     `tree_snapshot` returns `{ entries, files }` or null when the directory is absent.
 ///     Its sibling listing only names would not verify written text.
 /// Why:
-///     cases compare copied sources, planted sources, logs and the results file byte for byte.
+///     cases compare copied sources,
+///     planted sources,
+///     logs and the results file byte for byte.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

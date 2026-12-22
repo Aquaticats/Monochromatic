@@ -13,7 +13,8 @@
 /// Import the shared captured command outcome record.
 ///
 /// What:
-///     `CommandOutcome` holds status, signal name and both captured streams.
+///     `CommandOutcome` holds status,
+///     signal name and both captured streams.
 ///     Its sibling a tuple would hide which field is the signal.
 /// Why:
 ///     recorded stand-in responses become the same outcome type the production host returns.
@@ -26,7 +27,8 @@ use git_policy_cli_container_tests::base_image_command_process::CommandOutcome;
 /// Import parsed JSON values for reading recorded response fields.
 ///
 /// What:
-///     `Value` reads status, signal and stream fields from the fixture.
+///     `Value` reads status,
+///     signal and stream fields from the fixture.
 ///     Its sibling a typed struct would duplicate the fixture schema in test code.
 /// Why:
 ///     scenarios arrive as parsed JSON records.
@@ -65,10 +67,13 @@ pub struct RecordedStartResponse {
 /// One recorded nonzero command response for a named action.
 ///
 /// What:
-///     `RecordedFailure` stores optional status, optional signal and both streams.
+///     `RecordedFailure` stores optional status,
+///     optional signal and both streams.
 ///     Its sibling reusing `CommandOutcome` would omit the default status of one.
 /// Why:
-///     scenario injection can refuse create, copy, start or removal.
+///     scenario injection can refuse create,
+///     copy,
+///     start or removal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -76,7 +81,8 @@ pub struct RecordedStartResponse {
 /// ```
 #[derive(Clone, Debug)]
 pub struct RecordedFailure {
-    /// Exit status, defaulting to one when a nonzero status is absent.
+    /// Exit status,
+    /// defaulting to one when a nonzero status is absent.
     pub status: Option<i32>,
     /// Signal name when the failure simulates a signal.
     pub signal: Option<String>,
@@ -138,7 +144,8 @@ pub fn signal_of(value: &Value) -> Option<String> {
         .map(String::from);
 }
 
-/// Read one stdout or stderr field, defaulting to empty text.
+/// Read one stdout or stderr field,
+/// defaulting to empty text.
 ///
 /// What:
 ///     `stream_of` returns the string at `key` or an empty owned string.
@@ -171,7 +178,8 @@ pub fn stream_of(
 /// Parse one recorded start response object.
 ///
 /// What:
-///     `start_response_of` reads status, signal and both streams from a JSON object.
+///     `start_response_of` reads status,
+///     signal and both streams from a JSON object.
 ///     Its sibling returning the raw JSON value would re-read fields per start.
 /// Why:
 ///     start responses are indexed once when the stand-in is built.
@@ -199,7 +207,8 @@ pub fn start_response_of(value: &Value) -> RecordedStartResponse {
 /// Parse one recorded failure response object.
 ///
 /// What:
-///     `failure_of` reads status, signal and both streams for a refused command.
+///     `failure_of` reads status,
+///     signal and both streams for a refused command.
 ///     Its sibling reusing start responses would hide the default status one.
 /// Why:
 ///     command failure injection answers with the recorded nonzero outcome.
@@ -271,7 +280,8 @@ pub fn outcome_of_failure(failure: &RecordedFailure) -> CommandOutcome {
 ///     `success_outcome` returns status zero and no signal.
 ///     Its sibling requiring a stdout argument would add noise for empty-success calls.
 /// Why:
-///     copy, removal and many start answers exit zero with empty output.
+///     copy,
+///     removal and many start answers exit zero with empty output.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -16,7 +16,8 @@
 //! // package/git-policy/cli/bin/native-planted-controls.ts: runPlantedControl
 //! ```
 
-/// Import the host seam that performs Podman commands, files and logging.
+/// Import the host seam that performs Podman commands,
+/// files and logging.
 ///
 /// What:
 ///     `PlantedGuardHost` abstracts the external effects of one planted run.
@@ -32,7 +33,9 @@ use crate::planted_guards_host::PlantedGuardHost;
 /// Import every fixed Podman argument array and context path builder.
 ///
 /// What:
-///     The command helpers own the create, copy, start and remove argument arrays and indexed file paths.
+///     The command helpers own the create,
+///     copy,
+///     start and remove argument arrays and indexed file paths.
 ///     Their sibling inline formatting would let directions or order drift.
 /// Why:
 ///     the runner sends exact argument arrays and writes the captured file names.
@@ -54,7 +57,8 @@ use crate::planted_guards_commands::{
 /// Import the result record returned by one control run.
 ///
 /// What:
-///     `PlantedControlResult` owns the control and its observed status, noticed flag and build failure.
+///     `PlantedControlResult` owns the control and its observed status,
+///     noticed flag and build failure.
 ///     Its sibling returning only a boolean would drop evidence for the results file.
 /// Why:
 ///     the serial runner collects these results and writes them before throwing.
@@ -67,7 +71,9 @@ use crate::planted_guards_result::PlantedControlResult;
 /// Import the shared planted-control setting record.
 ///
 /// What:
-///     `PlantedControlSetting` owns the image, container limits, context and evidence directories.
+///     `PlantedControlSetting` owns the image,
+///     container limits,
+///     context and evidence directories.
 ///     Its sibling four loose path parameters would hide the setting shape.
 /// Why:
 ///     the runner uses these values for arguments and evidence paths.
@@ -83,7 +89,8 @@ use crate::planted_evidence_ensure::PlantedControlSetting;
 ///     `PlantedEvidenceError` keeps NativeVerificationError and Node-style IO error fields.
 ///     Its sibling a string would lose name and code.
 /// Why:
-///     rejected fixture cases compare errors by name, code and sentence.
+///     rejected fixture cases compare errors by name,
+///     code and sentence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -93,7 +100,8 @@ use crate::planted_evidence_error::PlantedEvidenceError;
 /// Import the shared outcome judge and its input record.
 ///
 /// What:
-///     `judge_planted_run` classifies output as noticed, not noticed or build failed.
+///     `judge_planted_run` classifies output as noticed,
+///     not noticed or build failed.
 ///     Its sibling a second line scanner would duplicate the outcome port.
 /// Why:
 ///     the single runner and campaign use one verdict rule.
@@ -110,7 +118,10 @@ use crate::planted_evidence_outcome::{
 /// Import the shared control record.
 ///
 /// What:
-///     `PlantedControl` owns name, file, from, to and failing.
+///     `PlantedControl` owns name,
+///     file,
+///     from,
+///     to and failing.
 ///     Its sibling borrowed fields would not outlive the table call.
 /// Why:
 ///     run_planted_control receives one control and stores it in the result.
@@ -251,7 +262,10 @@ pub fn run_planted_control(
     };
 }
 
-/// Run one control's copies, edit, attached suite, log write and console line.
+/// Run one control's copies,
+/// edit,
+/// attached suite,
+/// log write and console line.
 ///
 /// What:
 ///     `run_planted_control_body` reads the image copy,

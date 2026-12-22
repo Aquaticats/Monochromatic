@@ -47,7 +47,8 @@ The capture ran the TypeScript against a disposable `podman` stand-in under
 The stand-in recorded every argument array and answered from each case's
 `standIn` record:
 
-- `create` returned sequential identifiers `standin-0`, `standin-1` and so on.
+- `create` returned sequential identifiers `standin-0`,
+  `standin-1` and so on.
 - `cp` served the case's recorded `imageFiles` map for a copy out of the image
   and accepted the planted text for a copy into the image.
 - `start` returned the recorded response for the container's index.
@@ -64,7 +65,10 @@ Podman command or campaign ran.
 ## Parsed versus accepted behavior
 
 - A control table entry is accepted as the campaign table only with its exact
-  `name`, `file`, `from`, `to` and `failing` text in the captured order.
+  `name`,
+  `file`,
+  `from`,
+  `to` and `failing` text in the captured order.
 - A stale-target check parses a package directory only through its `src/`
   regular files without following links.
   A missing file,
@@ -114,4 +118,5 @@ process id or random identifier is part of any expected value.
 
 See `REPRODUCE.md` for the capture and comparison steps.
 The corpus was captured twice into separate disposable directories and compared
-with `diff`, which reported no differences.
+with `diff`,
+which reported no differences.

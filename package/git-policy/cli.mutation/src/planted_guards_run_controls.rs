@@ -16,7 +16,8 @@
 /// Import the complete planted controls table.
 ///
 /// What:
-///     `planted_controls` builds the forty-five rows in captured entry, commit and landing order.
+///     `planted_controls` builds the forty-five rows in captured entry,
+///     commit and landing order.
 ///     Its sibling taking a caller's table would miss the campaign's fixed rows.
 /// Why:
 ///     the public serial runner plants the complete table.
@@ -42,7 +43,8 @@ use crate::planted_guards_run_control::run_planted_control;
 /// Import the host seam used by every run.
 ///
 /// What:
-///     `PlantedGuardHost` provides Podman, file and console effects.
+///     `PlantedGuardHost` provides Podman,
+///     file and console effects.
 ///     Its sibling direct host calls would make recorded stand-in replay impossible.
 /// Why:
 ///     the runner and its iterator share one injected host.
@@ -71,7 +73,9 @@ use crate::planted_guards_result::{
 /// Import the shared setting record.
 ///
 /// What:
-///     `PlantedControlSetting` owns the image, limits, context and evidence paths.
+///     `PlantedControlSetting` owns the image,
+///     limits,
+///     context and evidence paths.
 ///     Its sibling bare strings would lose field roles.
 /// Why:
 ///     the serial runner passes this setting to each one-control run.
@@ -164,7 +168,8 @@ pub const PLANTED_CONTROLS_RESULTS_NAME: &str = "planted-controls.json";
 /// Serial iterator producing one planted control result at a time.
 ///
 /// What:
-///     `PlantedControlResults` borrows the host, setting and controls slice and keeps the next index.
+///     `PlantedControlResults` borrows the host,
+///     setting and controls slice and keeps the next index.
 ///     Its sibling collecting eagerly would run every control before a caller reads the first result.
 /// Why:
 ///     the TypeScript async generator yields each control after the previous container is removed.
@@ -176,9 +181,12 @@ pub const PLANTED_CONTROLS_RESULTS_NAME: &str = "planted-controls.json";
 /// }
 /// ```
 pub struct PlantedControlResults<'state> {
-    /// Host performing each control's Podman commands, files and console lines.
+    /// Host performing each control's Podman commands,
+    /// files and console lines.
     host: &'state mut dyn PlantedGuardHost,
-    /// Shared image, limits, context and evidence inputs.
+    /// Shared image,
+    /// limits,
+    /// context and evidence inputs.
     setting: &'state PlantedControlSetting,
     /// Borrowed control slice run in order.
     controls: &'state [PlantedControl],
@@ -218,7 +226,8 @@ pub fn planted_control_results<'state>(
     };
 }
 
-/// Produce one control result per iterator call, serially and in table order.
+/// Produce one control result per iterator call,
+/// serially and in table order.
 impl Iterator for PlantedControlResults<'_> {
     /// One control's result or its refusal.
     type Item = Result<PlantedControlResult, PlantedEvidenceError>;
