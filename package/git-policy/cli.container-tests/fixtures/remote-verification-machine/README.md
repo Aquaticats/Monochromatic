@@ -16,7 +16,8 @@ The operations cover the production binding side of the rented gate:
 - `native-rented-gate-script.ts`:
   `gateScriptOf` and `checksScriptOf` for archive and fetched-commit inputs.
 - `native-rented-machine-the-machine-steps.ts`:
-  `runInTheMachine`, `prepareTheMachine` and `fetchTheCommitInTheMachine`.
+  `runInTheMachine`,
+  `prepareTheMachine` and `fetchTheCommitInTheMachine`.
 - `native-rented-machine-create-of-the-round.ts`:
   `makeTheMachineWhenNoneIsListed` for a fresh listing,
   an own listing,
@@ -33,7 +34,10 @@ The operations cover the production binding side of the rented gate:
 
 ## Fixture shape
 
-Each case records `id`, `group`, `operation`, `input` and `expected`.
+Each case records `id`,
+`group`,
+`operation`,
+`input` and `expected`.
 A successful expectation records the normalized result,
 both captured output streams,
 the ordered stand-in calls and the log-folder files with their modes and text.

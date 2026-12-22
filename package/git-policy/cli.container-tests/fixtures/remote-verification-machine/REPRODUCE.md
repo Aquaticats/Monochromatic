@@ -13,7 +13,8 @@ and are not committed.
    runtime and temporary folder under the agent scratch folder,
    all private to the account.
 2. Run the generator with
-   `DBUS_SESSION_BUS_ADDRESS`, `MVM_BACKEND` and `CHECK_HOME` unset,
+   `DBUS_SESSION_BUS_ADDRESS`,
+   `MVM_BACKEND` and `CHECK_HOME` unset,
    `HOME` and the XDG folders inside that disposable root,
    `GIT_CONFIG_GLOBAL=/dev/null` and `GIT_CONFIG_NOSYSTEM=1`.
 3. The generator writes executable Node stand-ins named `mvm`,

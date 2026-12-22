@@ -42,7 +42,8 @@ unsafe extern "C" {
         signum: c_int,
         handler: usize,
     ) -> usize;
-    /// Write bytes to one descriptor, as the handler's wake byte.
+    /// Write bytes to one descriptor,
+    /// as the handler's wake byte.
     #[link_name = "write"]
     fn c_write(
         descriptor: c_int,
@@ -51,13 +52,15 @@ unsafe extern "C" {
     ) -> isize;
 }
 
-/// The pipe write end, written by the signal handler.
+/// The pipe write end,
+/// written by the signal handler.
 static PIPE_WRITE_FD: AtomicI32 = AtomicI32::new(-1);
 /// The last signal number the handler recorded.
 static PENDING_SIGNAL: AtomicI32 = AtomicI32::new(0);
 /// Set once the wake pipe and its watcher thread have started.
 static PIPE_STARTED: OnceLock<()> = OnceLock::new();
-/// The live pipe writer, kept open for the process's life.
+/// The live pipe writer,
+/// kept open for the process's life.
 static PIPE_WRITER: OnceLock<std::io::PipeWriter> = OnceLock::new();
 /// The active notice and the actions replacing the signal dispositions.
 static WATCH_STATE: OnceLock<Mutex<WatchState>> = OnceLock::new();
