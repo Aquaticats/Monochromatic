@@ -16,14 +16,15 @@ and `file-enforcer write` regenerates them:
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-write-and-check-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-write-and-check-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-write-and-check-still-light.svg">
-<img src="asset/readme/check-write-and-check-animated-light.svg" width="1124" height="442" alt="Terminal recording: file-enforcer check reports the missing CLAUDE.md and exits 1, file-enforcer write creates it, and a second check exits 0.">
+<img src="asset/readme/check-write-and-check-animated-light.svg" width="1124" height="640" alt="Terminal recording: file-enforcer check reports the missing CLAUDE.md and exits 1, file-enforcer write creates it, and a second check exits 0.">
 </picture>
 </a>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 The recordings use a small invented project whose `file-enforcer.config.jsonc` has one `concat` rule
-that builds `CLAUDE.md` from `.config/claude-preamble.md` and `AGENTS.md`.
+that builds `CLAUDE.md` from a short fixed preamble and `AGENTS.md`,
+and each begins by showing both files.
 
 `file-enforcer explain` names the rule that generates or reads a given path:
 
@@ -32,7 +33,7 @@ that builds `CLAUDE.md` from `.config/claude-preamble.md` and `AGENTS.md`.
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/explain-path-rule-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/explain-path-rule-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/explain-path-rule-still-light.svg">
-<img src="asset/readme/explain-path-rule-animated-light.svg" width="1124" height="222" alt="Terminal recording: file-enforcer explain CLAUDE.md names the rule that generates it and explain AGENTS.md names the rule that reads it.">
+<img src="asset/readme/explain-path-rule-animated-light.svg" width="1124" height="420" alt="Terminal recording: file-enforcer explain CLAUDE.md names the rule that generates it and explain AGENTS.md names the rule that reads it.">
 </picture>
 </a>
 
@@ -44,7 +45,7 @@ and warns when a generated file is edited by hand before it regenerates it:
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/watch-updates-and-warns-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/watch-updates-and-warns-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/watch-updates-and-warns-still-light.svg">
-<img src="asset/readme/watch-updates-and-warns-animated-light.svg" width="1124" height="574" alt="Terminal recording: file-enforcer watch writes the missing CLAUDE.md, regenerates it after AGENTS.md changes, and warns and regenerates after CLAUDE.md is edited by hand.">
+<img src="asset/readme/watch-updates-and-warns-animated-light.svg" width="1124" height="772" alt="Terminal recording: file-enforcer watch writes the missing CLAUDE.md, regenerates it after AGENTS.md changes, and warns and regenerates after CLAUDE.md is edited by hand.">
 </picture>
 </a>
 

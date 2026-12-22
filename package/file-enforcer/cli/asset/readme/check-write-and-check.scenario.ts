@@ -15,25 +15,20 @@ import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/t
 const PROMPT = 'recorder@recording:~$ ';
 
 /**
- Configuration of the invented project: one `concat` rule generating `CLAUDE.md`.
+ Configuration of the invented project: one `concat` rule generating `CLAUDE.md` from `AGENTS.md`.
  */
 const CONFIGURATION = [
   '{',
-  '  "rules": [',
-  '    {',
-  '      "kind": "concat",',
-  '      "id": "claude-md",',
-  '      "output": "CLAUDE.md",',
-  '      "parts": [',
-  '        { "file": ".config/claude-preamble.md" },',
-  '        "\\n",',
-  '        { "file": "AGENTS.md" }',
-  '      ]',
-  '    }',
-  '  ]',
+  '  "rules": [{"kind": "concat", "id": "md", "output": "CLAUDE.md",',
+  '    "parts": ["Read AGENTS.md first.\\n\\n", {"file": "AGENTS.md"}]}]',
   '}',
   '',
 ].join('\n',);
+
+/**
+ Content of the source file the rule reads.
+ */
+const AGENTS = 'The project guide lives here.\n';
 
 /**
  What the recorder types, waits for and changes.
@@ -42,19 +37,15 @@ const scenario: Scenario = {
   name: 'check-write-and-check',
   title: 'file-enforcer reports drift, writes the generated file and checks clean',
   columns: 110,
-  rows: 19,
+  rows: 28,
   sampleFiles: [
     {
       path: 'file-enforcer.config.jsonc',
       content: CONFIGURATION,
     },
     {
-      path: '.config/claude-preamble.md',
-      content: 'Read AGENTS.md first.\n',
-    },
-    {
       path: 'AGENTS.md',
-      content: 'The project guide lives here.\n',
+      content: AGENTS,
     },
   ],
   steps: [
@@ -62,6 +53,20 @@ const scenario: Scenario = {
       kind: 'waitFor',
       text: PROMPT,
       label: 'first prompt',
+    },
+    {
+      kind: 'type',
+      text: 'head file-enforcer.config.jsonc AGENTS.md',
+    },
+    {
+      kind: 'waitFor',
+      text: 'The project guide lives here.',
+      label: 'both input files shown',
+    },
+    {
+      kind: 'waitFor',
+      text: PROMPT,
+      label: 'prompt after showing the inputs',
     },
     {
       kind: 'type',
