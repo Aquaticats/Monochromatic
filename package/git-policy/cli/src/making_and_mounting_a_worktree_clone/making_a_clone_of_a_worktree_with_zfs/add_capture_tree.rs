@@ -176,17 +176,9 @@ where
         let Some((_cached_path, parent)) = cached.as_ref() else {
             return Err(format!("the folder of {} is not open", path.display()));
         };
-        let holder: std::fs::File = match parent.try_clone() {
-            Ok(holder) => holder,
-            Err(error) => {
-                return Err(format!(
-                    "the folder of {} cannot be held ({error})",
-                    path.display()
-                ));
-            }
-        };
-        let found: FoundFacts = read_facts(&holder, name.as_os_str(), path.as_path())?;
-        visitor.visit(item, path.as_path(), &found, &holder, name.as_os_str())?;
+        // The cached parent stays open through both calls. Each visitor borrows the same directory.
+        let found: FoundFacts = read_facts(parent, name.as_os_str(), path.as_path())?;
+        visitor.visit(item, path.as_path(), &found, parent, name.as_os_str())?;
     }
     return Ok(());
 }
