@@ -1,7 +1,11 @@
 //! What:
-//!  One old index read into the top doc's paragraph, its list entries, its fence, and the body's carried items and findings.
+//!  One old index read into the top doc's paragraph,
+//!  its list entries,
+//!  its fence,
+//!  and the body's carried items and findings.
 //! Why:
-//!  The splitter and the retired-index helper both need the same parsing of the top doc, list and fence,
+//!  The splitter and the retired-index helper both need the same parsing of the top doc,
+//!  list and fence,
 //!  including the no-marker fallback that refuses non-folder list entries under no marker.
 //!  Captured from `package/git-policy/cli/bin/native-one-index-per-target-folder-reading-an-old-index.ts`.
 //!
@@ -42,7 +46,8 @@ const DOC_PREFIX: &str = "//!";
 /// The text a list entry writes before its file name.
 const ENTRY_PREFIX_LENGTH: usize = 6;
 
-/// The lines of one text, with the empty last line a final newline leaves out.
+/// The lines of one text,
+/// with the empty last line a final newline leaves out.
 pub fn lines_of(text: &str) -> Vec<String> {
     let mut lines: Vec<String> = text.split('\n').map(String::from).collect();
     let last_is_empty: bool = match lines.last() {
@@ -55,7 +60,8 @@ pub fn lines_of(text: &str) -> Vec<String> {
     return lines;
 }
 
-/// Every paragraph of one run of top-doc lines, split at every blank `//!` line.
+/// Every paragraph of one run of top-doc lines,
+/// split at every blank `//!` line.
 pub fn paragraphs_of(
     lines: &[String],
     from: usize,
@@ -92,7 +98,8 @@ pub fn paragraphs_of(
     return paragraphs;
 }
 
-/// Every list entry between two lines, with the line after the list.
+/// Every list entry between two lines,
+/// with the line after the list.
 fn read_entries(
     lines: &[String],
     from: usize,
@@ -147,7 +154,8 @@ fn read_entries(
     return (entries, position);
 }
 
-/// Every list entry the top doc writes with no marker above it, which this reading cannot place.
+/// Every list entry the top doc writes with no marker above it,
+/// which this reading cannot place.
 fn entries_under_no_marker(
     lines: &[String],
     to: usize,

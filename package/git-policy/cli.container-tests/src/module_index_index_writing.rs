@@ -1,5 +1,6 @@
 //! What:
-//!  Each target folder's new index, built from the lines the reading carried and the sentence the caller handed,
+//!  Each target folder's new index,
+//!  built from the lines the reading carried and the sentence the caller handed,
 //!  and every target folder the writing reports.
 //! Why:
 //!  Every new index opens with the caller's own sentence or the marker,
@@ -23,7 +24,9 @@ use crate::module_index_parts::{
     ReportedTargetFolder,
     TargetFolderIndex,
 };
-/// Import the carried entries, items, mods and uses.
+/// Import the carried entries,
+/// items,
+/// mods and uses.
 use crate::module_index_reading_parts::{
     CarriedEntry,
     CarriedMod,
@@ -44,7 +47,8 @@ const BLANK_LINE: &str = "";
 /// The one character that ends every index's last line.
 const LINE_END: char = '\n';
 
-/// Each carried item's group of lines, with one blank line between any two groups.
+/// Each carried item's group of lines,
+/// with one blank line between any two groups.
 fn apart(groups: &[Vec<String>]) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
     for group in groups {
@@ -124,7 +128,8 @@ fn index_of(
     };
 }
 
-/// Each target folder that receives a carried line, in code unit order.
+/// Each target folder that receives a carried line,
+/// in code unit order.
 fn receiving_of(
     mods: &[CarriedMod],
     uses: &[CarriedUse],
@@ -150,7 +155,8 @@ fn receiving_of(
     return folders;
 }
 
-/// Every target folder the writing reports: one the caller handed a sentence for and that receives nothing,
+/// Every target folder the writing reports:
+/// one the caller handed a sentence for and that receives nothing,
 /// and one that receives material with no sentence handed for it.
 fn reports_of(
     folder: &str,
@@ -198,7 +204,8 @@ fn reports_of(
     return reports;
 }
 
-/// Each target folder's new index, and every target folder this writing reports.
+/// Each target folder's new index,
+/// and every target folder this writing reports.
 pub fn write_each_index(
     folder: &str,
     parsed: &ParsedOldIndex,

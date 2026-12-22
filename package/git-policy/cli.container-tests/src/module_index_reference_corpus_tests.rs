@@ -1,7 +1,10 @@
 //! What:
 //!  Exact-equality tests of the Rust module index port against every captured TypeScript case.
 //! Why:
-//!  The captured corpus is the durable oracle for parsing, carrying, renaming, writing and refusals,
+//!  The captured corpus is the durable oracle for parsing,
+//!  carrying,
+//!  renaming,
+//!  writing and refusals,
 //!  including rejection paths and unicode fence text.
 //!
 //! In TS you'd write (pseudocode):

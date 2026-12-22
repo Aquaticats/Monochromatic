@@ -47,7 +47,8 @@ fn index_for(
     panic!("answer lacks an index for '{target_folder}'");
 }
 
-/// The content lines of one text, dropping blank lines and `//!` separators.
+/// The content lines of one text,
+/// dropping blank lines and `//!` separators.
 fn counted_lines(text: &str) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
     for line in text.split('\n') {

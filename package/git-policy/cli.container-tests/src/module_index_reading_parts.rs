@@ -1,5 +1,6 @@
 //! What:
-//!  The working shapes the index reading, carrying and writing answer beside the public split answer.
+//!  The working shapes the index reading,
+//!  carrying and writing answer beside the public split answer.
 //! Why:
 //!  The body and list readers return typed items and findings,
 //!  and the writer groups carried material by target folder without duplicating those records.
@@ -30,13 +31,16 @@ use serde::{
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReadBodyAnswer {
-    /// The carried items, in the old order.
+    /// The carried items,
+    /// in the old order.
     pub items: Vec<OldItem>,
-    /// The findings, in line order.
+    /// The findings,
+    /// in line order.
     pub findings: Vec<LineFinding>,
 }
 
-/// One carried `mod` line, ready for its target folder.
+/// One carried `mod` line,
+/// ready for its target folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -49,11 +53,13 @@ pub struct CarriedMod {
     pub target_folder: String,
     /// The declaration's own order among the old body's items.
     pub order: usize,
-    /// The lines the new index holds for it: its block and its renamed declaration.
+    /// The lines the new index holds for it:
+    /// its block and its renamed declaration.
     pub lines: Vec<String>,
 }
 
-/// One carried `use` item, ready for its target folder.
+/// One carried `use` item,
+/// ready for its target folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -66,13 +72,15 @@ pub struct CarriedUse {
     pub target_folder: String,
     /// The item's own order among the old body's items.
     pub order: usize,
-    /// The lines the new index holds for it: its block and its renamed item.
+    /// The lines the new index holds for it:
+    /// its block and its renamed item.
     pub lines: Vec<String>,
     /// Every name the item re-exports in its target folder.
     pub reexported_names: Vec<String>,
 }
 
-/// One carried list entry, ready for its target folder.
+/// One carried list entry,
+/// ready for its target folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -85,7 +93,8 @@ pub struct CarriedEntry {
     pub target_folder: String,
     /// The entry's own order among the old list's entries.
     pub order: usize,
-    /// The lines the new index holds for it: the renamed entry line and its continuation lines.
+    /// The lines the new index holds for it:
+    /// the renamed entry line and its continuation lines.
     pub lines: Vec<String>,
 }
 
@@ -128,13 +137,16 @@ pub struct CarriedEntriesAnswer {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WrittenIndexes {
-    /// One index for each target folder that receives material, in code unit order by the folder's name.
+    /// One index for each target folder that receives material,
+    /// in code unit order by the folder's name.
     pub indexes: Vec<TargetFolderIndex>,
-    /// Every target folder the writing reports, in code unit order by the folder's name.
+    /// Every target folder the writing reports,
+    /// in code unit order by the folder's name.
     pub reported_target_folders: Vec<ReportedTargetFolder>,
 }
 
-/// Every name an old `pub use` item re-exports, with the module its item names first.
+/// Every name an old `pub use` item re-exports,
+/// with the module its item names first.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -144,6 +156,7 @@ pub struct WrittenIndexes {
 pub struct ReexportedItem {
     /// The module the item names first.
     pub module: String,
-    /// Every name the item makes available, in the order it writes them.
+    /// Every name the item makes available,
+    /// in the order it writes them.
     pub names: Vec<String>,
 }

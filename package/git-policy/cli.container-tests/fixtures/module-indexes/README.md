@@ -24,17 +24,22 @@ The boundary covers these sources under `package/git-policy/cli/bin/`:
 ## What the corpus holds
 
 `one-index-per-target-folder-cases.json` holds one list of cases.
-Each case names an `operation`, an `input` and the `expected` answer from the TypeScript function.
+Each case names an `operation`,
+an `input` and the `expected` answer from the TypeScript function.
 
 The cases cover:
 
 - the whole split answer from `oneIndexPerTargetFolder`,
-  including accepted splits, reported target folders and every refused-line reason,
+  including accepted splits,
+  reported target folders and every refused-line reason,
 - the retired top doc from `theTopDocWithoutTheList`,
 - parsing with `parseOldIndex` and `readBody`,
 - the line readers and predicates,
 - the re-export name reader and re-exported item reader,
-- the renamers for `mod` lines, `#[path]` values, `use` items, list entries and fences,
+- the renamers for `mod` lines,
+  `#[path]` values,
+  `use` items,
+  list entries and fences,
 - the carried body and list items,
 - the refusal sentences and their line ordering.
 
@@ -45,14 +50,19 @@ The corpus also records the four marker and fence constants.
 None.
 Every input is pure text and maps.
 Each input index was written to and read back from a disposable file under the run scratch directory before the TypeScript functions saw it.
-No timings, temporary paths, host names, addresses or machine identifiers appear.
+No timings,
+temporary paths,
+host names,
+addresses or machine identifiers appear.
 
 ## Limitations and gaps
 
-- The module writes no file, so no file-writing behavior is captured.
+- The module writes no file,
+  so no file-writing behavior is captured.
 - Folder names in the corpus are ASCII;
   the Rust port compares folder names by UTF-16 code units like JavaScript.
-- Calls that need a caller-owned parsed object directly, such as a bare `writeEachIndex` call,
+- Calls that need a caller-owned parsed object directly,
+  such as a bare `writeEachIndex` call,
   are captured through the top-level operation that builds those parts.
 - No source was moved and no live repository state was read or changed.
 

@@ -1,7 +1,9 @@
 //! What:
-//!  The sentence one refused line of an old index is answered with, for a reader who meets it in the move's report.
+//!  The sentence one refused line of an old index is answered with,
+//!  for a reader who meets it in the move's report.
 //! Why:
-//!  Every finding names the item's first line, its whole text and one of the three reasons,
+//!  Every finding names the item's first line,
+//!  its whole text and one of the three reasons,
 //!  so a caller keeps every line no new index can hold and reports why.
 //!  Captured from `package/git-policy/cli/bin/native-one-index-per-target-folder-carrying-the-lines-saying-why-a-line-is-refused.ts`.
 //!
@@ -17,7 +19,8 @@ use crate::module_index_parts::{
     UnsplitReason,
 };
 
-/// The sentence that says why one line cannot be split, for a reader who meets it.
+/// The sentence that says why one line cannot be split,
+/// for a reader who meets it.
 fn reason_clause(reason: UnsplitReason) -> &'static str {
     return match reason {
         UnsplitReason::CodeInTheIndex => "it is code in the index, which an index may not hold",
@@ -26,7 +29,8 @@ fn reason_clause(reason: UnsplitReason) -> &'static str {
     };
 }
 
-/// One line this reading refuses, as the caller reads it.
+/// One line this reading refuses,
+/// as the caller reads it.
 pub fn unsplit_line(
     finding: &LineFinding,
     folder: &str,
@@ -45,7 +49,8 @@ pub fn unsplit_line(
     };
 }
 
-/// Every finding the reading answered, in the old index's line order.
+/// Every finding the reading answered,
+/// in the old index's line order.
 pub fn findings_of(
     findings: &[LineFinding],
     folder: &str,

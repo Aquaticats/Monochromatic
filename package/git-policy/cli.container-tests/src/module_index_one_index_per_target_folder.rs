@@ -3,7 +3,8 @@
 //!  and every line it cannot split.
 //! Why:
 //!  Each target folder of a moved source folder owes its own index holding only its lines,
-//!  while every refused item keeps its line number, whole text and reason so no line is lost.
+//!  while every refused item keeps its line number,
+//!  whole text and reason so no line is lost.
 //!  Captured from `package/git-policy/cli/bin/native-one-index-per-target-folder.ts`.
 //!
 //! In TS you'd write (pseudocode):
@@ -22,7 +23,8 @@ use crate::module_index_entry_carrying::{
 use crate::module_index_index_writing::write_each_index;
 /// Import the parsed index reader.
 use crate::module_index_old_index_reading::parse_old_index;
-/// Import the finding, parsed-index and answer records.
+/// Import the finding,
+/// parsed-index and answer records.
 use crate::module_index_parts::{
     LineFinding,
     ParsedOldIndex,

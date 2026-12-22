@@ -2,7 +2,8 @@
 //!  Loading and parsing of the captured module index reference corpus for the Rust tests.
 //! Why:
 //!  The corpus file is the durable oracle shared by the exact-equality test and the contract tests,
-//!  so both read the same case names, inputs and expected records.
+//!  so both read the same case names,
+//!  inputs and expected records.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

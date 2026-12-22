@@ -1,5 +1,6 @@
 //! What:
-//!  One old index's body, each `mod` line and `use` item carried to the target folder the placement gives it.
+//!  One old index's body,
+//!  each `mod` line and `use` item carried to the target folder the placement gives it.
 //! Why:
 //!  The splitter needs every carried item renamed and re-exported per target folder,
 //!  and every unplaceable line kept as a finding.
@@ -19,7 +20,8 @@ use crate::module_index_item_carrying::{
 };
 /// Import the placement record.
 use crate::module_index_parts::DeclaredModulePlacement;
-/// Import the finding, old-item and parsed-index records.
+/// Import the finding,
+/// old-item and parsed-index records.
 use crate::module_index_parts::{
     LineFinding,
     OldItem,
@@ -34,7 +36,8 @@ use crate::module_index_reading_parts::{
 };
 /// Import the re-export name reader.
 use crate::module_index_reexports::reexported_names_of;
-/// Import the renaming helpers for declarations, paths and use items.
+/// Import the renaming helpers for declarations,
+/// paths and use items.
 use crate::module_index_renaming::{
     declaration_renamed,
     path_renamed,
@@ -43,7 +46,8 @@ use crate::module_index_renaming::{
 /// Import ordered maps for placements.
 use std::collections::BTreeMap;
 
-/// One old index's `mod` lines and `use` items, each carried to its target folder or refused by name.
+/// One old index's `mod` lines and `use` items,
+/// each carried to its target folder or refused by name.
 pub fn carried_items_of(
     parsed: &ParsedOldIndex,
     placements: &BTreeMap<String, DeclaredModulePlacement>,

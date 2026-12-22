@@ -1,5 +1,7 @@
 //! What:
-//!  Exact-equality dispatch for the captured line, renamer, carrying and refusal operations.
+//!  Exact-equality dispatch for the captured line,
+//!  renamer,
+//!  carrying and refusal operations.
 //! Why:
 //!  The reference corpus covers every helper exported by the module group,
 //!  and splitting the dispatch keeps each test file short while every case is still compared.
@@ -52,7 +54,8 @@ use crate::module_index_line_text::{
 };
 /// Import the old index parser and re-export name reader.
 use crate::module_index_old_index_reading::parse_old_index;
-/// Import the parsed-index, finding and unsplit-line records.
+/// Import the parsed-index,
+/// finding and unsplit-line records.
 use crate::module_index_parts::{
     LineFinding,
     ParsedOldIndex,

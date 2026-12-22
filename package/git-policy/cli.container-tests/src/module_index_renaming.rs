@@ -1,6 +1,9 @@
 //! What:
-//!  One carried line with the one name it must take after the move: a `mod` declaration,
-//!  a `#[path]` value, a `use` item, a list entry and a top-doc fence.
+//!  One carried line with the one name it must take after the move:
+//!  a `mod` declaration,
+//!  a `#[path]` value,
+//!  a `use` item,
+//!  a list entry and a top-doc fence.
 //! Why:
 //!  Every rename replaces only the one name the placement changes,
 //!  leaving every other character as it stood so no sentence or attribute is lost.
@@ -36,7 +39,8 @@ const QUOTE: char = '"';
 const RUST_EXTENSION: &str = ".rs";
 /// The separator between a folder's name and its index file's name in a top doc's fence.
 const INDEX_PATH_TAIL: &str = "/index.ts";
-/// The position no character stands at, which every scan that found nothing answers.
+/// The position no character stands at,
+/// which every scan that found nothing answers.
 const NOT_FOUND: isize = -1;
 
 /// The position of one `mod` declaration's module name in its line,

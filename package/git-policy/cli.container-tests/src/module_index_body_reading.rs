@@ -1,7 +1,10 @@
 //! What:
-//!  The body of one old index read into its carried `mod` lines and `use` items, and every other line as one finding.
+//!  The body of one old index read into its carried `mod` lines and `use` items,
+//!  and every other line as one finding.
 //! Why:
-//!  An index body may hold comments, attributes, declarations and code;
+//!  An index body may hold comments,
+//!  attributes,
+//!  declarations and code;
 //!  the splitter carries only valid public `mod` and `use` items and refuses every other line with its whole text.
 //!  Captured from `package/git-policy/cli/bin/native-one-index-per-target-folder-reading-the-body.ts`.
 //!
@@ -10,7 +13,8 @@
 //! // import { readBody } from './native-one-index-per-target-folder-reading-the-body.ts';
 //! ```
 
-/// Import the line readers that recognize declarations, attributes and use items.
+/// Import the line readers that recognize declarations,
+/// attributes and use items.
 use crate::module_index_line_declarations::{
     mod_declaration_of,
     read_use_item,
@@ -31,7 +35,8 @@ use crate::module_index_parts::{
 /// Import the typed body answer.
 use crate::module_index_reading_parts::ReadBodyAnswer;
 
-/// Whether one line is a comment or an attribute, which stands above the item it belongs to.
+/// Whether one line is a comment or an attribute,
+/// which stands above the item it belongs to.
 fn is_comment_or_attribute(line: &str) -> bool {
     let text: &str = line.trim();
     return text.starts_with("//") || text.starts_with("#[") || text.starts_with("#![");

@@ -1,5 +1,8 @@
 //! What:
-//!  What one top-doc line and one identifier say: doc words, list predicates, backticked names and UTF-16 positions.
+//!  What one top-doc line and one identifier say:
+//!  doc words,
+//!  list predicates,
+//!  backticked names and UTF-16 positions.
 //! Why:
 //!  The index reader and renamer need the same ASCII scans over one line without regular expressions or backtracking.
 //!  Captured from `package/git-policy/cli/bin/native-one-index-per-target-folder-reading-the-lines.ts`
@@ -38,10 +41,12 @@ pub const TAB: char = '\t';
 const PUBLIC_KEYWORD: &str = "pub";
 /// The one character a list entry wraps a file name in.
 const BACKTICK: &str = "`";
-/// The position no character stands at, which every scan that found nothing answers.
+/// The position no character stands at,
+/// which every scan that found nothing answers.
 const NOT_FOUND: isize = -1;
 
-/// One identifier found in a line, and the position after it.
+/// One identifier found in a line,
+/// and the position after it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -49,7 +54,8 @@ const NOT_FOUND: isize = -1;
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Identifier {
-    /// The identifier's characters, empty when no identifier starts at the position asked about.
+    /// The identifier's characters,
+    /// empty when no identifier starts at the position asked about.
     pub name: String,
     /// The position after the identifier's last character.
     pub end: usize,
@@ -68,11 +74,14 @@ pub struct UseLine {
     pub is_use: bool,
     /// Whether the item's own visibility is one an index may hold.
     pub is_public: bool,
-    /// The module the item names first, empty when the item names none on the lines read.
+    /// The module the item names first,
+    /// empty when the item names none on the lines read.
     pub module: String,
 }
 
-/// One whole `use` item: its lines and the position after them, or the word that says it never closes.
+/// One whole `use` item:
+/// its lines and the position after them,
+/// or the word that says it never closes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -83,14 +92,16 @@ pub struct UseLine {
 pub enum UseItem {
     /// The item closed its braces and ended its statement.
     Closed {
-        /// Every line of the item, its first included.
+        /// Every line of the item,
+        /// its first included.
         lines: Vec<String>,
         /// The position after the item's last line.
         end: usize,
     },
     /// The item never reached a closed brace group ending with a semicolon.
     Unclosed {
-        /// Every line the reading took for the item, its first included.
+        /// Every line the reading took for the item,
+        /// its first included.
         lines: Vec<String>,
     },
 }
@@ -108,7 +119,8 @@ fn is_identifier_part_unit(unit: u16) -> bool {
     return is_identifier_start_unit(unit) || digit;
 }
 
-/// Whether one line is a blank `//!` doc line, which ends a paragraph.
+/// Whether one line is a blank `//!` doc line,
+/// which ends a paragraph.
 pub fn is_blank_doc_line(line: &str) -> bool {
     return line.trim_end() == DOC_PREFIX;
 }
@@ -118,7 +130,8 @@ pub fn is_doc_line(line: &str) -> bool {
     return line.starts_with(DOC_PREFIX);
 }
 
-/// The words of one doc line, without its `//!` and with its outer spaces cut.
+/// The words of one doc line,
+/// without its `//!` and with its outer spaces cut.
 pub fn doc_words(line: &str) -> String {
     let without_prefix: String = js_slice(
         line,
@@ -128,7 +141,8 @@ pub fn doc_words(line: &str) -> String {
     return without_prefix.trim().to_string();
 }
 
-/// The words of one paragraph, joined with single spaces as the linter joins them.
+/// The words of one paragraph,
+/// joined with single spaces as the linter joins them.
 pub fn paragraph_words(lines: &[String]) -> String {
     let mut words: Vec<String> = Vec::new();
     for line in lines {
@@ -243,7 +257,9 @@ fn parenthesized_end(
     return NOT_FOUND;
 }
 
-/// The position after one declaration's visibility, as in `pub`, `pub(crate)` or `pub(super)`.
+/// The position after one declaration's visibility,
+/// as in `pub`,
+/// `pub(crate)` or `pub(super)`.
 pub fn visibility_end(
     text: &str,
     from: usize,

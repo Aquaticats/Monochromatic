@@ -1,5 +1,6 @@
 //! What:
-//!  String position helpers that count JavaScript UTF-16 code units, matching the captured TypeScript source.
+//!  String position helpers that count JavaScript UTF-16 code units,
+//!  matching the captured TypeScript source.
 //! Why:
 //!  The captured functions expose character positions and slice by them;
 //!  Rust strings count bytes while JavaScript counts UTF-16 units,
@@ -16,7 +17,8 @@ pub(crate) fn utf16_len(text: &str) -> usize {
     return text.encode_utf16().count();
 }
 
-/// Compare two texts by UTF-16 code units, the order JavaScript's default sort uses.
+/// Compare two texts by UTF-16 code units,
+/// the order JavaScript's default sort uses.
 pub(crate) fn compare_utf16(
     left: &str,
     right: &str,

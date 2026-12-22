@@ -1,5 +1,8 @@
 //! What:
-//!  What one body line of an old index says: its `mod` declaration, its `use` item, its brace count and its `#[path]` value.
+//!  What one body line of an old index says:
+//!  its `mod` declaration,
+//!  its `use` item,
+//!  its brace count and its `#[path]` value.
 //! Why:
 //!  The body reader carries only valid public `mod` and `use` items,
 //!  and every reader uses plain character scans without regular expressions.
@@ -51,7 +54,8 @@ fn keyword_end(
     return from + keyword.len();
 }
 
-/// The module one `mod` line declares, or an empty string when the line declares none.
+/// The module one `mod` line declares,
+/// or an empty string when the line declares none.
 pub fn mod_declaration_of(line: &str) -> String {
     let text: &str = line.trim();
     let after_visibility: usize = visibility_end(text, 0);
@@ -114,7 +118,8 @@ pub fn use_line_of(line: &str) -> UseLine {
     };
 }
 
-/// How many brace groups one line opens, negative where it closes one.
+/// How many brace groups one line opens,
+/// negative where it closes one.
 fn brace_change(line: &str) -> i32 {
     let mut change: i32 = 0;
     for character in line.chars() {
@@ -154,14 +159,16 @@ pub fn read_use_item(
     };
 }
 
-/// The module one `use` item names first, over as many lines as the item takes.
+/// The module one `use` item names first,
+/// over as many lines as the item takes.
 pub fn use_module_of(lines: &[String]) -> String {
     let joined: String = lines.join(" ");
     let line: UseLine = use_line_of(&joined);
     return line.module;
 }
 
-/// The value one line's `#[path]` attribute names, or an empty string when the line carries none.
+/// The value one line's `#[path]` attribute names,
+/// or an empty string when the line carries none.
 pub fn path_value_in(line: &str) -> String {
     let attribute_at: usize = match line.find(PATH_ATTRIBUTE) {
         Some(found) => found,

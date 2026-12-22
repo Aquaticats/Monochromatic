@@ -1,7 +1,9 @@
 //! What:
 //!  Contract tests that keep the captured TypeScript test names for refused old index lines.
 //! Why:
-//!  Every refusal path names the item's line, whole text, block and one of three reasons,
+//!  Every refusal path names the item's line,
+//!  whole text,
+//!  block and one of three reasons,
 //!  and each test pins the same refusal wording and carried-neighbor behavior as its TypeScript twin.
 //!
 //! In TS you'd write (pseudocode):
@@ -18,7 +20,8 @@ use super::test_cases::{
 };
 /// Import the split entry point.
 use crate::module_index_one_index_per_target_folder::one_index_per_target_folder;
-/// Import the answer, unsplit-line and reason records.
+/// Import the answer,
+/// unsplit-line and reason records.
 use crate::module_index_parts::{
     OneIndexPerTargetFolderAnswer,
     UnsplitLine,

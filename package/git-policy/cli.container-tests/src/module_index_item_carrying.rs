@@ -1,9 +1,11 @@
 //! What:
-//!  One old index's body, each `mod` line and `use` item carried to the target folder the placement gives it.
+//!  One old index's body,
+//!  each `mod` line and `use` item carried to the target folder the placement gives it.
 //! Why:
 //!  A carried line keeps its block of docs and attributes,
 //!  is renamed for its target folder,
-//!  and answers the names it re-exports; an unplaceable line becomes a finding instead of being dropped.
+//!  and answers the names it re-exports;
+//!  an unplaceable line becomes a finding instead of being dropped.
 //!  Captured from `package/git-policy/cli/bin/native-one-index-per-target-folder-carrying-the-lines-of-the-body.ts`.
 //!
 //! In TS you'd write (pseudocode):
@@ -53,7 +55,8 @@ fn is_space_at(
     };
 }
 
-/// The first whole `use` path in one line, matching the captured TypeScript regular expression.
+/// The first whole `use` path in one line,
+/// matching the captured TypeScript regular expression.
 fn use_path_in_line(line: &str) -> Option<String> {
     let trimmed: &str = line.trim();
     let units: Vec<u16> = trimmed.encode_utf16().collect();
@@ -95,7 +98,8 @@ fn use_path_in_line(line: &str) -> Option<String> {
     return None;
 }
 
-/// The module one `use` item's path names, when its first identifier is no module of the crate's path.
+/// The module one `use` item's path names,
+/// when its first identifier is no module of the crate's path.
 pub(crate) fn placed_module_of(
     item_lines: &[String],
     placements: &BTreeMap<String, DeclaredModulePlacement>,
@@ -117,7 +121,8 @@ pub(crate) fn placed_module_of(
     return None;
 }
 
-/// The `#[path]` value one declaration's block carries, or an empty string when it carries none.
+/// The `#[path]` value one declaration's block carries,
+/// or an empty string when it carries none.
 pub fn path_of_block(block: &[String]) -> String {
     for line in block {
         let value: String = path_value_in(line);
@@ -162,7 +167,8 @@ pub(crate) fn absolute_use_rewritten(
     return format!("{}crate::{target}::{}", &line[..at], joined.join("::"));
 }
 
-/// The text one `use` item writes after its optional `pub` visibility, `use` keyword and whitespace.
+/// The text one `use` item writes after its optional `pub` visibility,
+/// `use` keyword and whitespace.
 pub(crate) fn after_use_item_opening(text: &str) -> String {
     let trimmed: &str = text.trim_start();
     let mut at: usize = 0;

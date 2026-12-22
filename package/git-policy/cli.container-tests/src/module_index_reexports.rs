@@ -1,5 +1,6 @@
 //! What:
-//!  Every name one `use` item re-exports, with the alias an item renames a name to,
+//!  Every name one `use` item re-exports,
+//!  with the alias an item renames a name to,
 //!  and every re-exporting item of one old index.
 //! Why:
 //!  A caller rewrites paths through an old index's re-exports,
@@ -50,7 +51,8 @@ const CLOSING_BRACE: &str = "}";
 const LEAF_SEPARATOR: char = ',';
 /// The one character that ends a `use` item's statement.
 const STATEMENT_END: char = ';';
-/// The position no character stands at, which every scan that found nothing answers.
+/// The position no character stands at,
+/// which every scan that found nothing answers.
 const NOT_FOUND: isize = -1;
 
 /// Whether one UTF-16 code unit may stand inside an identifier.
@@ -61,7 +63,8 @@ fn is_identifier_character_unit(unit: u16) -> bool {
     return lowercase || uppercase || digit || unit == b'_' as u16;
 }
 
-/// The last identifier of one text, scanning backwards in UTF-16 code units.
+/// The last identifier of one text,
+/// scanning backwards in UTF-16 code units.
 fn last_identifier_in(text: &str) -> String {
     let units: Vec<u16> = text.encode_utf16().collect();
     let length: isize = isize::try_from(units.len()).expect("text length fits in isize");
@@ -76,7 +79,8 @@ fn last_identifier_in(text: &str) -> String {
     return String::from(text);
 }
 
-/// The name one piece of a leaf binds, which is its last identifier.
+/// The name one piece of a leaf binds,
+/// which is its last identifier.
 fn bound_name(
     text: &str,
     module: &str,
@@ -109,7 +113,8 @@ fn leaf_name(
     return bound_name(&bound, module);
 }
 
-/// Every name one `use` item re-exports, an alias where the item renames the name.
+/// Every name one `use` item re-exports,
+/// an alias where the item renames the name.
 pub fn reexported_names_of(
     lines: &[String],
     module: &str,
@@ -149,7 +154,8 @@ pub fn reexported_names_of(
     return names;
 }
 
-/// Every name an old index's `pub use` items re-export, each with the module its item names first.
+/// Every name an old index's `pub use` items re-export,
+/// each with the module its item names first.
 pub fn reexported_items_of(text: &str) -> Vec<ReexportedItem> {
     let parsed: ParsedOldIndex = parse_old_index(text);
     let mut items: Vec<ReexportedItem> = Vec::new();

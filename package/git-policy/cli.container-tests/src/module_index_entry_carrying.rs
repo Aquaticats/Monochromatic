@@ -1,9 +1,11 @@
 //! What:
-//!  One old index's file list, each entry carried to the target folder of the file it names,
+//!  One old index's file list,
+//!  each entry carried to the target folder of the file it names,
 //!  and the module each file of the index is declared by.
 //! Why:
 //!  A list entry names a file whose module the index's own `mod` lines declare,
-//!  through a `#[path]` attribute or its `.rs` name, and the entry must be renamed with that module.
+//!  through a `#[path]` attribute or its `.rs` name,
+//!  and the entry must be renamed with that module.
 //!  Captured from `package/git-policy/cli/bin/native-one-index-per-target-folder-carrying-the-lines-of-the-list.ts`.
 //!
 //! In TS you'd write (pseudocode):
@@ -13,7 +15,9 @@
 
 /// Import the block path reader and the placement and parsed-index records.
 use crate::module_index_item_carrying::path_of_block;
-/// Import the placement, finding, item and parsed-index records.
+/// Import the placement,
+/// finding,
+/// item and parsed-index records.
 use crate::module_index_parts::{
     DeclaredModulePlacement,
     LineFinding,
@@ -40,7 +44,8 @@ use std::collections::BTreeMap;
 /// The extension every Rust file's name ends with.
 const RUST_EXTENSION: &str = ".rs";
 
-/// The module each file of one old index is declared by, as its list would spell the file.
+/// The module each file of one old index is declared by,
+/// as its list would spell the file.
 pub fn module_of_file_of(parsed: &ParsedOldIndex) -> BTreeMap<String, String> {
     let mut module_of_file: BTreeMap<String, String> = BTreeMap::new();
     for item in &parsed.items {
@@ -75,7 +80,8 @@ fn own_module_name(file: &str) -> String {
     return js_slice(file, 0, cut);
 }
 
-/// One old index's list entries, each carried to the target folder of the file it names.
+/// One old index's list entries,
+/// each carried to the target folder of the file it names.
 pub fn carried_entries_of(
     parsed: &ParsedOldIndex,
     placements: &BTreeMap<String, DeclaredModulePlacement>,

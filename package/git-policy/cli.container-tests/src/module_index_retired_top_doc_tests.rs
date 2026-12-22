@@ -1,7 +1,8 @@
 //! What:
 //!  Contract test for a retired index's top doc returned without its file list.
 //! Why:
-//!  The captured TypeScript test keeps the paragraph, note and fence whole and leaves out the file list,
+//!  The captured TypeScript test keeps the paragraph,
+//!  note and fence whole and leaves out the file list,
 //!  and the split must keep that exact behavior.
 //!
 //! In TS you'd write (pseudocode):

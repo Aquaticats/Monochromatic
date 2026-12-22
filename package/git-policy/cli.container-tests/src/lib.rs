@@ -60,23 +60,34 @@ pub mod module_index_entry_carrying;
 pub mod module_index_index_writing;
 /// Path and use scanning helpers for carrying old body lines to target folders.
 pub mod module_index_item_carrying;
-/// `mod` declarations, `use` items, brace counts and `#[path]` values read from old index lines.
+/// `mod` declarations,
+/// `use` items,
+/// brace counts and `#[path]` values read from old index lines.
 pub mod module_index_line_declarations;
-/// Line predicates, identifier scans and UTF-16 positions for old index lines.
+/// Line predicates,
+/// identifier scans and UTF-16 positions for old index lines.
 pub mod module_index_line_text;
-/// One old index read into top-doc paragraphs, fence, list entries, items and findings.
+/// One old index read into top-doc paragraphs,
+/// fence,
+/// list entries,
+/// items and findings.
 pub mod module_index_old_index_reading;
 /// Splitting one old folder index into one index per target folder.
 pub mod module_index_one_index_per_target_folder;
-/// Marker constants, reasons and typed records of splitting one folder index.
+/// Marker constants,
+/// reasons and typed records of splitting one folder index.
 pub mod module_index_parts;
-/// Working records of the body, list and written-index answers.
+/// Working records of the body,
+/// list and written-index answers.
 pub mod module_index_reading_parts;
 /// Re-exported names of `use` items and of every re-exporting old index item.
 pub mod module_index_reexports;
 /// Refusal sentences and line ordering for unsplit old index lines.
 pub mod module_index_refusal_sentences;
-/// Renaming one carried declaration, path attribute, `use` item, list entry or fence.
+/// Renaming one carried declaration,
+/// path attribute,
+/// `use` item,
+/// list entry or fence.
 pub mod module_index_renaming;
 /// UTF-16 code unit positions and slices matching JavaScript string indexing.
 pub mod module_index_text_units;
