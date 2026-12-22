@@ -13,6 +13,8 @@
 //! expect(destroyedSnaps).toEqual(['tank/wt/fix-flaky-test@autosnap-after', 'tank/wt/fix-flaky-test@autosnap-later']);
 //! ```
 
+use super::attempt_the_origin_cleanup_now_with;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_owed_clone_destroyer::{
     OwedCloneDevice,
     OwedDestruction,
@@ -29,6 +31,24 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     RemovalFixture,
     the_stats,
 };
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::LiveObject;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::RemovalPoolReads;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_report::OriginCleanupDone;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_fixtures::{
+    ORIGIN_DATASET,
+    OWN,
+    VisiblePool,
+    an_owed_record,
+    guid,
+    the_bytes,
+    the_full_name,
+};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_publication::CleanupFolder;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_record::{
+    CleanupBlock,
+    OriginCleanupRecord,
+};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_words::BlockReason;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::request_budget::the_removals_request_budget;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_plan::plan_requests;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_send::SnapshotDestroyDevice;
@@ -38,6 +58,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
     ListedChild,
     ReadFailure,
 };
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::AFTER_THE_STAGING_FILE_IS_WRITTEN;
 use monochromatic_zfs_request_to_openzfs_kernel_device::requests::ElementError;
 use monochromatic_zfs_request_to_openzfs_kernel_device::{
     DatasetIdentity,
@@ -50,6 +71,7 @@ use std::cell::{
     Cell,
     RefCell,
 };
+use std::os::unix::fs::PermissionsExt;
 use std::rc::Rc;
 
 /// The recorded clone's parent pinning it under the pool.
@@ -929,4 +951,451 @@ fn a_whole_snapshot_failure_without_names_is_refused_before_the_head() {
     assert!(said.contains("answered unknown"), "the refusal names the unknown outcome: {said}");
     assert!(device.sent.get(), "the snapshot request reached the device");
     assert!(!device.head_destroyed.get(), "no head destroy was sent");
+}
+
+/// The moment the deferred origin controls record.
+const DEFERRED_NOW: &str = "2026-11-25T09:12:44-05:00";
+
+/// One deferred plan whose origin snapshot has the record name grammar.
+fn a_deferred_origin_plan(name: &str) -> (RemovalFixture, DestructionPlan) {
+    let fixture: RemovalFixture =
+        RemovalFixture::healthy(name).with_origin_snapshot(the_full_name().as_str());
+    let mut plan: DestructionPlan = a_plan_for(&fixture, HeadWord::Owed);
+    plan.facts.origin_snapshot = the_full_name();
+    return (fixture, plan);
+}
+
+/// A device that records the snapshot names it destroys and clears the pool's listed flag.
+struct OneOriginDestroy {
+    /// The pool's listed flag,
+    /// which a successful destroy clears.
+    present: Rc<Cell<bool>>,
+    /// Every name the device was asked to destroy.
+    sent: RefCell<Vec<String>>,
+}
+
+impl SnapshotDestroyDevice for OneOriginDestroy {
+    fn destroy_snaps(
+        &self,
+        _pool: &str,
+        names: &[&str],
+    ) -> Result<Option<NvList>, DeviceError> {
+        self.sent
+            .borrow_mut()
+            .extend(names.iter().map(|name| return String::from(*name)));
+        self.present.set(false);
+        return Ok(None);
+    }
+}
+
+/// A pool reader that runs one action at its first origin dataset identity read.
+struct AWriterDuringTheDeferredOriginAttempt<'a> {
+    /// The pool whose answers the attempt reads.
+    inner: &'a VisiblePool,
+    /// What another record writer does during the attempt.
+    action: &'a dyn Fn(),
+    /// Whether the action ran.
+    fired: &'a Cell<bool>,
+}
+
+impl RemovalPoolReads for AWriterDuringTheDeferredOriginAttempt<'_> {
+    fn pool_guid(
+        &self,
+        pool: &str,
+    ) -> Result<DatasetGuid, String> {
+        return self.inner.pool_guid(pool);
+    }
+
+    fn identity(
+        &self,
+        name: &str,
+    ) -> Result<DatasetIdentity, String> {
+        if !self.fired.get() && name == ORIGIN_DATASET {
+            self.fired.set(true);
+            (self.action)();
+        }
+        return self.inner.identity(name);
+    }
+
+    fn snapshots_of(
+        &self,
+        dataset: &str,
+        dataset_guid: DatasetGuid,
+    ) -> Result<Vec<LiveObject>, String> {
+        return self.inner.snapshots_of(dataset, dataset_guid);
+    }
+
+    fn bookmarks_of(
+        &self,
+        dataset: &str,
+        dataset_guid: DatasetGuid,
+    ) -> Result<Vec<LiveObject>, String> {
+        return self.inner.bookmarks_of(dataset, dataset_guid);
+    }
+}
+
+/// The deferred cleanup keeps a record that names another identity and destroys nothing on its word.
+#[test]
+fn the_deferred_cleanup_keeps_a_record_that_names_another_identity() {
+    let (fixture, plan) = a_deferred_origin_plan("deferred-origin-mismatch");
+    let folder: CleanupFolder =
+        CleanupFolder::open_or_create(fixture.common()).expect("the cleanup folder opens");
+    let mut standing: OriginCleanupRecord = an_owed_record();
+    standing.clone_guid = Some(guid(ANOTHER_GUID));
+    let path = folder.publish(&standing).expect("the standing record is written");
+    let standing_bytes: Vec<u8> = std::fs::read(path.as_path()).expect("the record reads");
+    let pool: VisiblePool = VisiblePool::free();
+    let device: OneOriginDestroy = OneOriginDestroy {
+        present: Rc::clone(&pool.present),
+        sent: RefCell::new(Vec::new()),
+    };
+    let outcome: OriginCleanupDone = attempt_the_origin_cleanup_now_with(
+        fixture.common(),
+        &plan,
+        || return Ok(pool),
+        &device,
+        DEFERRED_NOW,
+    );
+    assert!(
+        matches!(outcome, OriginCleanupDone::NoRecord { .. }),
+        "the mismatched record is left for its own owner: {outcome:?}"
+    );
+    assert_eq!(
+        std::fs::read(path.as_path()).expect("the standing record remains"),
+        standing_bytes,
+        "the deferred cleanup left the mismatched record untouched"
+    );
+    assert!(device.sent.borrow().is_empty(), "the origin snapshot was not destroyed");
+    assert!(device.present.get(), "the origin snapshot remains");
+}
+
+/// A record published before the deferred cleanup's own write is kept and not overwritten.
+#[test]
+fn the_deferred_cleanup_does_not_overwrite_a_record_published_before_its_own_write() {
+    let (fixture, plan) = a_deferred_origin_plan("deferred-origin-published-before-write");
+    let folder: CleanupFolder =
+        CleanupFolder::open_or_create(fixture.common()).expect("the cleanup folder opens");
+    let path = folder.path().join(OWN);
+    let mut replacement: OriginCleanupRecord = an_owed_record();
+    replacement.clone_guid = Some(guid(ANOTHER_GUID));
+    let replacement_bytes: Vec<u8> = replacement.encode().expect("the replacement encodes");
+    let fired: Cell<bool> = Cell::new(false);
+    AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
+        *hook.borrow_mut() = Some(Box::new(move || {
+            if fired.get() {
+                return Ok(());
+            }
+            fired.set(true);
+            folder
+                .publish(&replacement)
+                .expect("the concurrent writer publishes its record");
+            return Ok(());
+        }));
+    });
+    let pool: VisiblePool = VisiblePool::free();
+    let device: OneOriginDestroy = OneOriginDestroy {
+        present: Rc::clone(&pool.present),
+        sent: RefCell::new(Vec::new()),
+    };
+    let outcome: OriginCleanupDone = attempt_the_origin_cleanup_now_with(
+        fixture.common(),
+        &plan,
+        || return Ok(pool),
+        &device,
+        DEFERRED_NOW,
+    );
+    AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| *hook.borrow_mut() = None);
+    assert!(
+        matches!(outcome, OriginCleanupDone::NoRecord { .. }),
+        "the concurrent record is left for its own owner: {outcome:?}"
+    );
+    assert_eq!(
+        std::fs::read(path.as_path()).expect("the concurrent record remains"),
+        replacement_bytes,
+        "the deferred cleanup did not overwrite the concurrent record"
+    );
+    assert!(device.sent.borrow().is_empty(), "the origin snapshot was not destroyed");
+    assert!(device.present.get(), "the origin snapshot remains");
+}
+
+/// A pending lookup holding the record's claim keeps the deferred cleanup from attempting it.
+#[test]
+fn a_pending_lookup_holding_the_record_keeps_the_deferred_cleanup_from_attempting_it() {
+    let (fixture, plan) = a_deferred_origin_plan("deferred-origin-locked");
+    let folder: CleanupFolder =
+        CleanupFolder::open_or_create(fixture.common()).expect("the cleanup folder opens");
+    let path = folder
+        .publish(&an_owed_record())
+        .expect("the origin cleanup record stands");
+    let record_bytes: Vec<u8> = std::fs::read(path.as_path()).expect("the record reads");
+    let holder: std::fs::File =
+        std::fs::File::open(path.as_path()).expect("the lookup opens the record");
+    holder
+        .try_lock()
+        .expect("the pending lookup holds this record's inode");
+    let pool: VisiblePool = VisiblePool::free();
+    let device: OneOriginDestroy = OneOriginDestroy {
+        present: Rc::clone(&pool.present),
+        sent: RefCell::new(Vec::new()),
+    };
+    let outcome: OriginCleanupDone = attempt_the_origin_cleanup_now_with(
+        fixture.common(),
+        &plan,
+        || return Ok(pool),
+        &device,
+        DEFERRED_NOW,
+    );
+    drop(holder);
+    assert!(
+        matches!(outcome, OriginCleanupDone::NoRecord { .. }),
+        "the claimed record is left to its own writer: {outcome:?}"
+    );
+    assert_eq!(
+        std::fs::read(path.as_path()).expect("the claimed record stands"),
+        record_bytes,
+        "the deferred cleanup did not remove the record another lookup holds"
+    );
+    assert!(device.sent.borrow().is_empty(), "the origin snapshot was not destroyed");
+    assert!(device.present.get(), "the origin snapshot remains");
+}
+
+/// A replacement published during a finished deferred attempt is kept.
+#[test]
+fn the_deferred_cleanup_does_not_remove_a_replacement_published_during_a_finished_attempt() {
+    let (fixture, plan) = a_deferred_origin_plan("deferred-origin-replacement-finished");
+    let folder: CleanupFolder =
+        CleanupFolder::open_or_create(fixture.common()).expect("the cleanup folder opens");
+    let path = folder
+        .publish(&an_owed_record())
+        .expect("the origin cleanup record stands");
+    let replacement: OriginCleanupRecord = an_owed_record().blocked(
+        CleanupBlock {
+            reason: BlockReason::Dependency,
+            errno: 0,
+            clones: 2,
+            holds: 0,
+        },
+        DEFERRED_NOW,
+    );
+    let replacement_bytes: Vec<u8> = replacement.encode().expect("the replacement encodes");
+    let pool: VisiblePool = VisiblePool::free();
+    let device: OneOriginDestroy = OneOriginDestroy {
+        present: Rc::clone(&pool.present),
+        sent: RefCell::new(Vec::new()),
+    };
+    let writer = || {
+        folder
+            .remove(OWN)
+            .expect("the concurrent writer retires the old record");
+        folder
+            .publish(&replacement)
+            .expect("the concurrent writer publishes its replacement");
+    };
+    let fired: Cell<bool> = Cell::new(false);
+    let reads = AWriterDuringTheDeferredOriginAttempt {
+        inner: &pool,
+        action: &writer,
+        fired: &fired,
+    };
+    let outcome: OriginCleanupDone = attempt_the_origin_cleanup_now_with(
+        fixture.common(),
+        &plan,
+        || return Ok(reads),
+        &device,
+        DEFERRED_NOW,
+    );
+    assert!(
+        matches!(outcome, OriginCleanupDone::Finished { .. }),
+        "the current slot's origin cleanup still reports its own finished choice: {outcome:?}"
+    );
+    assert!(fired.get(), "the concurrent writer ran during the origin attempt");
+    assert_eq!(
+        std::fs::read(path.as_path()).expect("the replacement stands"),
+        replacement_bytes,
+        "the deferred cleanup left the replacement it did not acquire"
+    );
+    assert!(!device.present.get(), "the origin snapshot was destroyed");
+}
+
+/// A retired or replaced record stays as the other writer left it after a blocked deferred attempt.
+#[test]
+fn the_deferred_cleanup_keeps_a_retired_or_replaced_record_after_a_blocked_attempt() {
+    for (case, replacement) in [
+        ("retired", None),
+        (
+            "replaced",
+            Some(an_owed_record().blocked(
+                CleanupBlock {
+                    reason: BlockReason::Deferred,
+                    errno: 0,
+                    clones: 2,
+                    holds: 1,
+                },
+                DEFERRED_NOW,
+            )),
+        ),
+    ] {
+        let (fixture, plan) =
+            a_deferred_origin_plan(format!("deferred-origin-blocked-{case}").as_str());
+        let folder: CleanupFolder =
+            CleanupFolder::open_or_create(fixture.common()).expect("the cleanup folder opens");
+        let path = folder
+            .publish(&an_owed_record())
+            .expect("the origin cleanup record stands");
+        let replacement_bytes: Option<Vec<u8>> = replacement
+            .as_ref()
+            .map(|held| return held.encode().expect("the replacement encodes"));
+        let pool: VisiblePool = VisiblePool::pinned();
+        let device: OneOriginDestroy = OneOriginDestroy {
+            present: Rc::clone(&pool.present),
+            sent: RefCell::new(Vec::new()),
+        };
+        let writer = || {
+            folder
+                .remove(OWN)
+                .expect("the concurrent writer retires the old record");
+            if let Some(next) = replacement.as_ref() {
+                folder
+                    .publish(next)
+                    .expect("the concurrent writer publishes its replacement");
+            }
+        };
+        let fired: Cell<bool> = Cell::new(false);
+        let reads = AWriterDuringTheDeferredOriginAttempt {
+            inner: &pool,
+            action: &writer,
+            fired: &fired,
+        };
+        let outcome: OriginCleanupDone = attempt_the_origin_cleanup_now_with(
+            fixture.common(),
+            &plan,
+            || return Ok(reads),
+            &device,
+            DEFERRED_NOW,
+        );
+        assert!(
+            matches!(
+                outcome,
+                OriginCleanupDone::Blocked {
+                    line: None,
+                    ..
+                }
+            ),
+            "{case}: the current slot reports its own blocked choice without a line for a record it did not publish: {outcome:?}"
+        );
+        assert!(fired.get(), "{case}: the concurrent writer ran during the origin attempt");
+        match replacement_bytes {
+            Some(bytes) => assert_eq!(
+                std::fs::read(path.as_path()).expect("{case}: the replacement stands"),
+                bytes,
+                "{case}: the deferred cleanup left the replacement it did not acquire"
+            ),
+            None => assert!(
+                std::fs::symlink_metadata(path.as_path()).is_err(),
+                "{case}: the deferred cleanup left the retired record absent"
+            ),
+        }
+        assert!(device.sent.borrow().is_empty(), "{case}: the snapshot was blocked");
+        assert!(device.present.get(), "{case}: the origin snapshot remains");
+    }
+}
+
+/// A failed blocked-record rewrite is reported instead of silently returning the attempt result.
+#[test]
+fn the_deferred_cleanup_reports_a_record_write_that_fails() {
+    let (fixture, plan) = a_deferred_origin_plan("deferred-origin-write-failure");
+    let folder: CleanupFolder =
+        CleanupFolder::open_or_create(fixture.common()).expect("the cleanup folder opens");
+    let path = folder
+        .publish(&an_owed_record())
+        .expect("the origin cleanup record stands");
+    let pool: VisiblePool = VisiblePool::pinned();
+    let device: OneOriginDestroy = OneOriginDestroy {
+        present: Rc::clone(&pool.present),
+        sent: RefCell::new(Vec::new()),
+    };
+    AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
+        *hook.borrow_mut() = Some(Box::new(|| {
+            return Err(std::io::Error::other("the disk refused the write"));
+        }));
+    });
+    let outcome: OriginCleanupDone = attempt_the_origin_cleanup_now_with(
+        fixture.common(),
+        &plan,
+        || return Ok(pool),
+        &device,
+        DEFERRED_NOW,
+    );
+    AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| *hook.borrow_mut() = None);
+    match &outcome {
+        OriginCleanupDone::Unreadable {
+            path: reported,
+            said,
+        } => {
+            assert_eq!(reported, &path, "the failure names the record's path");
+            assert!(
+                said.contains("the disk refused the write"),
+                "the failure keeps the writer's own reason: {said}"
+            );
+        }
+        other => panic!("the failed record write is reported: {other:?}"),
+    }
+    assert!(device.sent.borrow().is_empty(), "the snapshot stayed blocked");
+    assert!(device.present.get(), "the origin snapshot remains");
+}
+
+/// A malformed or incomplete standing record is reported and left byte for byte.
+#[test]
+fn the_deferred_cleanup_refuses_a_malformed_or_incomplete_record_and_leaves_it() {
+    let other: String = String::from("git-worktree-clone-origin-00112233445566778899aabbccddeeff");
+    let missing_key: Vec<u8> = the_bytes()
+        .lines()
+        .filter(|line| return !line.starts_with("originSnapshotGuid="))
+        .map(|line| return format!("{line}\n"))
+        .collect::<String>()
+        .into_bytes();
+    let mut mismatched: OriginCleanupRecord = an_owed_record();
+    mismatched.origin_snapshot = other;
+    let mismatched_bytes: Vec<u8> = mismatched.encode().expect("the mismatched record encodes");
+    let cases: [(&str, Vec<u8>); 3] = [
+        ("malformed", b"not a record\n".to_vec()),
+        ("missing-key", missing_key),
+        ("name-mismatch", mismatched_bytes),
+    ];
+    for (case, bytes) in cases {
+        let (fixture, plan) =
+            a_deferred_origin_plan(format!("deferred-origin-refused-{case}").as_str());
+        let folder: CleanupFolder =
+            CleanupFolder::open_or_create(fixture.common()).expect("the cleanup folder opens");
+        let path = folder.path().join(OWN);
+        folder
+            .publish(&an_owed_record())
+            .expect("the record is written");
+        std::fs::write(path.as_path(), bytes.as_slice()).expect("the record is rewritten");
+        std::fs::set_permissions(path.as_path(), std::fs::Permissions::from_mode(0o600))
+            .expect("the rewritten record has the private mode");
+        let pool: VisiblePool = VisiblePool::free();
+        let device: OneOriginDestroy = OneOriginDestroy {
+            present: Rc::clone(&pool.present),
+            sent: RefCell::new(Vec::new()),
+        };
+        let outcome: OriginCleanupDone = attempt_the_origin_cleanup_now_with(
+            fixture.common(),
+            &plan,
+            || return Ok(pool),
+            &device,
+            DEFERRED_NOW,
+        );
+        assert!(
+            matches!(outcome, OriginCleanupDone::Unreadable { .. }),
+            "{case}: the bad record is refused: {outcome:?}"
+        );
+        assert_eq!(
+            std::fs::read(path.as_path()).expect("{case}: the record is left"),
+            bytes,
+            "{case}: the record is unchanged"
+        );
+        assert!(device.sent.borrow().is_empty(), "{case}: nothing was attempted");
+        assert!(device.present.get(), "{case}: the origin snapshot remains");
+    }
 }

@@ -44,7 +44,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_acquisition::{
     ListedRecordRead,
-    acquire_a_listed_cleanup_record,
+    acquire_the_current_cleanup_record,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_reading::{
     CleanupListing,
@@ -288,22 +288,14 @@ pub(crate) fn doctor_origin_report(common_dir: &Path) -> String {
     let Some(pending) = PendingOrigins::before_command(common_dir) else {
         return String::new();
     };
-    let live: OnceCell<Result<LiveRemovalReads, String>> = OnceCell::new();
-    return report_listed_origins(&pending, |record| {
-        return match live.get_or_init(LiveRemovalReads::open) {
-            Ok(reads) => doctor_advice(record, reads),
-            Err(reason) => format!(
-                "The pool could not be checked ({reason}). Doctor left the record in place."
-            ),
-        };
-    });
+    return report_listed_origins(&pending, &OnceCell::new());
 }
 
 /// Only a record the reader validated can reach the pool advice.
 /// Keep that read separate so a test can publish a replacement between enumeration and reporting.
 fn report_listed_origins(
     pending: &PendingOrigins,
-    advice_for: impl Fn(&OriginCleanupRecord) -> String,
+    live: &OnceCell<Result<LiveRemovalReads, String>>,
 ) -> String {
     let common_dir = pending.common_dir.as_path();
     let folder = origin_cleanups_folder(common_dir);
@@ -322,7 +314,13 @@ fn report_listed_origins(
     }
     for (name, listed_identity) in &listing.identities {
         let path = folder.join(name);
-        let record = match acquire_a_listed_cleanup_record(common_dir, name, listed_identity) {
+        // A writer is authorized for the listed identity only. Doctor has no write to make
+        // and reports the latest record it can validate at this name.
+        let current = match listed_identity {
+            Ok(_) => acquire_the_current_cleanup_record(common_dir, name),
+            Err(failure) => Err(failure.clone()),
+        };
+        let record = match current {
             Ok(ListedRecordRead::Record {
                 record,
                 ..
@@ -343,7 +341,12 @@ fn report_listed_origins(
             ),
             _ => format!("Cleanup was recorded at {}.", record.started_at),
         };
-        let advice = advice_for(&record);
+        let advice = match live.get_or_init(LiveRemovalReads::open) {
+            Ok(reads) => doctor_advice(&record, reads),
+            Err(reason) => format!(
+                "The pool could not be checked ({reason}). Doctor left the record in place."
+            ),
+        };
         report.push_str(format!(
             "zfs: origin cleanup: {} at {}. {previous} {advice} Worktree add, remove, list, prune and repair retry pending records after success.\n",
             record.full_snapshot_name(),

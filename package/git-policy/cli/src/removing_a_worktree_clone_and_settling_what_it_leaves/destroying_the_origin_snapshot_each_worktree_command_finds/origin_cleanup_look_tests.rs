@@ -800,18 +800,20 @@ fn doctor_reads_the_standing_replacement_and_skips_a_retired_name() {
         NOW,
     );
     folder.publish(&replacement).expect("a new reason");
-    let report = super::report_listed_origins(&listed, |record| {
-        assert_eq!(record, &replacement);
-        return String::from("standing replacement");
-    });
-    assert!(report.contains("standing replacement"), "{report:?}");
-    assert!(report.contains(OWN) && report.contains(NOW), "{report}");
+    let unavailable = std::cell::OnceCell::from(Err(String::from("fixture pool unavailable")));
+    let report = super::report_listed_origins(&listed, &unavailable);
+    assert!(report.contains("fixture pool unavailable"), "{report}");
+    let reason = BlockReason::Dependency.word();
+    assert!(report.contains(&format!("Last attempt {NOW} recorded {reason}")), "{report}");
+    assert!(report.contains(OWN), "{report}");
     assert_eq!(
         std::fs::read(&path).expect("doctor left the file in place"),
         replacement.encode().expect("the expected bytes")
     );
     folder.remove(OWN).expect("a concurrent writer retired this name");
-    let empty = super::report_listed_origins(&listed, |_| panic!("a retired record has no advice"));
+    let unopened = std::cell::OnceCell::new();
+    let empty = super::report_listed_origins(&listed, &unopened);
+    assert!(unopened.get().is_none(), "a retired record needs no pool query");
     assert!(empty.is_empty(), "{empty}");
     std::fs::remove_dir_all(common).expect("remove the fixture");
 }

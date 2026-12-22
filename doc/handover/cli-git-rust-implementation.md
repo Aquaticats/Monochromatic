@@ -57,15 +57,17 @@ The wrapper has 813 TypeScript files as of `ec6b6c876e6`,
 including the new [concurrent suite checks](https://github.com/Aquaticats/Monochromatic/issues/7161).
 All required TypeScript seeds have passing reference reports.
 The retained commit checks now cover branch reachability and its value at recovery.
-Compare the Rust scenarios against the captured reports and account for each name before removing old code.
+Check the self-contained image and command entry before removing any old consumer.
 Check every other caller against the current graph and both sets of fixtures before its old source goes.
 Keep the separate mutation campaign hold and native platform holds.
 The Rust runners and fixture checks in `747ca53425c` still need the concrete command bindings.
 The placement and source readers are on main through `d941dd868e8`.
 Finish the dependent rounds and bind them to the existing command.
 The integrated workload families in `d2cc40ed300` use a shared client and process tracker.
-Compare the fresh Git image after the queued cleanup repair against the live reports.
-Check scratch retention in issues 7193 and 7194 separately from the silent service during index writes.
+The rebuilt Git image passed all three seeds in both languages.
+Each checker reproduced the findings in all 111 observations from the other consumer.
+Verify the published release for issues 7193 and 7194.
+Keep the unexplained service timeout separate from the retained scratch files.
 Keep the reference cases byte-exact,
 including the line endings in the recorded manifests.
 
@@ -96,8 +98,8 @@ including the line endings in the recorded manifests.
   Use pnpm's workspace command and the file-enforcer shell path.
   Create no launcher link in the home directory.
   The feature branch has passed the disposable rollback and failed-launch checks.
-  Check controller loss,
-  stale units and the installed runtime before completing activation.
+  The crash control preserved the active child and retired its marker after exit.
+  Check effective limits inside a disposable guest and the installed runtime before completing activation.
   Both cost-dismissal writers remain off after the checks for issues 3583 and 3584.
 - **Verify Git cleanup and commit retries.**
   The [recovery checks][retries] cover the rewound merge,
@@ -112,14 +114,14 @@ including the line endings in the recorded manifests.
   including `GIT_CONFIG_GLOBAL=/dev/null`.
   A live Pi cleanup retired the round-five checkout while its backup was still in progress.
   The remote and local tips subsequently matched.
-  [The late mount][late-mount] was removed by the tested candidate.
-  Check a new occurrence on the published release before closing the issue.
+  The installed handler passed [the late mount case][late-mount] in an encrypted guest.
   For [issue 7191](https://github.com/Aquaticats/Monochromatic/issues/7191),
   the installed release and matching root handler passed the encrypted guest check.
   Keep the unregistered branch verification clone and both unmounted registrations for the owner decision.
   Do not infer the absence of edits from the space used.
-  Check whether the direct removal path can race the new record reservation for issue 7192.
-  The host selection passed 71 cases covering retirement and independent metadata failures.
+  For issue 7192 the first publication in the direct removal could overwrite a competing clone.
+  The control at `e99db51cb4c` reproduced that loss.
+  Check the fix at `8a0b4eba580` together with the deferred writer and the read-only report.
   The conditional include,
   staged LFS input and changed working file controls failed before the repairs
   and passed in `7080bf83995`.

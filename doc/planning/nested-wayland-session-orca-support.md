@@ -265,3 +265,20 @@ a host check added during implementation refused the second session.
   without a private `/proc`;
   see
   [`doc/troubleshooting/bubblewrap-cannot-mount-proc-inside-a-rootless-container.md`](../troubleshooting/bubblewrap-cannot-mount-proc-inside-a-rootless-container.md).
+- Slint and Qt 6 real-Orca tests run on 2026-12-22 with a Slint picker fixture derived from
+  `package/browser-selector/desktop-app/ui/picker.slint` and a Qt Quick picker fixture derived from
+  `package/file-manager/variant-qt/qml/main.qml`.
+  Both fixtures expose their controls as accessible buttons with focusable `FocusScope`s or Qt buttons;
+  Orca 51.2 speaks each window title,
+  the focused control,
+  and the following `Tab` moves;
+  the accessibility tree shows the focused button on each step.
+- Qt 6.12.1 answers `org.freedesktop.DBus.Properties.Get` for `org.a11y.atspi.Accessible.Name`
+  but not `GetAll`;
+  zbus's default property cache initializes through `GetAll`,
+  so the session's `a11y` reader now builds its proxies with `CacheProperties::No`;
+  see
+  [`doc/troubleshooting/qt6-accessibility-properties-getall-hides-accessible-names.md`](../troubleshooting/qt6-accessibility-properties-getall-hides-accessible-names.md).
+- Qt 6.12.1 takes an explicit `AT_SPI_BUS_ADDRESS` as enabling its AT-SPI bridge,
+  so the hosted Qt child connects to the session's private accessibility bus without
+  `QT_LINUX_ACCESSIBILITY_ALWAYS_ON`.

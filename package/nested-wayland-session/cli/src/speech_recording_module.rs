@@ -133,6 +133,15 @@ const HOLD_PER_CHARACTER_KEY: &str = "hold-ms-per-character";
 ///       A long utterance must still end so a quiet read finishes in a test.
 const MAXIMUM_HOLD_KEY: &str = "maximum-hold-ms";
 
+/// Configuration key naming the canonical user speech service address.
+///
+/// What:
+///      `const AUDIBLE_SERVICE_KEY: &str = "audible-service";`.
+/// Why:
+///       An empty value means audible voice is off,
+///  and a canonical address means the module forwards each utterance there after recording.
+const AUDIBLE_SERVICE_KEY: &str = "audible-service";
+
 /// Shortest time one recorded message is held,
 /// in milliseconds.
 ///
@@ -165,7 +174,9 @@ pub(crate) const MAXIMUM_HOLD_MILLISECONDS: u64 = 1500;
 ///
 /// What:
 ///      `pub(crate) struct RecordingModuleConfiguration { ... }`.
-///  Holds the event log path and the three hold timing values.
+///  Holds the event log path,
+///  the three hold timing values,
+///  and the optional canonical user speech service address.
 /// Why:
 ///       The session writes this file beside the socket and the module reads it once at startup.
 ///
@@ -173,6 +184,7 @@ pub(crate) const MAXIMUM_HOLD_MILLISECONDS: u64 = 1500;
 /// ```ts
 /// type RecordingModuleConfiguration = {
 ///   recordFile: string; minimumHoldMs: number; holdMsPerCharacter: number; maximumHoldMs: number;
+///   audibleService?: string;
 /// };
 /// ```
 #[derive(Debug)]
@@ -180,7 +192,8 @@ pub(crate) struct RecordingModuleConfiguration {
     /// File the module appends its ready,
     ///  begin,
     ///  end,
-    ///  and stop lines to.
+    ///  stop,
+    ///  and error lines to.
     pub(crate) record_file: PathBuf,
     /// Shortest hold in milliseconds.
     pub(crate) minimum_hold_ms: u64,
@@ -188,6 +201,8 @@ pub(crate) struct RecordingModuleConfiguration {
     pub(crate) hold_ms_per_character: u64,
     /// Longest hold in milliseconds.
     pub(crate) maximum_hold_ms: u64,
+    /// Canonical user speech service address when audible voice is enabled.
+    pub(crate) audible_service: Option<String>,
 }
 
 /// Formats the module configuration file the session writes for `speech-dispatcher`.
@@ -210,9 +225,11 @@ pub(crate) fn recording_module_configuration_text(
     minimum_hold_ms: u64,
     hold_ms_per_character: u64,
     maximum_hold_ms: u64,
+    audible_service: Option<&str>,
 ) -> String {
+    let audible_text = audible_service.unwrap_or("");
     return format!(
-        "{RECORD_FILE_KEY}={}\n{MINIMUM_HOLD_KEY}={minimum_hold_ms}\n{HOLD_PER_CHARACTER_KEY}={hold_ms_per_character}\n{MAXIMUM_HOLD_KEY}={maximum_hold_ms}\n",
+        "{RECORD_FILE_KEY}={}\n{MINIMUM_HOLD_KEY}={minimum_hold_ms}\n{HOLD_PER_CHARACTER_KEY}={hold_ms_per_character}\n{MAXIMUM_HOLD_KEY}={maximum_hold_ms}\n{AUDIBLE_SERVICE_KEY}={audible_text}\n",
         record_file.display(),
     );
 }

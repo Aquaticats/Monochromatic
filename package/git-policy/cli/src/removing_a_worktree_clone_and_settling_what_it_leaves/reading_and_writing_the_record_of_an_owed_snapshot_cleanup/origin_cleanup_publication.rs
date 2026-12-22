@@ -24,6 +24,7 @@
 
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file_unsynced;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_parse::parse_the_record;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_reading::{
     FileIdentity,
@@ -68,6 +69,45 @@ fn the_folder_could_not_be_used(error: std::io::Error) -> CleanupRefusal {
 /// The refusal a record file error becomes.
 fn the_file_could_not_be_used(error: std::io::Error) -> CleanupRefusal {
     return CleanupRefusal::at(CleanupRefusalCause::Unreadable, "file", error.to_string());
+}
+
+/// What:
+///  One record's name and encoded bytes after this build's reader read them back.
+/// Why:
+///  Both a new record and a replacement must read back as the same record under its own name.
+///
+/// # Throws
+/// A field past its bound,
+/// bytes this build's own reader refuses,
+/// or a name outside the grammar.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [name, bytes] = nameAndBytesThatReadBack(record);
+/// ```
+fn name_and_bytes_that_read_back(
+    record: &OriginCleanupRecord
+) -> Result<(String, Vec<u8>), CleanupRefusal> {
+    let name: String = record.origin_snapshot.clone();
+    if !is_a_record_name(name.as_str()) {
+        return Err(CleanupRefusal::at(
+            CleanupRefusalCause::NotCanonical,
+            "originSnapshot",
+            name,
+        ));
+    }
+    let bytes: Vec<u8> = record.encode()?;
+    match parse_the_record(bytes.as_slice()) {
+        Ok(read_back) if read_back == *record => {}
+        Ok(_) => {
+            return Err(CleanupRefusal::of(
+                CleanupRefusalCause::NotCanonical,
+                String::from("the writer would not read its own bytes back"),
+            ));
+        }
+        Err(refusal) => return Err(refusal),
+    }
+    return Ok((name, bytes));
 }
 
 impl std::fmt::Debug for CleanupFolder {
@@ -134,29 +174,40 @@ impl CleanupFolder {
         &self,
         record: &OriginCleanupRecord,
     ) -> Result<PathBuf, CleanupRefusal> {
-        let name: String = record.origin_snapshot.clone();
-        if !is_a_record_name(name.as_str()) {
-            return Err(CleanupRefusal::at(
-                CleanupRefusalCause::NotCanonical,
-                "originSnapshot",
-                name,
-            ));
-        }
-        let bytes: Vec<u8> = record.encode()?;
-        match parse_the_record(bytes.as_slice()) {
-            Ok(read_back) if read_back == *record => {}
-            Ok(_) => {
-                return Err(CleanupRefusal::of(
-                    CleanupRefusalCause::NotCanonical,
-                    String::from("the writer would not read its own bytes back"),
-                ));
-            }
-            Err(refusal) => return Err(refusal),
-        }
+        let (name, bytes): (String, Vec<u8>) = name_and_bytes_that_read_back(record)?;
         let path: PathBuf = self.path.join(name.as_str());
         replace_private_file_unsynced(path.as_path(), bytes.as_slice())
             .map_err(the_file_could_not_be_used)?;
         return Ok(path);
+    }
+
+    /// What:
+    ///  Publish one record under its snapshot's name only while that name is absent,
+    ///  after this build's reader has read the bytes back.
+    /// Why:
+    ///  A deferred cleanup that found no record must not overwrite one another writer published first,
+    ///  and a taken name is left untouched for its own writer.
+    ///
+    /// # Throws
+    /// A field past its bound,
+    /// bytes this build's own reader refuses,
+    /// or a write the filesystem refused for a reason other than the name already standing.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const published = folder.publishWhenAbsent(record);
+    /// ```
+    pub(crate) fn publish_when_absent(
+        &self,
+        record: &OriginCleanupRecord,
+    ) -> Result<bool, CleanupRefusal> {
+        let (name, bytes): (String, Vec<u8>) = name_and_bytes_that_read_back(record)?;
+        let path: PathBuf = self.path.join(name.as_str());
+        return match write_private_file_unsynced(path.as_path(), bytes.as_slice()) {
+            Ok(()) => Ok(true),
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => Ok(false),
+            Err(error) => Err(the_file_could_not_be_used(error)),
+        };
     }
 
     /// What:
