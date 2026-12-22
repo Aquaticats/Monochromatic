@@ -138,7 +138,8 @@ pub struct PlantedUnit {
 ///  container arguments,
 ///  scratch context and evidence directory.
 /// Why:
-///  The controls, record and proof all read the same run conditions.
+///  The controls,
+///  record and proof all read the same run conditions.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
