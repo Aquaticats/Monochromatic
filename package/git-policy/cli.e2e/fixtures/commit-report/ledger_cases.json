@@ -152,6 +152,7 @@
       "snapshots": [
         {
           "label": "after operations",
+          "afterOperation": 7,
           "value": {
             "worktree": [
               {
@@ -339,6 +340,7 @@
       "snapshots": [
         {
           "label": "before later changes",
+          "afterOperation": 3,
           "value": {
             "worktree": [
               {
@@ -391,6 +393,7 @@
         },
         {
           "label": "after later changes",
+          "afterOperation": 8,
           "value": {
             "worktree": [
               {
@@ -621,6 +624,7 @@
       "snapshots": [
         {
           "label": "after operations",
+          "afterOperation": 5,
           "value": {
             "worktree": [],
             "staged": [],
@@ -750,6 +754,7 @@
       "snapshots": [
         {
           "label": "empty",
+          "afterOperation": 0,
           "value": {
             "worktree": [],
             "staged": [],

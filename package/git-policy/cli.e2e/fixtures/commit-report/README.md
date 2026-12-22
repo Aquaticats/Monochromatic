@@ -135,6 +135,8 @@ Only these fields were normalized:
   JavaScript `Map` and `Set` insertion order is not part of the snapshot's
   semantic value.
   Attempt and auxiliary arrays keep completion order.
+  Each snapshot row records `afterOperation`, the count of preceding operations
+  applied before that snapshot was taken.
 - In the missing-reference case of `readBranchTip`, the temporary root in the
   error message is replaced with `<root>`.
   The error name and code are stored beside it.
