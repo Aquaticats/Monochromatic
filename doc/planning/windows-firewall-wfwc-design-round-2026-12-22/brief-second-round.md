@@ -12,6 +12,8 @@ and the section "Owner's decisions about names, lockdown, enable and disable" in
 - No list of past changes. `undo` takes back the last change, for one minute after it.
 - "And we need to give interactive popup/notification like OpenSnitch."
   A pop-up or notification asks about a refused program and takes the answer.
+- Allowing or blocking a whole folder is a main feature.
+  Programs that appear in it later are covered by themselves, and it stays fast.
 - Everything else is commands: no other window and no full-screen interface.
   Short questions inside a command are allowed.
 - Windows only. Any rule can be edited or deleted, and changing one of Windows' own rules asks first.
@@ -46,6 +48,14 @@ and the section "Owner's decisions about names, lockdown, enable and disable" in
 7.  Junie moved from `...\junie\versions\4231.2\junie\junie.exe` to `...\4327.10\...`, both signed by JetBrains.
 8.  A name that matches nothing, a name that matches several files (`cargo.exe` exists under nightly and stable),
     and a mistyped command.
+
+9.  Block everything under `C:\Program Files\Adobe` (266 programs), then a new program appears in it,
+    then one program inside it has to be allowed after all.
+
+Measured on the owner's PC, 2026-12-22:
+2483 rules, 1970 of them made by `wfwc` for 49 folders. Reading all of them takes 281 ms.
+Listing the programs under `C:\Program Files\Adobe` took 12.5 seconds the first time.
+So the walk through the folder is the slow part, not the rules.
 
 ## What to deliver
 

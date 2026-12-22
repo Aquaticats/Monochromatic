@@ -11,6 +11,7 @@ Written to [the second brief](brief-second-round.md).
 wfwc                      what was refused, newest first
 wfwc allow <what>         let a program use the internet
 wfwc block <what>         keep a program off the internet
+wfwc folders              every folder with an answer, one line each
 wfwc open <port>          let visitors in on a port, home network only unless asked
 wfwc rules [words]        find any rule; pick one to edit or delete
 wfwc undo                 take back the last change, for one minute
@@ -122,6 +123,43 @@ wfwc undo                 take back the last change, for one minute
   There is no command "alow". Did you mean  wfwc allow 1 ?
 ```
 
+```text
+# D1, 9: a whole folder
+> wfwc block "C:\Program Files\Adobe"
+
+  Looking for programs in this folder. 266 found.
+  All 266 will be kept off the internet, and so will any program that appears here later.
+  Press Enter to do it, or n to stop:
+  Windows asks for your permission in its own window.
+  Done. Changed your mind? wfwc undo works for one minute.
+
+> wfwc folders
+
+  1  C:\Program Files\Adobe     blocked   267 programs, 1 new today
+  2  C:\Users\user\.rustup      allowed   31 programs
+
+  Look inside one:  wfwc folders 1
+
+> wfwc allow "C:\Program Files\Adobe\Acrobat DC\Acrobat\Acrobat.exe"
+
+  This program is in C:\Program Files\Adobe, which you blocked.
+  Acrobat.exe will be allowed. The other 266 stay blocked.
+  Press Enter to do it, or n to stop:
+  Windows asks for your permission in its own window.
+  Done. Changed your mind? wfwc undo works for one minute.
+```
+
+- The closest answer wins: a program's own answer beats its folder's, and an inner folder's beats an outer one's.
+  Windows lets a block beat an allow, so `wfwc` removes the folder's block for that one program
+  instead of adding an allow beside it.
+- The folder is walked once, when it is added. After that Windows tells the service about new files,
+  and the service checks the folder again now and then in case it missed one.
+- No everyday command walks a folder. `wfwc folders` reads what the service already knows.
+- A new program is covered shortly after it lands.
+  In a blocked folder it could connect before that, if programs are allowed by default.
+- Programs in an answered folder never cause a pop-up.
+- Rules whose program is gone are removed, so the list does not grow with every update.
+
 ## D2: one question at a time
 
 `wfwc` asks about each refused program in turn, one sentence each, like the alerts of LuLu and Little Snitch,
@@ -156,7 +194,7 @@ The other commands are those of D1; only the first screen and answering differ.
   Done. Changed your mind? wfwc undo takes both back, for one minute.
 ```
 
-Situations 3 to 8 look as in D1.
+Situations 3 to 9 look as in D1.
 
 ## The pop-up, the same in D1 and D2
 

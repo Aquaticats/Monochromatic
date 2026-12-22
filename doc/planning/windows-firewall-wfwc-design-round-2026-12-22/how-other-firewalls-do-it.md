@@ -89,6 +89,8 @@ The owner requires "interactive popup/notification like OpenSnitch".
 - **TinyWall** has none by choice, and users [keep asking for one][tw-popup].
 - **Firewall App Blocker** has none either. Programs are dragged into a list.
   Its command line accepts wildcards in a path; a user reports its table is hard to read with many programs.
+  The owner used it for its folder blocking and left it because it is slow, poorly maintained,
+  and does not notice programs added to a folder later.
 - **firewalld**'s window starts with zones, then a list of services by name:
   the shipped name list again, and nothing about programs.
 

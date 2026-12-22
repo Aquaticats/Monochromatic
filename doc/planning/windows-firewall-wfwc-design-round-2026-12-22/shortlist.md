@@ -76,6 +76,12 @@ Given 2026-12-22, after the recordings were shown.
 - "And we need to give interactive popup/notification like OpenSnitch."
   This replaces the earlier answer "Commands only" for this one pop-up; everything else stays commands.
 
+- "I was using Firewall App Blocker before because it also has folder blocking/allowing capabilities,
+  but it's poorly maintained and has performance issues."
+  "Firewall App Blocker also lacked watching."
+  So folders are a main feature: allow or block a whole folder,
+  cover programs that appear in it later without being asked, and stay fast.
+
 No design is chosen by these answers.
 
 ### What the recordings show that cannot be built under these decisions
