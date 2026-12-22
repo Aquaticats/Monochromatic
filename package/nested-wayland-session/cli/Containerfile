@@ -26,6 +26,7 @@ FROM ${CACHYOS_IMAGE}
 #                          runtime, but this keeps any build-time probe satisfied
 #   dbus                   dbus-daemon, the private session bus used by the private-bus tests
 #   at-spi2-core           at-spi2-registryd, the real registry daemon the accessibility-bus tests start
+#   speech-dispatcher      the real speech server and spd-say client the speech-capture tests start
 # libEGL / libGLESv2 / libwayland-client themselves are dlopened by the binary at
 # RUNTIME on the host, so they are not part of this build image.
 # --disable-sandbox: pacman's hook sandbox needs a network namespace a rootless podman build cannot create, and without it
@@ -40,6 +41,7 @@ RUN pacman --disable-sandbox --sync --refresh --sysupgrade --noconfirm --needed 
       libglvnd \
       dbus \
       at-spi2-core \
+      speech-dispatcher \
     && rm --recursive --force /var/cache/pacman/pkg/*
 
 # Rust toolchain via rustup, not the distro `rust` package, matching the

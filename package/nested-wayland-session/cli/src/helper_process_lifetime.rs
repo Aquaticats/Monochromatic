@@ -15,8 +15,11 @@
 //!  kills the helper,
 //!  and exits.
 
-/// Imports `OsStr` for an executable path that need not be UTF-8.
-use std::ffi::OsStr;
+/// Imports `OsStr` and `OsString` for an executable path and arguments that need not be UTF-8.
+use std::ffi::{
+    OsStr,
+    OsString,
+};
 
 /// Imports `Write` so the supervisor flushes the helper's process number.
 use std::io::Write;
@@ -303,8 +306,8 @@ pub(crate) fn end_with_the_parent(command: &mut Command) {
 /// Runs the supervisor role until the session process ends or the helper exits.
 ///
 /// What:
-///      `pub fn supervise_helper(program: &OsStr) -> Result<ExitCode>`.
-///  Starts `program`,
+///      `pub fn supervise_helper(program: &OsStr, arguments: &[OsString]) -> Result<ExitCode>`.
+///  Starts `program` with `arguments`,
 ///  prints its process number on stdout,
 ///  and watches standard input for end of file and the helper for exit.
 ///  At end of file it kills the helper and reaps it;
@@ -313,6 +316,8 @@ pub(crate) fn end_with_the_parent(command: &mut Command) {
 ///       The session can then report a helper that exited and can rely on the helper ending
 ///  when the session is killed,
 ///  even though the helper's profile transition cleared its parent-death signal.
+///  Optional arguments let the same supervisor run `speech-dispatcher` with its private
+///  config and socket.
 ///
 /// # Errors
 ///
@@ -322,8 +327,8 @@ pub(crate) fn end_with_the_parent(command: &mut Command) {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function superviseHelper(program: string): number {
-///   const child = spawn(program);
+/// function superviseHelper(program: string, args: string[]): number {
+///   const child = spawn(program, args);
 ///   console.log(child.pid);
 ///   while (true) {
 ///     if (childExited(child)) return child.status;
@@ -331,13 +336,17 @@ pub(crate) fn end_with_the_parent(command: &mut Command) {
 ///   }
 /// }
 /// ```
-pub fn supervise_helper(program: &OsStr) -> Result<ExitCode> {
+pub fn supervise_helper(
+    program: &OsStr,
+    arguments: &[OsString],
+) -> Result<ExitCode> {
     // What:     `let mut command = Command::new(program);` builds the command that starts
     //           the helper from the path the session passed.
     // Why:      The helper's own stdin and stdout are replaced with the null device so it
     //           cannot consume the supervisor pipe or write to the session's pipes.
     let mut command = Command::new(program);
     command
+        .args(arguments)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());

@@ -78,12 +78,47 @@ fn main() -> Result<ExitCode> {
                 "the helper supervisor argument needs a program path",
             ));
         };
+        // What: `raw_arguments.collect()` gathers every remaining argument as owned OS strings.
+        // Why:  `speech-dispatcher` needs its config, socket, and log options passed through the
+        //       supervisor; `at-spi2-registryd` simply receives an empty slice.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const helperArguments = [...rawArguments];
+        // ```
+        let helper_arguments: Vec<std::ffi::OsString> = raw_arguments.collect();
+        return nested_wayland_session::helper_process_lifetime::supervise_helper(
+            &helper_program,
+            &helper_arguments,
+        );
+    }
+    // What: `std::env::var_os(..)` checks the hidden module marker without parsing UTF-8.
+    // Why:  `speech-dispatcher` passes only its module config path as argv[1], so the inherited
+    //       marker selects the recording module role before clap sees that path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (process.env[SPEECH_RECORDING_MODULE_VARIABLE] !== undefined)
+    //   return runRecordingModule(process.argv[2]);
+    // ```
+    if std::env::var_os(
+        nested_wayland_session::speech_recording_module::SPEECH_RECORDING_MODULE_VARIABLE,
+    )
+    .is_some()
+    {
+        let Some(configuration_path) = first_argument else {
+            return Err(anyhow::Error::msg(
+                "the speech recording module needs its configuration file path",
+            ));
+        };
         if raw_arguments.next().is_some() {
             return Err(anyhow::Error::msg(
-                "the helper supervisor argument takes exactly one program path",
+                "the speech recording module takes exactly one configuration file path",
             ));
         }
-        return nested_wayland_session::helper_process_lifetime::supervise_helper(&helper_program);
+        return nested_wayland_session::speech_recording_module::run_for_configuration(
+            &configuration_path,
+        );
     }
     // What: collect creates an owned Vec<String> after dropping argv[0].
     // Why: Keep the existing parse_args interface, which excludes the binary name.
