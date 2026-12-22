@@ -6429,6 +6429,10 @@
         "kind": "workspace",
         "path": "package/test-harness/core"
       },
+      "@monochromatic-dev/upstream-fork-p-limit": {
+        "kind": "workspace",
+        "path": "package/upstream-fork/p-limit"
+      },
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"

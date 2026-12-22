@@ -28,13 +28,6 @@ const HOME_BASHRC = [
 const SONG = 'invented audio placeholder\n';
 
 /**
- Logger fallback notice the process may write before it exits on the uncaught
- error, depending on whether its file sink probe finishes first (issue 7174).
- */
-const LOGGER_FALLBACK =
-  'logger file sink: No ancestor node_modules directory was found; using fallback "/home/recorder/.local/state/monochromatic/log"';
-
-/**
  Path line of the song ripgrep may list first in the refusal.
  */
 const DEVIL_PATH_LINE = '/home/recorder/Music/Sweet Devil.mp3';
@@ -68,13 +61,6 @@ const scenario: Scenario = {
     {
       path: 'Music/Other Tune.mp3',
       content: SONG,
-    },
-  ],
-  knownDefectLines: [
-    {
-      issue: 7_174,
-      text: LOGGER_FALLBACK,
-      maxOccurrences: 1,
     },
   ],
   // ripgrep walks folders in parallel and prints matches as it finds them, so

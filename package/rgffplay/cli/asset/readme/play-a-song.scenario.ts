@@ -30,13 +30,6 @@ const HOME_BASHRC = [
 const SONG = 'invented audio placeholder\n';
 
 /**
- Logger fallback notice the process writes while its file sink verifies
- concurrently with the find and playback output (issue 7174).
- */
-const LOGGER_FALLBACK =
-  'logger file sink: No ancestor node_modules directory was found; using fallback "/home/recorder/.local/state/monochromatic/log"';
-
-/**
  Matched-file log line as it reads after the clock mask.
  */
 const MATCHED_LINE =
@@ -84,13 +77,12 @@ const scenario: Scenario = {
       content: SONG,
     },
   ],
-  // The logger file sink probes asynchronously while the tool writes its last
-  // two log lines and the ffplay stand-in writes its own line, so these lines
-  // can appear in any order between the search log line and the next prompt.
+  // The tool writes its last two log lines while the ffplay stand-in writes
+  // its own line, so these lines can appear in any order between the search
+  // log line and the next prompt.
   unorderedLines: [
     MATCHED_LINE,
     PLAYBACK_LINE,
-    LOGGER_FALLBACK,
     STAND_IN_LINE,
   ],
   steps: [

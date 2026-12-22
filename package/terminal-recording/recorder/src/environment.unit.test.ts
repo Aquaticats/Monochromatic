@@ -33,6 +33,7 @@ import {
   INVENTED_RUNTIME_DIRECTORY,
   isSafeCommandName,
   RECORDED_SHELL_COMMAND,
+  recordingContainerName,
   stageInputs,
   type Scenario,
 } from '../dist/final/node/index.mjs';
@@ -165,6 +166,52 @@ await describe({
               return argument.startsWith('--cap-add',);
             },),).toBe(false,);
             expect(args,).not.toContain('--sysctl',);
+          },
+        },),
+        it({
+          name: 'gives each concurrent replay its own container name, mounts and no published port',
+          fn: async () => {
+            const names = ['/cache/staging-one', '/cache/staging-two',];
+            const argsFor = names.map(function argsOf(stagingDirectory,): readonly string[] {
+              return buildPodmanRunArguments({
+                image: 'localhost/monochromatic/terminal-recording:latest',
+                imageReference:
+                  'localhost/monochromatic/terminal-recording:latest@sha256:0',
+                stagingDirectory,
+                castFileName: 'demo.cast',
+                limits: DEFAULT_CONTAINER_LIMITS,
+              },);
+            },);
+            const [first, second,] = argsFor;
+            if ((first === undefined) || (second === undefined))
+              throw new Error('expected two argument lists',);
+            const firstName = valueAfter(first, '--name',);
+            const secondName = valueAfter(second, '--name',);
+            expect(firstName,).toBe(recordingContainerName(names[0] ?? '',),);
+            expect(secondName,).toBe(recordingContainerName(names[1] ?? '',),);
+            expect(firstName,).not.toBe('',);
+            expect(firstName,).not.toBe(secondName,);
+            expect(recordingContainerName('/cache/a b',),).toBe(
+              'terminal-recording-a-b',
+            );
+            function mountsOf(args: readonly string[],): readonly string[] {
+              return args.flatMap(function volumeAfter(argument, index,): string[] {
+                return argument === '--volume' ? [args[index + 1] ?? '',] : [];
+              },);
+            }
+            expect(mountsOf(first,),).not.toEqual(mountsOf(second,),);
+            expect(mountsOf(first,).every(function underFirst(mount,): boolean {
+              return mount.startsWith(`${names[0] ?? ''}/`,);
+            },),).toBe(true,);
+            expect(mountsOf(second,).every(function underSecond(mount,): boolean {
+              return mount.startsWith(`${names[1] ?? ''}/`,);
+            },),).toBe(true,);
+            for (const args of argsFor) {
+              expect(args,).toContain('--network=none',);
+              for (const flag of ['--publish', '-p', '--publish-all', '-P',]) {
+                expect(args,).not.toContain(flag,);
+              }
+            }
           },
         },),
         it({
