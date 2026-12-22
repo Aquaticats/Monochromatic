@@ -91,12 +91,18 @@ pub fn expected_run_arguments(
         String::from("E2E_SCENARIOS=concurrent-paths,merge-conflict"),
         String::from("--env"),
         String::from("E2E_GIT_VERSIONS=2.45.0"),
-        String::from("--volume"),
-        format!("{}:/fixture/e2e:ro,z", e2e.to_string_lossy()),
-        String::from("--volume"),
-        format!("{}:/fixture/caught-value:ro,z", caught.to_string_lossy()),
-        String::from("localhost/cli-git-concurrent-e2e-native:custom"),
     ];
+    if rust_consumer {
+        arguments.push(String::from("--init"));
+    } else {
+        arguments.extend([
+            String::from("--volume"),
+            format!("{}:/fixture/e2e:ro,z", e2e.to_string_lossy()),
+            String::from("--volume"),
+            format!("{}:/fixture/caught-value:ro,z", caught.to_string_lossy()),
+        ]);
+    }
+    arguments.push(String::from("localhost/cli-git-concurrent-e2e-native:custom"));
     if rust_consumer {
         arguments.push(String::from("/opt/native/bin/concurrent-suite-consumer"));
         arguments.push(String::from("--seed"));
