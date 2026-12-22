@@ -29,7 +29,7 @@
  */
 
 import { RENTED_CRATE_DIR, } from './native-rented-machine-command.ts';
-import { runCommand, } from './native-verification-process.ts';
+import { runCommand, } from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 import {
   type PidNamespaceControl,
   PID_NAMESPACE_CONTROLS,

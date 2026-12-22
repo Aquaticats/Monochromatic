@@ -24,7 +24,7 @@ import {
 import {
   NativeVerificationError,
   runCommand,
-} from './native-verification-process.ts';
+} from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 import {
   type ProfileRule,
   type ProfileText,

@@ -42,7 +42,7 @@ import {
   runAStandInDriver,
   type StandInAnswer,
 } from './stand-in-mvm-for-tests.ts';
-import { writeStandInNodePrograms } from './stand-in-node-program-files-for-tests.ts';
+import { writeStandInNodePrograms } from '@monochromatic-dev/test-harness-core/ts/stand-in-node-program-files-for-tests.ts';
 
 //region The fixture's own words
 

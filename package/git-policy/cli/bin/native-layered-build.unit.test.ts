@@ -26,8 +26,8 @@ import {
   runArguments,
   testContainerfile,
 } from './native-test-containerfile.ts';
-import { runCommand, } from './native-verification-process.ts';
-import { writeStandInNodePrograms, } from './stand-in-node-program-files-for-tests.ts';
+import { runCommand, } from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
+import { writeStandInNodePrograms, } from '@monochromatic-dev/test-harness-core/ts/stand-in-node-program-files-for-tests.ts';
 import {
   pathCrates,
   subjectCrate,

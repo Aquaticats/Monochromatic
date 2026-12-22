@@ -16,7 +16,7 @@ import {
 } from './native-lock-check.ts';
 import { runGateCommand } from './native-gate-run.ts';
 import { createGateScratchDirectory } from './stand-in-gate-programs-for-tests.ts';
-import { writeStandInNodePrograms } from './stand-in-node-program-files-for-tests.ts';
+import { writeStandInNodePrograms } from '@monochromatic-dev/test-harness-core/ts/stand-in-node-program-files-for-tests.ts';
 
 /**
  Path of the command under test, which runs as TypeScript.

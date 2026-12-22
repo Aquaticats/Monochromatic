@@ -3605,7 +3605,7 @@ None of the three is pinned,
 so the suite runs on whatever pacman's current release is,
 and a failure that is the linter's own on a newer compiler is a finding to fix rather than a reason to pin.
 The `cargo-nextest` runner is the pinned musl release asset
-`package/git-policy/cli/bin/native-nextest-snapshot.ts` verifies by checksum,
+`package/test-container/core/src/native-nextest-snapshot.ts` verifies by checksum,
 because the image installs no toolchain of its own to build one with.
 The build reads the network for that package step alone,
 and podman reuses the step's layer until the CachyOS image or the file above it changes;

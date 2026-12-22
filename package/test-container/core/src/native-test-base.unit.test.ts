@@ -17,6 +17,10 @@ import {
   NO_PROBLEM,
 } from './native-fuzz-base-image.ts';
 import { testBaseTag, browserslistDataLockPath, } from './native-test-base.ts';
+import {
+  endToEndContainerfilePath,
+  gateContainerfilePath,
+} from './native-test-base-the-base-image.ts';
 
 /**
  Lock keys that hold something other than a pinned npm package: the format version and the Firefox ESR value, which
@@ -58,14 +62,17 @@ const imageId = '4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d7
 const repository = 'localhost/example';
 
 /**
- Containerfiles of the two derived bases, relative to the package root.
+ Containerfiles of the two derived bases, with their repository-relative names.
  */
 const derivedContainerfiles = [
-  'native-test-base.Containerfile',
-  join(
-    'e2e',
-    'concurrent-commits.Containerfile',
-  ),
+  {
+    name: 'package/git-policy/cli/native-test-base.Containerfile',
+    path: gateContainerfilePath,
+  },
+  {
+    name: 'package/git-policy/cli/e2e/concurrent-commits.Containerfile',
+    path: endToEndContainerfilePath,
+  },
 ] as const;
 
 /**
@@ -75,10 +82,12 @@ const derivedContainerfiles = [
 const pinnedFuzzBaseImage = '62ba2f7ce22ba9bc501110d3452c7ae814fba367c46f7eea3629a79286353884';
 
 /**
- `bin` folders of the Rust fuzz sidecars, relative to the package root: the modules that write their Containerfiles.
+ `bin` folders of the Rust fuzz sidecars, relative to this package's source folder: the modules that write their
+ Containerfiles.
  */
 const fuzzSidecarBinFolders = [
   join(
+    '..',
     '..',
     '..',
     'linter',
@@ -450,11 +459,7 @@ await describe({
          Text of the gate base's Containerfile.
          */
         const text = await readFile(
-          join(
-            import.meta.dirname,
-            '..',
-            'native-test-base.Containerfile',
-          ),
+          gateContainerfilePath,
           'utf8',
         );
         /**
@@ -493,11 +498,7 @@ await describe({
          Text of the gate base's Containerfile.
          */
         const text = await readFile(
-          join(
-            import.meta.dirname,
-            '..',
-            'native-test-base.Containerfile',
-          ),
+          gateContainerfilePath,
           'utf8',
         );
         expect(rustToolchainProblems(text,),).toEqual([],);
@@ -537,11 +538,7 @@ await describe({
          Text of the gate base's Containerfile.
          */
         const text = await readFile(
-          join(
-            import.meta.dirname,
-            '..',
-            'native-test-base.Containerfile',
-          ),
+          gateContainerfilePath,
           'utf8',
         );
         /**
@@ -552,7 +549,7 @@ await describe({
       },
     }),
     it({
-      name: 'bin/native-test-base.ts gives the gate base the version chromapm.lock.json records, so no date stands in the module',
+      name: 'package/test-container/core/src/native-test-base.ts gives the gate base the version chromapm.lock.json records, so no date stands in the module',
       fn: async () => {
         /**
          Text of the module that builds the gate base.
@@ -570,19 +567,15 @@ await describe({
     }),
 
     //endregion The Rust toolchain the gate base compiles with
-    ...derivedContainerfiles.map(function baseRuleTest(path) {
+    ...derivedContainerfiles.map(function baseRuleTest(containerfile) {
       return it({
-        name: `${path} takes its base from the CACHYOS_IMAGE argument on the latest tag, with no version or digest`,
+        name: `${containerfile.name} takes its base from the CACHYOS_IMAGE argument on the latest tag, with no version or digest`,
         fn: async () => {
           /**
            Text of the Containerfile.
            */
           const text = await readFile(
-            join(
-              import.meta.dirname,
-              '..',
-              path,
-            ),
+            containerfile.path,
             'utf8',
           );
           /**
@@ -745,7 +738,6 @@ await describe({
            */
           const directory = join(
             import.meta.dirname,
-            '..',
             folder,
           );
           /**

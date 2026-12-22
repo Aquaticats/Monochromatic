@@ -16,7 +16,7 @@ import {
 } from './native-test-containerfile.ts';
 import {
   NativeVerificationError,
-} from './native-verification-process.ts';
+} from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 
 /**
  One filter holding every character a shell would read: a single quote, a double quote, a space, a semicolon, a dollar

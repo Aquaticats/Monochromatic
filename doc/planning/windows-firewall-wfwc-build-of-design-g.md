@@ -56,7 +56,16 @@ This page says in what order, and how each piece is shown to work.
 - Piece 5 has two halves. The service comes first: it alone changes anything,
   answers questions from whoever is signed in, and takes changes only from administrators with raised rights.
   The commands follow.
+- The service is written and worked in the tests on Windows Server 2025:
+  a folder of 266 programs was blocked, a new program in it was covered, answers ended on time and after a restart,
+  updates by the same signer kept their answer, and it repaired itself after being killed.
+  With 49 folders it used 0.2 percent of one processor core and 16 MB while idle.
+  It was sent back after reading its code: it trusted folders every user can write to,
+  clients that never read could lock others out, a slow folder search was reported as a failure,
+  and today's refusals were counted again at each start.
+- The commands are being written on branch `feat/windows-firewall-commands`.
 - The window of piece 6 is being built on branch `feat/windows-firewall-pop-up`.
+  The service itself starts it, so questions for it do not go through the channel other programs can read.
 - For piece 5: a failed change says "nothing was changed", so a change that fails halfway has to be taken back first.
 - "Until the PC restarts" is recognised by the number Windows gives each start.
   Measured on Windows Server 2025 on 2026-12-22:

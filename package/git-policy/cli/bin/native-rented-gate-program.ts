@@ -10,7 +10,7 @@
    them, and the image it runs in states that they ran here
    (`doc/planning/cli-git-the-four-controls-the-gates-container-refuses-a-procfs-to-and-the-ways-to-run-them.md`,
    Option 1 of its Question 1);
- - `bin/native-test-base.ts` pulls the CachyOS image this machine's CPU runs and builds the derived base under the
+ - `package/test-container/core/src/native-test-base.ts` pulls the CachyOS image this machine's CPU runs and builds the derived base under the
    `localhost/git-policy-native-test-base:<hash>` tag its own inputs name;
  - `bin/native-test-containerfile.ts` is the test image, built from that content-addressed base with the gate's own build
    bound and the host's seccomp profile with the two mount-number calls added;
@@ -73,7 +73,7 @@ import {
 import { RENTED_MACHINE_ROOT, } from './native-rented-machine-prepare.ts';
 import {
   runCommand,
-} from './native-verification-process.ts';
+} from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 
 /**
  The folder this program's scratch folders are made in, under the machine root and never inside the tree it runs against.
