@@ -45,7 +45,8 @@ The same command tightens `rust-catalog.toml` from the consuming crates' lockfil
 `catalog-tighten` reports writing tightened floors to `rust-catalog.toml` while an entry with a quoted TOML key stays unchanged
 ([issue 7203](https://github.com/Aquaticats/Monochromatic/issues/7203)).
 
-The recordings use invented package names, versions and addresses,
+The recordings use invented package names,
+versions and addresses,
 and a stand-in `pnpm` that answers `node_modules`.
 
 For each entry in the default `catalog:` block:
