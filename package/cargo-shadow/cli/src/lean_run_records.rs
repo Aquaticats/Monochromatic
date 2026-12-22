@@ -75,7 +75,7 @@ use crate::lean_sizes::{
 /// a producer that takes a new name adds it here in the same change.
 ///
 /// - `campaign-`:
-///   `package/git-policy/cli.fuzz/bin/container.ts`
+///   `package/git-policy/cli.container-tests/src/bin/run_fuzz_container.rs`
 ///   and `package/linter/monochromatic-lint.fuzz/bin/container.ts`.
 /// - `clippy-` and `release-test-` and `test-`:
 ///   `package/forbidden-strings/cli/bin/test-container.ts` (`nameOf`).
@@ -88,7 +88,7 @@ use crate::lean_sizes::{
 /// - `embedding-fuzz-` and `fuzz-clippy-`:
 ///   `package/forbidden-strings/cli.fuzz/bin/smoke-container.ts`.
 /// - `git-image-`:
-///   `package/git-policy/cli/bin/build-git-test-image.ts`.
+///   `package/git-policy/cli.container-tests/src/bin/build_test_image.rs`.
 /// - `guard-observer-`:
 ///   `package/forbidden-strings/cli/bin/observe-guards-container.ts`.
 /// - `guard-protected-` and `guard-without-`:
@@ -101,13 +101,14 @@ use crate::lean_sizes::{
 ///   and `package/forbidden-strings/core/bin/mutate-container.ts`
 ///   and `package/mutation-test/cli-cargo-mutants/src/campaign-attempt.ts`.
 /// - `native-` (which also covers `native-mutation-`):
-///   `package/git-policy/cli/bin/test-native-container.ts`
+///   `package/git-policy/cli.container-tests/src/bin/run_test_container.rs`
 ///   and the gate prefix of `package/git-policy/cli/bin/native-gate-proof.ts`.
 /// - `pathname-mutation-` and `startup-mutation-`:
 ///   `package/forbidden-strings/cli/bin/mutate-container.ts`.
 ///   `pathname-mutation-` also covers the `pathname-mutation-list-` names of its `--list` runs.
 /// - `planted-`:
-///   the `planted-controls.ts` of both fuzz packages.
+///   `package/git-policy/cli.container-tests/src/bin/run_fuzz_controls.rs`
+///   and `package/linter/monochromatic-lint.fuzz/bin/planted-controls.ts`.
 /// - `processors-mutation-`:
 ///   `package/linter/monochromatic-lint/bin/mutate-processors.ts`.
 /// - `windows-`:

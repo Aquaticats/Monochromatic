@@ -36,7 +36,8 @@ struct Producer {
     /// The package it lives in,
     /// relative to the repository root.
     package: &'static str,
-    /// Its path inside that package.
+    /// The script's path in the package,
+    /// or the name of a Rust program in `RUST_PROGRAMS`.
     script: &'static str,
     /// The name prefixes it writes.
     prefixes: &'static [&'static str],
@@ -54,13 +55,13 @@ const SWEEP: &str = "cargo-shadow lean records target/verification";
 const PRODUCERS: [Producer; 16] = [
     Producer {
         package: "package/git-policy/cli",
-        script: "bin/test-native-container.ts",
+        script: "run_test_container",
         prefixes: &["native-"],
         unless: &[],
     },
     Producer {
         package: "package/git-policy/cli",
-        script: "bin/build-git-test-image.ts",
+        script: "build_test_image",
         prefixes: &["git-image-"],
         unless: &[],
     },
@@ -78,13 +79,13 @@ const PRODUCERS: [Producer; 16] = [
     },
     Producer {
         package: "package/git-policy/cli.fuzz",
-        script: "bin/container.ts",
+        script: "run_fuzz_container",
         prefixes: &["campaign-"],
         unless: &[],
     },
     Producer {
         package: "package/git-policy/cli.fuzz",
-        script: "bin/planted-controls.ts",
+        script: "run_fuzz_controls",
         prefixes: &["planted-"],
         unless: &[],
     },
@@ -170,6 +171,22 @@ struct Task {
 /// ```
 fn repository_root() -> PathBuf {
     return crate::test_scratch::crate_folder().join("../../..");
+}
+
+/// Where the Git wrapper's container tools keep their programs,
+/// from the root of the checkout.
+const RUST_PROGRAMS: &str = "package/git-policy/cli.container-tests/src/bin";
+
+/// The source file of a producing program.
+/// A script is named by its path in its package and a Rust program by the name `cargo run --bin` takes.
+fn program_file(
+    root: &Path,
+    producer: &Producer,
+) -> PathBuf {
+    if producer.script.ends_with(".ts") {
+        return root.join(producer.package).join(producer.script);
+    }
+    return root.join(RUST_PROGRAMS).join(format!("{}.rs", producer.script));
 }
 
 /// Quoted strings in one text slice,
@@ -395,10 +412,18 @@ fn every_prefix_a_producing_program_writes_is_a_run_record() {
 fn every_producing_program_the_ledger_names_is_there() {
     let root: PathBuf = repository_root();
     for producer in &PRODUCERS {
-        let script: PathBuf = root.join(producer.package).join(producer.script);
         assert!(
-            script.is_file(),
+            program_file(&root, producer).is_file(),
             "{} names {} of {}, which is not there",
+            "the run-record ledger",
+            producer.script,
+            producer.package
+        );
+        // A name no task starts would leave the task that writes the records unchecked.
+        let build: String = fs::read_to_string(root.join(producer.package).join("BUILD")).expect("read a BUILD file");
+        assert!(
+            build.contains(producer.script),
+            "{} names {} of {}, which no task there starts",
             "the run-record ledger",
             producer.script,
             producer.package

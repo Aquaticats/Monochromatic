@@ -616,6 +616,33 @@ const SELECTION_FLAGS_THAT_NAME_A_TARGET: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ The command a `cargo run` line hands to the program it starts.
+
+ The btrfs host task starts a Rust runner that runs the `cargo` line written after `--`, and `--bin` before it names
+ that runner, not a target under test.
+
+ @param words - a task's `run` words, as `taskRunWordsOf` reads them out of `BUILD`
+
+ @returns the words after the first `--`
+
+ @throws Error when the line hands nothing on
+
+ @example
+ ```ts
+ commandAfterTheRunner(['cargo', 'run', '--bin', 'runner', '--', 'cargo', 'nextest', 'run']); // ['cargo', 'nextest', 'run']
+ ```
+ */
+function commandAfterTheRunner(words: readonly string[],): readonly string[] {
+  /**
+   Where the runner's own words end.
+   */
+  const separator = words.indexOf('--',);
+  if (separator === (-1))
+    throw new Error(`the line starts no program with a command after --: ${words.join(' ',)}`,);
+  return words.slice(separator + 1,);
+}
+
+/**
  The words of a `cargo` line that choose the targets it builds and runs, each with the name it gives when it takes one.
 
  Two lines whose answers agree here build and run one population, whatever order their other flags stand in, so the
@@ -1944,7 +1971,7 @@ await describe({
             // The btrfs host task runs every target, so a guest archive holding only the library builds and runs a
             // narrower population than the host, and the executable's controls are the ones it leaves out.
             expect(targetSelectionOf({ words: taskRunWordsOf({ task: 'native:test:archive', },), },),)
-              .toEqual(targetSelectionOf({ words: taskRunWordsOf({ task: 'native:test:host:btrfs', },), },),);
+              .toEqual(targetSelectionOf({ words: commandAfterTheRunner(taskRunWordsOf({ task: 'native:test:host:btrfs', },),), },),);
           },
         },),
       ],

@@ -105,11 +105,11 @@ fn every_name_a_producer_in_this_repository_writes_is_a_run_record() {
     const PRODUCED: [(&str, &str); 22] = [
         (
             "campaign-abc123",
-            "package/git-policy/cli.fuzz/bin/container.ts",
+            "package/git-policy/cli.container-tests/src/bin/run_fuzz_container.rs",
         ),
         (
             "native-abc123",
-            "package/git-policy/cli/bin/test-native-container.ts",
+            "package/git-policy/cli.container-tests/src/bin/run_test_container.rs",
         ),
         (
             "native-mutation-abc123",
@@ -117,7 +117,7 @@ fn every_name_a_producer_in_this_repository_writes_is_a_run_record() {
         ),
         (
             "git-image-abc123",
-            "package/git-policy/cli/bin/build-git-test-image.ts",
+            "package/git-policy/cli.container-tests/src/bin/build_test_image.rs",
         ),
         (
             "mutation-abc123",

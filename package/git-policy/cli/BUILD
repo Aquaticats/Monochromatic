@@ -21,9 +21,9 @@ adhoc_tool(
 
 adhoc_tool(
     name="_native.test.container_step_1",
-    runnable="//:node",
-    args=["bin/test-native-container.ts"],
-    execution_dependencies=[":sources", "//:gitignore", ":_native.test.container_step_0"],
+    runnable="//:cargo",
+    args=["run", "--locked", "--offline", "--quiet", "--manifest-path", "../cli.container-tests/Cargo.toml", "--bin", "run_test_container", "--"],
+    execution_dependencies=[":sources", "//:gitignore", ":_native.test.container_step_0", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -36,8 +36,8 @@ adhoc_tool(
 
 run_shell_command(
     name="native.test.container",
-    command="exec node bin/test-native-container.ts \"$@\"",
-    execution_dependencies=[":sources", "//:gitignore", ":_native.test.container_step_0"],
+    command="exec cargo run --locked --offline --quiet --manifest-path ../cli.container-tests/Cargo.toml --bin run_test_container -- \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore", ":_native.test.container_step_0", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
 )
 
@@ -141,9 +141,9 @@ adhoc_tool(
 
 adhoc_tool(
     name="_native.mutation_step_1",
-    runnable="//:node",
-    args=["bin/test-native-container.ts"],
-    execution_dependencies=[":sources", "//:gitignore", ":_native.mutation_step_0"],
+    runnable="//:cargo",
+    args=["run", "--locked", "--offline", "--quiet", "--manifest-path", "../cli.container-tests/Cargo.toml", "--bin", "run_test_container", "--"],
+    execution_dependencies=[":sources", "//:gitignore", ":_native.mutation_step_0", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -424,8 +424,8 @@ run_shell_command(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 run_shell_command(
     name="native.ts-checks",
-    command="exec node bin/native-ts-checks.ts \"$@\"",
-    execution_dependencies=[":sources", "//:gitignore"],
+    command="exec cargo run --locked --offline --quiet --manifest-path ../cli.container-tests/Cargo.toml --bin run_verification_checks -- \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
 )
 
@@ -789,9 +789,9 @@ run_shell_command(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
     name="test.download-control",
-    runnable="//:node",
-    args=["bin/native-test-base-download-control.ts"],
-    execution_dependencies=[":sources", "//:gitignore"],
+    runnable="//:cargo",
+    args=["run", "--locked", "--offline", "--quiet", "--manifest-path", "../cli.container-tests/Cargo.toml", "--bin", "base_image_command_download_control", "--"],
+    execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -821,9 +821,9 @@ adhoc_tool(
 
 adhoc_tool(
     name="_test.git-image_step_1",
-    runnable="//:node",
-    args=["bin/build-git-test-image.ts"],
-    execution_dependencies=[":sources", "//:gitignore", ":_test.git-image_step_0"],
+    runnable="//:cargo",
+    args=["run", "--locked", "--offline", "--quiet", "--manifest-path", "../cli.container-tests/Cargo.toml", "--bin", "build_test_image", "--"],
+    execution_dependencies=[":sources", "//:gitignore", ":_test.git-image_step_0", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -836,8 +836,8 @@ adhoc_tool(
 
 run_shell_command(
     name="test.git-image",
-    command="exec node bin/build-git-test-image.ts \"$@\"",
-    execution_dependencies=[":sources", "//:gitignore", ":_test.git-image_step_0"],
+    command="exec cargo run --locked --offline --quiet --manifest-path ../cli.container-tests/Cargo.toml --bin build_test_image -- \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore", ":_test.git-image_step_0", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
 )
 

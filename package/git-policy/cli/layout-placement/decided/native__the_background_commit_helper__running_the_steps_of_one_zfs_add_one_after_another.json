@@ -94,5 +94,11 @@
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",
     "file": "unfinished_add_rollback_checks",
     "why": "It checks a rollback's live clone identity, origin snapshot and mounted tree digest against the record before any unmount or destroy."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_tree_entry.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_tree_entry",
+    "why": "It is one of the files the folder holds: Runs one ZFS clone add one step after another: the entry point that gates, preflights, claims and continues a resume, the steps that write each phase of the record, the fill that proves the clone, sets aside what the new worktree must not keep, restores it to the commit the caller asked for and checks the result, and the end that repairs the new worktree and hands its trash over."
   }
 }
