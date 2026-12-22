@@ -1,5 +1,7 @@
 //! What:
-//!  The marker, reason, parsing and writing shapes of an old source-folder index.
+//!  The marker,
+//!  reason,
+//!  parsing and writing shapes of an old source-folder index.
 //! Why:
 //!  The placement cycle splits an old index into one index per target folder,
 //!  and each refused line and reported folder keeps the fields its sentence names.
@@ -19,7 +21,8 @@ pub const MARKER_LINES: [&str; 2] = [
     "//! each using only files listed before it:",
 ];
 
-/// The marker's words with single spaces, as the linter compares them.
+/// The marker's words with single spaces,
+/// as the linter compares them.
 pub const MARKER_WORDS: &str =
     "Files in this folder, each using only files listed before it:";
 
@@ -74,15 +77,19 @@ pub enum UnsplitReason {
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct UnsplitLine {
-    /// The item's first line number, counting the file's first line as 1.
+    /// The item's first line number,
+    /// counting the file's first line as 1.
     pub line: usize,
     /// The item's whole text.
     pub text: String,
-    /// Every comment, doc and attribute line above the item.
+    /// Every comment,
+    /// doc and attribute line above the item.
     pub block: Vec<String>,
     /// Why no new index can hold the item.
     pub reason: UnsplitReason,
-    /// The finding as one sentence naming folder, line, text and reason.
+    /// The finding as one sentence naming folder,
+    /// line,
+    /// text and reason.
     pub message: String,
 }
 
@@ -135,9 +142,11 @@ pub struct TargetFolderIndex {
 pub struct OneIndexPerTargetFolderAnswer {
     /// One index for each target folder that receives material.
     pub indexes: Vec<TargetFolderIndex>,
-    /// Every line the reading cannot split, in line order.
+    /// Every line the reading cannot split,
+    /// in line order.
     pub unsplit: Vec<UnsplitLine>,
-    /// Every target folder the reading reports, in code unit order.
+    /// Every target folder the reading reports,
+    /// in code unit order.
     pub reported_target_folders: Vec<ReportedTargetFolder>,
     /// The old index's `What:`/`Why:` paragraph.
     pub old_paragraph: String,
@@ -153,13 +162,15 @@ pub struct OneIndexPerTargetFolderAnswer {
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Paragraph {
-    /// The paragraph's first line index, or usize::MAX when absent.
+    /// The paragraph's first line index,
+    /// or usize::MAX when absent.
     pub start: usize,
     /// The line after the paragraph's last line.
     pub end: usize,
 }
 
-/// No paragraph stands at this one, which a start of usize::MAX marks.
+/// No paragraph stands at this one,
+/// which a start of usize::MAX marks.
 pub const NO_PARAGRAPH: Paragraph = Paragraph {
     start: usize::MAX,
     end: usize::MAX,
@@ -173,11 +184,13 @@ pub const NO_PARAGRAPH: Paragraph = Paragraph {
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OldModItem {
-    /// The declaration's line number, counting the first line as 1.
+    /// The declaration's line number,
+    /// counting the first line as 1.
     pub line: usize,
     /// The declaration as the old index writes it.
     pub declaration: String,
-    /// Comment, doc and attribute lines directly above it.
+    /// Comment,
+    /// doc and attribute lines directly above it.
     pub block: Vec<String>,
     /// The module name the declaration gives.
     pub name: String,
@@ -193,7 +206,8 @@ pub struct OldModItem {
 pub struct OldUseItem {
     /// The item's first line number.
     pub line: usize,
-    /// Comment, doc and attribute lines directly above it.
+    /// Comment,
+    /// doc and attribute lines directly above it.
     pub block: Vec<String>,
     /// Every line of the item itself.
     pub lines: Vec<String>,
@@ -227,7 +241,8 @@ pub struct OldEntry {
     pub line: usize,
     /// The entry's line and every indented continuation line.
     pub lines: Vec<String>,
-    /// The file name between the entry's backticks, when written.
+    /// The file name between the entry's backticks,
+    /// when written.
     pub file: Option<String>,
 }
 
@@ -243,7 +258,8 @@ pub struct LineFinding {
     pub line: usize,
     /// The item's whole text.
     pub text: String,
-    /// Comment, doc and attribute lines above the item.
+    /// Comment,
+    /// doc and attribute lines above the item.
     pub block: Vec<String>,
     /// Why the line is refused.
     pub reason: UnsplitReason,
@@ -261,13 +277,15 @@ pub struct ParsedOldIndex {
     pub paragraph: Vec<String>,
     /// The top-doc lines after the list and before the fence.
     pub note_after_the_list: Vec<String>,
-    /// The fence paragraph's lines, or empty.
+    /// The fence paragraph's lines,
+    /// or empty.
     pub fence: Vec<String>,
     /// The list's entries in the old top doc's order.
     pub entries: Vec<OldEntry>,
     /// The body's carried items in the old order.
     pub items: Vec<OldItem>,
-    /// Every line this reading refuses, in line order.
+    /// Every line this reading refuses,
+    /// in line order.
     pub findings: Vec<LineFinding>,
 }
 

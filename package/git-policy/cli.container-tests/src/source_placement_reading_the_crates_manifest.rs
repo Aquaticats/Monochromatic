@@ -20,7 +20,8 @@ use std::collections::BTreeSet;
 /// Import paths for the crate root and manifest.
 use std::path::Path;
 
-/// The text one manifest line assigns to a key, when the line writes `key = "..."`.
+/// The text one manifest line assigns to a key,
+/// when the line writes `key = "..."`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -50,7 +51,8 @@ fn path_value_in(
     return Some(written[1..1 + close].to_string());
 }
 
-/// The crate manifest's text, or empty when the crate holds no manifest.
+/// The crate manifest's text,
+/// or empty when the crate holds no manifest.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -71,7 +73,8 @@ pub fn the_crates_manifest(crate_root: &Path) -> Result<String, String> {
     }
 }
 
-/// The test target roots the crate's manifest names, as paths under `src/`.
+/// The test target roots the crate's manifest names,
+/// as paths under `src/`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

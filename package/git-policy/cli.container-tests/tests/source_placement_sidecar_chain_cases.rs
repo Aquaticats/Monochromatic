@@ -1,4 +1,7 @@
-//! Sidecar subject chains: follow, refuse a circle, refuse an overlong chain.
+//! Sidecar subject chains:
+//! follow,
+//! refuse a circle,
+//! refuse an overlong chain.
 
 use git_policy_cli_container_tests::source_placement::{
     OneFilesPlacement,

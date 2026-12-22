@@ -80,7 +80,8 @@ fn folder_targets_of(value: &Value) -> Option<Vec<FolderTarget>> {
     return Some(targets);
 }
 
-/// The crate and target a `folder_placement` entry names, split at its one slash.
+/// The crate and target a `folder_placement` entry names,
+/// split at its one slash.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -104,7 +105,8 @@ pub fn folder_named(target: &str) -> Result<(String, String), PlacementDataError
     }
 }
 
-/// The sentences map, with non-string entries ignored as the data reader does.
+/// The sentences map,
+/// with non-string entries ignored as the data reader does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -125,7 +127,8 @@ fn sentences_of(value: Option<&Value>) -> BTreeMap<String, String> {
     return sentences;
 }
 
-/// The target of each single item, refusing any non-string value.
+/// The target of each single item,
+/// refusing any non-string value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

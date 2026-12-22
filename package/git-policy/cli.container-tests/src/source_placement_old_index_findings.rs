@@ -1,7 +1,8 @@
 //! What:
 //!  Writing one refused old-index line as the sentence a caller reports.
 //! Why:
-//!  Every finding names the item's first line, its whole text and one of three reasons,
+//!  Every finding names the item's first line,
+//!  its whole text and one of three reasons,
 //!  and the answer keeps them in old line order.
 //!  Captured from `native-one-index-per-target-folder-carrying-the-lines-saying-why-a-line-is-refused.ts`.
 //!
@@ -28,7 +29,8 @@ fn reason_clause(reason: UnsplitReason) -> &'static str {
     };
 }
 
-/// One line this reading refuses, as the caller reads it.
+/// One line this reading refuses,
+/// as the caller reads it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -52,7 +54,8 @@ pub fn unsplit_line(
     };
 }
 
-/// Every finding the reading answered, in old line order.
+/// Every finding the reading answered,
+/// in old line order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,8 +1,10 @@
 //! What:
 //!  The path one carried `use` item names and the rewrite for absolute paths.
 //! Why:
-//!  A `use` item may spell the whole crate path, so the carried module is found by its path
-//!  segments, and an absolute path naming the old folder is rewritten to the target folder.
+//!  A `use` item may spell the whole crate path,
+//!  so the carried module is found by its path
+//!  segments,
+//!  and an absolute path naming the old folder is rewritten to the target folder.
 //!  These helpers stand apart from the carrier so each file stays under the size limit.
 //!  Captured from `native-one-index-per-target-folder-carrying-the-lines-of-the-body.ts`.
 //!
@@ -24,7 +26,8 @@ pub(crate) fn is_regex_space(character: char) -> bool {
     return character.is_whitespace();
 }
 
-/// The whole path one line's `use` names, past the keyword and its spacing.
+/// The whole path one line's `use` names,
+/// past the keyword and its spacing.
 pub(crate) fn use_path_in_line(line: &str) -> Option<String> {
     // The trimmed line the scan walks.
     let text: &str = line.trim();
@@ -141,7 +144,8 @@ pub(crate) fn without_use_item_opening(text: &str) -> String {
     return trimmed[after_use..].to_string();
 }
 
-/// The module one `use` item names that a placement holds, past crate/self/super.
+/// The module one `use` item names that a placement holds,
+/// past crate/self/super.
 pub(crate) fn placed_module_of(
     item: &OldUseItem,
     placements: &BTreeMap<String, DeclaredModulePlacement>,
@@ -163,7 +167,8 @@ pub(crate) fn placed_module_of(
     return None;
 }
 
-/// One line whose crate path names the index's own folder, rewritten to a target folder.
+/// One line whose crate path names the index's own folder,
+/// rewritten to a target folder.
 pub(crate) fn absolute_use_rewritten(
     line: &str,
     folder_path: &str,

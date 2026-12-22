@@ -1,5 +1,6 @@
 //! What:
-//!  Every name one `use` item re-exports, with an alias where the item renames one.
+//!  Every name one `use` item re-exports,
+//!  with an alias where the item renames one.
 //! Why:
 //!  A caller rewrites paths by the names a folder's index makes available,
 //!  and `self` names the module itself.
@@ -34,7 +35,8 @@ fn is_identifier_character(character: char) -> bool {
         || character == '_';
 }
 
-/// The last identifier of one text, or empty when the text ends with something else.
+/// The last identifier of one text,
+/// or empty when the text ends with something else.
 fn last_identifier_in(text: &str) -> String {
     // The position walked backwards.
     let mut at: usize = text.len();
@@ -53,7 +55,8 @@ fn last_identifier_in(text: &str) -> String {
     return text.to_string();
 }
 
-/// The name one piece of a leaf binds, which is its last identifier.
+/// The name one piece of a leaf binds,
+/// which is its last identifier.
 fn bound_name(
     text: &str,
     module: &str,
@@ -88,7 +91,8 @@ fn leaf_name(
     }
 }
 
-/// Every name one `use` item re-exports, an alias where it renames a name.
+/// Every name one `use` item re-exports,
+/// an alias where it renames a name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

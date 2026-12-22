@@ -1,7 +1,8 @@
 //! What:
 //!  Pure records of the group file the placement reading consumes.
 //! Why:
-//!  The target-folder path rules read each shelf's kind, each library's lift state and each row's
+//!  The target-folder path rules read each shelf's kind,
+//!  each library's lift state and each row's
 //!  `stands_under` and `what_it_holds` sentences.
 //!  Reading and validating the group file is owned by the group-record module,
 //!  so this file carries only the record shapes the placement cycle takes as input.
@@ -29,7 +30,9 @@ pub enum ShelfKind {
     Entry,
 }
 
-/// One shelf: its kind, purpose sentence and child folder names.
+/// One shelf:
+/// its kind,
+/// purpose sentence and child folder names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -77,7 +80,8 @@ pub struct TargetRow {
     pub stands_under: String,
     /// The sentence saying why the folder stands there.
     pub why: String,
-    /// The sentence the folder's new index opens with, when present.
+    /// The sentence the folder's new index opens with,
+    /// when present.
     pub what_it_holds: Option<String>,
 }
 

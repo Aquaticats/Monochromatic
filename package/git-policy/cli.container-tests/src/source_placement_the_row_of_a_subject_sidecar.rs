@@ -1,5 +1,6 @@
 //! What:
-//!  The row of a sidecar whose subject is itself a sidecar, followed to the file a row places.
+//!  The row of a sidecar whose subject is itself a sidecar,
+//!  followed to the file a row places.
 //! Why:
 //!  A sidecar may declare a sidecar in turn,
 //!  so the chain is followed with a bound of eight and a circle is refused.
@@ -11,7 +12,8 @@
 //! // import { theRowOfASubjectSidecar, theSubjectByTheCallersOrder } from './native-source-folder-placement-the-row-of-a-subject-sidecar.ts';
 //! ```
 
-/// Import placement records, errors and callback types.
+/// Import placement records,
+/// errors and callback types.
 use crate::source_placement::{
     OneFilesPlacement,
     PlacementDataError,
@@ -33,7 +35,8 @@ use std::collections::BTreeSet;
 /// The sidecars one chain of subjects may follow before the mover refuses it.
 const MOST_SUBJECTS_IN_A_CHAIN: usize = 8;
 
-/// The row a caller's own order names for a sidecar's subject, when the caller handed one.
+/// The row a caller's own order names for a sidecar's subject,
+/// when the caller handed one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

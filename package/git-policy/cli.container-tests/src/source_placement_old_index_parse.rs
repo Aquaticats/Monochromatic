@@ -1,7 +1,12 @@
 //! What:
-//!  Reading one old index's text into top-doc parts, list entries, body items and findings.
+//!  Reading one old index's text into top-doc parts,
+//!  list entries,
+//!  body items and findings.
 //! Why:
-//!  The splitter needs the old paragraph, note, fence, entries and body items,
+//!  The splitter needs the old paragraph,
+//!  note,
+//!  fence,
+//!  entries and body items,
 //!  and a retired index keeps its top doc without its file list.
 //!  Captured from `native-one-index-per-target-folder-reading-an-old-index.ts`.
 //!
@@ -37,7 +42,8 @@ use crate::source_placement_text_lines::lines_without_trailing_empty;
 /// The text a list entry writes before its file name.
 const ENTRY_PREFIX: &str = "//! - ";
 
-/// Every paragraph of one run of top-doc lines, split at blank doc lines.
+/// Every paragraph of one run of top-doc lines,
+/// split at blank doc lines.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -77,7 +83,8 @@ pub fn paragraphs_of(
     return paragraphs;
 }
 
-/// Every list entry between two lines, with the line after the list.
+/// Every list entry between two lines,
+/// with the line after the list.
 fn read_entries(
     lines: &[String],
     from: usize,
@@ -264,7 +271,9 @@ pub fn parse_old_index(text: &str) -> ParsedOldIndex {
     };
 }
 
-/// One old index's top doc without its file list, keeping paragraph, note and fence.
+/// One old index's top doc without its file list,
+/// keeping paragraph,
+/// note and fence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

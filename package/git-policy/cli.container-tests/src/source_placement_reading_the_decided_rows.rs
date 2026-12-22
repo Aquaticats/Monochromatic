@@ -33,7 +33,8 @@ fn is_missing_path_error(error: &std::io::Error) -> bool {
     return error.kind() == std::io::ErrorKind::NotFound;
 }
 
-/// One decided row's four strings, or None when a field is not a string.
+/// One decided row's four strings,
+/// or None when a field is not a string.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -57,7 +58,8 @@ fn decided_row_of(value: &Value) -> Option<PlacementRow> {
     }
 }
 
-/// The name of one folder's decided rows file, with slashes doubled.
+/// The name of one folder's decided rows file,
+/// with slashes doubled.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -127,7 +129,8 @@ pub fn read_decided_rows(
     return Ok(rows);
 }
 
-/// Every decided row of the tree, read from every JSON file of the decided folder.
+/// Every decided row of the tree,
+/// read from every JSON file of the decided folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

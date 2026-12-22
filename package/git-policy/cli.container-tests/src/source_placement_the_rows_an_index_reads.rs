@@ -3,7 +3,8 @@
 //! Why:
 //!  An index holds files beside it and files below a folder its own `mod` lines declare,
 //!  never a file of a nested folder no line declares.
-//!  Planning rows are read before decided rows, each once in code unit order.
+//!  Planning rows are read before decided rows,
+//!  each once in code unit order.
 //!  Captured from `native-source-folder-placement-the-rows-an-index-reads.ts`.
 //!
 //! In TS you'd write (pseudocode):
@@ -74,7 +75,8 @@ pub fn the_folder_holds_the_file(
     return declared_folders.contains(declared);
 }
 
-/// Every `crate/folder` the planning rows of a folder's files name, sorted.
+/// Every `crate/folder` the planning rows of a folder's files name,
+/// sorted.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -105,7 +107,8 @@ pub fn row_targets_of(
     return targets.into_iter().collect();
 }
 
-/// The names one index declares with its `mod` lines, once each.
+/// The names one index declares with its `mod` lines,
+/// once each.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -122,7 +125,8 @@ pub fn declared_names_of(text: &str) -> BTreeSet<String> {
     return names;
 }
 
-/// Every `crate/folder` the decided rows name for a folder's files, sorted.
+/// Every `crate/folder` the decided rows name for a folder's files,
+/// sorted.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

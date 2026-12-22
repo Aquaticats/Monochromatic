@@ -1,7 +1,8 @@
 //! What:
 //!  The body of one old index read into carried `mod` lines and `use` items.
 //! Why:
-//!  A `mod` line's block is every comment, doc and attribute directly above it,
+//!  A `mod` line's block is every comment,
+//!  doc and attribute directly above it,
 //!  and a `use` item runs to the line closing its braces and ending with `;`.
 //!  Every other line becomes one finding with one of the three reasons.
 //!  Captured from `native-one-index-per-target-folder-reading-the-body.ts`.
@@ -11,7 +12,8 @@
 //! // import { readBody } from './native-one-index-per-target-folder-reading-the-body.ts';
 //! ```
 
-/// Import body item, finding and reason records.
+/// Import body item,
+/// finding and reason records.
 use crate::source_placement_old_index_parts::{
     LineFinding,
     OldItem,

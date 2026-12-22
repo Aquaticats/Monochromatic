@@ -1,5 +1,6 @@
 //! What:
-//!  The level the data's path keys carry above a file's own folder, and key spelling helpers.
+//!  The level the data's path keys carry above a file's own folder,
+//!  and key spelling helpers.
 //! Why:
 //!  A decided row and a folder target keep the `native/` level a round wrote,
 //!  while a file may stand one level up after a move removed that level.
@@ -16,7 +17,8 @@ use crate::source_placement::PlacementData;
 /// Import a set for checking whether a path stands twice.
 use std::collections::BTreeSet;
 
-/// The empty level, used when data keys no path or its paths disagree.
+/// The empty level,
+/// used when data keys no path or its paths disagree.
 const NO_LEVEL: &str = "";
 
 /// The separator paths under the source root are written with.
@@ -32,7 +34,8 @@ fn first_segment_of(path: &str) -> String {
     return path.split(SEPARATOR).next().unwrap_or(NO_LEVEL).to_string();
 }
 
-/// The level every path key of the data carries, read from the data's decided and folder keys.
+/// The level every path key of the data carries,
+/// read from the data's decided and folder keys.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

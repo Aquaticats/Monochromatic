@@ -30,7 +30,8 @@ pub fn is_name_character(character: u8) -> bool {
     return character.is_ascii_digit();
 }
 
-/// The names one line spells, split where a byte is not a name character.
+/// The names one line spells,
+/// split where a byte is not a name character.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -65,7 +66,8 @@ pub fn words_of(line: &str) -> Vec<String> {
     return words;
 }
 
-/// The lines of one text with the line ending kept off each, as `split('\n')` does.
+/// The lines of one text with the line ending kept off each,
+/// as `split('\n')` does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

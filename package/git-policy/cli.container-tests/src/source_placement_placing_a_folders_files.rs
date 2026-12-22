@@ -11,7 +11,8 @@
 //! // import { placeSourceFiles } from './native-source-folder-placement-placing-a-folders-files.ts';
 //! ```
 
-/// Import the placement records, errors and shared inputs.
+/// Import the placement records,
+/// errors and shared inputs.
 use crate::source_placement::{
     FilePlacement,
     OneFilesPlacement,
@@ -74,7 +75,8 @@ pub struct PlaceSourceFilesInput<'a> {
     pub group: &'a TheGroupOfEachTargetFolder,
 }
 
-/// The target folders one folder's placed files go to, sorted.
+/// The target folders one folder's placed files go to,
+/// sorted.
 fn target_folders_of(placements: &[FilePlacement]) -> Vec<String> {
     // Each target folder once.
     let mut targets: BTreeSet<String> = BTreeSet::new();

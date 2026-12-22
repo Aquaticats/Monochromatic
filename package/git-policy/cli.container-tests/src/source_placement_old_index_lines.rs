@@ -1,7 +1,11 @@
 //! What:
-//!  The readers of one old-index line: doc words, entry names, `mod` and `use` declarations.
+//!  The readers of one old-index line:
+//!  doc words,
+//!  entry names,
+//!  `mod` and `use` declarations.
 //! Why:
-//!  Every reading is a scan over one line or one item, with no regular expression and no backtracking.
+//!  Every reading is a scan over one line or one item,
+//!  with no regular expression and no backtracking.
 //!  The linter's index rules are expressed through these small predicates.
 //!  Captured from `native-one-index-per-target-folder-reading-the-lines.ts` and its identifier sibling.
 //!
@@ -33,7 +37,8 @@ const BACKTICK: char = '`';
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Identifier {
-    /// The identifier's characters, empty when none starts here.
+    /// The identifier's characters,
+    /// empty when none starts here.
     pub name: String,
     /// The position after the identifier's last character.
     pub end: usize,
@@ -55,7 +60,9 @@ pub struct UseLine {
     pub module: String,
 }
 
-/// One whole `use` item: lines taken and the line after them, or unclosed.
+/// One whole `use` item:
+/// lines taken and the line after them,
+/// or unclosed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -65,7 +72,8 @@ pub struct UseLine {
 pub enum UseItem {
     /// The item closed its braces and ended with a statement mark.
     Closed {
-        /// Every line of the item, its first included.
+        /// Every line of the item,
+        /// its first included.
         lines: Vec<String>,
         /// The line position after the item.
         end: usize,
@@ -89,7 +97,8 @@ fn is_identifier_part(character: char) -> bool {
     return is_identifier_start(character) || character.is_ascii_digit();
 }
 
-/// The character at one byte place, or None past the text's end.
+/// The character at one byte place,
+/// or None past the text's end.
 fn char_at(
     text: &str,
     at: usize,
@@ -154,7 +163,8 @@ pub fn skip_spaces(
     return text.len();
 }
 
-/// The position after one parenthesized visibility word, or None when no bracket opens.
+/// The position after one parenthesized visibility word,
+/// or None when no bracket opens.
 fn parenthesized_end(
     text: &str,
     from: usize,
@@ -167,7 +177,8 @@ fn parenthesized_end(
         .map(|offset| return from + 1 + offset + 1);
 }
 
-/// The position after one declaration's visibility, as in `pub(crate)`.
+/// The position after one declaration's visibility,
+/// as in `pub(crate)`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -198,7 +209,8 @@ pub fn is_blank_doc_line(line: &str) -> bool {
     return line.trim_end() == DOC_PREFIX;
 }
 
-/// The words of one doc line without its `//!`, trimmed.
+/// The words of one doc line without its `//!`,
+/// trimmed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -281,7 +293,8 @@ pub fn backticked_name(text: &str) -> String {
     }
 }
 
-/// The module one `mod` line declares, or empty when the line declares none.
+/// The module one `mod` line declares,
+/// or empty when the line declares none.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -361,7 +374,8 @@ pub fn use_line_of(line: &str) -> UseLine {
     };
 }
 
-/// How many brace groups one line opens, negative where it closes one.
+/// How many brace groups one line opens,
+/// negative where it closes one.
 fn brace_change(line: &str) -> i64 {
     // The count so far.
     let mut count: i64 = 0;
@@ -421,7 +435,8 @@ pub fn use_module_of(lines: &[String]) -> String {
     return use_line_of(&joined).module;
 }
 
-/// The value one line's `#[path]` attribute names, or empty.
+/// The value one line's `#[path]` attribute names,
+/// or empty.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,7 +1,9 @@
 //! What:
-//!  Every target folder one folder's own index goes into, and the one folder it becomes whole.
+//!  Every target folder one folder's own index goes into,
+//!  and the one folder it becomes whole.
 //! Why:
-//!  The folder's own entry names one target, and each row of a file the index holds may name another,
+//!  The folder's own entry names one target,
+//!  and each row of a file the index holds may name another,
 //!  so the command and the move ask this one reading and cannot drift apart.
 //!  A folder with several targets and no single named target answers no found target.
 //!  Captured from `native-source-folder-placement-the-target-folders-of-an-index.ts`.
@@ -31,7 +33,8 @@ use crate::source_placement_the_rows_an_index_reads::{
 use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 
-/// Every `crate/folder` one folder's own index goes into, sorted.
+/// Every `crate/folder` one folder's own index goes into,
+/// sorted.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -66,7 +69,8 @@ pub fn index_target_folders_of(
     return named.into_iter().collect();
 }
 
-/// Where one folder's own index goes, and what names the folders when it goes nowhere.
+/// Where one folder's own index goes,
+/// and what names the folders when it goes nowhere.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -88,7 +92,8 @@ pub struct IndexTargetChoice {
     pub every_target: Vec<FolderTarget>,
 }
 
-/// Where one folder's own index goes, and what names the folders when it goes nowhere.
+/// Where one folder's own index goes,
+/// and what names the folders when it goes nowhere.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

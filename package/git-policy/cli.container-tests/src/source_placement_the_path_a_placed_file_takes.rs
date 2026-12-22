@@ -1,7 +1,9 @@
 //! What:
-//!  The path one placed row takes under `src/`, and its shelf and module path.
+//!  The path one placed row takes under `src/`,
+//!  and its shelf and module path.
 //! Why:
-//!  A group folder takes its shelf folder, an entry folder stands directly in the source root,
+//!  A group folder takes its shelf folder,
+//!  an entry folder stands directly in the source root,
 //!  and a lifted library takes its spelled folder.
 //!  A crate or target folder the group record leaves out is refused by a named sentence.
 //!  Captured from `native-source-folder-placement-the-path-a-placed-file-takes.ts`.
@@ -22,7 +24,8 @@ use crate::source_placement_group_record::{
     TheGroupOfEachTargetFolder,
 };
 
-/// The path of one file or folder under the crate's `src/`, with the source root in front.
+/// The path of one file or folder under the crate's `src/`,
+/// with the source root in front.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -60,7 +63,8 @@ pub fn target_path(
     return under_source_root(source_folder, &path);
 }
 
-/// The whole path of one row's file and its shelf, or the sentence refusing it.
+/// The whole path of one row's file and its shelf,
+/// or the sentence refusing it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -181,7 +185,8 @@ pub fn target_folder_path(
     };
 }
 
-/// The path, shelf and missing piece of one target folder.
+/// The path,
+/// shelf and missing piece of one target folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -191,7 +196,8 @@ pub fn target_folder_path(
 pub struct TargetFolderPath {
     /// The folder's path under `src/`.
     pub path: String,
-    /// The shelf the folder stands under, when it has one.
+    /// The shelf the folder stands under,
+    /// when it has one.
     pub shelf: Option<String>,
     /// Whether the group file holds no target row or no shelf row.
     pub missing: Option<&'static str>,

@@ -1,5 +1,6 @@
 //! What:
-//!  A Rust file's module name, sidecar predicate and folder-index predicate.
+//!  A Rust file's module name,
+//!  sidecar predicate and folder-index predicate.
 //! Why:
 //!  Nearly every placement reading asks one of the three facts about a file's name.
 //!  Captured from `native-source-folder-placement-the-names-of-a-file.ts`.
@@ -9,7 +10,8 @@
 //! // import { isIndex, isSidecar, moduleOfFile } from './native-source-folder-placement-the-names-of-a-file.ts';
 //! ```
 
-/// The module name of a Rust file, which is its file name without `.rs`.
+/// The module name of a Rust file,
+/// which is its file name without `.rs`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -33,7 +35,8 @@ pub fn is_sidecar(file: &str) -> bool {
     return file.ends_with("_tests.rs");
 }
 
-/// Whether a module name is its folder's index, spelled `mod`.
+/// Whether a module name is its folder's index,
+/// spelled `mod`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

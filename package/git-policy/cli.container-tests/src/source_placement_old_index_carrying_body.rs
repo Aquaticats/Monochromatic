@@ -1,7 +1,8 @@
 //! What:
 //!  Carrying each old-index `mod` line and `use` item to its target folder.
 //! Why:
-//!  A module is looked up by the name the line gives, a use item by the module its path places,
+//!  A module is looked up by the name the line gives,
+//!  a use item by the module its path places,
 //!  and an absolute use item whose module nothing places stays in every target index.
 //!  Each refused line keeps its comment block.
 //!  Captured from `native-one-index-per-target-folder-carrying-the-lines-of-the-body.ts`.
@@ -38,7 +39,8 @@ use crate::source_placement_old_index_use_paths::{
 /// Import sorted maps for placements.
 use std::collections::BTreeMap;
 
-/// The `#[path]` value one declaration's block carries, or empty.
+/// The `#[path]` value one declaration's block carries,
+/// or empty.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

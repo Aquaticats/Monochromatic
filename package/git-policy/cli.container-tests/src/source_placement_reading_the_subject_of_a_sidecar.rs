@@ -1,5 +1,7 @@
 //! What:
-//!  The file one sidecar follows, read from `#[path]`, the folder's index and its own name.
+//!  The file one sidecar follows,
+//!  read from `#[path]`,
+//!  the folder's index and its own name.
 //! Why:
 //!  A `#[path]` line of a file in the sidecar's folder names its subject first,
 //!  then a `mod` line of the folder's index at the index's own level,
@@ -44,7 +46,8 @@ pub enum SubjectAnswer {
     Nothing,
 }
 
-/// The index of one sidecar's own folder, when the folder holds one.
+/// The index of one sidecar's own folder,
+/// when the folder holds one.
 fn the_index_of_the_folder<'a>(
     files: &'a [SourceFile],
     sidecar: &SourceFile,
@@ -178,7 +181,8 @@ pub fn subject_of(
     return SubjectAnswer::Nothing;
 }
 
-/// Whether a file follows a subject of its own, which a test target root does not.
+/// Whether a file follows a subject of its own,
+/// which a test target root does not.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

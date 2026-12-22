@@ -1,5 +1,6 @@
 //! What:
-//!  The literal and comment pieces of one Rust text, and the code left when they are blanked.
+//!  The literal and comment pieces of one Rust text,
+//!  and the code left when they are blanked.
 //! Why:
 //!  An index's `mod` line inside a comment or text literal declares no module,
 //!  so the placement reader blanks those pieces through this one byte walk.
@@ -21,7 +22,9 @@
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NonCodeKind {
-    /// A string, raw string, byte string or character literal.
+    /// A string,
+    /// raw string,
+    /// byte string or character literal.
     Literal,
     /// A line comment from its slashes to the line's end.
     Line,
@@ -37,7 +40,8 @@ pub enum NonCodeKind {
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct NonCodePiece {
-    /// Whether the piece is a literal, line comment or block comment.
+    /// Whether the piece is a literal,
+    /// line comment or block comment.
     pub kind: NonCodeKind,
     /// Where the piece starts in the text.
     pub start: usize,
@@ -47,7 +51,8 @@ pub struct NonCodePiece {
     pub after: usize,
 }
 
-/// The byte at one place, or 0 past the text's end.
+/// The byte at one place,
+/// or 0 past the text's end.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -60,7 +65,8 @@ fn code_at(
     return bytes.get(at).copied().unwrap_or(0);
 }
 
-/// Where one quoted literal ends, past its closing quote or at the text's end.
+/// Where one quoted literal ends,
+/// past its closing quote or at the text's end.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -89,7 +95,8 @@ fn after_quoted(
     return bytes.len();
 }
 
-/// Where one raw string ends, or None when the `r` opens no raw string.
+/// Where one raw string ends,
+/// or None when the `r` opens no raw string.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -133,7 +140,8 @@ fn after_raw_string(
     return Some(bytes.len());
 }
 
-/// Where one character literal ends, or a lifetime advances one byte.
+/// Where one character literal ends,
+/// or a lifetime advances one byte.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -152,7 +160,9 @@ fn after_quote(
     return at + 1;
 }
 
-/// Where one string, raw string or character literal ends, when one starts here.
+/// Where one string,
+/// raw string or character literal ends,
+/// when one starts here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -190,7 +200,8 @@ fn after_literal(
     return None;
 }
 
-/// Where one block comment ends, following nested block comments.
+/// Where one block comment ends,
+/// following nested block comments.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -222,7 +233,8 @@ fn block_comment_end_of(
     return bytes.len();
 }
 
-/// Every piece of one text that is not code, in the order the text writes them.
+/// Every piece of one text that is not code,
+/// in the order the text writes them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

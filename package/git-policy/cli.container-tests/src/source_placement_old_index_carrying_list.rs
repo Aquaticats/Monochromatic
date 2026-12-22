@@ -29,7 +29,8 @@ use std::collections::BTreeMap;
 /// The extension every Rust file's name ends with.
 const RUST_EXTENSION: &str = ".rs";
 
-/// The module each file of one old index is declared by, as its list spells the file.
+/// The module each file of one old index is declared by,
+/// as its list spells the file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -55,7 +56,8 @@ pub fn module_of_file_of(parsed: &ParsedOldIndex) -> BTreeMap<String, String> {
     return module_of_file;
 }
 
-/// The file's name without its last three characters, as JavaScript's `slice(0, -3)` does.
+/// The file's name without its last three characters,
+/// as JavaScript's `slice(0, -3)` does.
 fn without_last_three(file: &str) -> String {
     if file.len() < RUST_EXTENSION.len() {
         return String::new();

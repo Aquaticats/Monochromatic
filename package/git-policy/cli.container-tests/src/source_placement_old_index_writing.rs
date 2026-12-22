@@ -1,7 +1,9 @@
 //! What:
 //!  Building one new index per target folder from carried lines and folder sentences.
 //! Why:
-//!  Each target index opens with its folder sentence, the linter marker, its entries and the old fence,
+//!  Each target index opens with its folder sentence,
+//!  the linter marker,
+//!  its entries and the old fence,
 //!  and its body holds this folder's `mod` lines and `use` items in old order.
 //!  A target folder with no sentence or no carried line is reported rather than invented.
 //!  Captured from `native-one-index-per-target-folder-writing-each-index.ts`
@@ -61,7 +63,8 @@ fn apart(groups: &[Vec<String>]) -> Vec<String> {
     return lines;
 }
 
-/// One target folder's new index, its counts and re-exported names.
+/// One target folder's new index,
+/// its counts and re-exported names.
 fn index_of(
     folder: &str,
     parsed: &ParsedOldIndex,
@@ -145,7 +148,8 @@ fn index_of(
     };
 }
 
-/// Each target folder that receives a carried line, sorted.
+/// Each target folder that receives a carried line,
+/// sorted.
 fn receiving_of(
     mods: &[CarriedMod],
     uses: &[CarriedUse],
@@ -165,7 +169,8 @@ fn receiving_of(
     return receiving.into_iter().collect();
 }
 
-/// Every target folder the writing reports, sorted by target folder.
+/// Every target folder the writing reports,
+/// sorted by target folder.
 fn reports_of(
     folder: &str,
     receiving: &[String],
@@ -219,7 +224,8 @@ pub struct WrittenIndexes {
     pub reported_target_folders: Vec<ReportedTargetFolder>,
 }
 
-/// Write one index for each target folder that receives material, and report the rest.
+/// Write one index for each target folder that receives material,
+/// and report the rest.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -18,8 +18,15 @@ The boundary covers these sources:
 
 - `package/git-policy/cli/bin/native-source-folder-placement.ts` and its sibling modules
   whose names begin `native-source-folder-placement-`.
-- `readSourceFiles`, `readPlacementData`, `readDecidedRows`, `readEveryDecidedRow`,
-  `pathDeclarationsIn`, `placeSourceFiles`, `moduleOfFile`, `isSidecar`, `isIndex` and `targetPath`.
+- `readSourceFiles`,
+  `readPlacementData`,
+  `readDecidedRows`,
+  `readEveryDecidedRow`,
+  `pathDeclarationsIn`,
+  `placeSourceFiles`,
+  `moduleOfFile`,
+  `isSidecar`,
+  `isIndex` and `targetPath`.
 - The group record consumed by the placement reading,
   read from the fixture `group.json` by `readGroupRecord` during capture.
 - The old index splitting behavior used by `splitIndex`,
@@ -75,7 +82,8 @@ Their needed behavior is reported as a missing shared dependency.
 
 ## Limitations and gaps
 
-- The capture helper is not committed (`SCR`, `NMJ`).
+- The capture helper is not committed (`SCR`,
+  `NMJ`).
   The corpus and `index.json` are the durable oracle.
 - Missing file system errors from `readFile` are not compared as exact messages,
   because Node and Rust report operating system errors differently.

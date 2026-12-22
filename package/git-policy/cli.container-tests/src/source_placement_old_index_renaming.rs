@@ -1,5 +1,9 @@
 //! What:
-//!  Renaming the one name a carried line changes: module, path value, use module, list file and fence.
+//!  Renaming the one name a carried line changes:
+//!  module,
+//!  path value,
+//!  use module,
+//!  list file and fence.
 //! Why:
 //!  Every rename replaces only the name the placement changes,
 //!  leaving every other character as the old index wrote it.

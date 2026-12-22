@@ -21,7 +21,8 @@ use crate::source_placement_text_lines::{
 /// Import sorted sets for declared names.
 use std::collections::BTreeSet;
 
-/// The module name one line declares, when the line is a `mod` declaration.
+/// The module name one line declares,
+/// when the line is a `mod` declaration.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

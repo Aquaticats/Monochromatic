@@ -1,9 +1,14 @@
 //! What:
-//!  Where the mover places one file: a row, a split, a refusal or its own module rules.
+//!  Where the mover places one file:
+//!  a row,
+//!  a split,
+//!  a refusal or its own module rules.
 //! Why:
 //!  The rules follow the placement guide's order and answer the one reading every caller uses.
-//!  A folder's index goes to its one target or splits, a test target root takes its decided row,
-//!  a sidecar follows its subject, and any other file takes its own module's rules.
+//!  A folder's index goes to its one target or splits,
+//!  a test target root takes its decided row,
+//!  a sidecar follows its subject,
+//!  and any other file takes its own module's rules.
 //!  Captured from `native-source-placement-one-files-placement.ts`.
 //!
 //! In TS you'd write (pseudocode):
@@ -11,7 +16,8 @@
 //! // import { placementRowOfOneFile } from './native-source-folder-placement-one-files-placement.ts';
 //! ```
 
-/// Import placement records, errors and callback types.
+/// Import placement records,
+/// errors and callback types.
 use crate::source_placement::{
     FolderTarget,
     OneFilesPlacement,
@@ -30,7 +36,8 @@ use crate::source_placement_the_row_of_a_files_own_module::{
     as_one_files_placement,
     row_by_its_own_module,
 };
-/// Import the folder reader, index target choice and decided row reader.
+/// Import the folder reader,
+/// index target choice and decided row reader.
 use crate::source_placement_reading_where_a_file_stands::{
     decided_row_of,
     the_folder_the_file_stands_in,
@@ -43,7 +50,9 @@ use std::collections::BTreeSet;
 
 /// The inputs of placing one file through the placement rules.
 pub struct OneFilePlacementInput<'a> {
-    /// The shared data, decided rows, group and crate names.
+    /// The shared data,
+    /// decided rows,
+    /// group and crate names.
     pub inputs: PlacementInputs<'a>,
     /// The folder the walk was handed.
     pub folder: &'a str,
@@ -55,13 +64,15 @@ pub struct OneFilePlacementInput<'a> {
     pub file: &'a SourceFile,
     /// The sidecars a chain of subjects has followed.
     pub chain: Option<&'a BTreeSet<String>>,
-    /// The folder the file stands in, when already read.
+    /// The folder the file stands in,
+    /// when already read.
     pub own: Option<&'a TheFolderAFileStandsIn>,
     /// A caller's own order for a sidecar's subject.
     pub place_the_subject: Option<&'a TheCallersOrderForASubject<'a>>,
 }
 
-/// The words saying how many targets a folder has, for a refusal that names the count.
+/// The words saying how many targets a folder has,
+/// for a refusal that names the count.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -79,7 +90,10 @@ pub fn folder_targets_sentence(folder_targets: &[FolderTarget]) -> String {
     return format!("several targets ({})", names.join(", "));
 }
 
-/// Where the mover places one file, as its row, split, refusal or own rules.
+/// Where the mover places one file,
+/// as its row,
+/// split,
+/// refusal or own rules.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

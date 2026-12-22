@@ -1,8 +1,11 @@
 //! What:
 //!  The row the placement rules name for one file's own module.
 //! Why:
-//!  A row of the planning data places first, then the split rule, then the folder's one target,
-//!  then a decided row, then the whole-folder target of an already moved file.
+//!  A row of the planning data places first,
+//!  then the split rule,
+//!  then the folder's one target,
+//!  then a decided row,
+//!  then the whole-folder target of an already moved file.
 //!  A file no rule places is refused by a sentence naming it.
 //!  Captured from `native-source-folder-placement-the-row-of-a-files-own-module.ts`.
 //!
@@ -11,7 +14,8 @@
 //! // import { placeByItsOwnModule, rowByItsOwnModule } from './native-source-folder-placement-the-row-of-a-files-own-module.ts';
 //! ```
 
-/// Import placement records, errors and inputs.
+/// Import placement records,
+/// errors and inputs.
 use crate::source_placement::{
     OneFilesPlacement,
     PlacementDataError,
@@ -22,7 +26,8 @@ use crate::source_placement::{
     SourceFile,
     TheFolderAFileStandsIn,
 };
-/// Import folder name splitting, decided row reading and path targeting.
+/// Import folder name splitting,
+/// decided row reading and path targeting.
 use crate::source_placement_reading_the_planning_data::folder_named;
 use crate::source_placement_reading_where_a_file_stands::{
     decided_row_of,
@@ -93,7 +98,8 @@ pub fn place_by_its_own_module(
     }
 }
 
-/// The row the rules of one file's own module name, or the refusal.
+/// The row the rules of one file's own module name,
+/// or the refusal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

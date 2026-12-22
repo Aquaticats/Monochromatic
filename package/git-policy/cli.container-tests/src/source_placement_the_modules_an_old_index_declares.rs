@@ -1,7 +1,9 @@
 //! What:
-//!  What each line of an old index declares, the lines a new index carries and preambles.
+//!  What each line of an old index declares,
+//!  the lines a new index carries and preambles.
 //! Why:
-//!  A `mod` line is looked up by its declared name, a `use` item by its first module,
+//!  A `mod` line is looked up by its declared name,
+//!  a `use` item by its first module,
 //!  and a list entry by the module its file is declared by.
 //!  An index whose every line declares a child folder that already has its own target is retired.
 //!  Captured from `native-source-folder-placement-the-modules-an-old-index-declares.ts`.
@@ -18,7 +20,8 @@ use crate::source_placement::{
     SourceFile,
 };
 use crate::source_placement_group_record::TheGroupOfEachTargetFolder;
-/// Import the directory helper, source folder targets and old-index readers.
+/// Import the directory helper,
+/// source folder targets and old-index readers.
 use crate::source_placement_reading_where_a_file_stands::{
     dirname_of,
     source_folder_targets_of,
@@ -39,7 +42,8 @@ use crate::source_placement_the_names_of_a_file::is_index;
 /// Import sorted maps for placements and module lookups.
 use std::collections::BTreeMap;
 
-/// The placement of every module one old index looks up, keyed by its declared name.
+/// The placement of every module one old index looks up,
+/// keyed by its declared name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -168,7 +172,8 @@ pub fn declared_modules_of(
     return declared;
 }
 
-/// The child folders one old index declares and nothing else, if it is to retire.
+/// The child folders one old index declares and nothing else,
+/// if it is to retire.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -223,7 +228,8 @@ pub fn index_carries_nothing_but_child_folders(
     return Some(names);
 }
 
-/// Each target folder's opening sentence line, keyed by the folder's name.
+/// Each target folder's opening sentence line,
+/// keyed by the folder's name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -262,7 +268,8 @@ pub fn preambles_of(
     return preambles;
 }
 
-/// The `mod` lines and `use` items of one new index's text, without its top doc.
+/// The `mod` lines and `use` items of one new index's text,
+/// without its top doc.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

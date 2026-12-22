@@ -1,5 +1,6 @@
 //! What:
-//!  Shared records, refusals and public surface of the source-folder placement cycle.
+//!  Shared records,
+//!  refusals and public surface of the source-folder placement cycle.
 //! Why:
 //!  The placement readers and row rules pass the same typed planning rows,
 //!  source files and answers between each other,
@@ -28,7 +29,8 @@ use std::fmt;
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct PlacementRow {
-    /// The plan's crate name, renamed because `crate` is a Rust keyword.
+    /// The plan's crate name,
+    /// renamed because `crate` is a Rust keyword.
     #[serde(rename = "crate")]
     pub crate_name: String,
     /// The target folder under the crate's `src`.
@@ -115,7 +117,8 @@ pub struct SourceFile {
     pub declared_by: Vec<String>,
 }
 
-/// One file's placement, with its target and placing rule.
+/// One file's placement,
+/// with its target and placing rule.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -136,7 +139,8 @@ pub struct FilePlacement {
     pub target_folder: String,
     /// The `crate::` path segment of the target folder.
     pub module_path: String,
-    /// The shelf the target folder stands under, when it has one.
+    /// The shelf the target folder stands under,
+    /// when it has one.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub shelf: Option<String>,
     /// The crate the file goes to.
@@ -146,7 +150,8 @@ pub struct FilePlacement {
     pub rule: String,
 }
 
-/// One file the data places nothing for, with its refusal sentence.
+/// One file the data places nothing for,
+/// with its refusal sentence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -204,7 +209,8 @@ pub struct RetiredIndexTopDoc {
     pub folder: String,
     /// The child folders its `mod` lines declared.
     pub children: Vec<String>,
-    /// Its paragraph, note and pseudocode fence.
+    /// Its paragraph,
+    /// note and pseudocode fence.
     pub top_doc: String,
 }
 
@@ -261,7 +267,10 @@ pub struct PlacementRowAnswer {
     pub rule: String,
 }
 
-/// Where one file goes, as a row, a split, a refusal or its own rules.
+/// Where one file goes,
+/// as a row,
+/// a split,
+/// a refusal or its own rules.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -327,7 +336,8 @@ pub struct PlacementInputs<'a> {
     pub data: &'a PlacementData,
     /// Every decided row keyed by the path its round wrote.
     pub decided: &'a BTreeMap<String, PlacementRow>,
-    /// The group record, when the caller holds one.
+    /// The group record,
+    /// when the caller holds one.
     pub group: Option<&'a TheGroupOfEachTargetFolder>,
     /// The program crate's name.
     pub program_crate: &'a str,
@@ -335,7 +345,8 @@ pub struct PlacementInputs<'a> {
     pub source_folder: &'a str,
 }
 
-/// What the planning data could not answer, which no retry mends.
+/// What the planning data could not answer,
+/// which no retry mends.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

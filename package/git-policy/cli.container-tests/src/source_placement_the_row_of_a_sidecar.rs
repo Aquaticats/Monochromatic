@@ -1,5 +1,6 @@
 //! What:
-//!  The row one sidecar takes from its subject, with the sidecar's own file name.
+//!  The row one sidecar takes from its subject,
+//!  with the sidecar's own file name.
 //! Why:
 //!  A subject of the sidecar's own folder is followed to its placement,
 //!  a subject of another folder to its planning row,
@@ -11,7 +12,8 @@
 //! // import { theRowOfASidecar } from './native-source-folder-placement-the-row-of-a-sidecar.ts';
 //! ```
 
-/// Import placement records, errors and callback types.
+/// Import placement records,
+/// errors and callback types.
 use crate::source_placement::{
     OneFilesPlacement,
     PlacementDataError,
@@ -22,7 +24,8 @@ use crate::source_placement::{
     TheFolderAFileStandsIn,
     TheSubjectFilesRow,
 };
-/// Import the subject reader, folder reader and index checks.
+/// Import the subject reader,
+/// folder reader and index checks.
 use crate::source_placement_reading_the_subject_of_a_sidecar::{
     SubjectAnswer,
     is_a_sidecar_that_follows_a_subject,
@@ -39,7 +42,8 @@ use crate::source_placement_the_target_folders_of_an_index::index_target_of;
 use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 
-/// The placement a sidecar takes, which is its subject's row with the sidecar's own name.
+/// The placement a sidecar takes,
+/// which is its subject's row with the sidecar's own name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

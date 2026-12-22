@@ -1,5 +1,6 @@
 //! What:
-//!  The folder a file stands in with its targets, and the decided row that places it.
+//!  The folder a file stands in with its targets,
+//!  and the decided row that places it.
 //! Why:
 //!  A walk file of a nested folder takes that folder's targets,
 //!  and a decided row is found at the file's own path or at the key carrying the data level.
@@ -33,7 +34,8 @@ use crate::source_placement_the_path_a_placed_file_takes::{
 use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 
-/// The directory part of a forward-slash path, as Node's `path.dirname` returns it.
+/// The directory part of a forward-slash path,
+/// as Node's `path.dirname` returns it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -50,7 +52,8 @@ pub fn dirname_of(path: &str) -> String {
     }
 }
 
-/// The targets the data gives one source folder, read at its path and at its level key.
+/// The targets the data gives one source folder,
+/// read at its path and at its level key.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -114,7 +117,8 @@ pub struct DecidedRowAnswer {
     pub by_key: bool,
 }
 
-/// The decided row that places one file, read from its key and target ends.
+/// The decided row that places one file,
+/// read from its key and target ends.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

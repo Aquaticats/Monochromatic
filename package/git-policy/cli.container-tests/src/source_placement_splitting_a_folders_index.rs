@@ -11,7 +11,8 @@
 //! // import { placeIndexFile, splitIndex } from './native-source-folder-placement-splitting-a-folders-index.ts';
 //! ```
 
-/// Import placement records, errors and inputs.
+/// Import placement records,
+/// errors and inputs.
 use crate::source_placement::{
     FilePlacement,
     OneFilesPlacement,
@@ -49,7 +50,8 @@ use std::collections::BTreeMap;
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SplitIndexAnswer {
-    /// The new indexes, reported folders and old paragraph.
+    /// The new indexes,
+    /// reported folders and old paragraph.
     Split {
         /// One new index per target folder receiving material.
         indexes: Vec<SplitIndexPlacement>,
@@ -62,7 +64,10 @@ pub enum SplitIndexAnswer {
     Refusals(Vec<String>),
 }
 
-/// Where one folder's own index goes: whole, split, retired or refused.
+/// Where one folder's own index goes:
+/// whole,
+/// split,
+/// retired or refused.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -88,7 +93,8 @@ pub enum IndexFilePlacement {
     Refusals(Vec<String>),
 }
 
-/// Where one folder's own index goes, and what it becomes.
+/// Where one folder's own index goes,
+/// and what it becomes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

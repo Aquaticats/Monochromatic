@@ -1,8 +1,10 @@
 //! What:
-//!  Reading the group record file into shelves, libraries and target folder rows.
+//!  Reading the group record file into shelves,
+//!  libraries and target folder rows.
 //! Why:
 //!  A fixture names its own group file,
-//!  and the placement path rules need the shelves, rows and libraries without the wider validation check.
+//!  and the placement path rules need the shelves,
+//!  rows and libraries without the wider validation check.
 //!  Malformed shelves and rows are refused with the group-related error message.
 //!  Captured from `the-group-of-each-target-folder-reading-the-record.ts`.
 //!
@@ -37,7 +39,8 @@ pub const THE_GROUP_FILE: &str = "package/git-policy/cli/layout-placement/the-gr
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GroupRecordError {
-    /// The findings this reading made, each naming its shelf or row.
+    /// The findings this reading made,
+    /// each naming its shelf or row.
     findings: Vec<String>,
 }
 
@@ -65,7 +68,8 @@ impl GroupRecordError {
         return "TheGroupOfEachTargetFolderError";
     }
 
-    /// The findings the refusal reports, in the order made.
+    /// The findings the refusal reports,
+    /// in the order made.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -102,7 +106,8 @@ impl fmt::Display for GroupRecordError {
 /// The standard error trait for the group refusal.
 impl std::error::Error for GroupRecordError {}
 
-/// The strings a JSON array member holds, ignoring non-string entries.
+/// The strings a JSON array member holds,
+/// ignoring non-string entries.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -123,7 +128,8 @@ fn texts_of(value: Option<&Value>) -> Vec<String> {
     return texts;
 }
 
-/// Read one shelf member, refusing a wrong kind or missing purpose.
+/// Read one shelf member,
+/// refusing a wrong kind or missing purpose.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -174,7 +180,8 @@ fn shelf_of(
     });
 }
 
-/// Read one target folder row, refusing one that lacks its four strings.
+/// Read one target folder row,
+/// refusing one that lacks its four strings.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -221,7 +228,8 @@ fn row_of_record(
     });
 }
 
-/// Read one parsed group record into shelves, libraries and target rows.
+/// Read one parsed group record into shelves,
+/// libraries and target rows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

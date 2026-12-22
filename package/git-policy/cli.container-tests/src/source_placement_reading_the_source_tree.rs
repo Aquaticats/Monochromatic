@@ -1,7 +1,9 @@
 //! What:
-//!  Reading one source folder's files, the crate's `#[path]` declarations and its manifest roots.
+//!  Reading one source folder's files,
+//!  the crate's `#[path]` declarations and its manifest roots.
 //! Why:
-//!  A sidecar's subject is found from a `#[path]` line, an index `mod` line or a name,
+//!  A sidecar's subject is found from a `#[path]` line,
+//!  an index `mod` line or a name,
 //!  and the walk enters each folder once and never descends a link.
 //!  The crate root and folder are injected so fixtures name their own tree.
 //!  Captured from `native-source-folder-placement-reading-the-source-tree.ts` and `source-tree-files.ts`.
@@ -11,7 +13,8 @@
 //! // import { pathDeclarationsIn, readPathDeclarations, readSourceFiles, theLastDeclarerOfEachName } from './native-source-folder-placement-reading-the-source-tree.ts';
 //! ```
 
-/// Import the data refusal, source file record and answer type.
+/// Import the data refusal,
+/// source file record and answer type.
 use crate::source_placement::{
     PlacementDataError,
     ReadSourceFilesAnswer,
@@ -33,7 +36,9 @@ use std::fs;
 use std::path::Path;
 use std::path::PathBuf;
 
-/// Every regular file below one folder, in sorted path text order, never descending a link.
+/// Every regular file below one folder,
+/// in sorted path text order,
+/// never descending a link.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -47,7 +52,8 @@ pub fn source_tree_files(root: &Path) -> Result<Vec<PathBuf>, std::io::Error> {
     return Ok(files);
 }
 
-/// Every regular file below one folder, in the order folders were read.
+/// Every regular file below one folder,
+/// in the order folders were read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -79,7 +85,8 @@ fn files_under(
     return Ok(());
 }
 
-/// Every `#[path = "..."]` name of one source text, in the order it writes them.
+/// Every `#[path = "..."]` name of one source text,
+/// in the order it writes them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -115,7 +122,8 @@ fn path_names_in(text: &str) -> Vec<String> {
     return names;
 }
 
-/// The declaring files' paths for each declared name, in the walk's order.
+/// The declaring files' paths for each declared name,
+/// in the walk's order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -135,7 +143,8 @@ pub fn path_declarations_in(
     return declarers;
 }
 
-/// Every `#[path]` line of the crate's sources, read once.
+/// Every `#[path]` line of the crate's sources,
+/// read once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -164,7 +173,8 @@ pub fn read_path_declarations(
     return Ok(path_declarations_in(&sources));
 }
 
-/// The one declaring file of each `#[path]` name, keeping the last in walk order.
+/// The one declaring file of each `#[path]` name,
+/// keeping the last in walk order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
