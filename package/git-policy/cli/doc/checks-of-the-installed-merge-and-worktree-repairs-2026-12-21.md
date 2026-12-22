@@ -413,3 +413,24 @@ This is a test and source record.
 It records no owner acceptance or authorization to discard any unverified checkout.
 
 [unmounted-issue]: https://github.com/Aquaticats/Monochromatic/issues/7191
+
+## Checking the installed handler after an interrupted add at 2026-12-22T06:21:24-05:00
+
+Codex verified the signed release commit `7fb8b8f43a3`,
+the release checksum and the build attestation for `0.6.1-alpha.133`.
+The standard installer updated the lock in `f2f73ecef77`.
+The ordinary executable and atomically installed root handler had the same SHA256 digest as the verified download.
+The owner authorized the handler update and chose ZFS snapshots in place of a separate backup.
+
+The published executable omits the switches that interrupt a test add.
+It could not create the interrupted state on its own.
+At `1a34fce6b24` the fixture creates that state with the instrumented build,
+then uses `CLI_GIT_ZFS_ADD_RECOVERY_WRAPPER` for both subsequent Git requests and the mount handler.
+The selector checks that the path is absolute and refers to a file.
+Codex compared the executable's digest on the host and inside the guest,
+then checked the selected path in every recovery transcript.
+The encrypted guest passed the late mount,
+unmounted clone and independent worktree tests with the release.
+Those tests cover preservation of a still registered clone.
+They do not reconstruct the registration lost on the host before the update.
+No discarded host data or additional owner acceptance is recorded here.
