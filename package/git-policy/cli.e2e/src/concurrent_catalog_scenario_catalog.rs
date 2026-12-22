@@ -127,6 +127,39 @@ const CATALOG_ROWS: [CatalogRow; 39] = [
     CatalogRow { name: "replay-unavailable-disjoint-burst", group: ScenarioGroup::Concurrency, summary: "4 to 8 agents commit disjoint paths on a Git without merge-tree --merge-base; each lands or fails fast", minimum_git: None, replay_plumbing: Some(ReplayPlumbingDependency::Absent), expected_violations: None },
 ];
 
+/// The checked-in reference is independent of both runtime dispatchers.
+/// A count alone cannot detect a swap between groups or a repeated name.
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ExpectedEntry {
+    name: String,
+    group: ScenarioGroup,
+}
+
+/// Compare the entire catalog before narrowing to the caller's version and name filters.
+/// Removing or reordering a scenario cannot turn a full run green.
+pub fn verify_complete_catalog(catalog: &[ScenarioDefinition]) -> Result<(), String> {
+    validate_scenario_catalog(catalog)?;
+    let saved: Vec<ExpectedEntry> = serde_json::from_str(include_str!(
+        "../fixtures/concurrent-commit-suite/current-service/catalog.json"
+    )).map_err(|error| return format!("cannot read the reference scenario names: {error}"))?;
+    for (index, expected) in saved.iter().enumerate() {
+        let Some(actual) = catalog.get(index) else {
+            return Err(format!("concurrent catalog is missing {}", expected.name));
+        };
+        if actual.name != expected.name || actual.group != expected.group {
+            return Err(format!(
+                "concurrent catalog expected {} ({:?}) at position {}, found {} ({:?})",
+                expected.name, expected.group, index + 1, actual.name, actual.group,
+            ));
+        }
+    }
+    if let Some(extra) = catalog.get(saved.len()) {
+        return Err(format!("unlisted concurrent scenario {}", extra.name));
+    }
+    return Ok(());
+}
+
 /// What:
 ///  Convert one static row into an owned catalog entry.
 /// Why:

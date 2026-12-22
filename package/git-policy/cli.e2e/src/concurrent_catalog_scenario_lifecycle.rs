@@ -393,15 +393,6 @@ async fn run_started_scenario<R: ConcurrentCatalogScenarioRuntime>(
         )
         .await?;
     let violations = check_invariants(&observation);
-    // Record only during the disposable cross-runtime comparison.
-    // The selected scenarios and their names come from the compiled catalog.
-    if let Some(path) = std::env::var_os("E2E_COMPARE_OBSERVATIONS") {
-        let file = PathBuf::from(path).join(format!("{}.json", definition.name));
-        let handle = std::fs::File::create_new(&file)
-            .map_err(|error| return format!("create comparison file {}: {error}", file.display()))?;
-        serde_json::to_writer(handle, &(&definition.name, git_version, &observation, &violations))
-            .map_err(|error| return format!("record {}: {error}", file.display()))?;
-    }
     let verdict = judge(&definition.verdict_definition(), violations.as_slice());
     let snapshot = ledger.snapshot();
     let attempts = summarize_attempts(

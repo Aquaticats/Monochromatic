@@ -237,3 +237,26 @@ fn git_fit_matches_every_skip_matrix_row() {
         }
     }
 }
+
+/// The independent reference catches a missing entry even when the remaining catalog is valid.
+#[test]
+fn complete_suite_rejects_a_removed_repeated_or_reassigned_scenario() {
+    let mut definitions = super::scenario_catalog();
+    super::verify_complete_catalog(&definitions).expect("the full catalog is recognized");
+    let last = definitions.pop().expect("the reference has a final scenario");
+    let omission = super::verify_complete_catalog(&definitions).expect_err("one row is absent");
+    assert!(omission.contains(&last.name), "{omission}");
+    definitions.push(last.clone());
+    definitions.push(last);
+    let repeated = super::verify_complete_catalog(&definitions).expect_err("duplicate endpoint");
+    assert!(repeated.contains("duplicate"), "{repeated}");
+    let mut extra = definitions.pop().expect("the repeated scenario");
+    extra.name.push_str("-unlisted");
+    definitions.push(extra.clone());
+    let unexpected = super::verify_complete_catalog(&definitions).expect_err("new scenario");
+    assert!(unexpected.contains(&extra.name), "{unexpected}");
+    definitions.pop();
+    definitions.reverse();
+    let moved = super::verify_complete_catalog(&definitions).expect_err("wrong order");
+    assert!(moved.contains("expected"), "{moved}");
+}
