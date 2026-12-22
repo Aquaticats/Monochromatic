@@ -1,0 +1,20 @@
+{
+  "expected": {
+    "ok": true,
+    "value": true
+  },
+  "name": "uses-folder-matches-module-path",
+  "request": {
+    "base": "links",
+    "folder": "native/reader_folder",
+    "modulePaths": {
+      "target_one": "a_group::the_lock"
+    },
+    "newSourceText": {
+      "src/native/other_folder/reader.rs": "use crate::a_group::the_lock::item;\n",
+      "src/native/reader_folder/reader.rs": "use crate::a_group::the_lock::item;\n"
+    },
+    "operation": "usesFolder",
+    "target": "target_one"
+  }
+}

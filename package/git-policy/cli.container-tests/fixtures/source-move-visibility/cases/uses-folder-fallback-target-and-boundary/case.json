@@ -1,0 +1,18 @@
+{
+  "expected": {
+    "ok": true,
+    "value": true
+  },
+  "name": "uses-folder-fallback-target-and-boundary",
+  "request": {
+    "base": "links",
+    "folder": "native/reader_folder",
+    "modulePaths": {},
+    "newSourceText": {
+      "src/native/reader_folder/other.rs": "use crate::the.lock;\n",
+      "src/native/reader_folder/reader.rs": "use crate::theXlock::item;\nuse crate::the.lock_v2;\n"
+    },
+    "operation": "usesFolder",
+    "target": "the.lock"
+  }
+}

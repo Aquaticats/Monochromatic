@@ -1,0 +1,17 @@
+{
+  "expected": {
+    "ok": true,
+    "value": null
+  },
+  "name": "refuse-taken-link-names-same-path",
+  "request": {
+    "base": "links",
+    "moved": [
+      {
+        "from": "src/native/reader_folder/uses/source_folder",
+        "to": "src/native/reader_folder/uses/source_folder"
+      }
+    ],
+    "operation": "refuseTakenLinkNames"
+  }
+}

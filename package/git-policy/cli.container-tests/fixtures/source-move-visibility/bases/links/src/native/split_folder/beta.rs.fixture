@@ -1,0 +1,3 @@
+//! Beta.
+use crate::helper_folder::helper;
+pub struct Beta;

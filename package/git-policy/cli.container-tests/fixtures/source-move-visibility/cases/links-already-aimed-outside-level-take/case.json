@@ -1,0 +1,25 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      "src/native/reader_folder/uses/other_folder"
+    ]
+  },
+  "name": "links-already-aimed-outside-level-take",
+  "request": {
+    "base": "links",
+    "folderPaths": {
+      "target_one": "native/target_one"
+    },
+    "levelTake": true,
+    "links": [
+      {
+        "from": "src/native/reader_folder/uses/other_folder",
+        "to": "src/native/reader_folder/uses/target_other"
+      }
+    ],
+    "operation": "linksAlreadyAimed",
+    "sourceFolder": "native/source_folder",
+    "sourceRoot": "native"
+  }
+}

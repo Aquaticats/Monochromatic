@@ -1,0 +1,26 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      "src/native/reader_folder/uses/source_folder"
+    ]
+  },
+  "name": "links-already-aimed-kept-inside-move",
+  "request": {
+    "base": "links",
+    "folderPaths": {
+      "target_one": "native/target_one",
+      "target_two": "native/target_two"
+    },
+    "levelTake": false,
+    "links": [
+      {
+        "from": "src/native/reader_folder/uses/source_folder",
+        "to": "src/native/reader_folder/uses/target_one"
+      }
+    ],
+    "operation": "linksAlreadyAimed",
+    "sourceFolder": "native/source_folder",
+    "sourceRoot": "native"
+  }
+}

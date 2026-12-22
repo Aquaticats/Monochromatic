@@ -1,0 +1,66 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "links": [],
+      "made": [],
+      "removed": []
+    }
+  },
+  "name": "link-moves-leaving-no-uses-folder",
+  "request": {
+    "base": "links",
+    "folderPaths": {
+      "plain_folder": "native/plain_folder",
+      "target_one": "native/target_one"
+    },
+    "leaving": {
+      "everyPlacement": [
+        {
+          "crate": "cli",
+          "module": "mod",
+          "modulePath": "target_one",
+          "rule": "fixture row",
+          "source": "native/plain_folder/mod.rs",
+          "target": "native/target_one/mod.rs",
+          "targetFolder": "target_one",
+          "targetModule": "mod"
+        }
+      ],
+      "folder": "native/plain_folder",
+      "folderName": "plain_folder",
+      "modules": [
+        "mod"
+      ],
+      "sources": [
+        "native/plain_folder/mod.rs"
+      ],
+      "theFolderGoes": false
+    },
+    "levelTake": false,
+    "modulePaths": {
+      "plain_folder": "native::plain_folder",
+      "target_one": "native::target_one"
+    },
+    "newSourceText": {
+      "src/native/plain_folder/mod.rs": "pub mod plain;\n",
+      "src/native/reader_folder/reader.rs": "use crate::plain_folder::plain;\n"
+    },
+    "oldFolder": "plain_folder",
+    "operation": "linkMoves",
+    "placements": [
+      {
+        "crate": "cli",
+        "module": "mod",
+        "modulePath": "target_one",
+        "rule": "fixture row",
+        "source": "native/plain_folder/mod.rs",
+        "target": "native/target_one/mod.rs",
+        "targetFolder": "target_one",
+        "targetModule": "mod"
+      }
+    ],
+    "sourceFolder": "native/plain_folder",
+    "sourceRoot": "native"
+  }
+}

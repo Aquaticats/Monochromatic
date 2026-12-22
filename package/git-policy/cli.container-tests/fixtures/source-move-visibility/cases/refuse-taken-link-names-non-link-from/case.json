@@ -1,0 +1,17 @@
+{
+  "expected": {
+    "ok": true,
+    "value": null
+  },
+  "name": "refuse-taken-link-names-non-link-from",
+  "request": {
+    "base": "links",
+    "moved": [
+      {
+        "from": "src/native/reader_folder/reader.rs",
+        "to": "src/native/reader_folder/uses/source_folder"
+      }
+    ],
+    "operation": "refuseTakenLinkNames"
+  }
+}

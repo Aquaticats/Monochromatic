@@ -1,0 +1,2 @@
+//! Helper.
+pub fn helper() {}

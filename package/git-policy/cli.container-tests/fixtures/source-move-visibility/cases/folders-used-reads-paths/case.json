@@ -1,0 +1,51 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "target_one": [
+        "first",
+        "item",
+        "old_child",
+        "second"
+      ],
+      "target_two": [
+        "other_folder",
+        "testing",
+        "value"
+      ]
+    }
+  },
+  "name": "folders-used-reads-paths",
+  "request": {
+    "base": "links",
+    "newSourceText": {
+      "src/native/elsewhere/file.rs": "use crate::ignored::x;\n",
+      "src/native/split_folder/alpha.rs": "use crate::first::item;\nuse crate::first::second::Thing;\nuse crate::split_folder::old_child::Old;\nuse crate::Upper::No;\n",
+      "src/native/split_folder/beta.rs": "fn t() { crate::testing::helper(); crate::other_folder::value::V; }\n"
+    },
+    "oldFolder": "split_folder",
+    "operation": "foldersUsed",
+    "placements": [
+      {
+        "crate": "cli",
+        "module": "alpha",
+        "modulePath": "target_one",
+        "rule": "fixture row",
+        "source": "native/split_folder/alpha.rs",
+        "target": "native/target_one/alpha.rs",
+        "targetFolder": "target_one",
+        "targetModule": "alpha"
+      },
+      {
+        "crate": "cli",
+        "module": "beta",
+        "modulePath": "target_two",
+        "rule": "fixture row",
+        "source": "native/split_folder/beta.rs",
+        "target": "native/target_two/beta.rs",
+        "targetFolder": "target_two",
+        "targetModule": "beta"
+      }
+    ]
+  }
+}

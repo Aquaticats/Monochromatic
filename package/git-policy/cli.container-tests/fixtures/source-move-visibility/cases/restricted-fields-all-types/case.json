@@ -1,0 +1,55 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "field": "open_field",
+        "line": 3,
+        "type": "Open",
+        "typeVisibility": "pub"
+      },
+      {
+        "field": "crate_field",
+        "line": 4,
+        "type": "Open",
+        "typeVisibility": "pub"
+      },
+      {
+        "field": "super_field",
+        "line": 8,
+        "type": "Carried",
+        "typeVisibility": "pub(crate)"
+      },
+      {
+        "field": "scoped_field",
+        "line": 9,
+        "type": "Carried",
+        "typeVisibility": "pub(crate)"
+      },
+      {
+        "field": "private_field",
+        "line": 13,
+        "type": "Private",
+        "typeVisibility": ""
+      },
+      {
+        "field": "variant_like",
+        "line": 16,
+        "type": "Choice",
+        "typeVisibility": "pub(super)"
+      },
+      {
+        "field": "first",
+        "line": 19,
+        "type": "Joined",
+        "typeVisibility": "pub(crate)"
+      }
+    ]
+  },
+  "name": "restricted-fields-all-types",
+  "request": {
+    "base": "empty",
+    "operation": "restrictedFieldsOf",
+    "text": "pub(super) field_before_any_type: u8,\npub struct Open {\n    pub(super) open_field: u8,\n    pub(crate) crate_field: u8,\n    pub public_field: u8,\n}\npub(crate) struct Carried {\n    pub(super) super_field: u8,\n    pub(in crate::x) scoped_field: u8,\n    plain_field: u8,\n}\nstruct Private {\n    pub(super) private_field: u8,\n}\npub(super) enum Choice {\n    pub(in crate::x) variant_like: u8,\n}\npub(crate) union Joined {\n    pub(super) first: u8,\n}"
+  }
+}
