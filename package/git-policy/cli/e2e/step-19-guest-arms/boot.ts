@@ -95,7 +95,8 @@ const failingProviders: readonly FailingProvider[] = [
     breaks: [
       `zfs unmount ${nestedMountpoint} > /dev/null 2>&1 || true`,
       `zfs unmount ${directChildMountpoint} > /dev/null 2>&1 || true`,
-      `zfs unmount ${checkoutPath}`,
+      `findmnt --noheadings --raw --output TARGET,SOURCE --submounts ${checkoutPath}`,
+      `umount --recursive ${checkoutPath}`,
       `mv ${fixtureRoot}/checkout-key ${fixtureRoot}/checkout-key.aside`,
     ],
     restores: [
@@ -110,6 +111,8 @@ const failingProviders: readonly FailingProvider[] = [
     breaks: [
       `zfs unmount ${nestedMountpoint} > /dev/null 2>&1 || true`,
       `zfs unmount ${directChildMountpoint} > /dev/null 2>&1 || true`,
+      `findmnt --noheadings --raw --output TARGET,SOURCE --submounts ${checkoutPath}`,
+      `umount --recursive ${checkoutPath}`,
       `zfs set canmount=off ${checkoutDataset}`,
     ],
     restores: [

@@ -1505,7 +1505,7 @@
               "exec",
               "guest-a",
               "--",
-              "test \"$(hostname)\" = mvm-guest-a && sudo --non-interactive -- timeout 240 sh -ec 'export PATH=/opt/openzfs-2.4.4/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nset -eu\necho \"STEP19-FAILING half=break-key\"\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/package/vm-builder/cli/output > /dev/null 2>&1 || true\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/nested-output > /dev/null 2>&1 || true\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout\nmv /var/lib/zfs-step19-fixture/checkout-key /var/lib/zfs-step19-fixture/checkout-key.aside'"
+              "test \"$(hostname)\" = mvm-guest-a && sudo --non-interactive -- timeout 240 sh -ec 'export PATH=/opt/openzfs-2.4.4/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nset -eu\necho \"STEP19-FAILING half=break-key\"\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/package/vm-builder/cli/output > /dev/null 2>&1 || true\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/nested-output > /dev/null 2>&1 || true\nfindmnt --noheadings --raw --output TARGET,SOURCE --submounts /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout\numount --recursive /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout\nmv /var/lib/zfs-step19-fixture/checkout-key /var/lib/zfs-step19-fixture/checkout-key.aside'"
             ]
           },
           {
@@ -1582,7 +1582,7 @@
               "exec",
               "guest-a",
               "--",
-              "test \"$(hostname)\" = mvm-guest-a && sudo --non-interactive -- timeout 240 sh -ec 'export PATH=/opt/openzfs-2.4.4/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nset -eu\necho \"STEP19-FAILING half=break-checkout-mount\"\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/package/vm-builder/cli/output > /dev/null 2>&1 || true\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/nested-output > /dev/null 2>&1 || true\nzfs set canmount=off zfsstep19/ROOT/home/monochromatic-git-checkout'"
+              "test \"$(hostname)\" = mvm-guest-a && sudo --non-interactive -- timeout 240 sh -ec 'export PATH=/opt/openzfs-2.4.4/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nset -eu\necho \"STEP19-FAILING half=break-checkout-mount\"\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/package/vm-builder/cli/output > /dev/null 2>&1 || true\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/nested-output > /dev/null 2>&1 || true\nfindmnt --noheadings --raw --output TARGET,SOURCE --submounts /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout\numount --recursive /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout\nzfs set canmount=off zfsstep19/ROOT/home/monochromatic-git-checkout'"
             ]
           },
           {
@@ -3521,7 +3521,7 @@
               "exec",
               "guest-a",
               "--",
-              "test \"$(hostname)\" = guest-a && timeout 240 sh -ec 'export PATH=/opt/openzfs-2.4.4/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nset -eu\necho \"STEP19-FAILING half=break-key\"\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/package/vm-builder/cli/output > /dev/null 2>&1 || true\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/nested-output > /dev/null 2>&1 || true\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout\nmv /var/lib/zfs-step19-fixture/checkout-key /var/lib/zfs-step19-fixture/checkout-key.aside'"
+              "test \"$(hostname)\" = guest-a && timeout 240 sh -ec 'export PATH=/opt/openzfs-2.4.4/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nset -eu\necho \"STEP19-FAILING half=break-key\"\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/package/vm-builder/cli/output > /dev/null 2>&1 || true\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/nested-output > /dev/null 2>&1 || true\nfindmnt --noheadings --raw --output TARGET,SOURCE --submounts /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout\numount --recursive /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout\nmv /var/lib/zfs-step19-fixture/checkout-key /var/lib/zfs-step19-fixture/checkout-key.aside'"
             ]
           },
           {
@@ -3598,7 +3598,7 @@
               "exec",
               "guest-a",
               "--",
-              "test \"$(hostname)\" = guest-a && timeout 240 sh -ec 'export PATH=/opt/openzfs-2.4.4/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nset -eu\necho \"STEP19-FAILING half=break-checkout-mount\"\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/package/vm-builder/cli/output > /dev/null 2>&1 || true\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/nested-output > /dev/null 2>&1 || true\nzfs set canmount=off zfsstep19/ROOT/home/monochromatic-git-checkout'"
+              "test \"$(hostname)\" = guest-a && timeout 240 sh -ec 'export PATH=/opt/openzfs-2.4.4/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nset -eu\necho \"STEP19-FAILING half=break-checkout-mount\"\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/package/vm-builder/cli/output > /dev/null 2>&1 || true\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/nested-output > /dev/null 2>&1 || true\nfindmnt --noheadings --raw --output TARGET,SOURCE --submounts /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout\numount --recursive /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout\nzfs set canmount=off zfsstep19/ROOT/home/monochromatic-git-checkout'"
             ]
           },
           {
@@ -4976,7 +4976,7 @@
               "exec",
               "guest-a",
               "--",
-              "test \"$(hostname)\" = mvm-guest-a && sudo --non-interactive -- timeout 240 sh -ec 'export PATH=/opt/openzfs-2.4.4/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nset -eu\necho \"STEP19-FAILING half=break-key\"\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/package/vm-builder/cli/output > /dev/null 2>&1 || true\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/nested-output > /dev/null 2>&1 || true\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout\nmv /var/lib/zfs-step19-fixture/checkout-key /var/lib/zfs-step19-fixture/checkout-key.aside'"
+              "test \"$(hostname)\" = mvm-guest-a && sudo --non-interactive -- timeout 240 sh -ec 'export PATH=/opt/openzfs-2.4.4/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nset -eu\necho \"STEP19-FAILING half=break-key\"\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/package/vm-builder/cli/output > /dev/null 2>&1 || true\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/nested-output > /dev/null 2>&1 || true\nfindmnt --noheadings --raw --output TARGET,SOURCE --submounts /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout\numount --recursive /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout\nmv /var/lib/zfs-step19-fixture/checkout-key /var/lib/zfs-step19-fixture/checkout-key.aside'"
             ]
           },
           {
@@ -5053,7 +5053,7 @@
               "exec",
               "guest-a",
               "--",
-              "test \"$(hostname)\" = mvm-guest-a && sudo --non-interactive -- timeout 240 sh -ec 'export PATH=/opt/openzfs-2.4.4/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nset -eu\necho \"STEP19-FAILING half=break-checkout-mount\"\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/package/vm-builder/cli/output > /dev/null 2>&1 || true\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/nested-output > /dev/null 2>&1 || true\nzfs set canmount=off zfsstep19/ROOT/home/monochromatic-git-checkout'"
+              "test \"$(hostname)\" = mvm-guest-a && sudo --non-interactive -- timeout 240 sh -ec 'export PATH=/opt/openzfs-2.4.4/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nset -eu\necho \"STEP19-FAILING half=break-checkout-mount\"\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/package/vm-builder/cli/output > /dev/null 2>&1 || true\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/nested-output > /dev/null 2>&1 || true\nfindmnt --noheadings --raw --output TARGET,SOURCE --submounts /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout\numount --recursive /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout\nzfs set canmount=off zfsstep19/ROOT/home/monochromatic-git-checkout'"
             ]
           },
           {

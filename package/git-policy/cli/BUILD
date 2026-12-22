@@ -1327,6 +1327,16 @@ adhoc_tool(
     log_output=True,
 )
 
+# task //package/git-policy/cli:e2e:zfs-step-22-measurements
+# Workspace: runs host programs or toolchains from the workspace
+run_shell_command(
+    name="e2e.zfs-step-22-measurements",
+    command="exec cargo run --locked --offline --quiet --manifest-path ../cli.e2e/Cargo.toml --bin measure_guest_zfs_step_22 -- \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore", "//:mvm", "//package/git-policy/cli.e2e:sources"],
+    workdir=".",
+    tags=["manual"],
+)
+
 # task //package/git-policy/cli:e2e:start-probe
 # Workspace: runs host programs or toolchains from the workspace
 run_shell_command(

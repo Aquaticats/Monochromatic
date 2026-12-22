@@ -398,7 +398,9 @@ fn zfs_unmount_guest() {
     let_the_account_reach(checkout.as_path());
     write_passing_probe_record();
     prepare_the_store(checkout.as_path());
-    std::fs::create_dir_all(checkout.join(".git/worktrees").as_path())
+    // The account makes it, as its Git would: a command of the account puts its claim there, and one that root made
+    // refuses it.
+    as_the_account(|| return std::fs::create_dir_all(checkout.join(".git/worktrees").as_path()))
         .expect("the Git administration folder is made");
     let cache: String = make_the_cache_and_pin(sbin.as_str(), pool.as_str());
 
@@ -794,7 +796,9 @@ fn zfs_unmount_guest_kill_points() {
     let_the_account_reach(checkout.as_path());
     write_passing_probe_record();
     prepare_the_store(checkout.as_path());
-    std::fs::create_dir_all(checkout.join(".git/worktrees").as_path())
+    // The account makes it, as its Git would: a command of the account puts its claim there, and one that root made
+    // refuses it.
+    as_the_account(|| return std::fs::create_dir_all(checkout.join(".git/worktrees").as_path()))
         .expect("the Git administration folder is made");
     let _ = make_the_cache_and_pin(sbin.as_str(), pool.as_str());
     let _wall: std::path::PathBuf = std::path::PathBuf::from(account_cache());
