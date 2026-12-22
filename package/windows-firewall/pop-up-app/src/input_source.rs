@@ -1,9 +1,9 @@
 //! What:
-//!     Answers where the click that is being handled came from, as Windows'
-//!     `GetCurrentInputMessageSource` reports it.
+//!     Answers where the click that is being handled came from,
+//!     as Windows' `GetCurrentInputMessageSource` reports it.
 //! Why:
-//!     Only a click Windows calls HARDWARE may count as a person's answer; a
-//!     synthetic click is marked as needing Windows' permission window instead.
+//!     Only a click Windows calls HARDWARE may count as a person's answer;
+//!     a synthetic click is marked as needing Windows' permission window instead.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -14,8 +14,8 @@
 /// What:
 ///     `enum ClickSource` is the small classification the state machine acts on.
 /// Why:
-///     Pure Linux tests can pass either value without any Windows API, while the
-///     Windows layer supplies the real one from `GetCurrentInputMessageSource`.
+///     Pure Linux tests can pass either value without any Windows API,
+///     while the Windows layer supplies the real one from `GetCurrentInputMessageSource`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -24,19 +24,21 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ClickSource {
     /// What:
-    ///     `ClickSource::Hardware` means Windows reported origin `HARDWARE` for
-    ///     the mouse message being handled.
+    ///     `ClickSource::Hardware` means Windows reported origin `HARDWARE` for the mouse message being handled.
     /// Why:
-    ///     A physical mouse, touchpad or the virtual machine's hardware tablet
-    ///     produces this origin, so it is the one source that counts as a person.
+    ///     A physical mouse,
+    ///     touchpad or the virtual machine's hardware tablet produces this origin,
+    ///     so it is the one source that counts as a person.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// // 'hardware'
     /// ```
     Hardware,
-    /// Any other source: injected input, window messages with no source, or no
-    /// input source information at all.
+    /// Any other source:
+    /// injected input,
+    /// window messages with no source,
+    /// or no input source information at all.
     Other,
 }
 
@@ -45,8 +47,8 @@ pub enum ClickSource {
 ///     `GetCurrentInputMessageSource` is the User32 call that fills a
 ///     `INPUT_MESSAGE_SOURCE` for the message the window procedure is handling.
 /// Why:
-///     Windows itself labels a click's origin, which the measurement in design G
-///     showed separates real clicks from injected ones.
+///     Windows itself labels a click's origin,
+/// which the measurement in design G showed separates real clicks from injected ones.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -71,8 +73,8 @@ use windows_sys::Win32::UI::Input::IMO_HARDWARE;
 
 /// Import the structure the call fills with device type and origin.
 /// What:
-///     `INPUT_MESSAGE_SOURCE` has two `i32` fields: the device kind and the
-///     origin label Windows assigned.
+///     `INPUT_MESSAGE_SOURCE` has two `i32` fields:
+/// the device kind and the origin label Windows assigned.
 /// Why:
 ///     The call needs a mutable place to write its answer.
 ///
@@ -87,8 +89,9 @@ use windows_sys::Win32::UI::Input::INPUT_MESSAGE_SOURCE;
 ///     `fn current_click_source() -> ClickSource` asks Windows where the input
 ///     message currently being handled came from.
 /// Why:
-///     Every Allow, Block and choice callback calls this first, so a synthetic or
-///     window-message click cannot pass as a person's click.
+///     Every Allow,
+///     Block and choice callback calls this first,
+///     so a synthetic or window-message click cannot pass as a person's click.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -148,11 +151,11 @@ pub fn current_click_source() -> ClickSource {
 }
 
 /// What:
-///     `fn current_click_source() -> ClickSource` is the non-Windows stub used
-///     only by Linux builds and tests.
+///     `fn current_click_source() -> ClickSource` is the non-Windows stub used only by Linux builds and tests.
 /// Why:
-///     The pure logic compiles on Linux; no Linux window exists to produce a
-///     hardware click, so every call answers `Other`.
+///     The pure logic compiles on Linux;
+///     no Linux window exists to produce a hardware click,
+///     so every call answers `Other`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

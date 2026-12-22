@@ -2,8 +2,9 @@
 //!     Compiles the Slint markup into Rust bindings before Cargo builds the app.
 //! Why:
 //!     The Windows app needs typed access to the pop-up and choice-list windows
-//!     and their callbacks; Linux tests need only the pure logic, so the markup
-//!     compile is skipped for non-Windows targets.
+//!     and their callbacks;
+//!     Linux tests need only the pure logic,
+//!     so the markup compile is skipped for non-Windows targets.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

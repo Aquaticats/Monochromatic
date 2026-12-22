@@ -1,10 +1,9 @@
 //! What:
-//!     `wfwc-popup` is the one-question window the wfwc service starts for a
-//!     refused program.
+//!     `wfwc-popup` is the one-question window the wfwc service starts for a refused program.
 //! Why:
-//!     It reads one JSON question from standard input, shows the pop-up if it runs
-//!     on Windows, and writes one JSON answer line on standard output with an exit
-//!     code that says whether an answer exists.
+//!     It reads one JSON question from standard input,
+//!     shows the pop-up if it runs on Windows,
+//!     and writes one JSON answer line on standard output with an exit code that says whether an answer exists.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -13,6 +12,14 @@
 
 #![cfg_attr(windows, windows_subsystem = "windows")]
 #![deny(unsafe_op_in_unsafe_fn)]
+// What: Allow unused pure-logic items on platforms without the window.
+// Why: Linux compiles those modules only for their tests; Windows is their only production caller.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // allow unused exports when building the test-only platform
+// ```
+#![cfg_attr(not(windows), allow(dead_code))]
 
 /// What:
 ///     `mod answer;` declares the answer value types and JSON writer.
@@ -23,6 +30,7 @@
 /// ```ts
 /// export * as answer from './answer';
 /// ```
+#[cfg(any(windows, test))]
 mod answer;
 
 /// What:
@@ -34,11 +42,11 @@ mod answer;
 /// ```ts
 /// export * as display_text from './display_text';
 /// ```
+#[cfg(any(windows, test))]
 mod display_text;
 
 /// What:
-///     `mod input_source;` declares Windows' click-origin classification and its
-///     non-Windows stub.
+///     `mod input_source;` declares Windows' click-origin classification and its non-Windows stub.
 /// Why:
 ///     The state machine needs to know whether a click was HARDWARE.
 ///
@@ -46,6 +54,7 @@ mod display_text;
 /// ```ts
 /// export * as input_source from './input_source';
 /// ```
+#[cfg(any(windows, test))]
 mod input_source;
 
 /// What:
@@ -57,17 +66,21 @@ mod input_source;
 /// ```ts
 /// export * as layout from './layout';
 /// ```
+#[cfg(any(windows, test))]
 mod layout;
 
 /// What:
 ///     `mod prompt_state;` declares the pure window state machine.
 /// Why:
-///     Linux tests prove defaults, countdown, choices and answers without a window.
+///     Linux tests prove defaults,
+///     countdown,
+///     choices and answers without a window.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export * as prompt_state from './prompt_state';
 /// ```
+#[cfg(any(windows, test))]
 mod prompt_state;
 
 /// What:
@@ -96,8 +109,8 @@ mod app_error;
 /// What:
 ///     `mod window_placement;` is gated to Windows because it calls User32.
 /// Why:
-///     It applies the never-activate style, topmost order and screen-corner
-///     placement that only Windows provides.
+///     It applies the never-activate style,
+///     topmost order and screen-corner placement that only Windows provides.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -107,8 +120,7 @@ mod app_error;
 mod window_placement;
 
 /// What:
-///     `mod system_theme;` is gated to Windows because it reads the Windows
-///     registry theme setting.
+///     `mod system_theme;` is gated to Windows because it reads the Windows registry theme setting.
 /// Why:
 ///     The pop-up follows Windows' light or dark app theme.
 ///
@@ -147,7 +159,8 @@ use crate::question::parse_line;
 /// What:
 ///     `crate::question::Question` is the typed one-question value.
 /// Why:
-///     The Windows app receives this type, and the non-Windows build discards it.
+///     The Windows app receives this type,
+/// and the non-Windows build discards it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -159,8 +172,7 @@ use crate::question::Question;
 /// What:
 ///     `crate::answer::Answer` is the typed answer to print.
 /// Why:
-///     The Windows output step serializes the whole answer value with the
-///     shared module.
+///     The Windows output step serializes the whole answer value with the shared module.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -191,6 +203,7 @@ use std::io::BufRead;
 /// ```ts
 /// // stdout.write(text); stdout.flush();
 /// ```
+#[cfg(windows)]
 use std::io::Write;
 
 /// What:
@@ -202,11 +215,11 @@ use std::io::Write;
 /// ```ts
 /// const EXIT_ANSWER = 0;
 /// ```
+#[cfg(windows)]
 const EXIT_ANSWER: i32 = 0;
 
 /// What:
-///     `const EXIT_WINDOW_FAILED: i32` is the exit code used when the question
-///     parsed but the window could not start.
+///     `const EXIT_WINDOW_FAILED: i32` is the exit code used when the question parsed but the window could not start.
 /// Why:
 ///     The service can tell a failed window from malformed input.
 ///
@@ -217,8 +230,7 @@ const EXIT_ANSWER: i32 = 0;
 const EXIT_WINDOW_FAILED: i32 = 1;
 
 /// What:
-///     `const EXIT_BAD_QUESTION: i32` is the exit code used when standard input did
-///     not hold a valid question.
+///     `const EXIT_BAD_QUESTION: i32` is the exit code used when standard input did not hold a valid question.
 /// Why:
 ///     The service can distinguish bad input from a display failure.
 ///
@@ -229,11 +241,52 @@ const EXIT_WINDOW_FAILED: i32 = 1;
 const EXIT_BAD_QUESTION: i32 = 2;
 
 /// What:
-///     `fn read_question() -> Result<Question, String>` reads the first line of
-///     standard input and parses it.
+///     `fn read_error_message(error: std::io::Error) -> String` phrases a failed
+///     standard input read for the service log.
 /// Why:
-///     Standard input is the only channel carrying the question, and one line is
-///     the whole protocol.
+///     Passing a named function to `map_err` keeps the read call clear of a closure that captures nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readErrorMessage(error: Error): string { return `cannot read standard input: ${error.message}`; }
+/// ```
+fn read_error_message(error: std::io::Error) -> String {
+    // What: Build the sentence with the platform read failure.
+    // Why: The service log then says which read failed and why.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `cannot read standard input: ${error.message}`;
+    // ```
+    return format!("cannot read standard input: {error}");
+}
+
+/// What:
+///     `fn question_error_message(error: QuestionError) -> String` turns a
+///     malformed-input error into the plain message main prints.
+/// Why:
+///     Passing a named function to `map_err` keeps the parse call clear of a closure that captures nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function questionErrorMessage(error: Error): string { return String(error); }
+/// ```
+fn question_error_message(error: crate::question::QuestionError) -> String {
+    // What: Convert the question error into its displayed text.
+    // Why: Main prints this message before exiting with the bad-question code.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return error.toString();
+    // ```
+    return error.to_string();
+}
+
+/// What:
+///     `fn read_question() -> Result<Question, String>` reads the first line of standard input and parses it.
+/// Why:
+///     Standard input is the only channel carrying the question,
+///     and one line is the whole protocol.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -263,9 +316,7 @@ fn read_question() -> Result<Question, String> {
     // ```ts
     // const count = input.readLine(line);
     // ```
-    let count = input
-        .read_line(&mut line)
-        .map_err(|error| return format!("cannot read standard input: {error}"));
+    let count = input.read_line(&mut line).map_err(read_error_message);
     // What: Fail when standard input was empty.
     // Why: The parser would only report an empty question, which is clearer here.
     //
@@ -281,7 +332,7 @@ fn read_question() -> Result<Question, String> {
         // ```ts
         // Ok(_) => parse_line(line)
         // ```
-        Ok(_) => return parse_line(&line).map_err(|error| return error.to_string()),
+        Ok(_) => return parse_line(&line).map_err(question_error_message),
         // What: A read error is returned as a plain message.
         // Why: The caller prints it to standard error and exits with no answer.
         //
@@ -294,11 +345,10 @@ fn read_question() -> Result<Question, String> {
 }
 
 /// What:
-///     `fn write_answer(answer: &Answer) -> bool` prints one JSON line to standard
-///     output and flushes it.
+///     `fn write_answer(answer: &Answer) -> bool` prints one JSON line to standard output and flushes it.
 /// Why:
-///     The answer must reach the service before the process exits, and a failed
-///     write means no answer was delivered.
+///     The answer must reach the service before the process exits,
+///     and a failed write means no answer was delivered.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -358,8 +408,8 @@ fn write_answer(answer: &Answer) -> bool {
 }
 
 /// What:
-///     `fn run() -> i32` performs the input, window and output steps and returns
-///     the process exit code.
+///     `fn run() -> i32` performs the input,
+///     window and output steps and returns the process exit code.
 /// Why:
 ///     Keeping the flow in one function keeps main a thin wrapper.
 ///
@@ -421,11 +471,9 @@ fn run() -> i32 {
 }
 
 /// What:
-///     `fn run_platform(question: Question) -> i32` runs the pop-up window and
-///     writes its answer on Windows.
+///     `fn run_platform(question: Question) -> i32` runs the pop-up window and writes its answer on Windows.
 /// Why:
-///     Gating the whole platform step keeps the shared input and exit codes in
-///     one place.
+///     Gating the whole platform step keeps the shared input and exit codes in one place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -522,8 +570,8 @@ fn run_platform(question: Question) -> i32 {
 /// What:
 ///     `fn run_platform(_question: Question) -> i32` refuses on non-Windows.
 /// Why:
-///     The window and its input-source check exist only on Windows, while Linux
-///     builds run the pure-logic tests.
+///     The window and its input-source check exist only on Windows,
+///     while Linux builds run the pure-logic tests.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -552,8 +600,8 @@ fn run_platform(_question: Question) -> i32 {
 /// What:
 ///     `fn main()` calls `run` and exits with its code.
 /// Why:
-///     A Rust program's return value from main is limited, and the exit code is
-///     part of the protocol.
+///     A Rust program's return value from main is limited,
+///     and the exit code is part of the protocol.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

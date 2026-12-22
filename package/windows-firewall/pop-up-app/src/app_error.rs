@@ -22,11 +22,9 @@ use std::fmt;
 
 /// Import `Error` so the type is a standard Rust error.
 /// What:
-///     `std::error::Error` marks the failure type for `?` propagation and
-///     error-boxing callers.
+///     `std::error::Error` marks the failure type for `?` propagation and error-boxing callers.
 /// Why:
-///     Slint and Windows calls return foreign errors that are converted into this
-///     one type.
+///     Slint and Windows calls return foreign errors that are converted into this one type.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -37,8 +35,8 @@ use std::error::Error;
 /// What:
 ///     `struct AppError` carries one sentence naming what prevented the window.
 /// Why:
-///     The service log shows the sentence, and the exit code stays distinct from
-///     a bad question.
+///     The service log shows the sentence,
+///     and the exit code stays distinct from a bad question.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

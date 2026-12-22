@@ -1,9 +1,9 @@
 //! What:
-//!     Copies the question's display text, labels and countdown into the Slint
-//!     window properties.
+//!     Copies the question's display text,
+//!     labels and countdown into the Slint window properties.
 //! Why:
-//!     The markup only paints properties; this module owns the cleaning and
-//!     wording choices that feed them.
+//!     The markup only paints properties;
+//!     this module owns the cleaning and wording choices that feed them.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -15,8 +15,8 @@
 
 /// Import the clean text helpers.
 /// What:
-///     `crate::display_text` holds `clean_display_text`, `message_sentence` and
-///     `signer_sentence`.
+///     `crate::display_text` holds `clean_display_text`,
+/// `message_sentence` and `signer_sentence`.
 /// Why:
 ///     Stranger names and paths are cleaned here before they reach Slint.
 ///
@@ -32,8 +32,7 @@ use crate::display_text::{
 
 /// Import the shared window record.
 /// What:
-///     `crate::app::shared::Shared` holds the weak window handle and the prompt
-///     state.
+///     `crate::app::shared::Shared` holds the weak window handle and the prompt state.
 /// Why:
 ///     Publishers upgrade the weak handle and read the state through it.
 ///
@@ -47,8 +46,11 @@ use crate::app::shared::Shared;
 ///     `fn publish_initial(shared: &Shared)` sets every display property once
 ///     before the window is shown.
 /// Why:
-///     The first painted frame must already carry the cleaned heading, sentence,
-///     path, signature line, labels and waiting note.
+///     The first painted frame must already carry the cleaned heading,
+///     sentence,
+///     path,
+///     signature line,
+///     labels and waiting note.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -191,8 +193,7 @@ pub(crate) fn publish_initial(shared: &Shared) {
 }
 
 /// What:
-///     `fn publish_prompt(shared: &Shared)` updates the choice labels and the
-///     Block label after a scope or time pick.
+///     `fn publish_prompt(shared: &Shared)` updates the choice labels and the Block label after a scope or time pick.
 /// Why:
 ///     Picking a list row changes the button words and the eventual answer.
 ///

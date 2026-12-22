@@ -1,9 +1,12 @@
 //! What:
-//!     Tests for the pop-up state machine: defaults, countdown, choices, clicks
-//!     and every answer path.
+//!     Tests for the pop-up state machine:
+//!     defaults,
+//!     countdown,
+//!     choices,
+//!     clicks and every answer path.
 //! Why:
-//!     This logic runs without a window on Linux, so the rules the owner fixed
-//!     must be proven here.
+//!     This logic runs without a window on Linux,
+//!     so the rules the owner fixed must be proven here.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -12,8 +15,9 @@
 
 /// Import the state machine under test.
 /// What:
-///     `crate::prompt_state` holds `PromptState`, the scope kinds, list kinds and
-///     the countdown constant from this crate.
+///     `crate::prompt_state` holds `PromptState`,
+/// the scope kinds,
+/// list kinds and the countdown constant from this crate.
 /// Why:
 ///     Tests drive every transition through the public methods.
 ///
@@ -45,10 +49,13 @@ use crate::question::{
 
 /// Import the answer types compared in results.
 /// What:
-///     `crate::answer` holds `Answer`, `AnsweredBy`, `Decision`, `DurationOption`
-///     and `Scope`.
+///     `crate::answer` holds `Answer`,
+/// `AnsweredBy`,
+/// `Decision`,
+/// `DurationOption` and `Scope`.
 /// Why:
-///     Tests assert exact answer values after clicks, ticks and closing.
+///     Tests assert exact answer values after clicks,
+/// ticks and closing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -162,7 +169,8 @@ fn defaults_are_this_program_until_restart_and_thirty_seconds() {
 }
 
 /// What:
-///     Checks the visitor's two scope choices, blank waiting note and zero views.
+///     Checks the visitor's two scope choices,
+///     blank waiting note and zero views.
 /// Why:
 ///     A visitor cannot choose an address and nobody may wait behind it.
 ///
@@ -343,7 +351,8 @@ fn countdown_uses_the_chosen_time_and_scope() {
 /// What:
 ///     Checks that opening either choice stops the countdown permanently.
 /// Why:
-///     The owner requires the stop to last for good, even after closing the list.
+///     The owner requires the stop to last for good,
+///     even after closing the list.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -412,8 +421,7 @@ fn opening_a_choice_stops_the_countdown_for_good() {
 /// What:
 ///     Checks toggling the same list closed and switching from one list to the other.
 /// Why:
-///     Opening one of two choices must work predictably under the non-activating
-///     window condition.
+///     Opening one of two choices must work predictably under the non-activating window condition.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -440,11 +448,11 @@ fn opening_the_same_choice_closes_and_the_other_switches() {
 }
 
 /// What:
-///     Checks every scope and time row pick, including the address scope and
-///     invalid row indices.
+///     Checks every scope and time row pick,
+///     including the address scope and invalid row indices.
 /// Why:
-///     The lists report row numbers, so mapping rows to labels and answers is
-///     what makes both lists work.
+///     The lists report row numbers,
+///     so mapping rows to labels and answers is what makes both lists work.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -556,8 +564,7 @@ fn incoming_port_scope_carries_the_local_port() {
 }
 
 /// What:
-///     Checks that a hardware click is a person and any other click is marked as
-///     needing permission on both buttons.
+///     Checks that a hardware click is a person and any other click is marked as needing permission on both buttons.
 /// Why:
 ///     This is the security rule the attacker test also checks on Windows.
 ///

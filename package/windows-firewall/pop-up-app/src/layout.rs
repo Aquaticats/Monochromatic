@@ -3,8 +3,8 @@
 //!     choice list windows near their choice buttons.
 //! Why:
 //!     The Slint markup and the Win32 placement code must agree on the button
-//!     positions at every Windows scaling level, and the placement arithmetic
-//!     itself is testable without a Windows machine.
+//!     positions at every Windows scaling level,
+//!     and the placement arithmetic itself is testable without a Windows machine.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -13,11 +13,11 @@
 //! ```
 
 /// What:
-///     `const WINDOW_WIDTH: i32` is the pop-up's logical width in device-independent
-///     pixels, matching `width: 440px` in `ui/pop-up.slint`.
+///     `const WINDOW_WIDTH: i32` is the pop-up's logical width in device-independent pixels,
+///     matching `width: 440px` in `ui/pop-up.slint`.
 /// Why:
-///     The bottom-right placement multiplies or reads real window sizes, and the
-///     list anchor arithmetic scales these logical coordinates.
+///     The bottom-right placement multiplies or reads real window sizes,
+///     and the list anchor arithmetic scales these logical coordinates.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -26,8 +26,8 @@
 pub const WINDOW_WIDTH: i32 = 440;
 
 /// What:
-///     `const WINDOW_HEIGHT: i32` is the pop-up's logical height, matching
-///     `height: 288px` in `ui/pop-up.slint`.
+///     `const WINDOW_HEIGHT: i32` is the pop-up's logical height,
+///     matching `height: 288px` in `ui/pop-up.slint`.
 /// Why:
 ///     The fixed height keeps every hostile name and path from changing the layout.
 ///
@@ -41,8 +41,7 @@ pub const WINDOW_HEIGHT: i32 = 288;
 ///     `const SCREEN_MARGIN: i32` is the gap in logical pixels between the pop-up
 ///     and the work area's bottom and right edges.
 /// Why:
-///     The window sits in the bottom-right corner above the taskbar without
-///     touching the screen edge.
+///     The window sits in the bottom-right corner above the taskbar without touching the screen edge.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -51,8 +50,7 @@ pub const WINDOW_HEIGHT: i32 = 288;
 pub const SCREEN_MARGIN: i32 = 12;
 
 /// What:
-///     `const LIST_GAP: i32` is the logical gap between a choice button and its
-///     open list window.
+///     `const LIST_GAP: i32` is the logical gap between a choice button and its open list window.
 /// Why:
 ///     A small gap makes the list read as attached to its button.
 ///
@@ -75,8 +73,8 @@ pub const LIST_GAP: i32 = 4;
 pub const CHOICE_ROW_Y: i32 = 166;
 
 /// What:
-///     `const SCOPE_CHOICE_X: i32` is the logical left edge of the scope choice
-///     button, matching `x: 16px` in `ui/pop-up.slint`.
+///     `const SCOPE_CHOICE_X: i32` is the logical left edge of the scope choice button,
+///     matching `x: 16px` in `ui/pop-up.slint`.
 /// Why:
 ///     The scope list aligns its left edge with this button.
 ///
@@ -87,8 +85,8 @@ pub const CHOICE_ROW_Y: i32 = 166;
 pub const SCOPE_CHOICE_X: i32 = 16;
 
 /// What:
-///     `const SCOPE_CHOICE_WIDTH: i32` is the logical width of the scope choice
-///     button, matching `width: 206px` in `ui/pop-up.slint`.
+///     `const SCOPE_CHOICE_WIDTH: i32` is the logical width of the scope choice button,
+///     matching `width: 206px` in `ui/pop-up.slint`.
 /// Why:
 ///     The scope list window uses the same width so its rows fit the button.
 ///
@@ -99,8 +97,8 @@ pub const SCOPE_CHOICE_X: i32 = 16;
 pub const SCOPE_CHOICE_WIDTH: i32 = 206;
 
 /// What:
-///     `const TIME_CHOICE_X: i32` is the logical left edge of the time choice
-///     button, matching `x: 230px` in `ui/pop-up.slint`.
+///     `const TIME_CHOICE_X: i32` is the logical left edge of the time choice button,
+///     matching `x: 230px` in `ui/pop-up.slint`.
 /// Why:
 ///     The time list aligns its left edge with this button.
 ///
@@ -111,8 +109,8 @@ pub const SCOPE_CHOICE_WIDTH: i32 = 206;
 pub const TIME_CHOICE_X: i32 = 230;
 
 /// What:
-///     `const TIME_CHOICE_WIDTH: i32` is the logical width of the time choice
-///     button, matching `width: 194px` in `ui/pop-up.slint`.
+///     `const TIME_CHOICE_WIDTH: i32` is the logical width of the time choice button,
+///     matching `width: 194px` in `ui/pop-up.slint`.
 /// Why:
 ///     The time list window uses the same width so its rows fit the button.
 ///
@@ -123,11 +121,11 @@ pub const TIME_CHOICE_X: i32 = 230;
 pub const TIME_CHOICE_WIDTH: i32 = 194;
 
 /// What:
-///     `const CHOICE_HEIGHT: i32` is the logical height shared by the choice and
-///     action buttons, matching `48px` in `ui/pop-up.slint`.
+///     `const CHOICE_HEIGHT: i32` is the logical height shared by the choice and action buttons,
+///     matching `48px` in `ui/pop-up.slint`.
 /// Why:
-///     The design review's touch-target floor is 48 logical pixels, and the
-///     button rectangles are placed with this value.
+///     The design review's touch-target floor is 48 logical pixels,
+///     and the button rectangles are placed with this value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -136,8 +134,8 @@ pub const TIME_CHOICE_WIDTH: i32 = 194;
 pub const CHOICE_HEIGHT: i32 = 48;
 
 /// What:
-///     `const LIST_ROW_HEIGHT: i32` is the logical height of one row in either
-///     choice list, matching `48px` rows in `ui/pop-up.slint`.
+///     `const LIST_ROW_HEIGHT: i32` is the logical height of one row in either choice list,
+///     matching `48px` rows in `ui/pop-up.slint`.
 /// Why:
 ///     The list window's height and the clamped scroll area depend on it.
 ///
@@ -148,8 +146,7 @@ pub const CHOICE_HEIGHT: i32 = 48;
 pub const LIST_ROW_HEIGHT: i32 = 48;
 
 /// What:
-///     `const LIST_BORDER: i32` is the combined logical thickness of the list
-///     window's one-pixel border on both sides.
+///     `const LIST_BORDER: i32` is the combined logical thickness of the list window's one-pixel border on both sides.
 /// Why:
 ///     The natural list height includes its two border pixels.
 ///
@@ -161,8 +158,9 @@ pub const LIST_BORDER: i32 = 2;
 
 /// What:
 ///     `fn list_height_logical(item_count: usize, max_height: i32) -> i32` gives the
-///     logical height of a choice list window: all rows, capped to the room on
-///     screen when the screen is short.
+///     logical height of a choice list window:
+///     all rows,
+///     capped to the room on screen when the screen is short.
 /// Why:
 ///     At 200 percent scaling eight rows are taller than the screen's work area,
 ///     so the list window must stop growing and let its Flickable scroll.
@@ -278,8 +276,7 @@ impl PixelRect {
     /// What:
     ///     `fn width(&self) -> i32` returns right minus left.
     /// Why:
-    ///     Placement needs the physical window width to put the right edge on
-    ///     the work area's right margin.
+    ///     Placement needs the physical window width to put the right edge on the work area's right margin.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -319,8 +316,8 @@ impl PixelRect {
 }
 
 /// What:
-///     `struct ListAnchor` holds the physical edges of the button a list belongs
-///     to, so placement can put the list above or below it.
+///     `struct ListAnchor` holds the physical edges of the button a list belongs to,
+///     so placement can put the list above or below it.
 /// Why:
 ///     The function stays a plain data calculation that Linux tests can call.
 ///
@@ -340,9 +337,11 @@ pub struct ListAnchor {
     /// // left: number
     /// ```
     pub left: i32,
-    /// The button's top physical pixel edge, above which the list prefers to open.
+    /// The button's top physical pixel edge,
+    /// above which the list prefers to open.
     pub top: i32,
-    /// The button's bottom physical pixel edge, below which the list falls back.
+    /// The button's bottom physical pixel edge,
+    /// below which the list falls back.
     pub bottom: i32,
 }
 
@@ -350,8 +349,11 @@ pub struct ListAnchor {
 ///     `fn list_position` chooses the top-left physical position of a list window
 ///     relative to its button and the screen work area.
 /// Why:
-///     The pop-up lives in the bottom-right corner, so the time list opens upward
-///     where possible, falls back below, and clamps against every screen edge.
+///     The pop-up lives in the bottom-right corner,
+///     so the time list opens upward
+///     where possible,
+///     falls back below,
+///     and clamps against every screen edge.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

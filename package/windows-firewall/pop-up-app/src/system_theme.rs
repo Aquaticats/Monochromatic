@@ -2,9 +2,10 @@
 //!     Reads Windows' per-user light or dark app-theme setting from the registry
 //!     of the person whose session shows the window.
 //! Why:
-//!     The service can start the pop-up as the system account, so `HKEY_CURRENT_USER`
-//!     is not the signed-in person's hive; the session's user SID selects the right
-//!     hive under `HKEY_USERS`, and a missing value means light.
+//!     The service can start the pop-up as the system account,
+//!     so `HKEY_CURRENT_USER` is not the signed-in person's hive;
+//!     the session's user SID selects the right hive under `HKEY_USERS`,
+//!     and a missing value means light.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -13,8 +14,8 @@
 
 /// Import the foundation handle and free-memory calls.
 /// What:
-///     `CloseHandle` releases the session user token, and `LocalFree` frees the
-///     string SID that `ConvertSidToStringSidW` allocates.
+///     `CloseHandle` releases the session user token,
+/// and `LocalFree` frees the string SID that `ConvertSidToStringSidW` allocates.
 /// Why:
 ///     Both values belong to Windows and must be released after the read.
 ///
@@ -29,8 +30,8 @@ use windows_sys::Win32::Foundation::{
 
 /// Import the security calls that turn a token into a user SID.
 /// What:
-///     `GetTokenInformation` with `TokenUser` reads the token's user SID, and
-///     `TOKEN_USER` is that buffer's layout.
+///     `GetTokenInformation` with `TokenUser` reads the token's user SID,
+/// and `TOKEN_USER` is that buffer's layout.
 /// Why:
 ///     The SID names the person's hive under `HKEY_USERS`.
 ///
@@ -58,8 +59,8 @@ use windows_sys::Win32::Security::Authorization::ConvertSidToStringSidW;
 
 /// Import the registry read call and root keys.
 /// What:
-///     `RegGetValueW` reads one named value below a root key, and `HKEY_USERS`
-///     plus `HKEY_CURRENT_USER` are the two hives this module may read.
+///     `RegGetValueW` reads one named value below a root key,
+/// and `HKEY_USERS` plus `HKEY_CURRENT_USER` are the two hives this module may read.
 /// Why:
 ///     The app-theme value is a per-user DWORD in the Personalize key.
 ///
@@ -77,11 +78,12 @@ use windows_sys::Win32::System::Registry::{
 
 /// Import the session and process lookup calls.
 /// What:
-///     `GetCurrentProcessId` names this process, `ProcessIdToSessionId` gives
-///     its Windows session, and `WTSQueryUserToken` gets that session's user token.
+///     `GetCurrentProcessId` names this process,
+/// `ProcessIdToSessionId` gives its Windows session,
+/// and `WTSQueryUserToken` gets that session's user token.
 /// Why:
-///     The service may run the window as the system account, so the session is
-///     how this module finds the person in front of the screen.
+///     The service may run the window as the system account,
+/// so the session is how this module finds the person in front of the screen.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -92,6 +94,17 @@ use windows_sys::Win32::System::RemoteDesktop::{
     ProcessIdToSessionId,
     WTSQueryUserToken,
 };
+
+/// Import the current process-number lookup.
+/// What:
+///     `GetCurrentProcessId` returns the numeric identifier Windows gave this running program.
+/// Why:
+///     `ProcessIdToSessionId` takes the process number to find the session that owns this window process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GetCurrentProcessId } from 'windows-sys/Win32/System/Threading';
+/// ```
 use windows_sys::Win32::System::Threading::GetCurrentProcessId;
 
 /// What:
@@ -231,8 +244,9 @@ fn read_dword(
 ///     `fn session_user_hive_path() -> Option<String>` builds the `HKEY_USERS`
 ///     subkey path for the user signed in to this process's session.
 /// Why:
-///     The service can run the pop-up as the system account, and the person's
-///     theme lives in that person's SID hive, not in the system account's HKCU.
+///     The service can run the pop-up as the system account,
+///     and the person's theme lives in that person's SID hive,
+///     not in the system account's HKCU.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -469,8 +483,7 @@ fn session_user_hive_path() -> Option<String> {
 }
 
 /// What:
-///     `fn read_wide_string` copies a Windows UTF-16 string pointer into a Rust
-///     string.
+///     `fn read_wide_string` copies a Windows UTF-16 string pointer into a Rust string.
 /// Why:
 ///     `ConvertSidToStringSidW` returns a wide string pointer.
 ///
@@ -556,11 +569,10 @@ unsafe fn read_wide_string(pointer: *const u16) -> String {
 }
 
 /// What:
-///     `fn system_dark_mode() -> bool` reports whether the session user's Windows
-///     app theme is dark.
+///     `fn system_dark_mode() -> bool` reports whether the session user's Windows app theme is dark.
 /// Why:
-///     The markup picks dark colors when this returns true; a missing value or
-///     any read failure uses the light default.
+///     The markup picks dark colors when this returns true;
+///     a missing value or any read failure uses the light default.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

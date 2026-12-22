@@ -1,9 +1,13 @@
 //! What:
-//!     Turns stranger-supplied names, paths and signer text into safe display
-//!     words, and writes the fixed sentences the pop-up shows.
+//!     Turns stranger-supplied names,
+//!     paths and signer text into safe display words,
+//!     and writes the fixed sentences the pop-up shows.
 //! Why:
-//!     A file name can carry control characters, line breaks, direction marks or
-//!     enormous length; the layout must stay exactly one heading, one sentence,
+//!     A file name can carry control characters,
+//!     line breaks,
+//!     direction marks or enormous length;
+//!     the layout must stay exactly one heading,
+//!     one sentence,
 //!     one path area and one signer line.
 //!
 //! In TS you'd write (pseudocode):
@@ -16,11 +20,10 @@
 
 /// Import the connection shape so the message sentence matches its direction.
 /// What:
-///     `crate::question::Connection` is the typed outgoing/incoming value from
-///     the question module in this same crate.
+///     `crate::question::Connection` is the typed outgoing/incoming value from the question module in this same crate.
 /// Why:
-///     The sentence depends on the connection's direction and port, so it must
-///     see the parsed connection rather than a loose string.
+///     The sentence depends on the connection's direction and port,
+/// so it must see the parsed connection rather than a loose string.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -31,8 +34,8 @@ use crate::question::Connection;
 /// What:
 ///     `enum Cleaned` says what one input character becomes on screen.
 /// Why:
-///     Control and direction characters are handled differently from ordinary
-///     characters, and a tiny enum keeps that decision in one match.
+///     Control and direction characters are handled differently from ordinary characters,
+///     and a tiny enum keeps that decision in one match.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -42,27 +45,54 @@ enum Cleaned {
     /// What:
     ///     `Cleaned::Keep(char)` carries a visible character through unchanged.
     /// Why:
-    ///     Ordinary letters, digits and punctuation must keep their exact text,
+    ///     Ordinary letters,
+    ///     digits and punctuation must keep their exact text,
     ///     including characters like `é`.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// // { kind: 'keep', value: c }
     /// ```
-    Keep(char),
-    /// A control or line-break character becomes one collapsed space.
+    Keep(
+        /// What:
+        ///     `char` is the visible character kept unchanged.
+        /// Why:
+        ///     Ordinary text must pass through with its exact character.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// // c
+        /// ```
+        char,
+    ),
+    /// What:
+    ///     `Cleaned::Space` marks a control or line-break character that becomes one collapsed space.
+    /// Why:
+    ///     A stranger name with a newline or tab must read as ordinary words on
+    ///     one line rather than moving the layout or forging a new line.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // { kind: 'space' }
+    /// ```
     Space,
-    /// A direction mark, zero-width mark or other invisible format character
-    /// disappears without leaving a gap.
+    /// What:
+    ///     `Cleaned::Drop` marks a direction mark,
+    ///     zero-width mark or other invisible format character that disappears without leaving a gap.
+    /// Why:
+    ///     Invisible format marks must not reorder or join visible words.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // { kind: 'drop' }
+    /// ```
     Drop,
 }
 
 /// What:
-///     `fn classify(character: char) -> Cleaned` decides the display fate of one
-///     character.
+///     `fn classify(character: char) -> Cleaned` decides the display fate of one character.
 /// Why:
-///     Separating the decision from the accumulation loop makes the character
-///     ranges reviewable in one place.
+///     Separating the decision from the accumulation loop makes the character ranges reviewable in one place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -116,11 +146,12 @@ fn classify(character: char) -> Cleaned {
 }
 
 /// What:
-///     `fn is_direction_or_format_mark(character: char) -> bool` recognises bidi
-///     marks, overrides, isolates and invisible format characters.
+///     `fn is_direction_or_format_mark(character: char) -> bool` recognises bidi marks,
+///     overrides,
+///     isolates and invisible format characters.
 /// Why:
-///     These characters are invisible in source but change text order or hide
-///     content, so cleaning strips them without a trace.
+///     These characters are invisible in source but change text order or hide content,
+///     so cleaning strips them without a trace.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -175,7 +206,8 @@ fn is_direction_or_format_mark(character: char) -> bool {
 ///     `fn clean_display_text(input: &str) -> String` strips invisible marks and
 ///     collapses control or line-break runs into single spaces.
 /// Why:
-///     Names and paths come from strangers' files; this keeps their visible text
+///     Names and paths come from strangers' files;
+///     this keeps their visible text
 ///     while guaranteeing one line's worth of layout for every input.
 ///
 /// In TS you'd write (pseudocode):
@@ -308,11 +340,9 @@ pub fn clean_display_text(input: &str) -> String {
 }
 
 /// What:
-///     `fn message_sentence(connection: &Connection) -> String` builds the one
-///     sentence under the program name.
+///     `fn message_sentence(connection: &Connection) -> String` builds the one sentence under the program name.
 /// Why:
-///     The wording is fixed by the owner and depends on whether traffic was going
-///     out or a visitor came in.
+///     The wording is fixed by the owner and depends on whether traffic was going out or a visitor came in.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -368,10 +398,12 @@ pub fn message_sentence(connection: &Connection) -> String {
 }
 
 /// What:
-///     `fn signer_sentence(signer: Option<&str>) -> String` builds the signature
-///     line, saying "Not signed." when no signer is known.
+///     `fn signer_sentence(signer: Option<&str>) -> String` builds the signature line,
+///     saying "Not signed."
+///     when no signer is known.
 /// Why:
-///     The owner fixed both wordings, and the signer text itself is stranger data
+///     The owner fixed both wordings,
+///     and the signer text itself is stranger data
 ///     that needs the same cleaning as a name.
 ///
 /// In TS you'd write (pseudocode):
@@ -423,8 +455,8 @@ pub fn signer_sentence(signer: Option<&str>) -> String {
 }
 
 /// What:
-///     `fn waiting_text(waiting: u32) -> String` makes the small "2 more" note on
-///     the right of the buttons, or an empty string when nobody waits.
+///     `fn waiting_text(waiting: u32) -> String` makes the small "2 more" note on the right of the buttons,
+///     or an empty string when nobody waits.
 /// Why:
 ///     The owner asked for the waiting count beside the buttons and no words
 ///     when the count is zero.

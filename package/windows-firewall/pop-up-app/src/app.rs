@@ -2,8 +2,8 @@
 //!     Starts the Slint pop-up window for one question and runs its event loop
 //!     until one answer exists.
 //! Why:
-//!     This is the Windows-only glue between the pure state machine and the
-//!     compiled Slint windows, timers and Win32 placement.
+//!     This is the Windows-only glue between the pure state machine and the compiled Slint windows,
+//!     timers and Win32 placement.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -12,7 +12,8 @@
 
 /// Import the duration type for the countdown and placement timers.
 /// What:
-///     `std::time::Duration` is a span of time; one second drives the countdown
+///     `std::time::Duration` is a span of time;
+/// one second drives the countdown
 ///     and ten milliseconds waits for Slint to create a window.
 /// Why:
 ///     Slint timers take this type for their interval.
@@ -35,11 +36,13 @@ use std::time::Duration;
 /// ```
 use std::rc::Rc;
 
-/// Import Slint's backend selector, component-handle trait, timer and timer mode.
+/// Import Slint's backend selector,
+/// component-handle trait,
+/// timer and timer mode.
 /// What:
-///     `BackendSelector` installs the winit backend with the never-active window
-///     hook, `ComponentHandle` shows and hides components, and `Timer`/`TimerMode`
-///     run the one-second countdown.
+///     `BackendSelector` installs the winit backend with the never-active window hook,
+/// `ComponentHandle` shows and hides components,
+/// and `Timer`/`TimerMode` run the one-second countdown.
 /// Why:
 ///     The pop-up must never become active and must count down thirty seconds.
 ///
@@ -56,8 +59,8 @@ use slint::{
 
 /// Import the winit window attributes extension trait.
 /// What:
-///     `WindowAttributesExtWindows::with_skip_taskbar` keeps the window out of the
-///     taskbar, and `with_active(false)` asks winit to show it without activation.
+///     `WindowAttributesExtWindows::with_skip_taskbar` keeps the window out of the taskbar,
+/// and `with_active(false)` asks winit to show it without activation.
 /// Why:
 ///     Both settings must be in the attributes before Slint creates any window.
 ///
@@ -105,7 +108,8 @@ use crate::question::Question;
 
 /// Import the pure state machine.
 /// What:
-///     `crate::prompt_state::PromptState` holds the selected scope, time,
+///     `crate::prompt_state::PromptState` holds the selected scope,
+/// time,
 ///     countdown and open list.
 /// Why:
 ///     The window is created around one initial state.
@@ -142,8 +146,8 @@ use crate::system_theme::system_dark_mode;
 
 /// Import the Win32 placement entry points used for the main window.
 /// What:
-///     `crate::window_placement` gives the initial corner, DPI scale and the
-///     after-creation style-and-position call.
+///     `crate::window_placement` gives the initial corner,
+/// DPI scale and the after-creation style-and-position call.
 /// Why:
 ///     The main window must sit in the bottom-right corner and never activate.
 ///
@@ -159,11 +163,10 @@ use crate::window_placement::{
 };
 
 /// What:
-///     `mod slint_generated` contains the Rust bindings compiled from
-///     `ui/pop-up.slint`.
+///     `mod slint_generated` contains the Rust bindings compiled from `ui/pop-up.slint`.
 /// Why:
-///     Slint generates implicit returns and shadowed bindings that the crate's
-///     lint policy denies, so the generated code is isolated in this module.
+///     Slint generates implicit returns and shadowed bindings that the crate's lint policy denies,
+///     so the generated code is isolated in this module.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -187,10 +190,10 @@ mod slint_generated {
 }
 
 /// What:
-///     `pub(crate) use slint_generated::{ChoiceList, PopUp}` re-exports the two
-///     window component types.
+///     `pub(crate) use slint_generated::{ChoiceList, PopUp}` re-exports the two window component types.
 /// Why:
-///     The shared record, list and property modules name these types.
+///     The shared record,
+///     list and property modules name these types.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -202,8 +205,7 @@ pub(crate) use slint_generated::{
 };
 
 /// What:
-///     `#[path = "shared.rs"] pub(crate) mod shared;` declares the shared
-///     application record.
+///     `#[path = "shared.rs"] pub(crate) mod shared;` declares the shared application record.
 /// Why:
 ///     Callbacks and windows read the same state and answer slot.
 ///
@@ -215,8 +217,7 @@ pub(crate) use slint_generated::{
 pub(crate) mod shared;
 
 /// What:
-///     `#[path = "app_props.rs"] pub(crate) mod props;` declares the property
-///     publisher.
+///     `#[path = "app_props.rs"] pub(crate) mod props;` declares the property publisher.
 /// Why:
 ///     The window properties are filled from cleaned strings and state labels.
 ///
@@ -228,8 +229,7 @@ pub(crate) mod shared;
 pub(crate) mod props;
 
 /// What:
-///     `#[path = "app_list.rs"] pub(crate) mod list;` declares the choice list
-///     window manager.
+///     `#[path = "app_list.rs"] pub(crate) mod list;` declares the choice list window manager.
 /// Why:
 ///     The two choice lists are separate never-active windows.
 ///
@@ -241,8 +241,8 @@ pub(crate) mod props;
 pub(crate) mod list;
 
 /// What:
-///     `#[path = "app_callbacks.rs"] pub(crate) mod callbacks;` declares the
-///     click, close and timer callbacks.
+///     `#[path = "app_callbacks.rs"] pub(crate) mod callbacks;` declares the click,
+///     close and timer callbacks.
 /// Why:
 ///     Every input and countdown path changes the shared state through them.
 ///
@@ -257,8 +257,8 @@ pub(crate) mod callbacks;
 ///     `const PLACEMENT_RETRY_MS: u64` is the short timer wait before retrying the
 ///     main window's Win32 style and exact placement.
 /// Why:
-///     Slint creates the window on the next event-loop turn; ten milliseconds is
-///     enough for that turn.
+///     Slint creates the window on the next event-loop turn;
+///     ten milliseconds is enough for that turn.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -267,8 +267,7 @@ pub(crate) mod callbacks;
 const PLACEMENT_RETRY_MS: u64 = 10;
 
 /// What:
-///     `const PLACEMENT_RETRY_LIMIT: u32` bounds the main placement retries so a
-///     missing window cannot retry forever.
+///     `const PLACEMENT_RETRY_LIMIT: u32` bounds the main placement retries so a missing window cannot retry forever.
 /// Why:
 ///     One second of retries is plenty for a window Slint was asked to show.
 ///
@@ -282,8 +281,8 @@ const PLACEMENT_RETRY_LIMIT: u32 = 100;
 ///     `fn run_popup(question: Question) -> Result<Answer, AppError>` shows the
 ///     pop-up for one question and returns the one answer that finished it.
 /// Why:
-///     Main only needs the answer or a start-up error; the event loop and window
-///     details stay here.
+///     Main only needs the answer or a start-up error;
+///     the event loop and window details stay here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -658,7 +657,8 @@ pub(crate) fn run_popup(question: Question) -> Result<Answer, AppError> {
 ///     `fn schedule_main_placement(shared, margin_px, attempt)` waits one short
 ///     event-loop turn and applies the main window's style and exact corner.
 /// Why:
-///     Slint creates the window after show() returns, so Win32 styling must wait
+///     Slint creates the window after show() returns,
+///     so Win32 styling must wait
 ///     for the handle to exist while the pre-set position prevents a flash.
 ///
 /// In TS you'd write (pseudocode):

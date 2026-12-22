@@ -1,9 +1,12 @@
 //! What:
-//!     The decision logic of one pop-up: selected scope, selected time, the
-//!     thirty-second countdown, open choice lists and the answer it produces.
+//!     The decision logic of one pop-up:
+//!     selected scope,
+//!     selected time,
+//!     the thirty-second countdown,
+//!     open choice lists and the answer it produces.
 //! Why:
-//!     This pure logic runs under Linux tests without a window, while the Windows
-//!     layer only paints it and turns hardware clicks into calls here.
+//!     This pure logic runs under Linux tests without a window,
+//!     while the Windows layer only paints it and turns hardware clicks into calls here.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -12,11 +15,14 @@
 
 /// Import the answer types this state builds.
 /// What:
-///     `crate::answer` holds `Answer`, `Decision`, `DurationOption`, `Scope` and
-///     `AnsweredBy`, the plain values printed on standard output.
+///     `crate::answer` holds `Answer`,
+/// `Decision`,
+/// `DurationOption`,
+/// `Scope` and `AnsweredBy`,
+/// the plain values printed on standard output.
 /// Why:
-///     The state machine's whole job is to pick these values, so it names them
-///     directly.
+///     The state machine's whole job is to pick these values,
+/// so it names them directly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -32,7 +38,8 @@ use crate::answer::{
 
 /// Import the question and connection types this state reads.
 /// What:
-///     `crate::question` holds `Question` and `Connection`, the parsed JSON input.
+///     `crate::question` holds `Question` and `Connection`,
+/// the parsed JSON input.
 /// Why:
 ///     Scope choices and the answer's port or address come from the question.
 ///
@@ -47,8 +54,7 @@ use crate::question::{
 
 /// Import the click source classification.
 /// What:
-///     `crate::input_source::ClickSource` says whether Windows called a click
-///     HARDWARE or something else.
+///     `crate::input_source::ClickSource` says whether Windows called a click HARDWARE or something else.
 /// Why:
 ///     Only a hardware click may count as the person's answer.
 ///
@@ -60,11 +66,9 @@ use crate::input_source::ClickSource;
 
 /// Import the waiting-count text helper so the state owns every displayed string.
 /// What:
-///     `crate::display_text::waiting_text` turns the waiting number into "2 more"
-///     or an empty string.
+///     `crate::display_text::waiting_text` turns the waiting number into "2 more" or an empty string.
 /// Why:
-///     The window layer only copies strings this state returns into Slint
-///     properties.
+///     The window layer only copies strings this state returns into Slint properties.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -73,11 +77,10 @@ use crate::input_source::ClickSource;
 use crate::display_text::waiting_text;
 
 /// What:
-///     `const COUNTDOWN_SECONDS: u32` is the length of the Block countdown fixed by
-///     the owner at thirty seconds.
+///     `const COUNTDOWN_SECONDS: u32` is the length of the Block countdown fixed by the owner at thirty seconds.
 /// Why:
-///     The button starts as "Block (30)" and the countdown answers when it reaches
-///     zero, so the starting number and the tick count share one constant.
+///     The button starts as "Block (30)" and the countdown answers when it reaches zero,
+///     so the starting number and the tick count share one constant.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -100,7 +103,8 @@ pub enum ScopeChoice {
     /// What:
     ///     `ScopeChoice::Program` answers for the whole program and is the default.
     /// Why:
-    ///     OpenSnitch starts at this program, and the owner asked for that start.
+    ///     OpenSnitch starts at this program,
+    ///     and the owner asked for that start.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -114,10 +118,11 @@ pub enum ScopeChoice {
 }
 
 /// What:
-///     `enum ListKind` names which of the two choice lists is open, if any.
+///     `enum ListKind` names which of the two choice lists is open,
+///     if any.
 /// Why:
-///     Opening either list stops the countdown for good, and clicking the same
-///     choice again closes it.
+///     Opening either list stops the countdown for good,
+///     and clicking the same choice again closes it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -140,11 +145,11 @@ pub enum ListKind {
 }
 
 /// What:
-///     `struct PromptState` holds the question, current choices and the countdown
-///     counter of one open pop-up.
+///     `struct PromptState` holds the question,
+///     current choices and the countdown counter of one open pop-up.
 /// Why:
-///     All transitions happen in methods here so Linux tests can prove the
-///     countdown, closing and click rules without painting a window.
+///     All transitions happen in methods here so Linux tests can prove the countdown,
+///     closing and click rules without painting a window.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -154,22 +159,26 @@ pub struct PromptState {
     /// What:
     ///     `question: Question` is the parsed question this pop-up answers.
     /// Why:
-    ///     Labels, message text and the answer's port or address all read it.
+    ///     Labels,
+    ///     message text and the answer's port or address all read it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// // question: Question
     /// ```
     question: Question,
-    /// The selected coverage choice; starts at `ScopeChoice::Program`.
+    /// The selected coverage choice;
+    /// starts at `ScopeChoice::Program`.
     scope: ScopeChoice,
-    /// The selected lifetime; starts at `DurationOption::UntilRestart`.
+    /// The selected lifetime;
+    /// starts at `DurationOption::UntilRestart`.
     duration: DurationOption,
     /// How many ticks remain before the countdown answers Block.
     seconds_left: u32,
     /// Whether opening a choice has stopped the countdown permanently.
     countdown_stopped: bool,
-    /// Which choice list is open, or `None` when both are closed.
+    /// Which choice list is open,
+    /// or `None` when both are closed.
     open_list: Option<ListKind>,
 }
 
@@ -184,11 +193,13 @@ pub struct PromptState {
 /// ```
 impl PromptState {
     /// What:
-    ///     `fn new(question: Question) -> PromptState` starts a question at the
-    ///     owner's defaults: this program, until the PC restarts, thirty seconds.
+    ///     `fn new(question: Question) -> PromptState` starts a question at the owner's defaults:
+    ///     this program,
+    ///     until the PC restarts,
+    ///     thirty seconds.
     /// Why:
-    ///     OpenSnitch's starting choices and the thirty-second countdown are the
-    ///     accepted design, so the initial state lives in one constructor.
+    ///     OpenSnitch's starting choices and the thirty-second countdown are the accepted design,
+    ///     so the initial state lives in one constructor.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -233,11 +244,11 @@ impl PromptState {
     }
 
     /// What:
-    ///     `fn available_scopes(&self) -> &'static [ScopeChoice]` returns the scope
-    ///     choices the question allows, in list order.
+    ///     `fn available_scopes(&self) -> &'static [ScopeChoice]` returns the scope choices the question allows,
+    ///     in list order.
     /// Why:
-    ///     A visitor has no remote address, so the address choice is omitted for
-    ///     incoming questions.
+    ///     A visitor has no remote address,
+    ///     so the address choice is omitted for incoming questions.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -295,8 +306,7 @@ impl PromptState {
     }
 
     /// What:
-    ///     `fn seconds_left(&self) -> u32` returns the number shown in the Block
-    ///     button's parentheses.
+    ///     `fn seconds_left(&self) -> u32` returns the number shown in the Block button's parentheses.
     /// Why:
     ///     Tests check the countdown's progress through this value.
     ///
@@ -316,10 +326,10 @@ impl PromptState {
     }
 
     /// What:
-    ///     `fn open_list(&self) -> Option<ListKind>` reports which choice list is
-    ///     currently open.
+    ///     `fn open_list(&self) -> Option<ListKind>` reports which choice list is currently open.
     /// Why:
-    ///     The window layer shows, hides or repositions the list window from this.
+    ///     The window layer shows,
+    ///     hides or repositions the list window from this.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -408,8 +418,7 @@ impl PromptState {
     }
 
     /// What:
-    ///     `fn waiting_label(&self) -> String` returns the "2 more" note for the
-    ///     question's waiting count.
+    ///     `fn waiting_label(&self) -> String` returns the "2 more" note for the question's waiting count.
     /// Why:
     ///     The right side of the action row shows how many programs wait behind.
     ///
@@ -429,11 +438,9 @@ impl PromptState {
     }
 
     /// What:
-    ///     `fn open_scope_list(&mut self)` toggles the scope list and stops the
-    ///     countdown for good.
+    ///     `fn open_scope_list(&mut self)` toggles the scope list and stops the countdown for good.
     /// Why:
-    ///     Opening either choice must give the person time to read without the
-    ///     countdown answering behind their back.
+    ///     Opening either choice must give the person time to read without the countdown answering behind their back.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -460,8 +467,7 @@ impl PromptState {
     }
 
     /// What:
-    ///     `fn open_time_list(&mut self)` toggles the time list and stops the
-    ///     countdown for good.
+    ///     `fn open_time_list(&mut self)` toggles the time list and stops the countdown for good.
     /// Why:
     ///     The time choice is the second list and behaves like the first.
     ///
@@ -510,10 +516,10 @@ impl PromptState {
     }
 
     /// What:
-    ///     `fn pick_scope(&mut self, index: usize)` selects one of the available
-    ///     scope choices and closes the list.
+    ///     `fn pick_scope(&mut self, index: usize)` selects one of the available scope choices and closes the list.
     /// Why:
-    ///     The list reports a row number; the state maps it to a real choice.
+    ///     The list reports a row number;
+    ///     the state maps it to a real choice.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -567,8 +573,7 @@ impl PromptState {
     }
 
     /// What:
-    ///     `fn pick_duration(&mut self, index: usize)` selects one of the eight
-    ///     lifetimes and closes the list.
+    ///     `fn pick_duration(&mut self, index: usize)` selects one of the eight lifetimes and closes the list.
     /// Why:
     ///     The time list reports a row number in display order.
     ///
@@ -616,11 +621,10 @@ impl PromptState {
     }
 
     /// What:
-    ///     `fn tick(&mut self) -> Option<Answer>` advances the countdown by one
-    ///     second and answers Block at zero.
+    ///     `fn tick(&mut self) -> Option<Answer>` advances the countdown by one second and answers Block at zero.
     /// Why:
-    ///     A one-second timer calls this; the option says whether the window is
-    ///     finished.
+    ///     A one-second timer calls this;
+    ///     the option says whether the window is finished.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -762,8 +766,8 @@ impl PromptState {
     }
 
     /// What:
-    ///     `fn close(&self) -> Answer` turns closing the window into the
-    ///     countdown's end: Block for the time and scope shown.
+    ///     `fn close(&self) -> Answer` turns closing the window into the countdown's end:
+    ///     Block for the time and scope shown.
     /// Why:
     ///     The owner requires closing to count as the countdown's end.
     ///
@@ -822,37 +826,47 @@ impl PromptState {
 }
 
 /// What:
+///     `const OUTGOING` lists the three scope choices an outgoing connection allows,
+///     in display order.
+/// Why:
+///     Outgoing questions carry both a port and a remote address,
+///     so the scope list can offer all three choices.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const outgoing = ['program', 'program-port', 'program-address'];
+/// ```
+const OUTGOING: [ScopeChoice; 3] = [
+    ScopeChoice::Program,
+    ScopeChoice::ProgramPort,
+    ScopeChoice::ProgramAddress,
+];
+
+/// What:
+///     `const INCOMING` lists the two scope choices an incoming connection allows,
+///     in display order.
+/// Why:
+///     A visitor has no remote address the question can name,
+///     so no address choice is offered.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const incoming = ['program', 'program-port'];
+/// ```
+const INCOMING: [ScopeChoice; 2] = [ScopeChoice::Program, ScopeChoice::ProgramPort];
+
+/// What:
 ///     `fn scopes_for(connection: &Connection) -> &'static [ScopeChoice]` lists the
 ///     scope choices a connection allows in display order.
 /// Why:
-///     Both the state and tests need the same list, including the visitor case
-///     without an address choice.
+///     Both the state and tests need the same list,
+///     including the visitor case without an address choice.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function scopesFor(connection: Connection): ScopeChoice[]
 /// ```
 fn scopes_for(connection: &Connection) -> &'static [ScopeChoice] {
-    // What: Outgoing connections offer program, port and address scopes.
-    // Why: The question carries both a port and a remote address.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const outgoing = ['program', 'program-port', 'program-address'];
-    // ```
-    const OUTGOING: [ScopeChoice; 3] = [
-        ScopeChoice::Program,
-        ScopeChoice::ProgramPort,
-        ScopeChoice::ProgramAddress,
-    ];
-    // What: Incoming connections offer program and port only.
-    // Why: A visitor has no remote address the question can name.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const incoming = ['program', 'program-port'];
-    // ```
-    const INCOMING: [ScopeChoice; 2] = [ScopeChoice::Program, ScopeChoice::ProgramPort];
     // What: Pick the list that fits the connection direction.
     // Why: The scope menu must not offer a choice the answer cannot express.
     //
@@ -888,8 +902,8 @@ fn scopes_for(connection: &Connection) -> &'static [ScopeChoice] {
 ///     `fn scope_choice_label(scope: ScopeChoice) -> &'static str` turns one scope
 ///     choice into the words a list row or button shows.
 /// Why:
-///     The list window builds its rows from the available choices, so the label
-///     mapping must be reachable from the window layer too.
+///     The list window builds its rows from the available choices,
+///     so the label mapping must be reachable from the window layer too.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -910,7 +924,8 @@ pub fn scope_choice_label(scope: ScopeChoice) -> &'static str {
 ///     `fn scope_label_of(scope: ScopeChoice) -> &'static str` turns a scope choice
 ///     into the exact words on its list row and button.
 /// Why:
-///     The owner fixed the three phrases, and every screen must show them.
+///     The owner fixed the three phrases,
+///     and every screen must show them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -943,8 +958,8 @@ fn scope_label_of(scope: ScopeChoice) -> &'static str {
 ///     `fn toggle_list(current: Option<ListKind>, wanted: ListKind) -> Option<ListKind>`
 ///     opens the wanted list or closes it when it is already open.
 /// Why:
-///     Both choice buttons use the same open-and-close rule, so it lives in one
-///     small function.
+///     Both choice buttons use the same open-and-close rule,
+///     so it lives in one small function.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -982,8 +997,7 @@ fn toggle_list(
 }
 
 /// What:
-///     `fn author_for(source: ClickSource) -> AnsweredBy` turns the click source
-///     into the answer's author mark.
+///     `fn author_for(source: ClickSource) -> AnsweredBy` turns the click source into the answer's author mark.
 /// Why:
 ///     The hardware-only person rule is the security core of the pop-up.
 ///
@@ -1023,7 +1037,8 @@ fn author_for(source: ClickSource) -> AnsweredBy {
 ///     `fn scope_value(scope: ScopeChoice, connection: &Connection) -> Scope` turns
 ///     the menu choice plus the question into the answer's concrete scope.
 /// Why:
-///     The service needs the exact port or address, not the menu row.
+///     The service needs the exact port or address,
+///     not the menu row.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

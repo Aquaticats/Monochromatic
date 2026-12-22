@@ -1,8 +1,9 @@
 //! What:
 //!     The question read from standard input as one line of JSON.
 //! Why:
-//!     The service starts one window per refused program and describes that
-//!     program, its signer, the connection and the waiting count here.
+//!     The service starts one window per refused program and describes that program,
+//!     its signer,
+//!     the connection and the waiting count here.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -24,11 +25,10 @@ use serde::Deserialize;
 
 /// Import the serde trait that lets tests write a `Question` back as JSON.
 /// What:
-///     `serde::Serialize` is the writing half of the same framework; tests use it
-///     to build fixture strings from the typed value.
+///     `serde::Serialize` is the writing half of the same framework;
+/// tests use it to build fixture strings from the typed value.
 /// Why:
-///     Tests compare the parser against JSON with exact field names without
-///     spelling the whole line by hand each time.
+///     Tests compare the parser against JSON with exact field names without spelling the whole line by hand each time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -50,8 +50,7 @@ use std::fmt;
 
 /// Import `Error` so the parse error behaves like every standard Rust error.
 /// What:
-///     `std::error::Error` is the marker trait that lets `?` and error boxes carry
-///     our failure type.
+///     `std::error::Error` is the marker trait that lets `?` and error boxes carry our failure type.
 /// Why:
 ///     Callers can propagate the error without knowing its concrete type.
 ///
@@ -65,8 +64,8 @@ use std::error::Error;
 ///     `enum Connection` describes either an outgoing attempt to an address and
 ///     port or a visitor arriving at a local port.
 /// Why:
-///     The sentence, the scope choices and the answer's scope all depend on this
-///     distinction.
+///     The sentence,
+///     the scope choices and the answer's scope all depend on this distinction.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -76,11 +75,11 @@ use std::error::Error;
 #[serde(tag = "direction", rename_all = "kebab-case")]
 pub enum Connection {
     /// What:
-    ///     `Connection::Outgoing` is a program trying to reach a remote port on one
-    ///     address; the JSON tag is `"outgoing"`.
+    ///     `Connection::Outgoing` is a program trying to reach a remote port on one address;
+    ///     the JSON tag is `"outgoing"`.
     /// Why:
-    ///     It supplies the "was stopped from using the internet." sentence and
-    ///     allows both the port and the address scopes.
+    ///     It supplies the "was stopped from using the internet."
+    ///     sentence and allows both the port and the address scopes.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -93,11 +92,11 @@ pub enum Connection {
         address: String,
     },
     /// What:
-    ///     `Connection::Incoming` is a stranger's attempt to reach a local port; the
-    ///     JSON tag is `"incoming"`.
+    ///     `Connection::Incoming` is a stranger's attempt to reach a local port;
+    ///     the JSON tag is `"incoming"`.
     /// Why:
-    ///     It selects the "turned away a visitor on port 25565." sentence and omits
-    ///     an address scope the question cannot identify.
+    ///     It selects the "turned away a visitor on port 25565."
+    ///     sentence and omits an address scope the question cannot identify.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -112,8 +111,7 @@ pub enum Connection {
 /// What:
 ///     `struct Question` holds every plain value one pop-up needs from the service.
 /// Why:
-///     One typed value crosses the process boundary instead of several loose
-///     strings that could drift out of order.
+///     One typed value crosses the process boundary instead of several loose strings that could drift out of order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -122,11 +120,11 @@ pub enum Connection {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Question {
     /// What:
-    ///     `name: String` is the short program name the service wants shown in the
-    ///     heading, not necessarily the file name.
+    ///     `name: String` is the short program name the service wants shown in the heading,
+    ///     not necessarily the file name.
     /// Why:
-    ///     The heading comes from the service, while display cleaning keeps files
-    ///     with hostile names from breaking the layout.
+    ///     The heading comes from the service,
+    ///     while display cleaning keeps files with hostile names from breaking the layout.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -135,21 +133,22 @@ pub struct Question {
     pub name: String,
     /// The full path of the refused program.
     pub path: String,
-    /// The signer name, or `None` when Windows found no valid signature.
+    /// The signer name,
+    /// or `None` when Windows found no valid signature.
     pub signer: Option<String>,
     /// The connection that was refused.
     pub connection: Connection,
-    /// How many further programs wait behind this one; zero hides the count.
+    /// How many further programs wait behind this one;
+    /// zero hides the count.
     #[serde(default)]
     pub waiting: u32,
 }
 
 /// What:
-///     `struct QuestionError` is the failure returned when standard input is not a
-///     usable question.
+///     `struct QuestionError` is the failure returned when standard input is not a usable question.
 /// Why:
-///     The program prints no answer for an unusable question and exits with a
-///     distinct status, so the reason must be readable.
+///     The program prints no answer for an unusable question and exits with a distinct status,
+///     so the reason must be readable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -180,10 +179,10 @@ pub struct QuestionError {
 /// ```
 impl QuestionError {
     /// What:
-    ///     `fn new(reason: &str) -> QuestionError` copies a short reason into the
-    ///     owned error message.
+    ///     `fn new(reason: &str) -> QuestionError` copies a short reason into the owned error message.
     /// Why:
-    ///     The error may outlive the input line it describes, so it owns its text.
+    ///     The error may outlive the input line it describes,
+    ///     so it owns its text.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -257,11 +256,10 @@ impl fmt::Display for QuestionError {
 impl Error for QuestionError {}
 
 /// What:
-///     `fn parse_line(line: &str) -> Result<Question, QuestionError>` turns one
-///     stdin line into a validated question.
+///     `fn parse_line(line: &str) -> Result<Question, QuestionError>` turns one stdin line into a validated question.
 /// Why:
-///     Every refusal of bad input happens before the window opens, so no answer
-///     line is ever guessed.
+///     Every refusal of bad input happens before the window opens,
+///     so no answer line is ever guessed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

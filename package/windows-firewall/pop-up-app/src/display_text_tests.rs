@@ -1,7 +1,8 @@
 //! What:
 //!     Tests for cleaning stranger text and building the fixed display sentences.
 //! Why:
-//!     Hostile file names must not add lines, reorder text or grow the layout.
+//!     Hostile file names must not add lines,
+//!     reorder text or grow the layout.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -10,8 +11,8 @@
 
 /// Import the text helpers under test.
 /// What:
-///     `crate::display_text` holds cleaning, the message and signer sentences and
-///     the waiting note from this crate.
+///     `crate::display_text` holds cleaning,
+/// the message and signer sentences and the waiting note from this crate.
 /// Why:
 ///     Tests call each helper directly with hostile input.
 ///
@@ -39,7 +40,8 @@ use crate::display_text::{
 use crate::question::Connection;
 
 /// What:
-///     Checks that line breaks, tabs and control characters become collapsed spaces.
+///     Checks that line breaks,
+///     tabs and control characters become collapsed spaces.
 /// Why:
 ///     A file name with newlines must not fake a second visual line.
 ///
@@ -61,8 +63,7 @@ fn line_breaks_and_controls_collapse_to_spaces() {
 }
 
 /// What:
-///     Checks that leading and trailing whitespace is removed and repeated spaces
-///     collapse.
+///     Checks that leading and trailing whitespace is removed and repeated spaces collapse.
 /// Why:
 ///     The layout must not shift because of padding characters in a name.
 ///
@@ -83,8 +84,10 @@ fn surrounding_and_repeated_whitespace_is_trimmed() {
 }
 
 /// What:
-///     Checks that direction marks, overrides, isolates, zero-width joiners and
-///     byte-order marks disappear without leaving gaps.
+///     Checks that direction marks,
+///     overrides,
+///     isolates,
+///     zero-width joiners and byte-order marks disappear without leaving gaps.
 /// Why:
 ///     These invisible characters could reorder the path or hide text.
 ///
@@ -153,8 +156,8 @@ fn multi_byte_characters_are_kept_whole() {
 /// What:
 ///     Checks that a very long name does not panic or shrink during cleaning.
 /// Why:
-///     Cleaning must stay a linear pass; the fixed path area and elision handle
-///     the visual fit without cutting valid path text here.
+///     Cleaning must stay a linear pass;
+///     the fixed path area and elision handle the visual fit without cutting valid path text here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -188,7 +191,8 @@ fn very_long_text_is_cleaned_linearly_and_kept_whole() {
 }
 
 /// What:
-///     Checks both fixed message sentences, including the visitor's port number.
+///     Checks both fixed message sentences,
+///     including the visitor's port number.
 /// Why:
 ///     The owner fixed these words and the interaction design depends on them.
 ///
@@ -230,8 +234,8 @@ fn message_sentences_match_the_owner_words() {
 }
 
 /// What:
-///     Checks the signed and unsigned signature lines, including cleaning of the
-///     signer text and the blank-signer fallback.
+///     Checks the signed and unsigned signature lines,
+///     including cleaning of the signer text and the blank-signer fallback.
 /// Why:
 ///     Both owner wordings and hostile signer text matter for layout safety.
 ///
@@ -268,7 +272,8 @@ fn signer_sentences_cover_signed_unsigned_and_hostile() {
 }
 
 /// What:
-///     Checks the waiting note for zero, one and several waiting programs.
+///     Checks the waiting note for zero,
+///     one and several waiting programs.
 /// Why:
 ///     Zero hides the note and any positive count reads "N more".
 ///

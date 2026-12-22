@@ -1,9 +1,10 @@
 //! What:
-//!     Wires the Slint callbacks and the one-second timer to the pop-up state
-//!     machine, and records the single answer.
+//!     Wires the Slint callbacks and the one-second timer to the pop-up state machine,
+//!     and records the single answer.
 //! Why:
-//!     Every finish path must store one answer, stop the event loop and hide the
-//!     list, while every click must first read Windows' input source.
+//!     Every finish path must store one answer,
+//!     stop the event loop and hide the list,
+//!     while every click must first read Windows' input source.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -25,8 +26,8 @@ use std::rc::Rc;
 
 /// Import Slint's close-request answer type and component-handle trait.
 /// What:
-///     `slint::ComponentHandle` exposes the window and callback setters, and
-///     `CloseRequestResponse::HideWindow` lets the requested close finish.
+///     `slint::ComponentHandle` exposes the window and callback setters,
+/// and `CloseRequestResponse::HideWindow` lets the requested close finish.
 /// Why:
 ///     The close request becomes the countdown's end answer before the window hides.
 ///
@@ -41,11 +42,10 @@ use slint::{
 
 /// Import the click-source check.
 /// What:
-///     `crate::input_source` reports the current message's origin, HARDWARE or
-///     other.
+///     `crate::input_source` reports the current message's origin,
+/// HARDWARE or other.
 /// Why:
-///     Every button and choice callback reads it first and marks non-hardware
-///     clicks accordingly.
+///     Every button and choice callback reads it first and marks non-hardware clicks accordingly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -67,7 +67,8 @@ use crate::answer::Answer;
 
 /// Import the shared application record.
 /// What:
-///     `crate::app::shared::Shared` holds the weak window, state and answer slot.
+///     `crate::app::shared::Shared` holds the weak window,
+/// state and answer slot.
 /// Why:
 ///     Callbacks update the same state the property publisher reads.
 ///
@@ -94,11 +95,11 @@ use crate::app::list::{
 
 /// Import the property publishers.
 /// What:
-///     `crate::app::props` gives `publish_block`, `publish_prompt` and
-///     `publish_theme`.
+///     `crate::app::props` gives `publish_block`,
+/// `publish_prompt` and `publish_theme`.
 /// Why:
-///     Countdown ticks update the Block label and theme, and choices update the
-///     buttons.
+///     Countdown ticks update the Block label and theme,
+/// and choices update the buttons.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -123,8 +124,7 @@ use crate::app::props::{
 use crate::system_theme::system_dark_mode;
 
 /// What:
-///     `fn attach(shared: &Rc<Shared>)` attaches the click and close callbacks to
-///     the main pop-up window.
+///     `fn attach(shared: &Rc<Shared>)` attaches the click and close callbacks to the main pop-up window.
 /// Why:
 ///     The callbacks must exist before the window is shown.
 ///
@@ -296,8 +296,8 @@ pub(crate) fn attach(shared: &Rc<Shared>) {
 /// What:
 ///     `fn handle_allow(shared: &Shared)` turns an Allow click into an answer.
 /// Why:
-///     A HARDWARE click is a person's answer; any other click is marked as needing
-///     Windows' permission window.
+///     A HARDWARE click is a person's answer;
+///     any other click is marked as needing Windows' permission window.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -404,7 +404,8 @@ fn handle_block(shared: &Shared) {
 ///     `fn handle_scope_choice(shared: &Rc<Shared>)` opens or closes the scope list
 ///     when a HARDWARE click lands on that choice button.
 /// Why:
-///     Opening a choice stops the countdown, and synthetic clicks must not open it.
+///     Opening a choice stops the countdown,
+///     and synthetic clicks must not open it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -559,8 +560,7 @@ fn handle_time_choice(shared: &Rc<Shared>) {
 }
 
 /// What:
-///     `fn handle_close(shared: &Shared)` turns closing the window into the
-///     countdown's Block answer.
+///     `fn handle_close(shared: &Shared)` turns closing the window into the countdown's Block answer.
 /// Why:
 ///     The owner requires closing to count as the countdown's end.
 ///
@@ -607,7 +607,8 @@ fn handle_close(shared: &Shared) {
 /// What:
 ///     `fn handle_tick(shared: &Rc<Shared>)` advances the countdown by one second.
 /// Why:
-///     The one-second timer calls this; reaching zero answers Block.
+///     The one-second timer calls this;
+///     reaching zero answers Block.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -701,10 +702,11 @@ pub(crate) fn handle_tick(shared: &Rc<Shared>) {
 }
 
 /// What:
-///     `fn finish_shared(shared: &Shared, answer: Answer)` stores the one answer if
-///     none is stored yet, hides the list and stops the event loop.
+///     `fn finish_shared(shared: &Shared, answer: Answer)` stores the one answer if none is stored yet,
+///     hides the list and stops the event loop.
 /// Why:
-///     Two paths (the timer and a late click) could race; the first answer wins.
+///     Two paths (the timer and a late click) could race;
+///     the first answer wins.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -787,8 +789,9 @@ fn finish_shared(
 ///     `fn finish(shared: &Shared, answer: Answer)` is the shared finisher used by
 ///     click callbacks that do not need the `Rc` wrapper.
 /// Why:
-///     Allow, Block and close all take `&Shared`, while the timer callback shares
-///     the same finisher.
+///     Allow,
+///     Block and close all take `&Shared`,
+///     while the timer callback shares the same finisher.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

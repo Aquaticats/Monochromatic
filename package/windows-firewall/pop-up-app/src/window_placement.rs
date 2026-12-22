@@ -1,6 +1,5 @@
 //! What:
-//!     Native Win32 placement and window-style calls for the pop-up and its
-//!     choice list windows.
+//!     Native Win32 placement and window-style calls for the pop-up and its choice list windows.
 //! Why:
 //!     Windows must keep the windows out of the taskbar and never activate them,
 //!     while placing them in the work area's bottom-right corner above the taskbar.
@@ -13,8 +12,7 @@
 
 /// Import `c_void` for the untyped work-area pointer Win32 asks for.
 /// What:
-///     `core::ffi::c_void` is the C `void` type used in raw pointers of foreign
-///     function signatures.
+///     `core::ffi::c_void` is the C `void` type used in raw pointers of foreign function signatures.
 /// Why:
 ///     `SystemParametersInfoW` takes a `*mut c_void` output pointer.
 ///
@@ -28,8 +26,7 @@ use core::ffi::c_void;
 /// What:
 ///     `RECT` holds four screen pixel edges and `HWND` is a window handle.
 /// Why:
-///     Placement reads window rectangles and asks Windows to move and restyle
-///     handles by value.
+///     Placement reads window rectangles and asks Windows to move and restyle handles by value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -42,13 +39,14 @@ use windows_sys::Win32::Foundation::{
 
 /// Import the window-style and placement calls this module uses.
 /// What:
-///     `FindWindowW` finds a window by title, `GetWindowRect` reads its physical
-///     rectangle, `GetWindowLongPtrW` and `SetWindowLongPtrW` read and replace its
-///     extended style bits, `SetWindowPos` moves it and sets its Z-order, and
-///     `SystemParametersInfoW` reads the primary monitor's work area.
+///     `FindWindowW` finds a window by title,
+/// `GetWindowRect` reads its physical rectangle,
+/// `GetWindowLongPtrW` and `SetWindowLongPtrW` read and replace its extended style bits,
+/// `SetWindowPos` moves it and sets its Z-order,
+/// and `SystemParametersInfoW` reads the primary monitor's work area.
 /// Why:
-///     These calls apply the never-activate style, keep the window topmost and
-///     compute the bottom-right position above the taskbar.
+///     These calls apply the never-activate style,
+/// keep the window topmost and compute the bottom-right position above the taskbar.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -76,12 +74,12 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 
 /// Import the DPI awareness and scale-factor calls.
 /// What:
-///     `SetProcessDpiAwarenessContext` tells Windows this process works in real
-///     physical pixels, and `GetDpiForSystem` returns the primary display's DPI.
+///     `SetProcessDpiAwarenessContext` tells Windows this process works in real physical pixels,
+/// and `GetDpiForSystem` returns the primary display's DPI.
 /// Why:
 ///     The window's corner position must be computed in physical pixels at 100,
-///     150 and 200 percent scaling, and a window position set before creation
-///     needs that scale.
+///     150 and 200 percent scaling,
+/// and a window position set before creation needs that scale.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -95,11 +93,9 @@ use windows_sys::Win32::UI::HiDpi::{
 
 /// Import the shared window geometry constants.
 /// What:
-///     `crate::layout` holds the logical window size and screen margin used before
-///     the window exists.
+///     `crate::layout` holds the logical window size and screen margin used before the window exists.
 /// Why:
-///     The initial position is computed from the same design geometry as the
-///     markup and after-creation placement.
+///     The initial position is computed from the same design geometry as the markup and after-creation placement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -113,8 +109,9 @@ use crate::layout::{
 
 /// Import the shared physical rectangle type.
 /// What:
-///     `crate::layout::PixelRect` stores left, top, right and bottom physical
-///     pixels for the placement arithmetic.
+///     `crate::layout::PixelRect` stores left,
+/// top,
+/// right and bottom physical pixels for the placement arithmetic.
 /// Why:
 ///     Returning this type lets the app place lists with the pure helper.
 ///
@@ -127,8 +124,8 @@ use crate::layout::PixelRect;
 /// What:
 ///     `fn become_dpi_aware()` tells Windows the process works in physical pixels.
 /// Why:
-///     Per-monitor DPI awareness keeps the window sharp and its coordinates real
-///     at 100, 150 and 200 percent scaling.
+///     Per-monitor DPI awareness keeps the window sharp and its coordinates real at 100,
+///     150 and 200 percent scaling.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -150,11 +147,9 @@ pub fn become_dpi_aware() {
 }
 
 /// What:
-///     `fn system_scale_factor() -> f32` returns the primary display's scale as a
-///     multiplier of 96 DPI.
+///     `fn system_scale_factor() -> f32` returns the primary display's scale as a multiplier of 96 DPI.
 /// Why:
-///     A position set before the window exists scales the logical design size by
-///     this factor.
+///     A position set before the window exists scales the logical design size by this factor.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -271,8 +266,9 @@ pub fn initial_main_position(scale: f32) -> Option<(i32, i32)> {
 ///     `fn wide_title(title: &str) -> Vec<u16>` encodes a Rust string as a
 ///     null-terminated UTF-16 array for Win32 calls.
 /// Why:
-///     Windows `FindWindowW` takes a null-terminated wide string, and the title
-///     contains only ASCII letters, digits and a process number.
+///     Windows `FindWindowW` takes a null-terminated wide string,
+///     and the title contains only ASCII letters,
+///     digits and a process number.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -306,11 +302,10 @@ fn wide_title(title: &str) -> Vec<u16> {
 }
 
 /// What:
-///     `fn find_window(title: &str) -> Option<HWND>` finds our top-level window
-///     by its title.
+///     `fn find_window(title: &str) -> Option<HWND>` finds our top-level window by its title.
 /// Why:
-///     Slint does not expose the Win32 handle directly, and the title carries the
-///     process number so no other window can match.
+///     Slint does not expose the Win32 handle directly,
+///     and the title carries the process number so no other window can match.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -363,8 +358,7 @@ fn find_window(title: &str) -> Option<HWND> {
 }
 
 /// What:
-///     `fn work_area() -> Option<PixelRect>` reads the primary monitor's work
-///     area in physical pixels.
+///     `fn work_area() -> Option<PixelRect>` reads the primary monitor's work area in physical pixels.
 /// Why:
 ///     "Bottom right above the taskbar" means the work area Windows reports,
 ///     which excludes the taskbar and follows the active DPI.
@@ -437,11 +431,9 @@ pub fn work_area() -> Option<PixelRect> {
 }
 
 /// What:
-///     `fn window_rect(handle: HWND) -> Option<PixelRect>` reads a window's
-///     physical screen rectangle.
+///     `fn window_rect(handle: HWND) -> Option<PixelRect>` reads a window's physical screen rectangle.
 /// Why:
-///     The actual window size after Windows' scaling decides the bottom-right
-///     position and the list clamp.
+///     The actual window size after Windows' scaling decides the bottom-right position and the list clamp.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -506,8 +498,8 @@ fn window_rect(handle: HWND) -> Option<PixelRect> {
 ///     `fn apply_no_activate_style(handle: HWND)` sets the extended window style
 ///     bits that keep a window inactive and out of the taskbar.
 /// Why:
-///     `WS_EX_NOACTIVATE` stops clicks from making the window active, and
-///     `WS_EX_TOOLWINDOW` keeps it out of the taskbar and Alt-Tab list.
+///     `WS_EX_NOACTIVATE` stops clicks from making the window active,
+///     and `WS_EX_TOOLWINDOW` keeps it out of the taskbar and Alt-Tab list.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -570,8 +562,8 @@ fn apply_no_activate_style(handle: HWND) {
 
 /// What:
 ///     `fn place_main_window(title: &str, margin_px: i32) -> Option<PixelRect>` puts
-///     the pop-up in the work area's bottom-right corner at topmost order, with
-///     the no-activate style.
+///     the pop-up in the work area's bottom-right corner at topmost order,
+///     with the no-activate style.
 /// Why:
 ///     The window opens at the bottom right and must never become active.
 ///
@@ -718,7 +710,8 @@ pub fn place_main_window(
 
 /// What:
 ///     `fn place_list_window(title: &str, x: i32, y: i32) -> Option<PixelRect>` moves
-///     a choice list window to the given physical corner, topmost and never active.
+///     a choice list window to the given physical corner,
+///     topmost and never active.
 /// Why:
 ///     The list windows are separate windows and need the same no-activate style
 ///     and topmost order as the pop-up.
@@ -806,8 +799,7 @@ pub fn place_list_window(
 }
 
 /// What:
-///     `fn hide_topmost(title: &str)` removes a helper window from the topmost
-///     layer while Slint hides it.
+///     `fn hide_topmost(title: &str)` removes a helper window from the topmost layer while Slint hides it.
 /// Why:
 ///     A hidden list window must not keep a topmost slot that could affect Z-order.
 ///

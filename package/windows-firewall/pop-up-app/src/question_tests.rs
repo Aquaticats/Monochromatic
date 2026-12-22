@@ -1,8 +1,7 @@
 //! What:
 //!     Tests for parsing and validating the question JSON line.
 //! Why:
-//!     The pop-up must accept the service's exact shape and print no answer for
-//!     malformed input.
+//!     The pop-up must accept the service's exact shape and print no answer for malformed input.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -11,8 +10,8 @@
 
 /// Import the connection and question types under test.
 /// What:
-///     `crate::question` holds `Question`, `Connection` and `parse_line` from
-///     this crate's question module.
+///     `crate::question` holds `Question`,
+/// `Connection` and `parse_line` from this crate's question module.
 /// Why:
 ///     Tests construct expected values and parse fixture lines with them.
 ///
@@ -40,7 +39,8 @@ const OUTGOING_LINE: &str = r#"{"name":"cargo.exe","path":"C:\\Users\\user\\.car
 /// What:
 ///     `const INCOMING_LINE` is one complete visitor question line used by tests.
 /// Why:
-///     It has no signer and no address, exercising both Optional/default paths.
+///     It has no signer and no address,
+///     exercising both Optional/default paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -49,7 +49,8 @@ const OUTGOING_LINE: &str = r#"{"name":"cargo.exe","path":"C:\\Users\\user\\.car
 const INCOMING_LINE: &str = r#"{"name":"javaw.exe","path":"C:\\Program Files\\Java\\bin\\javaw.exe","connection":{"direction":"incoming","port":25565}}"#;
 
 /// What:
-///     Checks that an outgoing line parses with signer, address and waiting count.
+///     Checks that an outgoing line parses with signer,
+///     address and waiting count.
 /// Why:
 ///     This is the main shape the service sends for a refused internet attempt.
 ///
@@ -223,8 +224,9 @@ fn empty_and_malformed_lines_are_refused() {
 }
 
 /// What:
-///     Checks that semantic validation refuses empty names, empty paths, port zero
-///     and blank outgoing addresses.
+///     Checks that semantic validation refuses empty names,
+///     empty paths,
+///     port zero and blank outgoing addresses.
 /// Why:
 ///     These values cannot produce a meaningful window or firewall rule.
 ///

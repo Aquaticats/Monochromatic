@@ -1,10 +1,11 @@
 //! What:
-//!     State shared by the pop-up window, its choice list window and their
-//!     callbacks.
+//!     State shared by the pop-up window,
+//!     its choice list window and their callbacks.
 //! Why:
-//!     Slint callbacks must capture shared handles so clicking Allow, Block, a
-//!     choice button, a list row or letting the timer tick all update the same
-//!     question state.
+//!     Slint callbacks must capture shared handles so clicking Allow,
+//!     Block,
+//!     a choice button,
+//!     a list row or letting the timer tick all update the same question state.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -13,11 +14,12 @@
 
 /// Import `RefCell` for single-threaded interior mutability.
 /// What:
-///     `std::cell::RefCell` allows borrowing a value mutably through a shared
-///     reference, with the borrow checked at run time.
+///     `std::cell::RefCell` allows borrowing a value mutably through a shared reference,
+/// with the borrow checked at run time.
 /// Why:
-///     Slint callbacks cannot hold a mutable borrow across calls, so the shared
-///     prompt, answer and list live behind `RefCell`.
+///     Slint callbacks cannot hold a mutable borrow across calls,
+/// so the shared prompt,
+/// answer and list live behind `RefCell`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -27,10 +29,12 @@ use std::cell::RefCell;
 
 /// Import `Rc` to hold the one list window component that several modules use.
 /// What:
-///     `std::rc::Rc` is a reference-counted pointer; Slint's generated component
-///     handle is not `Clone`, so the shared record stores it inside an `Rc`.
+///     `std::rc::Rc` is a reference-counted pointer;
+/// Slint's generated component handle is not `Clone`,
+/// so the shared record stores it inside an `Rc`.
 /// Why:
-///     Hide, show and row-click paths all need the same list component instance.
+///     Hide,
+/// show and row-click paths all need the same list component instance.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -50,10 +54,24 @@ use std::rc::Rc;
 /// ```
 use crate::answer::Answer;
 
+/// Import `Cell` for the one copied flag in the shared record.
+/// What:
+///     `std::cell::Cell<bool>` is a single-threaded box that lets code replace
+///     a copied boolean through a shared reference.
+/// Why:
+///     The timer and the list window both read or replace the current dark-mode
+///     flag without taking a mutable borrow of the whole shared record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // a mutable boolean field on the shared record
+/// ```
+use std::cell::Cell;
+
 /// Import Slint's component-handle trait for creating a weak reference.
 /// What:
-///     `slint::ComponentHandle` provides `as_weak`, which turns a strong
-///     component handle into a non-owning one.
+///     `slint::ComponentHandle` provides `as_weak`,
+/// which turns a strong component handle into a non-owning one.
 /// Why:
 ///     The shared record reaches the pop-up without keeping it alive forever.
 ///
@@ -61,17 +79,13 @@ use crate::answer::Answer;
 /// ```ts
 /// // component.asWeak()
 /// ```
-use std::cell::Cell;
-
 use slint::ComponentHandle;
 
 /// Import Slint's weak component handle type.
 /// What:
-///     `slint::Weak<T>` holds a reference to a component that does not keep it
-///     alive.
+///     `slint::Weak<T>` holds a reference to a component that does not keep it alive.
 /// Why:
-///     A strong handle captured by a callback would form a reference cycle and
-///     leak the window.
+///     A strong handle captured by a callback would form a reference cycle and leak the window.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -81,11 +95,9 @@ use slint::Weak;
 
 /// Import the generated Slint component handles.
 /// What:
-///     `crate::app::ChoiceList` and `crate::app::PopUp` are the Rust types for the
-///     compiled markup windows.
+///     `crate::app::ChoiceList` and `crate::app::PopUp` are the Rust types for the compiled markup windows.
 /// Why:
-///     The shared state holds weak access to the main window and stores the
-///     optional list window.
+///     The shared state holds weak access to the main window and stores the optional list window.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -110,7 +122,8 @@ use crate::layout::PixelRect;
 
 /// Import the pure state machine.
 /// What:
-///     `crate::prompt_state::PromptState` holds the selected scope, time,
+///     `crate::prompt_state::PromptState` holds the selected scope,
+/// time,
 ///     countdown and open list.
 /// Why:
 ///     Callbacks change it and the property publisher reads it.
@@ -122,11 +135,9 @@ use crate::layout::PixelRect;
 use crate::prompt_state::PromptState;
 
 /// What:
-///     `struct Shared` holds every value the callbacks and property publishers
-///     touch during one question.
+///     `struct Shared` holds every value the callbacks and property publishers touch during one question.
 /// Why:
-///     Passing one shared handle into every callback keeps the answer slot and
-///     both window handles consistent.
+///     Passing one shared handle into every callback keeps the answer slot and both window handles consistent.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -154,7 +165,8 @@ pub(crate) struct Shared {
     pub(crate) popup_title: String,
     /// The unique list window title that Win32 placement searches for.
     pub(crate) list_title: String,
-    /// The placed physical rectangle of the main window, once placed.
+    /// The placed physical rectangle of the main window,
+    /// once placed.
     pub(crate) main_rect: RefCell<Option<PixelRect>>,
     /// The Windows dark-mode value currently painted on the windows.
     pub(crate) dark: Cell<bool>,
@@ -171,7 +183,8 @@ pub(crate) struct Shared {
 /// ```
 impl Shared {
     /// What:
-    ///     `fn new` builds the shared record with an empty answer, no list window
+    ///     `fn new` builds the shared record with an empty answer,
+    ///     no list window
     ///     and no recorded rectangle yet.
     /// Why:
     ///     Every callback starts from this single consistent initial state.

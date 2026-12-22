@@ -1,6 +1,7 @@
 //! What:
-//!     Creates, shows, positions and hides the choice list window and turns its
-//!     hardware row clicks into state changes.
+//!     Creates,
+//!     shows,
+//!     positions and hides the choice list window and turns its hardware row clicks into state changes.
 //! Why:
 //!     The two lists are separate never-active windows so they work while the main
 //!     window cannot take the keyboard or become active.
@@ -13,11 +14,11 @@
 
 /// Import a duration for the deferred placement retry.
 /// What:
-///     `std::time::Duration` is a span of time; `from_millis(10)` makes a short
-///     wait for the newly shown window to exist.
+///     `std::time::Duration` is a span of time;
+/// `from_millis(10)` makes a short wait for the newly shown window to exist.
 /// Why:
-///     Slint creates a newly shown window on the next event-loop turn, so its
-///     Win32 style and position are applied on a short timer afterwards.
+///     Slint creates a newly shown window on the next event-loop turn,
+/// so its Win32 style and position are applied on a short timer afterwards.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -39,13 +40,14 @@ use std::rc::Rc;
 
 /// Import Slint's component and model helpers.
 /// What:
-///     `ComponentHandle` shows and hides a component, `ModelRc` wraps a model for
-///     a Slint property, `SharedString` is Slint's reference-counted string,
-///     `Timer` schedules the deferred placement, and `VecModel` turns a Rust
-///     vector into a Slint list model.
+///     `ComponentHandle` shows and hides a component,
+/// `ModelRc` wraps a model for a Slint property,
+/// `SharedString` is Slint's reference-counted string,
+///     `Timer` schedules the deferred placement,
+/// and `VecModel` turns a Rust vector into a Slint list model.
 /// Why:
-///     The list window's items property takes a model of strings, and its style
-///     is applied after Slint creates the window.
+///     The list window's items property takes a model of strings,
+/// and its style is applied after Slint creates the window.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -61,8 +63,7 @@ use slint::{
 
 /// Import the duration choices for the time list.
 /// What:
-///     `crate::answer::DurationOption` holds the eight ordered lifetimes and their
-///     labels.
+///     `crate::answer::DurationOption` holds the eight ordered lifetimes and their labels.
 /// Why:
 ///     The time list rows are built from its fixed order.
 ///
@@ -74,8 +75,7 @@ use crate::answer::DurationOption;
 
 /// Import the click-source check.
 /// What:
-///     `crate::input_source` gives the current click source and its hardware
-///     variant.
+///     `crate::input_source` gives the current click source and its hardware variant.
 /// Why:
 ///     A non-hardware click on a list row must not change the selection.
 ///
@@ -90,8 +90,8 @@ use crate::input_source::{
 
 /// Import the shared logical geometry.
 /// What:
-///     `crate::layout` holds the choice button positions, the list row height and
-///     the position arithmetic.
+///     `crate::layout` holds the choice button positions,
+/// the list row height and the position arithmetic.
 /// Why:
 ///     The list window anchors to the choice button that opened it.
 ///
@@ -115,10 +115,11 @@ use crate::layout::{
 
 /// Import the prompt state names used while building a list.
 /// What:
-///     `crate::prompt_state` holds `ListKind`, `ScopeChoice` and the scope label
-///     helper.
+///     `crate::prompt_state` holds `ListKind`,
+/// `ScopeChoice` and the scope label helper.
 /// Why:
-///     The row labels, selected row and pick action all come from these values.
+///     The row labels,
+/// selected row and pick action all come from these values.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -133,7 +134,8 @@ use crate::prompt_state::{
 /// What:
 ///     `crate::app::ChoiceList` is the compiled Slint list window component.
 /// Why:
-///     This module creates, shows and hides that component.
+///     This module creates,
+/// shows and hides that component.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -155,8 +157,8 @@ use crate::app::props::publish_prompt;
 
 /// Import the shared application record.
 /// What:
-///     `crate::app::shared::Shared` holds the windows, prompt state and answer
-///     slot.
+///     `crate::app::shared::Shared` holds the windows,
+/// prompt state and answer slot.
 /// Why:
 ///     This module reads the state and stores the created list window there.
 ///
@@ -168,8 +170,8 @@ use crate::app::shared::Shared;
 
 /// Import the Win32 placement helpers for helper windows.
 /// What:
-///     `crate::window_placement` gives the work area, the list placement call and
-///     the hide order reset.
+///     `crate::window_placement` gives the work area,
+/// the list placement call and the hide order reset.
 /// Why:
 ///     The list window needs the same never-activate style and topmost placement.
 ///
@@ -184,11 +186,9 @@ use crate::window_placement::{
 };
 
 /// What:
-///     `fn sync_list(shared: &Rc<Shared>)` shows the open list at its button or
-///     hides the list when no choice is open.
+///     `fn sync_list(shared: &Rc<Shared>)` shows the open list at its button or hides the list when no choice is open.
 /// Why:
-///     Every choice button click and list row click updates the list window
-///     through this one function.
+///     Every choice button click and list row click updates the list window through this one function.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -267,7 +267,8 @@ pub(crate) fn sync_list(shared: &Rc<Shared>) {
 /// What:
 ///     `fn hide_list(shared: &Rc<Shared>)` hides the list window when it exists.
 /// Why:
-///     After a pick, a toggle or closing the main window the list must disappear.
+///     After a pick,
+///     a toggle or closing the main window the list must disappear.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -319,8 +320,8 @@ pub(crate) fn hide_list(shared: &Shared) {
 }
 
 /// What:
-///     `fn ensure_list(shared: &Rc<Shared>) -> Option<ChoiceList>` returns the list
-///     window, creating and wiring it on first use.
+///     `fn ensure_list(shared: &Rc<Shared>) -> Option<ChoiceList>` returns the list window,
+///     creating and wiring it on first use.
 /// Why:
 ///     Creating the second window only when a choice opens keeps start-up lean,
 ///     and its row callback is attached exactly once.
@@ -465,10 +466,11 @@ fn ensure_list(shared: &Rc<Shared>) -> Option<Rc<ChoiceList>> {
 }
 
 /// What:
-///     `fn show_list(shared: &Rc<Shared>, kind: ListKind) -> bool` fills, shows and
-///     positions the choice list window for one of the two choices.
+///     `fn show_list(shared: &Rc<Shared>, kind: ListKind) -> bool` fills,
+///     shows and positions the choice list window for one of the two choices.
 /// Why:
-///     Both lists use one window with different item strings, widths and anchors.
+///     Both lists use one window with different item strings,
+///     widths and anchors.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -973,8 +975,8 @@ fn show_list(
 ///     `const PLACEMENT_RETRY_MS: u64` is the short wait before retrying Win32
 ///     style and placement for a newly shown window.
 /// Why:
-///     Slint creates windows on the next event-loop turn; ten milliseconds is
-///     enough for one turn without a visible delay.
+///     Slint creates windows on the next event-loop turn;
+///     ten milliseconds is enough for one turn without a visible delay.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -983,11 +985,10 @@ fn show_list(
 const PLACEMENT_RETRY_MS: u64 = 10;
 
 /// What:
-///     `const PLACEMENT_RETRY_LIMIT: u32` bounds how many times a failed window
-///     lookup is retried before reporting it.
+///     `const PLACEMENT_RETRY_LIMIT: u32` bounds how many times a failed window lookup is retried before reporting it.
 /// Why:
-///     A missing window must not leave a timer retrying forever; one second of
-///     retries is plenty for a window Slint was just asked to show.
+///     A missing window must not leave a timer retrying forever;
+///     one second of retries is plenty for a window Slint was just asked to show.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1000,7 +1001,8 @@ const PLACEMENT_RETRY_LIMIT: u32 = 100;
 ///     turn and applies the list window's Win32 style and exact position.
 /// Why:
 ///     A list window created on the event-loop turn after show() has no handle
-///     until then, so the style and topmost placement must wait for it.
+///     until then,
+///     so the style and topmost placement must wait for it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1128,8 +1130,8 @@ fn schedule_list_placement(
 ///     `fn handle_item_clicked(shared: &Rc<Shared>, index: i32)` applies a hardware
 ///     click on a list row to the selected scope or duration.
 /// Why:
-///     The list row click is where the person chooses a scope or time, and only a
-///     HARDWARE click may change it.
+///     The list row click is where the person chooses a scope or time,
+///     and only a HARDWARE click may change it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

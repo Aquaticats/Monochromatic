@@ -1,8 +1,7 @@
 //! What:
 //!     Tests for choice list height capping and list window placement.
 //! Why:
-//!     The lists must sit above their buttons at ordinary scaling and stay on
-//!     screen at high scaling.
+//!     The lists must sit above their buttons at ordinary scaling and stay on screen at high scaling.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -11,8 +10,9 @@
 
 /// Import the geometry helpers under test.
 /// What:
-///     `crate::layout` holds `list_height_logical`, `list_position`, `ListAnchor`
-///     and `PixelRect` from this crate.
+///     `crate::layout` holds `list_height_logical`,
+/// `list_position`,
+/// `ListAnchor` and `PixelRect` from this crate.
 /// Why:
 ///     Tests work with physical screen rectangles and logical list sizes.
 ///
@@ -28,8 +28,7 @@ use crate::layout::{
 };
 
 /// What:
-///     `fn screen` builds the primary work area of a 1024 by 768 screen above a
-///     48-pixel taskbar.
+///     `fn screen` builds the primary work area of a 1024 by 768 screen above a 48-pixel taskbar.
 /// Why:
 ///     Several placement tests share one realistic screen rectangle.
 ///
@@ -78,8 +77,7 @@ fn natural_list_height_fits_every_row() {
 /// What:
 ///     Checks that a short work area caps the list height while keeping one row.
 /// Why:
-///     At two hundred percent scaling on a short screen the list must scroll
-///     rather than run off screen.
+///     At two hundred percent scaling on a short screen the list must scroll rather than run off screen.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -133,8 +131,7 @@ fn list_prefers_the_place_above_its_button() {
 }
 
 /// What:
-///     Checks that the list opens below the button when the space above is too
-///     small for it.
+///     Checks that the list opens below the button when the space above is too small for it.
 /// Why:
 ///     A list near the top of the screen must still be fully visible.
 ///
