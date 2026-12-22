@@ -81,6 +81,11 @@ export function landedCommitsLogLines(commits: readonly LandedCommit[],): readon
  @param problems - private notification details, including any local Git diagnostic
 
  @returns commits that can be named and whether a missing history must be disclosed
+
+ @example
+ ```ts
+ await historyForReport({ effects, startHead, updateCommits, problems, },);
+ ```
  */
 export async function historyForReport({
   effects,
@@ -97,10 +102,17 @@ export async function historyForReport({
   readonly historyUnavailable: boolean;
 }> {
   if (startHead === '')
-    return { landedCommits: [], historyUnavailable: true, };
+    return {
+      landedCommits: [],
+      historyUnavailable: true,
+    };
   try {
     return {
-      landedCommits: await landedCommitsOf({ effects, startHead, updateCommits, },),
+      landedCommits: await landedCommitsOf({
+        effects,
+        startHead,
+        updateCommits,
+      },),
       historyUnavailable: false,
     };
   }
@@ -112,6 +124,9 @@ export async function historyForReport({
     effects.log(problem,);
     if (!problems.includes(problem,))
       problems.push(problem,);
-    return { landedCommits: [], historyUnavailable: true, };
+    return {
+      landedCommits: [],
+      historyUnavailable: true,
+    };
   }
 }

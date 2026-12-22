@@ -307,7 +307,10 @@ export async function checkAfterUpdate({
   /**
    Commits that landed on the branch during the run, not made by the update, read before the issues are written.
    */
-  const { landedCommits, historyUnavailable, } = await historyForReport({
+  const {
+    landedCommits,
+    historyUnavailable,
+  } = await historyForReport({
     effects,
     problems,
     startHead,
