@@ -696,7 +696,7 @@
           }
         ],
         "descriptions": [
-          "Planted controls of <root>/native-mutation-campaign: invalid, <root>/native-mutation-campaign/manifest.json cannot be read as a JSON object (SyntaxError: Expected ',' or '}' after property value in JSON at position 17 (line 1 column 18))."
+          "Planted controls of <root>/native-mutation-campaign: invalid, <root>/native-mutation-campaign/manifest.json cannot be read as a JSON object (<runtime-error>)."
         ]
       }
     },
