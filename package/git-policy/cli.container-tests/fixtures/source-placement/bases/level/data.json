@@ -1,0 +1,15 @@
+{
+  "after_the_reformat": {
+    "folder_placement": {
+      "native/one_target_folder": [
+        {
+          "files": 1,
+          "target": "cli/other_target"
+        }
+      ]
+    },
+    "new_target_folders": {},
+    "placements": {},
+    "rows_whose_file_is_gone": []
+  }
+}

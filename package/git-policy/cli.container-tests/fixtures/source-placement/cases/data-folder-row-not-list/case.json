@@ -1,0 +1,17 @@
+{
+  "expected": {
+    "error": {
+      "message": "The planning data's folder row for 'native/x' is not a list of targets.",
+      "name": "PlacementDataError"
+    },
+    "ok": false
+  },
+  "name": "data-folder-row-not-list",
+  "request": {
+    "base": "main",
+    "folder": "",
+    "operation": "readPlacementData",
+    "programCrate": "cli",
+    "sourceFolder": "native"
+  }
+}

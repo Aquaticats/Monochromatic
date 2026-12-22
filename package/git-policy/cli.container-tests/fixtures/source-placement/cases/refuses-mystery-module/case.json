@@ -1,0 +1,42 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "placements": [
+        {
+          "crate": "cli",
+          "module": "decided_module",
+          "modulePath": "decided_target",
+          "rule": "the decided row in layout-placement/decided/native__decided_folder.json",
+          "source": "native/decided_folder/decided_module.rs",
+          "target": "native/decided_target/decided_module.rs",
+          "targetFolder": "decided_target",
+          "targetModule": "decided_module"
+        }
+      ],
+      "refused": [
+        {
+          "message": "'native/decided_folder/mystery_module.rs' has no placement: no row of the planning data, no module of its folder whose name it begins, no one target for its folder, and no row in layout-placement/decided/",
+          "source": "native/decided_folder/mystery_module.rs"
+        }
+      ],
+      "removedIndexes": [],
+      "reportedTargetFolders": [],
+      "retiredIndexTopDocs": [],
+      "splitIndexes": [],
+      "targetFolders": [
+        "decided_target"
+      ]
+    }
+  },
+  "name": "refuses-mystery-module",
+  "request": {
+    "base": "main",
+    "decidedFolder": "native/decided_folder",
+    "decidedMode": "folder",
+    "folder": "native/decided_folder",
+    "operation": "placeSourceFiles",
+    "programCrate": "cli",
+    "sourceFolder": "native"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "expected": {
+    "error": {
+      "message": "The planning data's row for the item 'a::B' is not a target folder's name.",
+      "name": "PlacementDataError"
+    },
+    "ok": false
+  },
+  "name": "data-bad-item-target",
+  "request": {
+    "base": "main",
+    "folder": "",
+    "operation": "readPlacementData",
+    "programCrate": "cli",
+    "sourceFolder": "native"
+  }
+}

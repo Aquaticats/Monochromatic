@@ -1,0 +1,32 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "placements": [],
+      "refused": [
+        {
+          "message": "'native/decided_folder/decided_module.rs' has no placement: no row of the planning data, no module of its folder whose name it begins, no one target for its folder, and no row in layout-placement/decided/",
+          "source": "native/decided_folder/decided_module.rs"
+        },
+        {
+          "message": "'native/decided_folder/lonely_tests.rs' has no placement: no row of the planning data, no module of its folder whose name it begins, no one target for its folder, and no row in layout-placement/decided/",
+          "source": "native/decided_folder/lonely_tests.rs"
+        }
+      ],
+      "removedIndexes": [],
+      "reportedTargetFolders": [],
+      "retiredIndexTopDocs": [],
+      "splitIndexes": [],
+      "targetFolders": []
+    }
+  },
+  "name": "refuses-lonely-sidecar",
+  "request": {
+    "base": "main",
+    "decidedMode": "none",
+    "folder": "native/decided_folder",
+    "operation": "placeSourceFiles",
+    "programCrate": "cli",
+    "sourceFolder": "native"
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "isIndex": [
+        true,
+        false
+      ],
+      "isSidecar": [
+        false,
+        false,
+        false
+      ],
+      "moduleOfFile": [
+        "index_lock",
+        "b",
+        "plain"
+      ],
+      "targetPath": [
+        "native/the_lock/index_lock.rs",
+        "native/a_group/the_lock/index_lock.rs",
+        "the_lock/index_lock.rs"
+      ]
+    }
+  },
+  "name": "names-and-path-helpers",
+  "request": {
+    "base": "main",
+    "folder": "",
+    "operation": "pure-names",
+    "programCrate": "cli",
+    "request": {
+      "files": [
+        "src/lock/index_lock.rs",
+        "a/b",
+        "plain.rs"
+      ],
+      "modules": [
+        "mod",
+        "index_lock"
+      ],
+      "paths": [
+        {
+          "file": "index_lock",
+          "folder": "the_lock",
+          "sourceFolder": "native"
+        },
+        {
+          "file": "index_lock",
+          "folder": "the_lock",
+          "shelf": "a_group",
+          "sourceFolder": "native"
+        },
+        {
+          "file": "index_lock",
+          "folder": "the_lock",
+          "sourceFolder": ""
+        }
+      ]
+    },
+    "sourceFolder": "native"
+  }
+}

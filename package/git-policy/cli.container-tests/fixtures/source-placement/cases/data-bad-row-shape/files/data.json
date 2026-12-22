@@ -1,0 +1,11 @@
+{
+  "after_the_reformat": {
+    "folder_placement": {},
+    "placements": {
+      "a_module": [
+        "cli",
+        "folder"
+      ]
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "placements": [
+        {
+          "crate": "cli",
+          "module": "mod",
+          "modulePath": "target_folder",
+          "rule": "the one target folder its own rows name",
+          "source": "native/no_folder_placement/mod.rs",
+          "target": "native/target_folder/mod.rs",
+          "targetFolder": "target_folder",
+          "targetModule": "mod"
+        },
+        {
+          "crate": "cli",
+          "module": "only_module",
+          "modulePath": "target_folder",
+          "rule": "the planning data's row for this module",
+          "source": "native/no_folder_placement/only_module.rs",
+          "target": "native/target_folder/only_module.rs",
+          "targetFolder": "target_folder",
+          "targetModule": "only_module"
+        }
+      ],
+      "refused": [],
+      "removedIndexes": [],
+      "reportedTargetFolders": [],
+      "retiredIndexTopDocs": [],
+      "splitIndexes": [],
+      "targetFolders": [
+        "target_folder"
+      ]
+    }
+  },
+  "name": "index-target-from-own-rows",
+  "request": {
+    "base": "main",
+    "decidedMode": "none",
+    "folder": "native/no_folder_placement",
+    "operation": "placeSourceFiles",
+    "programCrate": "cli",
+    "sourceFolder": "native"
+  }
+}

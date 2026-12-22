@@ -1,0 +1,26 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "a/b/x.rs": {
+        "crate": "cli",
+        "file": "x",
+        "folder": "x"
+      },
+      "native/decided_folder/decided_module.rs": {
+        "crate": "cli",
+        "file": "decided_module",
+        "folder": "decided_target"
+      }
+    }
+  },
+  "name": "decided-all-reads-every-file",
+  "request": {
+    "base": "main",
+    "decidedPath": "decided",
+    "folder": "",
+    "operation": "readEveryDecidedRow",
+    "programCrate": "cli",
+    "sourceFolder": "native"
+  }
+}

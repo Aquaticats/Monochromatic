@@ -1,0 +1,15 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {}
+  },
+  "name": "decided-all-missing-folder-empty",
+  "request": {
+    "base": "main",
+    "decidedPath": "absent-decided",
+    "folder": "",
+    "operation": "readEveryDecidedRow",
+    "programCrate": "cli",
+    "sourceFolder": "native"
+  }
+}

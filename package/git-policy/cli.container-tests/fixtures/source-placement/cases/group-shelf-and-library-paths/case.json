@@ -1,0 +1,61 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "placements": [
+        {
+          "crate": "a_folded_crate",
+          "module": "a_module_of_a_folded_crate",
+          "modulePath": "a_folded_shelf::a_folded_folder",
+          "rule": "the planning data's row for this module",
+          "shelf": "a_folded_shelf",
+          "source": "native/grouped_folder/a_module_of_a_folded_crate.rs",
+          "target": "native/a_folded_shelf/a_folded_folder/a_module_of_a_folded_crate.rs",
+          "targetFolder": "a_folded_folder",
+          "targetModule": "a_module_of_a_folded_crate"
+        },
+        {
+          "crate": "cli",
+          "module": "grouped_module",
+          "modulePath": "a_group_of_two_folders::a_group_folder",
+          "rule": "the planning data's row for this module",
+          "shelf": "a_group_of_two_folders",
+          "source": "native/grouped_folder/grouped_module.rs",
+          "target": "native/a_group_of_two_folders/a_group_folder/grouped_module.rs",
+          "targetFolder": "a_group_folder",
+          "targetModule": "grouped_module"
+        },
+        {
+          "crate": "a_lifted_crate",
+          "module": "lifted_module",
+          "modulePath": "a_lifted_crate::a_lifted_folder",
+          "rule": "the planning data's row for this module",
+          "shelf": "a_lifted_crate",
+          "source": "native/grouped_folder/lifted_module.rs",
+          "target": "native/a_lifted_crate/a_lifted_folder/lifted_module.rs",
+          "targetFolder": "a_lifted_folder",
+          "targetModule": "lifted_module"
+        }
+      ],
+      "refused": [],
+      "removedIndexes": [],
+      "reportedTargetFolders": [],
+      "retiredIndexTopDocs": [],
+      "splitIndexes": [],
+      "targetFolders": [
+        "a_folded_folder",
+        "a_group_folder",
+        "a_lifted_folder"
+      ]
+    }
+  },
+  "name": "group-shelf-and-library-paths",
+  "request": {
+    "base": "main",
+    "decidedMode": "none",
+    "folder": "native/grouped_folder",
+    "operation": "placeSourceFiles",
+    "programCrate": "cli",
+    "sourceFolder": "native"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "placements": [
+        {
+          "crate": "cli",
+          "module": "decided_module",
+          "modulePath": "decided_target",
+          "rule": "the decided row of another folder, which sends this file here already",
+          "source": "decided_folder/decided_module.rs",
+          "target": "decided_target/decided_module.rs",
+          "targetFolder": "decided_target",
+          "targetModule": "decided_module"
+        }
+      ],
+      "refused": [],
+      "removedIndexes": [],
+      "reportedTargetFolders": [],
+      "retiredIndexTopDocs": [],
+      "splitIndexes": [],
+      "targetFolders": [
+        "decided_target"
+      ]
+    }
+  },
+  "name": "level-decided-folder",
+  "request": {
+    "base": "level",
+    "decidedMode": "all",
+    "folder": "decided_folder",
+    "operation": "placeSourceFiles",
+    "programCrate": "cli",
+    "sourceFolder": ""
+  }
+}

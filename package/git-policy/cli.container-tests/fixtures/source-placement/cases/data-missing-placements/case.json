@@ -1,0 +1,17 @@
+{
+  "expected": {
+    "error": {
+      "message": "The planning data '<crate>/data.json' holds no 'placements' map.",
+      "name": "PlacementDataError"
+    },
+    "ok": false
+  },
+  "name": "data-missing-placements",
+  "request": {
+    "base": "main",
+    "folder": "",
+    "operation": "readPlacementData",
+    "programCrate": "cli",
+    "sourceFolder": "native"
+  }
+}

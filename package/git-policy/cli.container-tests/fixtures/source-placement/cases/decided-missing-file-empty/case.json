@@ -1,0 +1,14 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {}
+  },
+  "name": "decided-missing-file-empty",
+  "request": {
+    "base": "main",
+    "folder": "native/no_decided_file",
+    "operation": "readDecidedRows",
+    "programCrate": "cli",
+    "sourceFolder": "native"
+  }
+}

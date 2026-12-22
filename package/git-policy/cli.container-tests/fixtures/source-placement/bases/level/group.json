@@ -1,0 +1,33 @@
+{
+  "libraries": {},
+  "shelves": {
+    "decided_target": {
+      "children": [
+        "decided_target"
+      ],
+      "kind": "entry",
+      "purpose": "The entry of the row this case reads."
+    },
+    "other_target": {
+      "children": [
+        "other_target"
+      ],
+      "kind": "entry",
+      "purpose": "The entry of the folder this case reads."
+    }
+  },
+  "target_folders": {
+    "cli/decided_target": {
+      "crate": "cli",
+      "folder": "decided_target",
+      "stands_under": "decided_target",
+      "why": "The entry of the row this case reads."
+    },
+    "cli/other_target": {
+      "crate": "cli",
+      "folder": "other_target",
+      "stands_under": "other_target",
+      "why": "The entry of the folder this case reads."
+    }
+  }
+}

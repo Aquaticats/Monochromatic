@@ -1,0 +1,12 @@
+{
+  "after_the_reformat": {
+    "folder_placement": {
+      "native/x": [
+        {
+          "target": "cli/x"
+        }
+      ]
+    },
+    "placements": {}
+  }
+}

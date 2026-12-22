@@ -1,0 +1,32 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "placements": [],
+      "refused": [
+        {
+          "message": "'native/refused_folder/a_module_of_a_crate_no_file_names.rs' places into crate 'a_crate_no_file_names', which neither layout-placement/the-libraries-the-split-lifts.json nor layout-placement/the-group-of-each-target-folder.json names: the data places no file under a crate name nothing holds",
+          "source": "native/refused_folder/a_module_of_a_crate_no_file_names.rs"
+        },
+        {
+          "message": "'native/refused_folder/a_module_of_the_folder_that_has_no_row.rs' places into 'cli/a_folder_the_group_file_leaves_out', which layout-placement/the-group-of-each-target-folder.json does not hold as a target folder: the move writes no path for a folder the data gives no shelf",
+          "source": "native/refused_folder/a_module_of_the_folder_that_has_no_row.rs"
+        }
+      ],
+      "removedIndexes": [],
+      "reportedTargetFolders": [],
+      "retiredIndexTopDocs": [],
+      "splitIndexes": [],
+      "targetFolders": []
+    }
+  },
+  "name": "refuses-unheld-target-folder",
+  "request": {
+    "base": "main",
+    "decidedMode": "none",
+    "folder": "native/refused_folder",
+    "operation": "placeSourceFiles",
+    "programCrate": "cli",
+    "sourceFolder": "native"
+  }
+}

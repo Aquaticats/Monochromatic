@@ -1,0 +1,25 @@
+{
+  "after_the_reformat": {
+    "folder_placement": {
+      "native/parent_folder": [
+        {
+          "files": 1,
+          "target": "cli/alpha_target"
+        },
+        {
+          "files": 1,
+          "target": "cli/beta_target"
+        }
+      ],
+      "native/parent_folder/nested_folder": [
+        {
+          "files": 1,
+          "target": "cli/nested_target"
+        }
+      ]
+    },
+    "new_target_folders": {},
+    "placements": {},
+    "rows_whose_file_is_gone": []
+  }
+}

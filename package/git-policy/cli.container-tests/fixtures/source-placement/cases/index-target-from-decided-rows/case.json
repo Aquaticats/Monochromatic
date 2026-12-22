@@ -1,0 +1,46 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "placements": [
+        {
+          "crate": "cli",
+          "module": "decided_module",
+          "modulePath": "decided_target",
+          "rule": "the decided row in layout-placement/decided/native__decided_folder.json",
+          "source": "native/decided_folder/decided_module.rs",
+          "target": "native/decided_target/decided_module.rs",
+          "targetFolder": "decided_target",
+          "targetModule": "decided_module"
+        },
+        {
+          "crate": "cli",
+          "module": "mod",
+          "modulePath": "decided_target",
+          "rule": "the one target folder its own rows name",
+          "source": "native/decided_folder/mod.rs",
+          "target": "native/decided_target/mod.rs",
+          "targetFolder": "decided_target",
+          "targetModule": "mod"
+        }
+      ],
+      "refused": [],
+      "removedIndexes": [],
+      "reportedTargetFolders": [],
+      "retiredIndexTopDocs": [],
+      "splitIndexes": [],
+      "targetFolders": [
+        "decided_target"
+      ]
+    }
+  },
+  "name": "index-target-from-decided-rows",
+  "request": {
+    "base": "main",
+    "decidedMode": "all",
+    "folder": "native/decided_folder",
+    "operation": "placeSourceFiles",
+    "programCrate": "cli",
+    "sourceFolder": "native"
+  }
+}
