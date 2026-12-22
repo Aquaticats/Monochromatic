@@ -4,11 +4,14 @@
 //! whether the older machine-global copy is executed by a process or unused.
 //! Why:
 //! The global launcher's record names the global root's `current` link.
-//! When a process still holds the older global copy, that copy stays,
+//! When a process still holds the older global copy,
+//! that copy stays,
 //! and the global root's `current` must forward to the winning repository root's `current`
 //! so a later ordinary command finds the newer copy without another global install.
-//! The fixture uses disposable homes, inert programs and a process table the test owns;
-//! nothing here reads or writes the real `~/.config`, `~/.local` or `~/.cargo`.
+//! The fixture uses disposable homes,
+//! inert programs and a process table the test owns;
+//! nothing here reads or writes the real `~/.config`,
+//! `~/.local` or `~/.cargo`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -127,7 +130,8 @@ struct Fixture {
 }
 
 impl Fixture {
-    /// Makes the disposable home, the empty checkout and the process table.
+    /// Makes the disposable home,
+    /// the empty checkout and the process table.
     fn new() -> Fixture {
         let directory =
             tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("make a fixture root");
@@ -186,7 +190,8 @@ impl Fixture {
     }
 
     /// Writes a finished release-archive install of `version` under `root`,
-    /// with the completion marker, the stable program link and the `current` link.
+    /// with the completion marker,
+    /// the stable program link and the `current` link.
     fn install_finished(
         &self,
         root: &Path,
