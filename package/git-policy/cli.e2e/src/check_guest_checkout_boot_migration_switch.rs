@@ -118,10 +118,12 @@ pub fn switch_to_the_copy() -> Vec<String> {
         format!("zfs set mountpoint={MIGRATION_CHECKOUT} {MIGRATION_CHECKOUT_DATASET}"),
         format!("test \"$(zfs get -H -o value mounted {MIGRATION_CHECKOUT_DATASET})\" = no"),
         format!("zfs mount {MIGRATION_CHECKOUT_DATASET}"),
-        format!("mount --make-rprivate {MIGRATION_CHECKOUT}"),
+        // The runbook's own step (`doc/runbook/zfs-checkout-migration-and-boot-setup.md`):
+        // the route takes no checkout whose mount is private.
+        format!("mount --make-rshared {MIGRATION_CHECKOUT}"),
         format!("zfs set canmount=on {MIGRATION_CHECKOUT_DATASET}"),
         format!("test \"$(findmnt --noheadings --output SOURCE --mountpoint {MIGRATION_CHECKOUT})\" = {MIGRATION_CHECKOUT_DATASET}"),
-        format!("test \"$(findmnt --noheadings --output PROPAGATION --mountpoint {MIGRATION_CHECKOUT})\" = private"),
+        format!("test \"$(findmnt --noheadings --output PROPAGATION --mountpoint {MIGRATION_CHECKOUT})\" = shared"),
     ]);
     lines.extend(verify_the_files());
     lines.push(String::from("echo \"STEP19-MIGRATION switched=yes\""));
