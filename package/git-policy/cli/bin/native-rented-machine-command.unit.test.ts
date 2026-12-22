@@ -115,6 +115,35 @@ const LOCAL_TASKS: readonly { readonly action: RentedAction; readonly task: stri
 ];
 
 /**
+ Actions that need no virtual machine, which the Rust program runs in a container.
+ */
+const ACTIONS_OF_THE_RUST_PROGRAM: ReadonlySet<RentedStep> = new Set<RentedStep>(['check', 'clippy',],);
+
+/**
+ Words that start the Rust program, before the action's word.
+ */
+const WORDS_THAT_START_THE_RUST_PROGRAM: readonly string[] = [
+  'cargo',
+  'run',
+  '--locked',
+  '--offline',
+  '--quiet',
+  '--manifest-path',
+  '../cli.container-tests/Cargo.toml',
+  '--bin',
+  'manage_remote_machine',
+  '--',
+];
+
+/**
+ Words that start the TypeScript script, before the action's word.
+ */
+const WORDS_THAT_START_THE_SCRIPT: readonly string[] = [
+  'node',
+  'bin/native-rented-machine.ts',
+];
+
+/**
  One row per rented task: the task's own name and the action word it hands the script.
  */
 const RENTED_TASKS: readonly { readonly task: string; readonly action: RentedStep }[] = [
@@ -1014,9 +1043,9 @@ async function setTheTimeOf({
 //region The cases
 
 /**
- The case one rented task gets: its own `run` line names the script and the action word it hands it.
+ The case one rented task gets: its own `run` line names the program that has the action and the action's word.
 
- @param row - the task's name and the action word it hands the script
+ @param row - the task's name and the action word it hands the program
 
  @returns the case, which the file's children spread in
 
@@ -1026,12 +1055,15 @@ async function setTheTimeOf({
  ```
  */
 function rentedTaskCase(row: { readonly task: string; readonly action: RentedStep },) {
+  /**
+   Whether the action has moved to the Rust program, which runs it in a container.
+   */
+  const runsTheRustProgram = ACTIONS_OF_THE_RUST_PROGRAM.has(row.action,);
   return it({
-    name: `${row.task} runs the script's ${row.action} action`,
+    name: `${row.task} runs the ${row.action} action of the ${runsTheRustProgram ? 'Rust program' : 'TypeScript script'}`,
     fn: async () => {
       expect(taskRunWordsOf({ task: row.task, },),).toEqual([
-        'node',
-        'bin/native-rented-machine.ts',
+        ...(runsTheRustProgram ? WORDS_THAT_START_THE_RUST_PROGRAM : WORDS_THAT_START_THE_SCRIPT),
         row.action,
       ],);
     },
