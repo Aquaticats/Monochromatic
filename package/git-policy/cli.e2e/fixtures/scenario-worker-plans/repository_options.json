@@ -1,0 +1,215 @@
+{
+  "cases": [
+    {
+      "name": "defaults-empty-seeds",
+      "input": {
+        "seedFiles": []
+      },
+      "expected": {
+        "worktree": "main",
+        "hooks": "none",
+        "hookEvents": [],
+        "signing": false,
+        "seedFiles": []
+      }
+    },
+    {
+      "name": "defaults-with-seeds",
+      "input": {
+        "seedFiles": [
+          {
+            "path": "a.txt",
+            "bytes": {
+              "type": "Buffer",
+              "data": [
+                97,
+                10
+              ]
+            }
+          },
+          {
+            "path": "nested/b.bin",
+            "bytes": {
+              "type": "Buffer",
+              "data": [
+                0,
+                255
+              ]
+            }
+          }
+        ]
+      },
+      "expected": {
+        "worktree": "main",
+        "hooks": "none",
+        "hookEvents": [],
+        "signing": false,
+        "seedFiles": [
+          {
+            "path": "a.txt",
+            "bytes": {
+              "type": "Buffer",
+              "data": [
+                97,
+                10
+              ]
+            }
+          },
+          {
+            "path": "nested/b.bin",
+            "bytes": {
+              "type": "Buffer",
+              "data": [
+                0,
+                255
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "linked-config-hooks",
+      "input": {
+        "worktree": "linked",
+        "hooks": "config",
+        "hookEvents": [
+          "pre-commit",
+          "prepare-commit-msg",
+          "commit-msg",
+          "post-commit"
+        ],
+        "seedFiles": []
+      },
+      "expected": {
+        "worktree": "linked",
+        "hooks": "config",
+        "hookEvents": [
+          "pre-commit",
+          "prepare-commit-msg",
+          "commit-msg",
+          "post-commit"
+        ],
+        "signing": false,
+        "seedFiles": []
+      }
+    },
+    {
+      "name": "hook-mode",
+      "input": {
+        "hookMode": "lint-staged",
+        "seedFiles": []
+      },
+      "expected": {
+        "worktree": "main",
+        "hooks": "none",
+        "hookEvents": [],
+        "signing": false,
+        "hookMode": "lint-staged",
+        "seedFiles": []
+      }
+    },
+    {
+      "name": "signing-editor-trailer",
+      "input": {
+        "signing": true,
+        "editorTrailer": true,
+        "seedFiles": []
+      },
+      "expected": {
+        "worktree": "main",
+        "hooks": "none",
+        "hookEvents": [],
+        "signing": true,
+        "editorTrailer": true,
+        "seedFiles": []
+      }
+    },
+    {
+      "name": "after-commit-records-false",
+      "input": {
+        "afterCommitRecords": false,
+        "editorTrailer": false,
+        "seedFiles": []
+      },
+      "expected": {
+        "worktree": "main",
+        "hooks": "none",
+        "hookEvents": [],
+        "signing": false,
+        "afterCommitRecords": false,
+        "editorTrailer": false,
+        "seedFiles": []
+      }
+    },
+    {
+      "name": "all-overrides",
+      "input": {
+        "worktree": "linked",
+        "hooks": "config",
+        "hookEvents": [
+          "commit-msg"
+        ],
+        "hookMode": "lint-staged",
+        "signing": true,
+        "editorTrailer": false,
+        "afterCommitRecords": true,
+        "seedFiles": [
+          {
+            "path": "a.txt",
+            "bytes": {
+              "type": "Buffer",
+              "data": [
+                97,
+                10
+              ]
+            }
+          },
+          {
+            "path": "nested/b.bin",
+            "bytes": {
+              "type": "Buffer",
+              "data": [
+                0,
+                255
+              ]
+            }
+          }
+        ]
+      },
+      "expected": {
+        "worktree": "linked",
+        "hooks": "config",
+        "hookEvents": [
+          "commit-msg"
+        ],
+        "signing": true,
+        "hookMode": "lint-staged",
+        "editorTrailer": false,
+        "afterCommitRecords": true,
+        "seedFiles": [
+          {
+            "path": "a.txt",
+            "bytes": {
+              "type": "Buffer",
+              "data": [
+                97,
+                10
+              ]
+            }
+          },
+          {
+            "path": "nested/b.bin",
+            "bytes": {
+              "type": "Buffer",
+              "data": [
+                0,
+                255
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
