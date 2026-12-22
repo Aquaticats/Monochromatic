@@ -1,6 +1,7 @@
 # Reproducing the manifest dependency syntax fixtures
 
-Status: unapproved and non-final.
+Status:
+unapproved and non-final.
 The capture generator is not committed because it is a TypeScript generator.
 It ran from the repository root at
 `41063927c02320efe81bf309daab4bad328c72aa` with Node v26.15.1.
@@ -21,4 +22,5 @@ The steps that produced this corpus were:
 The generator ran with isolated `HOME` and `XDG_RUNTIME_DIR` under its scratch area.
 It created only `cases.json` and the `manifests/<case>/Cargo.toml.fixture` files.
 It read no live repository files other than the TypeScript modules above,
-started no service, used no network and changed no file outside its scratch output.
+started no service,
+used no network and changed no file outside its scratch output.

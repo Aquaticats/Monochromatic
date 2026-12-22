@@ -1,7 +1,9 @@
 //! What:
-//!  Direct vectors for manifest names, quotes and table headers.
+//!  Direct vectors for manifest names,
+//!  quotes and table headers.
 //! Why:
-//!  Every branch of the name, inline-field and table grammar is compared with its TypeScript answer.
+//!  Every branch of the name,
+//!  inline-field and table grammar is compared with its TypeScript answer.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

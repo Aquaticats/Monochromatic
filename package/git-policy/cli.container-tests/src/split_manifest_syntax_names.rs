@@ -1,5 +1,6 @@
 //! What:
-//!  The names a `Cargo.toml` writes a table, key and inline field with.
+//!  The names a `Cargo.toml` writes a table,
+//!  key and inline field with.
 //! Why:
 //!  The dependency-table reading needs quoted path names,
 //!  dotted keys and the `package` and `workspace` fields of an inline table
@@ -14,7 +15,8 @@
 
 /// Import the shared ASCII name-character check.
 /// What:
-///  `is_name_character` is the placement reader's predicate for ASCII letters, digits and `_`.
+///  `is_name_character` is the placement reader's predicate for ASCII letters,
+/// digits and `_`.
 /// Why:
 ///  Reusing it keeps every manifest and source reader agreeing on what may stand in a name.
 ///
@@ -71,14 +73,16 @@ pub const ENTRY_SEPARATOR: char = ',';
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ManifestField {
-    /// The field's own name, with its quotes removed.
+    /// The field's own name,
+    /// with its quotes removed.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// field: string;
     /// ```
     pub field: String,
-    /// The field's value text, trimmed but still quoted where the file quotes it.
+    /// The field's value text,
+    /// trimmed but still quoted where the file quotes it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -149,7 +153,8 @@ pub fn name_length_of(line: &str) -> usize {
     return end;
 }
 
-/// The names one table path or key writes, split on dots outside quotes.
+/// The names one table path or key writes,
+/// split on dots outside quotes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -231,7 +236,8 @@ pub fn is_quoted(name: &str) -> bool {
     return trimmed.ends_with(first);
 }
 
-/// The text inside matching quotes, or the trimmed text when unquoted.
+/// The text inside matching quotes,
+/// or the trimmed text when unquoted.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -328,7 +334,8 @@ fn push_field_of(
     }
 }
 
-/// The fields an inline table value writes, in file order.
+/// The fields an inline table value writes,
+/// in file order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

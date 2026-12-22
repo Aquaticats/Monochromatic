@@ -1,7 +1,8 @@
 //! What:
 //!  The dependency entries of a manifest's own dependency tables.
 //! Why:
-//!  One reader must answer a crate's key, its package and its table for every line
+//!  One reader must answer a crate's key,
+//!  its package and its table for every line
 //!  a library lift or the program manifest reading asks about.
 //!  Captured from
 //!  `package/git-policy/cli/bin/the-crate-split-rounds-left-manifest-dependency-lines.ts`.
@@ -38,7 +39,8 @@ use crate::split_manifest_syntax_entries::{
 };
 /// Import the manifest field and quote helpers.
 /// What:
-///  `ManifestField`, `unquoted` and the collected-entry field checks read entry fields.
+///  `ManifestField`,
+/// `unquoted` and the collected-entry field checks read entry fields.
 /// Why:
 ///  The package rename and workspace flag come from the same inline-table field reader.
 ///
@@ -68,7 +70,8 @@ use serde::{
 /// What:
 ///  `BTreeMap` and `BTreeSet` keep lookup order and membership without hashing.
 /// Why:
-///  Entry output order is kept in a separate vector, while these maps answer lookups.
+///  Entry output order is kept in a separate vector,
+/// while these maps answer lookups.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -80,7 +83,11 @@ use std::collections::{
     BTreeSet,
 };
 
-/// One dependency entry of a manifest: its line, table, key, package and span flag.
+/// One dependency entry of a manifest:
+/// its line,
+/// table,
+/// key,
+/// package and span flag.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -89,7 +96,8 @@ use std::collections::{
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DependencyEntry {
-    /// The first line that wrote this crate in this table, trimmed.
+    /// The first line that wrote this crate in this table,
+    /// trimmed.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -111,7 +119,9 @@ pub struct DependencyEntry {
     /// ```
     #[serde(rename = "crate")]
     pub crate_name: String,
-    /// The package the entry depends on, after inline, dotted and workspace lookup.
+    /// The package the entry depends on,
+    /// after inline,
+    /// dotted and workspace lookup.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -195,7 +205,8 @@ fn with_fields(
     return held;
 }
 
-/// Every dependency entry the manifest's own dependency tables name, in first-written order.
+/// Every dependency entry the manifest's own dependency tables name,
+/// in first-written order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

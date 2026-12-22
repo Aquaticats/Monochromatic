@@ -1,5 +1,7 @@
 //! What:
-//!  Direct vectors for entry lines, walked entries, package answers and dependency matching.
+//!  Direct vectors for entry lines,
+//!  walked entries,
+//!  package answers and dependency matching.
 //! Why:
 //!  The line and package behavior of the TypeScript dependency reader is pinned byte for byte.
 //!

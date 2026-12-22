@@ -1,7 +1,8 @@
 //! What:
 //!  The dependency tables a `Cargo.toml` header opens and the section name each header writes.
 //! Why:
-//!  Only the three dependency tables, their target forms and crate-owned and shared tables name dependencies.
+//!  Only the three dependency tables,
+//!  their target forms and crate-owned and shared tables name dependencies.
 //!  Other sections answer no dependency table at all.
 //!  Captured from
 //!  `package/git-policy/cli/bin/the-crate-split-rounds-left-manifest-tables.ts`.
@@ -15,7 +16,9 @@
 /// What:
 ///  `Serialize` and `Deserialize` map the internally tagged `kind` record to JSON.
 /// Why:
-///  Captured TypeScript table records carry `kind`, `path`, `crate` and `shared`.
+///  Captured TypeScript table records carry `kind`,
+/// `path`,
+/// `crate` and `shared`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -28,9 +31,11 @@ use serde::{
 
 /// Import the manifest name readers.
 /// What:
-///  `names_of_path`, `unquoted` and `SEGMENT_SEPARATOR` split and clean a header path.
+///  `names_of_path`,
+/// `unquoted` and `SEGMENT_SEPARATOR` split and clean a header path.
 /// Why:
-///  A header under a target may hold quoted names with dots, so splitting belongs to the name reader.
+///  A header under a target may hold quoted names with dots,
+/// so splitting belongs to the name reader.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -122,7 +127,9 @@ pub enum DependencyTable {
     },
 }
 
-/// How many names a target dependency table writes: `target`, the target and the table.
+/// How many names a target dependency table writes:
+/// `target`,
+/// the target and the table.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -181,9 +188,12 @@ fn opens_the_shared_table(names: &[String]) -> bool {
 }
 
 /// What:
-///  The dependency table one section header opens, or nothing for any other header.
+///  The dependency table one section header opens,
+///  or nothing for any other header.
 /// Why:
-///  A key of another section, such as `[package]` or `[lints.rust]`, is no dependency.
+///  A key of another section,
+///  such as `[package]` or `[lints.rust]`,
+///  is no dependency.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -253,7 +263,8 @@ pub fn dependency_table_of(name: &str) -> Option<DependencyTable> {
     });
 }
 
-/// The name between the brackets of one section header, or nothing for any other line.
+/// The name between the brackets of one section header,
+/// or nothing for any other line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

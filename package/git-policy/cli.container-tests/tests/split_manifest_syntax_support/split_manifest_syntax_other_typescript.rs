@@ -1,7 +1,11 @@
 //! What:
-//!  The remaining captured TypeScript manifest cases from rounds two, six, ten, eleven and thirteen.
+//!  The remaining captured TypeScript manifest cases from rounds two,
+//!  six,
+//!  ten,
+//!  eleven and thirteen.
 //! Why:
-//!  Package-name absence, program dependency matching and fixture manifests keep named Rust tests.
+//!  Package-name absence,
+//!  program dependency matching and fixture manifests keep named Rust tests.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

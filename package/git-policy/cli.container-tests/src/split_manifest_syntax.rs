@@ -1,7 +1,8 @@
 //! What:
 //!  The public manifest dependency grammar for the crate-split readings.
 //! Why:
-//!  One export surface gives later modules the dependency entries, package name and path facts
+//!  One export surface gives later modules the dependency entries,
+//!  package name and path facts
 //!  without each module choosing its own manifest reader.
 //!  Captured from the five TypeScript manifest files under
 //!  `package/git-policy/cli/bin/the-crate-split-rounds-left-*manifest*.ts`.

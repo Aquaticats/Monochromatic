@@ -1,7 +1,8 @@
 //! What:
 //!  The manifest dependency grammar checked against the captured TypeScript corpus.
 //! Why:
-//!  Every direct vector, every captured TypeScript manifest case and every disposable materialization
+//!  Every direct vector,
+//!  every captured TypeScript manifest case and every disposable materialization
 //!  is compared through the public Rust records.
 //!
 //! In TS you'd write (pseudocode):

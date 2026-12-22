@@ -1,8 +1,11 @@
 //! What:
-//!  The walked lines, line entries and package answers of a manifest dependency table.
+//!  The walked lines,
+//!  line entries and package answers of a manifest dependency table.
 //! Why:
 //!  `dependencyLinesIn` and `dependencyOn` must agree on what one line writes,
-//!  including dotted keys, quoted keys, comments and inline tables across lines.
+//!  including dotted keys,
+//!  quoted keys,
+//!  comments and inline tables across lines.
 //!  Captured from
 //!  `package/git-policy/cli/bin/the-crate-split-rounds-left-manifest-dependency-lines-the-dependency-entries.ts`.
 //!
@@ -28,7 +31,8 @@ use serde::{
 
 /// Import the manifest name readers and field records.
 /// What:
-///  These helpers split a line key, strip quotes and read inline table fields.
+///  These helpers split a line key,
+/// strip quotes and read inline table fields.
 /// Why:
 ///  One line is read the same way whether it stands at the table level or inside a crate table.
 ///
@@ -48,9 +52,11 @@ use crate::split_manifest_syntax_names::{
 };
 /// Import the table and section readers.
 /// What:
-///  `dependency_table_of`, `section_of` and `DependencyTable` tell where a line stands.
+///  `dependency_table_of`,
+/// `section_of` and `DependencyTable` tell where a line stands.
 /// Why:
-///  A key in `[package]` is no dependency, and a crate header owns the lines below it.
+///  A key in `[package]` is no dependency,
+/// and a crate header owns the lines below it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -62,7 +68,8 @@ use crate::split_manifest_syntax_tables::{
     section_of,
 };
 
-/// One entry line's key, dotted field and value text.
+/// One entry line's key,
+/// dotted field and value text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -78,14 +85,16 @@ pub struct WrittenLine {
     /// key: string;
     /// ```
     pub key: String,
-    /// The second name of a dotted key, when present.
+    /// The second name of a dotted key,
+    /// when present.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// field?: string;
     /// ```
     pub field: Option<String>,
-    /// The value after `=`, trimmed but keeping its quotes.
+    /// The value after `=`,
+    /// trimmed but keeping its quotes.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -271,7 +280,8 @@ fn opens_a_table_it_does_not_close(value: &str) -> bool {
 }
 
 /// What:
-///  Visit every entry of the manifest's dependency tables or of its shared workspace table, in file order.
+///  Visit every entry of the manifest's dependency tables or of its shared workspace table,
+///  in file order.
 /// Why:
 ///  The shared table is walked only for the packages of entries written `workspace = true`,
 ///  while the package's own dependency tables produce dependency entries.
@@ -391,7 +401,8 @@ pub fn entries_walked<F>(
     }
 }
 
-/// The package one walked entry names, using its first `package` field when present.
+/// The package one walked entry names,
+/// using its first `package` field when present.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -406,7 +417,8 @@ pub fn package_of(entry: &WalkedLine) -> String {
     return entry.crate_name.clone();
 }
 
-/// The crate name one manifest line is written under, when the line writes an entry.
+/// The crate name one manifest line is written under,
+/// when the line writes an entry.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -442,7 +454,8 @@ fn crate_owned_by_header_of(name: &str) -> Option<String> {
     };
 }
 
-/// The lifted library one manifest line depends on, when it names that library's package.
+/// The lifted library one manifest line depends on,
+/// when it names that library's package.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

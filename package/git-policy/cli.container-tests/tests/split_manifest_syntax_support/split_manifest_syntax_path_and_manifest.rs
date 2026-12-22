@@ -1,5 +1,7 @@
 //! What:
-//!  Captured manifest dependency lines, package names, path dependency facts and materialized fixtures.
+//!  Captured manifest dependency lines,
+//!  package names,
+//!  path dependency facts and materialized fixtures.
 //! Why:
 //!  The full manifest grammar and its file inputs are checked against the deterministic corpus.
 //!

@@ -27,7 +27,8 @@ use crate::source_placement_text_lines::lines_of;
 /// What:
 ///  `dependency_lines_in` and `DependencyEntry` find the entry this reader inspects.
 /// Why:
-///  Crate-owned tables, dotted keys and quoted keys already fold into dependency entries there.
+///  Crate-owned tables,
+/// dotted keys and quoted keys already fold into dependency entries there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -39,7 +40,8 @@ use crate::split_manifest_syntax_lines::{
 };
 /// Import the manifest field and quote helpers.
 /// What:
-///  `ManifestField`, `fields_of_value` and `unquoted` read inline and dotted fields.
+///  `ManifestField`,
+/// `fields_of_value` and `unquoted` read inline and dotted fields.
 /// Why:
 ///  This reader uses the same grammar as the dependency line reader.
 ///
@@ -55,7 +57,8 @@ use crate::split_manifest_syntax_names::{
 /// Import the section header reader.
 /// What:
 ///  `section_of` tells whether an entry line is a crate-owned table header.
-/// Why: A header owns the lines below it while an inline entry owns only its own block.
+/// Why:
+/// A header owns the lines below it while an inline entry owns only its own block.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -66,7 +69,8 @@ use crate::split_manifest_syntax_tables::section_of;
 /// What:
 ///  `Serialize` and `Deserialize` map the three boolean facts to JSON.
 /// Why:
-///  Captured TypeScript records use `named`, `path` and `pinned`.
+///  Captured TypeScript records use `named`,
+/// `path` and `pinned`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -154,7 +158,8 @@ pub fn package_name_of(text: &str) -> Option<String> {
 
 /// What:
 ///  One crate's entry in one manifest's dependency tables,
-///  read for whether it is named, writes a path and pins its version.
+///  read for whether it is named,
+///  writes a path and pins its version.
 /// Why:
 ///  The lift check asks these three facts through the same grammar the dependency-line reader owns.
 ///
