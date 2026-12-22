@@ -97,11 +97,12 @@ The TypeScript test names covered by these cases are:
 
 - `treats a killed writer staging file as no pending, claimed or recovering record`
 - `still reports a real pending record beside a staging file`
-- `counts one completed push on its branch and exposes duplicates across terminal states`
-- `recognizes a claimed push on the current branch and keeps its identity after recovery`
+- `recognizes a claimed push on the current branch and keeps its identity after recovery`,
+  for its `claimsAtKill` and `claimsRunExpectation` calls.
 
-The claim-recovery parts of the two `push-work-records.unit.test.ts` tests are captured here;
-the settled push-record counting parts belong to the observation attempt modules.
+That test's `waitForPushRecord` call and the settled push-record counting of
+`counts one completed push on its branch and exposes duplicates across terminal states`
+belong to the already ported work-record modules and are not part of this corpus.
 `service-kill-lease.unit.test.ts` has no captured case in this file.
 Its applicable controls run in Rust against the linked wrapper library's `CLAIM_LEASE`,
 the scenario timeout and the settlement wait deadline;
