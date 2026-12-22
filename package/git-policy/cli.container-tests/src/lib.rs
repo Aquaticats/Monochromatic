@@ -1024,3 +1024,62 @@ pub mod guest_script_detached_start;
 
 /// Waiting for a detached guest script and judging its pulled log.
 pub mod guest_script_detached_await;
+
+/// What:
+///  Node POSIX path `relative` matching the layout readers' error sentences.
+/// Why:
+///  Module and lifted file places are named relative to a crate or repository root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { relative } from 'node:path';
+/// ```
+pub mod source_layout_node_paths;
+
+/// The source layout refusal classes and the failures a layout read propagates.
+pub mod source_layout_error;
+
+/// Reading `[lib]` and `[[bin]]` paths and the edition from a manifest.
+pub mod source_layout_manifest_paths;
+
+/// The no-link source tree walk in UTF-16 code-unit order.
+pub mod source_layout_source_tree;
+
+/// The planning data's crate names and the program crate's own name.
+pub mod source_layout_crate_names;
+
+/// The one source folder every manifest target path shares.
+pub mod source_layout_source_folder;
+
+/// The lifted and folded crate lists of the libraries file.
+pub mod source_layout_lifted_crates;
+
+/// The program crate's name, source root and edition read from the layout files.
+pub mod source_layout;
+
+/// Finding one Rust module's file by the module's own name.
+pub mod source_layout_rust_module;
+
+/// The configuration block parser for JSONC linter configuration text.
+pub mod source_layout_jsonc_configuration;
+
+/// One lifted package's layout block and its two rules' faults.
+pub mod source_layout_layout_block;
+
+/// The repository linter configuration's layout block reading.
+pub mod source_layout_layout_blocks;
+
+/// The typed failure of the repair layout readers.
+pub mod source_layout_repair_error;
+
+/// The lifted libraries' own sources under their package folders.
+pub mod source_layout_lifted_library_sources;
+
+/// The shared placement facts the repair layout readers need.
+pub mod source_layout_repair_placement;
+
+/// The repair library's test files and their module names.
+pub mod source_layout_repair_library_tests;
+
+/// Placing crate files named by their own file names.
+pub mod source_layout_repair_placings;
