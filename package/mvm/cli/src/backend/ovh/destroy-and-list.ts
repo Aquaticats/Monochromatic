@@ -377,13 +377,13 @@ export async function ovhDestroyAll(): Promise<void> {
 
 /**
  Whether a raw flavor row names the flavor an instance carries.
- 
+
  @param candidate - row in a region's flavor list
- 
+
  @param id - flavor identifier the instance names
- 
+
  @returns whether the row is an object carrying that identifier
- 
+
  @example
  ```ts
  hasFlavorId({ candidate: { id: 'd2-2' }, id: 'd2-2' }); // true

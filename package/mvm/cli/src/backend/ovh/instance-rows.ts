@@ -71,11 +71,11 @@ const KNOWN_INSTANCE_STATUSES: ReadonlySet<string> = new Set(INSTANCE_STATUSES,)
 
 /**
  Whether a decoded value is an object this backend may read fields from.
- 
+
  @param value - decoded JSON value
- 
+
  @returns whether it is a non-null, non-array object
- 
+
  @example
  ```ts
  isRowObject({ name: 'mvm-dev' }); // true
@@ -90,11 +90,11 @@ function isRowObject(value: unknown,): value is Readonly<Record<string, unknown>
 
 /**
  Whether a row carries a name and a status an ownership decision can trust.
- 
+
  @param value - decoded row
- 
+
  @returns whether the row has a non-empty name and a schema status
- 
+
  @example
  ```ts
  isReadableInstanceNameAndStatus({ name: 'mvm-dev', status: 'ACTIVE' }); // true
@@ -119,11 +119,11 @@ export function isReadableInstanceNameAndStatus(value: unknown,): value is {
 
 /**
  Whether a decoded row carries every field the listing commands read.
- 
+
  @param value - decoded row
- 
+
  @returns whether the row can be listed, matched and deleted safely
- 
+
  @example
  ```ts
  isReadableInstanceRow({ id: 'i-1', name: 'mvm-dev', region: 'bhs5', status: 'ACTIVE', flavorId: 'd2-2' }); // true
@@ -153,11 +153,11 @@ export function isReadableInstanceRow(value: unknown,): value is OvhInstance {
 
 /**
  Splits raw listing rows into readable instances and a count of unreadable rows.
- 
+
  @param instances - raw rows as the API answered them
- 
+
  @returns readable rows in their original order and how many rows were dropped
- 
+
  @example
  ```ts
  partitionInstanceRows({ instances: [null, { id: 'i-1', name: 'mvm-dev', region: 'bhs5', status: 'ACTIVE', flavorId: 'd2-2' }] });
@@ -188,13 +188,13 @@ export function partitionInstanceRows({
 /**
  Describes what could not be read without naming a machine, identifier, region,
  provider message or credential.
- 
+
  @param unreadableRowCount - raw rows that were not readable instances
- 
+
  @param failedFlavorRegionCount - regions whose flavor list read failed
- 
+
  @returns a safe noun phrase for IncompleteListingError
- 
+
  @example
  ```ts
  unavailableDescription({ failedFlavorRegionCount: 1, unreadableRowCount: 0 });
@@ -226,15 +226,15 @@ export function unavailableDescription({
 /**
  Builds the incomplete listing error with verified display rows and a safe
  summary.
- 
+
  @param machines - verified rows for display only
- 
+
  @param unreadableRowCount - raw rows that were not readable instances
- 
+
  @param failedFlavorRegionCount - regions whose flavor list read failed
- 
+
  @returns the error to throw from a listing read
- 
+
  @example
  ```ts
  incompleteInstanceListingError({ failedFlavorRegionCount: 0, machines: [], unreadableRowCount: 1 });
@@ -260,11 +260,11 @@ export function incompleteInstanceListingError({
 
 /**
  Builds the display row for one verified mvm-owned instance, without its size.
- 
+
  @param instance - verified owned instance
- 
+
  @returns display row carrying identity, region and lower-cased state
- 
+
  @example
  ```ts
  baseVmInfo({ instance });

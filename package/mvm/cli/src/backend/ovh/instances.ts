@@ -161,11 +161,11 @@ export function mvmInstances({
 
 /**
  The display rows of the verified instances mvm owns, without their sizes.
- 
+
  @param instances - verified instances from one listing read
- 
+
  @returns owned rows in listing order
- 
+
  @example
  ```ts
  ownedVmInfos({ instances });
@@ -186,7 +186,7 @@ function ownedVmInfos({
  Reads a complete listing for a caller that needs evidence rather than display
  rows, refusing a partial inventory so a missing row cannot change a name, create,
  cleanup or delete decision.
- 
+
  @returns every readable instance of the project, in OVHcloud's order
 
  @throws {@link IncompleteListingError} when the listing held an unreadable row

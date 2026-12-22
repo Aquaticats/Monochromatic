@@ -128,11 +128,11 @@ const SUMMARY_FORBIDDEN = [
 
 /**
  Reads an IncompleteListingError from a call.
- 
+
  @param run - call expected to reject with IncompleteListingError
- 
+
  @returns the error, proven to be that class
- 
+
  @example
  ```ts
  const error = await incompleteFrom({ run: () => ovhList() });
@@ -156,13 +156,13 @@ async function incompleteFrom({
 
 /**
  Whether a call path names one flavor read for one region.
- 
+
  @param calls - every request the stand-in recorded
- 
+
  @param region - region in the query
- 
+
  @returns matching flavor reads
- 
+
  @example
  ```ts
  flavorReads({ calls: standIn.calls, region: 'bhs5' });
@@ -184,11 +184,11 @@ function flavorReads({
 
 /**
  A clock that reports each value once, the last value repeating.
- 
+
  @param values - values in order
- 
+
  @returns clock function
- 
+
  @example
  ```ts
  const now = scriptedClock([0, 0, 25]);
@@ -216,9 +216,9 @@ function scriptedClock(values: readonly number[],): () => number {
 
 /**
  A pause that resolves at once for wait tests driven by a scripted clock.
- 
+
  @returns resolved promise
- 
+
  @example
  ```ts
  await waitFor();
