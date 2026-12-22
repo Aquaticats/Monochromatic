@@ -1,0 +1,121 @@
+{
+  "sourceCommit": "879c2d54de180254dbb6ec76b9501a296f7b9bf3",
+  "module": "package/git-policy/cli/bin/native-gate-image-tag.ts",
+  "constants": {
+    "nativeTestImageRepository": "localhost/git-policy-native-test",
+    "gateImageTagVariable": "GIT_POLICY_NATIVE_IMAGE_TAG",
+    "defaultGateImageTag": "development"
+  },
+  "cases": [
+    {
+      "id": "default tag when variable is absent",
+      "group": "gateImageTagOf",
+      "environment": {},
+      "expected": "development"
+    },
+    {
+      "id": "variable value when set",
+      "group": "gateImageTagOf",
+      "environment": {
+        "GIT_POLICY_NATIVE_IMAGE_TAG": "coordinator-tokio-062"
+      },
+      "expected": "coordinator-tokio-062"
+    },
+    {
+      "id": "empty variable value stays empty",
+      "group": "gateImageTagOf",
+      "environment": {
+        "GIT_POLICY_NATIVE_IMAGE_TAG": ""
+      },
+      "expected": ""
+    },
+    {
+      "id": "unrelated variable is ignored",
+      "group": "gateImageTagOf",
+      "environment": {
+        "OTHER_TAG": "mine"
+      },
+      "expected": "development"
+    },
+    {
+      "id": "launcher arguments with default tag",
+      "group": "launcherImageArguments",
+      "environment": {},
+      "expected": [
+        "--image-repository",
+        "localhost/git-policy-native-test",
+        "--from-tag",
+        "development"
+      ]
+    },
+    {
+      "id": "launcher arguments follow the variable",
+      "group": "launcherImageArguments",
+      "environment": {
+        "GIT_POLICY_NATIVE_IMAGE_TAG": "mine"
+      },
+      "expected": [
+        "--image-repository",
+        "localhost/git-policy-native-test",
+        "--from-tag",
+        "mine"
+      ]
+    },
+    {
+      "id": "launcher arguments with empty tag",
+      "group": "launcherImageArguments",
+      "environment": {
+        "GIT_POLICY_NATIVE_IMAGE_TAG": ""
+      },
+      "expected": [
+        "--image-repository",
+        "localhost/git-policy-native-test",
+        "--from-tag",
+        ""
+      ]
+    },
+    {
+      "id": "parsed launcher options default tag",
+      "group": "parseLauncherOptions",
+      "environment": {},
+      "extraArgs": [
+        "w5",
+        "a.rs"
+      ],
+      "expected": {
+        "imageRepository": "localhost/git-policy-native-test",
+        "fromTag": "development"
+      }
+    },
+    {
+      "id": "parsed launcher options follow the variable",
+      "group": "parseLauncherOptions",
+      "environment": {
+        "GIT_POLICY_NATIVE_IMAGE_TAG": "mine"
+      },
+      "extraArgs": [
+        "w5",
+        "a.rs"
+      ],
+      "expected": {
+        "imageRepository": "localhost/git-policy-native-test",
+        "fromTag": "mine"
+      }
+    },
+    {
+      "id": "later from tag on the command line wins",
+      "group": "parseLauncherOptions",
+      "environment": {},
+      "extraArgs": [
+        "--from-tag",
+        "older-gate",
+        "w5",
+        "a.rs"
+      ],
+      "expected": {
+        "imageRepository": "localhost/git-policy-native-test",
+        "fromTag": "older-gate"
+      }
+    }
+  ]
+}

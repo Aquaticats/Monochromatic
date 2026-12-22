@@ -1,0 +1,182 @@
+{
+  "sourceCommit": "879c2d54de180254dbb6ec76b9501a296f7b9bf3",
+  "module": "package/git-policy/cli/bin/mutate-native-container.ts",
+  "sharedModule": "package/mutation-test/cli-cargo-mutants/src/campaign-files.ts",
+  "cases": [
+    {
+      "id": "native request with empty tail",
+      "input": {
+        "outputDirectory": "/work/mutation-report",
+        "timeoutSeconds": 300,
+        "buildTimeoutSeconds": 300,
+        "additionalExclusions": [],
+        "tail": []
+      },
+      "expected": [
+        "cargo",
+        "mutants",
+        "--in-place",
+        "--baseline",
+        "run",
+        "--iterate",
+        "--build-timeout",
+        "300",
+        "--timeout",
+        "300",
+        "--no-config",
+        "--no-shuffle",
+        "--test-tool",
+        "nextest",
+        "--output",
+        "/work/mutation-report",
+        "--cargo-arg=--offline",
+        "--cargo-arg=--locked",
+        "--exclude-re",
+        "replace \\+= with \\*=",
+        "--exclude-re",
+        "replace -= with /="
+      ]
+    },
+    {
+      "id": "native request with options and feature tail",
+      "input": {
+        "outputDirectory": "/work/mutation-report",
+        "timeoutSeconds": 60,
+        "buildTimeoutSeconds": 450,
+        "additionalExclusions": [],
+        "tail": [
+          "--cargo-arg=--features",
+          "--cargo-arg=test-only-switches",
+          "--re",
+          "replace foo|bar",
+          "--file",
+          "src/alpha.rs"
+        ]
+      },
+      "expected": [
+        "cargo",
+        "mutants",
+        "--in-place",
+        "--baseline",
+        "run",
+        "--iterate",
+        "--build-timeout",
+        "450",
+        "--timeout",
+        "60",
+        "--no-config",
+        "--no-shuffle",
+        "--test-tool",
+        "nextest",
+        "--output",
+        "/work/mutation-report",
+        "--cargo-arg=--offline",
+        "--cargo-arg=--locked",
+        "--exclude-re",
+        "replace \\+= with \\*=",
+        "--exclude-re",
+        "replace -= with /=",
+        "--cargo-arg=--features",
+        "--cargo-arg=test-only-switches",
+        "--re",
+        "replace foo|bar",
+        "--file",
+        "src/alpha.rs"
+      ]
+    },
+    {
+      "id": "native request with baseline skip tail",
+      "input": {
+        "outputDirectory": "/work/mutation-report",
+        "timeoutSeconds": 300,
+        "buildTimeoutSeconds": 300,
+        "additionalExclusions": [],
+        "tail": [
+          "--cargo-arg=--features",
+          "--cargo-arg=test-only-switches",
+          "--file",
+          "src/alpha.rs",
+          "--",
+          "--",
+          "--skip",
+          "module::tests::name"
+        ]
+      },
+      "expected": [
+        "cargo",
+        "mutants",
+        "--in-place",
+        "--baseline",
+        "run",
+        "--iterate",
+        "--build-timeout",
+        "300",
+        "--timeout",
+        "300",
+        "--no-config",
+        "--no-shuffle",
+        "--test-tool",
+        "nextest",
+        "--output",
+        "/work/mutation-report",
+        "--cargo-arg=--offline",
+        "--cargo-arg=--locked",
+        "--exclude-re",
+        "replace \\+= with \\*=",
+        "--exclude-re",
+        "replace -= with /=",
+        "--cargo-arg=--features",
+        "--cargo-arg=test-only-switches",
+        "--file",
+        "src/alpha.rs",
+        "--",
+        "--",
+        "--skip",
+        "module::tests::name"
+      ]
+    },
+    {
+      "id": "additional exclusions come before product tail",
+      "input": {
+        "outputDirectory": "/work/other-report",
+        "timeoutSeconds": 90,
+        "buildTimeoutSeconds": 120,
+        "additionalExclusions": [
+          "replace foo with bar"
+        ],
+        "tail": [
+          "--file",
+          "src/alpha.rs"
+        ]
+      },
+      "expected": [
+        "cargo",
+        "mutants",
+        "--in-place",
+        "--baseline",
+        "run",
+        "--iterate",
+        "--build-timeout",
+        "120",
+        "--timeout",
+        "90",
+        "--no-config",
+        "--no-shuffle",
+        "--test-tool",
+        "nextest",
+        "--output",
+        "/work/other-report",
+        "--cargo-arg=--offline",
+        "--cargo-arg=--locked",
+        "--exclude-re",
+        "replace \\+= with \\*=",
+        "--exclude-re",
+        "replace -= with /=",
+        "--exclude-re",
+        "replace foo with bar",
+        "--file",
+        "src/alpha.rs"
+      ]
+    }
+  ]
+}
