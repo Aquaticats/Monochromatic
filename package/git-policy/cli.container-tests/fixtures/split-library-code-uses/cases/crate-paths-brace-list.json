@@ -1,0 +1,22 @@
+{
+  "name": "crate-paths-brace-list",
+  "request": {
+    "operation": "cratePathsIn",
+    "text": "use monochromatic_safe_file_saving::alpha::{Beta, gamma::Delta};",
+    "crates": [
+      "safe-file-saving"
+    ]
+  },
+  "expected": [
+    {
+      "crate": "safe-file-saving",
+      "written": "monochromatic_safe_file_saving::alpha::Beta",
+      "inBraceList": true
+    },
+    {
+      "crate": "safe-file-saving",
+      "written": "monochromatic_safe_file_saving::alpha::gamma::Delta",
+      "inBraceList": true
+    }
+  ]
+}

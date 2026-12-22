@@ -1,0 +1,911 @@
+{
+  "boundary": "Split library code uses: library use predicates, crate name paths in a text, counted paths and categories",
+  "captureRevision": "66113721af6f77512e14ffd87a215a8da8c31e95",
+  "cases": [
+    "beginning-label-crate",
+    "beginning-label-crateName",
+    "beginning-label-manifestEntry",
+    "beginning-label-self",
+    "beginning-label-super",
+    "counted-by-all-zero",
+    "counted-by-every-beginning",
+    "counted-by-manifest-entry-present",
+    "counted-by-manifest-entry-zero-omitted",
+    "counted-by-only-crate-name",
+    "crate-file-all-five-uses",
+    "crate-file-brace-entries",
+    "crate-file-crate-absent-from-order-is-below",
+    "crate-file-crate-in-other-top-is-below",
+    "crate-file-empty-segments",
+    "crate-file-empty-text",
+    "crate-file-folded-crate-is-program",
+    "crate-file-own-crate-wins-before-program-order",
+    "crate-file-own-crate-wins-folded",
+    "crate-file-paths-in-comment-and-literal",
+    "crate-file-program-file-own-module-is-own",
+    "crate-file-self-and-super-from-own-chain",
+    "crate-file-super-beyond-own-chain",
+    "crate-file-super-beyond-own-chain-root-placed",
+    "crate-file-super-one-step-placed-deeper",
+    "crate-file-tree-chain-not-enough-for-crate-root",
+    "crate-file-tree-held-first-name-is-unplaced",
+    "crate-file-unplaced-nodeep-own-chain",
+    "crate-paths-after-brace-list-resumes",
+    "crate-paths-after-punctuation-and-in-literal",
+    "crate-paths-alias-dropped",
+    "crate-paths-at-start",
+    "crate-paths-attribute-skipped",
+    "crate-paths-basic-use",
+    "crate-paths-block-comment-nested-and-margin",
+    "crate-paths-brace-after-separator",
+    "crate-paths-brace-list",
+    "crate-paths-brace-list-in-block-comment",
+    "crate-paths-brace-list-in-line-comment",
+    "crate-paths-brace-without-separator",
+    "crate-paths-cli-and-multiple-crates",
+    "crate-paths-duplicate-spelling-first-crate-wins",
+    "crate-paths-duplicate-spelling-other-order",
+    "crate-paths-empty-brace-list",
+    "crate-paths-empty-crates-list",
+    "crate-paths-empty-entry-before-comma",
+    "crate-paths-empty-segments-dropped",
+    "crate-paths-empty-text",
+    "crate-paths-glob-entry",
+    "crate-paths-inside-brace-entry-not-rescanned",
+    "crate-paths-multiple-crates-in-text-order",
+    "crate-paths-needs-separator",
+    "crate-paths-nested-braces",
+    "crate-paths-not-inside-longer-names",
+    "crate-paths-raw-string",
+    "crate-paths-string-literal-brace-list",
+    "crate-paths-trailing-comma",
+    "crate-paths-trailing-separator",
+    "crate-paths-unclosed-brace-list-at-end",
+    "crate-paths-unclosed-brace-list-in-line-comment",
+    "crate-paths-unicode-before",
+    "is-above-after",
+    "is-above-before",
+    "is-above-empty-order",
+    "is-above-named-missing",
+    "is-above-same",
+    "is-above-user-missing",
+    "is-program-crate",
+    "is-program-empty-folded",
+    "is-program-folded",
+    "is-program-other",
+    "library-path-beginnings",
+    "lifted-file-brace-entries-own",
+    "lifted-file-crate-empty-segments",
+    "lifted-file-empty-crate-record",
+    "lifted-file-empty-text",
+    "lifted-file-first-name-item-wins-over-program-root",
+    "lifted-file-first-name-program-root-only",
+    "lifted-file-named-crate-brace-list",
+    "lifted-file-named-crate-in-folded-list",
+    "lifted-file-named-crates-all-uses",
+    "lifted-file-overlapping-crate-name-inside-brace-list",
+    "lifted-file-overlapping-crate-name-inside-crate-path",
+    "lifted-file-own-chain-lacks-module-first-item",
+    "lifted-file-own-chain-lacks-module-first-unplaced",
+    "lifted-file-own-crate-paths",
+    "lifted-file-own-paths-then-named-crates",
+    "lifted-file-self-and-super-paths",
+    "lifted-file-self-empty-segments",
+    "lifted-file-super-longest-chain-in-own-crate",
+    "lifted-file-super-more-steps-than-chain",
+    "module-crate-root-chain-empty",
+    "module-crate-root-empty-segments",
+    "module-crate-root-first-name-in-tree-only-not-placed",
+    "module-crate-root-first-name-placed",
+    "module-crate-root-later-name-placed",
+    "module-crate-root-module-chains-only",
+    "module-crate-root-no-name-placed",
+    "module-self-base-unplaced-first-name-not-tree",
+    "module-self-deep-chain-in-tree-only",
+    "module-self-empty-own-chain-empty-base-placed",
+    "module-self-empty-segments-base-placed",
+    "module-self-empty-segments-base-unplaced",
+    "module-self-falls-back-to-base",
+    "module-self-first-name-tree-held",
+    "module-self-longest-run-placed",
+    "module-self-longest-run-with-item",
+    "module-self-tree-chain-does-not-block-placed-longer-run",
+    "module-super-more-steps-than-chain",
+    "module-super-one-step-base-placed",
+    "module-super-repeated-falls-back-base",
+    "module-super-two-steps-full-chain",
+    "no-paths-counted",
+    "no-uses-found",
+    "order-empty",
+    "order-lifted-then-program-then-folded",
+    "package-name-library",
+    "package-name-nested-prefix",
+    "package-name-other",
+    "package-name-prefix-only",
+    "package-name-program",
+    "spelling-empty-crate",
+    "spelling-hyphen-library",
+    "spelling-multiple-hyphens",
+    "spelling-program-crate",
+    "spelling-single-name",
+    "total-of-manifest-only",
+    "total-of-mixed",
+    "total-of-zero",
+    "typescript-repair-lifted-file-names-program",
+    "typescript-repair-names-no-program-one-level-up",
+    "typescript-repair-names-no-program-under-level",
+    "typescript-repair-no-library-test-file-counts-nothing",
+    "typescript-repair-reports-library-test-file-one-level-up",
+    "typescript-repair-reports-library-test-file-under-level",
+    "typescript-version-bump-lifted-file-names-program",
+    "typescript-version-bump-names-no-program-one-level-up",
+    "typescript-version-bump-names-no-program-under-level",
+    "typescript-version-bump-no-library-file-counts-nothing",
+    "typescript-version-bump-reports-library-file-one-level-up",
+    "typescript-version-bump-reports-library-file-under-level"
+  ],
+  "fixtures": [
+    {
+      "bytes": 145,
+      "path": "cases/beginning-label-crate.json",
+      "sha256": "c7f854a398237d7b85c25e91388aad91d0eeb28a8b051d7848d30300c7d6f52a"
+    },
+    {
+      "bytes": 160,
+      "path": "cases/beginning-label-crateName.json",
+      "sha256": "40750221e92007b31f1625cfc64c76fde124677a32fb3e9fe0ab5ae1f86e2fe0"
+    },
+    {
+      "bytes": 172,
+      "path": "cases/beginning-label-manifestEntry.json",
+      "sha256": "64113c9b70b7fafce6a773623e9cbd79544a4e88115093ac39d7f7c91bc51b58"
+    },
+    {
+      "bytes": 142,
+      "path": "cases/beginning-label-self.json",
+      "sha256": "782ee25888f225f064cc0c5e86a81b1c33f8f1af369ab87bd389356a68eb3944"
+    },
+    {
+      "bytes": 145,
+      "path": "cases/beginning-label-super.json",
+      "sha256": "7b137634ab48e576dfc1e3302cba386e4bf933220713b812ff984e5910d43941"
+    },
+    {
+      "bytes": 270,
+      "path": "cases/counted-by-all-zero.json",
+      "sha256": "3e7bb58096587ef1381ef96e4d994d33f1a44ebf7c4dfaa804c78597ebcc7ce7"
+    },
+    {
+      "bytes": 298,
+      "path": "cases/counted-by-every-beginning.json",
+      "sha256": "c75a1af167545bd039e063df52c39457e966e4a4144c60830256ece1306544d2"
+    },
+    {
+      "bytes": 305,
+      "path": "cases/counted-by-manifest-entry-present.json",
+      "sha256": "0375cbf0de367d025a88077541010ed17946451757835d80655656caa4aad464"
+    },
+    {
+      "bytes": 289,
+      "path": "cases/counted-by-manifest-entry-zero-omitted.json",
+      "sha256": "afbd756d49e726931ad5be2398f230ebeaad9269d2ef3f2c23d4a1384b358494"
+    },
+    {
+      "bytes": 277,
+      "path": "cases/counted-by-only-crate-name.json",
+      "sha256": "ed18975155711c3d742dec8c68dadc451be9db74644af8e826a3765a866bf4cd"
+    },
+    {
+      "bytes": 2921,
+      "path": "cases/crate-file-all-five-uses.json",
+      "sha256": "48f1d41dc59886b9c268ad1d5b3e1d1de09958ea9d7f335517805b6e27de312a"
+    },
+    {
+      "bytes": 2391,
+      "path": "cases/crate-file-brace-entries.json",
+      "sha256": "ffb33e7708b6e30e7aa70721b878991d04c524e1584fba8b62c2f43a172184de"
+    },
+    {
+      "bytes": 2257,
+      "path": "cases/crate-file-crate-absent-from-order-is-below.json",
+      "sha256": "7900c63680caf8c486791fb0ebd9b3a683ea45e78c00a4945c96e2b7101b5b99"
+    },
+    {
+      "bytes": 1762,
+      "path": "cases/crate-file-crate-in-other-top-is-below.json",
+      "sha256": "4475f9b78f44d9ccdcf958f34f69a6ba692ecb26ef5bc30b5f9227b187af8a79"
+    },
+    {
+      "bytes": 2200,
+      "path": "cases/crate-file-empty-segments.json",
+      "sha256": "2cedd5b7dfdb4c9a0903c3ec5785b0c0d056c98137686076a95c92d2c8cb9209"
+    },
+    {
+      "bytes": 2059,
+      "path": "cases/crate-file-empty-text.json",
+      "sha256": "58b606afd262cd8dd0a735b9c9c39651a7dedcdeeeae08dd770e8e17b2defc03"
+    },
+    {
+      "bytes": 2178,
+      "path": "cases/crate-file-folded-crate-is-program.json",
+      "sha256": "3e0ed55ca21dbbdbb8a6cc82b1d21827866cb3f25b37728622e6f804fcc501ad"
+    },
+    {
+      "bytes": 2152,
+      "path": "cases/crate-file-own-crate-wins-before-program-order.json",
+      "sha256": "93f1bcab75febd085d1262cc5321170fc6dc5975a30a4315e3e429aa8b975115"
+    },
+    {
+      "bytes": 2257,
+      "path": "cases/crate-file-own-crate-wins-folded.json",
+      "sha256": "15d4cb9723a53cf913d34f3504b06a508f7f22fbff114ffa3f9783bcffb63741"
+    },
+    {
+      "bytes": 2452,
+      "path": "cases/crate-file-paths-in-comment-and-literal.json",
+      "sha256": "8a6103ee6e0494b2ab7c02326e9f00af49e97d0619a1d08dd2ccf1297ca75185"
+    },
+    {
+      "bytes": 2245,
+      "path": "cases/crate-file-program-file-own-module-is-own.json",
+      "sha256": "825900846f90ad6bc4029d9aad3220e3010a3b4789530c7f3796b2f42b4ed832"
+    },
+    {
+      "bytes": 2680,
+      "path": "cases/crate-file-self-and-super-from-own-chain.json",
+      "sha256": "a5f0e45a90a60511acf6fa3e9576f31d69b4e2cbb667633c0db2861f51049acd"
+    },
+    {
+      "bytes": 2234,
+      "path": "cases/crate-file-super-beyond-own-chain.json",
+      "sha256": "f53468ee127ccbfe2d4e6142a8b13c3512c31d29b900ec755f6b0f704d6aa5a9"
+    },
+    {
+      "bytes": 1781,
+      "path": "cases/crate-file-super-beyond-own-chain-root-placed.json",
+      "sha256": "fadd209bee25508f89caa2c77d99c1ff91b22e5a8111933497489ce945074760"
+    },
+    {
+      "bytes": 2247,
+      "path": "cases/crate-file-super-one-step-placed-deeper.json",
+      "sha256": "888790e30f528d1faed3764f7da443e29b2d57b0153a1f01c8cfd6dd10c8c300"
+    },
+    {
+      "bytes": 2250,
+      "path": "cases/crate-file-tree-chain-not-enough-for-crate-root.json",
+      "sha256": "c6ccca4595ae9190501d8b9d572aa1a028433a4dc8443aa50e606639a6d34fb2"
+    },
+    {
+      "bytes": 2210,
+      "path": "cases/crate-file-tree-held-first-name-is-unplaced.json",
+      "sha256": "b2ba958eec419e74ba91674a97ae7b816a82ab6363b0d30b9a335b63a401b095"
+    },
+    {
+      "bytes": 2204,
+      "path": "cases/crate-file-unplaced-nodeep-own-chain.json",
+      "sha256": "43548211a84e90738f6d180c2c9040388917f199d934461cf3488add282e5229"
+    },
+    {
+      "bytes": 534,
+      "path": "cases/crate-paths-after-brace-list-resumes.json",
+      "sha256": "fa42bad113586305a9595c2a436af0600b4210c071f97f5de74dc317d5b56815"
+    },
+    {
+      "bytes": 439,
+      "path": "cases/crate-paths-after-punctuation-and-in-literal.json",
+      "sha256": "807efd481305f51422ffa3b804f893bdd25d4b5cb71361102b9cbae39a914cf1"
+    },
+    {
+      "bytes": 411,
+      "path": "cases/crate-paths-alias-dropped.json",
+      "sha256": "db670496d201c6f5f37e73a8a7dae480f5960eec382aaa15ef2dc3f92ba66cf5"
+    },
+    {
+      "bytes": 281,
+      "path": "cases/crate-paths-at-start.json",
+      "sha256": "0f39118982ea1b44df15799aadbd85d6477adbcbb4a67b668dce095278fa1087"
+    },
+    {
+      "bytes": 428,
+      "path": "cases/crate-paths-attribute-skipped.json",
+      "sha256": "7d8fb6686adf80293dcdde87e428cfea1ac2fe09c391641eb8b4da3f38e5b6c2"
+    },
+    {
+      "bytes": 339,
+      "path": "cases/crate-paths-basic-use.json",
+      "sha256": "a30d674bb6c00f9c964a23e22965fa753387dfed02d24c979d5e4332e3963ad9"
+    },
+    {
+      "bytes": 595,
+      "path": "cases/crate-paths-block-comment-nested-and-margin.json",
+      "sha256": "762fa2afa701e4a30919cdc3ca16764d25e8511ce8d61d903947a66158be6e2b"
+    },
+    {
+      "bytes": 432,
+      "path": "cases/crate-paths-brace-after-separator.json",
+      "sha256": "ea0ea9185b19b97a60656b108e5117df47404732fd7d9292fde4bb8201f98aa3"
+    },
+    {
+      "bytes": 523,
+      "path": "cases/crate-paths-brace-list.json",
+      "sha256": "1d9ea1c7ea2952100d99d08ceab8444b16bbbdc294253973bbc7f2dfe3c0b90d"
+    },
+    {
+      "bytes": 566,
+      "path": "cases/crate-paths-brace-list-in-block-comment.json",
+      "sha256": "ec06c1da45e3b1a9bb52c281174875158fd233d139ce9c3b2fdb1eb05af0c732"
+    },
+    {
+      "bytes": 564,
+      "path": "cases/crate-paths-brace-list-in-line-comment.json",
+      "sha256": "be27371156a578fd8814e9f0ab63d892c169eb0b50e0869e7971a6e853ebd184"
+    },
+    {
+      "bytes": 312,
+      "path": "cases/crate-paths-brace-without-separator.json",
+      "sha256": "56797da7573790931bc54137cd226f41ecde128c356c63b4e5e04753a68cce4c"
+    },
+    {
+      "bytes": 578,
+      "path": "cases/crate-paths-cli-and-multiple-crates.json",
+      "sha256": "9416e0406fcf9d259f12a994dc7257daa0774cb58a0f749a48dde164fb38f3a7"
+    },
+    {
+      "bytes": 328,
+      "path": "cases/crate-paths-duplicate-spelling-first-crate-wins.json",
+      "sha256": "26a87628985ca1ea7c57c353bacdee1037f3e53eb8b0bc62d38dbab250ae4d48"
+    },
+    {
+      "bytes": 323,
+      "path": "cases/crate-paths-duplicate-spelling-other-order.json",
+      "sha256": "dff35e29db13c58c1ce05e3876d825f9259daf8bd59d63e2698a4b748230556f"
+    },
+    {
+      "bytes": 320,
+      "path": "cases/crate-paths-empty-brace-list.json",
+      "sha256": "29dd74cf3ca89f4aab985cd67469c6f13531bbb3a2cc39dab6c1abf57d8c8c98"
+    },
+    {
+      "bytes": 173,
+      "path": "cases/crate-paths-empty-crates-list.json",
+      "sha256": "4410e046e2af810f7fc5e74ea22ab84f16ca185198bfa3d87a83876d6df87195"
+    },
+    {
+      "bytes": 310,
+      "path": "cases/crate-paths-empty-entry-before-comma.json",
+      "sha256": "61d86710617d6afd0f0817b6695cdbee4bdfc6e4082c55135e3faaff78f58511"
+    },
+    {
+      "bytes": 292,
+      "path": "cases/crate-paths-empty-segments-dropped.json",
+      "sha256": "68b58f638084dbceb7cb9df67c83e688abd20ca989e166cae71d9d49872be075"
+    },
+    {
+      "bytes": 171,
+      "path": "cases/crate-paths-empty-text.json",
+      "sha256": "b74bfde5e37e1793dd2e583b0821d3900d3dc9d2c8807277cd0e1b7755258a44"
+    },
+    {
+      "bytes": 396,
+      "path": "cases/crate-paths-glob-entry.json",
+      "sha256": "4aa8e3f78ea372cd55d7dbb8470a5b845f96177ab121ecc9cd4024aa63a6cb70"
+    },
+    {
+      "bytes": 453,
+      "path": "cases/crate-paths-inside-brace-entry-not-rescanned.json",
+      "sha256": "987f1a551674580155294f3da203556910f142b33f706c27c4f47df336ea6004"
+    },
+    {
+      "bytes": 554,
+      "path": "cases/crate-paths-multiple-crates-in-text-order.json",
+      "sha256": "44e35aae7f6132ab72bca01a5dbc7c50647eba72ed5948b62ec2b67ac609cdaf"
+    },
+    {
+      "bytes": 231,
+      "path": "cases/crate-paths-needs-separator.json",
+      "sha256": "e26df61f82f81973e9438a12962e885038c922219f0a78631adafc7073df3797"
+    },
+    {
+      "bytes": 527,
+      "path": "cases/crate-paths-nested-braces.json",
+      "sha256": "41b39a668c084272a0a5152baf197ea769db48857f538e0ef786850a43e4c32e"
+    },
+    {
+      "bytes": 356,
+      "path": "cases/crate-paths-not-inside-longer-names.json",
+      "sha256": "58eda000000c2fe64096eab4e2c9bad5b76cadce32db55398287b2f4f02ea23b"
+    },
+    {
+      "bytes": 304,
+      "path": "cases/crate-paths-raw-string.json",
+      "sha256": "fbb73ea015ca3d4919647b3b19289b9c454170d0d78eb5dab0f33c6682f0c78a"
+    },
+    {
+      "bytes": 424,
+      "path": "cases/crate-paths-string-literal-brace-list.json",
+      "sha256": "da144b6c3efeee3326d5d4e69104595e2fd140dcd03d6b282b1399142750934e"
+    },
+    {
+      "bytes": 406,
+      "path": "cases/crate-paths-trailing-comma.json",
+      "sha256": "2986a4ff5a1be6f3b6e0ae6996242edebe287883b956ae41f374f0fbddee476f"
+    },
+    {
+      "bytes": 281,
+      "path": "cases/crate-paths-trailing-separator.json",
+      "sha256": "b2d2b218805e617250a52639883a2a7ec01f5874747d2fc05a795deb9a7da0ea"
+    },
+    {
+      "bytes": 312,
+      "path": "cases/crate-paths-unclosed-brace-list-at-end.json",
+      "sha256": "8e4f8b15948c4e96d66733b089ebdf3f31f77028b4451277b1a3b666cb7a4b59"
+    },
+    {
+      "bytes": 468,
+      "path": "cases/crate-paths-unclosed-brace-list-in-line-comment.json",
+      "sha256": "77e474ab2cceecac69c727127aefc64fffeffdb4341c48a2375ccd219c0208a4"
+    },
+    {
+      "bytes": 412,
+      "path": "cases/crate-paths-unicode-before.json",
+      "sha256": "fee07b719916fdeabe2c9df5bc8802ebb6e197fc0c40be3e9dcae2afacf04250"
+    },
+    {
+      "bytes": 206,
+      "path": "cases/is-above-after.json",
+      "sha256": "c1719e66343392a9c185f56136a0636a0fbf88699a26eb4c49c09e90654e43c2"
+    },
+    {
+      "bytes": 206,
+      "path": "cases/is-above-before.json",
+      "sha256": "82f9540517fc873fc463912e0eef6e09398f3bf2808373e774d4f5496221bf3c"
+    },
+    {
+      "bytes": 164,
+      "path": "cases/is-above-empty-order.json",
+      "sha256": "300f0ce12385abe978f7b90bc7cfc898e1a5db3b637ca09f9085404a32117506"
+    },
+    {
+      "bytes": 184,
+      "path": "cases/is-above-named-missing.json",
+      "sha256": "8eec2cabf10d834988ec00738d28fc3fde293e0aa5ae000bc1fc6f7c4e381348"
+    },
+    {
+      "bytes": 189,
+      "path": "cases/is-above-same.json",
+      "sha256": "5c83bcbcc5faebd8d83586099e902fa664aed43fd79251d84a881039e5abe99f"
+    },
+    {
+      "bytes": 184,
+      "path": "cases/is-above-user-missing.json",
+      "sha256": "8aaa3e38c3d3bd13ffd463b6232b101d53662c3dbfdf53cb119993296446dff2"
+    },
+    {
+      "bytes": 143,
+      "path": "cases/is-program-crate.json",
+      "sha256": "3f9588ea2b18c0890b6d52adc708251176b2ff252277ce5aac502bed1eb29c0b"
+    },
+    {
+      "bytes": 153,
+      "path": "cases/is-program-empty-folded.json",
+      "sha256": "66aa94d459d573f8a926f4af8f982e8488563e7356d524799128a58849283738"
+    },
+    {
+      "bytes": 187,
+      "path": "cases/is-program-folded.json",
+      "sha256": "573665ffa36fc3dee4956f675220d8b8ddc3dcde65dd07f0d6b535f75a1e2fc7"
+    },
+    {
+      "bytes": 176,
+      "path": "cases/is-program-other.json",
+      "sha256": "1eccd7206090a94deafd8b78eb352175aa93bc5f476a87a3c348b8467f862678"
+    },
+    {
+      "bytes": 197,
+      "path": "cases/library-path-beginnings.json",
+      "sha256": "9c3b1618714a28ac6e7ffe103b8a8978d1e7d2bce750c99baad145074e9922dc"
+    },
+    {
+      "bytes": 988,
+      "path": "cases/lifted-file-brace-entries-own.json",
+      "sha256": "40025d7c16976a81acfcd4030fcde6c72bdbbd31a7e86205673da138ff67be70"
+    },
+    {
+      "bytes": 825,
+      "path": "cases/lifted-file-crate-empty-segments.json",
+      "sha256": "b4dbdc5c5ffb1e0f7e139fbe2b98778f5ac53ba4523b96a7d1823e130eeaf73b"
+    },
+    {
+      "bytes": 870,
+      "path": "cases/lifted-file-empty-crate-record.json",
+      "sha256": "0b7b4bc42e6912f2e3bdebae26a10a76fdccd85d9a0786f344687bdd24570b43"
+    },
+    {
+      "bytes": 683,
+      "path": "cases/lifted-file-empty-text.json",
+      "sha256": "e2ef5d021b23954c0abdb6c1fa92adfb695e7d08db48a93f28af39137d0ddd1d"
+    },
+    {
+      "bytes": 865,
+      "path": "cases/lifted-file-first-name-item-wins-over-program-root.json",
+      "sha256": "f4ed8e5ab1ae56243f5c9d97e8a16acd7d3055bde7fcd288d176f45f1d91fd01"
+    },
+    {
+      "bytes": 879,
+      "path": "cases/lifted-file-first-name-program-root-only.json",
+      "sha256": "eb97645d8b88bd964e5dfdf6bc15e45b698c6c769f951d5c5fd422cfd238381b"
+    },
+    {
+      "bytes": 1032,
+      "path": "cases/lifted-file-named-crate-brace-list.json",
+      "sha256": "56b5621284ec5606cba57d0dc91c464fa65bc77f966912d2e43983029d50bdc2"
+    },
+    {
+      "bytes": 879,
+      "path": "cases/lifted-file-named-crate-in-folded-list.json",
+      "sha256": "774872518d533c309fec7a60234d0dfbd9e4c6df50b9f9dcaa18f3e7c8c2cb88"
+    },
+    {
+      "bytes": 1619,
+      "path": "cases/lifted-file-named-crates-all-uses.json",
+      "sha256": "e84cbb35e7dc842cde802205bac631cc3fef7768a125e42664375d9f946696a0"
+    },
+    {
+      "bytes": 1194,
+      "path": "cases/lifted-file-overlapping-crate-name-inside-brace-list.json",
+      "sha256": "959cbb14e1b0a9b917f26d5ae33d8c86d8ab6e33e3ac9afa67b7c3e109a50d2d"
+    },
+    {
+      "bytes": 1043,
+      "path": "cases/lifted-file-overlapping-crate-name-inside-crate-path.json",
+      "sha256": "0094cd6758ad63e40d137dea12bb92fe0bd718d825eb2788e645bfc2406d369d"
+    },
+    {
+      "bytes": 865,
+      "path": "cases/lifted-file-own-chain-lacks-module-first-item.json",
+      "sha256": "32267276694797dfe7c6a78d5a15cb2b48ae51192061dd12fea8a0afa72de721"
+    },
+    {
+      "bytes": 884,
+      "path": "cases/lifted-file-own-chain-lacks-module-first-unplaced.json",
+      "sha256": "93bed71675c5470f28932c681d262936b51c6dbb05151610d10a1deaceb1b48e"
+    },
+    {
+      "bytes": 1688,
+      "path": "cases/lifted-file-own-crate-paths.json",
+      "sha256": "073d245f1c6c1af97c394742ccf9826b95d4e6328947e059321fa523e10027cc"
+    },
+    {
+      "bytes": 1368,
+      "path": "cases/lifted-file-own-paths-then-named-crates.json",
+      "sha256": "e101663165705bb26fd1331ec74c35c7e54232a1e47554e347b28521c42f862b"
+    },
+    {
+      "bytes": 1216,
+      "path": "cases/lifted-file-self-and-super-paths.json",
+      "sha256": "c441b4cbf3608c13a85792fb0eba8b493be3e6579c3f9c0561b78fd5aa922f61"
+    },
+    {
+      "bytes": 821,
+      "path": "cases/lifted-file-self-empty-segments.json",
+      "sha256": "fa8d727db5fcfb7648ad0e14df31663fdfa123563472d2acbf87dba7fb73702e"
+    },
+    {
+      "bytes": 935,
+      "path": "cases/lifted-file-super-longest-chain-in-own-crate.json",
+      "sha256": "7c5f2cfbd257824926167c6f43752a0c64bc326927106e74f98f4c66133640f4"
+    },
+    {
+      "bytes": 906,
+      "path": "cases/lifted-file-super-more-steps-than-chain.json",
+      "sha256": "15ce80a33313ef43f6307e2fbe41b7a3a2dbf3fd9ecb991b996e299e41e4bd0d"
+    },
+    {
+      "bytes": 1337,
+      "path": "cases/module-crate-root-chain-empty.json",
+      "sha256": "75a16c06f8e5c2eb4bc83d41cea548db75ca94bea271cd9283f5aa20ba44dbec"
+    },
+    {
+      "bytes": 1276,
+      "path": "cases/module-crate-root-empty-segments.json",
+      "sha256": "749dd45b3a13ee27a4192f03573294ea0b5cfb388b97a2b03a90ae26b719c680"
+    },
+    {
+      "bytes": 1382,
+      "path": "cases/module-crate-root-first-name-in-tree-only-not-placed.json",
+      "sha256": "4b6646700847e0b5c27a49fff9a69f2d1b8a1123a90248953160a588116e85da"
+    },
+    {
+      "bytes": 1392,
+      "path": "cases/module-crate-root-first-name-placed.json",
+      "sha256": "e0e5ca890945e39e7b5f93b2de572f03fe2e8cc18ae866c8284e818c963b0038"
+    },
+    {
+      "bytes": 1390,
+      "path": "cases/module-crate-root-later-name-placed.json",
+      "sha256": "71dbf97e1ecaeca278a5c666560af86f64065ede03fefebd05d24b1d7294741f"
+    },
+    {
+      "bytes": 1321,
+      "path": "cases/module-crate-root-module-chains-only.json",
+      "sha256": "3b52ab23b27f265ec6507b227e69b5b014e25bdd22b73b36780afa2d83d55927"
+    },
+    {
+      "bytes": 1318,
+      "path": "cases/module-crate-root-no-name-placed.json",
+      "sha256": "2bf971e3794009630ca7dede237add774019f91be7b650cad6745074f4843249"
+    },
+    {
+      "bytes": 1330,
+      "path": "cases/module-self-base-unplaced-first-name-not-tree.json",
+      "sha256": "920075acbdf30a895aeb2fe02b87c1f79011c3d19177e1c635585029dd07bbfc"
+    },
+    {
+      "bytes": 1394,
+      "path": "cases/module-self-deep-chain-in-tree-only.json",
+      "sha256": "3e72e48fd8b65b1641604178bb4f8551dadc3c84cd3b9d97ce1270ca0fed6309"
+    },
+    {
+      "bytes": 832,
+      "path": "cases/module-self-empty-own-chain-empty-base-placed.json",
+      "sha256": "d9ef3fc9b2f4faae82f52eb135f0b43d89f3bbc759eb315f6bba8016b0d41f9c"
+    },
+    {
+      "bytes": 1368,
+      "path": "cases/module-self-empty-segments-base-placed.json",
+      "sha256": "7be4734dfcc28b3f388822e5181584d81f1483bced2916bd793d8f78fef245c0"
+    },
+    {
+      "bytes": 1302,
+      "path": "cases/module-self-empty-segments-base-unplaced.json",
+      "sha256": "4d71f33084499585ad104bf094edba4fc799bd7dffe6c3328fd4958d26817c60"
+    },
+    {
+      "bytes": 1342,
+      "path": "cases/module-self-falls-back-to-base.json",
+      "sha256": "9bfba4ccd1e3fcb4dd11460a34b0a0b70c757076ac525cddb0bb44ea70c67f9b"
+    },
+    {
+      "bytes": 1337,
+      "path": "cases/module-self-first-name-tree-held.json",
+      "sha256": "c9f437de5e58e8f213db62c854affc58806673bf7a295848bcf371baa34d48ba"
+    },
+    {
+      "bytes": 1398,
+      "path": "cases/module-self-longest-run-placed.json",
+      "sha256": "90c3e5d9a2dfd2b8806d62ba75de793bd8d6cd5e9de16dab3e877c801258e52b"
+    },
+    {
+      "bytes": 1417,
+      "path": "cases/module-self-longest-run-with-item.json",
+      "sha256": "a37c28773aab7d6f668738c7085fc5ceb5ee992abd3d4c65e0dd50cb62e5a153"
+    },
+    {
+      "bytes": 1356,
+      "path": "cases/module-self-tree-chain-does-not-block-placed-longer-run.json",
+      "sha256": "f133b2a9fb9c0c8d55cf078c92abe66cc2453b0a1ab1bb6afe4518a38e57ebfd"
+    },
+    {
+      "bytes": 1320,
+      "path": "cases/module-super-more-steps-than-chain.json",
+      "sha256": "630fbd51c8e60af0940a3b6a94fae8fdf03f3a3f70d96f57388ab8abe544870a"
+    },
+    {
+      "bytes": 1374,
+      "path": "cases/module-super-one-step-base-placed.json",
+      "sha256": "26a83a7ec50eb66de2bf910992a93ae37858cd49bb6f846ea09f0b8ba0fa339b"
+    },
+    {
+      "bytes": 1378,
+      "path": "cases/module-super-repeated-falls-back-base.json",
+      "sha256": "ece447afa6f9b0b8e0fd63c2736b3795e9be0f50452664bd5bdb16106e7ff61b"
+    },
+    {
+      "bytes": 1440,
+      "path": "cases/module-super-two-steps-full-chain.json",
+      "sha256": "92dab53c158a77882949d4284b2a274ba00a4661f445d310beb81d9a9a154f7c"
+    },
+    {
+      "bytes": 198,
+      "path": "cases/no-paths-counted.json",
+      "sha256": "2eebc7d5be340f2c9340fd19e1cccca84a9e2999141eb1a4964aab87ba3db099"
+    },
+    {
+      "bytes": 956,
+      "path": "cases/no-uses-found.json",
+      "sha256": "8f49de8c3d50126a7a926f7c4c5c6a8ab6fd78dcccd57dc34fefb6bd8c48aae5"
+    },
+    {
+      "bytes": 142,
+      "path": "cases/order-empty.json",
+      "sha256": "ce707d479f2ffc5086b5747e4cae1d69661542dc5188f45950faaec82ed2f859"
+    },
+    {
+      "bytes": 378,
+      "path": "cases/order-lifted-then-program-then-folded.json",
+      "sha256": "6f410e97e30eff185bfd1b85e8adefdb9da91e8d468ccef48dee597272740632"
+    },
+    {
+      "bytes": 178,
+      "path": "cases/package-name-library.json",
+      "sha256": "c0a305f64fde4f5e46db2bb62254770a0aa0fc49880628270656967345bc21dc"
+    },
+    {
+      "bytes": 182,
+      "path": "cases/package-name-nested-prefix.json",
+      "sha256": "318ff2c157e883f7912e3986efd03190be85f57209f0b6d3765c664eefe0882d"
+    },
+    {
+      "bytes": 156,
+      "path": "cases/package-name-other.json",
+      "sha256": "82224c2a667f2537e5cceb33ad9d81cb3fbdb71f9d3e1c245cce8abf3c99ef03"
+    },
+    {
+      "bytes": 150,
+      "path": "cases/package-name-prefix-only.json",
+      "sha256": "120a0b0f1477ee985d563f937b3b7658b7a347fc929c3599cdf9f92436670f30"
+    },
+    {
+      "bytes": 163,
+      "path": "cases/package-name-program.json",
+      "sha256": "345677d5a54a012b236c819dace25fd33beb577a5e4ea5f480740a04a53e2852"
+    },
+    {
+      "bytes": 139,
+      "path": "cases/spelling-empty-crate.json",
+      "sha256": "47c8317ade4aa476ea664d345337d00710d08664bb5fa1f591aa4a00cd1cbc26"
+    },
+    {
+      "bytes": 174,
+      "path": "cases/spelling-hyphen-library.json",
+      "sha256": "e7cbfcff322b237c8adbfe04bf30a9c199717cfd170c0a7d8c7d425ddd894c2f"
+    },
+    {
+      "bytes": 154,
+      "path": "cases/spelling-multiple-hyphens.json",
+      "sha256": "df4cd2660b8699e4f8f8030fbd792ece2b2e3802b80c9832a736f594d4dae463"
+    },
+    {
+      "bytes": 158,
+      "path": "cases/spelling-program-crate.json",
+      "sha256": "8a8e967b0aed0b582733aa09ed91ebb904ac92b3ebe564e7e48debb769062293"
+    },
+    {
+      "bytes": 145,
+      "path": "cases/spelling-single-name.json",
+      "sha256": "2fd41822dfb50acab5abe3cc15406f88f200872d15c057ed36afd0c990081808"
+    },
+    {
+      "bytes": 226,
+      "path": "cases/total-of-manifest-only.json",
+      "sha256": "b8536ed4850a05779c3bdb3c4f0bcf6d178c477bd63472f877ea6f8e527cc448"
+    },
+    {
+      "bytes": 219,
+      "path": "cases/total-of-mixed.json",
+      "sha256": "a7b57631f4795a54885b8f815b1c1833a0d9ce504a840f5be80815dbd9b9e3d2"
+    },
+    {
+      "bytes": 217,
+      "path": "cases/total-of-zero.json",
+      "sha256": "7f2627ab9e9dde45fca48830a9dc6d8aa6f71043445fe2aeaa9b68c4f2414e3f"
+    },
+    {
+      "bytes": 1328,
+      "path": "cases/typescript-repair-lifted-file-names-program.json",
+      "sha256": "c028422157937fbcf4985526013e875aec4af2019d642a583ef3ee0d800f05a6"
+    },
+    {
+      "bytes": 1664,
+      "path": "cases/typescript-repair-names-no-program-one-level-up.json",
+      "sha256": "b841d877bf5d2b063c64edcc9e2e704c995eb4cb317ed42322c0f8a2fa95213a"
+    },
+    {
+      "bytes": 1767,
+      "path": "cases/typescript-repair-names-no-program-under-level.json",
+      "sha256": "fc1d8d93265fe2dbde5c88db8a35b17ed5537583492856f6a97e26fecedf1eb8"
+    },
+    {
+      "bytes": 1221,
+      "path": "cases/typescript-repair-no-library-test-file-counts-nothing.json",
+      "sha256": "01b5931321ced907d971498bf01bde96d6077d6c95a10f604430fa600c0ed3b9"
+    },
+    {
+      "bytes": 1500,
+      "path": "cases/typescript-repair-reports-library-test-file-one-level-up.json",
+      "sha256": "60f7276ab1737952f2d8a50631e9b170d38fa1e75627637f82d3ca72331b13fe"
+    },
+    {
+      "bytes": 1606,
+      "path": "cases/typescript-repair-reports-library-test-file-under-level.json",
+      "sha256": "bbea62394c9645722b21f1b426d797371d74ddd3b6d434cf08a60f0a7184732b"
+    },
+    {
+      "bytes": 1427,
+      "path": "cases/typescript-version-bump-lifted-file-names-program.json",
+      "sha256": "15a4e5e85dfae4e10996c1df49ce453b7cf8073d5ab9454d7e88cd5170e02eb5"
+    },
+    {
+      "bytes": 1871,
+      "path": "cases/typescript-version-bump-names-no-program-one-level-up.json",
+      "sha256": "8a824ae8eff4d25ce1a644a541fb3b458a68c84324546e2d32a11ba015db156d"
+    },
+    {
+      "bytes": 2006,
+      "path": "cases/typescript-version-bump-names-no-program-under-level.json",
+      "sha256": "4b990f7f5f0a23f985f7781c2667506a7426e177b399ee21b84e66a8425dcff0"
+    },
+    {
+      "bytes": 1528,
+      "path": "cases/typescript-version-bump-no-library-file-counts-nothing.json",
+      "sha256": "e28a98a0d4bb751da28ed5f66d1e2bfffaa9d4bbb3c3ba4eda9bbac76b6856d5"
+    },
+    {
+      "bytes": 1859,
+      "path": "cases/typescript-version-bump-reports-library-file-one-level-up.json",
+      "sha256": "e1c03b2197fb8f7f05942d23df4f2d8214676ef964ab6810bf1ccc7dbbbdfd8f"
+    },
+    {
+      "bytes": 1988,
+      "path": "cases/typescript-version-bump-reports-library-file-under-level.json",
+      "sha256": "1df970057fca7191ca93da8bdd8e9ebd4a6573bf29034d3cdf9d9a00a3da7a83"
+    }
+  ],
+  "sources": [
+    {
+      "bytes": 12778,
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-comments-of-a-text.ts",
+      "sha256": "4db978feeb2a9fb2f485a5494936c82f923d09830a2e52ff9ab954a91c593641"
+    },
+    {
+      "bytes": 6749,
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-crate-names-in-a-text.ts",
+      "sha256": "efe2bf2faeb7b47313d6b33a95b9bf5c411acde4b0c935bbf4bc781fb7fe35aa"
+    },
+    {
+      "bytes": 10723,
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-entries-in-a-brace-list.ts",
+      "sha256": "3d226041ed8292d05eeea02e3a85b7d8e27c6af86b08bcf15870054e0381637b"
+    },
+    {
+      "bytes": 19660,
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-library-file-uses.ts",
+      "sha256": "63e67e877af3d76ca6296df791f3c550f937abd30a085ce64a4cda5ea19d27f4"
+    },
+    {
+      "bytes": 12445,
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-library-uses.ts",
+      "sha256": "04cfe15b8f275ab213a3efc7765c96f8d0c2e69e3bde5947f6a9d1ef2e825693"
+    },
+    {
+      "bytes": 7147,
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-lines.ts",
+      "sha256": "ffcdcab57d56067d9e9ff89ce187df3eb84c339995ff7254010339c84ea404a1"
+    },
+    {
+      "bytes": 5243,
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-path-characters.ts",
+      "sha256": "537cf76d33e7c6d9a8abfa03d317ba084eef44c46ecd074d33692b774ae0df48"
+    },
+    {
+      "bytes": 10464,
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-paths-in-a-text.ts",
+      "sha256": "2aab7b1a04201c990600f8f7138afac61847f4a027e9cb2054ee4cd9ec797607"
+    },
+    {
+      "bytes": 8295,
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-reading.ts",
+      "sha256": "65682a86125e2cdcb2de94c8d88237baa4e3cfaab0b54299728ce378792c111b"
+    },
+    {
+      "bytes": 32044,
+      "path": "package/git-policy/cli/bin/the-repair-librarys-test-files-name-no-program-file.unit.test.ts",
+      "sha256": "aab4f1c7e1f8b006221e1f89d1e92231cc03a97c3b3d856fe0ad0d6a03b82bd2"
+    },
+    {
+      "bytes": 31971,
+      "path": "package/git-policy/cli/bin/the-version-bump-library-names-no-program-file.unit.test.ts",
+      "sha256": "aeff1327bad444794d3a3753277d09d2a1d4c8addfaca6151f0ab572f648355d"
+    }
+  ]
+}

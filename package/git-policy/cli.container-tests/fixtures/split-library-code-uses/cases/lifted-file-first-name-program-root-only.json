@@ -1,0 +1,46 @@
+{
+  "name": "lifted-file-first-name-program-root-only",
+  "request": {
+    "operation": "countedPathsOfALiftedFile",
+    "text": "use crate::program_module::Thing;\n",
+    "ownChain": [
+      "own_module"
+    ],
+    "crate": {
+      "chains": [
+        "own_module",
+        "own_folder",
+        "own_folder::own_module",
+        "shared_name"
+      ],
+      "items": [
+        "OWN_CONST",
+        "owned_item",
+        "shared_name"
+      ],
+      "programRoots": [
+        "program_module",
+        "shared_name"
+      ]
+    },
+    "own": "own-library",
+    "order": [
+      "above-lib",
+      "own-library",
+      "below-lib",
+      "cli",
+      "folded-lib"
+    ],
+    "folded": [
+      "folded-lib"
+    ]
+  },
+  "expected": [
+    {
+      "use": "program",
+      "beginning": "crate",
+      "written": "crate::program_module::Thing",
+      "inBraceList": false
+    }
+  ]
+}

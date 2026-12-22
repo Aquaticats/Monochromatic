@@ -1,0 +1,14 @@
+{
+  "name": "total-of-zero",
+  "request": {
+    "operation": "totalOf",
+    "counts": {
+      "crate": 0,
+      "crateName": 0,
+      "manifestEntry": 0,
+      "self": 0,
+      "super": 0
+    }
+  },
+  "expected": 0
+}

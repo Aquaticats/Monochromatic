@@ -1,0 +1,14 @@
+{
+  "name": "is-above-after",
+  "request": {
+    "operation": "isAbove",
+    "order": [
+      "above",
+      "user",
+      "below"
+    ],
+    "user": "user",
+    "named": "below"
+  },
+  "expected": false
+}

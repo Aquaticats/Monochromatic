@@ -1,0 +1,8 @@
+{
+  "name": "spelling-hyphen-library",
+  "request": {
+    "operation": "writtenNameOf",
+    "crate": "safe-file-saving"
+  },
+  "expected": "monochromatic_safe_file_saving"
+}

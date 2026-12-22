@@ -1,0 +1,14 @@
+{
+  "name": "total-of-manifest-only",
+  "request": {
+    "operation": "totalOf",
+    "counts": {
+      "crate": 0,
+      "crateName": 0,
+      "manifestEntry": 6,
+      "self": 0,
+      "super": 0
+    }
+  },
+  "expected": 6
+}

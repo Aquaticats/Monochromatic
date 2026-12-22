@@ -1,0 +1,76 @@
+{
+  "name": "lifted-file-own-crate-paths",
+  "request": {
+    "operation": "countedPathsOfALiftedFile",
+    "text": "use crate::own_module::Thing;\nuse crate::missing_module::Thing;\nuse crate::program_module::Thing;\nuse crate::owned_item;\nuse crate::shared_name;\nuse crate::totally_unknown::Thing;\n",
+    "ownChain": [
+      "own_module"
+    ],
+    "crate": {
+      "chains": [
+        "own_module",
+        "own_folder",
+        "own_folder::own_module",
+        "shared_name"
+      ],
+      "items": [
+        "OWN_CONST",
+        "owned_item",
+        "shared_name"
+      ],
+      "programRoots": [
+        "program_module",
+        "shared_name"
+      ]
+    },
+    "own": "own-library",
+    "order": [
+      "above-lib",
+      "own-library",
+      "below-lib",
+      "cli",
+      "folded-lib"
+    ],
+    "folded": [
+      "folded-lib"
+    ]
+  },
+  "expected": [
+    {
+      "use": "own",
+      "beginning": "crate",
+      "written": "crate::own_module::Thing",
+      "inBraceList": false
+    },
+    {
+      "use": "unplaced",
+      "beginning": "crate",
+      "written": "crate::missing_module::Thing",
+      "inBraceList": false
+    },
+    {
+      "use": "program",
+      "beginning": "crate",
+      "written": "crate::program_module::Thing",
+      "inBraceList": false
+    },
+    {
+      "use": "own",
+      "beginning": "crate",
+      "written": "crate::owned_item",
+      "inBraceList": false
+    },
+    {
+      "use": "own",
+      "beginning": "crate",
+      "written": "crate::shared_name",
+      "inBraceList": false
+    },
+    {
+      "use": "unplaced",
+      "beginning": "crate",
+      "written": "crate::totally_unknown::Thing",
+      "inBraceList": false
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "name": "beginning-label-manifestEntry",
+  "request": {
+    "operation": "beginningLabelOf",
+    "beginning": "manifestEntry"
+  },
+  "expected": "a manifest entry::"
+}
