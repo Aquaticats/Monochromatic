@@ -46,6 +46,7 @@ export type ReplayScenarioRequest = {
   readonly stagingRoot?: string;
   readonly environment?: RecordingEnvironment;
   readonly scanOptions?: PrivateDataScanOptions;
+  readonly installInHome?: boolean;
 };
 
 /**
@@ -113,6 +114,7 @@ export async function replayScenarioToCastText(
       castFileName,
       stagingDirectory,
       recorderBundlePath: resolve(request.recorderBundlePath,),
+      ...request.installInHome === undefined ? {} : { installInHome: request.installInHome, },
     },);
     /**
      Raw cast text written by the replay environment.

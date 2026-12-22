@@ -6,6 +6,35 @@ Useful before destructive edits to a path you do not want to lose.
 
 ## What it does
 
+Back up one file:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/backup-path/cli/asset/readme/backup-file.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/backup-file-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/backup-file-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/backup-file-still-light.svg">
+<img src="asset/readme/backup-file-animated-light.svg" width="1144" height="222" alt="Terminal recording: backup-path copies notes.md into the timestamped bak folder, and cat shows the saved text.">
+</picture>
+</a>
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+
+Back up a directory tree with its nested folders:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/backup-path/cli/asset/readme/backup-directory.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/backup-directory-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/backup-directory-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/backup-directory-still-light.svg">
+<img src="asset/readme/backup-directory-animated-light.svg" width="1144" height="266" alt="Terminal recording: backup-path copies the notes directory into the timestamped bak folder with its nested private folder, and cat shows the saved nested file.">
+</picture>
+</a>
+
+**Known issue**:
+a path that does not exist prints a Node.js error with its stack trace instead of a short message
+([issue 7201](https://github.com/Aquaticats/Monochromatic/issues/7201)).
+
 1. Takes one positional argument:
     the path to back up.
 2. Logs `Backing up <path>` to stdout.

@@ -19,6 +19,9 @@ import {
   INVENTED_IDENTITY,
 } from './environment-arguments.ts';
 import {
+  placeInstalledHomePackage,
+} from './installed-home-package.ts';
+import {
   driveScenario,
 } from './pty-driver.ts';
 import {
@@ -314,6 +317,8 @@ export function createNodePtySpawner(): PtySpawner {
 
  @param sampleFiles - sample files placed in the invented home before recording
 
+ @param inputDirectory - staged input folder holding an installed home package, when present
+
  @returns the exit event of the recorded program
 
  @throws ScenarioStepError when a step fails
@@ -329,13 +334,21 @@ export async function runScenarioInContainer({
   scenario,
   castPath,
   sampleFiles = [],
+  inputDirectory,
 }: {
   readonly scenario: Scenario;
   readonly castPath: string;
   readonly sampleFiles?: readonly ResolvedScenarioSampleFile[];
+  readonly inputDirectory?: string;
 },): Promise<PtyExit> {
   if (scenario.container !== undefined) {
     await checkContainerRequirements({ requirements: scenario.container, },);
+  }
+  if (inputDirectory !== undefined) {
+    await placeInstalledHomePackage({
+      inputDirectory,
+      homeDirectory: INVENTED_IDENTITY.home,
+    },);
   }
   await placeScenarioSampleFiles({
     homeDirectory: INVENTED_IDENTITY.home,
