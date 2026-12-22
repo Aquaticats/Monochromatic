@@ -108,7 +108,8 @@ This corpus adds the integrated command behavior that those groups did not freez
 
 - A disposable fixture root in a string or path is recorded as `<root>`.
 - A JavaScript or Rust JSON parser detail after `is not valid JSON: `,
-  up to the following `;`, `)` or line end,
+  up to the following `;`,
+  `)` or line end,
   is recorded as `<json-error>`.
 - Stored sample files carry the `.fixture` suffix
   so ignored component names and source extensions keep the corpus tracked
@@ -125,8 +126,8 @@ This corpus adds the integrated command behavior that those groups did not freez
 - The Rust tests read only committed fixtures and never Node or this checkout.
 - One existing-reader difference is mapped by name in the Rust tests:
   `round-thirteen-program-file-count-drops-old-index-and-test-target-sidecar`.
-  The merged round thirteen reader calls `files_of_the_two_sides`, which passes
-  no folder file map to the placement reading,
+  The merged round thirteen reader calls `files_of_the_two_sides`,
+  which passes no folder file map to the placement reading,
   so it reports two fewer program files on the end-state fixture (13 instead of 15)
   and fewer on this checkout (4136 instead of 4805).
   Every other reading field and printed line matches the TypeScript oracle exactly.
