@@ -18,7 +18,10 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_lines::{
     line_of_a_block,
+    line_of_a_block_whose_record_could_not_be_written,
     line_of_a_destruction,
+    line_of_a_record_left_after_absence,
+    line_of_a_record_left_after_destruction,
     line_of_a_refusal,
     the_reason_changed,
 };
@@ -251,10 +254,24 @@ fn attempt_one(
             destroyed,
         } => {
             if let Err(refusal) = folder.remove_only(name, identity) {
+                let said: String = refusal.words();
+                match destroyed.as_deref() {
+                    Some(snapshot) => {
+                        answer.lines.push(line_of_a_destruction(snapshot));
+                        answer.lines.push(line_of_a_record_left_after_destruction(
+                            snapshot,
+                            path.as_path(),
+                            said.as_str(),
+                        ));
+                    }
+                    None => {
+                        answer.lines.push(line_of_a_record_left_after_absence(
+                            path.as_path(),
+                            said.as_str(),
+                        ));
+                    }
+                }
                 answer.refused += 1;
-                answer
-                    .lines
-                    .push(line_of_a_refusal(name, &refusal, path.as_path()));
                 return;
             }
             answer.finished += 1;
@@ -269,10 +286,20 @@ fn attempt_one(
             let published: bool = match folder.publish_keeping_another(next.as_ref(), identity) {
                 Ok(kept) => kept,
                 Err(refusal) => {
-                    answer.refused += 1;
+                    let reason: BlockReason = match next.block {
+                        Some(held) => held.reason,
+                        None => BlockReason::Refused,
+                    };
                     answer
                         .lines
-                        .push(line_of_a_refusal(name, &refusal, path.as_path()));
+                        .push(line_of_a_block_whose_record_could_not_be_written(
+                            next.full_snapshot_name().as_str(),
+                            reason,
+                            detail.as_str(),
+                            path.as_path(),
+                            refusal.words().as_str(),
+                        ));
+                    answer.refused += 1;
                     return;
                 }
             };

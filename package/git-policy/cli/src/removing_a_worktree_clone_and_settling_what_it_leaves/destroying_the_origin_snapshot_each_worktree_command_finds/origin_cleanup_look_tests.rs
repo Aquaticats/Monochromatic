@@ -878,7 +878,8 @@ impl RemovalPoolReads for APoolThatRunsAnActionDuringTheLook<'_> {
 struct OneDestroyThatChangesTheRecord {
     /// The record whose mode changes during the destroy.
     path: PathBuf,
-    /// The pool's listed flag, which a successful destroy clears.
+    /// The pool's listed flag,
+    /// which a successful destroy clears.
     present: Rc<Cell<bool>>,
     /// Every name the device was asked to destroy.
     sent: RefCell<Vec<String>>,

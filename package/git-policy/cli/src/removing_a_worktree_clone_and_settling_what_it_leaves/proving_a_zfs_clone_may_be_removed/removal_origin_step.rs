@@ -29,6 +29,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_lines::{
     line_of_a_block,
     line_of_a_destruction,
+    line_of_an_absent_snapshot_attempt,
     the_reason_changed,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_publication::CleanupFolder;
@@ -92,7 +93,7 @@ pub(crate) fn publish_the_origin_record(
         Err(refusal) => {
             return Err(a_refused_record(
                 origin_cleanups_folder(input.entry.common_dir),
-                refusal_words(&refusal),
+                refusal.words(),
             ));
         }
     };
@@ -118,7 +119,7 @@ pub(crate) fn publish_the_origin_record(
         Err(refusal) => {
             return Err(a_refused_record(
                 folder.path().join(own_name),
-                refusal_words(&refusal),
+                refusal.words(),
             ));
         }
     }
@@ -127,7 +128,9 @@ pub(crate) fn publish_the_origin_record(
     }
     return Err(a_refused_record(
         folder.path().join(own_name),
-        String::from("another command published the record and it disappeared before verification. Retry removal"),
+        String::from(
+            "another command published the record and it disappeared before verification. Retry removal",
+        ),
     ));
 }
 
@@ -151,13 +154,9 @@ fn the_record_already_stands(
         Ok(None) => Ok(false),
         Err(refusal) => Err(a_refused_record(
             folder.path().join(own_name),
-            refusal_words(&refusal),
+            refusal.words(),
         )),
     };
-}
-
-fn the_line_of_a_destroyed_name(name: &str) -> String {
-    return line_of_a_destruction(name);
 }
 
 /// What:
@@ -200,26 +199,20 @@ fn a_refused_record(
 fn a_refused_record_after_the_destroy(
     path: PathBuf,
     said: String,
+    lines: Vec<String>,
 ) -> RemovalStop {
-    return RemovalStop::TheOriginCleanupsRecordCouldNotGoAfterTheDestroy {
+    let stop: RemovalStop = RemovalStop::TheOriginCleanupsRecordCouldNotGoAfterTheDestroy {
         path,
         said,
     };
+    if lines.is_empty() {
+        return stop;
+    }
+    return super::a_stops_first_act::the_stop_carrying_the_lines(stop, lines.as_slice());
 }
 
 /// The record's own words about what refused,
 /// which name the field the reader refused and the value it held there.
-fn refusal_words(
-    refusal: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_refusal::CleanupRefusal
-) -> String {
-    return format!(
-        "{} on `{}`: {}",
-        refusal.cause.name(),
-        refusal.field,
-        refusal.said
-    );
-}
-
 /// Whether a standing record names the same objects as the one this run wants.
 pub(crate) fn same_identity(
     standing: &OriginCleanupRecord,
@@ -314,7 +307,8 @@ pub(crate) fn attempt_the_origin_cleanup(
         Err(refusal) => {
             return Err(a_refused_record_after_the_destroy(
                 origin_cleanups_folder(input.entry.common_dir),
-                refusal_words(&refusal),
+                refusal.words(),
+                Vec::new(),
             ));
         }
     };
@@ -331,19 +325,25 @@ pub(crate) fn attempt_the_origin_cleanup(
             match folder.remove_only(own_name, identity) {
                 Ok(_left_as_stood) => {}
                 Err(refusal) => {
+                    let lines: Vec<String> = match destroyed.as_deref() {
+                        Some(snapshot) => vec![line_of_a_destruction(snapshot)],
+                        None => vec![line_of_an_absent_snapshot_attempt()],
+                    };
                     return Err(a_refused_record_after_the_destroy(
                         folder.path().join(own_name),
-                        refusal_words(&refusal),
+                        refusal.words(),
+                        lines,
                     ));
                 }
             }
             let line: Option<String> = destroyed
                 .as_ref()
                 .map(String::as_str)
-                .map(the_line_of_a_destroyed_name);
+                .map(line_of_a_destruction);
             Ok(OriginCleanupDone::Finished {
                 snapshot: destroyed,
                 line,
+                record_failure: None,
             })
         }
         CleanupOutcome::Blocked {
@@ -353,9 +353,15 @@ pub(crate) fn attempt_the_origin_cleanup(
             let published: bool = match folder.publish_keeping_another(next.as_ref(), identity) {
                 Ok(published) => published,
                 Err(refusal) => {
+                    let blocked_line: String = line_of_a_block(
+                        next.as_ref(),
+                        folder.path().join(own_name).as_path(),
+                        detail.as_str(),
+                    );
                     return Err(a_refused_record_after_the_destroy(
                         folder.path().join(own_name),
-                        refusal_words(&refusal),
+                        refusal.words(),
+                        vec![blocked_line],
                     ));
                 }
             };
@@ -377,6 +383,7 @@ pub(crate) fn attempt_the_origin_cleanup(
                 reason,
                 detail,
                 line,
+                record_failure: None,
             })
         }
     };

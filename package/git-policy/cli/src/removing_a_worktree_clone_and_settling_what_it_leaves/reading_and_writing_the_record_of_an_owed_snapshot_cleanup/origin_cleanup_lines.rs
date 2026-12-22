@@ -25,6 +25,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_wr
     OriginCleanupRecord,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_refusal::CleanupRefusal;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_words::BlockReason;
 use std::path::Path;
 
 /// What:
@@ -88,6 +89,87 @@ pub fn line_of_a_refusal(
     return format!(
         "the origin cleanup record `{name}` cannot be used, so nothing was destroyed: {}",
         refusal.message(path)
+    );
+}
+
+/// What:
+///  The line for a destroyed snapshot whose cleanup record could not be removed.
+/// Why:
+///  The snapshot was destroyed before the record removal was refused,
+///  so the line names the destruction and keeps the actual refusal instead of claiming nothing was destroyed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// lineOfARecordLeftAfterDestruction(snapshot, path, refusal.words());
+/// ```
+pub(crate) fn line_of_a_record_left_after_destruction(
+    snapshot: &str,
+    path: &Path,
+    said: &str,
+) -> String {
+    return format!(
+        "the origin snapshot `{snapshot}` was destroyed, but its cleanup record at {} could not be removed ({said}); the record remains, and a later worktree command retries its removal without destroying the snapshot again.",
+        path.display()
+    );
+}
+
+/// What:
+///  The line for an absent snapshot whose cleanup record could not be removed.
+/// Why:
+///  No snapshot was destroyed by this attempt,
+///  and the record's own refusal does not prove that the snapshot stays.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// lineOfARecordLeftAfterAbsence(path, refusal.words());
+/// ```
+pub(crate) fn line_of_a_record_left_after_absence(
+    path: &Path,
+    said: &str,
+) -> String {
+    return format!(
+        "the origin cleanup found the snapshot it named already absent, but its cleanup record at {} could not be removed ({said}); the record remains, and a later worktree command retries its removal.",
+        path.display()
+    );
+}
+
+/// What:
+///  The line for a blocked attempt whose updated cleanup record could not be written.
+/// Why:
+///  The snapshot is still pinned or marked and the record on disk stands as it was,
+///  so the line keeps the true block and names the write failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// lineOfABlockWhoseRecordCouldNotBeWritten(snapshot, reason, detail, path, refusal.words());
+/// ```
+pub(crate) fn line_of_a_block_whose_record_could_not_be_written(
+    snapshot: &str,
+    reason: BlockReason,
+    detail: &str,
+    path: &Path,
+    said: &str,
+) -> String {
+    return format!(
+        "the origin cleanup of the snapshot `{snapshot}` is not finished: {} ({detail}); its updated record at {} could not be written ({said}), so the record stands as it was, a later worktree command tries it again, and nothing expires it.",
+        reason.clause(),
+        path.display()
+    );
+}
+
+/// What:
+///  The outcome line for an attempt that found its snapshot already absent.
+/// Why:
+///  An absence proof destroyed no snapshot,
+///  and a later record failure must not claim a destruction this attempt did not make.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// lineOfAnAbsentSnapshotAttempt();
+/// ```
+pub(crate) fn line_of_an_absent_snapshot_attempt() -> String {
+    return String::from(
+        "the origin cleanup found the snapshot it named already absent, so this attempt destroyed no snapshot.",
     );
 }
 

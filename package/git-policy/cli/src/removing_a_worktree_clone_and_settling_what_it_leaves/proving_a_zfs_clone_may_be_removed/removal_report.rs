@@ -21,6 +21,12 @@
 //! console.log(done.lines().join('\n'));
 //! ```
 
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_lines::{
+    line_of_a_block_whose_record_could_not_be_written,
+    line_of_a_destruction,
+    line_of_a_record_left_after_absence,
+    line_of_a_record_left_after_destruction,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_words::BlockReason;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::{
     HeadWord,
@@ -61,15 +67,20 @@ pub enum OriginCleanupDone {
         /// What the read answered.
         said: String,
     },
-    /// The recorded snapshot is gone and the record was removed.
+    /// The recorded snapshot is gone,
+    /// and the record went or its removal was refused after that outcome.
     Finished {
         /// The snapshot this run destroyed,
         /// or nothing when it was already gone.
         snapshot: Option<String>,
         /// The line the project decided prints when a snapshot is destroyed.
         line: Option<String>,
+        /// The record's path and the refusal words when removing it failed,
+        /// or nothing when the record went.
+        record_failure: Option<Box<(PathBuf, String)>>,
     },
-    /// The record stands blocked with its reason.
+    /// The record stands blocked with its reason,
+    /// or its updated record could not be written after that attempt.
     Blocked {
         /// The snapshot the record names.
         snapshot: String,
@@ -80,6 +91,9 @@ pub enum OriginCleanupDone {
         /// The line the record printed,
         /// or nothing while its reason did not change.
         line: Option<String>,
+        /// The record's path and the failure words when writing the updated record failed,
+        /// or nothing when the record was updated.
+        record_failure: Option<Box<(PathBuf, String)>>,
     },
     /// The forced removal of a clone the pool did not prove:
     /// the one snapshot that clone's `origin` property named,
@@ -98,6 +112,63 @@ pub enum OriginCleanupDone {
         /// The line a person reads about it.
         line: String,
     },
+}
+
+/// What:
+///  The lines for an origin cleanup outcome whose record update failed,
+///  in the order a person reads them.
+/// Why:
+///  A finished destruction and a blocked attempt keep their true outcome
+///  while the record failure is reported separately,
+///  and every other outcome has no such lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lines = theRecordFailureLines(origin);
+/// ```
+pub(crate) fn the_record_failure_lines(origin: &OriginCleanupDone) -> Vec<String> {
+    return match origin {
+        OriginCleanupDone::Finished {
+            snapshot: Some(snapshot),
+            line,
+            record_failure: Some(failure),
+        } => {
+            let destruction: String = match line {
+                Some(stored) => stored.clone(),
+                None => line_of_a_destruction(snapshot.as_str()),
+            };
+            vec![
+                destruction,
+                line_of_a_record_left_after_destruction(
+                    snapshot.as_str(),
+                    failure.0.as_path(),
+                    failure.1.as_str(),
+                ),
+            ]
+        }
+        OriginCleanupDone::Finished {
+            snapshot: None,
+            record_failure: Some(failure),
+            ..
+        } => vec![line_of_a_record_left_after_absence(
+            failure.0.as_path(),
+            failure.1.as_str(),
+        )],
+        OriginCleanupDone::Blocked {
+            snapshot,
+            reason,
+            detail,
+            record_failure: Some(failure),
+            ..
+        } => vec![line_of_a_block_whose_record_could_not_be_written(
+            snapshot.as_str(),
+            *reason,
+            detail.as_str(),
+            failure.0.as_path(),
+            failure.1.as_str(),
+        )],
+        _ => Vec::new(),
+    };
 }
 
 /// What:
@@ -223,18 +294,25 @@ impl TheRemovalDone {
             if self.settle.removed_the_underlay { "was" } else { "was not" },
             if self.settle.released_the_lock { "was" } else { "was not" }
         ));
-        lines.push(match &self.origin {
-            OriginCleanupDone::Finished { line: Some(line), .. } => format!("  {line}"),
-            OriginCleanupDone::Finished { line: None, .. } => String::from("  the origin cleanup's record is gone, and the snapshot it named was already absent."),
-            OriginCleanupDone::Blocked { snapshot, reason, detail, line } => match line {
-                Some(text) => format!("  {text}"),
-                None => format!("  the origin cleanup of `{snapshot}` is {} ({detail}) and its reason did not change this run.", reason.clause()),
-            },
-            OriginCleanupDone::UnprovedClonesOrigin { line, .. } => format!("  {line}"),
-            OriginCleanupDone::NoRecord { said } if self.head == HeadWord::Owed => format!("  {said}."),
-            OriginCleanupDone::NoRecord { said } => format!("  no origin cleanup record was attempted ({said})."),
-            OriginCleanupDone::Unreadable { path, said } => format!("  the origin cleanup record at {} could not be read ({said}), so nothing was destroyed on its word.", path.display()),
-        });
+        let origin_failure_lines: Vec<String> = the_record_failure_lines(&self.origin);
+        if origin_failure_lines.is_empty() {
+            lines.push(match &self.origin {
+                OriginCleanupDone::Finished { line: Some(line), .. } => format!("  {line}"),
+                OriginCleanupDone::Finished { line: None, .. } => String::from("  the origin cleanup's record is gone, and the snapshot it named was already absent."),
+                OriginCleanupDone::Blocked { snapshot, reason, detail, line, .. } => match line {
+                    Some(text) => format!("  {text}"),
+                    None => format!("  the origin cleanup of `{snapshot}` is {} ({detail}) and its reason did not change this run.", reason.clause()),
+                },
+                OriginCleanupDone::UnprovedClonesOrigin { line, .. } => format!("  {line}"),
+                OriginCleanupDone::NoRecord { said } if self.head == HeadWord::Owed => format!("  {said}."),
+                OriginCleanupDone::NoRecord { said } => format!("  no origin cleanup record was attempted ({said})."),
+                OriginCleanupDone::Unreadable { path, said } => format!("  the origin cleanup record at {} could not be read ({said}), so nothing was destroyed on its word.", path.display()),
+            });
+        } else {
+            for line in origin_failure_lines {
+                lines.push(format!("  {line}"));
+            }
+        }
         for line in &self.forced.lines {
             lines.push(format!("  {line}"));
         }
@@ -318,6 +396,8 @@ impl TheRemovalDone {
     ///    so a commit of the main checkout waits on it.
     ///  - `origin` is `Blocked`,
     ///    so the origin cleanup's record stands blocked with its reason.
+    ///  - `origin` is `Finished` with a record failure,
+    ///    so its cleanup record remains for a later command.
     ///  - `origin` is `Unreadable`,
     ///    so the record could not be read,
     ///    nothing was destroyed on its word,
@@ -362,10 +442,11 @@ impl TheRemovalDone {
         let the_origin_left_something: bool = match &self.origin {
             OriginCleanupDone::NoRecord {
                 ..
-            }
-            | OriginCleanupDone::Finished {
-                ..
             } => false,
+            OriginCleanupDone::Finished {
+                record_failure,
+                ..
+            } => record_failure.is_some(),
             OriginCleanupDone::Unreadable {
                 ..
             }

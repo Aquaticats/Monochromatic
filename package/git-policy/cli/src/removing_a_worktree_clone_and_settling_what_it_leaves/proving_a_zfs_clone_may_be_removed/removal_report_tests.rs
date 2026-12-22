@@ -45,6 +45,7 @@ fn a_finished_removal() -> TheRemovalDone {
             line: Some(String::from(
                 "the origin cleanup destroyed the snapshot `tank/mono-checkout@git-worktree-clone-origin-00`",
             )),
+            record_failure: None,
         },
         settle: SettleAnswer {
             wrote_the_lost_lock: false,
@@ -116,6 +117,7 @@ fn a_blocked_origin_names_its_reason_and_where_the_record_stands() {
         line: Some(String::from(
             "the origin cleanup of the snapshot `tank/mono-checkout@git-worktree-clone-origin-00` is not finished: it is still pinned",
         )),
+        record_failure: None,
     };
     let text: String = done.text();
     assert!(text.contains("it is still pinned"));
@@ -209,6 +211,7 @@ fn each_line_the_report_owes_a_person_counts() {
                 reason: BlockReason::Dependency,
                 detail: String::from("1 clone(s) and 0 hold(s) pin the snapshot"),
                 line: None,
+                record_failure: None,
             };
         })
         .names_something_a_person_has_to_do(),
@@ -260,6 +263,24 @@ fn each_line_the_report_owes_a_person_counts() {
         })
         .names_something_a_person_has_to_do(),
         "an origin record that stands and could not be read is something a person acts on"
+    );
+    assert!(
+        a_finished_removal_with(&|done| {
+            done.origin = OriginCleanupDone::Finished {
+                snapshot: Some(String::from(
+                    "tank/mono-checkout@git-worktree-clone-origin-00",
+                )),
+                line: Some(String::from(
+                    "the origin cleanup destroyed the snapshot `tank/mono-checkout@git-worktree-clone-origin-00`",
+                )),
+                record_failure: Some(Box::new((
+                    PathBuf::from("/repo/.git/mono/origin-cleanup"),
+                    String::from("not-this-accounts on `file`: mode 0664"),
+                ))),
+            };
+        })
+        .names_something_a_person_has_to_do(),
+        "a finished origin cleanup whose record remains is something a person acts on"
     );
     assert!(
         a_finished_removal_with(&|done| {

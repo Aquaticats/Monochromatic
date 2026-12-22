@@ -174,6 +174,7 @@ fn a_refused_attempt_after_the_head_went_says_the_clone_was_destroyed() {
     let after: String = a_refused_record_after_the_destroy(
         PathBuf::from("/records/one"),
         String::from("the folder refused the write"),
+        Vec::new(),
     )
     .message();
     assert!(
