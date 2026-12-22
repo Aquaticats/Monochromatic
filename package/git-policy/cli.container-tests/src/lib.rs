@@ -1180,6 +1180,58 @@ pub mod module_index_index_writing;
 /// Splitting one old folder index into one index per target folder.
 pub mod module_index_one_index_per_target_folder;
 
+/// Narrow records,
+/// sentinels and refusal type of the source-move index planning group.
+pub mod source_move_index_types;
+
+/// File reads and path helpers shared by the source-move index planners.
+pub mod source_move_index_files_and_paths;
+
+/// Target folder files,
+/// sentences and index merging used by the source-move index planners.
+pub mod source_move_index_target_folder_files;
+
+/// Index file lists,
+/// entries and entry lines of the source-move index planners.
+pub mod source_move_index_file_list;
+
+/// Dependency order of one target folder's files.
+pub mod source_move_index_dependency_order;
+
+/// Shelf doc line breaking and level sentences.
+pub mod source_move_index_top_docs_of_a_shelf;
+
+/// Writing the index of each shelf a move creates or adds a child to.
+pub mod source_move_index_shelf_indexes;
+
+/// Re-exports of files leaving a folder and relative include rewrites.
+pub mod source_move_index_crate_root_reexports;
+
+/// Crate root declarations,
+/// replacement and manifest path rewrites.
+pub mod source_move_index_crate_root;
+
+/// The crate root's text after a move.
+pub mod source_move_index_crate_roots_text;
+
+/// Published-name list and item row rewriting.
+pub mod source_move_index_published_name_list;
+
+/// Re-exports of moved indexes.
+pub mod source_move_index_old_index_reexports;
+
+/// The page keeping the top docs of replaced indexes.
+pub mod source_move_index_top_docs_of_replaced;
+
+/// The index of one target folder.
+pub mod source_move_index_one_target_folder;
+
+/// The indexes of a folder whose files leave it.
+pub mod source_move_index_split_folder_indexes;
+
+/// Planning every target folder's index after a move.
+pub mod source_move_index_plan;
+
 /// Order-preserving JSON tree for the crate-loop fixture readers.
 pub mod crate_loop_json_order;
 
