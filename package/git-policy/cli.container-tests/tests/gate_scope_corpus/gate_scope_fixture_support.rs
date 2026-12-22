@@ -195,6 +195,8 @@ pub use crate::gate_scope_git_fixture_support::{
     create_gate_repository,
     create_throwaway_checkout,
     create_throwaway_checkout_with_environment,
+    default_git_environment,
+    git_output_with_environment,
     git_run,
     git_run_with_environment,
 };

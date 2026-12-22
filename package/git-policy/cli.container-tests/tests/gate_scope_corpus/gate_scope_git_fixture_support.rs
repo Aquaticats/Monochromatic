@@ -7,12 +7,12 @@ use std::process::{Command, Output};
 
 use crate::gate_scope_fixture_support::fixture_environment;
 
-/// Run one plain Git command with one explicit fixture environment.
-pub fn git_run_with_environment(
+/// Run one plain Git command with one explicit fixture environment and answer both streams.
+pub fn git_output_with_environment(
     directory: &Path,
     arguments: &[String],
     environment: &BTreeMap<String, String>,
-) -> String {
+) -> Output {
     let mut words: Vec<String> = vec![
         String::from("-C"),
         directory.to_string_lossy().into_owned(),
@@ -30,7 +30,30 @@ pub fn git_run_with_environment(
             String::from_utf8_lossy(output.stderr.as_slice())
         );
     }
+    return output;
+}
+
+/// Run one plain Git command with one explicit fixture environment.
+pub fn git_run_with_environment(
+    directory: &Path,
+    arguments: &[String],
+    environment: &BTreeMap<String, String>,
+) -> String {
+    let output: Output = git_output_with_environment(directory, arguments, environment);
     return String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
+}
+
+/// What:
+///  `default_git_environment` is the environment the fixture's default Git calls use.
+/// Why:
+///  the restricted system search path finds the standing Git and no wrapper install directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// fixtureGitEnvironment({ searchPath: '/usr/bin:/bin' });
+/// ```
+pub fn default_git_environment(root: &Path) -> BTreeMap<String, String> {
+    return fixture_environment(root, "/usr/bin:/bin");
 }
 
 /// Run one plain Git command in a disposable repository.
@@ -46,8 +69,7 @@ pub fn git_run(
     // ```ts
     // const environment = fixtureGitEnvironment({ searchPath: '/usr/bin:/bin' });
     // ```
-    let environment: BTreeMap<String, String> =
-        fixture_environment(root, "/usr/bin:/bin");
+    let environment: BTreeMap<String, String> = default_git_environment(root);
     return git_run_with_environment(directory, arguments, &environment);
 }
 
@@ -102,8 +124,7 @@ pub fn create_throwaway_checkout(root: &Path) -> ThrowawayCheckout {
     // ```ts
     // const environment = fixtureGitEnvironment({ searchPath: '/usr/bin:/bin' });
     // ```
-    let environment: BTreeMap<String, String> =
-        fixture_environment(root, "/usr/bin:/bin");
+    let environment: BTreeMap<String, String> = default_git_environment(root);
     return create_throwaway_checkout_with_environment(root, &environment);
 }
 

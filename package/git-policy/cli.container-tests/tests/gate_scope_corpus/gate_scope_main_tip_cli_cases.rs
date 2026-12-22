@@ -13,9 +13,11 @@ use crate::gate_scope_fixture_support::{
     case_name,
     create_throwaway_checkout,
     create_throwaway_checkout_with_environment,
+    default_git_environment,
     entries_if_exists,
     fixture_cases,
     fixture_environment,
+    git_output_with_environment,
     git_run,
     install_stand_in,
     normalize_value,
@@ -339,26 +341,6 @@ fn throwaway_checkout_git_calls_use_the_standing_git_with_no_session_place() {
             "every Git call carries the fixture runtime directory: {call}"
         );
     }
-    // What: `version` is the default fixture Git's own version line.
-    // Why:  the fixture's default Git is the standing Git and never the wrapper.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const version = await git({ directory: checkout.repository, args: ['--version'] });
-    // ```
-    let version: String = git_run(
-        scratch.path(),
-        checkout.repository.as_path(),
-        &[String::from("--version")],
-    );
-    assert!(
-        version.contains("git version"),
-        "the standing Git answered: {version}"
-    );
-    assert!(
-        !version.contains("monochromatic-git-policy-cli"),
-        "the fixture's Git is no wrapper: {version}"
-    );
     // What: `default_environment` is what the fixture hands Git when no control overrides it.
     // Why:  its restricted search path holds no directory a wrapper install writes.
     //
@@ -367,7 +349,37 @@ fn throwaway_checkout_git_calls_use_the_standing_git_with_no_session_place() {
     // const defaultEnvironment = fixtureGitEnvironment();
     // ```
     let default_environment: BTreeMap<String, String> =
-        fixture_environment(scratch.path(), "/usr/bin:/bin");
+        default_git_environment(scratch.path());
+    // What: `version` is the default fixture Git's own version answer.
+    // Why:  the fixture's default Git is the standing Git and never the wrapper.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const version = await git({ directory: checkout.repository, args: ['--version'] });
+    // ```
+    let version = git_output_with_environment(
+        checkout.repository.as_path(),
+        &[String::from("--version")],
+        &default_environment,
+    );
+    // What: `version_stdout` and `version_stderr` are both streams of the version call.
+    // Why:  the wrapper reports its shadow line on standard error.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stdout = version.stdout; const stderr = version.stderr;
+    // ```
+    let version_stdout: String = String::from_utf8_lossy(version.stdout.as_slice()).into_owned();
+    let version_stderr: String = String::from_utf8_lossy(version.stderr.as_slice()).into_owned();
+    assert!(
+        version_stdout.contains("git version"),
+        "the standing Git answered: {version_stdout}"
+    );
+    assert!(
+        !version_stdout.contains("monochromatic-git-policy-cli")
+            && !version_stderr.contains("monochromatic-git-policy-cli"),
+        "the fixture's Git is no wrapper: {version_stdout} {version_stderr}"
+    );
     let default_path: &str = default_environment
         .get("PATH")
         .expect("the fixture Git search path is set");
