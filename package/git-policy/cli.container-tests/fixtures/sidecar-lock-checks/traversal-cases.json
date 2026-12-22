@@ -1,0 +1,267 @@
+{
+  "source": [
+    "package/git-policy/cli/bin/native-sidecar-lock-check-the-lock-reading.ts"
+  ],
+  "capturedAtRevision": "3af15d15c180d57222bb899de1a05b70365f0930",
+  "nodeVersion": "v26.15.1",
+  "normalizedFields": [
+    "The disposable fixture root path is replaced by <fixture>.",
+    "A missing-parent rejection records only the JavaScript error name and OS error code; its message is not frozen."
+  ],
+  "cases": [
+    {
+      "id": "ts-names-every-sibling-holding-manifest",
+      "input": {
+        "packageDirectory": "<fixture>/trees/names-every-sibling/cli",
+        "entries": [
+          {
+            "kind": "directory",
+            "path": "cli"
+          },
+          {
+            "kind": "directory",
+            "path": "cli.fuzz"
+          },
+          {
+            "kind": "file",
+            "path": "cli.fuzz/Cargo.toml",
+            "text": "[package]\nname = \"sidecar\"\nversion = \"0.0.0\"\n"
+          },
+          {
+            "kind": "directory",
+            "path": "cli.bench"
+          },
+          {
+            "kind": "file",
+            "path": "cli.bench/Cargo.toml",
+            "text": "[package]\nname = \"sidecar\"\nversion = \"0.0.0\"\n"
+          },
+          {
+            "kind": "directory",
+            "path": "cli.notes"
+          },
+          {
+            "kind": "directory",
+            "path": "other"
+          }
+        ]
+      },
+      "expected": {
+        "value": [
+          "<fixture>/trees/names-every-sibling/cli.bench",
+          "<fixture>/trees/names-every-sibling/cli.fuzz"
+        ]
+      }
+    },
+    {
+      "id": "gives-no-sidecar-when-neighbours-hold-no-manifest",
+      "input": {
+        "packageDirectory": "<fixture>/trees/no-manifests/cli",
+        "entries": [
+          {
+            "kind": "directory",
+            "path": "cli"
+          },
+          {
+            "kind": "directory",
+            "path": "cli.notes"
+          }
+        ]
+      },
+      "expected": {
+        "value": []
+      }
+    },
+    {
+      "id": "counts-symlinked-manifest-file-and-ignores-non-directory-entry",
+      "input": {
+        "packageDirectory": "<fixture>/trees/traversal-edges/cli",
+        "entries": [
+          {
+            "kind": "directory",
+            "path": "cli"
+          },
+          {
+            "kind": "directory",
+            "path": "cli.fuzz"
+          },
+          {
+            "kind": "file",
+            "path": "cli.fuzz/Cargo.toml",
+            "text": "[package]\nname = \"sidecar\"\nversion = \"0.0.0\"\n"
+          },
+          {
+            "kind": "directory",
+            "path": "cli.dirno"
+          },
+          {
+            "kind": "directory",
+            "path": "cli.bench"
+          },
+          {
+            "kind": "directory",
+            "path": "cli.wrongmanifest/Cargo.toml"
+          },
+          {
+            "kind": "directory",
+            "path": "cli.symlinkmanifest"
+          },
+          {
+            "kind": "file",
+            "path": "manifest-source",
+            "text": "[package]\nname = \"sidecar\"\nversion = \"0.0.0\"\n"
+          },
+          {
+            "kind": "symlink",
+            "path": "cli.symlinkmanifest/Cargo.toml",
+            "target": "../manifest-source"
+          },
+          {
+            "kind": "symlink",
+            "path": "cli.link",
+            "target": "cli.fuzz"
+          },
+          {
+            "kind": "file",
+            "path": "cli.file",
+            "text": "[package]\nname = \"sidecar\"\nversion = \"0.0.0\"\n"
+          }
+        ]
+      },
+      "expected": {
+        "value": [
+          "<fixture>/trees/traversal-edges/cli.fuzz",
+          "<fixture>/trees/traversal-edges/cli.symlinkmanifest"
+        ]
+      }
+    },
+    {
+      "id": "sorts-sidecar-paths-by-code-unit-order",
+      "input": {
+        "packageDirectory": "<fixture>/trees/code-unit-order/cli",
+        "entries": [
+          {
+            "kind": "directory",
+            "path": "cli"
+          },
+          {
+            "kind": "directory",
+            "path": "cli.z"
+          },
+          {
+            "kind": "file",
+            "path": "cli.z/Cargo.toml",
+            "text": "[package]\nname = \"sidecar\"\nversion = \"0.0.0\"\n"
+          },
+          {
+            "kind": "directory",
+            "path": "cli.A"
+          },
+          {
+            "kind": "file",
+            "path": "cli.A/Cargo.toml",
+            "text": "[package]\nname = \"sidecar\"\nversion = \"0.0.0\"\n"
+          },
+          {
+            "kind": "directory",
+            "path": "cli.B"
+          },
+          {
+            "kind": "file",
+            "path": "cli.B/Cargo.toml",
+            "text": "[package]\nname = \"sidecar\"\nversion = \"0.0.0\"\n"
+          },
+          {
+            "kind": "directory",
+            "path": "cli._"
+          },
+          {
+            "kind": "file",
+            "path": "cli._/Cargo.toml",
+            "text": "[package]\nname = \"sidecar\"\nversion = \"0.0.0\"\n"
+          },
+          {
+            "kind": "directory",
+            "path": "cli.a"
+          },
+          {
+            "kind": "file",
+            "path": "cli.a/Cargo.toml",
+            "text": "[package]\nname = \"sidecar\"\nversion = \"0.0.0\"\n"
+          },
+          {
+            "kind": "directory",
+            "path": "cli.-"
+          },
+          {
+            "kind": "file",
+            "path": "cli.-/Cargo.toml",
+            "text": "[package]\nname = \"sidecar\"\nversion = \"0.0.0\"\n"
+          },
+          {
+            "kind": "directory",
+            "path": "cli.0"
+          },
+          {
+            "kind": "file",
+            "path": "cli.0/Cargo.toml",
+            "text": "[package]\nname = \"sidecar\"\nversion = \"0.0.0\"\n"
+          }
+        ]
+      },
+      "expected": {
+        "value": [
+          "<fixture>/trees/code-unit-order/cli.-",
+          "<fixture>/trees/code-unit-order/cli.0",
+          "<fixture>/trees/code-unit-order/cli.A",
+          "<fixture>/trees/code-unit-order/cli.B",
+          "<fixture>/trees/code-unit-order/cli._",
+          "<fixture>/trees/code-unit-order/cli.a",
+          "<fixture>/trees/code-unit-order/cli.z"
+        ]
+      }
+    },
+    {
+      "id": "resolves-dot-and-dot-dot-in-package-directory",
+      "input": {
+        "packageDirectory": "<fixture>/trees/resolves-dot-and-dot-dot-in-package-directory/unused/../cli/./",
+        "entries": [
+          {
+            "kind": "directory",
+            "path": "unused"
+          },
+          {
+            "kind": "directory",
+            "path": "cli"
+          },
+          {
+            "kind": "directory",
+            "path": "cli.fuzz"
+          },
+          {
+            "kind": "file",
+            "path": "cli.fuzz/Cargo.toml",
+            "text": "[package]\nname = \"sidecar\"\nversion = \"0.0.0\"\n"
+          }
+        ]
+      },
+      "expected": {
+        "value": [
+          "<fixture>/trees/resolves-dot-and-dot-dot-in-package-directory/cli.fuzz"
+        ]
+      }
+    },
+    {
+      "id": "rejects-missing-parent-directory",
+      "input": {
+        "packageDirectory": "<fixture>/trees/missing-parent/missing/cli",
+        "entries": []
+      },
+      "expected": {
+        "error": {
+          "name": "Error"
+        }
+      }
+    }
+  ]
+}
