@@ -180,3 +180,10 @@ which limits parallel sessions and use beside a desktop Orca.
   the recording module now removes every `<mark name="..."/>` tag;
   see
   [`doc/troubleshooting/orca-ssml-index-marks-remain-in-recorded-speech.md`](../troubleshooting/orca-ssml-index-marks-remain-in-recorded-speech.md).
+- Inside a rootless podman container on kernel 7.3.9,
+  bubblewrap `--unshare-user --unshare-pid --proc /proc` is refused with
+  `VFS: Mount too revealing.`;
+  the session probes that mount and otherwise keeps `--unshare-user` and `--unshare-pid`
+  without a private `/proc`;
+  see
+  [`doc/troubleshooting/bubblewrap-cannot-mount-proc-inside-a-rootless-container.md`](../troubleshooting/bubblewrap-cannot-mount-proc-inside-a-rootless-container.md).

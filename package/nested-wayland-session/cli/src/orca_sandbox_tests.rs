@@ -51,7 +51,7 @@ fn the_sandbox_isolates_orca_and_binds_only_session_paths() {
         speech_address: "unix_socket:/tmp/speech",
         layout: &layout,
     };
-    let arguments = build_bubblewrap_arguments(&context, Path::new("/usr/bin/orca"));
+    let arguments = build_bubblewrap_arguments(&context, Path::new("/usr/bin/orca"), true);
     let text = argument_text(&arguments);
     assert!(
         text.iter()
@@ -125,6 +125,21 @@ fn the_sandbox_isolates_orca_and_binds_only_session_paths() {
     assert!(
         text.iter().any(|value| return value == debug_log),
         "{text:?}"
+    );
+    let without_proc =
+        build_bubblewrap_arguments(&context, Path::new("/usr/bin/orca"), false);
+    let without_proc_text = argument_text(&without_proc);
+    assert!(
+        !without_proc_text
+            .windows(2)
+            .any(|pair| return pair[0] == "--proc" && pair[1] == "/proc"),
+        "the fallback must not mount a private /proc: {without_proc_text:?}"
+    );
+    assert!(
+        without_proc_text
+            .iter()
+            .any(|value| return value == "--unshare-pid"),
+        "the fallback keeps the process namespace: {without_proc_text:?}"
     );
     let _ = std::fs::remove_dir_all(&runtime_directory);
 }

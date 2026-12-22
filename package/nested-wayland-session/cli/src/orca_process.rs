@@ -398,7 +398,19 @@ impl OrcaProcess {
             );
         }
         check_no_running_orca(&programs.pgrep)?;
-        let arguments = build_bubblewrap_arguments(context, &programs.orca);
+        let with_proc = build_bubblewrap_arguments(context, &programs.orca, true);
+        let arguments = if crate::orca_sandbox::bubblewrap_can_mount_proc(
+            &programs.bubblewrap,
+            &with_proc,
+        ) {
+            with_proc
+        } else {
+            info!(
+                bubblewrap = %programs.bubblewrap.display(),
+                "bubblewrap cannot mount a private /proc here; Orca keeps its process namespace without /proc",
+            );
+            build_bubblewrap_arguments(context, &programs.orca, false)
+        };
         let (read_end, write_end) = supervision_pipe()?;
         let supervisor_executable = supervisor_program()
             .context("locating the session executable for the Orca supervisor")?;

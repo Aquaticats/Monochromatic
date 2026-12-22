@@ -14,6 +14,12 @@
 /// Imports `OsString` for arguments that may carry non-UTF-8 paths.
 use std::ffi::OsString;
 
+/// Imports process construction and standard streams for the proc mount probe.
+use std::process::{
+    Command,
+    Stdio,
+};
+
 /// Imports path ordering types for ancestor directory creation.
 use std::{
     collections::BTreeSet,
@@ -67,6 +73,44 @@ pub struct OrcaSandboxContext<'a> {
     pub speech_address: &'a str,
     /// The temporary home, settings, and kept log paths.
     pub layout: &'a OrcaLayout,
+}
+
+/// Tests whether `bwrap` can mount a private `/proc` with this sandbox configuration.
+///
+/// What:
+///      `pub fn bubblewrap_can_mount_proc(program: &Path, arguments: &[OsString]) -> bool`.
+///  Runs the sandbox arguments up to `--` with `/usr/bin/true` as the command and reports
+///  whether it exited successfully.
+/// Why:
+///       A rootless container on this kernel refuses mounting proc in a nested user namespace;
+///       the same sandbox still works without `/proc`,
+///       where Orca's `pgrep` check finds no other process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function bubblewrapCanMountProc(program: string, args: string[]): boolean {
+///   const separator = args.indexOf("--");
+///   const probeArgs = [...args.slice(0, separator), "/usr/bin/true"];
+///   return spawnSync(program, probeArgs).status === 0;
+/// }
+/// ```
+#[must_use]
+pub fn bubblewrap_can_mount_proc(
+    program: &Path,
+    arguments: &[OsString],
+) -> bool {
+    let Some(separator) = arguments.iter().position(|argument| return argument == "--") else {
+        return false;
+    };
+    let mut probe_arguments: Vec<OsString> = arguments[..separator].to_vec();
+    probe_arguments.push(OsString::from("/usr/bin/true"));
+    let status = Command::new(program)
+        .args(&probe_arguments)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status();
+    return matches!(status, Ok(exit_status) if exit_status.success());
 }
 
 /// Appends one argument to the `bubblewrap` argument vector.
@@ -249,17 +293,19 @@ fn sorted_by_depth(directories: BTreeSet<PathBuf>) -> Vec<PathBuf> {
 /// Builds the full `bubblewrap` argument vector that runs Orca in the sandbox.
 ///
 /// What:
-///      `pub fn build_bubblewrap_arguments(context: &OrcaSandboxContext, orca_program: &Path) -> Vec<OsString>`.
+///      `pub fn build_bubblewrap_arguments(context: &OrcaSandboxContext, orca_program: &Path, mount_proc: bool) -> Vec<OsString>`.
 ///  Produces the arguments for `bwrap` after the executable name,
 ///  ending with `--`, `orca`, `--debug-file`, and the kept debug log path.
+///  `mount_proc` controls whether a private `/proc` is mounted inside the process namespace;
+///  a rootless container whose kernel refuses proc mounts uses the `false` form.
 /// Why:
 ///       The process starter and the unit tests read the same list,
 ///  so the isolation options and environment cannot drift apart.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function buildBubblewrapArguments(ctx, orcaProgram): string[] {
-///   return ["--die-with-parent", "--new-session", "--unshare-pid", ...systemBinds, "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp",
+/// function buildBubblewrapArguments(ctx, orcaProgram, mountProc): string[] {
+///   return ["--die-with-parent", "--new-session", "--unshare-pid", ...systemBinds, "--dev", "/dev", ...(mountProc ? ["--proc", "/proc"] : []), "--tmpfs", "/tmp",
 ///     ...dirOptions, ...binds, "--clearenv", ...envOptions, "--chdir", "/", "--", orcaProgram, "--debug-file", ctx.layout.debugLog()];
 /// }
 /// ```
@@ -267,6 +313,7 @@ fn sorted_by_depth(directories: BTreeSet<PathBuf>) -> Vec<PathBuf> {
 pub fn build_bubblewrap_arguments(
     context: &OrcaSandboxContext<'_>,
     orca_program: &Path,
+    mount_proc: bool,
 ) -> Vec<OsString> {
     let mut arguments: Vec<OsString> = Vec::new();
     push_argument(&mut arguments, "--die-with-parent");
@@ -274,7 +321,9 @@ pub fn build_bubblewrap_arguments(
     push_argument(&mut arguments, "--unshare-pid");
     add_system_binds(&mut arguments);
     push_path_option(&mut arguments, "--dev", Path::new("/dev"));
-    push_path_option(&mut arguments, "--proc", Path::new("/proc"));
+    if mount_proc {
+        push_path_option(&mut arguments, "--proc", Path::new("/proc"));
+    }
     push_path_option(&mut arguments, "--tmpfs", Path::new("/tmp"));
     for directory in sorted_by_depth(sandbox_directories(context)) {
         push_path_option(&mut arguments, "--dir", &directory);

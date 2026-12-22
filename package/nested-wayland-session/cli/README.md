@@ -2213,6 +2213,8 @@ starts the private accessibility bus and `at-spi2-registryd` exactly as `--acces
 starts the private `speech-dispatcher` and its recording module,
 and starts the host's `orca` inside `bubblewrap`.
 Orca runs in its own process namespace (`--unshare-pid`) and mount namespace,
+with a private `/proc` when the kernel permits mounting one inside the sandbox
+(a rootless container falls back to the process namespace without `/proc`, where Orca's `pgrep` check finds no other process),
 with an empty temporary `HOME` and `XDG_*` directories,
 so its one-instance check does not see a desktop Orca or another session,
 and its settings,
