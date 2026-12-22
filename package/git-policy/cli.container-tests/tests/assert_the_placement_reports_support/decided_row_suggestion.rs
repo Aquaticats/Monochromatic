@@ -6,7 +6,8 @@ use git_policy_cli_container_tests::split_placement_destinations::place_of;
 use serde::Serialize;
 use std::collections::BTreeMap;
 
-/// One target folder's row, as the suggestion names it.
+/// One target folder's row,
+/// as the suggestion names it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TargetFolderRow {
     /// The crate the folder belongs to.
@@ -17,10 +18,12 @@ pub struct TargetFolderRow {
     pub sentence: String,
 }
 
-/// One suggested decided row's JSON object, in the field order the writer prints.
+/// One suggested decided row's JSON object,
+/// in the field order the writer prints.
 #[derive(Serialize)]
 struct SuggestedRow<'a> {
-    /// The crate field, renamed because `crate` is a Rust keyword.
+    /// The crate field,
+    /// renamed because `crate` is a Rust keyword.
     #[serde(rename = "crate")]
     crate_name: &'a str,
     /// The target folder.

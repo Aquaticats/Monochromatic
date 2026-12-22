@@ -5,7 +5,8 @@ These trees are the deterministic inputs of `tests/assert_the_placement_reports.
 - `movers-base`:
   A small crate whose source folder holds two modules with planning rows and one file with a decided row,
   plus one target folder that only rows name,
-  so the reporter's row, group and decided shapes can be read without the live repository's thousands of files.
+  so the reporter's row,
+  group and decided shapes can be read without the live repository's thousands of files.
 - `outer-index-base`:
   The outer index case from the placement guide:
   a folder whose `mod` line declares a subfolder whose file lands in another target folder.

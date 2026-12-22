@@ -120,7 +120,8 @@ fn below_the_level(
     return folder.to_string();
 }
 
-/// The folder under `src/` a row names, or the words saying it names none.
+/// The folder under `src/` a row names,
+/// or the words saying it names none.
 fn folder_under_source_of(
     row: &SplitPlacementRow,
     stands: &TargetStands,
@@ -220,7 +221,8 @@ pub struct MoverPlacings {
     pub target_rows: BTreeMap<String, TargetFolderRow>,
     /// The folders the every-folder order visits.
     pub queued: Vec<String>,
-    /// The target folders of the data, group record and decided rows.
+    /// The target folders of the data,
+    /// group record and decided rows.
     pub target_folders: BTreeSet<String>,
     /// How many item rows the planning data holds.
     pub item_rows: usize,
@@ -538,7 +540,8 @@ pub struct ThreePlacingsReading {
     pub placed_by_the_mover: usize,
 }
 
-/// One placement reading's answer for one file, as a folder line.
+/// One placement reading's answer for one file,
+/// as a folder line.
 fn folder_answer_of(
     placements: &Placements<'_>,
     data: &PlacementDataWithTheFacts,
@@ -565,7 +568,8 @@ fn folder_answer_of(
     return folder_under_source_of(&row, &stands.stands);
 }
 
-/// The printed folder for one mover answer, keeping a refusal as the mover's words.
+/// The printed folder for one mover answer,
+/// keeping a refusal as the mover's words.
 fn mover_answer_text(answer: Option<&MoverAnswer>) -> String {
     return match answer {
         None => NOWHERE.to_string(),
@@ -585,7 +589,8 @@ fn mover_answer_folder(answer: Option<&MoverAnswer>) -> String {
     };
 }
 
-/// Compare the no-tree, tree and mover placings over every source file of one root.
+/// Compare the no-tree,
+/// tree and mover placings over every source file of one root.
 pub fn three_placings_on_root(root: &Path) -> Result<ThreePlacingsReading, String> {
     let context = ReadingContext::new(root);
     let data = placement_data_of(&context).map_err(|error| return error.message())?;
@@ -657,7 +662,8 @@ pub fn three_placings_on_root(root: &Path) -> Result<ThreePlacingsReading, Strin
     });
 }
 
-/// What the tree reader, no-tree reader and mover's placement reader answered for an index.
+/// What the tree reader,
+/// no-tree reader and mover's placement reader answered for an index.
 pub struct OuterIndexReading {
     /// The tree reader's row for each asked index path.
     pub tree_rows: BTreeMap<String, Option<SplitPlacementRow>>,

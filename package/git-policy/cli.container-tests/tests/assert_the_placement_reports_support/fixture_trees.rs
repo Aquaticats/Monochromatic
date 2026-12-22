@@ -62,7 +62,8 @@ pub fn fixture_copy(name: &str) -> tempfile::TempDir {
 
 /// Copy one file into a disposable root with the first occurrence of a needle removed.
 ///
-/// Returns false when the source file does not hold the needle, so a control
+/// Returns false when the source file does not hold the needle,
+/// so a control
 /// cannot pass by copying a file that never held the defect it removes.
 pub fn copy_relative_file_without(
     from_root: &Path,
