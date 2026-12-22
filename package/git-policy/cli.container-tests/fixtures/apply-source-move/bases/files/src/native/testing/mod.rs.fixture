@@ -1,0 +1,2 @@
+//! The fixture's sharing folder.
+pub mod test_support;

@@ -1,0 +1,218 @@
+{
+  "name": "source-file-real-one",
+  "entry": "source-file",
+  "base": "files",
+  "args": [
+    "--file",
+    "native/source_folder/leaver.rs",
+    "--message",
+    "refactor(cli): move one file",
+    "--check-command",
+    "exit 0",
+    "--crate-root",
+    "<root>",
+    "--repository-root",
+    "<root>",
+    "--data",
+    "<root>/data.json",
+    "--decided",
+    "<root>/decided",
+    "--target-tree-files",
+    "<root>/target-tree.md",
+    "--lifts",
+    "<root>/lifts.json",
+    "--group",
+    "<root>/the-group-of-each-target-folder.json"
+  ],
+  "environment": {},
+  "overlay": {},
+  "expected": {
+    "status": 0,
+    "stdout": "moved 2 files out of src/native/source_folder\n  native/target_folder/leaver.rs <- native/source_folder/leaver.rs (the planning data's row for this module)\n  native/target_folder/leaver_tests.rs <- native/source_folder/leaver_tests.rs (the sidecar rule, which follows leaver (its name, which begins with leaver))\nrenamed src/native/source_folder/leaver.rs -> src/native/target_folder/leaver.rs\nrenamed src/native/source_folder/leaver_tests.rs -> src/native/target_folder/leaver_tests.rs\nrewrote src/native/source_folder/keeper.rs: line 2\nformatted 5 Rust files: src/native/source_folder/keeper.rs, src/native/source_folder/mod.rs, src/native/target_folder/leaver.rs, src/native/target_folder/leaver_tests.rs, src/native/target_folder/mod.rs\nindex src/native/target_folder/mod.rs: written order gamma.rs, leaver.rs; job sentence: The target folder's job sentence.; uses row: none\nallow list layout-allow-list/folder-rule.txt: 0 -> 2 lines\npublished-name list src/native/source_guard/items_nameable_from_outside_release.txt: 2 lines, 1 keys renamed\ncheck 'exit 0' exited 0\ncommitted 0123456789abcdef0123456789abcdef01234567 on top of 0123456789abcdef0123456789abcdef01234567: 10 paths, message 'refactor(cli): move one file'\n",
+    "stderr": "",
+    "gitCalls": [
+      [
+        "status",
+        "--porcelain",
+        "--untracked-files=all",
+        "--",
+        "src/native",
+        "layout-allow-list/folder-rule.txt",
+        "layout-allow-list/file-rule.txt"
+      ],
+      [
+        "rev-parse",
+        "HEAD"
+      ],
+      [
+        "status",
+        "--porcelain",
+        "--untracked-files=all",
+        "--",
+        "src/native/target_folder/leaver.rs",
+        "src/native/target_folder/leaver_tests.rs",
+        "src/native/source_folder/leaver.rs",
+        "src/native/source_folder/leaver_tests.rs",
+        "src/native/source_folder/keeper.rs",
+        "src/native/target_folder/mod.rs",
+        "src/native/source_folder/mod.rs",
+        "src/native/target_folder/uses/testing",
+        "layout-allow-list/folder-rule.txt",
+        "src/native/source_guard/items_nameable_from_outside_release.txt"
+      ],
+      [
+        "add",
+        "--",
+        "src/native/target_folder/leaver.rs",
+        "src/native/target_folder/leaver_tests.rs",
+        "src/native/source_folder/leaver.rs",
+        "src/native/source_folder/leaver_tests.rs",
+        "src/native/source_folder/keeper.rs",
+        "src/native/target_folder/mod.rs",
+        "src/native/source_folder/mod.rs",
+        "src/native/target_folder/uses/testing",
+        "layout-allow-list/folder-rule.txt",
+        "src/native/source_guard/items_nameable_from_outside_release.txt"
+      ],
+      [
+        "commit",
+        "--message",
+        "refactor(cli): move one file",
+        "--",
+        "src/native/target_folder/leaver.rs",
+        "src/native/target_folder/leaver_tests.rs",
+        "src/native/source_folder/leaver.rs",
+        "src/native/source_folder/leaver_tests.rs",
+        "src/native/source_folder/keeper.rs",
+        "src/native/target_folder/mod.rs",
+        "src/native/source_folder/mod.rs",
+        "src/native/target_folder/uses/testing",
+        "layout-allow-list/folder-rule.txt",
+        "src/native/source_guard/items_nameable_from_outside_release.txt"
+      ],
+      [
+        "rev-parse",
+        "HEAD"
+      ]
+    ],
+    "tree": {
+      "Cargo.toml": {
+        "kind": "file",
+        "text": "[package]\nname = \"fixture\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[lib]\npath = \"src/native/lib.rs\"\n"
+      },
+      "data.json": {
+        "kind": "file",
+        "text": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"leaver\": [\n        \"cli\",\n        \"target_folder\",\n        \"leaver\"\n      ],\n      \"leaver_tests\": [\n        \"cli\",\n        \"target_folder\",\n        \"leaver_tests\"\n      ],\n      \"keeper\": [\n        \"cli\",\n        \"source_folder\",\n        \"keeper\"\n      ],\n      \"gamma\": [\n        \"cli\",\n        \"target_folder\",\n        \"gamma\"\n      ]\n    },\n    \"folder_placement\": {},\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+      },
+      "decided": {
+        "kind": "dir"
+      },
+      "decided/native.json": {
+        "kind": "file",
+        "text": "{\n  \"native/lib.rs\": {\n    \"crate\": \"cli\",\n    \"folder\": \"\",\n    \"file\": \"lib\",\n    \"why\": \"The plan keeps the crate root module at the top of src/.\"\n  }\n}\n"
+      },
+      "doc": {
+        "kind": "dir"
+      },
+      "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md": {
+        "kind": "file",
+        "text": "# The top docs of the folder indexes the move replaced\n\n## The paragraphs\n"
+      },
+      "layout-allow-list": {
+        "kind": "dir"
+      },
+      "layout-allow-list/folder-rule.txt": {
+        "kind": "file",
+        "text": "# The fixture's allow list.\nmissing-link src/native/source_folder -> src/native/target_folder\nmissing-link src/native/target_folder -> src/native/testing\n"
+      },
+      "lifts.json": {
+        "kind": "file",
+        "text": "{\n  \"lifted, in the order of the lifts\": [],\n  \"folded into the program\": []\n}\n"
+      },
+      "meta.json": {
+        "kind": "file",
+        "text": "{\n  \"links\": [\n    {\n      \"path\": \"src/native/source_folder/uses/testing\",\n      \"target\": \"../../testing\"\n    }\n  ]\n}\n"
+      },
+      "src": {
+        "kind": "dir"
+      },
+      "src/native": {
+        "kind": "dir"
+      },
+      "src/native/lib.rs": {
+        "kind": "file",
+        "text": "//! The fixture's crate root.\n/// The fixture's folder that loses a file.\npub mod source_folder;\n\n/// The folder that gains a file.\npub mod target_folder;\n\n/// The fixture's sharing folder.\npub mod testing;\n"
+      },
+      "src/native/source_folder": {
+        "kind": "dir"
+      },
+      "src/native/source_folder/keeper.rs": {
+        "kind": "file",
+        "text": "//! The file that stays where it stands.\nuse crate::target_folder::leaver::Leaver;\n\n/// The keeper function, which names the sibling that leaves.\npub fn keeper() {\n    let _ = Leaver;\n}\n"
+      },
+      "src/native/source_folder/mod.rs": {
+        "kind": "file",
+        "text": "//! What:\n//!  The fixture's folder that loses a file.\n//! Why:\n//!  A moved tree whose one row changed after the folder was moved.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `keeper.rs`:\n//!   the file that stays where it stands.\npub mod keeper;\n"
+      },
+      "src/native/source_folder/uses": {
+        "kind": "dir"
+      },
+      "src/native/source_folder/uses/testing": {
+        "kind": "link",
+        "target": "../../testing"
+      },
+      "src/native/source_guard": {
+        "kind": "dir"
+      },
+      "src/native/source_guard/items_nameable_from_outside_release.txt": {
+        "kind": "file",
+        "text": "# The fixture's published names.\ntarget_folder::leaver fn leaver\n"
+      },
+      "src/native/target_folder": {
+        "kind": "dir"
+      },
+      "src/native/target_folder/gamma.rs": {
+        "kind": "file",
+        "text": "//! The target folder's own file.\npub fn gamma() {}\n"
+      },
+      "src/native/target_folder/leaver.rs": {
+        "kind": "file",
+        "text": "//! The file the changed row sends to the target folder.\nuse crate::testing::test_support::fixture;\n\n/// The leaver value.\npub struct Leaver;\n\n/// Uses the test support it links to.\npub fn leaver() {\n    fixture();\n}\n"
+      },
+      "src/native/target_folder/leaver_tests.rs": {
+        "kind": "file",
+        "text": "use crate::target_folder::leaver::Leaver;\n\n#[test]\nfn a_control() {\n    let _ = Leaver;\n}\n"
+      },
+      "src/native/target_folder/mod.rs": {
+        "kind": "file",
+        "text": "//! What:\n//!  The fixture's folder that gains a file.\n//! Why:\n//!  The folder a changed row names.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `gamma.rs`:\n//!   the target folder's own file.\n//! - `leaver.rs`\npub mod gamma;\n\npub mod leaver;\npub use leaver::Leaver;\n"
+      },
+      "src/native/target_folder/uses": {
+        "kind": "dir"
+      },
+      "src/native/target_folder/uses/testing": {
+        "kind": "link",
+        "target": "../../testing"
+      },
+      "src/native/testing": {
+        "kind": "dir"
+      },
+      "src/native/testing/mod.rs": {
+        "kind": "file",
+        "text": "//! The fixture's sharing folder.\npub mod test_support;\n"
+      },
+      "src/native/testing/test_support.rs": {
+        "kind": "file",
+        "text": "/// A test support helper the moving files use.\npub fn fixture() {}\n"
+      },
+      "target-tree.md": {
+        "kind": "file",
+        "text": "# Target tree of the fixture\n\n```text\npackage/fixture/src/\n  source_folder/\n    mod.rs  (index: top doc lists the files below in this order, then one `mod` line each)\n    (new folder of this round: The source folder's job sentence.)\n    keeper.rs  <- src/native/source_folder/keeper.rs\n      The file that stays.\n  target_folder/\n    mod.rs  (index: top doc lists the files below in this order, then one `mod` line each)\n    (new folder of this round: The target folder's job sentence.)\n    gamma.rs  <- src/native/target_folder/gamma.rs\n      The target folder's own file.\n```\n"
+      },
+      "the-group-of-each-target-folder.json": {
+        "kind": "file",
+        "text": "{\n  \"shelves\": {\n    \"source_folder\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture source folder.\",\n      \"children\": [\n        \"source_folder\"\n      ]\n    },\n    \"target_folder\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture target folder.\",\n      \"children\": [\n        \"target_folder\"\n      ]\n    },\n    \"testing\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture testing folder.\",\n      \"children\": [\n        \"testing\"\n      ]\n    }\n  },\n  \"target_folders\": {\n    \"cli/source_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"source_folder\",\n      \"stands_under\": \"source_folder\",\n      \"why\": \"The fixture keeps this folder as an entry of one folder.\",\n      \"what_it_holds\": \"The source folder's job sentence.\"\n    },\n    \"cli/target_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_folder\",\n      \"stands_under\": \"target_folder\",\n      \"why\": \"The fixture keeps this folder as an entry of one folder.\",\n      \"what_it_holds\": \"The target folder's job sentence.\"\n    },\n    \"cli/testing\": {\n      \"crate\": \"cli\",\n      \"folder\": \"testing\",\n      \"stands_under\": \"testing\",\n      \"why\": \"The fixture keeps this folder as an entry of one folder.\",\n      \"what_it_holds\": \"The testing folder's job sentence.\"\n    }\n  },\n  \"libraries\": {}\n}\n"
+      }
+    }
+  }
+}

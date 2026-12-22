@@ -1,0 +1,3 @@
+//! The second module of the fixture.
+/// The second function.
+pub fn second() {}

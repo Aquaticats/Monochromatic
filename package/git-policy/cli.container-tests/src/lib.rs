@@ -3938,3 +3938,16 @@ pub mod test_container_workflow_standin_podman;
 /// vendoring,
 /// resolver and toolchain answers stay offline.
 pub mod test_container_workflow_standin_other_roles;
+
+/// What:
+///  The command adapters for the four Git source-move CLI entry points.
+/// Why:
+///  Each binary connects the existing composition,
+///  layout and sweep modules to one walkable command boundary.
+pub mod apply_source_move_commands;
+
+/// What:
+///  The native stand-in Git program the apply-source-move command tests put on `PATH`.
+/// Why:
+///  Fixture command runs exercise the Git boundary without running real Git.
+pub mod apply_source_move_git_stand_in_program;

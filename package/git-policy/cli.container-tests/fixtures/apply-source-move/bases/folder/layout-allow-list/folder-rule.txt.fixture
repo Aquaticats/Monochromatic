@@ -1,0 +1,2 @@
+# The fixture's allow list.
+link src/native/source_folder/uses/testing not-a-source-folder
