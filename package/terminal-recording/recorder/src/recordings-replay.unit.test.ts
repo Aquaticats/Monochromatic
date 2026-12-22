@@ -295,7 +295,10 @@ async function writeFixturePackage({
  */
 function fakeEnvironment(
   replays: ReadonlyMap<string, string | Error>,
-  requests?: { readonly installInHome?: boolean }[],
+  requests?: {
+    readonly installInHome?: boolean;
+    readonly commandAliases?: readonly string[];
+  }[],
 ): RecordingEnvironment {
   return {
     name: 'fake-replay-environment',
@@ -303,9 +306,11 @@ function fakeEnvironment(
       readonly castPath: string;
       readonly imageReference: string;
     }> {
-      if (request.installInHome !== undefined) {
+      if ((request.installInHome !== undefined)
+        || (request.commandAliases !== undefined)) {
         requests?.push({
-          installInHome: request.installInHome,
+          ...request.installInHome === undefined ? {} : { installInHome: request.installInHome, },
+          ...request.commandAliases === undefined ? {} : { commandAliases: request.commandAliases, },
         },);
       }
       /**
@@ -470,6 +475,88 @@ await describe({
               caught = error;
             }
             expect((caught as Error).message,).toContain('installInHome',);
+          },
+        },),
+        it({
+          name: 'accepts alias command names and refuses malformed or repeated aliases',
+          fn: async () => {
+            const manifest = parseReplayManifest({
+              value: {
+                command: 'cargo-shadow',
+                aliases: ['cargo',],
+                entry: 'target/release/cargo-shadow',
+                build: [
+                  {
+                    program: 'cargo',
+                    arguments: ['build', '--release',],
+                  },
+                ],
+              },
+              sourceName: 'recordings.json',
+            },);
+            expect(manifest.aliases,).toEqual(['cargo',],);
+            const failures: string[] = [];
+            const cases: readonly (readonly [unknown, string])[] = [
+              [
+                {
+                  command: 'demo',
+                  aliases: 'other',
+                  entry: 'dist/cli.mjs',
+                  build: [{ program: 'node', arguments: ['-e', '',], },],
+                },
+                '"aliases" must be an array',
+              ],
+              [
+                {
+                  command: 'demo',
+                  aliases: ['../escape',],
+                  entry: 'dist/cli.mjs',
+                  build: [{ program: 'node', arguments: ['-e', '',], },],
+                },
+                'plain command names',
+              ],
+              [
+                {
+                  command: 'demo',
+                  aliases: ['demo',],
+                  entry: 'dist/cli.mjs',
+                  build: [{ program: 'node', arguments: ['-e', '',], },],
+                },
+                'repeats the command name',
+              ],
+              [
+                {
+                  command: 'demo',
+                  aliases: ['other', 'other',],
+                  entry: 'dist/cli.mjs',
+                  build: [{ program: 'node', arguments: ['-e', '',], },],
+                },
+                'repeats "other"',
+              ],
+              [
+                {
+                  command: 'demo',
+                  aliases: ['other',],
+                  installInHome: true,
+                  entry: 'dist/cli.mjs',
+                  build: [{ program: 'node', arguments: ['-e', '',], },],
+                },
+                'cannot be combined',
+              ],
+            ];
+            for (const [value, expected,] of cases) {
+              try {
+                parseReplayManifest({
+                  value,
+                  sourceName: 'recordings.json',
+                },);
+              }
+              catch (error) {
+                failures.push(caughtValueText(error,),);
+              }
+              expect(failures.at(-1,),).toContain(expected,);
+            }
+            expect(failures,).toHaveLength(cases.length,);
           },
         },),
         it({
@@ -701,6 +788,35 @@ await describe({
             expect(requests,).toEqual([{ installInHome: true, },]);
             expect(resultFor(report.results, 'demo.cast',).kind,).toBe('match',);
             expect(fixture.castPaths,).toHaveLength(1,);
+          },
+        },),
+        it({
+          name: 'forwards manifest aliases to the recording environment',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(scratchRoot(), 'recordings-aliases-',),
+            );
+            const text = castText('aliased command\n',);
+            await writeFixturePackage({
+              root: directory.path,
+              packagePath: 'package/demo/cli',
+              scenarios: [['demo', text,],],
+              manifest: {
+                ...manifestFor(),
+                aliases: ['demo-alias',],
+              },
+            },);
+            const requests: { readonly commandAliases?: readonly string[] }[] = [];
+            const report = await replayRecordings({
+              repositoryRoot: directory.path,
+              packagePaths: ['package/demo/cli',],
+              recorderBundlePath: join(directory.path, 'recorder.mjs',),
+              stagingRoot: join(directory.path, 'staging',),
+              environment: fakeEnvironment(new Map([['demo.cast', text,],]), requests,),
+              scanOptions: FIXTURE_SCAN_OPTIONS,
+            },);
+            expect(requests,).toEqual([{ commandAliases: ['demo-alias',], },]);
+            expect(resultFor(report.results, 'demo.cast',).kind,).toBe('match',);
           },
         },),
         it({

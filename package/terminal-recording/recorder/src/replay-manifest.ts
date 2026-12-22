@@ -47,6 +47,7 @@ export type ReplayBuildStep = {
  */
 export type ReplayManifest = {
   readonly command: string;
+  readonly aliases?: readonly string[];
   readonly entry: string;
   readonly build: readonly ReplayBuildStep[];
   readonly installInHome?: boolean;
@@ -201,6 +202,39 @@ export function parseReplayManifest({
     );
   }
   /**
+   Raw alias command names from the manifest.
+   */
+  const { aliases: rawAliases, } = value;
+  /**
+   Checked alias names in declaration order.
+   */
+  const aliases: string[] = [];
+  if (rawAliases !== undefined) {
+    if (!Array.isArray(rawAliases,))
+      throw new RecordingsManifestError(
+        `${sourceName}: "aliases" must be an array of command names`,
+      );
+    for (const alias of rawAliases) {
+      if (((typeof alias) !== 'string') || (!isSafeCommandName(alias,)))
+        throw new RecordingsManifestError(
+          `${sourceName}: "aliases" entries must be plain command names without path separators`,
+        );
+      if (alias === command)
+        throw new RecordingsManifestError(
+          `${sourceName}: "aliases" repeats the command name "${command}"`,
+        );
+      if (aliases.includes(alias,))
+        throw new RecordingsManifestError(
+          `${sourceName}: "aliases" repeats "${alias}"`,
+        );
+      aliases.push(alias,);
+    }
+  }
+  if ((installInHome === true) && (aliases.length > 0))
+    throw new RecordingsManifestError(
+      `${sourceName}: "aliases" cannot be combined with "installInHome"`,
+    );
+  /**
    Raw build steps from the manifest.
    */
   const { build, } = value;
@@ -226,6 +260,7 @@ export function parseReplayManifest({
   }
   return {
     command,
+    ...rawAliases === undefined ? {} : { aliases, },
     entry: normalizedEntry,
     build: steps,
     ...installInHome === undefined ? {} : { installInHome, },

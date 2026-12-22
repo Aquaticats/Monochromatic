@@ -100,6 +100,7 @@ export type EnvironmentRecordingRequest = {
   readonly scenarioFilePath: string;
   readonly cliExecutablePath: string;
   readonly commandName: string;
+  readonly commandAliases?: readonly string[];
   readonly castFileName: string;
   readonly stagingDirectory: string;
   readonly recorderBundlePath: string;

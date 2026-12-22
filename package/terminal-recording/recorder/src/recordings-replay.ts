@@ -309,6 +309,7 @@ export async function replayRecordings(
             manifest.entry,
           ),
           commandName: manifest.command,
+          ...manifest.aliases === undefined ? {} : { commandAliases: manifest.aliases, },
           recorderBundlePath: options.recorderBundlePath,
           ...options.stagingRoot === undefined ? {} : { stagingRoot: options.stagingRoot, },
           ...options.environment === undefined ? {} : { environment: options.environment, },

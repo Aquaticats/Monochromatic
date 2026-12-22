@@ -8,6 +8,8 @@ that keeps every `Cargo.lock` satisfying its manifests under the trust policy in
 It also holds the repository's Rust catalog tools (`install`,
 `update`),
 which used to be the TypeScript package `package/dependency-catalog/cli-rust-update`.
+Run `cargo-shadow install` over a repository to check and repair its lockfiles,
+or link the binary first on `PATH` as `cargo` so every cargo command does that before cargo runs.
 Design and decisions:
 [`doc/decision/rust-dependency-catalog.md`](../../../doc/decision/rust-dependency-catalog.md),
 [`doc/planning/cargo-shadow-update.md`](../../../doc/planning/cargo-shadow-update.md).
@@ -132,6 +134,33 @@ the one place the shadow adds an option to your command is the `--locked` descri
 Outside a repository with a `rust-catalog.toml`,
 and in a workspace without a `Cargo.lock`,
 it does nothing.
+
+**Known issue**:
+the added `--locked` also reaches `cargo fetch`,
+so the fetch its own advice names fails on an uncached crate
+([issue 7213](https://github.com/Aquaticats/Monochromatic/issues/7213)).
+
+A stale lockfile is repaired offline before cargo builds and runs the program:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/cargo-shadow/cli/asset/readme/shadow-fixes-lockfile-before-cargo.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/shadow-fixes-lockfile-before-cargo-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/shadow-fixes-lockfile-before-cargo-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/shadow-fixes-lockfile-before-cargo-still-light.svg">
+<img src="asset/readme/shadow-fixes-lockfile-before-cargo-animated-light.svg" width="1024" height="332" alt="Terminal recording: cargo run --offline --quiet through the cargo-shadow link repairs the stale Cargo.lock and runs the app.">
+</picture>
+</a>
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+The scenario's sample files place the install,
+update and run repositories under `~/example-repo`,
+the lean checkout under `~/Projects/demo`,
+and date the lean record before the first prompt.
+The install,
+update and run recordings print the container's `no delegated control group` notice
+because the container has no user manager;
+[Limits](#limits) describes that weaker containment.
 
 ### The last-use database check
 
@@ -882,6 +911,29 @@ cargo-shadow install --dry-run             # report which lockfiles are stale, t
 cargo-shadow update                        # pnpm update for every first-party Cargo.lock under the policy
 cargo-shadow update --dry-run              # report what would change, then restore every Cargo.lock; settles a kept journal first
 ```
+
+`cargo-shadow install --frozen-lockfile` refuses a stale lockfile,
+and the plain `cargo-shadow install` then repairs it offline:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/cargo-shadow/cli/asset/readme/install-repairs-stale-lockfile.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/install-repairs-stale-lockfile-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/install-repairs-stale-lockfile-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/install-repairs-stale-lockfile-still-light.svg">
+<img src="asset/readme/install-repairs-stale-lockfile-animated-light.svg" width="1024" height="508" alt="Terminal recording: cargo-shadow install --frozen-lockfile refuses a stale lockfile, then cargo-shadow install repairs it offline and prints the repaired Cargo.lock.">
+</picture>
+</a>
+
+A full update re-resolves a stale workspace offline and keeps the new lockfile:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/cargo-shadow/cli/asset/readme/update-rewrites-the-lockfile.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/update-rewrites-the-lockfile-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/update-rewrites-the-lockfile-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/update-rewrites-the-lockfile-still-light.svg">
+<img src="asset/readme/update-rewrites-the-lockfile-animated-light.svg" width="1024" height="354" alt="Terminal recording: cargo-shadow update resolves a stale Cargo.lock offline, keeps the new lockfile, and prints the updated Cargo.lock.">
+</picture>
+</a>
 
 The commands that were the old `rust:install`,
 `rust:update` and `rust:verify` tasks are `install` and `update`;
@@ -2783,6 +2835,21 @@ retention,
 caps) are in `src/lean_policy.rs`,
 each beside the measurement it rests on,
 and are coordinator picks with the owner's veto open.
+
+A dry run previews one kind of cleanup in a checkout without removing anything:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/cargo-shadow/cli/asset/readme/preview-lean-run-records.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/preview-lean-run-records-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/preview-lean-run-records-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/preview-lean-run-records-still-light.svg">
+<img src="asset/readme/preview-lean-run-records-animated-light.svg" width="1024" height="134" alt="Terminal recording: cargo-shadow lean run --dry-run --only records, piped through head --lines=2, lists one old verification record it would remove.">
+</picture>
+</a>
+
+`cargo-shadow lean run --dry-run --only records` also reports free space on `/` and the home folder before and after;
+the recording pipes the output through `head --lines=2`,
+so those figures of the machine stay out of the cast and pictures.
 
 Six mechanisms
 (the order a run takes them in is its own section below):

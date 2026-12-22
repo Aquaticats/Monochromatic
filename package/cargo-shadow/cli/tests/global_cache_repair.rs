@@ -279,6 +279,8 @@ fn write_healthy_database(world: &World) {
 /// home,
 /// build directory and target directory and the stand-in real cargo,
 /// so no run reaches this machine's real Cargo home or cargo.
+/// Resolving `metadata` enters the private Cargo namespace;
+/// `metadata --no-deps` passes through without one.
 fn shadow_command(world: &World) -> Command {
     let path: String = format!(
         "{}:{}:/usr/bin:/bin",
@@ -287,7 +289,7 @@ fn shadow_command(world: &World) -> Command {
     );
     let mut command: Command = Command::new(world.shadow_directory.join("cargo"));
     command
-        .args(["metadata", "--no-deps"])
+        .args(["metadata"])
         .current_dir(&world.crate_directory)
         .env("CARGO_HOME", &world.cargo_home)
         .env(

@@ -3,7 +3,7 @@
 
  The comparison reads the whole session's output text and the header fields,
  masks clock, logger file path, duration, version, process-number and
- filesystem identity text, and replaces the wall-clock header timestamp. A
+ filesystem identity, and replaces the wall-clock header timestamp. A
  deliberate change outside those masks is reported with the first differing
  line.
  */

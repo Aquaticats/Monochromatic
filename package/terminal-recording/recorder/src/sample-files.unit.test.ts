@@ -7,6 +7,7 @@ import {
   mkdtempDisposable,
   mkdir,
   readFile,
+  stat,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -140,6 +141,48 @@ await describe({
       name: placeScenarioSampleFiles.name,
       children: [
         it({
+          name: 'sets modifiedAt on a sample file and its parent folder',
+          fn: async () => {
+            await using home = await mkdtempDisposable(
+              join(scratchRoot(), 'sample-files-old-',),
+            );
+            await placeScenarioSampleFiles({
+              homeDirectory: home.path,
+              files: [
+                {
+                  path: 'target/verification/test-old-1/log.txt',
+                  content: 'old record\n',
+                  modifiedAt: '2026-01-01T00:00:00Z',
+                },
+              ],
+            },);
+            /**
+             Time the sample file and its parent folder must carry.
+             */
+            const expected = Date.parse('2026-01-01T00:00:00Z',);
+            /**
+             Record file placed in the invented home.
+             */
+            const file = await stat(
+              join(
+                home.path,
+                'target',
+                'verification',
+                'test-old-1',
+                'log.txt',
+              ),
+            );
+            /**
+             Parent folder holding that record file.
+             */
+            const folder = await stat(
+              join(home.path, 'target', 'verification', 'test-old-1',),
+            );
+            expect(file.mtimeMs,).toBe(expected,);
+            expect(folder.mtimeMs,).toBe(expected,);
+          },
+        },),
+        it({
           name: 'creates parent folders and writes writable files under the invented home',
           fn: async () => {
             await using home = await mkdtempDisposable(
@@ -188,10 +231,20 @@ await describe({
             );
             await writeSampleFilesManifest({
               inputDirectory: directory.path,
-              files: [{ path: 'src/a.js', content: 'a\n', },],
+              files: [
+                {
+                  path: 'src/a.js',
+                  content: 'a\n',
+                  modifiedAt: '2026-01-01T00:00:00Z',
+                },
+              ],
             },);
             expect(await readStagedSampleFiles(directory.path,),).toEqual([
-              { path: 'src/a.js', content: 'a\n', },
+              {
+                path: 'src/a.js',
+                content: 'a\n',
+                modifiedAt: '2026-01-01T00:00:00Z',
+              },
             ],);
           },
         },),

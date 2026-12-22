@@ -3,10 +3,23 @@
  */
 
 import {
+  mkdir,
+  mkdtempDisposable,
+  readFile,
+  stat,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  scratchRoot,
+} from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   ASCIINEMA_PROGRAM,
@@ -20,6 +33,7 @@ import {
   INVENTED_RUNTIME_DIRECTORY,
   isSafeCommandName,
   RECORDED_SHELL_COMMAND,
+  stageInputs,
   type Scenario,
 } from '../dist/final/node/index.mjs';
 
@@ -202,6 +216,100 @@ await describe({
               HOME: '/home/example',
             },);
             expect(Object.hasOwn(childEnvironment, 'GITHUB_TOKEN',),).toBe(false,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: stageInputs.name,
+      children: [
+        it({
+          name: 'stages the built CLI under its command name and each alias',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(scratchRoot(), 'stage-inputs-',),
+            );
+            const packageDirectory = join(directory.path, 'pkg',);
+            const cliPath = join(packageDirectory, 'dist', 'final', 'node', 'cli.mjs',);
+            await mkdir(join(packageDirectory, 'dist', 'final', 'node',), { recursive: true, },);
+            await writeFile(
+              join(packageDirectory, 'package.json',),
+              JSON.stringify({ name: 'fake-cli', version: '1.0.0', },),
+              'utf8',
+            );
+            await writeFile(cliPath, 'console.log("ran");\n', 'utf8',);
+            const scenarioFilePath = join(directory.path, 'demo.scenario.ts',);
+            await writeFile(scenarioFilePath, 'export default {};\n', 'utf8',);
+            const recorderBundlePath = join(directory.path, 'recorder.mjs',);
+            await writeFile(recorderBundlePath, '// recorder\n', 'utf8',);
+            const stagingDirectory = join(directory.path, 'staging',);
+            await mkdir(stagingDirectory, { recursive: true, },);
+            const scenario: Scenario = {
+              name: 'demo',
+              title: 'Demo',
+              steps: [{ kind: 'waitForExit', },],
+            };
+            await stageInputs({
+              scenario,
+              scenarioFilePath,
+              cliExecutablePath: cliPath,
+              commandName: 'demo',
+              commandAliases: ['demo-alias',],
+              castFileName: 'demo.cast',
+              stagingDirectory,
+              recorderBundlePath,
+            },);
+            const stagedContents = await Promise.all(
+              ['demo', 'demo-alias',].map(async function readStaged(stagedName,): Promise<{
+                readonly text: string;
+                readonly mode: number;
+              }> {
+                const staged = join(stagingDirectory, 'input', 'bin', stagedName,);
+                return {
+                  text: await readFile(staged, 'utf8',),
+                  mode: (await stat(staged,)).mode,
+                };
+              },),
+            );
+            for (const staged of stagedContents) {
+              expect(staged.text,).toBe('console.log("ran");\n',);
+              expect(staged.mode & 0o777,).toBe(0o755,);
+            }
+            const badRequests = [
+              {
+                commandName: 'demo',
+                commandAliases: ['../escape',],
+              },
+              {
+                commandName: 'demo',
+                commandAliases: ['demo',],
+              },
+              {
+                commandName: 'demo',
+                commandAliases: ['demo-alias',],
+                installInHome: true,
+              },
+            ];
+            const failures = await Promise.all(badRequests.map(async function stageBad(bad,): Promise<string> {
+              try {
+                await stageInputs({
+                  scenario,
+                  scenarioFilePath,
+                  cliExecutablePath: cliPath,
+                  ...bad,
+                  castFileName: 'demo.cast',
+                  stagingDirectory,
+                  recorderBundlePath,
+                },);
+                return '';
+              }
+              catch (error) {
+                return caughtValueText(error,);
+              }
+            },),);
+            expect(failures[0],).toContain('plain file name',);
+            expect(failures[1],).toContain('repeats a command name',);
+            expect(failures[2],).toContain('cannot be combined',);
           },
         },),
       ],

@@ -10,6 +10,7 @@
 import {
   mkdir,
   readFile,
+  utimes,
   writeFile,
 } from 'node:fs/promises';
 import {
@@ -44,6 +45,7 @@ export const SAMPLE_FILES_MANIFEST_FILE = 'sample-files.json';
 export type ResolvedScenarioSampleFile = {
   readonly path: string;
   readonly content: string;
+  readonly modifiedAt?: string;
 };
 
 /**
@@ -96,6 +98,7 @@ export async function resolveScenarioSampleFiles({
       resolved.push({
         path,
         content: file.content,
+        ...file.modifiedAt === undefined ? {} : { modifiedAt: file.modifiedAt, },
       },);
       continue;
     }
@@ -145,6 +148,7 @@ export async function resolveScenarioSampleFiles({
       resolved.push({
         path,
         content,
+        ...file.modifiedAt === undefined ? {} : { modifiedAt: file.modifiedAt, },
       },);
     }
     catch (error) {
@@ -225,6 +229,24 @@ export async function placeScenarioSampleFiles({
         mode: 0o644,
       },
     );
+    if (file.modifiedAt !== undefined) {
+      /**
+       Modification time shared by the file and its parent folder.
+       */
+      const modified = new Date(file.modifiedAt,);
+      // oxlint-disable-next-line eslint/no-await-in-loop -- sets time on the file whose folder was just created.
+      await utimes(
+        destination,
+        modified,
+        modified,
+      );
+      // oxlint-disable-next-line eslint/no-await-in-loop -- sets time on the folder holding that file.
+      await utimes(
+        dirname(destination,),
+        modified,
+        modified,
+      );
+    }
   }
 }
 
@@ -347,11 +369,23 @@ export async function readStagedSampleFiles(
      Content field of one manifest entry.
      */
     const { content, } = entry;
+    /**
+     Optional modification timestamp of one manifest entry.
+     */
+    const { modifiedAt, } = entry;
     if ((typeof path) !== 'string') {
       throw new ScenarioError('staged sample file path must be a string',);
     }
     if ((typeof content) !== 'string') {
       throw new ScenarioError('staged sample file content must be a string',);
+    }
+    if ((modifiedAt !== undefined) && ((typeof modifiedAt) !== 'string')) {
+      throw new ScenarioError('staged sample file modifiedAt must be a string',);
+    }
+    if ((modifiedAt !== undefined) && Number.isNaN(Date.parse(modifiedAt,))) {
+      throw new ScenarioError(
+        'staged sample file modifiedAt must be an ISO 8601 date time',
+      );
     }
     /**
      Normalized path inside the invented home folder.
@@ -365,6 +399,7 @@ export async function readStagedSampleFiles(
     files.push({
       path: normalized,
       content,
+      ...modifiedAt === undefined ? {} : { modifiedAt, },
     },);
   }
   return files;

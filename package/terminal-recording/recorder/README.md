@@ -354,6 +354,11 @@ const sampleFiles = [
     path: 'notes/note.txt',
     from: 'files/note.txt',
   },
+  {
+    path: 'target/verification/test-old-1/log.txt',
+    content: 'old record\n',
+    modifiedAt: '2026-01-01T00:00:00Z',
+  },
 ];
 ```
 
@@ -364,6 +369,9 @@ The container places the files in the invented home before recording starts,
 writable by the recorded user.
 A path that is absolute or contains `..` is refused,
 and two entries may not declare the same path.
+An optional `modifiedAt` is an ISO 8601 date time set as the modification time
+of the file and its parent folder,
+so a scenario can place an old file before the first prompt.
 
 A `writeFile` step changes one of those files while the program runs:
 
@@ -400,6 +408,9 @@ node package/terminal-recording/recorder/dist/final/node/cli.mjs record \
   --out /path/to/package/asset/readme/sample.cast
 ```
 
+A program that selects a mode by the name it was started under adds each
+other name with a repeated `--alias <command>` option,
+for example `--alias cargo`.
 The output path must end in `asset/readme/<name>.cast`;
 any other path is refused.
 The host command stages the scenario,
@@ -556,8 +567,12 @@ beside its scenarios and casts:
 ```
 
 `command` is the single plain command name staged for the recorded shell,
+optional `aliases` names the same built program is staged under as well,
 `entry` is the built program path relative to the package folder,
 and `build` lists commands that run in the repository root before replay.
+An optional `aliases` array holds plain command names without duplicates or
+the command itself,
+and cannot be combined with `installInHome`.
 The replay check finds every `package/**/asset/readme/*.scenario.ts` file,
 so adding a package needs no list elsewhere.
 

@@ -72,7 +72,7 @@ const HELP_LINES: readonly string[] = [
   'terminal-recorder',
   '',
   'Usage:',
-  '  terminal-recorder record <scenario.ts> --cli <built-cli> --name <command> --out <asset/readme/name.cast> [--image <image>] [--staging-root <folder>]',
+  '  terminal-recorder record <scenario.ts> --cli <built-cli> --name <command> [--alias <command>...] --out <asset/readme/name.cast> [--image <image>] [--staging-root <folder>]',
   '  terminal-recorder replay [package-folder...] [--report <file>] [--update-issue]',
   '  terminal-recorder compare <left.cast> <right.cast>',
   '  terminal-recorder scan <cast...>',
@@ -84,6 +84,7 @@ const HELP_LINES: readonly string[] = [
   'Record options:',
   '  --cli <built-cli>      built CLI entry staged as the recorded command',
   '  --name <command>       command name the scenario types in the shell',
+  '  --alias <command>      another name staged for the same built CLI; repeatable',
   '  --out <path>           output path in a package asset/readme/ folder',
   '  --image <image>        recording image, default localhost/monochromatic/terminal-recording:latest',
   '  --staging-root <dir>   parent folder for the temporary staging folder',
@@ -116,12 +117,17 @@ function printHelp(): void {
  */
 async function runRecord(command: RecordCommand,): Promise<number> {
   /**
+   Aliases staged for the same built CLI.
+   */
+  const aliases = command.commandAliases;
+  /**
    Result of recording and scanning the scenario.
    */
   const result = await recordScenarioToReadme({
     scenarioFilePath: command.scenarioPath,
     cliExecutablePath: command.cliPath,
     commandName: command.commandName,
+    ...aliases.length === 0 ? {} : { commandAliases: aliases, },
     outputPath: command.outputPath,
     recorderBundlePath: import.meta.filename,
     ...command.image === undefined ? {} : { image: command.image, },

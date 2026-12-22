@@ -35,7 +35,6 @@ import {
 import {
   INVENTED_PROMPT,
   INVENTED_RUNTIME_DIRECTORY,
-  isSafeCommandName,
   STAGED_COMMAND_MODE,
   type EnvironmentRecordingRequest,
 } from './environment-arguments.ts';
@@ -49,6 +48,9 @@ import {
   resolveScenarioSampleFiles,
   writeSampleFilesManifest,
 } from './sample-files.ts';
+import {
+  stagedCommandNames,
+} from './staged-command-names.ts';
 
 /**
  Hexadecimal digits in a SHA-256 image digest.
@@ -312,11 +314,14 @@ export async function stageInputs(request: EnvironmentRecordingRequest,): Promis
   readonly inputDirectory: string;
   readonly outputDirectory: string;
 }> {
-  if (!isSafeCommandName(request.commandName,)) {
-    throw new RecordingEnvironmentError(
-      `command name "${request.commandName}" must be one plain file name, not a path`,
-    );
-  }
+  /**
+   Names the built CLI is staged under, validated before any folder is made.
+   */
+  const stagedNames = stagedCommandNames({
+    commandName: request.commandName,
+    ...request.commandAliases === undefined ? {} : { commandAliases: request.commandAliases, },
+    ...request.installInHome === undefined ? {} : { installInHome: request.installInHome, },
+  },);
   /**
    Host input folder mounted read-only inside the container.
    */
@@ -376,20 +381,27 @@ export async function stageInputs(request: EnvironmentRecordingRequest,): Promis
   }
   else {
     /**
-     Staged CLI file made executable for the recorded command name.
+     Staged CLI files made executable for the recorded command name and each alias.
      */
-    const stagedCli = join(
-      binDirectory,
-      request.commandName,
-    );
-    await copyFile(
-      request.cliExecutablePath,
-      stagedCli,
-    );
-    await chmod(
-      stagedCli,
-      STAGED_COMMAND_MODE,
-    );
+    for (const stagedName of stagedNames) {
+      /**
+       Staged path for one command name.
+       */
+      const stagedCli = join(
+        binDirectory,
+        stagedName,
+      );
+      // oxlint-disable-next-line eslint/no-await-in-loop -- each staged name is a copy of the same built CLI.
+      await copyFile(
+        request.cliExecutablePath,
+        stagedCli,
+      );
+      // oxlint-disable-next-line eslint/no-await-in-loop -- each staged name is chmodded after its copy.
+      await chmod(
+        stagedCli,
+        STAGED_COMMAND_MODE,
+      );
+    }
     await stageCliDependencies({
       cliExecutablePath: request.cliExecutablePath,
       binDirectory,
