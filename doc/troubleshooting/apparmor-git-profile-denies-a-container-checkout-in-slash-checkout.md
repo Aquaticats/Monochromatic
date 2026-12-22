@@ -146,4 +146,6 @@ the missing grant is in this workstation's own profile file.
    The local rule is the whole fix,
    and it is loaded.
 
-No file in `.out-of-scope/` names AppArmor or Podman.
+`.out-of-scope/` was checked and has no entry for AppArmor.
+`.out-of-scope/cargo-workspace.md` names Podman,
+only to say that app packages with system dependencies build in it.
