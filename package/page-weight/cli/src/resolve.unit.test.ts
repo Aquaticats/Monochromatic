@@ -16,7 +16,7 @@ import {
 import {
   resolveReference,
   UNRESOLVABLE_REFERENCE,
-} from './resolve.ts';
+} from '../dist/final/node/resolve.mjs';
 
 /** Absolute dist root all cases resolve against. */
 const ROOT = '/srv/dist';

@@ -1,0 +1,13 @@
+@import "/css/print.css";
+
+body {
+  margin: 0;
+  padding: 2rem;
+  font-family: sans-serif;
+  line-height: 1.5;
+}
+
+h1 {
+  margin-top: 0;
+  font-size: 2rem;
+}

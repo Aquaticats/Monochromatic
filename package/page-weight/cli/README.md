@@ -4,6 +4,45 @@ Per-page transfer-size audit for a built static site.
 
 ## What it does
 
+Give it the output folder of a built static site:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/page-weight/cli/asset/readme/weigh-built-site.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/weigh-built-site-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/weigh-built-site-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/weigh-built-site-still-light.svg">
+<img src="asset/readme/weigh-built-site-animated-light.svg" width="1124" height="530" alt="Terminal recording: page-weight weighs an invented built site, prints a warning for each missing zst companion, and then reports index.html at 819 B with 4 assets and about.html at 222 B with 1 asset.">
+</picture>
+</a>
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+
+**Known issue**:
+every file without a `.zst` companion logs a `[page-weight] file readability probe failed` warning to stderr;
+the raw size is still used when no companion exists,
+so the warnings are noise
+([issue 7200](https://github.com/Aquaticats/Monochromatic/issues/7200)).
+
+A referenced asset that is not on disk is listed after the summary,
+and the command exits with code `2`:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/page-weight/cli/asset/readme/unresolved-reference.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/unresolved-reference-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/unresolved-reference-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/unresolved-reference-still-light.svg">
+<img src="asset/readme/unresolved-reference-animated-light.svg" width="1124" height="530" alt="Terminal recording: page-weight reports index.html at 217 B with 2 assets, prints one unresolved reference for the missing img/hero.png, and prints exit=2 from echo after the command.">
+</picture>
+</a>
+
+**Known issues**:
+the same `.zst` readability probe warning appears here too
+([issue 7200](https://github.com/Aquaticats/Monochromatic/issues/7200)),
+and the unresolved reference list prints the absolute filesystem path and
+claims dead links or external while external links are skipped
+([issue 7205](https://github.com/Aquaticats/Monochromatic/issues/7205)).
+
 For each `.html` file under the given dist directory,
 sums the wire transfer size of the HTML itself plus every asset a browser would fetch to render it,
 then reports the distribution:
@@ -21,6 +60,20 @@ For each counted file,
 the script reports the size of the `.zst` companion when one exists alongside it on disk,
 otherwise the raw size.
 This matches file servers that serve precompressed variants when the client advertises `Accept-Encoding: zstd`.
+
+Give every file a `.zst` companion and only the companion sizes are counted:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/page-weight/cli/asset/readme/precompressed-site.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/precompressed-site-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/precompressed-site-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/precompressed-site-still-light.svg">
+<img src="asset/readme/precompressed-site-animated-light.svg" width="824" height="288" alt="Terminal recording: page-weight weighs an invented built site whose files all have shorter zst companions and reports index.html at 118 B with 4 assets.">
+</picture>
+</a>
+
+The `.zst` companions in the sample site are invented short files that stand in for precompressed output,
+because the command reads only their size.
 
 ## Asset discovery
 
@@ -96,20 +149,21 @@ node package/page-weight/cli/src/index.ts path/to/dist
 The script accepts any dist directory:
 use it against any SSG output,
 not just this repo's.
+The recordings run the built `page-weight` command,
+which `pants --no-pantsd export-codegen //package/page-weight/cli:build` writes to `dist/final/node/index.mjs`.
 
 ## Output
 
 ```text
-page                              bytes  assets
-index.html                       12.4 KiB      8
-about.html                       10.2 KiB      7
-...
+page        bytes  assets
+index.html  819 B       4
+about.html  222 B       1
 
-pages:  14
-min:    8.1 KiB
-max:    12.4 KiB
-mean:   10.3 KiB
-median: 10.5 KiB
+pages:  2
+min:    222 B
+max:    819 B
+mean:   521 B
+median: 521 B
 ```
 
 When references can't be resolved to a file under the dist root,

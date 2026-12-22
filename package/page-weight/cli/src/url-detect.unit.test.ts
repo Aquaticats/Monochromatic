@@ -17,7 +17,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { startsWithUriScheme, } from './url-detect.ts';
+import { startsWithUriScheme, } from '../dist/final/node/url-detect.mjs';
 
 /** Run length for the long-input case; large enough to overflow a per-character recursion on V8, trivial for a linear scan. */
 const LONG_RUN = 200_000;

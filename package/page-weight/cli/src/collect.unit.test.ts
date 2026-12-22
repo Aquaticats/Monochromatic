@@ -24,7 +24,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { weighPage, } from './collect.ts';
+import { weighPage, } from '../dist/final/node/collect.mjs';
 
 /**
  Creates a throwaway dist directory holding the given files and removes it when
