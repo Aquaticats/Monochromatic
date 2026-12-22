@@ -133,7 +133,7 @@ pub fn materialize_command_fixture(
         // The base tree copied into the disposable root.
         let base_root: PathBuf = fixture_root().join("bases").join(base_name);
         copy_tree(&base_root, temp.path());
-        create_directories(temp.path(), &base_root.join("meta.json"));
+        create_directories(temp.path(), &base_root.join("meta.json.fixture"));
     }
     let overlay: PathBuf = case_root.join("files");
     if overlay.is_dir() {
