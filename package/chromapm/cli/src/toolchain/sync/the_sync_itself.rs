@@ -312,6 +312,33 @@ fn settle_the_newest_only_rule(
 }
 
 /// What:
+/// The unavailable distribution row that blocks `tool` through a prerequisite its installer does not check.
+/// Why:
+/// `node` is a prerequisite of `pnpm` and of the `pnpm` route, which neither installer checks itself;
+/// direct `pnpm` and `uv` prerequisites stay with the installers that already refuse them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function blockedPrerequisite(tool: LockedTool, unavailable: string[]): string | undefined
+/// ```
+fn blocked_prerequisite<'a>(
+    tool: &LockedTool,
+    unavailable: &'a [String],
+) -> Option<&'a str> {
+    let needs_node: bool =
+        tool.declaration.id == "pnpm" || matches!(tool.declaration.route, Route::Pnpm);
+    if !needs_node {
+        return None;
+    }
+    for id in unavailable {
+        if id == "node" {
+            return Some(id.as_str());
+        }
+    }
+    return None;
+}
+
+/// What:
 /// Syncs the tools of `ctx.tools` (all of them,
 /// or only those whose ids are in `only`),
 /// in install order.
@@ -328,12 +355,13 @@ pub fn sync_tools(
     only: Option<&[String]>,
 ) -> SyncReport {
     let mut report: SyncReport = SyncReport::default();
+    let mut unavailable_distribution_rows: Vec<String> = Vec::new();
     if only.is_none() {
         let missing =
             super::super::system_packages::install_missing_distribution_packages(supplied);
-        if !missing.is_empty() {
-            report.failed.extend(missing);
-            return report;
+        for (id, message) in missing {
+            unavailable_distribution_rows.push(id.clone());
+            report.failed.push((id, message));
         }
     }
     // An update retry looks up its prerequisites with the original context after sync.
@@ -357,6 +385,19 @@ pub fn sync_tools(
             None => true,
         };
         if selected {
+            if unavailable_distribution_rows.contains(&tool.declaration.id) {
+                continue;
+            }
+            if let Some(prerequisite) = blocked_prerequisite(tool, &unavailable_distribution_rows) {
+                report.failed.push((
+                    tool.declaration.id.clone(),
+                    format!(
+                        "{} was not installed because its prerequisite {prerequisite} failed in this run",
+                        tool.declaration.id
+                    ),
+                ));
+                continue;
+            }
             if ctx.scope.system_tools.contains_key(&tool.declaration.id) {
                 report.system_packages.push(tool.declaration.id.clone());
             }

@@ -1398,16 +1398,16 @@ fn an_unavailable_system_package_row_leaves_an_independent_row_installed_at_the_
         format!("{{\"schemaVersion\": 1, \"tools\": {{{plan_tools}}}}}\n"),
     )
     .expect("write the plan");
-    fs::write(
-        &machine.rig.scope.lock_file,
-        render_lock(&machine.rig.lock),
-    )
-    .expect("write the lock");
+    fs::write(&machine.rig.scope.lock_file, render_lock(&machine.rig.lock))
+        .expect("write the lock");
     machine
         .rig
         .runner
         .fail("sudo --non-interactive true", "a password is required");
-    machine.rig.runner.on("cargo binstall", fake_binstall(&["healthy"]));
+    machine
+        .rig
+        .runner
+        .on("cargo binstall", fake_binstall(&["healthy"]));
 
     let report = run_sync(
         &machine.rig.scope,
@@ -1454,7 +1454,8 @@ fn an_unavailable_system_package_row_leaves_an_independent_row_installed_at_the_
 }
 
 #[test]
-fn every_unavailable_system_package_row_is_reported_and_the_desktop_prompt_is_skipped_in_an_agent_run() {
+fn every_unavailable_system_package_row_is_reported_and_the_desktop_prompt_is_skipped_in_an_agent_run()
+ {
     let mut machine = Machine::new();
     let lock_tools: &str = r#""node": {"request": "node@1.2.3", "version": "1.2.3", "route": "archive", "bins": ["node"], "env": {}, "options": {"systemPackage": "nodejs"}, "artifacts": {"linux-x64": {"url": "https://example.invalid/node.tar.gz", "sha256": "439e9c438acdf6a6ffe47418da709153d66c4bed812e30a473faacb107dd2791"}}},
     "uv": {"request": "github:astral-sh/uv@1.2.3", "version": "1.2.3", "route": "archive", "bins": ["uv", "uvx"], "env": {}, "options": {"systemPackage": "uv"}, "artifacts": {"linux-x64": {"url": "https://example.invalid/uv.tar.gz", "sha256": "439e9c438acdf6a6ffe47418da709153d66c4bed812e30a473faacb107dd2791"}}},
@@ -1469,7 +1470,10 @@ fn every_unavailable_system_package_row_is_reported_and_the_desktop_prompt_is_sk
         .rig
         .runner
         .fail("sudo --non-interactive true", "a password is required");
-    machine.rig.runner.on("cargo binstall", fake_binstall(&["healthy"]));
+    machine
+        .rig
+        .runner
+        .on("cargo binstall", fake_binstall(&["healthy"]));
 
     let report = machine.install();
 
@@ -1493,7 +1497,9 @@ fn every_unavailable_system_package_row_is_reported_and_the_desktop_prompt_is_sk
             "{executable}: {message}"
         );
         assert!(
-            message.contains(&format!("sudo pacman --sync --needed --noconfirm {package}")),
+            message.contains(&format!(
+                "sudo pacman --sync --needed --noconfirm {package}"
+            )),
             "{executable}: {message}"
         );
     }
@@ -1528,7 +1534,10 @@ fn a_dependent_row_fails_safely_when_its_distribution_prerequisite_is_unavailabl
         .rig
         .runner
         .fail("sudo --non-interactive true", "a password is required");
-    machine.rig.runner.on("cargo binstall", fake_binstall(&["healthy"]));
+    machine
+        .rig
+        .runner
+        .on("cargo binstall", fake_binstall(&["healthy"]));
 
     let report = machine.install();
 
@@ -1582,7 +1591,10 @@ fn a_nodes_unavailable_system_package_keeps_pnpm_dependents_uninstalled() {
         .rig
         .runner
         .fail("sudo --non-interactive true", "a password is required");
-    machine.rig.runner.on("cargo binstall", fake_binstall(&["healthy"]));
+    machine
+        .rig
+        .runner
+        .on("cargo binstall", fake_binstall(&["healthy"]));
     machine.rig.runner.on(
         "tar",
         Box::new(|request| {
@@ -1659,4 +1671,99 @@ fn a_partial_selection_keeps_a_system_package_row_installed_by_its_managed_route
         "{:?}",
         machine.rig.runner.lines()
     );
+}
+
+#[test]
+fn an_unavailable_system_package_row_never_downloads_its_archive_even_when_it_is_served() {
+    let mut machine = Machine::new();
+    let url: &str = "https://example.invalid/blocked.tar.gz";
+    let body: &[u8] = b"blocked archive";
+    machine.rig.http.serve(url, body);
+    let sha: String = sha256_hex(body);
+    let lock_tools: String = format!(
+        r#""blocked": {{"request": "github:example/blocked@1.2.3", "version": "1.2.3", "route": "archive", "bins": ["blocked"], "env": {{}}, "options": {{"systemPackage": "blocked-package"}}, "artifacts": {{"linux-x64": {{"url": "{url}", "sha256": "{sha}"}}}}}},
+    "cargo:healthy": {{"request": "cargo:healthy@1.2.3", "version": "1.2.3", "route": "cargo-binstall", "manager": "cargo", "packageId": "healthy", "bins": ["healthy"], "env": {{}}, "options": {{}}, "artifacts": {{}}}}"#
+    );
+    machine.rig.lock = lock_of_tools(&lock_tools);
+    machine
+        .rig
+        .runner
+        .fail("sudo --non-interactive true", "a password is required");
+    machine
+        .rig
+        .runner
+        .on("cargo binstall", fake_binstall(&["healthy"]));
+    machine.rig.runner.on(
+        "tar",
+        Box::new(|_| panic!("the unavailable row's archive must never be unpacked")),
+    );
+
+    let report = machine.install();
+
+    assert_eq!(
+        report
+            .failed
+            .iter()
+            .map(|(id, _)| return id.as_str())
+            .collect::<Vec<&str>>(),
+        vec!["blocked"],
+        "{report:?}"
+    );
+    assert_eq!(
+        report.installed,
+        vec!["cargo:healthy".to_string()],
+        "{report:?}"
+    );
+    assert!(
+        machine.rig.http.requests().is_empty(),
+        "the served archive is never requested: {:?}",
+        machine.rig.http.requests()
+    );
+    assert!(
+        machine
+            .rig
+            .runner
+            .lines()
+            .iter()
+            .all(|line| return !line.starts_with("tar")),
+        "no archive command runs: {:?}",
+        machine.rig.runner.lines()
+    );
+}
+
+#[test]
+fn an_unavailable_system_package_with_no_package_manager_is_reported_despite_named_rows() {
+    let mut machine = Machine::new();
+    fs::remove_file(machine.root.join("usr/bin/pacman")).expect("remove the Arch manager");
+    let lock_tools: &str = r#""blocked": {"request": "github:example/blocked@1.2.3", "version": "1.2.3", "route": "archive", "bins": ["blocked"], "env": {}, "options": {"systemPackage": "blocked-package"}, "artifacts": {"linux-x64": {"url": "https://example.invalid/blocked.tar.gz", "sha256": "439e9c438acdf6a6ffe47418da709153d66c4bed812e30a473faacb107dd2791"}}},
+    "cargo:healthy": {"request": "cargo:healthy@1.2.3", "version": "1.2.3", "route": "cargo-binstall", "manager": "cargo", "packageId": "healthy", "bins": ["healthy"], "env": {}, "options": {}, "artifacts": {}}"#;
+    machine.rig.lock = lock_of_tools(lock_tools);
+    machine
+        .rig
+        .runner
+        .on("cargo binstall", fake_binstall(&["healthy"]));
+
+    let report = machine.install();
+
+    assert_eq!(
+        report
+            .failed
+            .iter()
+            .map(|(id, _)| return id.as_str())
+            .collect::<Vec<&str>>(),
+        vec!["blocked"],
+        "{report:?}"
+    );
+    assert!(
+        report.failed[0]
+            .1
+            .contains("no supported distribution package manager"),
+        "{report:?}"
+    );
+    assert_eq!(
+        report.installed,
+        vec!["cargo:healthy".to_string()],
+        "{report:?}"
+    );
+    assert!(machine.rig.http.requests().is_empty(), "{report:?}");
 }
