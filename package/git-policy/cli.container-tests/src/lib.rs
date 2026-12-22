@@ -1024,3 +1024,32 @@ pub mod guest_script_detached_start;
 
 /// Waiting for a detached guest script and judging its pulled log.
 pub mod guest_script_detached_await;
+
+
+/// The live steps one guest driver holds and the watch a signal ends.
+pub mod guest_execution_live_steps;
+
+/// The production signal backend and process-wide live-step holds.
+pub mod guest_execution_live_steps_process;
+
+/// The injectable program runner and its shared-supervisor implementation.
+pub mod guest_execution_program_runner;
+
+/// Bounded waits for a grouped child through the shared supervisor.
+pub mod guest_execution_program_runner_wait;
+
+/// The step and host command helpers over the injectable runner.
+pub mod guest_execution_step_commands;
+
+/// Host commands, recipe steps and the checkout snapshot push.
+pub mod guest_execution_host_command;
+
+/// The create, prepare, work and destroy lifecycle of a whole guest run.
+pub mod guest_execution_whole_run;
+
+/// The hooks connecting guest CLI options, backend words, script arguments,
+/// shared folders and detached completion.
+pub mod guest_execution_guest_cli_hooks;
+
+/// Detached script completion through the run's real `mvm` readers.
+pub mod guest_execution_guest_cli_completion;
