@@ -48,7 +48,9 @@ and starts a local stand-in registry server on `127.0.0.1:8123`;
 both return sample data.
 
 **Known issues**:
-every recording prints the report or failure message inside an uncaught Node.js error with a stack trace
+every recording writes tagged `[info]` log lines to standard output
+([issue 7226](https://github.com/Aquaticats/Monochromatic/issues/7226)),
+prints the report or failure message inside an uncaught Node.js error with a stack trace
 ([issue 7221](https://github.com/Aquaticats/Monochromatic/issues/7221)),
 and the shared logger's `logger file sink:` notice appears in a workspace with no `node_modules` in it or above it,
 or is absent when the command exits before the logger's check finishes
