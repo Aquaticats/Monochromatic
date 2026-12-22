@@ -24,6 +24,10 @@ The Firefox release unit is listed because its cgroup holds the Firefox program,
 the updates slice and the Pi unit are listed by name,
 and the Steam unit is reported as not marked because its cgroup holds `/usr/bin/sleep`.
 
+`attach`,
+`detach` and `watch-start` need root and load a program into the kernel,
+so no recording shows them succeeding.
+
 A user id with no app slice and a lifecycle command run without root each print only a system error:
 
 <a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-quicker-exempt/asset/readme/refused-without-rights.cast">
