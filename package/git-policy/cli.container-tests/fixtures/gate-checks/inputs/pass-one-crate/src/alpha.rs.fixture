@@ -1,0 +1,13 @@
+use crate::beta::value;
+
+pub fn alpha_value() -> u32 {
+    return value();
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn alpha_tests() {
+        let _ = super::alpha_value();
+    }
+}

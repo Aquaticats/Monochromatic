@@ -1,0 +1,196 @@
+{
+  "schemaVersion": 1,
+  "about": "Recorded behavior of runGateChecks and its constants in package/git-policy/cli/bin/native-gate-checks.ts.",
+  "captureCommit": "9f34c2218c4869e9604c78d8e259c06ed90975a5",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-checks.ts"
+  ],
+  "sourceTests": [
+    "package/git-policy/cli/bin/native-gate-checks.unit.test.ts"
+  ],
+  "normalizedFields": [],
+  "constants": {
+    "gateCheckDeadlineMilliseconds": 3600000,
+    "gateStopGraceMilliseconds": 180000,
+    "clippyPassedLine": "Clippy passed beside the test run."
+  },
+  "cases": [
+    {
+      "name": "accepted-clippy-starts-before-the-suite-finishes",
+      "input": {
+        "deadlineMilliseconds": 10000
+      },
+      "outcome": {
+        "caught": false,
+        "printed": [
+          "Clippy passed beside the test run."
+        ]
+      },
+      "reached": [
+        "the test run started",
+        "Clippy started",
+        "the test run finished"
+      ]
+    },
+    {
+      "name": "rejected-waits-for-clippy-after-suite-failure",
+      "input": {
+        "deadlineMilliseconds": 10000
+      },
+      "outcome": {
+        "rejected": true,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "the test run failed: the suite named one failing test"
+        }
+      },
+      "clippyFinished": true
+    },
+    {
+      "name": "rejected-clippy-warning",
+      "input": {
+        "deadlineMilliseconds": 10000
+      },
+      "outcome": {
+        "rejected": true,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Clippy failed with status 1: error: unused variable: `unused`"
+        }
+      }
+    },
+    {
+      "name": "rejected-both-checks",
+      "input": {
+        "deadlineMilliseconds": 10000
+      },
+      "outcome": {
+        "rejected": true,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "the test run failed: the suite failed\nClippy failed with status 1: error: unused variable: `unused`"
+        }
+      }
+    },
+    {
+      "name": "accepted-both-pass-default-bound",
+      "input": {},
+      "outcome": {
+        "caught": false,
+        "printed": [
+          "Clippy passed beside the test run."
+        ]
+      }
+    },
+    {
+      "name": "accepted-given-deadline-reaches-both-checks",
+      "input": {
+        "deadlineMilliseconds": 123456
+      },
+      "outcome": {
+        "caught": false,
+        "printed": [
+          "Clippy passed beside the test run."
+        ]
+      },
+      "bounds": [
+        123456,
+        123456
+      ]
+    },
+    {
+      "name": "accepted-default-deadline-reaches-both-checks",
+      "input": {},
+      "outcome": {
+        "caught": false,
+        "printed": [
+          "Clippy passed beside the test run."
+        ]
+      },
+      "bounds": [
+        3600000,
+        3600000
+      ]
+    },
+    {
+      "name": "rejected-plain-text-failure",
+      "input": {
+        "deadlineMilliseconds": 10000
+      },
+      "outcome": {
+        "rejected": true,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "the test run failed: plain suite failure"
+        }
+      }
+    },
+    {
+      "name": "rejected-clippy-threw",
+      "input": {
+        "deadlineMilliseconds": 10000
+      },
+      "outcome": {
+        "rejected": true,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Clippy failed: Clippy could not start"
+        }
+      }
+    },
+    {
+      "name": "rejected-clippy-null-status-quotes-stdout",
+      "input": {
+        "deadlineMilliseconds": 10000
+      },
+      "outcome": {
+        "rejected": true,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Clippy failed with status none: stdout line"
+        }
+      }
+    },
+    {
+      "name": "rejected-clippy-status-quotes-trimmed-stderr",
+      "input": {
+        "deadlineMilliseconds": 10000
+      },
+      "outcome": {
+        "rejected": true,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Clippy failed with status 2: err line"
+        }
+      }
+    },
+    {
+      "name": "rejected-clippy-never-settles-hits-grace",
+      "input": {
+        "deadlineMilliseconds": 40,
+        "stopGraceMilliseconds": 25
+      },
+      "outcome": {
+        "rejected": true,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Clippy failed: Clippy had still not answered 25 ms after the 40 ms bound every gate check is given, so the gate stopped waiting for it: a check that never ends must not hold a release open, and a check that stops at its own bound removes the container it started."
+        }
+      }
+    },
+    {
+      "name": "rejected-suite-failure-and-clippy-never-settles",
+      "input": {
+        "deadlineMilliseconds": 40,
+        "stopGraceMilliseconds": 25
+      },
+      "outcome": {
+        "rejected": true,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "the test run failed: the suite named one failing test\nClippy failed: Clippy had still not answered 25 ms after the 40 ms bound every gate check is given, so the gate stopped waiting for it: a check that never ends must not hold a release open, and a check that stops at its own bound removes the container it started."
+        }
+      }
+    }
+  ]
+}
