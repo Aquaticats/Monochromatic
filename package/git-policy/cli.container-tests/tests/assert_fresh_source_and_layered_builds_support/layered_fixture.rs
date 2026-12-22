@@ -52,7 +52,8 @@ use std::fs;
 ///     `Path` borrows the fixture and tree roots and `PathBuf` owns joined paths;
 ///     their sibling `String` would lose path joining.
 /// Why:
-///     fixture files, crate and stand-in folder are joined relative to the scratch root.
+///     fixture files,
+///     crate and stand-in folder are joined relative to the scratch root.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -111,7 +112,8 @@ const LAYERED_FIXTURE_FILES: &[(&str, &str)] = &[
 /// What:
 ///  `fixture_root` names the committed folder this control's fixture crate lives in.
 /// Why:
-///  Cargo runs tests from another directory, so the fixture path is crate-relative.
+///  Cargo runs tests from another directory,
+///  so the fixture path is crate-relative.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

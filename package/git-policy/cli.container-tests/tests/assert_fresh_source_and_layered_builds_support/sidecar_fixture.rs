@@ -160,7 +160,8 @@ const SIDECAR_CHILD_DEADLINE_SECONDS: u64 = 120;
 /// What:
 ///  `fixture_tree_root` names the committed sidecar fixture crates folder.
 /// Why:
-///  nextest may run from another directory, so the fixture path is crate-relative.
+///  nextest may run from another directory,
+///  so the fixture path is crate-relative.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -226,7 +227,8 @@ fn copy_fixture_tree(
 ///  `materialize_sidecar_fixture` copies named fixture tree under a disposable package
 ///  and generates the sidecar crate's lock with real Cargo offline.
 /// Why:
-///  the sidecar check runs `cargo check --locked --offline`, which needs Cargo's own lock file.
+///  the sidecar check runs `cargo check --locked --offline`,
+///  which needs Cargo's own lock file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -262,7 +264,8 @@ pub fn materialize_sidecar_fixture(
 /// What:
 ///  `run_sidecar_child_test` runs one named test of this binary in a child with the isolated environment.
 /// Why:
-///  the sidecar check inherits Cargo variables, so the child gives it disposable HOME and CARGO_HOME.
+///  the sidecar check inherits Cargo variables,
+///  so the child gives it disposable HOME and CARGO_HOME.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

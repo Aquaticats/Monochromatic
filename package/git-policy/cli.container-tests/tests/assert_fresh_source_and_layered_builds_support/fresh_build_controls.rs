@@ -13,7 +13,8 @@
 /// Import the scratch owner and explicit environment builder.
 ///
 /// What:
-///     `CargoScratch`, `cargo_environment` and `path_as_text` make the disposable paths;
+///     `CargoScratch`,
+///     `cargo_environment` and `path_as_text` make the disposable paths;
 ///     their siblings in the probe module write and compile the crate.
 /// Why:
 ///     each control starts with an isolated Cargo home and its own folder.
@@ -31,8 +32,10 @@ use super::cargo_scratch::{
 /// Import the probe crate constants and real-Cargo helpers.
 ///
 /// What:
-///     `PROBE_NAME`, the two words and the broken source are fixture inputs;
-///     `write_probe_crate`, `plant_build_state_newer_than_sources`,
+///     `PROBE_NAME`,
+///     the two words and the broken source are fixture inputs;
+///     `write_probe_crate`,
+///     `plant_build_state_newer_than_sources`,
 ///     `probe_artifact_path` and `read_printed_word` build and read the crate.
 /// Why:
 ///     these controls compile the same three-line crate the TypeScript unit suite uses.
@@ -55,7 +58,8 @@ use super::probe_crate::{
 /// Import the plain Cargo program name.
 ///
 /// What:
-///     `CARGO_PROGRAM_NAME` is `cargo`, resolved through the child environment's PATH;
+///     `CARGO_PROGRAM_NAME` is `cargo`,
+///     resolved through the child environment's PATH;
 ///     its sibling `PROBE_NAME` names the executable inside the crate.
 /// Why:
 ///     the step must start real Cargo just as its tasks do.
@@ -69,7 +73,9 @@ use super::cargo_scratch::CARGO_PROGRAM_NAME;
 /// Import the ported build step and its request and result records.
 ///
 /// What:
-///     `NativeBuildRequest`, `NativeBuildResult`, `Profile` and `build_fresh` are the Rust step;
+///     `NativeBuildRequest`,
+///     `NativeBuildResult`,
+///     `Profile` and `build_fresh` are the Rust step;
 ///     their siblings are the readers the step calls.
 /// Why:
 ///     every fresh-build control passes the step a real crate and asserts its own result or refusal.
@@ -158,7 +164,8 @@ fn build_probe_through_the_step(
 ///  `assert_planted_state_replaced_through_build_fresh` checks that the step builds this case's word
 ///  even when Cargo's recorded state is newer than the sources.
 /// Why:
-///  a bare build would keep the earlier program, while the step removes and cleans it first.
+///  a bare build would keep the earlier program,
+///  while the step removes and cleans it first.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

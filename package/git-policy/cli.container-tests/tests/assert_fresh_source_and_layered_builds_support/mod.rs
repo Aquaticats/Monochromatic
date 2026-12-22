@@ -1,5 +1,7 @@
 //! What:
-//!  Shared real-Cargo scratch, probe-crate, layered and sidecar fixture helpers for
+//!  Shared real-Cargo scratch,
+//!  probe-crate,
+//!  layered and sidecar fixture helpers for
 //!  `assert_fresh_source_and_layered_builds.rs`.
 //! Why:
 //!  Every control needs an isolated Cargo home and a disposable tree under the build directory,
@@ -16,7 +18,8 @@
 mod cargo_scratch;
 pub use cargo_scratch::*;
 
-/// The three-line probe crate, its planted stale build state and real-Cargo commands.
+/// The three-line probe crate,
+/// its planted stale build state and real-Cargo commands.
 #[path = "probe_crate.rs"]
 mod probe_crate;
 pub use probe_crate::*;

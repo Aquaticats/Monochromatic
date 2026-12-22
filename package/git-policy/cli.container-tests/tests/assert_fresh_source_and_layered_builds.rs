@@ -14,7 +14,8 @@
 //! // import './native-wrapper-snapshot.unit.test.ts';
 //! ```
 
-/// Shared disposable Cargo scratch, probe crate and fixture helpers.
+/// Shared disposable Cargo scratch,
+/// probe crate and fixture helpers.
 #[path = "assert_fresh_source_and_layered_builds_support/mod.rs"]
 mod support;
 
@@ -145,7 +146,8 @@ fn build_fresh_refuses_foreign_target_directory_resolved_by_real_cargo() {
     assert_foreign_target_directory_refused(&scratch);
 }
 
-/// A broken source makes real Cargo fail; the step names the command and leaves no earlier program.
+/// A broken source makes real Cargo fail;
+/// the step names the command and leaves no earlier program.
 #[test]
 fn build_fresh_reports_real_cargo_build_failure_and_removes_earlier_program() {
     let scratch = cargo_scratch("broken-source-");

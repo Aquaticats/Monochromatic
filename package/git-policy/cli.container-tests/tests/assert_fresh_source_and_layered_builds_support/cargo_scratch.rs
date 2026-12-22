@@ -1,5 +1,6 @@
 //! What:
-//!  One disposable folder per control with its own home, Cargo home and temporary directory,
+//!  One disposable folder per control with its own home,
+//!  Cargo home and temporary directory,
 //!  plus the explicit environment handed to every real Cargo child.
 //! Why:
 //!  Cargo must never read the account's own cache or write there,
@@ -27,7 +28,8 @@ use std::collections::BTreeMap;
 /// Import file system calls for the scratch folders.
 ///
 /// What:
-///     `fs::create_dir_all` makes the home, Cargo home and temporary folders;
+///     `fs::create_dir_all` makes the home,
+///     Cargo home and temporary folders;
 ///     its sibling `fs::write` writes files.
 /// Why:
 ///     Cargo expects its home and temporary folders to exist before it starts.
@@ -82,7 +84,9 @@ pub const CARGO_PROGRAM_NAME: &str = "cargo";
 
 /// What:
 ///  `CargoScratch` owns one disposable tree and the folders its Cargo children write.
-///  `TempDir` owns removal, `PathBuf` owns each path, and `_temp` keeps the owner alive.
+///  `TempDir` owns removal,
+///  `PathBuf` owns each path,
+///  and `_temp` keeps the owner alive.
 /// Why:
 ///  each control needs a clean Cargo home and temporary folder under the build directory.
 ///
@@ -147,10 +151,16 @@ pub fn cargo_scratch(prefix: &str) -> CargoScratch {
 
 /// What:
 ///  `cargo_environment` builds the complete environment handed to real Cargo children:
-///  PATH, disposable HOME, CARGO_HOME and TMPDIR, offline mode, and RUSTUP_HOME when set.
+///  PATH,
+///  disposable HOME,
+///  CARGO_HOME and TMPDIR,
+///  offline mode,
+///  and RUSTUP_HOME when set.
 ///  `BTreeMap` owns the map and `String` owns each value.
 /// Why:
-///  children read no host Cargo cache, target directory override, network or `/tmp`.
+///  children read no host Cargo cache,
+///  target directory override,
+///  network or `/tmp`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

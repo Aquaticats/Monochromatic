@@ -80,7 +80,8 @@ use std::time::{
 ///     `Command` starts the artifact by path without a shell and `Stdio::null` supplies empty input;
 ///     their sibling `Stdio::inherit` would share the test process's input.
 /// Why:
-///     the compiled probe takes no arguments and reads no input, so it needs a direct start.
+///     the compiled probe takes no arguments and reads no input,
+///     so it needs a direct start.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -125,7 +126,8 @@ use git_policy_cli_container_tests::fresh_build_steps::Profile;
 ///     `run_command_in_environment` starts one command and captures both streams under a ceiling;
 ///     its sibling `Command::output` has no ceiling and inherits the process environment.
 /// Why:
-///     real Cargo metadata, lock generation and builds run with the disposable environment only.
+///     real Cargo metadata,
+///     lock generation and builds run with the disposable environment only.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -139,7 +141,8 @@ use git_policy_cli_container_tests::source_snapshot_command::{
 /// Import the plain Cargo program name and path text helper.
 ///
 /// What:
-///     `CARGO_PROGRAM_NAME`, `path_as_text` and `cargo_environment` come from the scratch module;
+///     `CARGO_PROGRAM_NAME`,
+///     `path_as_text` and `cargo_environment` come from the scratch module;
 ///     their sibling `CargoScratch` owns the folders.
 /// Why:
 ///     all probe controls start `cargo` with the same isolated environment spelling.
@@ -200,7 +203,8 @@ pub const BROKEN_PROBE_SOURCE: &str = "fn main() {\n    let = ;\n}\n";
 /// What:
 ///  `PROBE_PROGRAM_DEADLINE_SECONDS` is the bound on running one compiled probe program.
 /// Why:
-///  a three-line program exits at once, so thirty seconds covers a loaded host and ends a hang.
+///  a three-line program exits at once,
+///  so thirty seconds covers a loaded host and ends a hang.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -211,7 +215,8 @@ const PROBE_PROGRAM_DEADLINE_SECONDS: u64 = 30;
 /// What:
 ///  `run_cargo_in` runs Cargo with the stated arguments in the crate directory.
 /// Why:
-///  every metadata, lock and build call shares one environment-clearing bounded runner.
+///  every metadata,
+///  lock and build call shares one environment-clearing bounded runner.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -253,7 +258,8 @@ fn cargo_argument(word: &str) -> String {
 /// What:
 ///  `write_probe_crate` writes the three-line crate printing `word` and generates its lock offline.
 /// Why:
-///  a `--locked` run needs Cargo's own lock file, and the manifest and source are test inputs.
+///  a `--locked` run needs Cargo's own lock file,
+///  and the manifest and source are test inputs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -293,7 +299,8 @@ pub fn write_probe_crate(
 /// What:
 ///  `run_cargo_metadata` asks real Cargo for the locked offline workspace metadata of one crate.
 /// Why:
-///  the fresh-build workspace reader must read Cargo's own current answer, not a stand-in.
+///  the fresh-build workspace reader must read Cargo's own current answer,
+///  not a stand-in.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
