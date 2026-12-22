@@ -68,7 +68,7 @@ Give every file a `.zst` companion and only the companion sizes are counted:
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/precompressed-site-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/precompressed-site-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/precompressed-site-still-light.svg">
-<img src="asset/readme/precompressed-site-animated-light.svg" width="824" height="794" alt="Terminal recording: page-weight shows an invented built site&#39;s files and their zst companions, counts only the companion sizes, and reports index.html at 82 B with 3 assets.">
+<img src="asset/readme/precompressed-site-animated-light.svg" width="1124" height="794" alt="Terminal recording: page-weight shows an invented built site&#39;s files and their zst companions, counts only the companion sizes, and reports index.html at 82 B with 3 assets.">
 </picture>
 </a>
 
@@ -146,11 +146,16 @@ External URLs (`http://`,
 node package/page-weight/cli/src/index.ts path/to/dist
 ```
 
+Or against the built output once the package is installed as a workspace dependency:
+
+```sh
+node node_modules/@monochromatic-dev/page-weight-cli/dist/final/node/index.mjs path/to/dist
+```
+
 The script accepts any dist directory:
 use it against any SSG output,
 not just this repo's.
-The recordings run the built `page-weight` command,
-which `pants --no-pantsd export-codegen //package/page-weight/cli:build` writes to `dist/final/node/index.mjs`.
+`pants --no-pantsd export-codegen //package/page-weight/cli:build` writes that built entry.
 
 ## Output
 

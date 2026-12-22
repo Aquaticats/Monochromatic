@@ -1,6 +1,7 @@
 {
-  "command": "page-weight",
+  "command": "node",
   "entry": "dist/final/node/index.mjs",
+  "installInHome": true,
   "build": [
     {
       "program": "pants",

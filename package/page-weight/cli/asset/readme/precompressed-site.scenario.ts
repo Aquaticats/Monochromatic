@@ -20,6 +20,12 @@ import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/t
 const PROMPT = 'recorder@recording:~$ ';
 
 /**
+ Built package entry staged in the invented home by the recorder manifest.
+ */
+const PAGE_WEIGHT =
+  'node node_modules/@monochromatic-dev/page-weight-cli/dist/final/node/index.mjs';
+
+/**
  Invented dist root inside the recorded home folder.
  */
 const DIST = 'dist';
@@ -50,7 +56,7 @@ const LOGO_COMPANION = 'invented logo companion\n';
 const scenario: Scenario = {
   name: 'precompressed-site',
   title: 'page-weight counts each asset with its zst companion size',
-  columns: 80,
+  columns: 110,
   rows: 35,
   sampleFiles: [
     {
@@ -95,7 +101,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: `page-weight ${DIST}`,
+      text: `${PAGE_WEIGHT} ${DIST}`,
     },
     {
       kind: 'waitFor',

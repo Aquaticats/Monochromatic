@@ -4,9 +4,6 @@
   "description": "Analyze per-page transfer size of a built static site: min, max, mean, median across HTML pages including all referenced assets.",
   "type": "module",
   "main": "src/index.ts",
-  "bin": {
-    "page-weight": "dist/final/node/index.mjs"
-  },
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
