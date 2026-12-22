@@ -1,5 +1,6 @@
 //! What:
-//!  The direct blanking, inline module shape and re-export path tests.
+//!  The direct blanking,
+//!  inline module shape and re-export path tests.
 //! Why:
 //!  Each named TypeScript test keeps its own Rust test name and replays its captured calls.
 //!
