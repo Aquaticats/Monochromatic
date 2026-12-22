@@ -678,6 +678,9 @@ importers:
       '@monochromatic-dev/agent-harness-shared-model-selection':
         specifier: workspace:*
         version: link:../../agent-harness-shared/model-selection
+      '@monochromatic-dev/agent-harness-shared-text-scan':
+        specifier: workspace:*
+        version: link:../../agent-harness-shared/text-scan
       '@monochromatic-dev/caught-value-core':
         specifier: workspace:*
         version: link:../../caught-value/core
@@ -4162,6 +4165,9 @@ importers:
       '@monochromatic-dev/agent-harness-shared-config-file':
         specifier: workspace:*
         version: link:../../agent-harness-shared/config-file
+      '@monochromatic-dev/agent-harness-shared-text-scan':
+        specifier: workspace:*
+        version: link:../../agent-harness-shared/text-scan
       '@monochromatic-dev/caught-value-core':
         specifier: workspace:*
         version: link:../../caught-value/core

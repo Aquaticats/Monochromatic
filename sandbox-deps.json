@@ -253,6 +253,10 @@
         "kind": "workspace",
         "path": "package/agent-harness-shared/model-selection"
       },
+      "@monochromatic-dev/agent-harness-shared-text-scan": {
+        "kind": "workspace",
+        "path": "package/agent-harness-shared/text-scan"
+      },
       "@monochromatic-dev/caught-value-core": {
         "kind": "workspace",
         "path": "package/caught-value/core"
@@ -4508,6 +4512,10 @@
       "@monochromatic-dev/agent-harness-shared-config-file": {
         "kind": "workspace",
         "path": "package/agent-harness-shared/config-file"
+      },
+      "@monochromatic-dev/agent-harness-shared-text-scan": {
+        "kind": "workspace",
+        "path": "package/agent-harness-shared/text-scan"
       },
       "@monochromatic-dev/async-time-core": {
         "kind": "workspace",
