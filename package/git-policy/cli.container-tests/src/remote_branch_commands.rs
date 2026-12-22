@@ -40,8 +40,11 @@ use std::process::Command;
 /// Import the deadline span type.
 use std::time::Duration;
 
-/// The program word used for the branch worktree's TypeScript script.
+/// The program word that starts the landing script.
 pub const NODE_PROGRAM: &str = "node";
+
+/// The program word that builds and runs the branch worktree's rented-machine program.
+pub const CARGO_PROGRAM: &str = "cargo";
 
 /// Milliseconds one rented task call may take.
 pub const RENTED_TASK_DEADLINE_MILLISECONDS: u64 = 10_800_000;
@@ -439,22 +442,22 @@ pub fn run_bounded_command(
 #[derive(Clone, Debug, Default)]
 pub struct PlainRemoteBranchCommands {
     /// What:
-    ///  `node_program` is the program word used for the branch worktree script.
+    ///  `cargo_program` is the program word that runs the branch worktree's rented-machine program.
     ///  Its sibling a hardcoded path cannot follow the test environment's search path.
     /// Why:
-    ///  production resolves Node from PATH while tests override the seam entirely.
+    ///  production resolves Cargo from PATH while tests override the seam entirely.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// process.execPath
+    /// 'cargo'
     /// ```
-    node_program: Option<String>,
+    cargo_program: Option<String>,
 }
 
 /// Constructors of the production command seam.
 impl PlainRemoteBranchCommands {
     /// What:
-    ///  `new` builds the default production runner for the word `node`.
+    ///  `new` builds the default production runner for the word `cargo`.
     /// Why:
     ///  the binary uses one runner for every branch check command.
     ///
@@ -468,34 +471,34 @@ impl PlainRemoteBranchCommands {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return { nodeProgram: undefined };
+        // return { cargoProgram: undefined };
         // ```
         return Self {
-            node_program: None,
+            cargo_program: None,
         };
     }
 
     /// What:
-    ///  `node_program` borrows the Node program word.
+    ///  `cargo_program` borrows the Cargo program word.
     /// Why:
-    ///  task and landing construction use the same selected word.
+    ///  every rented action of a branch starts through the same selected word.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// this.nodeProgram ?? process.execPath
+    /// this.cargoProgram ?? 'cargo'
     /// ```
-    pub fn node_program(&self) -> &str {
+    pub fn cargo_program(&self) -> &str {
         // What: `as_deref` borrows an override or falls back to the constant.
         // Why:  both borrowed slices outlive the call.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return this.node_program ?? NODE_PROGRAM;
+        // return this.cargoProgram ?? CARGO_PROGRAM;
         // ```
         return self
-            .node_program
+            .cargo_program
             .as_deref()
-            .unwrap_or(NODE_PROGRAM);
+            .unwrap_or(CARGO_PROGRAM);
     }
 }
 
@@ -528,17 +531,17 @@ impl RemoteBranchCommands for PlainRemoteBranchCommands {
         );
     }
 
-    /// Run one rented task through the branch worktree's native-rented-machine script.
+    /// Run one rented task through the branch worktree's own rented-machine program.
     fn rented_task(
         &self,
         request: &RentedTaskRequest,
     ) -> Result<CommandOutcome, RemoteBranchError> {
-        // What: `args` holds the task's script path, action, backend words, machine and filters.
+        // What: `args` holds Cargo's words, then the task's action, backend words, machine and filters.
         // Why:  the task module owns these exact words.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // [script, scriptActionOf(action), ...backend.mvmArgumentWords, machine, ...filterWords]
+        // ['run', ..., '--', scriptActionOf(action), ...backend.mvmArgumentWords, machine, ...filterWords]
         // ```
         let args: Vec<String> = rented_task_args(
             request.worktree.as_str(),
@@ -560,7 +563,7 @@ impl RemoteBranchCommands for PlainRemoteBranchCommands {
             kind_word(request.backend.kind),
         );
         return Ok(run_bounded_command(
-            self.node_program(),
+            self.cargo_program(),
             args.as_slice(),
             request.worktree.as_str(),
             &environment,

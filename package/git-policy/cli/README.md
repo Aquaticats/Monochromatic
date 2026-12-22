@@ -10935,7 +10935,8 @@ One task runs the same four steps of the gate on a machine this round rents,
 with the package's three TypeScript checks beside them,
 and answers with the gate's own status:
 `native:rented:gate`
-(`bin/native-rented-gate.ts`).
+(`cli.container-tests/src/bin/run_remote_gate.rs`).
+On the machine it builds and runs `run_remote_verification_program` of the same crate.
 It is the four everyday rented actions' route made wider
 (`native:rented:check` and the three beside it):
 the same recipe makes and takes the machine away,
