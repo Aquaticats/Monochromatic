@@ -93,40 +93,50 @@ pub const PROMPTLESS_GIT_SETTINGS: [(&str, &str); 2] =
 /// ```
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct InstallCommandRequest {
-    /// What: `program` is the executable name or path to start.
-    /// Why:  The started program is found by the caller's `PATH` or named by path.
+    /// What:
+    /// `program` is the executable name or path to start.
+    /// Why:
+    ///  The started program is found by the caller's `PATH` or named by path.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// readonly program: string;
     /// ```
     pub program: String,
-    /// What: `args` holds each argument as its own owned `String`.
-    /// Why:  No shell splits or joins any argument.
+    /// What:
+    /// `args` holds each argument as its own owned `String`.
+    /// Why:
+    ///  No shell splits or joins any argument.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// readonly args: readonly string[];
     /// ```
     pub args: Vec<String>,
-    /// What: `deadline` is how long the command may run before it is stopped.
-    /// Why:  Nothing in the install waits forever.
+    /// What:
+    /// `deadline` is how long the command may run before it is stopped.
+    /// Why:
+    ///  Nothing in the install waits forever.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// readonly deadlineMilliseconds: number;
     /// ```
     pub deadline: Duration,
-    /// What: `environment` holds every variable the child receives as pairs.
-    /// Why:  Tests isolate the child without changing this process's environment.
+    /// What:
+    /// `environment` holds every variable the child receives as pairs.
+    /// Why:
+    ///  Tests isolate the child without changing this process's environment.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// readonly environment: Readonly<Record<string, string>>;
     /// ```
     pub environment: Vec<(String, String)>,
-    /// What: `working_directory` is the folder the child runs in.
-    /// Why:  Git queries and steps run in a named checkout or the installer folder.
+    /// What:
+    /// `working_directory` is the folder the child runs in.
+    /// Why:
+    ///  Git queries and steps run in a named checkout or the installer folder.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -158,40 +168,51 @@ pub struct InstallCommandRequest {
 /// ```
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct InstallCommandOutcome {
-    /// What: `status` is the exit status, or minus one when there was none.
-    /// Why:  A stopped or unstarted command has no exit status.
+    /// What:
+    /// `status` is the exit status,
+    /// or minus one when there was none.
+    /// Why:
+    ///  A stopped or unstarted command has no exit status.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// readonly status: number;
     /// ```
     pub status: i32,
-    /// What: `stdout` owns the captured standard output as text.
-    /// Why:  Callers read a version line and a lock diff from it.
+    /// What:
+    /// `stdout` owns the captured standard output as text.
+    /// Why:
+    ///  Callers read a version line and a lock diff from it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// readonly stdout: string;
     /// ```
     pub stdout: String,
-    /// What: `stderr` owns the captured standard error as text.
-    /// Why:  Refusals quote the command's last lines from both streams.
+    /// What:
+    /// `stderr` owns the captured standard error as text.
+    /// Why:
+    ///  Refusals quote the command's last lines from both streams.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// readonly stderr: string;
     /// ```
     pub stderr: String,
-    /// What: `timed_out` tells whether the deadline stopped the command.
-    /// Why:  The captured refusal names the deadline instead of quoting silence.
+    /// What:
+    /// `timed_out` tells whether the deadline stopped the command.
+    /// Why:
+    ///  The captured refusal names the deadline instead of quoting silence.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// readonly timedOut: boolean;
     /// ```
     pub timed_out: bool,
-    /// What: `problem` carries why the command never ran to an exit.
-    /// Why:  A refused start or signal ending has no status to report.
+    /// What:
+    /// `problem` carries why the command never ran to an exit.
+    /// Why:
+    ///  A refused start or signal ending has no status to report.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -213,8 +234,10 @@ pub struct InstallCommandOutcome {
 /// type CommandRunner = (request: GateCommandRequest) => Promise<GateCommandOutcome>;
 /// ```
 pub trait InstallCommandRunner {
-    /// What: `run` starts the request and returns its captured outcome.
-    /// Why:  Every command of the install passes through one seam.
+    /// What:
+    /// `run` starts the request and returns its captured outcome.
+    /// Why:
+    ///  Every command of the install passes through one seam.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -250,8 +273,10 @@ pub struct RealInstallCommandRunner;
 /// async function runGateCommand({ program, args, deadlineMilliseconds, environment, workingDirectory }) { ... }
 /// ```
 impl InstallCommandRunner for RealInstallCommandRunner {
-    /// What: `run` starts `request` with its explicit environment and deadline.
-    /// Why:  The install never changes process-wide state and never waits forever.
+    /// What:
+    /// `run` starts `request` with its explicit environment and deadline.
+    /// Why:
+    ///  The install never changes process-wide state and never waits forever.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -570,7 +595,8 @@ pub fn step_name_of_command(
 
 /// What:
 ///  `last_lines` returns the last ten non-whitespace lines of a failed
-///  command's output, trimmed.
+///  command's output,
+///  trimmed.
 ///  Its sibling `summary_lines_of` keeps first matching lines for a report.
 /// Why:
 ///  The captured failure sentence quotes the command's last words in one line.

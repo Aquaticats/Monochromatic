@@ -29,7 +29,9 @@ use git_policy_cli_container_tests::gate_verdict_constants::GATE_REFUSAL_EXIT_CO
 ///
 /// What:
 ///     `run_install` runs the captured install flow with this process's
-///     environment, directory, clock and standard output.
+///     environment,
+///     directory,
+///     clock and standard output.
 /// Why:
 ///     the binary is the runnable entry of the install execution module.
 ///

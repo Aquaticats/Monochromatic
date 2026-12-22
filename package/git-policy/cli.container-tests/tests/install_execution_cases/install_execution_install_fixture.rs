@@ -146,7 +146,8 @@ pub fn lock_record_text(version: &str) -> String {
 /// type InstallRun = { status: number; stdout: string; stderr: string; before: number; after: number };
 /// ```
 pub struct InstallRun {
-    /// The installer's exit status, or minus one when it had none.
+    /// The installer's exit status,
+    /// or minus one when it had none.
     pub status: i32,
     /// Everything the installer printed on standard output.
     pub stdout: String,
@@ -174,7 +175,8 @@ pub struct InstallFixture {
     pub(super) root: PathBuf,
     /// The throwaway Git checkout.
     pub(super) repository: PathBuf,
-    /// The installer working directory, distinct from the checkout.
+    /// The installer working directory,
+    /// distinct from the checkout.
     cwd: PathBuf,
     /// The fixture home folder.
     pub(super) home: PathBuf,

@@ -80,8 +80,8 @@ pub const JOURNAL_START_MARGIN_MILLISECONDS: i64 = 2_000;
 ///  `PathKind` says whether one path is missing,
 ///  a folder,
 ///  or something else.
-///  Its siblings would be booleans for directory and existence, which cannot
-///  name the unreadable error branch.
+///  Its siblings would be booleans for directory and existence,
+///  which cannot name the unreadable error branch.
 /// Why:
 ///  The checkout lookup follows only folder `.git` markers and treats missing
 ///  parents as the end of the walk.
@@ -92,24 +92,30 @@ pub const JOURNAL_START_MARGIN_MILLISECONDS: i64 = 2_000;
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PathKind {
-    /// What: `Missing` means the path is absent or a parent is not a folder.
-    /// Why:  The search walks past a missing marker.
+    /// What:
+    /// `Missing` means the path is absent or a parent is not a folder.
+    /// Why:
+    ///  The search walks past a missing marker.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// 'missing'
     /// ```
     Missing,
-    /// What: `Folder` means the path exists and is a directory.
-    /// Why:  Only a folder `.git` marks the main checkout.
+    /// What:
+    /// `Folder` means the path exists and is a directory.
+    /// Why:
+    ///  Only a folder `.git` marks the main checkout.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// 'folder'
     /// ```
     Folder,
-    /// What: `Other` means the path exists and is not a folder.
-    /// Why:  A worktree's `.git` file is not a main checkout marker.
+    /// What:
+    /// `Other` means the path exists and is not a folder.
+    /// Why:
+    ///  A worktree's `.git` file is not a main checkout marker.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

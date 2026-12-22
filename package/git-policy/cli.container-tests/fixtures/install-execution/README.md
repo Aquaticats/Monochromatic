@@ -1,8 +1,10 @@
 # Install execution reference fixtures
 
-Status: unapproved and non-final.
+Status:
+unapproved and non-final.
 Captured from the live TypeScript install command and step runner;
-open: the Rust port and its binding.
+open:
+the Rust port and its binding.
 
 ## Boundary and source revision
 
@@ -21,8 +23,12 @@ the step runner's printed lines and failures,
 and the rejected inputs of both modules.
 
 The captured command and step runs use only disposable checkouts,
-explicit temporary `HOME`, `XDG_CONFIG_HOME`, `XDG_RUNTIME_DIR` and `TMPDIR`,
-and inert stand-in programs for `pants`, `git`, `journalctl` and `chromapm`.
+explicit temporary `HOME`,
+`XDG_CONFIG_HOME`,
+`XDG_RUNTIME_DIR` and `TMPDIR`,
+and inert stand-in programs for `pants`,
+`git`,
+`journalctl` and `chromapm`.
 The stand-in `pants` updates the lockfile as a fake tool registry,
 and the stand-in `chromapm` updates only the fixture machine-global lock.
 No real installation,

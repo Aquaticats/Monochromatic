@@ -49,8 +49,8 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 /// What:
 ///  `scratch_directory` creates a disposable folder under the crate's build
 ///  directory.
-///  Its sibling `tempfile::tempdir` uses the system temporary directory, which
-///  the repository's rule `ATH` avoids.
+///  Its sibling `tempfile::tempdir` uses the system temporary directory,
+///  which the repository's rule `ATH` avoids.
 /// Why:
 ///  Every fixture stays in the build directory and is removed on drop.
 ///

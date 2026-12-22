@@ -229,7 +229,8 @@ fn normalize_hashes_in_line(line: &str) -> String {
 ///  `normalize_commit_duration` replaces the sample commit duration figures
 ///  with the documented placeholder.
 /// Why:
-///  The sample commit duration is a measured time, not a fixed output.
+///  The sample commit duration is a measured time,
+///  not a fixed output.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

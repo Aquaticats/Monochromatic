@@ -695,7 +695,8 @@ pub mod install_execution_text;
 /// What:
 ///  Bounded command execution and captured failure sentences for an install.
 /// Why:
-///  The install and step runner start no shell, keep every argument whole and name failed steps.
+///  The install and step runner start no shell,
+///  keep every argument whole and name failed steps.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -704,7 +705,8 @@ pub mod install_execution_text;
 pub mod install_execution_command;
 
 /// What:
-///  The install step runner's exit line, summary lines and refusal wrapping.
+///  The install step runner's exit line,
+///  summary lines and refusal wrapping.
 /// Why:
 ///  One step's printed report and returned streams are decided without process-wide state.
 ///
@@ -715,9 +717,12 @@ pub mod install_execution_command;
 pub mod install_execution_step_runner;
 
 /// What:
-///  The install command line, clap grammar, captured refusals and deadline conversion.
+///  The install command line,
+///  clap grammar,
+///  captured refusals and deadline conversion.
 /// Why:
-///  A mistyped, repeated or unbounded command line refuses before any step runs.
+///  A mistyped,
+///  repeated or unbounded command line refuses before any step runs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -726,7 +731,8 @@ pub mod install_execution_step_runner;
 pub mod install_execution_options;
 
 /// What:
-///  Checkout resolution, path normalization and captured install timing constants.
+///  Checkout resolution,
+///  path normalization and captured install timing constants.
 /// Why:
 ///  The install finds its checkout from the option or folder tree without asking Git.
 ///
@@ -748,7 +754,8 @@ pub mod install_execution_paths;
 pub mod install_execution_dry_run;
 
 /// What:
-///  Bounded Git queries for the lock diff, common directory and installed version.
+///  Bounded Git queries for the lock diff,
+///  common directory and installed version.
 /// Why:
 ///  The install asks Git with promptless settings and the captured bound.
 ///
@@ -783,7 +790,8 @@ pub mod install_execution_release_checks;
 /// What:
 ///  The complete `native:install` flow over an injected command runner and clock.
 /// Why:
-///  The binary and tests run the same order of steps, refusals and printed lines.
+///  The binary and tests run the same order of steps,
+///  refusals and printed lines.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

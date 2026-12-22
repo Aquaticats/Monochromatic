@@ -1,8 +1,10 @@
 //! What:
 //!  A native stand-in program for the captured install execution cases.
 //! Why:
-//!  The Rust install tests need inert `pants`, `git`, `journalctl`, `chromapm`
-//!  and step programs without Node or shell fixture programs,
+//!  The Rust install tests need inert `pants`,
+//!  `git`,
+//!  `journalctl`,
+//!  `chromapm` and step programs without Node or shell fixture programs,
 //!  and every call and file write stays inside a disposable fixture.
 //!
 //! In TS you'd write (pseudocode):

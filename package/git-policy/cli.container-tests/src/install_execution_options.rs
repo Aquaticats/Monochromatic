@@ -45,7 +45,8 @@ use crate::installation_gate_error::InstallationGateError;
 ///     `Parser` derives a parser from a struct's fields.
 /// Why:
 ///     the install command's options are one typed record and clap handles
-///     long options, attached values and the `--` separator.
+///     long options,
+///     attached values and the `--` separator.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -123,7 +124,8 @@ const EVERY_OPTION: [&str; 3] = [REPOSITORY_OPTION, DEADLINE_OPTION, DRY_RUN_OPT
 ///  `LARGEST_TIMER_MILLISECONDS` is the longest delay the Node runtime honours.
 /// Why:
 ///  A longer deadline would be cut to one millisecond in the captured runtime,
-///  so the port refuses it; `i32::MAX` states the signed 32-bit timer bound.
+///  so the port refuses it;
+///  `i32::MAX` states the signed 32-bit timer bound.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -151,32 +153,41 @@ const LARGEST_TIMER_MILLISECONDS: u64 = i32::MAX as u64;
 /// ```
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct InstallWrapperOptions {
-    /// What: `repository` is the checkout the option named, when it named one.
-    /// Why:  An absent option lets the folder tree choose the checkout.
+    /// What:
+    /// `repository` is the checkout the option named,
+    /// when it named one.
+    /// Why:
+    ///  An absent option lets the folder tree choose the checkout.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// readonly repository?: string;
     /// ```
     pub repository: Option<String>,
-    /// What: `deadline_seconds` is the deadline text the option gave.
-    /// Why:  The whole-number and bounds checks run before any step starts.
+    /// What:
+    /// `deadline_seconds` is the deadline text the option gave.
+    /// Why:
+    ///  The whole-number and bounds checks run before any step starts.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// readonly deadlineSeconds?: string;
     /// ```
     pub deadline_seconds: Option<String>,
-    /// What: `dry_run` tells whether the plan is printed without changes.
-    /// Why:  A dry run returns after printing the plan.
+    /// What:
+    /// `dry_run` tells whether the plan is printed without changes.
+    /// Why:
+    ///  A dry run returns after printing the plan.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// readonly dryRun: boolean;
     /// ```
     pub dry_run: bool,
-    /// What: `positionals` holds the bare words after the options.
-    /// Why:  The first is the release and any later word is refused.
+    /// What:
+    /// `positionals` holds the bare words after the options.
+    /// Why:
+    ///  The first is the release and any later word is refused.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -193,7 +204,8 @@ pub struct InstallWrapperOptions {
 ///  `positionals` collects bare words so the post-parse check reports the
 ///  captured missing-release and second-release sentences.
 /// Why:
-///  Clap parses long options, attached values and `--`,
+///  Clap parses long options,
+///  attached values and `--`,
 ///  while this module keeps the captured diagnostics.
 ///
 /// In TS you'd write (pseudocode):
@@ -216,8 +228,10 @@ pub struct InstallWrapperOptions {
     disable_version_flag = true
 )]
 struct InstallWrapperArguments {
-    /// What: `--repository <path>` names the checkout.
-    /// Why:  The install writes its lock and commits in that checkout.
+    /// What:
+    /// `--repository <path>` names the checkout.
+    /// Why:
+    ///  The install writes its lock and commits in that checkout.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -225,8 +239,10 @@ struct InstallWrapperArguments {
     /// ```
     #[arg(long = "repository", value_name = "path")]
     repository: Option<String>,
-    /// What: `--deadline-seconds <count>` names the step bound in seconds.
-    /// Why:  The value is checked as a whole number and bounded.
+    /// What:
+    /// `--deadline-seconds <count>` names the step bound in seconds.
+    /// Why:
+    ///  The value is checked as a whole number and bounded.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -234,8 +250,10 @@ struct InstallWrapperArguments {
     /// ```
     #[arg(long = "deadline-seconds", value_name = "count")]
     deadline_seconds: Option<String>,
-    /// What: `--dry-run` prints the plan without changing anything.
-    /// Why:  A person can read the plan before an install.
+    /// What:
+    /// `--dry-run` prints the plan without changing anything.
+    /// Why:
+    ///  A person can read the plan before an install.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -243,8 +261,10 @@ struct InstallWrapperArguments {
     /// ```
     #[arg(long = "dry-run")]
     dry_run: bool,
-    /// What: `positionals` holds the bare words clap accepted.
-    /// Why:  The install flow validates the release count itself.
+    /// What:
+    /// `positionals` holds the bare words clap accepted.
+    /// Why:
+    ///  The install flow validates the release count itself.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -362,8 +382,8 @@ fn unknown_option_detail(token: &str) -> String {
 /// What:
 ///  `ambiguous_option_value` finds an exact known option whose separate value
 ///  starts with a dash.
-///  Its sibling rule is clap's hyphen-value acceptance, which Node's
-///  `parseArgs` refuses.
+///  Its sibling rule is clap's hyphen-value acceptance,
+///  which Node's `parseArgs` refuses.
 /// Why:
 ///  The captured parser refuses `--deadline-seconds -1` before consuming `-1`.
 ///
@@ -716,7 +736,8 @@ pub fn parse_install_options(
 ///  it to the milliseconds a step may run.
 /// Why:
 ///  A zero deadline or one past the timer bound must refuse before the first
-///  step, and a missing option uses the captured default.
+///  step,
+///  and a missing option uses the captured default.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
