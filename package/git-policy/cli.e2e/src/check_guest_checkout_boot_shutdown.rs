@@ -33,7 +33,8 @@ use git_policy_cli_container_tests::guest_script_arm_log::{
 };
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 
-/// End the holder the arm started, wherever the run stopped.
+/// End the holder the arm started,
+/// wherever the run stopped.
 pub fn end_the_holder<Runner: ProgramRunner>(
     guest: &mut CheckoutBootGuest<'_, Runner>,
 ) -> Result<String, GuestScriptRefusal> {
@@ -77,7 +78,9 @@ fn run_the_phase<Runner: ProgramRunner>(
     return Ok(pulled);
 }
 
-/// Build the scene, reboot, and read the previous boot's stop line.
+/// Build the scene,
+/// reboot,
+/// and read the previous boot's stop line.
 pub fn the_stops_pass_in_a_real_shutdown<Runner: ProgramRunner>(
     guest: &mut CheckoutBootGuest<'_, Runner>,
 ) -> Result<String, GuestScriptRefusal> {

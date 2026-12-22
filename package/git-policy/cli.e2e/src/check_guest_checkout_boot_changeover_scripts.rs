@@ -51,7 +51,10 @@ pub fn checksum_url(release: &str) -> String {
     );
 }
 
-/// The script before the reboot: setup, changeover, removal and root run.
+/// The script before the reboot:
+/// setup,
+/// changeover,
+/// removal and root run.
 pub fn before_reboot_script() -> String {
     let old_archive: String = archive_url(OLD_RELEASE);
     let new_archive: String = archive_url(NEW_RELEASE);
@@ -172,7 +175,10 @@ pub fn before_reboot_script() -> String {
     .join("\n");
 }
 
-/// The script after the reboot: boot reading, add, way back and shared leave.
+/// The script after the reboot:
+/// boot reading,
+/// add,
+/// way back and shared leave.
 pub fn after_reboot_script() -> String {
     let account: String = account_environment();
     return [

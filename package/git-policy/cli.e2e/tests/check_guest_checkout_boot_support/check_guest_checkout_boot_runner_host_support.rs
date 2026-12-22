@@ -1,7 +1,9 @@
 //! What:
 //!  The inert host-query body of the recording runner.
 //! Why:
-//!  Boot, clone, module and tail queries replay the captured answers.
+//!  Boot,
+//!  clone,
+//!  module and tail queries replay the captured answers.
 
 use super::check_guest_checkout_boot_runner_commands_support::{
     after_dash,

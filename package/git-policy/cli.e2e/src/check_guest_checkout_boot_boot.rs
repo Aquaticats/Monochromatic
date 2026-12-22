@@ -134,7 +134,11 @@ pub fn read_the_boot<Runner: ProgramRunner>(
     return Ok(pulled);
 }
 
-/// Break one provider, reboot, read, restore, then the next one.
+/// Break one provider,
+/// reboot,
+/// read,
+/// restore,
+/// then the next one.
 pub fn the_failing_boots<Runner: ProgramRunner>(
     guest: &mut CheckoutBootGuest<'_, Runner>,
 ) -> Result<Vec<String>, GuestScriptRefusal> {

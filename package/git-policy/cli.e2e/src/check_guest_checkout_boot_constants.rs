@@ -226,7 +226,8 @@ pub const CHECKOUT_RECORD: &str =
 pub const CONFIGURATION_PATH: &str =
     "/etc/monochromatic-git-policy-cli/git-worktree-clone-mounts.jsonc";
 
-/// The steps the ordered step table names, in its map order.
+/// The steps the ordered step table names,
+/// in its map order.
 pub const KNOWN_STEPS: [&str; 26] = [
     "create",
     "prepare",

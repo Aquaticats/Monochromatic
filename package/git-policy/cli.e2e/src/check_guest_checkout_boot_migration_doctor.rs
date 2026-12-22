@@ -56,7 +56,8 @@ fn release_rebuild() -> Vec<String> {
     ];
 }
 
-/// The three faults this reading can plant, in its listed order.
+/// The three faults this reading can plant,
+/// in its listed order.
 pub fn the_faults() -> Vec<PlantedFault> {
     let section_source: String = format!(
         "{CRATE_PACKAGE}/src/extra_working_folders_for_one_project/printing_the_zfs_route_section_from_one_gather_of_facts/the_route_section.rs"
@@ -141,7 +142,8 @@ pub fn the_fault_named(name: &str) -> Result<PlantedFault, GuestScriptRefusal> {
     )));
 }
 
-/// The reading step for an environment fault word, absent when none is named.
+/// The reading step for an environment fault word,
+/// absent when none is named.
 pub fn doctor_report_step(
     fault_word: Option<&str>,
 ) -> Result<MigrationStep, GuestScriptRefusal> {

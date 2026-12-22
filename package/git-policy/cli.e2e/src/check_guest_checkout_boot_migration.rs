@@ -45,7 +45,8 @@ pub fn lay_out_the_disposable_home<Runner: ProgramRunner>(
     );
 }
 
-/// Run the migration steps in order, collecting each log.
+/// Run the migration steps in order,
+/// collecting each log.
 pub fn run_the_steps<Runner: ProgramRunner>(
     guest: &mut CheckoutBootGuest<'_, Runner>,
     remaining: &[MigrationStep],
@@ -86,7 +87,8 @@ pub fn run_the_steps<Runner: ProgramRunner>(
     return Ok(logs);
 }
 
-/// Run the migration and rollback with the named faults, absent when none.
+/// Run the migration and rollback with the named faults,
+/// absent when none.
 pub fn migrate_and_roll_back<Runner: ProgramRunner>(
     guest: &mut CheckoutBootGuest<'_, Runner>,
     boot_plan: MigrationBootPlan,

@@ -20,7 +20,10 @@ use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunne
 use git_policy_cli_container_tests::guest_script_arm_log::require_markers;
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 
-/// Run the changeover rehearsal: before the reboot, reboot, and after it.
+/// Run the changeover rehearsal:
+/// before the reboot,
+/// reboot,
+/// and after it.
 pub fn the_changeover<Runner: ProgramRunner>(
     guest: &mut CheckoutBootGuest<'_, Runner>,
 ) -> Result<(), GuestScriptRefusal> {

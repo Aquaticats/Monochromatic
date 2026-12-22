@@ -45,7 +45,8 @@ use crate::check_guest_checkout_boot_shutdown::the_stops_pass_in_a_real_shutdown
 use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunner;
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 
-/// The arms in the boot's order, as the `all` step runs them.
+/// The arms in the boot's order,
+/// as the `all` step runs them.
 pub fn every_arm<Runner: ProgramRunner>(
     guest: &mut CheckoutBootGuest<'_, Runner>,
     doctor_fault: Option<&str>,

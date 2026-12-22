@@ -61,7 +61,9 @@ fn require_static_markers(
     return require_markers(text, owned_markers(markers).as_slice(), subject, because);
 }
 
-/// The units arm: the plan written, parsed and read back from the manager.
+/// The units arm:
+/// the plan written,
+/// parsed and read back from the manager.
 pub fn the_units_read_back<Runner: ProgramRunner>(
     guest: &mut CheckoutBootGuest<'_, Runner>,
 ) -> Result<String, GuestScriptRefusal> {

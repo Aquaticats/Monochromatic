@@ -6,8 +6,10 @@
 //!  The TypeScript driver scans one step word,
 //!  the shared four flags and its own `--image` and `--kernel-release`,
 //!  first occurrence winning and unknown flags ignored.
-//!  Clap still admits the command line through one grammar, as the ported
-//!  adoption CLI does, while the captured scan decides the values.
+//!  Clap still admits the command line through one grammar,
+//!  as the ported
+//!  adoption CLI does,
+//!  while the captured scan decides the values.
 
 use crate::check_guest_checkout_boot_constants::{
     DEFAULT_GUEST_NAME,
@@ -100,7 +102,8 @@ pub fn parse_options(argv: &[String]) -> CheckoutBootOptions {
     );
 }
 
-/// The recipe's own `--image` and `--kernel-release` words, in its order.
+/// The recipe's own `--image` and `--kernel-release` words,
+/// in its order.
 pub fn image_arguments(chosen: &CheckoutBootOptions) -> Vec<String> {
     let mut words: Vec<String> = Vec::new();
     if let Some(image) = chosen.image.as_deref() {

@@ -28,7 +28,8 @@ use crate::check_guest_checkout_boot_constants::{
 };
 use git_policy_cli_container_tests::guest_script_script_text::shell_quote;
 
-/// Refuse to reuse another run's pool or files, including a dangling link.
+/// Refuse to reuse another run's pool or files,
+/// including a dangling link.
 pub fn require_fresh_pool(
     name: &str,
     paths: &[&str],

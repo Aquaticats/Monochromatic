@@ -11,12 +11,15 @@ pub struct MigrationStep {
     pub name: String,
     /// The page's section the step belongs to.
     pub section: String,
-    /// The commands, run with `set -eu -x`.
+    /// The commands,
+    /// run with `set -eu -x`.
     pub commands: Vec<String>,
     /// Lines this step's log must carry.
     pub markers: Option<Vec<String>>,
-    /// The log this step writes, absent for the default name.
+    /// The log this step writes,
+    /// absent for the default name.
     pub log: Option<String>,
-    /// The bound this step gets, absent for the default.
+    /// The bound this step gets,
+    /// absent for the default.
     pub timeout_milliseconds: Option<i64>,
 }

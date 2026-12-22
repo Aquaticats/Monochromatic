@@ -62,7 +62,8 @@ fn flag_claims() -> Vec<String> {
     ];
 }
 
-/// The covered-entry reading step for one fault word, empty when none is named.
+/// The covered-entry reading step for one fault word,
+/// empty when none is named.
 pub fn unmounted_entry_step(fault_word: &str) -> Result<MigrationStep, GuestScriptRefusal> {
     if !fault_word.is_empty() && fault_word != THE_FLAG_IS_CLEARED {
         return Err(GuestScriptRefusal::plain(format!(

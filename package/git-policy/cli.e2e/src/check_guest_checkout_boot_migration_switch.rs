@@ -36,7 +36,9 @@ pub fn verify_the_files() -> Vec<String> {
     ];
 }
 
-/// Refuse a missing entry, different mount, inode swap or hidden file.
+/// Refuse a missing entry,
+/// different mount,
+/// inode swap or hidden file.
 pub fn require_the_empty_directory() -> Vec<String> {
     let recovery_folder: String = recovery();
     let original_path: String = original();
@@ -141,7 +143,8 @@ pub fn the_checkout_switch_step() -> MigrationStep {
     };
 }
 
-/// Restore the directory, keep the staged dataset and prove both sides.
+/// Restore the directory,
+/// keep the staged dataset and prove both sides.
 pub fn restore_the_original() -> Vec<String> {
     let recovery_folder: String = recovery();
     let original_path: String = original();

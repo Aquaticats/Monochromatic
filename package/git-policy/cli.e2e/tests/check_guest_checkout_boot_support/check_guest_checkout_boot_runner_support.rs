@@ -31,7 +31,8 @@ pub struct RecordingRunner {
     pub case_root: PathBuf,
     /// The case environment switches.
     pub environment: BTreeMap<String, String>,
-    /// The recorded calls, already normalized.
+    /// The recorded calls,
+    /// already normalized.
     pub calls: Vec<Value>,
     /// The visible child's captured standard output.
     pub visible_stdout: String,
@@ -57,7 +58,8 @@ impl RecordingRunner {
         };
     }
 
-    /// One environment switch, when set.
+    /// One environment switch,
+    /// when set.
     pub fn env_value(&self, name: &str) -> Option<&str> {
         return self.environment.get(name).map(String::as_str);
     }
@@ -170,7 +172,8 @@ impl RecordingRunner {
         self.write_shared(name.as_str(), bytes.as_slice(), mode);
     }
 
-    /// Remove one shared-folder file, ignoring absence.
+    /// Remove one shared-folder file,
+    /// ignoring absence.
     pub fn remove_shared(&self, name: &str) {
         let _ = fs::remove_file(self.shared_dir().join(name));
     }
