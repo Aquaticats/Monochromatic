@@ -2,7 +2,7 @@
  The commit, worktree and wrapper steps of the service-manager install proof.
  */
 
-import { NativeVerificationError, } from './native-verification-process.ts';
+import { NativeVerificationError, } from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 import {
   nonEmptyLines,
   statusOf,

@@ -4,7 +4,7 @@
   "description": "Resolve Pi settings and read optional JSON configuration without retaining parser input.",
   "type": "module",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.0.1",
   "module": "dist/final/node/index.mjs",
   "exports": {
     ".": {

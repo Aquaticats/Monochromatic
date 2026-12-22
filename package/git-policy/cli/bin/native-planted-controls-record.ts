@@ -18,7 +18,7 @@ import type { PlantedControl } from './native-planted-controls.ts';
 import {
   NativeVerificationError,
   runCommand,
-} from './native-verification-process.ts';
+} from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 
 /**
  Name of the record inside a campaign's evidence directory.

@@ -1,5 +1,5 @@
 /**
- Shell-free command execution and container cleanup shared by the native wrapper's container verification runners.
+ Shell-free command execution and container cleanup shared by the container verification runners.
 
  Every command runs from a complete argument array, so no shell ever interprets an argument.
  A command that cannot start, exceeds the capture limit, or exits nonzero without `allowFailure`

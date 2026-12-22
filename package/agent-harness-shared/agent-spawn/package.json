@@ -4,7 +4,7 @@
   "description": "Shared launch, generation limits and child results for spawn-pi and spawn-claude.",
   "type": "module",
   "private": true,
-  "version": "0.0.13",
+  "version": "0.0.14",
   "module": "dist/final/node/index.mjs",
   "exports": {
     ".": {

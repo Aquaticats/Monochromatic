@@ -34,7 +34,7 @@
     "@monochromatic-dev/type-guard-core": "workspace:*",
     "cidr-tools": "catalog:"
   },
-  "version": "0.0.76",
+  "version": "0.0.77",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

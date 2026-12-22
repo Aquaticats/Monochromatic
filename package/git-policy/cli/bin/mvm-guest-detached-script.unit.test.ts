@@ -34,7 +34,7 @@ import {
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import { createGateScratchDirectory, } from './stand-in-gate-programs-for-tests.ts';
-import { writeStandInNodePrograms, } from './stand-in-node-program-files-for-tests.ts';
+import { writeStandInNodePrograms, } from '@monochromatic-dev/test-harness-core/ts/stand-in-node-program-files-for-tests.ts';
 import { aWaitACaseStopsWaitingFor, } from './a-wait-a-case-stops-waiting-for.ts';
 
 /**

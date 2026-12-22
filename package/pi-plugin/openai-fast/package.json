@@ -4,7 +4,7 @@
   "description": "Native pi virtual OpenAI companions requesting priority through existing provider authentication",
   "type": "module",
   "private": true,
-  "version": "0.0.82",
+  "version": "0.0.83",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

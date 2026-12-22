@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/agent-harness-shared-terminal-title",
   "description": "Shared terminal title formatting helpers for agent harness integrations.",
   "type": "module",
-  "version": "0.0.86",
+  "version": "0.0.87",
   "private": false,
   "module": "dist/final/node/index.mjs",
   "exports": {

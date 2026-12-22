@@ -650,7 +650,10 @@ fn a_configuration_naming_the_removed_anonymous_function_rule_is_a_setup_error()
 
 /// A chromapm lock containing the linter pin for an isolated checkout.
 fn lock_with_pin(version: &str) -> String {
-    return serde_json::json!({ "tools": { (TOOL_ID): { "version": version } } }).to_string();
+    return format!(
+        "{{\"tools\":{{\"{TOOL_ID}\":{{\"version\":{}}}}}}}",
+        serde_json::Value::String(version.to_owned())
+    );
 }
 
 /// Every configuration rejection diagnostic names the running binary,
