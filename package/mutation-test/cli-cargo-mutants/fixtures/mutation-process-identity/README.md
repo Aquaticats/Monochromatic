@@ -6,7 +6,9 @@ Unapproved and non-final reference corpus for issue 6360.
 These files freeze the behavior of the shared mutation engine claim and process modules in
 `package/mutation-test/cli-cargo-mutants` before the Rust port.
 The Rust implementation and its nextest controls are checked against this corpus.
-No campaign, container, service or host process was started to capture it.
+No campaign,
+container,
+service or host process was started to capture it.
 
 ## Source revision and boundary
 
@@ -53,7 +55,9 @@ The supporting modules `error.ts` and `fs-guards.ts` define the error class and 
   malformed birth text and a namespace mismatch.
 - `foreign-process-scan.json`:
   `innerPidFromStatus` and `scanForOwner`,
-  including every standing (`alive`, `gone`, `unknown`),
+  including every standing (`alive`,
+  `gone`,
+  `unknown`),
   malformed `NSpid` lines,
   vanished entries,
   unreadable links,
@@ -73,8 +77,7 @@ The supporting modules `error.ts` and `fs-guards.ts` define the error class and 
   `ownPidsLimit`,
   `casesWithin`,
   `casesWithinRun`,
-  `processLimitMessage` and
-  `mentionsProcessLimit`,
+  `processLimitMessage` and `mentionsProcessLimit`,
   including missing and malformed `pids.max` values,
   unified and non-unified cgroup lines,
   environment variable forms and both diagnostic branches.
@@ -94,9 +97,12 @@ the capture's filesystem reader throws an `Error` with that message and code for
 
 The tokens in inputs and expected values are:
 
-- `<root>`: the disposable case root.
-- `<system-proc-root>`: the fake tree that stands for hardcoded `/proc` in the TypeScript source.
-- `<cgroup-root>`: the fake tree that stands for `/sys/fs/cgroup`.
+- `<root>`:
+  the disposable case root.
+- `<system-proc-root>`:
+  the fake tree that stands for hardcoded `/proc` in the TypeScript source.
+- `<cgroup-root>`:
+  the fake tree that stands for `/sys/fs/cgroup`.
 
 A returned unique symbol is recorded as `{"symbol":"<name>"}`.
 `expected` holds either `{"ok":true,"value":...}` or `{"ok":false,"error":{...}}`.
@@ -153,8 +159,10 @@ The capture script is disposable and is not committed.
 
 To replay one case against the TypeScript at the recorded revision:
 
-1. Create a disposable root and materialize `setup.dirs`, `setup.symlinks` and `setup.files`.
-2. Expand `<root>`, `<system-proc-root>` and `<cgroup-root>` for the operation being replayed.
+1. Create a disposable root and materialize `setup.dirs`,
+   `setup.symlinks` and `setup.files`.
+2. Expand `<root>`,
+   `<system-proc-root>` and `<cgroup-root>` for the operation being replayed.
 3. Make `setup.fsErrors` throw an `Error` with the recorded `code` and `message` for those paths.
 4. Import the module named by the fixture and call the case `operation` with `input`.
 5. Compare the returned value or thrown error against `expected` after the normalizations above.
