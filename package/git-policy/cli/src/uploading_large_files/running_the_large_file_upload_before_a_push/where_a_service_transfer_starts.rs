@@ -3,7 +3,7 @@
 //! Why:
 //!  A completed commit can be followed immediately by a worktree removal.
 //!  A Git or Git LFS child waiting for a server would keep that directory busy.
-//!  Retain the linked Git directory and original tree explicitly for configuration and attributes.
+//!  Verify the checkout and the shared repository agree before using stable paths for every child.
 //!  When an address uses the current directory the transfer still needs that directory.
 //!
 //! In TS you'd write (pseudocode):
@@ -13,7 +13,8 @@
 
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_location_without_git::RepoLayout;
 use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::bounded_query_run_of_one_command::QueryOutput;
-use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
+use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::{PushGit, run_query, run_query_awaiting};
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::disk_and_directory_facts::small_file_bytes;
 use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_with_overlay;
 use std::ffi::{OsStr, OsString};
 use std::path::Path;
@@ -81,13 +82,13 @@ fn independent(address: &str) -> bool {
 /// What:
 ///  A transfer context for the long-lived children only.
 /// Why:
-///  The earlier plan and every later coordination query still describe the committing worktree.
-///  The upload must see its configuration even when another branch is checked out in the main tree.
+///  Planning and coordination still describe the committing worktree.
+///  A candidate must pass a comparison of the two effective configurations before any transfer.
 ///  A failed or ambiguous URL check leaves the call where it was.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const env = { ...git.env, GIT_DIR: layout.gitDir, GIT_WORK_TREE: layout.worktreeRoot };
+/// const env = { ...git.env, GIT_DIR: layout.commonDir, GIT_WORK_TREE: mainRoot };
 /// return { ...git, env, cwd: layout.commonDir };
 /// ```
 pub(super) fn outside(
@@ -104,20 +105,13 @@ pub(super) fn outside(
     if !text.lines().all(independent) {
         return None;
     }
-    // A relative PATH entry would search for another program after changing directory.
-    for (key, value) in &git.environment {
-        if key != "PATH" {
-            continue;
-        }
-        for directory in std::env::split_paths(value) {
-            if directory.is_relative() {
-                return None;
-            }
-        }
+    if !independent_environment(&git.environment) || location.common_dir.file_name()? != ".git" {
+        return None;
     }
+    let root = location.common_dir.parent()?;
     let overlay = [
-        (OsString::from("GIT_DIR"), location.git_dir.clone().into_os_string()),
-        (OsString::from("GIT_WORK_TREE"), location.worktree_root.clone().into_os_string()),
+        (OsString::from("GIT_DIR"), location.common_dir.clone().into_os_string()),
+        (OsString::from("GIT_WORK_TREE"), root.as_os_str().to_owned()),
     ];
     return Some(PushGit {
         real_git: git.real_git.clone(),
@@ -125,6 +119,173 @@ pub(super) fn outside(
         environment: environment_with_overlay(&git.environment, &overlay),
         lfs: git.lfs,
     });
+}
+
+
+/// A program found on an absolute PATH or given by absolute path can be run
+/// from the shared repository. A relative file, a shell expression or an
+/// unrecognized invocation still needs the caller's directory.
+fn independent_program(value: &str) -> bool {
+    if value.is_empty() {
+        return true;
+    }
+    if value.contains(['\n', '\r', '\t', ' ', '\'', '"', '\\', ';', '|', ' run without accessing a real remote.
+#[cfg(test)]
+#[path = "where_a_service_transfer_starts_tests.rs"]
+mod tests;
+, '&', '`', '<', '>', '(', ')']) {
+        return false;
+    }
+    return Path::new(value).is_absolute() || (!value.contains('/') && !matches!(value, "." | ".."));
+}
+
+/// Git resolves a named helper through its own program search.
+/// Accept a simple absolute command and the store helper's absolute filename.
+/// An unknown command line can read a file relative to the checkout.
+fn independent_helper(value: &str) -> bool {
+    if let Some(command) = value.strip_prefix('!') {
+        let program = command.strip_suffix(" auth git-credential").unwrap_or(command);
+        return Path::new(program).is_absolute() && independent_program(program);
+    }
+    if let Some(file) = value.strip_prefix("store --file ").or_else(|| return value.strip_prefix("store --file=")) {
+        return Path::new(file).is_absolute() && independent_program(file);
+    }
+    return independent_program(value);
+}
+
+/// Directory-sensitive helper choices must be checked even for an absolute URL.
+/// Inputs stay in memory and never go into a notice or the log.
+fn independent_environment(environment: &[(OsString, OsString)]) -> bool {
+    for (name, value) in environment {
+        if name == "PATH" {
+            for directory in std::env::split_paths(value) {
+                if directory.is_relative() {
+                    return false;
+                }
+            }
+            continue;
+        }
+        let Some(key) = name.to_str() else {
+            return false;
+        };
+        if matches!(key, "GIT_SSH" | "GIT_SSH_COMMAND" | "GIT_PROXY_COMMAND" | "GIT_ASKPASS" | "SSH_ASKPASS")
+            && !value.to_str().is_some_and(independent_program)
+        {
+            return false;
+        }
+        if matches!(key, "GIT_SSL_CAINFO" | "GIT_SSL_CAPATH" | "GIT_SSL_CERT" | "GIT_SSL_KEY")
+            && !Path::new(value).is_absolute()
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+/// In Git's NUL-separated listing each key precedes its value by a newline.
+/// Remote helpers, SSH commands and transport files can depend on the cwd even
+/// when the effective configuration is identical in both checkouts.
+fn independent_setting(entry: &str) -> bool {
+    let (name, value) = entry.split_once('\n').unwrap_or((entry, ""));
+    let field = name.rsplit('.').next().unwrap_or(name);
+    if name == "core.worktree" {
+        return false;
+    }
+    if name.starts_with("credential.") && field == "helper" {
+        return independent_helper(value);
+    }
+    if matches!(name, "core.sshcommand" | "core.askpass" | "core.gitproxy" | "core.fsmonitor")
+        || (name.starts_with("remote.") && matches!(field, "receivepack" | "uploadpack" | "vcs"))
+        || (name.starts_with("lfs.customtransfer.") && field == "path")
+    {
+        return independent_program(value);
+    }
+    if name.starts_with("lfs.customtransfer.") && field == "args" {
+        return !value.contains('/') && independent_program(value);
+    }
+    if name == "lfs.storage" || (name.starts_with("http.") && matches!(field,
+        "sslcert" | "sslkey" | "sslcainfo" | "sslcapath" | "cookiefile" | "pinnedpubkey"
+            | "proxysslcert" | "proxysslkey" | "proxysslcainfo"))
+    {
+        return Path::new(value).is_absolute();
+    }
+    return true;
+}
+
+/// Compare effective settings rather than assuming a linked worktree has no
+/// config.worktree or conditional include. Never print or store the contents.
+fn same_settings(own: &QueryOutput, shared: &QueryOutput) -> bool {
+    if own.code != Some(0) || shared.code != Some(0) || own.stdout != shared.stdout {
+        return false;
+    }
+    let Ok(fields) = std::str::from_utf8(&own.stdout) else {
+        return false;
+    };
+    return fields.ends_with('\0') && fields.split_terminator('\0').all(independent_setting);
+}
+
+/// Worktree selection affects which conditional includes Git uses.
+fn settings_query() -> Vec<OsString> {
+    return ["config", "--null", "--list", "--includes"].into_iter().map(OsString::from).collect();
+}
+
+/// Use the same durable repository from the first LFS upload through the last
+/// Git command. A removed or recycled worktree registration is never consulted.
+pub(super) fn verified_transfer(
+    git: &PushGit,
+    location: Option<&RepoLayout>,
+    arguments: &[OsString],
+) -> Option<PushGit> {
+    let addresses = address_query(git, location, arguments)?;
+    let answer = run_query(git, &addresses).ok()?;
+    let candidate = outside(git, location, Some(&answer))?;
+    let keys = settings_query();
+    let own = run_query(git, &keys).ok()?;
+    let shared = run_query(&candidate, &keys).ok()?;
+    return same_settings(&own, &shared).then_some(candidate);
+}
+
+/// The service waits for its Git queries on its existing runtime.
+pub(super) async fn verified_transfer_awaiting(
+    git: &PushGit,
+    location: Option<&RepoLayout>,
+    arguments: &[OsString],
+) -> Option<PushGit> {
+    let addresses = address_query(git, location, arguments)?;
+    let answer = run_query_awaiting(git, &addresses).await.ok()?;
+    let candidate = outside(git, location, Some(&answer))?;
+    let keys = settings_query();
+    let (own, shared) = tokio::join!(run_query_awaiting(git, &keys), run_query_awaiting(&candidate, &keys));
+    return same_settings(&own.ok()?, &shared.ok()?).then_some(candidate);
+}
+
+/// Uncertain, non-regular or different checkout-specific LFS settings
+/// keep the upload in the linked worktree until the last transfer finishes.
+/// Called with repository discovery on the blocking pool.
+pub(super) fn shared_lfs_settings(location: Option<&RepoLayout>) -> bool {
+    let Some(repo) = location else {
+        return false;
+    };
+    if repo.git_dir == repo.common_dir {
+        return false;
+    }
+    let Some(root) = repo.common_dir.parent() else {
+        return false;
+    };
+    let first = repo.worktree_root.join(".lfsconfig");
+    let second = root.join(".lfsconfig");
+    match (std::fs::symlink_metadata(&first), std::fs::symlink_metadata(&second)) {
+        (Err(left), Err(right)) => {
+            return left.kind() == std::io::ErrorKind::NotFound && right.kind() == std::io::ErrorKind::NotFound;
+        }
+        (Ok(left), Ok(right)) if left.is_file() && right.is_file() && left.len() == right.len() => {
+            let Some(bytes) = small_file_bytes(&first) else {
+                return false;
+            };
+            return small_file_bytes(&second).as_ref() == Some(&bytes);
+        }
+        _ => return false,
+    }
 }
 
 /// The query and fallback controls run without accessing a real remote.

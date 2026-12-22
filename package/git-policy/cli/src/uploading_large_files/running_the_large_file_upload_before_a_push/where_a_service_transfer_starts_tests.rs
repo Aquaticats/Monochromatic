@@ -100,7 +100,7 @@ fn an_unresolved_or_directory_dependent_destination_keeps_the_current_directory(
 }
 
 #[test]
-fn the_transfer_keeps_the_original_worktree_and_git_directory_explicit() {
+fn the_transfer_never_needs_the_deleted_git_directory_or_linked_checkout() {
     let (git, location) = linked();
     let remote = addresses(b"/backup\ngit@example.invalid:path\nhttps://example.invalid/repo\n");
     let child = outside(&git, Some(&location), Some(&remote)).expect("independent destinations");
@@ -108,7 +108,8 @@ fn the_transfer_keeps_the_original_worktree_and_git_directory_explicit() {
     assert_eq!(git.cwd, location.worktree_root);
     assert_eq!(child.real_git, git.real_git);
     assert!(child.lfs);
-    for (key, path) in [("GIT_DIR", location.git_dir), ("GIT_WORK_TREE", location.worktree_root)] {
+    let root = location.common_dir.parent().expect("main checkout").to_path_buf();
+    for (key, path) in [("GIT_DIR", location.common_dir), ("GIT_WORK_TREE", root)] {
         let entry = (OsString::from(key), path.into_os_string());
         assert!(child.environment.contains(&entry));
         assert!(!git.environment.contains(&entry));
