@@ -64,8 +64,9 @@ Markdown pages are not hashed because their line wrapping is formatter-owned.
   are captured as reference data only.
   Their source ports stay with their own groups.
   The Rust tests here replay the captured calls through the two assigned
-  modules and through a line-preserving blanking adapter over the existing
-  `source_placement_code_regions::non_code_pieces_in` scanner.
+  modules and through a line-preserving test adapter over the existing
+  `crate_loop_source_characters` comment readers and
+  `crate_loop_source_literals` literal reader.
   The captured `roundSix` readings are checked against the counted re-export
   results that the assigned module produces for each recorded file text.
 - No live service,
