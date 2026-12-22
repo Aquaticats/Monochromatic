@@ -80,5 +80,5 @@ The Rust tests read `cases.json` and compare every case under the package's
 
 ```sh
 # package/git-policy/cli.container-tests/fixtures/split-syntax-in-code/README.md
-pants --no-pantsd export-codegen //package/git-policy/cli.container-tests:test.selected -- split_syntax_in_code
+pants --no-pantsd run //package/git-policy/cli.container-tests:test.selected -- --test split_syntax_in_code_lines_cases --test split_syntax_in_code_comment_cases --test split_syntax_in_code_declaration_cases --test split_syntax_in_code_scan_cases
 ```
