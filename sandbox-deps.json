@@ -657,10 +657,6 @@
         "kind": "workspace",
         "path": "package/agent-harness-shared/config-file"
       },
-      "@monochromatic-dev/caught-value-core": {
-        "kind": "workspace",
-        "path": "package/caught-value/core"
-      },
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
         "path": "package/config/rolldown"
@@ -2947,10 +2943,6 @@
         "kind": "workspace",
         "path": "package/config/typescript"
       },
-      "@monochromatic-dev/logger-core": {
-        "kind": "workspace",
-        "path": "package/logger/core"
-      },
       "@monochromatic-dev/mutation-test-cli-cargo-mutants": {
         "kind": "workspace",
         "path": "package/mutation-test/cli-cargo-mutants"
@@ -3872,6 +3864,10 @@
       "@monochromatic-dev/const-core": {
         "kind": "workspace",
         "path": "package/const/core"
+      },
+      "@monochromatic-dev/container-limit-core": {
+        "kind": "workspace",
+        "path": "package/container-limit/core"
       },
       "@monochromatic-dev/env-local-json-core": {
         "kind": "workspace",
@@ -5968,6 +5964,16 @@
       "valibot": {
         "kind": "store",
         "version": "1.6.0(typescript@7.1.2)"
+      }
+    },
+    "package/search-shadow/cli": {
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
       }
     },
     "package/shell-argument/core": {
