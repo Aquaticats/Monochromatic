@@ -3447,7 +3447,7 @@ An open file can force Git to put the clone back.
 Close the file before retrying removal.
 What a removal prints about another clone's staging folder treats an ended service attempt as an ended command:
 its empty folder,
-record and claim go under the same proofs,
+any record the handler left and its claim go under the same proofs,
 or stay with the reason,
 while a claim whose attempt is still at work stays with a sentence naming its process and what the person can do.
 A removal's staging notices name the staging folder of the clone being removed,

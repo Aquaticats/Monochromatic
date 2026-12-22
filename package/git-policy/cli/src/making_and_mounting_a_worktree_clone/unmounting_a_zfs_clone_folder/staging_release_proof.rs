@@ -36,25 +36,38 @@ pub(crate) fn recorded_answer(guid: DatasetGuid) -> Result<Option<CloneMountRece
     };
 }
 
-/// The writer and permissions are checked on the descriptor that supplies the bytes.
-/// UID zero belongs to the root handler.
-/// A report read without this check cannot justify deletion.
+/// What:
+///  The root handler's record of what it bound onto the folder,
+///  or nothing where it bound nothing.
+/// Why:
+///  The handler writes its record before it binds anything,
+///  so a folder without one was never touched by it.
+///  A handler that unmounts a clone at its slot,
+///  as every one since 2026-12-16 does,
+///  writes none (issue 7227).
+///  A record still being written keeps the folder too:
+///  the cleanup looks for it on its own (`matching_temporary`).
+///  The writer and permissions are checked on the descriptor that supplies the bytes.
+///  UID zero belongs to the root handler.
+///  A report read without this check cannot justify deletion.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function recordedFolder(cache: Handle, guid: DatasetGuid): StagedFolderRecord | undefined
+/// ```
 fn recorded_folder(
     cache: &File,
     guid: DatasetGuid,
-) -> Result<StagedFolderRecord, String> {
+) -> Result<Option<StagedFolderRecord>, String> {
     let stored_text = match read_record_from(cache, guid, Some(libc::uid_t::MIN)) {
         Ok(text) => text,
         Err(error) => return Err(error.message()),
     };
     let Some(text) = stored_text else {
-        return Err(format!(
-            "the handler left no staging record for clone {}. Keep the folder and retry the removal when the clone is free",
-            guid.file_name()
-        ));
+        return Ok(None);
     };
     return match record_from_text(&text, guid) {
-        Ok(record) => Ok(record),
+        Ok(record) => Ok(Some(record)),
         Err(error) => Err(error.message()),
     };
 }
@@ -206,7 +219,16 @@ pub(super) fn verify_release(
     claim: &StagingClaim,
     answer: Option<&SavedAnswer>,
 ) -> Result<(), String> {
-    let record = recorded_folder(cache, claim.guid)?;
+    // What: a folder the handler never bound anything onto needs no answer of the handler's.
+    // Why:  the caller still proves the claim's owner, the folder's identity, the mount table and that it is empty.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (record === undefined) return;
+    // ```
+    let Some(record) = recorded_folder(cache, claim.guid)? else {
+        return Ok(());
+    };
     let boot = match read_plain_text(Path::new(BOOT_ID_PATH)) {
         Ok(boot) => boot,
         Err(error) => return Err(format!("could not read the boot ID: {error}")),
