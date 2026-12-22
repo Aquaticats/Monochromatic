@@ -16,6 +16,16 @@ import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/t
 const PROMPT = 'recorder@recording:~$ ';
 
 /**
+ Shell text of the stand-in download file, whose SHA-256 the lock records.
+ */
+const STANDIN_DOWNLOAD = [
+  '#!/bin/sh',
+  '# Stand-in download for the recording: an invented trimly 1.4.0.',
+  'echo "trimly 1.4.0: checked 3 files"',
+  '',
+].join('\n',);
+
+/**
  What the recorder types and waits for.
  */
 const scenario: Scenario = {
@@ -34,7 +44,7 @@ const scenario: Scenario = {
     },
     {
       path: 'standin/downloads/trimly-1.4.0-linux-x64',
-      from: 'files/trimly-1.4.0-linux-x64',
+      content: STANDIN_DOWNLOAD,
     },
   ],
   steps: [

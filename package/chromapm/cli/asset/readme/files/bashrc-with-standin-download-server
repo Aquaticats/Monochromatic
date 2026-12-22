@@ -1,6 +1,0 @@
-# Stand-in setup for the recording: openssl serves the invented file on loopback and the exposure folder joins PATH.
-export SSL_CERT_FILE="$HOME/standin/cert.pem"
-export PATH="$HOME/.cache/chromapm-bin:$PATH"
-openssl req -x509 -newkey rsa:2048 -nodes -keyout "$HOME/standin/key.pem" -out "$HOME/standin/cert.pem" -days 1 -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1 -addext basicConstraints=critical,CA:FALSE -addext keyUsage=critical,digitalSignature -addext extendedKeyUsage=serverAuth >/dev/null 2>&1
-(cd "$HOME/standin" && openssl s_server -quiet -accept 8443 -cert cert.pem -key key.pem -WWW >"$HOME/standin/server.log" 2>&1 &)
-until curl --insecure --silent --output /dev/null --max-time 2 https://127.0.0.1:8443/downloads/trimly-1.4.0-linux-x64; do sleep 0.05; done

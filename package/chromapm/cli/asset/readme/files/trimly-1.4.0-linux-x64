@@ -1,3 +1,0 @@
-#!/bin/sh
-# Stand-in download for the recording: an invented trimly 1.4.0.
-echo "trimly 1.4.0: checked 3 files"

@@ -21,6 +21,29 @@ const PROMPT = 'recorder@recording:~$ ';
 const PROGRAM_OUTPUT = 'trimly 1.4.0: checked 3 files';
 
 /**
+ Shell text of the stand-in download file, whose SHA-256 the lock records.
+ */
+const STANDIN_DOWNLOAD = [
+  '#!/bin/sh',
+  '# Stand-in download for the recording: an invented trimly 1.4.0.',
+  `echo "${PROGRAM_OUTPUT}"`,
+  '',
+].join('\n',);
+
+/**
+ Startup of the invented home's `.bashrc`, which prepares the stand-in server
+ and puts the exposure folder on `PATH` before the first prompt.
+ */
+const STANDIN_SETUP = [
+  '# Stand-in setup for the recording: openssl serves the invented file on loopback and the exposure folder joins PATH.',
+  'export SSL_CERT_FILE="$HOME/standin/cert.pem"',
+  'export PATH="$HOME/.cache/chromapm-bin:$PATH"',
+  'openssl req -x509 -newkey rsa:2048 -nodes -keyout "$HOME/standin/key.pem" -out "$HOME/standin/cert.pem" -days 1 -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1 -addext basicConstraints=critical,CA:FALSE -addext keyUsage=critical,digitalSignature -addext extendedKeyUsage=serverAuth >/dev/null 2>&1',
+  '(cd "$HOME/standin" && openssl s_server -quiet -accept 8443 -cert cert.pem -key key.pem -WWW >"$HOME/standin/server.log" 2>&1 &)',
+  'until curl --insecure --silent --output /dev/null --max-time 2 https://127.0.0.1:8443/downloads/trimly-1.4.0-linux-x64; do sleep 0.05; done',
+  '',
+].join('\n',);
+/**
  What the recorder types and waits for.
  */
 const scenario: Scenario = {
@@ -31,7 +54,7 @@ const scenario: Scenario = {
   sampleFiles: [
     {
       path: '.bashrc',
-      from: 'files/bashrc-with-standin-download-server',
+      content: STANDIN_SETUP,
     },
     {
       path: 'chromapm.plan.jsonc',
@@ -43,7 +66,7 @@ const scenario: Scenario = {
     },
     {
       path: 'standin/downloads/trimly-1.4.0-linux-x64',
-      from: 'files/trimly-1.4.0-linux-x64',
+      content: STANDIN_DOWNLOAD,
     },
   ],
   steps: [
