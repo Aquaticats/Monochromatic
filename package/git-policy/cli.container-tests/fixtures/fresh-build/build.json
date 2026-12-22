@@ -1,0 +1,993 @@
+{
+  "about": "The buildFresh step over disposable project trees and inert cargo stand-ins.",
+  "captureRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "sources": [
+    "package/git-policy/cli/bin/native-build-fresh.ts",
+    "package/git-policy/cli/bin/native-build-fresh-steps.ts",
+    "package/git-policy/cli/bin/native-build-fresh-workspace.ts"
+  ],
+  "recordKind": "build-step-invocation-and-result",
+  "packageTree": {
+    "manifest": "package-tree/Cargo.toml.fixture",
+    "sources": [
+      "package-tree/src/main.rs.fixture"
+    ],
+    "materialize": {
+      "package-tree/Cargo.toml.fixture": "Cargo.toml",
+      "package-tree/src/main.rs.fixture": "src/main.rs"
+    }
+  },
+  "normalizedFields": [
+    "the disposable case root is written <root>",
+    "the stand-in cargo program path is written <cargo>",
+    "a missing program reading error inside the refusal sentence is written <runtime-error>",
+    "the SyntaxError text of malformed metadata and the operating system error of a missing package directory are written <runtime-error>"
+  ],
+  "cases": [
+    {
+      "name": "accepted-dev-build",
+      "operation": "build-fresh",
+      "input": {
+        "packageTree": "package-tree",
+        "existingArtifact": null,
+        "missingCrate": false,
+        "binName": "probe",
+        "profile": "dev",
+        "standIn": {
+          "calls": {
+            "metadata": {
+              "stdout": "{\n  \"workspace_root\": \"<root>/crate\",\n  \"target_directory\": \"<root>/crate/target\",\n  \"packages\": [\n    {\n      \"name\": \"probe\",\n      \"manifest_path\": \"<root>/crate/Cargo.toml\"\n    }\n  ]\n}",
+              "stderr": "",
+              "status": 0
+            },
+            "clean": {
+              "stdout": "",
+              "stderr": "",
+              "status": 0
+            },
+            "build": {
+              "stdout": "",
+              "stderr": "",
+              "status": 0,
+              "writesArtifact": "FROM_THESE_SOURCES\n"
+            }
+          }
+        }
+      },
+      "expected": {
+        "result": {
+          "artifactPath": "<root>/crate/target/debug/probe",
+          "targetDirectory": "<root>/crate/target",
+          "member": "probe"
+        },
+        "artifactAfter": {
+          "present": true,
+          "content": "FROM_THESE_SOURCES\n"
+        },
+        "invocations": [
+          {
+            "cwd": "<root>/crate",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--no-deps",
+              "--format-version",
+              "1"
+            ],
+            "artifactPresentBefore": false
+          },
+          {
+            "cwd": "<root>/crate",
+            "args": [
+              "clean",
+              "--offline",
+              "--package",
+              "probe"
+            ],
+            "artifactPresentBefore": false
+          },
+          {
+            "cwd": "<root>/crate",
+            "args": [
+              "build",
+              "--locked",
+              "--offline",
+              "--bin",
+              "probe"
+            ],
+            "artifactPresentBefore": false
+          }
+        ],
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "accepted-removes-earlier-program",
+      "operation": "build-fresh",
+      "input": {
+        "packageTree": "package-tree",
+        "existingArtifact": "FROM_THE_STATE_AN_EARLIER_BUILD_MADE\n",
+        "missingCrate": false,
+        "binName": "probe",
+        "profile": "dev",
+        "standIn": {
+          "calls": {
+            "metadata": {
+              "stdout": "{\n  \"workspace_root\": \"<root>/crate\",\n  \"target_directory\": \"<root>/crate/target\",\n  \"packages\": [\n    {\n      \"name\": \"probe\",\n      \"manifest_path\": \"<root>/crate/Cargo.toml\"\n    }\n  ]\n}",
+              "stderr": "",
+              "status": 0
+            },
+            "clean": {
+              "stdout": "",
+              "stderr": "",
+              "status": 0
+            },
+            "build": {
+              "stdout": "",
+              "stderr": "",
+              "status": 0,
+              "writesArtifact": "FROM_THESE_SOURCES\n"
+            }
+          }
+        }
+      },
+      "expected": {
+        "result": {
+          "artifactPath": "<root>/crate/target/debug/probe",
+          "targetDirectory": "<root>/crate/target",
+          "member": "probe"
+        },
+        "artifactAfter": {
+          "present": true,
+          "content": "FROM_THESE_SOURCES\n"
+        },
+        "invocations": [
+          {
+            "cwd": "<root>/crate",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--no-deps",
+              "--format-version",
+              "1"
+            ],
+            "artifactPresentBefore": true
+          },
+          {
+            "cwd": "<root>/crate",
+            "args": [
+              "clean",
+              "--offline",
+              "--package",
+              "probe"
+            ],
+            "artifactPresentBefore": false
+          },
+          {
+            "cwd": "<root>/crate",
+            "args": [
+              "build",
+              "--locked",
+              "--offline",
+              "--bin",
+              "probe"
+            ],
+            "artifactPresentBefore": false
+          }
+        ],
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "accepted-dev-build-with-build-directory",
+      "operation": "build-fresh",
+      "input": {
+        "packageTree": "package-tree",
+        "existingArtifact": null,
+        "missingCrate": false,
+        "binName": "probe",
+        "profile": "dev",
+        "standIn": {
+          "calls": {
+            "metadata": {
+              "stdout": "{\n  \"workspace_root\": \"<root>/crate\",\n  \"target_directory\": \"<root>/crate/target\",\n  \"build_directory\": \"<root>/crate/target/build\",\n  \"packages\": [\n    {\n      \"name\": \"probe\",\n      \"manifest_path\": \"<root>/crate/Cargo.toml\"\n    }\n  ]\n}",
+              "stderr": "",
+              "status": 0
+            },
+            "clean": {
+              "stdout": "",
+              "stderr": "",
+              "status": 0
+            },
+            "build": {
+              "stdout": "",
+              "stderr": "",
+              "status": 0,
+              "writesArtifact": "FROM_THESE_SOURCES\n"
+            }
+          }
+        }
+      },
+      "expected": {
+        "result": {
+          "artifactPath": "<root>/crate/target/debug/probe",
+          "targetDirectory": "<root>/crate/target",
+          "buildDirectory": "<root>/crate/target/build",
+          "member": "probe"
+        },
+        "artifactAfter": {
+          "present": true,
+          "content": "FROM_THESE_SOURCES\n"
+        },
+        "invocations": [
+          {
+            "cwd": "<root>/crate",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--no-deps",
+              "--format-version",
+              "1"
+            ],
+            "artifactPresentBefore": false
+          },
+          {
+            "cwd": "<root>/crate",
+            "args": [
+              "clean",
+              "--offline",
+              "--package",
+              "probe"
+            ],
+            "artifactPresentBefore": false
+          },
+          {
+            "cwd": "<root>/crate",
+            "args": [
+              "build",
+              "--locked",
+              "--offline",
+              "--bin",
+              "probe"
+            ],
+            "artifactPresentBefore": false
+          }
+        ],
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "accepted-release-build",
+      "operation": "build-fresh",
+      "input": {
+        "packageTree": "package-tree",
+        "existingArtifact": null,
+        "missingCrate": false,
+        "binName": "probe",
+        "profile": "release",
+        "standIn": {
+          "calls": {
+            "metadata": {
+              "stdout": "{\n  \"workspace_root\": \"<root>/crate\",\n  \"target_directory\": \"<root>/crate/target\",\n  \"packages\": [\n    {\n      \"name\": \"probe\",\n      \"manifest_path\": \"<root>/crate/Cargo.toml\"\n    }\n  ]\n}",
+              "stderr": "",
+              "status": 0
+            },
+            "clean": {
+              "stdout": "",
+              "stderr": "",
+              "status": 0
+            },
+            "build": {
+              "stdout": "",
+              "stderr": "",
+              "status": 0,
+              "writesArtifact": "FROM_THESE_SOURCES\n"
+            }
+          }
+        }
+      },
+      "expected": {
+        "result": {
+          "artifactPath": "<root>/crate/target/release/probe",
+          "targetDirectory": "<root>/crate/target",
+          "member": "probe"
+        },
+        "artifactAfter": {
+          "present": true,
+          "content": "FROM_THESE_SOURCES\n"
+        },
+        "invocations": [
+          {
+            "cwd": "<root>/crate",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--no-deps",
+              "--format-version",
+              "1"
+            ],
+            "artifactPresentBefore": false
+          },
+          {
+            "cwd": "<root>/crate",
+            "args": [
+              "clean",
+              "--release",
+              "--offline",
+              "--package",
+              "probe"
+            ],
+            "artifactPresentBefore": false
+          },
+          {
+            "cwd": "<root>/crate",
+            "args": [
+              "build",
+              "--locked",
+              "--offline",
+              "--release",
+              "--bin",
+              "probe"
+            ],
+            "artifactPresentBefore": false
+          }
+        ],
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "rejected-foreign-target-directory",
+      "operation": "build-fresh",
+      "input": {
+        "packageTree": "package-tree",
+        "existingArtifact": "FROM_THE_STATE_AN_EARLIER_BUILD_MADE\n",
+        "missingCrate": false,
+        "binName": "probe",
+        "profile": "dev",
+        "standIn": {
+          "calls": {
+            "metadata": {
+              "stdout": "{\n  \"workspace_root\": \"<root>/crate\",\n  \"target_directory\": \"<root>/moved-target\",\n  \"packages\": [\n    {\n      \"name\": \"probe\",\n      \"manifest_path\": \"<root>/crate/Cargo.toml\"\n    }\n  ]\n}",
+              "stderr": "",
+              "status": 0
+            },
+            "clean": {
+              "stdout": "",
+              "stderr": "",
+              "status": 0
+            },
+            "build": {
+              "stdout": "",
+              "stderr": "",
+              "status": 0,
+              "writesArtifact": "FROM_THESE_SOURCES\n"
+            }
+          }
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "NativeBuildFreshError",
+          "message": "Cargo puts final artifacts in <root>/moved-target, which is not this package's own <root>/crate/target, so a build here would leave a program at the path this package's tasks name untouched; unset CARGO_TARGET_DIR, and any build target directory a Cargo configuration sets, and build again"
+        },
+        "artifactAfter": {
+          "present": true,
+          "content": "FROM_THE_STATE_AN_EARLIER_BUILD_MADE\n"
+        },
+        "invocations": [
+          {
+            "cwd": "<root>/crate",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--no-deps",
+              "--format-version",
+              "1"
+            ],
+            "artifactPresentBefore": true
+          }
+        ],
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "rejected-workspace-without-this-package",
+      "operation": "build-fresh",
+      "input": {
+        "packageTree": "package-tree",
+        "existingArtifact": "FROM_THE_STATE_AN_EARLIER_BUILD_MADE\n",
+        "missingCrate": false,
+        "binName": "probe",
+        "profile": "dev",
+        "standIn": {
+          "calls": {
+            "metadata": {
+              "stdout": "{\n  \"workspace_root\": \"<root>/w\",\n  \"target_directory\": \"<root>/crate/target\",\n  \"packages\": [\n    {\n      \"name\": \"probe\",\n      \"manifest_path\": \"<root>/elsewhere/Cargo.toml\"\n    }\n  ]\n}",
+              "stderr": "",
+              "status": 0
+            },
+            "clean": {
+              "stdout": "",
+              "stderr": "",
+              "status": 0
+            },
+            "build": {
+              "stdout": "",
+              "stderr": "",
+              "status": 0,
+              "writesArtifact": "FROM_THESE_SOURCES\n"
+            }
+          }
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "message": "no member of the workspace at <root>/w holds the manifest <root>/crate/Cargo.toml, so this build cannot say which crate to clean and build"
+        },
+        "artifactAfter": {
+          "present": true,
+          "content": "FROM_THE_STATE_AN_EARLIER_BUILD_MADE\n"
+        },
+        "invocations": [
+          {
+            "cwd": "<root>/crate",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--no-deps",
+              "--format-version",
+              "1"
+            ],
+            "artifactPresentBefore": true
+          }
+        ],
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "rejected-metadata-command-failed",
+      "operation": "build-fresh",
+      "input": {
+        "packageTree": "package-tree",
+        "existingArtifact": "FROM_THE_STATE_AN_EARLIER_BUILD_MADE\n",
+        "missingCrate": false,
+        "binName": "probe",
+        "profile": "dev",
+        "standIn": {
+          "calls": {
+            "metadata": {
+              "stdout": "",
+              "stderr": "metadata stand-in refused\n",
+              "status": 1
+            },
+            "clean": {
+              "stdout": "",
+              "stderr": "",
+              "status": 0
+            },
+            "build": {
+              "stdout": "",
+              "stderr": "",
+              "status": 0,
+              "writesArtifact": "FROM_THESE_SOURCES\n"
+            }
+          }
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "<cargo> metadata failed (status 1, signal none). metadata stand-in refused\n"
+        },
+        "artifactAfter": {
+          "present": true,
+          "content": "FROM_THE_STATE_AN_EARLIER_BUILD_MADE\n"
+        },
+        "invocations": [
+          {
+            "cwd": "<root>/crate",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--no-deps",
+              "--format-version",
+              "1"
+            ],
+            "artifactPresentBefore": true
+          }
+        ],
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "rejected-metadata-writes-not-json",
+      "operation": "build-fresh",
+      "input": {
+        "packageTree": "package-tree",
+        "existingArtifact": "FROM_THE_STATE_AN_EARLIER_BUILD_MADE\n",
+        "missingCrate": false,
+        "binName": "probe",
+        "profile": "dev",
+        "standIn": {
+          "calls": {
+            "metadata": {
+              "stdout": "{",
+              "stderr": "",
+              "status": 0
+            },
+            "clean": {
+              "stdout": "",
+              "stderr": "",
+              "status": 0
+            },
+            "build": {
+              "stdout": "",
+              "stderr": "",
+              "status": 0,
+              "writesArtifact": "FROM_THESE_SOURCES\n"
+            }
+          }
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "SyntaxError",
+          "message": "<runtime-error>"
+        },
+        "artifactAfter": {
+          "present": true,
+          "content": "FROM_THE_STATE_AN_EARLIER_BUILD_MADE\n"
+        },
+        "invocations": [
+          {
+            "cwd": "<root>/crate",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--no-deps",
+              "--format-version",
+              "1"
+            ],
+            "artifactPresentBefore": true
+          }
+        ],
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "rejected-clean-command-failed",
+      "operation": "build-fresh",
+      "input": {
+        "packageTree": "package-tree",
+        "existingArtifact": "FROM_THE_STATE_AN_EARLIER_BUILD_MADE\n",
+        "missingCrate": false,
+        "binName": "probe",
+        "profile": "dev",
+        "standIn": {
+          "calls": {
+            "metadata": {
+              "stdout": "{\n  \"workspace_root\": \"<root>/crate\",\n  \"target_directory\": \"<root>/crate/target\",\n  \"packages\": [\n    {\n      \"name\": \"probe\",\n      \"manifest_path\": \"<root>/crate/Cargo.toml\"\n    }\n  ]\n}",
+              "stderr": "",
+              "status": 0
+            },
+            "clean": {
+              "stdout": "",
+              "stderr": "clean stand-in refused\n",
+              "status": 1
+            },
+            "build": {
+              "stdout": "",
+              "stderr": "",
+              "status": 0,
+              "writesArtifact": "FROM_THESE_SOURCES\n"
+            }
+          }
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "<cargo> clean failed (status 1, signal none). "
+        },
+        "artifactAfter": {
+          "present": false
+        },
+        "invocations": [
+          {
+            "cwd": "<root>/crate",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--no-deps",
+              "--format-version",
+              "1"
+            ],
+            "artifactPresentBefore": true
+          },
+          {
+            "cwd": "<root>/crate",
+            "args": [
+              "clean",
+              "--offline",
+              "--package",
+              "probe"
+            ],
+            "artifactPresentBefore": false
+          }
+        ],
+        "stdout": "",
+        "stderr": "clean stand-in refused\n"
+      }
+    },
+    {
+      "name": "rejected-build-command-failed",
+      "operation": "build-fresh",
+      "input": {
+        "packageTree": "package-tree",
+        "existingArtifact": "FROM_THE_STATE_AN_EARLIER_BUILD_MADE\n",
+        "missingCrate": false,
+        "binName": "probe",
+        "profile": "dev",
+        "standIn": {
+          "calls": {
+            "metadata": {
+              "stdout": "{\n  \"workspace_root\": \"<root>/crate\",\n  \"target_directory\": \"<root>/crate/target\",\n  \"packages\": [\n    {\n      \"name\": \"probe\",\n      \"manifest_path\": \"<root>/crate/Cargo.toml\"\n    }\n  ]\n}",
+              "stderr": "",
+              "status": 0
+            },
+            "clean": {
+              "stdout": "",
+              "stderr": "clean stand-in spoke\n",
+              "status": 0
+            },
+            "build": {
+              "stdout": "",
+              "stderr": "build stand-in refused\n",
+              "status": 2,
+              "writesArtifact": null
+            }
+          }
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "<cargo> build failed (status 2, signal none). "
+        },
+        "artifactAfter": {
+          "present": false
+        },
+        "invocations": [
+          {
+            "cwd": "<root>/crate",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--no-deps",
+              "--format-version",
+              "1"
+            ],
+            "artifactPresentBefore": true
+          },
+          {
+            "cwd": "<root>/crate",
+            "args": [
+              "clean",
+              "--offline",
+              "--package",
+              "probe"
+            ],
+            "artifactPresentBefore": false
+          },
+          {
+            "cwd": "<root>/crate",
+            "args": [
+              "build",
+              "--locked",
+              "--offline",
+              "--bin",
+              "probe"
+            ],
+            "artifactPresentBefore": false
+          }
+        ],
+        "stdout": "",
+        "stderr": "clean stand-in spoke\nbuild stand-in refused\n"
+      }
+    },
+    {
+      "name": "rejected-build-killed-by-signal",
+      "operation": "build-fresh",
+      "input": {
+        "packageTree": "package-tree",
+        "existingArtifact": "FROM_THE_STATE_AN_EARLIER_BUILD_MADE\n",
+        "missingCrate": false,
+        "binName": "probe",
+        "profile": "dev",
+        "standIn": {
+          "calls": {
+            "metadata": {
+              "stdout": "{\n  \"workspace_root\": \"<root>/crate\",\n  \"target_directory\": \"<root>/crate/target\",\n  \"packages\": [\n    {\n      \"name\": \"probe\",\n      \"manifest_path\": \"<root>/crate/Cargo.toml\"\n    }\n  ]\n}",
+              "stderr": "",
+              "status": 0
+            },
+            "clean": {
+              "stdout": "",
+              "stderr": "",
+              "status": 0
+            },
+            "build": {
+              "stdout": "",
+              "stderr": "",
+              "status": 0,
+              "signal": "SIGTERM",
+              "writesArtifact": null
+            }
+          }
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "<cargo> build failed (status none, signal SIGTERM). "
+        },
+        "artifactAfter": {
+          "present": false
+        },
+        "invocations": [
+          {
+            "cwd": "<root>/crate",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--no-deps",
+              "--format-version",
+              "1"
+            ],
+            "artifactPresentBefore": true
+          },
+          {
+            "cwd": "<root>/crate",
+            "args": [
+              "clean",
+              "--offline",
+              "--package",
+              "probe"
+            ],
+            "artifactPresentBefore": false
+          },
+          {
+            "cwd": "<root>/crate",
+            "args": [
+              "build",
+              "--locked",
+              "--offline",
+              "--bin",
+              "probe"
+            ],
+            "artifactPresentBefore": false
+          }
+        ],
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "rejected-build-ended-with-no-program",
+      "operation": "build-fresh",
+      "input": {
+        "packageTree": "package-tree",
+        "existingArtifact": "FROM_THE_STATE_AN_EARLIER_BUILD_MADE\n",
+        "missingCrate": false,
+        "binName": "probe",
+        "profile": "dev",
+        "standIn": {
+          "calls": {
+            "metadata": {
+              "stdout": "{\n  \"workspace_root\": \"<root>/crate\",\n  \"target_directory\": \"<root>/crate/target\",\n  \"packages\": [\n    {\n      \"name\": \"probe\",\n      \"manifest_path\": \"<root>/crate/Cargo.toml\"\n    }\n  ]\n}",
+              "stderr": "",
+              "status": 0
+            },
+            "clean": {
+              "stdout": "",
+              "stderr": "",
+              "status": 0
+            },
+            "build": {
+              "stdout": "",
+              "stderr": "",
+              "status": 0,
+              "writesArtifact": null
+            }
+          }
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "NativeBuildFreshError",
+          "message": "the build ended successfully and <root>/crate/target/debug/probe holds no program (reading it answered: <runtime-error>); Cargo puts this profile in the target directory <root>/crate/target, Cargo named no build directory, so `CARGO_TARGET_DIR` or a Cargo configuration may have moved the program a task names. Run `cargo clean --package probe` in <root>/crate and build again, and report this if the program is still absent"
+        },
+        "artifactAfter": {
+          "present": false
+        },
+        "invocations": [
+          {
+            "cwd": "<root>/crate",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--no-deps",
+              "--format-version",
+              "1"
+            ],
+            "artifactPresentBefore": true
+          },
+          {
+            "cwd": "<root>/crate",
+            "args": [
+              "clean",
+              "--offline",
+              "--package",
+              "probe"
+            ],
+            "artifactPresentBefore": false
+          },
+          {
+            "cwd": "<root>/crate",
+            "args": [
+              "build",
+              "--locked",
+              "--offline",
+              "--bin",
+              "probe"
+            ],
+            "artifactPresentBefore": false
+          }
+        ],
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "rejected-build-ended-with-no-program-with-build-directory",
+      "operation": "build-fresh",
+      "input": {
+        "packageTree": "package-tree",
+        "existingArtifact": null,
+        "missingCrate": false,
+        "binName": "probe",
+        "profile": "dev",
+        "standIn": {
+          "calls": {
+            "metadata": {
+              "stdout": "{\n  \"workspace_root\": \"<root>/crate\",\n  \"target_directory\": \"<root>/crate/target\",\n  \"build_directory\": \"<root>/crate/target/build\",\n  \"packages\": [\n    {\n      \"name\": \"probe\",\n      \"manifest_path\": \"<root>/crate/Cargo.toml\"\n    }\n  ]\n}",
+              "stderr": "",
+              "status": 0
+            },
+            "clean": {
+              "stdout": "",
+              "stderr": "",
+              "status": 0
+            },
+            "build": {
+              "stdout": "",
+              "stderr": "",
+              "status": 0,
+              "writesArtifact": null
+            }
+          }
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "NativeBuildFreshError",
+          "message": "the build ended successfully and <root>/crate/target/debug/probe holds no program (reading it answered: <runtime-error>); Cargo puts this profile in the target directory <root>/crate/target, Cargo's build directory is <root>/crate/target/build, so `CARGO_TARGET_DIR` or a Cargo configuration may have moved the program a task names. Run `cargo clean --package probe` in <root>/crate and build again, and report this if the program is still absent"
+        },
+        "artifactAfter": {
+          "present": false
+        },
+        "invocations": [
+          {
+            "cwd": "<root>/crate",
+            "args": [
+              "metadata",
+              "--locked",
+              "--offline",
+              "--no-deps",
+              "--format-version",
+              "1"
+            ],
+            "artifactPresentBefore": false
+          },
+          {
+            "cwd": "<root>/crate",
+            "args": [
+              "clean",
+              "--offline",
+              "--package",
+              "probe"
+            ],
+            "artifactPresentBefore": false
+          },
+          {
+            "cwd": "<root>/crate",
+            "args": [
+              "build",
+              "--locked",
+              "--offline",
+              "--bin",
+              "probe"
+            ],
+            "artifactPresentBefore": false
+          }
+        ],
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "rejected-missing-package-directory",
+      "operation": "build-fresh",
+      "input": {
+        "packageTree": "package-tree",
+        "existingArtifact": null,
+        "missingCrate": true,
+        "binName": "probe",
+        "profile": "dev",
+        "standIn": {
+          "calls": {
+            "metadata": {
+              "stdout": "{\n  \"workspace_root\": \"<root>/crate\",\n  \"target_directory\": \"<root>/crate/target\",\n  \"packages\": [\n    {\n      \"name\": \"probe\",\n      \"manifest_path\": \"<root>/crate/Cargo.toml\"\n    }\n  ]\n}",
+              "stderr": "",
+              "status": 0
+            },
+            "clean": {
+              "stdout": "",
+              "stderr": "",
+              "status": 0
+            },
+            "build": {
+              "stdout": "",
+              "stderr": "",
+              "status": 0,
+              "writesArtifact": "FROM_THESE_SOURCES\n"
+            }
+          }
+        }
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "message": "<runtime-error>"
+        },
+        "artifactAfter": {
+          "present": false
+        },
+        "invocations": [],
+        "stdout": "",
+        "stderr": ""
+      }
+    }
+  ]
+}
