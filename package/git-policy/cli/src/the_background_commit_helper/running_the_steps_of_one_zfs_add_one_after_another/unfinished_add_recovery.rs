@@ -34,6 +34,7 @@ use super::unfinished_add_recovery_slots::{
     canonical_or_itself,
     meetings_for,
     names_the_same_slot,
+    selected_registration,
     slot_inside,
     the_slot_path,
 };
@@ -235,6 +236,7 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
     };
     let mut lines: Vec<String> = Vec::new();
     let mut targeted = Vec::new();
+    let mut registrations = Vec::new();
     let mut common_dirs = Vec::new();
     for path in std::iter::once(start).chain(explicit_targets.iter().map(PathBuf::as_path)) {
         let resolved = canonical_or_itself(path);
@@ -246,6 +248,12 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
             if !targeted.contains(&inside) {
                 targeted.push(inside);
             }
+        } else if let Some((common, registration)) = selected_registration(&resolved) {
+            let directory = common.to_path_buf();
+            if !common_dirs.contains(&directory) {
+                common_dirs.push(directory);
+            }
+            registrations.push(registration.to_path_buf());
         } else if path == start {
             let roots = roots_for(start, None);
             if let Some(common) = roots.last() {
@@ -265,6 +273,14 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
             }
         };
         for (common, slot, record) in &meetings {
+            if let Some(registration) = record.registration_path()
+                && registrations.contains(&canonical_or_itself(&registration))
+            {
+                return Err(format!(
+                    "the command selected {} for unfinished worktree `{slot}`. Its registration can be removed during recovery. Finish or remove that worktree from the main checkout before using the registration",
+                    registration.display()
+                ));
+            }
             let meeting = Meeting {
                 common_dir: common.as_path(),
                 slot: slot.as_str(),
