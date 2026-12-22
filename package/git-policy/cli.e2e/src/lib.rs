@@ -1572,3 +1572,92 @@ pub(crate) mod scenario_arrival_barrier_reference_fixtures;
 /// Launch queued commits through live workers and observe their service connection.
 /// Uses the catalog queue, repository, worker and socket observation modules.
 pub mod concurrent_live_queue;
+
+/// What:
+///  Conversions and filesystem helpers around the existing observation read ports.
+/// Why:
+///  The live reader keeps its trait methods short while reusing existing Git,
+///  process and notice components.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // helper functions shared by the live observation reader
+/// ```
+pub(crate) mod scenario_live_observations_conversions;
+
+/// What:
+///  The live observation reader over real Git,
+///  process,
+///  filesystem and notice components.
+/// Why:
+///  `observe_run` accepts this reader for a finished scenario repository.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // observation-fixture.ts repository reads
+/// ```
+pub mod scenario_live_observations_reader;
+
+/// What:
+///  Test-only typed records for the committed live observation reader fixture.
+/// Why:
+///  Tests load every captured case through named records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.parse(readFileSync('live_reader_cases.json', 'utf8'))
+/// ```
+#[cfg(test)]
+pub(crate) mod scenario_live_observations_fixture_cases;
+
+/// What:
+///  Test-only fixture loading and disposable repository setup for the live reader controls.
+/// Why:
+///  The reader tests share one deterministic repository and normalization helpers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // materialize the captured repository recipe
+/// ```
+#[cfg(test)]
+pub(crate) mod scenario_live_observations_fixture;
+
+/// What:
+///  Test-only replay of every captured read case against the live reader.
+/// Why:
+///  The fixture suite compares real Git,
+///  process and filesystem evidence with the TypeScript oracle.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const testCase of cases.treeBytes) { ... }
+/// ```
+#[cfg(test)]
+pub(crate) mod scenario_live_observations_reader_read_steps;
+
+/// What:
+///  Test-only replay of the command,
+///  worktree,
+///  common-entry and pure decision cases.
+/// Why:
+///  The fixture suite compares process outcomes and filesystem reads with the TypeScript oracle.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await runProcess({ command, args, cwd, env });
+/// ```
+#[cfg(test)]
+pub(crate) mod scenario_live_observations_reader_command_steps;
+
+/// What:
+///  Test-only replay of the notice,
+///  leftover rejection and complete run observation cases.
+/// Why:
+///  These cases prove useful evidence and rejection through the live reader.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await observeRun({ repository, ledger, checks, expectations: [] });
+/// ```
+#[cfg(test)]
+pub(crate) mod scenario_live_observations_reader_observation_steps;
