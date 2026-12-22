@@ -1,0 +1,309 @@
+{
+  "about": "The native-gate-verdict.ts command run through Node on fixed documents: its printed verdict, check lines, standard error and exit status. Unit-state answers come from a stand-in systemctl first on PATH, so no host unit is asked.",
+  "captureRevision": "4f99689a7756fec443314b6917628f6f9f565143",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-verdict.ts",
+    "package/git-policy/cli/bin/native-gate-verdict-reader.ts",
+    "package/git-policy/cli/bin/native-gate-check-lines.ts",
+    "package/git-policy/cli/bin/native-check-answers.ts",
+    "package/git-policy/cli/bin/native-check-answers-reading.ts",
+    "package/git-policy/cli/bin/native-gate-arguments.ts",
+    "package/git-policy/cli/bin/native-gate-main.ts",
+    "package/git-policy/cli/bin/native-gate-unit.ts",
+    "package/git-policy/cli/bin/systemd-user-unit-running.ts",
+    "package/git-policy/cli/bin/native-planted-controls-unit.ts"
+  ],
+  "recordKind": "Output and exit status of the gate verdict command",
+  "parsedInto": "printed verdict lines, check lines, standard error and exit status",
+  "acceptedAsEvidence": "conditional: exit status 0 is the gate command answer when a verdict arrived and every check passed; never accepted as campaign proof of an image",
+  "normalizedFields": [
+    "The absolute path of the disposable scratch root a case materializes is replaced by <root> in every message.",
+    "Appended runtime error text in a reader message is replaced by <runtime-error>; the message up to the colon stays verbatim."
+  ],
+  "cases": [
+    {
+      "name": "accepted-verdict-and-green-checks-exits-zero",
+      "operation": "gate-verdict-cli",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-test-unit.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:test.unit\",\n  \"scope\": \"gpc-check-package-git-policy-cli-test-unit-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:test.unit: exit 0\"\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-lint-types.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.types\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-types-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.types: exit 0\"\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-lint-oxlint.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.oxlint\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-oxlint-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.oxlint: exit 0\"\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/ended.json": "{\n  \"schemaVersion\": 1,\n  \"status\": 0\n}\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log",
+        "args": [
+          "@LOG@",
+          "60"
+        ]
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\nthe TypeScript checks started beside gpc-gate-a-on-0123456789-20261130T101500-0500, run as gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks on 0123456789:\n//package/git-policy/cli:test.unit: passed\n//package/git-policy/cli:lint.types: passed\n//package/git-policy/cli:lint.oxlint: passed\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "rejected-verdict-with-one-failed-check-exits-two",
+      "operation": "gate-verdict-cli",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-test-unit.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:test.unit\",\n  \"scope\": \"gpc-check-package-git-policy-cli-test-unit-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:test.unit: exit 0\"\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-lint-types.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.types\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-types-20261130T101500-0500-token\",\n  \"passed\": false,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.types: exit 2\",\n    \"error TS2322: Type string is not assignable to type number.\"\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-lint-oxlint.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.oxlint\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-oxlint-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.oxlint: exit 0\"\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/ended.json": "{\n  \"schemaVersion\": 1,\n  \"status\": 2\n}\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log",
+        "args": [
+          "@LOG@",
+          "60"
+        ]
+      },
+      "expected": {
+        "status": 2,
+        "stdout": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\nthe TypeScript checks started beside gpc-gate-a-on-0123456789-20261130T101500-0500, run as gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks on 0123456789:\n//package/git-policy/cli:test.unit: passed\n//package/git-policy/cli:lint.types: failed\n//package/git-policy/cli:lint.types: exit 2\nerror TS2322: Type string is not assignable to type number.\n//package/git-policy/cli:lint.oxlint: passed\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "rejected-verdict-without-checks-started-exits-two",
+      "operation": "gate-verdict-cli",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log",
+        "args": [
+          "@LOG@",
+          "60"
+        ]
+      },
+      "expected": {
+        "status": 2,
+        "stdout": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\nno TypeScript checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.\n//package/git-policy/cli:test.unit: was not started\n//package/git-policy/cli:lint.types: was not started\n//package/git-policy/cli:lint.oxlint: was not started\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "rejected-no-verdict-at-deadline-zero-exits-one",
+      "operation": "gate-verdict-cli",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "Running as unit: gpc-gate-a-on-0123456789-20261130T101500-0500.service\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log",
+        "args": [
+          "@LOG@",
+          "0"
+        ]
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "no verdict in <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log within 0 s\nno TypeScript checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.\n//package/git-policy/cli:test.unit: was not started\n//package/git-policy/cli:lint.types: was not started\n//package/git-policy/cli:lint.oxlint: was not started\nRunning as unit: gpc-gate-a-on-0123456789-20261130T101500-0500.service\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "accepted-no-verdict-prints-requested-tail-lines",
+      "operation": "gate-verdict-cli",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "first line\nsecond line\nthird line\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log",
+        "args": [
+          "--tail-lines",
+          "1",
+          "@LOG@",
+          "0"
+        ]
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "no verdict in <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log within 0 s\nno TypeScript checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.\n//package/git-policy/cli:test.unit: was not started\n//package/git-policy/cli:lint.types: was not started\n//package/git-policy/cli:lint.oxlint: was not started\nthird line\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "accepted-never-written-log-at-deadline-zero",
+      "operation": "gate-verdict-cli",
+      "input": {
+        "files": {},
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log",
+        "args": [
+          "@LOG@",
+          "0"
+        ]
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "no verdict in <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log within 0 s\nno TypeScript checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.\n//package/git-policy/cli:test.unit: was not started\n//package/git-policy/cli:lint.types: was not started\n//package/git-policy/cli:lint.oxlint: was not started\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "accepted-custom-marker-verdict-without-checks-exits-two",
+      "operation": "gate-verdict-cli",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "exit=0\nsome other line\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log",
+        "args": [
+          "--marker",
+          "exit=0",
+          "@LOG@",
+          "0"
+        ]
+      },
+      "expected": {
+        "status": 2,
+        "stdout": "\nno TypeScript checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.\n//package/git-policy/cli:test.unit: was not started\n//package/git-policy/cli:lint.types: was not started\n//package/git-policy/cli:lint.oxlint: was not started\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "rejected-unit-ended-without-verdict-exits-one",
+      "operation": "gate-verdict-cli",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "Running as unit: gpc-gate-a-on-0123456789-20261130T101500-0500.service\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log",
+        "args": [
+          "--unit",
+          "gpc-gate-a-on-0123456789-20261130T101500-0500",
+          "@LOG@",
+          "60"
+        ],
+        "fakeUnitState": "inactive"
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "unit gpc-gate-a-on-0123456789-20261130T101500-0500 stopped without a verdict in <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log\nno TypeScript checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.\n//package/git-policy/cli:test.unit: was not started\n//package/git-policy/cli:lint.types: was not started\n//package/git-policy/cli:lint.oxlint: was not started\nRunning as unit: gpc-gate-a-on-0123456789-20261130T101500-0500.service\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "rejected-missing-answer-unit-still-running-exits-two",
+      "operation": "gate-verdict-cli",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-test-unit.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:test.unit\",\n  \"scope\": \"gpc-check-package-git-policy-cli-test-unit-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:test.unit: exit 0\"\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-lint-types.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.types\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-types-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.types: exit 0\"\n  ]\n}\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log",
+        "args": [
+          "--unit",
+          "gpc-gate-a-on-0123456789-20261130T101500-0500",
+          "@LOG@",
+          "60"
+        ],
+        "fakeUnitState": "active"
+      },
+      "expected": {
+        "status": 2,
+        "stdout": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\nthe TypeScript checks started beside gpc-gate-a-on-0123456789-20261130T101500-0500, run as gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks on 0123456789:\n//package/git-policy/cli:test.unit: passed\n//package/git-policy/cli:lint.types: passed\n//package/git-policy/cli:lint.oxlint: still running\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "rejected-malformed-started-record-refusal-exits-one",
+      "operation": "gate-verdict-cli",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\"schemaVersion\":1"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log",
+        "args": [
+          "@LOG@",
+          "60"
+        ]
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "the record <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json is not JSON, so what it says cannot be read: <runtime-error>"
+      }
+    },
+    {
+      "name": "rejected-usage-missing-deadline",
+      "operation": "gate-verdict-cli",
+      "input": {
+        "files": {},
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log",
+        "args": [
+          "@LOG@"
+        ]
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "native:gate:verdict needs a log path and a deadline. usage: native:gate:verdict [--poll-milliseconds <count>] [--marker <text>] [--unit <name>] [--tail-lines <count>] <log path> <deadline seconds>\n"
+      }
+    },
+    {
+      "name": "rejected-deadline-not-whole-number",
+      "operation": "gate-verdict-cli",
+      "input": {
+        "files": {},
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log",
+        "args": [
+          "@LOG@",
+          "an hour"
+        ]
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "the deadline in seconds \"an hour\" is not a whole number from zero.\n"
+      }
+    },
+    {
+      "name": "rejected-extra-positional",
+      "operation": "gate-verdict-cli",
+      "input": {
+        "files": {},
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log",
+        "args": [
+          "@LOG@",
+          "0",
+          "stray"
+        ]
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "native:gate:verdict takes one log path and one deadline, and \"stray\" is neither. usage: native:gate:verdict [--poll-milliseconds <count>] [--marker <text>] [--unit <name>] [--tail-lines <count>] <log path> <deadline seconds>\n"
+      }
+    },
+    {
+      "name": "rejected-repeated-option",
+      "operation": "gate-verdict-cli",
+      "input": {
+        "files": {},
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log",
+        "args": [
+          "--marker",
+          "a",
+          "--marker",
+          "b",
+          "@LOG@",
+          "0"
+        ]
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "--marker is given twice, so which of the two values names the gate is unknown.\n"
+      }
+    }
+  ]
+}

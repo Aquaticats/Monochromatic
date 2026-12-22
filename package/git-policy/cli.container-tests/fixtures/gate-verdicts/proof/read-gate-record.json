@@ -1,0 +1,157 @@
+{
+  "about": "readGateRecord over one evidence JSON file: an object is returned, while an absent, torn, non-JSON or non-object file yields no record.",
+  "captureRevision": "4f99689a7756fec443314b6917628f6f9f565143",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-proof.ts",
+    "package/mutation-test/cli-cargo-mutants/src/fs-guards.ts"
+  ],
+  "recordKind": "One JSON record file in an evidence directory",
+  "parsedInto": "the parsed JSON object, or no record for absent, torn or non-object text",
+  "acceptedAsEvidence": "never on its own: the caller checks decide whether the object is accepted as proof",
+  "normalizedFields": [
+    "The absolute path of the disposable scratch root a case materializes is replaced by <root> in every message.",
+    "Appended runtime error text in a reader message is replaced by <runtime-error>; the message up to the colon stays verbatim."
+  ],
+  "cases": [
+    {
+      "name": "accepted-object-record-preserves-fields",
+      "operation": "read-gate-record",
+      "input": {
+        "files": {
+          "e/passed.json": "{\n  \"tests\": true,\n  \"clippy\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}\n"
+        },
+        "recordPath": "e/passed.json"
+      },
+      "expected": {
+        "record": {
+          "tests": true,
+          "clippy": true,
+          "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "accepted-object-record-keeps-nested-and-null-fields",
+      "operation": "read-gate-record",
+      "input": {
+        "files": {
+          "e/manifest.json": "{\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"extra\": {\n    \"nested\": null,\n    \"count\": 2\n  }\n}\n"
+        },
+        "recordPath": "e/manifest.json"
+      },
+      "expected": {
+        "record": {
+          "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "limits": [
+            "--rm",
+            "--init",
+            "--network=none",
+            "--memory=4g",
+            "--cpus=4",
+            "--pids-limit=1024"
+          ],
+          "extra": {
+            "nested": null,
+            "count": 2
+          }
+        },
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejected-missing-record-is-unusable-without-diagnostic",
+      "operation": "read-gate-record",
+      "input": {
+        "files": {},
+        "recordPath": "e/passed.json"
+      },
+      "expected": {
+        "record": null,
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejected-torn-json-record",
+      "operation": "read-gate-record",
+      "input": {
+        "files": {
+          "e/passed.json": "{\"tests\": tr\n"
+        },
+        "recordPath": "e/passed.json"
+      },
+      "expected": {
+        "record": null,
+        "stdout": [],
+        "stderr": [
+          "Evidence record <root>/e/passed.json is not usable as proof: <runtime-error>"
+        ]
+      }
+    },
+    {
+      "name": "rejected-empty-text-record",
+      "operation": "read-gate-record",
+      "input": {
+        "files": {
+          "e/passed.json": ""
+        },
+        "recordPath": "e/passed.json"
+      },
+      "expected": {
+        "record": null,
+        "stdout": [],
+        "stderr": [
+          "Evidence record <root>/e/passed.json is not usable as proof: <runtime-error>"
+        ]
+      }
+    },
+    {
+      "name": "rejected-json-array-record",
+      "operation": "read-gate-record",
+      "input": {
+        "files": {
+          "e/passed.json": "[]\n"
+        },
+        "recordPath": "e/passed.json"
+      },
+      "expected": {
+        "record": null,
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejected-json-null-record",
+      "operation": "read-gate-record",
+      "input": {
+        "files": {
+          "e/passed.json": "null\n"
+        },
+        "recordPath": "e/passed.json"
+      },
+      "expected": {
+        "record": null,
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejected-json-scalar-record",
+      "operation": "read-gate-record",
+      "input": {
+        "files": {
+          "e/passed.json": "true\n"
+        },
+        "recordPath": "e/passed.json"
+      },
+      "expected": {
+        "record": null,
+        "stdout": [],
+        "stderr": []
+      }
+    }
+  ]
+}

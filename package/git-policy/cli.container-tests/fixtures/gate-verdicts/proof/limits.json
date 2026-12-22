@@ -1,0 +1,612 @@
+{
+  "about": "Container argument limits recorded in manifest.json, read by containerLimitsOf, and campaign-versus-gate comparisons by limitsAtLeast, plus the passed record shape gatePassedRecord writes.",
+  "captureRevision": "4f99689a7756fec443314b6917628f6f9f565143",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-proof.ts",
+    "package/git-policy/cli/bin/container-limits.ts",
+    "package/mutation-test/cli-cargo-mutants/src/container-limits.ts",
+    "package/container-limit/core/src/disk-weight-options.ts"
+  ],
+  "recordKind": "Container argument limits of a gate manifest and the passed record shape",
+  "parsedInto": "the memory and process limits of a recorded container argument list, and the pass/fail comparison of campaign limits against them",
+  "acceptedAsEvidence": "conditional: limits are accepted only when every argument is one the runners write and there is exactly one finite memory bound and one finite process bound; the passed record is accepted only together with a matching manifest",
+  "hostRequirements": {
+    "disk-weight-arguments": "container-limits.ts diskWeightArguments() must return [\"--blkio-weight=10\", \"--cgroup-conf=io.weight=10\"], as it does on a host whose cgroup exposes io.weight; the case that carries requiresHost depends on it"
+  },
+  "normalizedFields": [
+    "Captured console diagnostics are sorted, because the reader prints them while resolving concurrent reads."
+  ],
+  "cases": [
+    {
+      "name": "accepted-full-gate-run-arguments",
+      "operation": "container-limits-of",
+      "requiresHost": "disk-weight-arguments",
+      "input": {
+        "limits": [
+          "--rm",
+          "--init",
+          "--network=none",
+          "--memory=4g",
+          "--cpus=4",
+          "--pids-limit=1024",
+          "--blkio-weight=10",
+          "--cgroup-conf=io.weight=10"
+        ]
+      },
+      "expected": {
+        "accepted": [
+          {
+            "memory": "4g",
+            "pidsLimit": 1024
+          }
+        ],
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "accepted-record-before-disk-weight",
+      "operation": "container-limits-of",
+      "input": {
+        "limits": [
+          "--rm",
+          "--init",
+          "--network=none",
+          "--memory=4g",
+          "--cpus=4",
+          "--pids-limit=1024"
+        ]
+      },
+      "expected": {
+        "accepted": [
+          {
+            "memory": "4g",
+            "pidsLimit": 1024
+          }
+        ],
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "accepted-memory-in-mebibytes",
+      "operation": "container-limits-of",
+      "input": {
+        "limits": [
+          "--memory=2048m",
+          "--pids-limit=512"
+        ]
+      },
+      "expected": {
+        "accepted": [
+          {
+            "memory": "2048m",
+            "pidsLimit": 512
+          }
+        ],
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "accepted-one-byte-memory-and-one-process",
+      "operation": "container-limits-of",
+      "input": {
+        "limits": [
+          "--memory=1b",
+          "--pids-limit=1"
+        ]
+      },
+      "expected": {
+        "accepted": [
+          {
+            "memory": "1b",
+            "pidsLimit": 1
+          }
+        ],
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "accepted-cpus-argument-allowed",
+      "operation": "container-limits-of",
+      "input": {
+        "limits": [
+          "--memory=2g",
+          "--cpus=4",
+          "--pids-limit=512"
+        ]
+      },
+      "expected": {
+        "accepted": [
+          {
+            "memory": "2g",
+            "pidsLimit": 512
+          }
+        ],
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "accepted-process-bound-with-surrounding-space",
+      "operation": "container-limits-of",
+      "input": {
+        "limits": [
+          "--memory=2g",
+          "--pids-limit= 512"
+        ]
+      },
+      "expected": {
+        "accepted": [
+          {
+            "memory": "2g",
+            "pidsLimit": 512
+          }
+        ],
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejected-limits-not-an-array",
+      "operation": "container-limits-of",
+      "input": {
+        "limits": "--memory=2g"
+      },
+      "expected": {
+        "accepted": [],
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejected-array-holding-non-text-entry",
+      "operation": "container-limits-of",
+      "input": {
+        "limits": [
+          "--memory=2g",
+          7
+        ]
+      },
+      "expected": {
+        "accepted": [],
+        "stdout": [],
+        "stderr": [
+          "The recorded container arguments hold [\"--memory=2g\",7], which the runners do not write, so the effective limits cannot be established."
+        ]
+      }
+    },
+    {
+      "name": "rejected-memory-bound-in-two-arguments",
+      "operation": "container-limits-of",
+      "input": {
+        "limits": [
+          "--rm",
+          "--memory=1g",
+          "--memory",
+          "4g",
+          "--pids-limit=512"
+        ]
+      },
+      "expected": {
+        "accepted": [],
+        "stdout": [],
+        "stderr": [
+          "The recorded container arguments hold \"--memory\", which the runners do not write, so the effective limits cannot be established."
+        ]
+      }
+    },
+    {
+      "name": "rejected-attached-short-memory-option",
+      "operation": "container-limits-of",
+      "input": {
+        "limits": [
+          "--memory=1g",
+          "-m4g",
+          "--pids-limit=512"
+        ]
+      },
+      "expected": {
+        "accepted": [],
+        "stdout": [],
+        "stderr": [
+          "The recorded container arguments hold \"-m4g\", which the runners do not write, so the effective limits cannot be established."
+        ]
+      }
+    },
+    {
+      "name": "rejected-clustered-short-options",
+      "operation": "container-limits-of",
+      "input": {
+        "limits": [
+          "--memory=1g",
+          "-im4g",
+          "--pids-limit=512"
+        ]
+      },
+      "expected": {
+        "accepted": [],
+        "stdout": [],
+        "stderr": [
+          "The recorded container arguments hold \"-im4g\", which the runners do not write, so the effective limits cannot be established."
+        ]
+      }
+    },
+    {
+      "name": "rejected-option-value-looking-like-a-bound",
+      "operation": "container-limits-of",
+      "input": {
+        "limits": [
+          "--memory=4g",
+          "--label",
+          "-m1g",
+          "--pids-limit=512"
+        ]
+      },
+      "expected": {
+        "accepted": [],
+        "stdout": [],
+        "stderr": [
+          "The recorded container arguments hold \"--label\", which the runners do not write, so the effective limits cannot be established."
+        ]
+      }
+    },
+    {
+      "name": "rejected-memory-swap-option",
+      "operation": "container-limits-of",
+      "input": {
+        "limits": [
+          "--memory=2g",
+          "--pids-limit=512",
+          "--memory-swap=9g"
+        ]
+      },
+      "expected": {
+        "accepted": [],
+        "stdout": [],
+        "stderr": [
+          "The recorded container arguments hold \"--memory-swap=9g\", which the runners do not write, so the effective limits cannot be established."
+        ]
+      }
+    },
+    {
+      "name": "rejected-other-disk-weight",
+      "operation": "container-limits-of",
+      "input": {
+        "limits": [
+          "--memory=4g",
+          "--pids-limit=1024",
+          "--blkio-weight=11"
+        ]
+      },
+      "expected": {
+        "accepted": [],
+        "stdout": [],
+        "stderr": [
+          "The recorded container arguments hold \"--blkio-weight=11\", which the runners do not write, so the effective limits cannot be established."
+        ]
+      }
+    },
+    {
+      "name": "rejected-other-cgroup-weight",
+      "operation": "container-limits-of",
+      "input": {
+        "limits": [
+          "--memory=4g",
+          "--pids-limit=1024",
+          "--cgroup-conf=io.weight=11"
+        ]
+      },
+      "expected": {
+        "accepted": [],
+        "stdout": [],
+        "stderr": [
+          "The recorded container arguments hold \"--cgroup-conf=io.weight=11\", which the runners do not write, so the effective limits cannot be established."
+        ]
+      }
+    },
+    {
+      "name": "rejected-repeated-memory-bound",
+      "operation": "container-limits-of",
+      "input": {
+        "limits": [
+          "--memory=2g",
+          "--memory=4g",
+          "--pids-limit=512"
+        ]
+      },
+      "expected": {
+        "accepted": [],
+        "stdout": [],
+        "stderr": [
+          "The recorded container arguments do not hold exactly one --memory= and one --pids-limit=, so the effective limits cannot be established."
+        ]
+      }
+    },
+    {
+      "name": "rejected-repeated-process-bound",
+      "operation": "container-limits-of",
+      "input": {
+        "limits": [
+          "--memory=2g",
+          "--pids-limit=128",
+          "--pids-limit=512"
+        ]
+      },
+      "expected": {
+        "accepted": [],
+        "stdout": [],
+        "stderr": [
+          "The recorded container arguments do not hold exactly one --memory= and one --pids-limit=, so the effective limits cannot be established."
+        ]
+      }
+    },
+    {
+      "name": "rejected-no-memory-or-process-bound",
+      "operation": "container-limits-of",
+      "input": {
+        "limits": [
+          "--rm"
+        ]
+      },
+      "expected": {
+        "accepted": [],
+        "stdout": [],
+        "stderr": [
+          "The recorded container arguments do not hold exactly one --memory= and one --pids-limit=, so the effective limits cannot be established."
+        ]
+      }
+    },
+    {
+      "name": "rejected-empty-argument-list",
+      "operation": "container-limits-of",
+      "input": {
+        "limits": []
+      },
+      "expected": {
+        "accepted": [],
+        "stdout": [],
+        "stderr": [
+          "The recorded container arguments do not hold exactly one --memory= and one --pids-limit=, so the effective limits cannot be established."
+        ]
+      }
+    },
+    {
+      "name": "rejected-unlimited-processes-minus-one",
+      "operation": "container-limits-of",
+      "input": {
+        "limits": [
+          "--memory=2g",
+          "--pids-limit=-1"
+        ]
+      },
+      "expected": {
+        "accepted": [],
+        "stdout": [],
+        "stderr": [
+          "The recorded process limit -1 is not a finite bound, so it cannot be compared."
+        ]
+      }
+    },
+    {
+      "name": "rejected-zero-processes",
+      "operation": "container-limits-of",
+      "input": {
+        "limits": [
+          "--memory=2g",
+          "--pids-limit=0"
+        ]
+      },
+      "expected": {
+        "accepted": [],
+        "stdout": [],
+        "stderr": [
+          "The recorded process limit 0 is not a finite bound, so it cannot be compared."
+        ]
+      }
+    },
+    {
+      "name": "rejected-process-bound-not-whole",
+      "operation": "container-limits-of",
+      "input": {
+        "limits": [
+          "--memory=2g",
+          "--pids-limit=many"
+        ]
+      },
+      "expected": {
+        "accepted": [],
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejected-zero-memory",
+      "operation": "container-limits-of",
+      "input": {
+        "limits": [
+          "--memory=0",
+          "--pids-limit=512"
+        ]
+      },
+      "expected": {
+        "accepted": [],
+        "stdout": [],
+        "stderr": [
+          "The recorded memory limit 0 cannot be compared: CargoMutantsToolingError: 0 is not a memory size: a whole number of bytes with an optional unit b, k, m or g."
+        ]
+      }
+    },
+    {
+      "name": "rejected-decimal-memory",
+      "operation": "container-limits-of",
+      "input": {
+        "limits": [
+          "--memory=1.5g",
+          "--pids-limit=512"
+        ]
+      },
+      "expected": {
+        "accepted": [],
+        "stdout": [],
+        "stderr": [
+          "The recorded memory limit 1.5g cannot be compared: CargoMutantsToolingError: 1.5g is not a memory size: a whole number of bytes with an optional unit b, k, m or g."
+        ]
+      }
+    },
+    {
+      "name": "rejected-unparseable-memory",
+      "operation": "container-limits-of",
+      "input": {
+        "limits": [
+          "--memory=lots",
+          "--pids-limit=512"
+        ]
+      },
+      "expected": {
+        "accepted": [],
+        "stdout": [],
+        "stderr": [
+          "The recorded memory limit lots cannot be compared: CargoMutantsToolingError: lots is not a memory size: a whole number of bytes with an optional unit b, k, m or g."
+        ]
+      }
+    },
+    {
+      "name": "accepted-equal-limits",
+      "operation": "limits-at-least",
+      "input": {
+        "campaign": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        },
+        "recorded": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "result": true
+      }
+    },
+    {
+      "name": "accepted-greater-memory-and-process-limits",
+      "operation": "limits-at-least",
+      "input": {
+        "campaign": {
+          "memory": "8g",
+          "pidsLimit": 2048
+        },
+        "recorded": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "result": true
+      }
+    },
+    {
+      "name": "accepted-equal-memory-in-mebibytes",
+      "operation": "limits-at-least",
+      "input": {
+        "campaign": {
+          "memory": "4096m",
+          "pidsLimit": 1024
+        },
+        "recorded": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "result": true
+      }
+    },
+    {
+      "name": "rejected-lower-process-limit",
+      "operation": "limits-at-least",
+      "input": {
+        "campaign": {
+          "memory": "4g",
+          "pidsLimit": 512
+        },
+        "recorded": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "result": false
+      }
+    },
+    {
+      "name": "rejected-lower-memory",
+      "operation": "limits-at-least",
+      "input": {
+        "campaign": {
+          "memory": "2g",
+          "pidsLimit": 1024
+        },
+        "recorded": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "result": false
+      }
+    },
+    {
+      "name": "rejected-lower-memory-in-mebibytes",
+      "operation": "limits-at-least",
+      "input": {
+        "campaign": {
+          "memory": "1500m",
+          "pidsLimit": 1024
+        },
+        "recorded": {
+          "memory": "2048m",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "result": false
+      }
+    },
+    {
+      "name": "rejected-unparseable-campaign-memory-is-refused",
+      "operation": "limits-at-least",
+      "input": {
+        "campaign": {
+          "memory": "lots",
+          "pidsLimit": 1024
+        },
+        "recorded": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "kind": "refused",
+        "errorName": "CargoMutantsToolingError",
+        "message": "lots is not a memory size: a whole number of bytes with an optional unit b, k, m or g."
+      }
+    },
+    {
+      "name": "accepted-written-passed-record-shape",
+      "operation": "gate-passed-record",
+      "input": {
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "expected": {
+        "record": {
+          "tests": true,
+          "clippy": true,
+          "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      }
+    }
+  ]
+}
