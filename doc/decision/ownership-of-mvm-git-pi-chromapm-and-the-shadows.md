@@ -245,3 +245,45 @@ It reported `0.6.1-alpha.128` and shadowed `/usr/bin/git`.
 It serves a distinct purpose and remains in place.
 Neither spawn session hook should create or replace a home link.
 No acceptance of the implementation is cited.
+
+## Incomplete machine listings at 2026-12-22T03:12:59-05:00
+
+Pi reproduced [issue 7179][listing] with inert providers.
+A malformed entry could hide readable machines,
+a region error could discard other regions and a failed provider could discard the virtual chain.
+The [fault isolation rule][isolation] applies to the provider as well as the caller.
+The correction keeps the existing failure status and allows a display to use verified rows.
+Callers that make decisions about names,
+creation,
+deletion or stale records still need complete evidence.
+
+Codex reproduced the chain refusal and the lost CLI and MCP rows.
+Pi implemented the Google Cloud,
+Beam,
+Cloud Run,
+OVHcloud and Hetzner changes in their respective backends.
+Codex implemented the shared error,
+the virtual provider changes and both displays.
+The integrated CLI and MCP checks ran against `b5f2748c0e6`.
+The two builds and both type checks passed.
+The selected command,
+provider,
+chain and MCP handler suites passed.
+Both Oxlint reports had zero warnings and zero errors.
+
+The [private registry run][registry190] published the code.
+Codex installed `@monochromatic-dev/mvm-cli@0.0.190` and `@monochromatic-dev/mcp-mvm@0.1.192` in a new home.
+Neither installed package had a `src` directory.
+The two commands and the scan help ran from their built entries.
+A stand-in Google Cloud program reported two readable machines.
+The command filtered by prefix displayed only the requested name and a count of one other machine.
+Adding a nameless record preserved that output and changed the exit from 0 to 1.
+The filtered output omitted the other name with and without `--verbose`.
+The unfiltered MCP call retained both names and marked its result as an error.
+The stand-in recorded 24 requests without a create or delete.
+No cloud account or live guest participated.
+There is no separate owner acceptance of this implementation.
+
+[isolation]: ../../AGENTS.md#architecture-decisions
+[listing]: https://github.com/Aquaticats/Monochromatic/issues/7179
+[registry190]: https://github.com/Aquaticats/Monochromatic/actions/runs/51005356340

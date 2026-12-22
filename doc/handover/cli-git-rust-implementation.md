@@ -60,6 +60,10 @@ The retained commit checks now cover branch reachability and its value at recove
 Compare the Rust scenarios against the captured reports and account for each name before removing old code.
 Check every other caller against the current graph and both sets of fixtures before its old source goes.
 Keep the separate mutation campaign hold and native platform holds.
+The Rust runners and fixture checks in `747ca53425c` still need the concrete command bindings.
+The crate split readers are in `feat/git-policy-cli-bind-rust-helpers-and-replay-scenarios`.
+Keep the reference cases byte-exact,
+including the line endings in the recorded manifests.
 
 #### Check delivery and ordinary use
 
@@ -99,12 +103,11 @@ Keep the separate mutation campaign hold and native platform holds.
   The installed release records ignored entries for issue 7159.
   Check ordinary use with caller-specific exclusions.
   The [held backup push](https://github.com/Aquaticats/Monochromatic/issues/7160) reached a live Pi cleanup.
-  The linked backup now passes the held upload and server tests.
-  The ordinary release passed with a missing global configuration file.
-  Check the separate failure with `GIT_CONFIG_GLOBAL=/dev/null`.
-  The [late mount][late-mount] still needs the corrected removal in the installed wrapper.
-  Keep the unproved clone in place until identity and contents have been checked.
-  Its registration lock belongs to the wrapper.
+  Both held transfers passed through the installed wrapper,
+  including `GIT_CONFIG_GLOBAL=/dev/null`.
+  Check actual Pi cleanup for the same kind of live holder.
+  [The late mount][late-mount] was removed by the tested candidate.
+  Check a new occurrence on the published release before closing the issue.
   The conditional include,
   staged LFS input and changed working file controls failed before the repairs
   and passed in `7080bf83995`.

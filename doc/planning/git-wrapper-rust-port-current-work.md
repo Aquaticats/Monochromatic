@@ -170,3 +170,37 @@ No owner acceptance of the new implementation is recorded.
 [issue]: https://github.com/Aquaticats/Monochromatic/issues/6360
 [scope]: ../decision/git-wrapper-typescript-port-and-current-scope.md
 [plan]: git-policy-cli-typescript-to-rust.md
+
+## Integrating the runners at 2026-12-22T02:30:33-05:00
+
+The readers and operations in `747ca53425c` include 48 matching local and remote branch tips.
+Pi supplied the reference captures,
+Rust operations and controls.
+Codex compared each branch to its scope,
+recovered the implementation files left outside five earlier commits by the repository refusal,
+combined the declarations and checked the integration.
+The merge touched only the four Git sidecars and the shared mutation engine.
+The TypeScript implementations still serve the commands whose Rust bindings are incomplete.
+
+The integrated selections initially passed 210 concurrent tool tests,
+338 shared mutation tests,
+60 benchmark tests and 18 Git mutation tests.
+The initial container selection passed 1,329 out of 1,344.
+The failures exposed helpers using today's Rust row for a historical tag,
+index digests for two reformatted Markdown files,
+and a fixture tree excluded by `target/` and `meta.json`.
+Codex restored the original lock from the capture revision,
+verified its digest against the vector,
+preserved the fixture tree under inert names and checked that only Markdown whitespace changed.
+The live command expectations prove the original tag before varying the Rust argument and digest.
+The corrected selections passed 80 movement cases,
+12 image and index cases and 13 command cases.
+The fresh toolchain checks then passed five Git reader tests and 43 machine and gate tests.
+Sharing one checked local calendar conversion fixed the incompatible declarations of `localtime_r`.
+The 20 branch and timestamp checks passed.
+
+These are overlapping selections.
+They establish the components exercised by their named fixtures.
+The comparisons still needed include the complete concurrent scenarios and the executable dispatch paths.
+No live campaign or rental ran.
+The owner has not accepted this implementation.
