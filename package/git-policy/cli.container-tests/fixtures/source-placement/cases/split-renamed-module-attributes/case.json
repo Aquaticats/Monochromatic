@@ -1,0 +1,43 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "indexes": [
+        {
+          "entries": 0,
+          "lines": 8,
+          "reexportedNames": [],
+          "targetFolder": "the_new_folder",
+          "text": "//! Holds what the_new_folder holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n/// The fixture's own words about the module.\n#[cfg(test)]\n#[path = \"the_new_name.rs\"]\npub(crate) mod the_old_name;\n"
+        }
+      ],
+      "oldNoteAfterTheList": "",
+      "oldParagraph": "",
+      "reportedTargetFolders": [],
+      "unsplit": []
+    }
+  },
+  "name": "split-renamed-module-attributes",
+  "request": {
+    "base": "main",
+    "folder": "",
+    "operation": "oneIndexPerTargetFolder",
+    "programCrate": "cli",
+    "request": {
+      "folder": "renamed-module",
+      "placements": {
+        "the_old_name": {
+          "targetFolder": "the_new_folder",
+          "targetModule": "the_new_name"
+        }
+      },
+      "preambles": {
+        "the_new_folder": [
+          "//! Holds what the_new_folder holds."
+        ]
+      },
+      "text": "/// The fixture's own words about the module.\n#[cfg(test)]\n#[path = \"the_old_file.rs\"]\npub(crate) mod the_old_name;\n"
+    },
+    "sourceFolder": "native"
+  }
+}

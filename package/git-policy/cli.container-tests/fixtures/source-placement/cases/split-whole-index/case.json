@@ -1,0 +1,119 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "indexes": [
+        {
+          "entries": 0,
+          "lines": 16,
+          "reexportedNames": [
+            "carried_name"
+          ],
+          "targetFolder": "first_target",
+          "text": "//! Holds what first_target holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // first_target/index.ts: one `export * from './file'` per module below.\n//! ```\n/// The carried module's own doc line.\npub mod carried_module;\n\npub mod reexported_module;\n\n/// The carried re-export's own doc line.\npub use reexported_module::carried_name;\n"
+        },
+        {
+          "entries": 1,
+          "lines": 15,
+          "reexportedNames": [],
+          "targetFolder": "second_target",
+          "text": "//! Holds what second_target holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `listed_module.rs`:\n//!   the module the list carries.\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // second_target/index.ts: one `export * from './file'` per module below.\n//! ```\npub mod renamed_module_new;\n\npub mod listed_module;\n"
+        }
+      ],
+      "oldNoteAfterTheList": "//! A note after the list, which no new index carries.",
+      "oldParagraph": "//! What:\n//!  The whole fixture's own words about its folder.\n//! Why:\n//!  Every kind of item stands in exactly one answered place.",
+      "reportedTargetFolders": [],
+      "unsplit": [
+        {
+          "block": [],
+          "line": 11,
+          "message": "The index of 'whole' holds the line 11 that this reading cannot split, because it names no placed module: //! - `unplaced_entry.rs`:\n//!   the entry whose file nothing places,\n//!   and its continuation line.",
+          "reason": "names no placed module",
+          "text": "//! - `unplaced_entry.rs`:\n//!   the entry whose file nothing places,\n//!   and its continuation line."
+        },
+        {
+          "block": [
+            "// The private item's own comment line."
+          ],
+          "line": 31,
+          "message": "The index of 'whole' holds the line 31 that this reading cannot split, because it is code in the index, which an index may not hold: use private_module::{\n    PrivateName,\n    OtherName,\n};",
+          "reason": "code in the index",
+          "text": "use private_module::{\n    PrivateName,\n    OtherName,\n};"
+        },
+        {
+          "block": [],
+          "line": 35,
+          "message": "The index of 'whole' holds the line 35 that this reading cannot split, because it names no placed module: pub use unplaced_module::{\n    UnplacedName,\n    AnotherName,\n};",
+          "reason": "names no placed module",
+          "text": "pub use unplaced_module::{\n    UnplacedName,\n    AnotherName,\n};"
+        },
+        {
+          "block": [],
+          "line": 39,
+          "message": "The index of 'whole' holds the line 39 that this reading cannot split, because it is code in the index, which an index may not hold: pub fn a_code_function() {",
+          "reason": "code in the index",
+          "text": "pub fn a_code_function() {"
+        },
+        {
+          "block": [],
+          "line": 40,
+          "message": "The index of 'whole' holds the line 40 that this reading cannot split, because it is code in the index, which an index may not hold:     let a_code_local = 1;",
+          "reason": "code in the index",
+          "text": "    let a_code_local = 1;"
+        },
+        {
+          "block": [],
+          "line": 41,
+          "message": "The index of 'whole' holds the line 41 that this reading cannot split, because it is code in the index, which an index may not hold: }",
+          "reason": "code in the index",
+          "text": "}"
+        },
+        {
+          "block": [],
+          "line": 42,
+          "message": "The index of 'whole' holds the line 42 that this reading cannot split, because it is a line this reading cannot read: pub use unclosed_module::{\n    UnclosedName,",
+          "reason": "cannot be read",
+          "text": "pub use unclosed_module::{\n    UnclosedName,"
+        }
+      ]
+    }
+  },
+  "name": "split-whole-index",
+  "request": {
+    "base": "main",
+    "folder": "",
+    "operation": "oneIndexPerTargetFolder",
+    "programCrate": "cli",
+    "request": {
+      "folder": "whole",
+      "placements": {
+        "carried_module": {
+          "targetFolder": "first_target",
+          "targetModule": "carried_module"
+        },
+        "listed_module": {
+          "targetFolder": "second_target",
+          "targetModule": "listed_module"
+        },
+        "reexported_module": {
+          "targetFolder": "first_target",
+          "targetModule": "reexported_module"
+        },
+        "renamed_module": {
+          "targetFolder": "second_target",
+          "targetModule": "renamed_module_new"
+        }
+      },
+      "preambles": {
+        "first_target": [
+          "//! Holds what first_target holds."
+        ],
+        "second_target": [
+          "//! Holds what second_target holds."
+        ]
+      },
+      "text": "//! What:\n//!  The whole fixture's own words about its folder.\n//! Why:\n//!  Every kind of item stands in exactly one answered place.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `listed_module.rs`:\n//!   the module the list carries.\n//! - `unplaced_entry.rs`:\n//!   the entry whose file nothing places,\n//!   and its continuation line.\n//!\n//! A note after the list, which no new index carries.\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // whole/index.ts: one `export * from './file'` per module below.\n//! ```\n\n/// The carried module's own doc line.\npub mod carried_module;\npub mod renamed_module;\npub mod reexported_module;\npub mod listed_module;\n\n/// The carried re-export's own doc line.\npub use reexported_module::carried_name;\n// The private item's own comment line.\nuse private_module::{\n    PrivateName,\n    OtherName,\n};\npub use unplaced_module::{\n    UnplacedName,\n    AnotherName,\n};\npub fn a_code_function() {\n    let a_code_local = 1;\n}\npub use unclosed_module::{\n    UnclosedName,\n"
+    },
+    "sourceFolder": "native"
+  }
+}

@@ -23,7 +23,10 @@ The boundary covers these sources:
 - The group record consumed by the placement reading,
   read from the fixture `group.json` by `readGroupRecord` during capture.
 - The old index splitting behavior used by `splitIndex`,
-  reached through the placement answer.
+  reached through the placement answer and direct `oneIndexPerTargetFolder` cases.
+- The old top doc helper `theTopDocWithoutTheList`,
+  the old-index parsing module family and the index `mod` lines reader.
+- The supporting line and comment scanners those readers call.
 
 The boundary excludes the move command,
 the `the-crate-split-rounds-left-*` modules,
@@ -44,8 +47,15 @@ Their needed behavior is reported as a missing shared dependency.
   a crate whose sources stand at `src/` while data keys keep the `native/` level.
 - `cases/<case>/case.json`:
   the request and the normalized expected outcome.
-  Success outcomes list the complete placement answer.
+  Success outcomes list the complete placement answer or old-index answer.
   Rejections keep the TypeScript error name and exact sentence.
+- The split cases record `oneIndexPerTargetFolder` answers,
+  including carried lines,
+  refused lines,
+  reported target folders,
+  the old paragraph and the old note.
+- The retired top-doc case records `theTopDocWithoutTheList` text.
+- The index `mod` lines case records declared and body-local name sets.
 - `cases/<case>/files/`:
   overlay files written over the chosen base before the case runs.
 

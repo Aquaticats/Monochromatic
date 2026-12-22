@@ -23,6 +23,10 @@ The live TypeScript unit suite at the same revision is:
 node package/git-policy/cli/bin/native-source-folder-placement.unit.test.ts
 ```
 
-The fixtures hold no timings or machine identifiers.
+The corpus holds placement cases,
+old-index splitting cases,
+retired top-doc cases,
+schema refusals and index `mod` line cases.
+It holds no timings or machine identifiers.
 The only normalized field is the disposable fixture root inside rejection sentences,
 recorded as `<crate>`.

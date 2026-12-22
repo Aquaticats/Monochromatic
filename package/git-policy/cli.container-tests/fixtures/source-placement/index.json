@@ -23,6 +23,7 @@
     "index-target-from-own-rows",
     "level-decided-folder",
     "level-one-target-folder",
+    "mod-lines-block-literal-body",
     "names-and-path-helpers",
     "nested-folder-one-target",
     "nested-folder-several-targets",
@@ -41,13 +42,31 @@
     "refuses-two-declarers",
     "refuses-unheld-target-folder",
     "refuses-unnamed-crate",
+    "retired-index-top-doc",
     "row-before-any-rule",
     "sidecar-by-name",
     "sidecar-by-path-line",
     "sidecar-of-split-index-by-own-row",
     "source-files-summary",
+    "split-absolute-use",
+    "split-crate-path-use",
+    "split-folder-entry",
+    "split-foreign-use",
+    "split-function-refusal",
     "split-index-folder",
+    "split-list-entry-continuation",
+    "split-multiline-use-reexports",
+    "split-no-preamble-report",
+    "split-receives-nothing-report",
+    "split-refused-list-entry",
+    "split-refused-private-use",
+    "split-renamed-module-attributes",
     "split-rule",
+    "split-two-targets-order",
+    "split-unclosed-use-refusal",
+    "split-unplaced-module-refusal",
+    "split-unplaced-sidecar-refusal",
+    "split-whole-index",
     "test-target-root"
   ],
   "fixtures": [
@@ -592,6 +611,11 @@
       "sha256": "85599099add8e72664e770f25e4e55d5e1e163abf86ced9cff75db0da20d7f25"
     },
     {
+      "bytes": 583,
+      "path": "cases/mod-lines-block-literal-body/case.json",
+      "sha256": "b1965e2ea9e86111a3a7a72b9996ce65e5fc19a137b476dc2e85633e84331c0c"
+    },
+    {
       "bytes": 1199,
       "path": "cases/names-and-path-helpers/case.json",
       "sha256": "e0d1a4563a3d88a2ec2af26550214d550c6c8e1eccc1e5875d93cbda6daed912"
@@ -717,6 +741,11 @@
       "sha256": "fc5178cdf67dcb78b89b883a753c0651347236ca120c41c3be571697f5555e9f"
     },
     {
+      "bytes": 992,
+      "path": "cases/retired-index-top-doc/case.json",
+      "sha256": "9c604926651cef95842954acbb95e8aa7f98c9fe904ceb5992eb4a31999d454b"
+    },
+    {
       "bytes": 3597,
       "path": "cases/row-before-any-rule/case.json",
       "sha256": "ad07a255485a9610737a157d7a69f8d2340e9888c711b11610a2398cc67ce039"
@@ -757,9 +786,69 @@
       "sha256": "37abe7dc90b70934152ea226a0025e3d0c89a1b13f2364a57827798e3b00d39b"
     },
     {
+      "bytes": 1642,
+      "path": "cases/split-absolute-use/case.json",
+      "sha256": "c201ffa786b72a80d28f84a197cb8099d7639c3c677ba2c19c57f88613e99d7a"
+    },
+    {
+      "bytes": 1132,
+      "path": "cases/split-crate-path-use/case.json",
+      "sha256": "c15009fb7601ac687b4868e6a9ca020490e43895511598b38016f307a1a6c132"
+    },
+    {
+      "bytes": 1572,
+      "path": "cases/split-folder-entry/case.json",
+      "sha256": "529fa6a19aaa81274ebbf01f6c92ced1cc013815f7587962f29996d0cfdff70b"
+    },
+    {
+      "bytes": 1643,
+      "path": "cases/split-foreign-use/case.json",
+      "sha256": "ae8c99e57b8963d70002b7e4c743f06767dc9ae7d72b897f1e1187654a1e4d48"
+    },
+    {
+      "bytes": 1383,
+      "path": "cases/split-function-refusal/case.json",
+      "sha256": "e4989d55fba3ec72abc9dee55b70279146f7b5ca4139b277de5ab1fde4c67b57"
+    },
+    {
       "bytes": 2723,
       "path": "cases/split-index-folder/case.json",
       "sha256": "ce86fc67b6526acaa8e28fd1b1e2ff6de3716597572a19151a7149e13a093772"
+    },
+    {
+      "bytes": 1842,
+      "path": "cases/split-list-entry-continuation/case.json",
+      "sha256": "8309b532b30d46153eb3eb58db714880f19888b9347c82615ae7e08a2594971b"
+    },
+    {
+      "bytes": 1206,
+      "path": "cases/split-multiline-use-reexports/case.json",
+      "sha256": "83b6e89f792e2ea68f19922f5001fd6976ab0ce2a5b377de0d1e6f856ecd420c"
+    },
+    {
+      "bytes": 1834,
+      "path": "cases/split-no-preamble-report/case.json",
+      "sha256": "3f1c621c001d7814ca4d456f35c058c42a8266748c2725aa7f8e3358417e9c5e"
+    },
+    {
+      "bytes": 1425,
+      "path": "cases/split-receives-nothing-report/case.json",
+      "sha256": "3a206557d3241711872fee850a8c03321b3b3e792de99c3f63d02897bc9945d7"
+    },
+    {
+      "bytes": 1211,
+      "path": "cases/split-refused-list-entry/case.json",
+      "sha256": "1167a99b4732f1d1d373ee1afb5904fae84351b040377b00951828cab2450279"
+    },
+    {
+      "bytes": 994,
+      "path": "cases/split-refused-private-use/case.json",
+      "sha256": "e643517c6e3a9a790768e7b1e3ea0a97fc274a6918336ba4b3d77090cfedc25d"
+    },
+    {
+      "bytes": 1273,
+      "path": "cases/split-renamed-module-attributes/case.json",
+      "sha256": "a1ae6c39df896d3a69df0cc6b1f565fbf11f07ec8361e8dd2dcbae0ce95cc705"
     },
     {
       "bytes": 1328,
@@ -777,6 +866,31 @@
       "sha256": "814cc8f07afea8076f6086493ec410b96f84c81b289658bd02232e08b8fa1104"
     },
     {
+      "bytes": 2983,
+      "path": "cases/split-two-targets-order/case.json",
+      "sha256": "d1baca123a8dd31c36353ccc99d4317acd47902434a8d2b87833d32fdbf0dc21"
+    },
+    {
+      "bytes": 876,
+      "path": "cases/split-unclosed-use-refusal/case.json",
+      "sha256": "035238656c56b6b815ac4e8b23af2e821ebc2b0023cda75cca843ba736fa49d9"
+    },
+    {
+      "bytes": 1361,
+      "path": "cases/split-unplaced-module-refusal/case.json",
+      "sha256": "6d42062cc3e105fbe474d70e347f07a31d8d50d275400835574994f27a4aa166"
+    },
+    {
+      "bytes": 1097,
+      "path": "cases/split-unplaced-sidecar-refusal/case.json",
+      "sha256": "3b9097135f274c865d46aa69de1b43b8005d0f418922fb8eef73dc59be9c3c7b"
+    },
+    {
+      "bytes": 6317,
+      "path": "cases/split-whole-index/case.json",
+      "sha256": "462e11cbd98d8376dde6fba6e0987fc4801f84431beb1f5de57aac9961796816"
+    },
+    {
       "bytes": 1614,
       "path": "cases/test-target-root/case.json",
       "sha256": "f9657fae692fa67ee69935580898dfc1c29223953aa3572149d9ef2769892964"
@@ -789,6 +903,71 @@
   ],
   "sourceCommit": "ce365d5d720bc7de3d96568c809fa2a108bbd734",
   "sources": [
+    {
+      "bytes": 16132,
+      "path": "package/git-policy/cli/bin/native-one-index-per-target-folder-carrying-the-lines-of-the-body.ts",
+      "sha256": "34927ff14245c48ceab568bc8785d3a86afb2f339c95a19a7d91cc9fcf87afb5"
+    },
+    {
+      "bytes": 5116,
+      "path": "package/git-policy/cli/bin/native-one-index-per-target-folder-carrying-the-lines-of-the-list.ts",
+      "sha256": "1224009bd24ec702bd1392f8b3ce818ccd2155dd075dc9a6dc7b86443500013f"
+    },
+    {
+      "bytes": 2712,
+      "path": "package/git-policy/cli/bin/native-one-index-per-target-folder-carrying-the-lines-saying-why-a-line-is-refused.ts",
+      "sha256": "7e914c216bd2fd476ba0ecb7091c98e3aca82241e74a8aaba75643a1831d6f5d"
+    },
+    {
+      "bytes": 1509,
+      "path": "package/git-policy/cli/bin/native-one-index-per-target-folder-carrying-the-lines.ts",
+      "sha256": "6bcb5f774cf6c4f6f0aacce55e30fa715e838640cd17ad9c5e642c1fd37ff647"
+    },
+    {
+      "bytes": 14321,
+      "path": "package/git-policy/cli/bin/native-one-index-per-target-folder-parts.ts",
+      "sha256": "717e305bece7f82a2f242b6993141088aeab5eec719f10cdb500628fc1acf938"
+    },
+    {
+      "bytes": 12761,
+      "path": "package/git-policy/cli/bin/native-one-index-per-target-folder-reading-an-old-index.ts",
+      "sha256": "72a8e5307c8fff7df8d36286e30eeca5f6ef61ff3891a0c2469c857c02ff9683"
+    },
+    {
+      "bytes": 6308,
+      "path": "package/git-policy/cli/bin/native-one-index-per-target-folder-reading-the-body.ts",
+      "sha256": "41d3dfc0e25c6dcfaad3b1cf792563817e962944ea7dbc4074dada7c363c3f6d"
+    },
+    {
+      "bytes": 7518,
+      "path": "package/git-policy/cli/bin/native-one-index-per-target-folder-reading-the-lines-identifiers-and-spaces.ts",
+      "sha256": "01059badb99b2a333bf10c3cf6449bd016e52592103862275cd0c348222d74c4"
+    },
+    {
+      "bytes": 11955,
+      "path": "package/git-policy/cli/bin/native-one-index-per-target-folder-reading-the-lines.ts",
+      "sha256": "60f8477d60216829ca9093db755c3be5df26084c80a635dba92c87e92032ff7c"
+    },
+    {
+      "bytes": 6880,
+      "path": "package/git-policy/cli/bin/native-one-index-per-target-folder-reading-the-reexports.ts",
+      "sha256": "30e6defd9ac73fc1a89a6a09f8ca5507b5d1e2e040f449b1c73fd788660448d9"
+    },
+    {
+      "bytes": 8421,
+      "path": "package/git-policy/cli/bin/native-one-index-per-target-folder-renaming-a-carried-line.ts",
+      "sha256": "f2a152c4fe872122fcb0c9fc55af5c7d6c9e6a96cd7af114f9c9bb2bdb5b2c2a"
+    },
+    {
+      "bytes": 10277,
+      "path": "package/git-policy/cli/bin/native-one-index-per-target-folder-writing-each-index.ts",
+      "sha256": "fff36fa4eb10b95452b55e5710bbca1cb7335a1697d80ded10c434d934a96efa"
+    },
+    {
+      "bytes": 5765,
+      "path": "package/git-policy/cli/bin/native-one-index-per-target-folder.ts",
+      "sha256": "2a874151e2029afcb5801786b6e16d3cb632d8ec320e2b37447a056ccdfce9d8"
+    },
     {
       "bytes": 8289,
       "path": "package/git-policy/cli/bin/native-source-folder-placement-one-files-placement.ts",
@@ -898,6 +1077,36 @@
       "bytes": 84392,
       "path": "package/git-policy/cli/bin/native-source-folder-placement.unit.test.ts",
       "sha256": "17a152967ed1ebd796495a84e0bf1526527a65829e78f44034927e17d53b8f37"
+    },
+    {
+      "bytes": 10894,
+      "path": "package/git-policy/cli/bin/the-crate-split-loops-source-characters.ts",
+      "sha256": "f1eb442f8f5aacae904fff6ff21d4ac2bb4d55ea6211602adb424556db074111"
+    },
+    {
+      "bytes": 6463,
+      "path": "package/git-policy/cli/bin/the-crate-split-loops-source-literals.ts",
+      "sha256": "9afb3cd6880e5c8e71e92c73b84273092b53277711b19857995476f67eb0aa78"
+    },
+    {
+      "bytes": 12913,
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-byte-test-declarations-the-code-regions.ts",
+      "sha256": "a726cc09a8aa0b157c6fff45ffec9911ffcb6c68b01afb4f5e890f0724ac374c"
+    },
+    {
+      "bytes": 4660,
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-byte-test-declarations.ts",
+      "sha256": "48bf03f8b5e8c5f97e117e49d9d159d6af46b66555bfbbc4a8ae3ce32fd6bd14"
+    },
+    {
+      "bytes": 12778,
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-comments-of-a-text.ts",
+      "sha256": "4db978feeb2a9fb2f485a5494936c82f923d09830a2e52ff9ab954a91c593641"
+    },
+    {
+      "bytes": 7147,
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-lines.ts",
+      "sha256": "ffcdcab57d56067d9e9ff89ce187df3eb84c339995ff7254010339c84ea404a1"
     }
   ]
 }

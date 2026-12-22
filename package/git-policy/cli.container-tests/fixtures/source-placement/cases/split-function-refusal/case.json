@@ -1,0 +1,51 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "indexes": [
+        {
+          "entries": 0,
+          "lines": 5,
+          "reexportedNames": [],
+          "targetFolder": "the_target",
+          "text": "//! Holds what the_target holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub mod placed;\n"
+        }
+      ],
+      "oldNoteAfterTheList": "",
+      "oldParagraph": "",
+      "reportedTargetFolders": [],
+      "unsplit": [
+        {
+          "block": [],
+          "line": 3,
+          "message": "The index of 'holds-a-function' holds the line 3 that this reading cannot split, because it is code in the index, which an index may not hold: pub fn helper() {}",
+          "reason": "code in the index",
+          "text": "pub fn helper() {}"
+        }
+      ]
+    }
+  },
+  "name": "split-function-refusal",
+  "request": {
+    "base": "main",
+    "folder": "",
+    "operation": "oneIndexPerTargetFolder",
+    "programCrate": "cli",
+    "request": {
+      "folder": "holds-a-function",
+      "placements": {
+        "placed": {
+          "targetFolder": "the_target",
+          "targetModule": "placed"
+        }
+      },
+      "preambles": {
+        "the_target": [
+          "//! Holds what the_target holds."
+        ]
+      },
+      "text": "pub mod placed;\n\npub fn helper() {}\n"
+    },
+    "sourceFolder": "native"
+  }
+}

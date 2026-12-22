@@ -1,0 +1,34 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "indexes": [],
+      "oldNoteAfterTheList": "",
+      "oldParagraph": "",
+      "reportedTargetFolders": [],
+      "unsplit": [
+        {
+          "block": [],
+          "line": 4,
+          "message": "The index of 'refused-list-entry' holds the line 4 that this reading cannot split, because it names no placed module: //! - `unplaced_entry.rs`:\n//!   the entry's first continuation line,\n//!   and its second continuation line.",
+          "reason": "names no placed module",
+          "text": "//! - `unplaced_entry.rs`:\n//!   the entry's first continuation line,\n//!   and its second continuation line."
+        }
+      ]
+    }
+  },
+  "name": "split-refused-list-entry",
+  "request": {
+    "base": "main",
+    "folder": "",
+    "operation": "oneIndexPerTargetFolder",
+    "programCrate": "cli",
+    "request": {
+      "folder": "refused-list-entry",
+      "placements": {},
+      "preambles": {},
+      "text": "//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `unplaced_entry.rs`:\n//!   the entry's first continuation line,\n//!   and its second continuation line.\n"
+    },
+    "sourceFolder": "native"
+  }
+}

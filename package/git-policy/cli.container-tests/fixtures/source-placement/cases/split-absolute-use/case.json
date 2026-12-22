@@ -1,0 +1,46 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "indexes": [
+        {
+          "entries": 1,
+          "lines": 10,
+          "reexportedNames": [
+            "TheItem"
+          ],
+          "targetFolder": "the_target",
+          "text": "//! Holds what the_target holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `the_module.rs`:\n//!   the module the item stands in.\npub mod the_module;\n\npub use crate::a_shelf::the_target::the_module::TheItem;\n"
+        }
+      ],
+      "oldNoteAfterTheList": "",
+      "oldParagraph": "//! What:\n//!  The fixture folder whose nested folder re-exports an item by its whole path.",
+      "reportedTargetFolders": [],
+      "unsplit": []
+    }
+  },
+  "name": "split-absolute-use",
+  "request": {
+    "base": "main",
+    "folder": "",
+    "operation": "oneIndexPerTargetFolder",
+    "programCrate": "cli",
+    "request": {
+      "folder": "the_outer/the_nested",
+      "placements": {
+        "the_module": {
+          "modulePath": "a_shelf::the_target",
+          "targetFolder": "the_target",
+          "targetModule": "the_module"
+        }
+      },
+      "preambles": {
+        "the_target": [
+          "//! Holds what the_target holds."
+        ]
+      },
+      "text": "//! What:\n//!  The fixture folder whose nested folder re-exports an item by its whole path.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `the_module.rs`:\n//!   the module the item stands in.\n\npub mod the_module;\n\npub use crate::the_outer::the_nested::the_module::TheItem;\n"
+    },
+    "sourceFolder": "native"
+  }
+}

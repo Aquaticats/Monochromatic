@@ -1,0 +1,43 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "indexes": [
+        {
+          "entries": 1,
+          "lines": 14,
+          "reexportedNames": [],
+          "targetFolder": "the_target",
+          "text": "//! Holds what the_target holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `the_new_file.rs`:\n//!   the first module's own facts,\n//!   and the words it carries.\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // the_target/index.ts: one `export * from './file'` per module below.\n//! ```\npub mod the_new_file;\n"
+        }
+      ],
+      "oldNoteAfterTheList": "",
+      "oldParagraph": "//! What:\n//!  The fixture's own words about the folder.\n//! Why:\n//!  The fixture has more than one target folder to reach.",
+      "reportedTargetFolders": [],
+      "unsplit": []
+    }
+  },
+  "name": "split-list-entry-continuation",
+  "request": {
+    "base": "main",
+    "folder": "",
+    "operation": "oneIndexPerTargetFolder",
+    "programCrate": "cli",
+    "request": {
+      "folder": "list-entry",
+      "placements": {
+        "first": {
+          "targetFolder": "the_target",
+          "targetModule": "the_new_file"
+        }
+      },
+      "preambles": {
+        "the_target": [
+          "//! Holds what the_target holds."
+        ]
+      },
+      "text": "//! What:\n//!  The fixture's own words about the folder.\n//! Why:\n//!  The fixture has more than one target folder to reach.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `first.rs`:\n//!   the first module's own facts,\n//!   and the words it carries.\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // list-entry/index.ts: one `export * from './file'` per module below.\n//! ```\n\npub mod first;\n"
+    },
+    "sourceFolder": "native"
+  }
+}
