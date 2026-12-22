@@ -1,0 +1,24 @@
+{
+  "request": {
+    "operation": "repairLibraryTestFiles",
+    "base": "repair-program-names-level",
+    "childRequest": {
+      "library": "fix-packages-after-copying-a-folder"
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "names": [
+        "a_library_test_file_tests"
+      ],
+      "programPaths": [
+        {
+          "file": "native/repair/a_library_test_file_tests.rs",
+          "path": "crate::foundation::a_program_module::AThing"
+        }
+      ],
+      "testFiles": 1
+    }
+  }
+}

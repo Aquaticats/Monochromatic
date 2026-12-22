@@ -1,0 +1,15 @@
+{
+  "request": {
+    "operation": "manifestPaths",
+    "childRequest": {
+      "text": "[package]\nedition = \"2021\"\n"
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "edition": "2021",
+      "paths": []
+    }
+  }
+}

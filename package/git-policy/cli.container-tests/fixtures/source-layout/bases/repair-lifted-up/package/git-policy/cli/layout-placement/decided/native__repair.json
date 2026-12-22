@@ -1,0 +1,20 @@
+{
+  "native/repair/a_library_test_file.rs": {
+    "crate": "fix-packages-after-copying-a-folder",
+    "folder": "repairing_installed_packages",
+    "file": "a_library_test_file",
+    "why": "The fixture places this file by one decided row keyed with the level the crate's sources stood under."
+  },
+  "native/repair/a_library_module.rs": {
+    "crate": "fix-packages-after-copying-a-folder",
+    "folder": "repairing_installed_packages",
+    "file": "a_library_module",
+    "why": "The fixture places this file by one decided row keyed with the level the crate's sources stood under."
+  },
+  "native/foundation/a_program_module.rs": {
+    "crate": "cli",
+    "folder": "the_words_meant_for_this_wrapper",
+    "file": "a_program_module",
+    "why": "The fixture places this file by one decided row keyed with the level the crate's sources stood under."
+  }
+}

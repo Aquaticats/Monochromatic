@@ -1,0 +1,18 @@
+{
+  "request": {
+    "operation": "rustSourceFileOfModule",
+    "base": "module-path-attribute",
+    "childRequest": {
+      "module": "the_module_a_move_keeps"
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "file": "<root>/src/the_module_a_move_keeps_tests.rs",
+      "path": [
+        "the_module_a_move_keeps"
+      ]
+    }
+  }
+}

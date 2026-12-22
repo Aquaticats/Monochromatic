@@ -1,0 +1,28 @@
+{
+  "request": {
+    "operation": "layoutBlocksReadingOf",
+    "base": "layout-lists",
+    "childRequest": {
+      "covered": [
+        "disposable-test-folders"
+      ]
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "covered": [
+        {
+          "block": "layout-disposable-test-folders",
+          "job": "disposable-test-folders"
+        }
+      ],
+      "faults": [
+        {
+          "block": "layout-disposable-test-folders",
+          "message": "The block \"layout-disposable-test-folders\" names \"package/dependent-version-bump-check/core-rust/layout-allow-list/file-rule.txt\" for rust/file-order-in-folder, and the list beside disposable-test-folders's crate stands at package/disposable-test-folders/core-rust/layout-allow-list/file-rule.txt."
+        }
+      ]
+    }
+  }
+}

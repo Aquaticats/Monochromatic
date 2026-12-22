@@ -1,0 +1,18 @@
+{
+  "request": {
+    "operation": "readSourceLayout",
+    "base": "layout-crate-empty-manifest",
+    "childRequest": {
+      "crateRoot": ".",
+      "dataPath": "data.json",
+      "liftsPath": "lifts.json"
+    }
+  },
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "SourceLayoutError",
+      "message": "the crate's Cargo.toml gives no `[lib]` or `[[bin]]` path, so no source root is read"
+    }
+  }
+}

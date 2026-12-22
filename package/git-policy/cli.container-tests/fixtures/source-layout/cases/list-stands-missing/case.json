@@ -1,0 +1,18 @@
+{
+  "request": {
+    "operation": "listStands",
+    "tree": {
+      "files": []
+    },
+    "childRequest": {
+      "path": "package/a/core-rust/layout-allow-list/folder-rule.txt"
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "failure": "<os-error>",
+      "stands": false
+    }
+  }
+}

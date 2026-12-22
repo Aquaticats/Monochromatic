@@ -1,0 +1,21 @@
+{
+  "request": {
+    "operation": "ruleOf",
+    "childRequest": {
+      "rules": {
+        "rust/file-order-in-folder": {
+          "severity": "warn",
+          "allow": "a/b.txt"
+        }
+      },
+      "code": "rust/file-order-in-folder"
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "allow": "a/b.txt",
+      "severity": "warn"
+    }
+  }
+}

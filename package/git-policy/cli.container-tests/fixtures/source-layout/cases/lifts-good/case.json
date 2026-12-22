@@ -1,0 +1,19 @@
+{
+  "request": {
+    "operation": "readLiftedCrates",
+    "childRequest": {
+      "path": "lifts.json"
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "folded": [
+        "a_library"
+      ],
+      "lifted": [
+        "a_lifted_crate"
+      ]
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "request": {
+    "operation": "sourceFolder",
+    "childRequest": {
+      "paths": []
+    }
+  },
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "SourceLayoutError",
+      "message": "the crate's Cargo.toml gives no `[lib]` or `[[bin]]` path, so no source root is read"
+    }
+  }
+}
