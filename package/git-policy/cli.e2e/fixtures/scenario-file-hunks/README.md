@@ -3,14 +3,11 @@
 ## Boundary and revision
 
 Unapproved reference capture for issue 6360.
-It records the TypeScript behavior of the shared-file hunk content and
-expectation helpers before their Rust port.
-The corpus was captured from checkout
-`3c11c520ae51ddc42d40df1d500548021d28169c`.
-The last change to the captured TypeScript files is
-`03feeb79526185e3e9cfbbea28bb54d0b3b32a57`,
-which prepared the shared-file agents independently behind the barrier; this capture uses that
-corrected source state.
+It records the TypeScript behavior of the shared-file hunk content and expectation helpers before their Rust port.
+The corpus was captured from checkout `3c11c520ae51ddc42d40df1d500548021d28169c`.
+The last change to the captured TypeScript files is `03feeb79526185e3e9cfbbea28bb54d0b3b32a57`,
+which prepared the shared-file agents independently behind the barrier;
+this capture uses that corrected source state.
 
 The captured files are:
 
@@ -43,10 +40,8 @@ The capture only loaded the TypeScript modules with Node and called pure functio
   CRLF,
   Unicode and multiple-trailing-newline text.
 - `expectation-cases.json`:
-  fixed shared-file runs for `sharedNonOverlappingExpectations` and
-  `sharedOverlapExpectations`,
-  including the positive controls and planted failure cases from
-  `scenario-shared-file-fixture.unit.test.ts`,
+  fixed shared-file runs for `sharedNonOverlappingExpectations` and `sharedOverlapExpectations`,
+  including the positive controls and planted failure cases from `scenario-shared-file-fixture.unit.test.ts`,
   plus standalone `preparedContentExpectation` cases.
   Each run records the TypeScript-computed `preparedAttemptsExpectation`
   and `capturedTextExpectation` results so the Rust composition can be
@@ -58,8 +53,7 @@ Run Node v26.15.1 with type stripping from any directory.
 Import the captured TypeScript files by absolute path and build the fixed inputs in these files.
 Call the exported constants and helpers,
 then serialize each document with two-space JSON indentation and one final newline.
-Run the capture twice into separate output folders and compare each file with
-`cmp`.
+Run the capture twice into separate output folders and compare each file with `cmp`.
 The two captures matched byte for byte for both files.
 The TypeScript capture script is not committed because these files are the durable oracle.
 
@@ -78,8 +72,13 @@ The recorded barrier expectation results depend only on the fixed attempt and ar
 
 `hunk-cases.json` covers:
 
-- `SHARED_PATH`, `SHARED_LINES`, `HUNK_LINES`, `FIRST_HUNK`, `FAR_HUNK`,
-  `LINE_SUFFIX_MAX`, `FIRST_AGENT_LABEL` and `SECOND_AGENT_LABEL`.
+- `SHARED_PATH`,
+  `SHARED_LINES`,
+  `HUNK_LINES`,
+  `FIRST_HUNK`,
+  `FAR_HUNK`,
+  `LINE_SUFFIX_MAX`,
+  `FIRST_AGENT_LABEL` and `SECOND_AGENT_LABEL`.
 - `overlappingSecondStart` for starts inside,
   at the edges of and beyond the seeded ranges.
 - `editSharedHunk` with labels containing spaces,
@@ -117,8 +116,7 @@ The recorded barrier expectation results depend only on the fixed attempt and ar
   repository setup,
   commit service,
   barrier signaling or Git command is captured here.
-- The barrier expectation results in `expectation-cases.json` are the TypeScript
-  oracle for composition only;
+- The barrier expectation results in `expectation-cases.json` are the TypeScript oracle for composition only;
   the Rust barrier helper stays the responsibility of its assigned module.
-- The pure helpers have no rejecting input path; out-of-range line starts clip
-  the hunk as the TypeScript implementation does.
+- The pure helpers have no rejecting input path;
+  out-of-range line starts clip the hunk as the TypeScript implementation does.
