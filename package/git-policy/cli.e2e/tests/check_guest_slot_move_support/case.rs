@@ -1,5 +1,7 @@
 //! What:
-//!  Disposable case folders, stand-ins, answers and wrapper snapshot trees.
+//!  Disposable case folders,
+//!  stand-ins,
+//!  answers and wrapper snapshot trees.
 //! Why:
 //!  Every captured case needs its own isolated work area with inert programs on a fixed PATH,
 //!  and only the captured paths may appear in a normalized result.
@@ -131,7 +133,10 @@ fn materialize_package_root(case_dir: &Path) {
     }
 }
 
-/// Prepare one case folder with directories, stand-ins, answers, records and snapshot tree.
+/// Prepare one case folder with directories,
+/// stand-ins,
+/// answers,
+/// records and snapshot tree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,5 +1,6 @@
 //! What:
-//!  Captured-case, marker-guard and real CLI caller tests for the slot-state guest driver port.
+//!  Captured-case,
+//!  marker-guard and real CLI caller tests for the slot-state guest driver port.
 //! Why:
 //!  The reference corpus pins the TypeScript outcomes,
 //!  the marker guard holds the arm lines to the driver's list,

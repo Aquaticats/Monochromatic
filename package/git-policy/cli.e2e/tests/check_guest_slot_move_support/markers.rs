@@ -9,7 +9,8 @@
 //! printedLines(source).filter((line) => families.some((family) => line.startsWith(family)))
 //! ```
 
-/// The words the arm's marker lines begin with, one per family.
+/// The words the arm's marker lines begin with,
+/// one per family.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -32,7 +33,8 @@ const MARKER_FAMILIES: [&str; 5] = [
 const PRINTLN_OPENS: &str = "println!(";
 
 /// What:
-///  Every string literal the arm hands a `println!`, in source order.
+///  Every string literal the arm hands a `println!`,
+///  in source order.
 /// Why:
 ///  The guard reads the printed literal rather than the source line,
 ///  so text after the closing quote cannot stand in for the printed line.
@@ -124,7 +126,8 @@ pub fn lines_outside_families(lines: &[String]) -> Vec<String> {
 }
 
 /// What:
-///  The literals of one format string, with the placeholders dropped.
+///  The literals of one format string,
+///  with the placeholders dropped.
 /// Why:
 ///  A marker is a prefix of a printed line,
 ///  so each literal between placeholders is searched in order.
@@ -166,7 +169,8 @@ pub fn names_past_the_family(literals: &[String]) -> bool {
 }
 
 /// What:
-///  How many of a line's literals a marker holds in order, or minus one when none.
+///  How many of a line's literals a marker holds in order,
+///  or minus one when none.
 /// Why:
 ///  A marker may stop inside a placeholder and still name the printed line.
 ///
@@ -277,7 +281,8 @@ pub fn markers_of_list_source(source: &str) -> Result<Vec<String>, String> {
 }
 
 /// What:
-///  The two unmounted-clone removal lines, which must both be listed and printed.
+///  The two unmounted-clone removal lines,
+///  which must both be listed and printed.
 /// Why:
 ///  A refusal and a removal answer different questions and both have to be checked.
 ///

@@ -1,5 +1,6 @@
 //! What:
-//!  The inert native stand-in program the slot-state guest tests put on a fixed PATH as `mvm`, `node` and `tar`.
+//!  The inert native stand-in program the slot-state guest tests put on a fixed PATH as `mvm`,
+//!  `node` and `tar`.
 //! Why:
 //!  It records every invocation and replays one scripted answer from its disposable case directory,
 //!  without Node or shell fixture programs and without any guest,
@@ -29,7 +30,8 @@ use std::path::{
     PathBuf,
 };
 
-/// One recorded program invocation, shaped as the captured fixture records it.
+/// One recorded program invocation,
+/// shaped as the captured fixture records it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

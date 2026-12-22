@@ -35,7 +35,9 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
 /// What:
-///  Remove an old snapshot file, symlink or folder, ignoring an absent path.
+///  Remove an old snapshot file,
+///  symlink or folder,
+///  ignoring an absent path.
 /// Why:
 ///  `rm --recursive --force` removes whichever shape stands at the context path.
 ///
@@ -61,7 +63,8 @@ fn remove_old_snapshot(context: &Path) -> Result<(), CheckGuestSlotMoveError> {
 }
 
 /// What:
-///  Copy one file, directory tree or verbatim symlink into the snapshot.
+///  Copy one file,
+///  directory tree or verbatim symlink into the snapshot.
 /// Why:
 ///  Node's `cp` with `verbatimSymlinks` keeps a relative link target relative inside the copy
 ///  and preserves the source's contents and permission bits.

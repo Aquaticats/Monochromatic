@@ -1,5 +1,6 @@
 //! What:
-//!  The slot-state driver's clap command line, defaults and process environment reading.
+//!  The slot-state driver's clap command line,
+//!  defaults and process environment reading.
 //! Why:
 //!  The driver keeps the TypeScript flags and its default guest name and log folder,
 //!  while clap parses the flags and leaves the backend word for the shared resolver.
@@ -49,7 +50,8 @@ pub const DEFAULT_NAME: &str = "git-policy-cli-slot-state";
     disable_version_flag = true
 )]
 pub struct CheckGuestSlotMoveCommand {
-    /// The step word, absent when the line names none.
+    /// The step word,
+    /// absent when the line names none.
     #[arg(value_name = "STEP")]
     pub step: Option<String>,
     /// The guest name from `--name`.
@@ -111,7 +113,9 @@ pub fn default_log_dir() -> String {
 /// What:
 ///  Convert the parsed command into the shared driver options.
 /// Why:
-///  The shared option record carries the step, name, folder and keep flag to every step.
+///  The shared option record carries the step,
+///  name,
+///  folder and keep flag to every step.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,7 +1,9 @@
 //! What:
 //!  Replays every captured slot-state driver case through the Rust library.
 //! Why:
-//!  Outcome, streams, stand-in calls and logs must match the TypeScript reference corpus.
+//!  Outcome,
+//!  streams,
+//!  stand-in calls and logs must match the TypeScript reference corpus.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

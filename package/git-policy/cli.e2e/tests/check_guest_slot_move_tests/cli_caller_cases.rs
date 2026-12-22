@@ -71,7 +71,8 @@ fn failure_line(expected_materialized: &Value) -> String {
     );
 }
 
-/// The default name, log folder and flag parsing keep the TypeScript values.
+/// The default name,
+/// log folder and flag parsing keep the TypeScript values.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

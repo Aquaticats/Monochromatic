@@ -136,7 +136,8 @@ fn both_answers_of_the_unmounted_clone_removal_are_named() {
     assert_eq!(unprinted, Vec::<&str>::new());
 }
 
-/// A print the guard cannot read is refused, never guessed.
+/// A print the guard cannot read is refused,
+/// never guessed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -165,7 +166,8 @@ fn the_driver_list_source_matches_the_typed_marker_list() {
     assert_eq!(parsed, typed);
 }
 
-/// A list the guard cannot read is refused, never guessed.
+/// A list the guard cannot read is refused,
+/// never guessed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

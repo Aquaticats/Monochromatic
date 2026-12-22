@@ -64,9 +64,11 @@ use std::path::{
 /// ```
 #[derive(Default)]
 pub struct CapturingOutput {
-    /// Lines written to standard output, each ending with a newline.
+    /// Lines written to standard output,
+    /// each ending with a newline.
     pub stdout: String,
-    /// Lines written to standard error, each ending with a newline.
+    /// Lines written to standard error,
+    /// each ending with a newline.
     pub stderr: String,
 }
 

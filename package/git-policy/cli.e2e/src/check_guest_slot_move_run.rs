@@ -112,7 +112,8 @@ const SUBJECT_TARBALL: &str = "subject.tar.gz";
 /// What:
 ///  Run one step of the ZFS binding's guest recipe for the chosen guest.
 /// Why:
-///  Create, prepare and destroy share the shared recipe operation and its argv order.
+///  Create,
+///  prepare and destroy share the shared recipe operation and its argv order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -186,7 +187,11 @@ pub fn destroy_step<Runner: ProgramRunner>(
 }
 
 /// What:
-///  Run the `run` step: snapshot, push, build, arm and check its pulled markers.
+///  Run the `run` step:
+///  snapshot,
+///  push,
+///  build,
+///  arm and check its pulled markers.
 /// Why:
 ///  Every command must keep the driver's order and each log name the driver names.
 ///
@@ -297,7 +302,8 @@ pub fn run_step<Runner: ProgramRunner>(
 }
 
 /// What:
-///  How the create, prepare and run stretch of an `all` run ended.
+///  How the create,
+///  prepare and run stretch of an `all` run ended.
 /// Why:
 ///  Destruction must run after a refused stretch and the first failure must be reported afterwards.
 ///
@@ -313,7 +319,10 @@ enum GuestWorkEnding {
 }
 
 /// What:
-///  Create, prepare, run and destroy, keeping or reporting the guest as the flags ask.
+///  Create,
+///  prepare,
+///  run and destroy,
+///  keeping or reporting the guest as the flags ask.
 /// Why:
 ///  The TypeScript `all` step prints the keep line,
 ///  prints the no-guest-destroyed line only when destruction was asked,

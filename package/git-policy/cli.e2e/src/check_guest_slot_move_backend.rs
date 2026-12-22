@@ -3,7 +3,8 @@
 //! Why:
 //!  The TypeScript driver resolves `--backend` then `MVM_BACKEND`,
 //!  reads the virtual provider's record for its hostname,
-//!  and reads the home, provider record folder and checkout package root from the run.
+//!  and reads the home,
+//!  provider record folder and checkout package root from the run.
 //!  Passing those as one typed record keeps the reusable module free of process state.
 //!
 //! In TS you'd write (pseudocode):
@@ -34,7 +35,8 @@ use std::path::{
 /// What:
 ///  The host facts one slot-state driver invocation reads from its environment and checkout.
 /// Why:
-///  Backend resolution, provider record reading and the wrapper snapshot copy need these inputs
+///  Backend resolution,
+///  provider record reading and the wrapper snapshot copy need these inputs
 ///  without reading process state inside the reusable module.
 ///
 /// In TS you'd write (pseudocode):
@@ -45,9 +47,11 @@ use std::path::{
 pub struct CheckGuestSlotMoveEnvironment {
     /// The account home the virtual provider's default record folder sits under.
     pub home: PathBuf,
-    /// The `MVM_BACKEND` value, absent when unset.
+    /// The `MVM_BACKEND` value,
+    /// absent when unset.
     pub backend_env_word: Option<String>,
-    /// The `MVM_PROVIDER_RECORDS_DIR` value, absent when unset.
+    /// The `MVM_PROVIDER_RECORDS_DIR` value,
+    /// absent when unset.
     pub provider_records_override: Option<String>,
     /// The `package` folder of the checkout the snapshot copies from.
     pub package_root: PathBuf,

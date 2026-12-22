@@ -1,8 +1,10 @@
 # Guest slot-state reference fixtures
 
-Status: unapproved and non-final.
+Status:
+unapproved and non-final.
 Captured from the live TypeScript before the Rust port.
-Open: the Rust port and its tests.
+Open:
+the Rust port and its tests.
 
 ## Source revision
 

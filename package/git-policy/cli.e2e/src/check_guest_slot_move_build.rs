@@ -80,7 +80,8 @@ const POOL_IMAGE: &str = "/var/lib/git-policy-cli-slot-state-fixture/pool.img";
 const POOL_IMAGE_FOLDER: &str = "/var/lib/git-policy-cli-slot-state-fixture";
 
 /// What:
-///  The checkout the arm registers, clones and removes.
+///  The checkout the arm registers,
+///  clones and removes.
 /// Why:
 ///  The arm names it under the guest's own root.
 ///
@@ -102,7 +103,8 @@ pub const CHECKOUT: &str = "/root/slot-state-checkout";
 pub const SBIN: &str = "/opt/openzfs-2.4.4/sbin";
 
 /// What:
-///  How long the guest's build may take, in milliseconds.
+///  How long the guest's build may take,
+///  in milliseconds.
 /// Why:
 ///  The measured build took minutes and the host waits this long before refusing.
 ///
@@ -135,7 +137,8 @@ const BUILD_FINISH_MARGIN_MS: i64 = 180_000;
 const BUILD_LOG: &str = "slot-state-crate-build.log";
 
 /// What:
-///  The shell script that unpacks the archive, makes the pool and builds the target.
+///  The shell script that unpacks the archive,
+///  makes the pool and builds the target.
 /// Why:
 ///  The guest's script must name the same paths the driver exports to the arm.
 ///

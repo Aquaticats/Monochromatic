@@ -30,7 +30,8 @@ use git_policy_cli_container_tests::guest_script_script_text::shell_quote;
 pub const ARM_LOG_NAME: &str = "slot-state-arm.log";
 
 /// What:
-///  How long the guest arm may take inside the guest, in milliseconds.
+///  How long the guest arm may take inside the guest,
+///  in milliseconds.
 /// Why:
 ///  The host bound doubles this,
 ///  and the guest's own timeout fires its margin before the host's stop.
@@ -76,7 +77,8 @@ const GUEST_ARM_LOG: &str = "/root/slot-state-arm.log";
 const GUEST_SHARED_ARM_LOG: &str = "/mnt/shared/slot-state-arm.log";
 
 /// What:
-///  The lines a pulled arm log must hold, in the driver's order.
+///  The lines a pulled arm log must hold,
+///  in the driver's order.
 /// Why:
 ///  A run passes only when the arm performed every one of them and no `SKIP` line appeared.
 ///

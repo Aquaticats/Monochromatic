@@ -1,5 +1,8 @@
 //! What:
-//!  One slot-state guest driver command: backend resolution, log folder, step dispatch and final line.
+//!  One slot-state guest driver command:
+//!  backend resolution,
+//!  log folder,
+//!  step dispatch and final line.
 //! Why:
 //!  The TypeScript resolves its backend before it makes the log folder,
 //!  creates the log folder before it validates the step word,
@@ -70,7 +73,8 @@ pub const STEP_WORDS: [&str; 5] = ["create", "prepare", "run", "destroy", "all"]
 pub struct CheckGuestSlotMoveRequest {
     /// The step word and shared driver flags.
     pub options: GuestDriverOptions,
-    /// The `--backend` word the command line gave, absent when it gave none.
+    /// The `--backend` word the command line gave,
+    /// absent when it gave none.
     pub backend_flag_word: Option<String>,
 }
 

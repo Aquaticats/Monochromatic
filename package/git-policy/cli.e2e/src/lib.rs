@@ -1210,7 +1210,9 @@ pub(crate) mod concurrent_git_read_test_repository;
 pub(crate) mod concurrent_git_read_test_repository_recipe;
 
 /// Use the concurrent process tracker for repository setup and attach the scenario's workers and service.
-/// The service, process, repository and worker modules define the interfaces used here.
+/// The service,
+/// process,
+/// repository and worker modules define the interfaces used here.
 pub mod concurrent_live_repository;
 
 /// What:
@@ -1571,7 +1573,9 @@ pub mod scenario_arrival_barrier_landing_kill;
 pub(crate) mod scenario_arrival_barrier_reference_fixtures;
 
 /// Launch queued commits through live workers and observe their service connection.
-/// Uses the catalog queue, repository, worker and socket observation modules.
+/// Uses the catalog queue,
+/// repository,
+/// worker and socket observation modules.
 pub mod concurrent_live_queue;
 
 /// What:
@@ -2018,7 +2022,8 @@ pub mod workload_standard_commits;
 /// Select repository setup and execution together for the live catalog.
 mod concurrent_live_workloads;
 
-/// Run the catalog with a real per-scenario service, repository and observations.
+/// Run the catalog with a real per-scenario service,
+/// repository and observations.
 pub mod concurrent_live_catalog;
 
 // The slot-state guest driver modules, in dependency order:
@@ -2045,7 +2050,8 @@ pub mod concurrent_live_catalog;
 pub mod check_guest_slot_move_error;
 
 /// What:
-///  Backend resolution, virtual-provider words and host environment facts.
+///  Backend resolution,
+///  virtual-provider words and host environment facts.
 /// Why:
 ///  The driver resolves its backend before any step and reads provider records by guest name.
 ///
@@ -2089,7 +2095,8 @@ pub mod check_guest_slot_move_guest;
 pub mod check_guest_slot_move_output;
 
 /// What:
-///  The detached arm-target build script, bounds and log name.
+///  The detached arm-target build script,
+///  bounds and log name.
 /// Why:
 ///  The guest's build runs detached and reports its status line through its own log.
 ///
@@ -2111,9 +2118,13 @@ pub mod check_guest_slot_move_build;
 pub mod check_guest_slot_move_markers;
 
 /// What:
-///  The create, prepare, run, destroy and all steps of the driver.
+///  The create,
+///  prepare,
+///  run,
+///  destroy and all steps of the driver.
 /// Why:
-///  Each step keeps the TypeScript command order, logs and failures.
+///  Each step keeps the TypeScript command order,
+///  logs and failures.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -2122,7 +2133,9 @@ pub mod check_guest_slot_move_markers;
 pub mod check_guest_slot_move_run;
 
 /// What:
-///  Backend resolution, log folder, step dispatch and final line of one request.
+///  Backend resolution,
+///  log folder,
+///  step dispatch and final line of one request.
 /// Why:
 ///  The binary and tests run the same typed driver body.
 ///
@@ -2133,7 +2146,8 @@ pub mod check_guest_slot_move_run;
 pub mod check_guest_slot_move_driver;
 
 /// What:
-///  Clap command line, default name and log folder of the driver binary.
+///  Clap command line,
+///  default name and log folder of the driver binary.
 /// Why:
 ///  The runnable binary keeps the TypeScript flags and defaults.
 ///

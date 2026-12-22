@@ -1,5 +1,6 @@
 //! What:
-//!  Fixture JSON reading, disposable placeholder replacement and case output collection.
+//!  Fixture JSON reading,
+//!  disposable placeholder replacement and case output collection.
 //! Why:
 //!  The captured corpus stores `<case>` and `<repo>` placeholders,
 //!  and normalizing only those fields keeps the Rust comparisons byte for byte.
@@ -211,7 +212,8 @@ fn log_folder_record(case_dir: &Path) -> Value {
     return object_of(record);
 }
 
-/// Collect every directory and file under the run's logs, omitting the snapshot folder.
+/// Collect every directory and file under the run's logs,
+/// omitting the snapshot folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
