@@ -38,8 +38,15 @@ This page says in what order, and how each piece is shown to work.
 - Piece 1 is written, on branch `feat/windows-firewall-rule-core`: 50 tests pass on Linux.
   Its first version was sent back for six faults, among them blocks that went missing.
 - Piece 2 is being written on the same branch.
-- To settle in piece 4: "until the PC restarts" compares when the PC started, with five seconds of slack.
-  A corrected clock could end such an answer early; a number Windows gives each start would not.
+- "Until the PC restarts" is recognised by the number Windows gives each start.
+  Measured on Windows Server 2025 on 2026-12-22:
+  `BootId` under `HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management\PrefetchParameters`
+  was 4, then 5, then 6 over two restarts, and stayed the same when the clock was moved by an hour.
+  The start time worked out from the clock moved with it.
+  Not tried: Windows 11, and a shutdown with fast startup, which Windows does not treat as a full restart.
+- A refused program is known to a listener about a second later:
+  twelve tries took between 1005 and 1364 ms from the attempt to the event, on the same machine.
+  That is soon enough for the pop-up, and it needs no repeated reading of the log.
 
 ## Testing on Windows
 
