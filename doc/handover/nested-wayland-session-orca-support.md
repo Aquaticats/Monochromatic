@@ -45,11 +45,17 @@ Also running since 2026-12-22T05:22:30-05:00:
 
 Also running:
 
-- `pi-orca-at-driver`:
-  the AT Driver endpoint (branch `feat/nested-wayland-session-cli-orca-at-driver`).
 - `pi-orca-browsers-container`:
   the Chromium and Firefox screen reader tests fail in `verify.container`
   (branch `test/nested-wayland-session-cli-orca-browsers-electron`,
   not merged yet).
 
 Audible voice is merged.
+- `pi-vet-websocket-library`:
+  whether a library replaces the hand-written WebSocket code of the merged AT Driver endpoint
+  (branch `docs/decision-websocket-library-for-at-driver`).
+- `pi-orca-title-race`:
+  Orca can still miss a window title
+  (branch `fix/nested-wayland-session-cli-orca-title-race`).
+
+AT Driver is merged.

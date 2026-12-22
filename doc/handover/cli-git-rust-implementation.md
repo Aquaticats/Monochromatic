@@ -66,7 +66,6 @@ Finish the dependent rounds and bind them to the existing command.
 The integrated workload families in `d2cc40ed300` use a shared client and process tracker.
 The rebuilt Git image passed all three seeds in both languages.
 Each checker reproduced the findings in all 111 observations from the other consumer.
-Verify the published release for issues 7193 and 7194.
 Keep the unexplained service timeout separate from the retained scratch files.
 Keep the reference cases byte-exact,
 including the line endings in the recorded manifests.
@@ -99,7 +98,9 @@ including the line endings in the recorded manifests.
   Create no launcher link in the home directory.
   The feature branch has passed the disposable rollback and failed-launch checks.
   The crash control preserved the active child and retired its marker after exit.
-  Check effective limits inside a disposable guest and the installed runtime before completing activation.
+  Command limits passed in a disposable guest.
+  In the Pi process the controller exceeded the 25 ms added startup target at the 95th percentile.
+  Check service manager latency and the installed runtime before completing activation.
   Both cost-dismissal writers remain off after the checks for issues 3583 and 3584.
 - **Verify Git cleanup and commit retries.**
   The [recovery checks][retries] cover the rewound merge,
@@ -119,9 +120,9 @@ including the line endings in the recorded manifests.
   the installed release and matching root handler passed the encrypted guest check.
   Keep the unregistered branch verification clone and both unmounted registrations for the owner decision.
   Do not infer the absence of edits from the space used.
-  For issue 7192 the first publication in the direct removal could overwrite a competing clone.
-  The control at `e99db51cb4c` reproduced that loss.
-  Check the fix at `8a0b4eba580` together with the deferred writer and the read-only report.
+  The installed writer and service checks are [recorded with the release][repairs].
+  Verify concurrent record retirement in the installed program for issue 7192.
+  Keep the confirmed destruction in the report when a later file operation fails for issue 7196.
   The conditional include,
   staged LFS input and changed working file controls failed before the repairs
   and passed in `7080bf83995`.

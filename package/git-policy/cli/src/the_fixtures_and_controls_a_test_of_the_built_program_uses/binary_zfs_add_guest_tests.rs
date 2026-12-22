@@ -1910,7 +1910,7 @@ fn a_persons_edit_in_an_interrupted_mounted_slot_is_kept() {
     if !guest() {
         return;
     }
-    let fixture: Fixture = Fixture::prepare();
+    let mut fixture: Fixture = Fixture::prepare();
     fixture.prepare_the_real_handler();
     let name: &str = "recover-person-edit";
     fixture.clear_the_slot(name);
@@ -1919,6 +1919,7 @@ fn a_persons_edit_in_an_interrupted_mounted_slot_is_kept() {
     fixture.serve_the_real_handler_until_end(&child);
     let killed: Output = output_of_the_started_child(child);
     assert_eq!(killed.status.signal(), Some(libc::SIGKILL));
+    fixture.select_recovery_program();
     let slot: PathBuf = fixture.slot(name);
     let note: PathBuf = slot.join("person-note.txt");
     std::fs::write(note.as_path(), b"kept\n").expect("the person's file");
@@ -1977,13 +1978,17 @@ fn a_draft_between_fill_steps(
     name: &str,
     relative: &str,
 ) {
-    let fixture = Fixture::prepare();
+    let mut fixture = Fixture::prepare();
     fixture.prepare_the_real_handler();
     fixture.clear_the_slot(name);
     let slot = fixture.slot(name);
     let draft = slot.join(relative);
     let contents = b"work in progress\n";
     for step in ["index", "origin-inventory", "clone-inventory", "restore"] {
+        // Only the setup steps need the test switches. The restore must refuse the draft on its own.
+        if step == "restore" {
+            fixture.select_recovery_program();
+        }
         let mut command = fixture.add_command(name, Some(step));
         let child = spawn_owned(&mut command).expect("the add starts");
         fixture.serve_the_real_handler_until_end(&child);
@@ -2050,7 +2055,7 @@ fn a_same_sized_overwrite_in_an_interrupted_mounted_slot_is_kept() {
     if !guest() {
         return;
     }
-    let fixture: Fixture = Fixture::prepare();
+    let mut fixture: Fixture = Fixture::prepare();
     fixture.prepare_the_real_handler();
     let name: &str = "recover-same-size";
     fixture.clear_the_slot(name);
@@ -2059,6 +2064,7 @@ fn a_same_sized_overwrite_in_an_interrupted_mounted_slot_is_kept() {
     fixture.serve_the_real_handler_until_end(&child);
     let killed: Output = output_of_the_started_child(child);
     assert_eq!(killed.status.signal(), Some(libc::SIGKILL));
+    fixture.select_recovery_program();
     let slot: PathBuf = fixture.slot(name);
     let tracked: PathBuf = slot.join("plain.txt");
     let original: Vec<u8> = std::fs::read(tracked.as_path()).expect("the fill's file reads");
@@ -2335,7 +2341,7 @@ fn an_add_after_pointer_preparation_keeps_a_draft_without_a_rollback_digest() {
     if !guest() {
         return;
     }
-    let fixture = Fixture::prepare();
+    let mut fixture = Fixture::prepare();
     fixture.prepare_the_real_handler();
     let name = "draft-after-pointer";
     fixture.clear_the_slot(name);
@@ -2353,6 +2359,7 @@ fn an_add_after_pointer_preparation_keeps_a_draft_without_a_rollback_digest() {
     std::fs::write(&tracked, draft).expect("a draft in the mounted slot");
     std::fs::remove_file(fixture.home().join(format!("{name}.fill-tree")))
         .expect("the rollback checkpoint is taken away");
+    fixture.select_recovery_program();
     let resumed = fixture.run_add(name);
     assert!(
         resumed.status.success(),
@@ -4352,7 +4359,7 @@ fn a_persons_draft_after_mount_is_not_an_input_to_a_fresh_retry() {
     if !guest() {
         return;
     }
-    let fixture = Fixture::prepare();
+    let mut fixture = Fixture::prepare();
     fixture.prepare_the_real_handler();
     let name = "proof-draft-before-settle";
     let release = PathBuf::from(KEPT_FOLDER).join(name);
@@ -4392,6 +4399,13 @@ fn a_persons_draft_after_mount_is_not_an_input_to_a_fresh_retry() {
     }
     let output = output_of_the_started_child(child);
     let message = String::from_utf8_lossy(&output.stderr);
+    fixture.select_recovery_program();
+    // A fresh process sees the interrupted proof without the original add's in-memory state.
+    let retry = fixture.run_wrapper_at_with_handler(
+        &fixture.root,
+        &["worktree", "add", slot.to_str().expect("a text slot")],
+    );
+    assert!(!retry.status.success(), "a second add accepted the edited clone: {retry:?}");
     let working = std::fs::read(&working_draft).ok();
     let admin = std::fs::read(&admin_draft).ok();
     let still_mounted = fixture.mounted_at(&slot);

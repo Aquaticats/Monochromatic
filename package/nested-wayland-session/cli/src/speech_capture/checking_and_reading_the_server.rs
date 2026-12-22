@@ -216,4 +216,39 @@ impl SpeechCapture {
         }
         return Ok(None);
     }
+
+    /// Reads the highest speech sequence number recorded so far,
+    ///  including an utterance still in progress.
+    ///
+    /// What:
+    ///      `pub fn latest_sequence(&mut self) -> Result<u64>`.
+    ///  Returns `0` when the log has no messages yet.
+    /// Why:
+    ///       A new AT Driver session starts its event cursor here so older speech is not replayed,
+    ///  while speech that starts after the session still becomes an event.
+    ///
+    /// # Errors
+    ///
+    /// Fails when a speech helper exited or the record log is unreadable.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function latestSequence(): number {
+    ///   this.ensureRunning();
+    ///   const messages = assembleMessages(readLogEvents(this.recordFile));
+    ///   return messages.at(-1)?.sequence ?? 0;
+    /// }
+    /// ```
+    pub fn latest_sequence(&mut self) -> Result<u64> {
+        self.ensure_running()?;
+        let events = read_log_events(&self.record_file)?;
+        let messages = assemble_messages(&events)?;
+        let mut latest: u64 = 0;
+        for message in &messages {
+            if message.sequence > latest {
+                latest = message.sequence;
+            }
+        }
+        return Ok(latest);
+    }
 }

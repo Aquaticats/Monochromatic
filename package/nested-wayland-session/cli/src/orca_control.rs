@@ -148,6 +148,152 @@ impl OrcaControl {
             work,
         );
     }
+
+    /// Reads the installed Orca version string.
+    ///
+    /// What:
+    ///      `pub fn version(&self) -> Result<String>`.
+    /// Why:
+    ///       The AT Driver endpoint reports it as the session's `atVersion` capability.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the D-Bus call cannot finish within `BUS_STEP_BOUND` or is refused.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// async function version(): Promise<string> { return proxy.call("GetVersion", []); }
+    /// ```
+    pub fn version(&self) -> Result<String> {
+        let connection = self.connection.clone();
+        let work = call_service_string(&connection, "GetVersion");
+        return block_on_within(
+            BUS_STEP_BOUND,
+            "reading Orca's version through its D-Bus interface",
+            work,
+        );
+    }
+
+    /// Reads Orca's `SpeechPresenter.VerbosityLevel` property.
+    ///
+    /// What:
+    ///      `pub fn speech_verbosity(&self) -> Result<String>`.
+    /// Why:
+    ///       The AT Driver `speech.verbosityLevel` setting reflects Orca's live value.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the property cannot be read within `BUS_STEP_BOUND` or is refused.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// async function speechVerbosity(): Promise<string> {
+    ///   return await proxy.getProperty("VerbosityLevel");
+    /// }
+    /// ```
+    pub fn speech_verbosity(&self) -> Result<String> {
+        let connection = self.connection.clone();
+        let work = read_speech_verbosity(&connection);
+        return block_on_within(
+            BUS_STEP_BOUND,
+            "reading Orca's speech verbosity through its D-Bus interface",
+            work,
+        );
+    }
+
+    /// Sets Orca's `SpeechPresenter.VerbosityLevel` property.
+    ///
+    /// What:
+    ///      `pub fn set_speech_verbosity(&self, value: &str) -> Result<()>`.
+    /// Why:
+    ///       The AT Driver `settings.setSettings` command changes Orca's live verbosity.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the property cannot be written within `BUS_STEP_BOUND` or is refused.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// async function setSpeechVerbosity(value: string): Promise<void> {
+    ///   await proxy.setProperty("VerbosityLevel", value);
+    /// }
+    /// ```
+    pub fn set_speech_verbosity(
+        &self,
+        value: &str,
+    ) -> Result<()> {
+        let connection = self.connection.clone();
+        let owned_value = value.to_string();
+        let work = write_speech_verbosity(&connection, owned_value);
+        return block_on_within(
+            BUS_STEP_BOUND,
+            "setting Orca's speech verbosity through its D-Bus interface",
+            work,
+        );
+    }
+}
+
+/// Reads Orca's speech verbosity property asynchronously.
+///
+/// What:
+///      `async fn read_speech_verbosity(connection: &Connection) -> Result<String>`.
+/// Why:
+///       `OrcaControl::speech_verbosity` bounds this future with one D-Bus step limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function readSpeechVerbosity(connection): Promise<string> {
+///   const proxy = await Proxy.new(connection, SERVICE_NAME, SERVICE_PATH + "/SpeechPresenter", "org.gnome.Orca1.SpeechPresenter");
+///   return await proxy.getProperty("VerbosityLevel");
+/// }
+/// ```
+async fn read_speech_verbosity(connection: &Connection) -> Result<String> {
+    let proxy = Proxy::new(
+        connection,
+        SERVICE_NAME,
+        "/org/gnome/Orca1/Service/SpeechPresenter",
+        "org.gnome.Orca1.SpeechPresenter",
+    )
+    .await
+    .context("opening Orca's SpeechPresenter interface for VerbosityLevel")?;
+    let value: String = proxy
+        .get_property("VerbosityLevel")
+        .await
+        .context("reading Orca SpeechPresenter VerbosityLevel")?;
+    return Ok(value);
+}
+
+/// Writes Orca's speech verbosity property asynchronously.
+///
+/// What:
+///      `async fn write_speech_verbosity(connection: &Connection, value: String) -> Result<()>`.
+/// Why:
+///       `OrcaControl::set_speech_verbosity` bounds this future with one D-Bus step limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function writeSpeechVerbosity(connection, value): Promise<void> {
+///   const proxy = await Proxy.new(connection, SERVICE_NAME, SERVICE_PATH + "/SpeechPresenter", "org.gnome.Orca1.SpeechPresenter");
+///   await proxy.setProperty("VerbosityLevel", value);
+/// }
+/// ```
+async fn write_speech_verbosity(
+    connection: &Connection,
+    value: String,
+) -> Result<()> {
+    let proxy = Proxy::new(
+        connection,
+        SERVICE_NAME,
+        "/org/gnome/Orca1/Service/SpeechPresenter",
+        "org.gnome.Orca1.SpeechPresenter",
+    )
+    .await
+    .context("opening Orca's SpeechPresenter interface for VerbosityLevel")?;
+    proxy
+        .set_property("VerbosityLevel", value)
+        .await
+        .context("setting Orca SpeechPresenter VerbosityLevel")?;
+    return Ok(());
 }
 
 /// Calls one top-level service method that answers a boolean.
