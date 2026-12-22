@@ -1,0 +1,7 @@
+@mixin --bold {
+  font-weight: bold;
+}
+
+.heading {
+  @apply --bold;
+}

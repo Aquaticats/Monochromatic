@@ -1,0 +1,11 @@
+@mixin --a {
+  @apply --b;
+}
+
+@mixin --b {
+  @apply --a;
+}
+
+.broken {
+  @apply --a;
+}

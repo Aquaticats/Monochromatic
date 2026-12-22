@@ -1,0 +1,7 @@
+@import '@invented/design-tokens/index.css' layer(tokens);
+@import './base.css';
+
+.page {
+  @apply --flex-center;
+  color: var(--text);
+}

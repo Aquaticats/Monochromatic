@@ -1,0 +1,11 @@
+@import './theme.css';
+
+@mixin --card {
+  @apply --flex-center;
+  border-color: var(--text);
+}
+
+.card {
+  @apply --card;
+  background-color: var(--primary);
+}
