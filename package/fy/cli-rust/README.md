@@ -905,4 +905,3 @@ No cross-vendor reviewer has read this revision.
 Built,
 linted and tested on Linux;
 macOS and Windows were not run here.
-The recordings were replayed and the weekly check was not run on GitHub from this branch.
