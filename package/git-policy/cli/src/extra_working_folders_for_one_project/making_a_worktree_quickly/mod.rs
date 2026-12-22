@@ -195,6 +195,13 @@
 //!   the conditions it must meet,
 //!   the fast destroy or the hand over to the commit service,
 //!   and what the attempt came to.
+//! - `worktree_landed_removal_examined_outcome.rs`:
+//!   what one examined worktree came to,
+//!   put into the sweep's answer,
+//!   and the retry record remembered or forgotten by that answer.
+//! - `worktree_landed_removal_remembered_worktrees.rs`:
+//!   the kept landed worktrees a later sweep remembers,
+//!   examined again after proving the same worktree and branch still stand.
 //! - `worktree_landed_removal.rs`:
 //!   the removal of every wrapper-made worktree whose branch a merge landed,
 //!   which the commit service performs:
@@ -673,6 +680,15 @@ pub mod worktree_landed_removal_landed_branches;
 /// the fast destroy or the hand over to the commit service,
 /// and what the attempt came to.
 pub mod worktree_landed_removal_one_candidate;
+
+/// What one examined worktree came to,
+/// put into the sweep's answer,
+/// and the retry record remembered or forgotten by that answer.
+pub(crate) mod worktree_landed_removal_examined_outcome;
+
+/// The kept landed worktrees a later sweep remembers,
+/// examined again after proving the same worktree and branch still stand.
+pub(crate) mod worktree_landed_removal_remembered_worktrees;
 
 /// The removal of every wrapper-made worktree whose branch a merge landed,
 /// which the commit service performs:
