@@ -269,7 +269,8 @@ const chain = spawnChainDecision({
   env: process.env,
 },);
 if ('diagnostic' in chain) {
-  process.stderr.write(`${chain.diagnostic}\n`,);
+  process.stderr
+    .write(`${chain.diagnostic}\n`,);
   process.exitCode = 1;
 }
 else {
