@@ -316,6 +316,11 @@ A worker that deletes or renames away a path an in-flight worker creates
 because until that commit lands the path is in neither the deleting commit's preparation base nor its worktree,
 and native `git commit -- <path>` fails with "pathspec did not match" the same way.
 The workload then stays a valid sequential-per-path history.
+The staging commands (`git add`) of in-flight operations run one after another,
+because native Git takes the shared index's `index.lock` for each add and refuses a second add with exit 128,
+as `interleaved-index-writers` documents;
+an add still runs while another operation's targeted commit is in flight,
+including while the service holds the index for a landing.
 
 ### Scenario catalog
 

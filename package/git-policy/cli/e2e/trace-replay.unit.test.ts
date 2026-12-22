@@ -29,6 +29,7 @@ import {
   synthesizeText,
 } from './content-fixture.ts';
 import { createLedger, } from './ledger-fixture.ts';
+import { runInStagingOrder, } from './staging-one-at-a-time-fixture.ts';
 import {
   formatResult,
   runPassed,
@@ -40,10 +41,11 @@ import type {
 } from './scenario-model-fixture.ts';
 import type {
   ScenarioRepository,
-  ScenarioService,
 } from './repository-fixture.ts';
+import type { ScenarioService, } from './service-model-fixture.ts';
 import { createSeededRandom, } from './seeded-random-fixture.ts';
 import {
+  type TraceOperation,
   planTraceOperations,
   selectTraceWindow,
   tracePath,
@@ -54,7 +56,6 @@ import {
   removedPaths,
   runTraceOperations,
 } from './trace-execution-fixture.ts';
-import type { TraceOperation, } from './trace-replay-fixture.ts';
 
 //region Fixtures
 
@@ -214,7 +215,7 @@ process.exit(1);
 type FakeGitFixture = Readonly<{
   repository: ScenarioRepository;
   log: string;
-  close: () => Promise<void>;
+  [Symbol.asyncDispose]: () => Promise<void>;
 }>;
 
 /**
@@ -338,7 +339,7 @@ async function fakeGitFixture({
   return {
     repository,
     log,
-    async close(): Promise<void> {
+    async [Symbol.asyncDispose](): Promise<void> {
       sockets.forEach(function destroy(socket,) {
         socket.destroy();
       },);
@@ -394,6 +395,7 @@ function operationOf(label: string, path: string, adds: readonly string[],): Tra
       path,
       shape: {
         kind: 'add',
+        path: 0,
         mode: 'file',
         size: 40,
         binary: false,
@@ -441,145 +443,174 @@ await describe({
       ],
     },),
     describe({
-      name: 'runTraceOperations',
+      name: runInStagingOrder.name,
+      children: [
+        it({
+          name: 'releases the next staging turn when a staging command throws',
+          fn: async () => {
+            const queue = { tail: Promise.resolve(), };
+            const order: string[] = [];
+            const failed = runInStagingOrder({
+              queue,
+              command: async function first(): Promise<void> {
+                order.push('first',);
+                throw new Error('planted staging failure',);
+              },
+            },);
+            const second = runInStagingOrder({
+              queue,
+              command: async function next(): Promise<void> {
+                order.push('second',);
+              },
+            },);
+            let caught: unknown;
+            try {
+              await failed;
+            }
+            catch (error: unknown) {
+              caught = error;
+            }
+            await second;
+            expect(Error.isError(caught,),).toBe(true,);
+            expect(order,).toEqual(['first', 'second',],);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: runTraceOperations.name,
       children: [
         it({
           name: 'serializes staging runs so two adds never overlap each other\'s index lock',
           fn: async () => {
             await using root = await mkdtempDisposable(join(scratchRoot(), 'te-a-',),);
-            const created = await fakeGitFixture({
+            await using created = await fakeGitFixture({
               root: root.path,
               env: {
                 FAKE_GIT_ADD_BARRIER: '2',
+                FAKE_GIT_COMMIT_BARRIER: '2',
                 FAKE_GIT_BARRIER_MS: '500',
               },
             },);
-            try {
-              const context = contextOf(created.repository, createSeededRandom(1,),);
-              const attempts = await runTraceOperations({
-                context,
-                operations: [
-                  operationOf('t0', 'trace/p0', ['trace/p0',],),
-                  operationOf('t1', 'trace/p1', ['trace/p1',],),
-                ],
-                concurrency: 2,
-              },);
-              expect(attempts.map(function exitCode(attempt,) {
-                return attempt.outcome
-                  .exitCode;
-              },),).toEqual([0, 0,],);
-              const auxiliaries = context.ledger
-                .snapshot()
-                .auxiliaries;
-              expect(auxiliaries.map(function addOutcome(auxiliary,) {
-                return [auxiliary.label, auxiliary.outcome.exitCode,];
-              },),).toEqual([
-                ['t0 add', 0,],
-                ['t1 add', 0,],
-              ],);
-              const events = await eventsOf(created.log,);
-              expect(events.some(function locked(line,) {
-                return line.startsWith('add-locked:',);
-              },),).toBe(false,);
-              let active = 0;
-              let peak = 0;
-              events.forEach(function track(line,) {
-                if (line.startsWith('add-start:',)) {
-                  active += 1;
-                  peak = Math.max(peak, active,);
-                }
-                if (line.startsWith('add-end:',))
-                  active -= 1;
-              },);
-              expect(peak,).toBe(1,);
-            }
-            finally {
-              await created.close();
-            }
+            const context = contextOf(created.repository, createSeededRandom(1,),);
+            const attempts = await runTraceOperations({
+              context,
+              operations: [
+                operationOf('t0', 'trace/p0', ['trace/p0',],),
+                operationOf('t1', 'trace/p1', ['trace/p1',],),
+              ],
+              concurrency: 2,
+            },);
+            expect(attempts.map(function exitCode(attempt,) {
+              return attempt.outcome
+                .exitCode;
+            },),).toEqual([0, 0,],);
+            const { auxiliaries, } = context.ledger.snapshot();
+            const exits = Object.fromEntries(auxiliaries.map(function addOutcome(auxiliary,) {
+              return [auxiliary.label, auxiliary.outcome.exitCode,];
+            },),);
+            expect(exits,).toEqual({
+              't0 add': 0,
+              't1 add': 0,
+            },);
+            const events = await eventsOf(created.log,);
+            expect(events.some(function locked(line,) {
+              return line.startsWith('add-locked:',);
+            },),).toBe(false,);
+            expect(events.findLastIndex(function commitStart(line,) {
+              return line.startsWith('commit-start:',);
+            },),).toBeLessThan(events.findIndex(function commitEnd(line,) {
+              return line.startsWith('commit-end:',);
+            },),);
+            expect(events.findIndex(function commitStart(line,) {
+              return line.startsWith('commit-start:',);
+            },),).toBeLessThan(events.findLastIndex(function addEnd(line,) {
+              return line.startsWith('add-end:',);
+            },),);
+            let active = 0;
+            let peak = 0;
+            events.forEach(function track(line,) {
+              if (line.startsWith('add-start:',)) {
+                active += 1;
+                peak = Math.max(peak, active,);
+              }
+              if (line.startsWith('add-end:',))
+                active -= 1;
+            },);
+            expect(peak,).toBe(1,);
           },
         },),
         it({
           name: 'keeps operations without staging concurrent',
           fn: async () => {
             await using root = await mkdtempDisposable(join(scratchRoot(), 'te-c-',),);
-            const created = await fakeGitFixture({
+            await using created = await fakeGitFixture({
               root: root.path,
               env: {
                 FAKE_GIT_COMMIT_BARRIER: '2',
                 FAKE_GIT_BARRIER_MS: '500',
               },
             },);
-            try {
-              const context = contextOf(created.repository, createSeededRandom(2,),);
-              const attempts = await runTraceOperations({
-                context,
-                operations: [
-                  operationOf('t0', 'trace/p0', [],),
-                  operationOf('t1', 'trace/p1', [],),
-                ],
-                concurrency: 2,
-              },);
-              expect(attempts.map(function exitCode(attempt,) {
-                return attempt.outcome
-                  .exitCode;
-              },),).toEqual([0, 0,],);
-              const events = await eventsOf(created.log,);
-              const starts = events.filter(function commitStart(line,) {
-                return line.startsWith('commit-start:',);
-              },);
-              const ends = events.filter(function commitEnd(line,) {
-                return line.startsWith('commit-end:',);
-              },);
-              expect(starts,).toHaveLength(2,);
-              expect(ends,).toHaveLength(2,);
-              expect(events.findLastIndex(function start(line,) {
-                return line.startsWith('commit-start:',);
-              },),).toBeLessThan(events.findIndex(function end(line,) {
-                return line.startsWith('commit-end:',);
-              },),);
-            }
-            finally {
-              await created.close();
-            }
+            const context = contextOf(created.repository, createSeededRandom(2,),);
+            const attempts = await runTraceOperations({
+              context,
+              operations: [
+                operationOf('t0', 'trace/p0', [],),
+                operationOf('t1', 'trace/p1', [],),
+              ],
+              concurrency: 2,
+            },);
+            expect(attempts.map(function exitCode(attempt,) {
+              return attempt.outcome
+                .exitCode;
+            },),).toEqual([0, 0,],);
+            const events = await eventsOf(created.log,);
+            const starts = events.filter(function commitStart(line,) {
+              return line.startsWith('commit-start:',);
+            },);
+            const ends = events.filter(function commitEnd(line,) {
+              return line.startsWith('commit-end:',);
+            },);
+            expect(starts,).toHaveLength(2,);
+            expect(ends,).toHaveLength(2,);
+            expect(events.findLastIndex(function start(line,) {
+              return line.startsWith('commit-start:',);
+            },),).toBeLessThan(events.findIndex(function end(line,) {
+              return line.startsWith('commit-end:',);
+            },),);
           },
         },),
         it({
           name: 'records a failed add without retrying it and still runs the next add',
           fn: async () => {
             await using root = await mkdtempDisposable(join(scratchRoot(), 'te-f-',),);
-            const created = await fakeGitFixture({
+            await using created = await fakeGitFixture({
               root: root.path,
               env: {
                 FAKE_GIT_FAIL_ADD: 'trace/p0',
               },
             },);
-            try {
-              const context = contextOf(created.repository, createSeededRandom(3,),);
-              await runTraceOperations({
-                context,
-                operations: [
-                  operationOf('t0', 'trace/p0', ['trace/p0',],),
-                  operationOf('t1', 'trace/p1', ['trace/p1',],),
-                ],
-                concurrency: 2,
-              },);
-              const auxiliaries = context.ledger
-                .snapshot()
-                .auxiliaries;
-              expect(auxiliaries.map(function addOutcome(auxiliary,) {
-                return [auxiliary.label, auxiliary.outcome.exitCode,];
-              },),).toEqual([
-                ['t0 add', 128,],
-                ['t1 add', 0,],
-              ],);
-              const events = await eventsOf(created.log,);
-              expect(events.filter(function firstAdd(line,) {
-                return line === 'add-start:trace/p0';
-              },),).toHaveLength(1,);
-            }
-            finally {
-              await created.close();
-            }
+            const context = contextOf(created.repository, createSeededRandom(3,),);
+            await runTraceOperations({
+              context,
+              operations: [
+                operationOf('t0', 'trace/p0', ['trace/p0',],),
+                operationOf('t1', 'trace/p1', ['trace/p1',],),
+              ],
+              concurrency: 2,
+            },);
+            const { auxiliaries, } = context.ledger.snapshot();
+            const exits = Object.fromEntries(auxiliaries.map(function addOutcome(auxiliary,) {
+              return [auxiliary.label, auxiliary.outcome.exitCode,];
+            },),);
+            expect(exits,).toEqual({
+              't0 add': 128,
+              't1 add': 0,
+            },);
+            const events = await eventsOf(created.log,);
+            expect(events.filter(function firstAdd(line,) {
+              return line === 'add-start:trace/p0';
+            },),).toHaveLength(1,);
           },
         },),
       ],
