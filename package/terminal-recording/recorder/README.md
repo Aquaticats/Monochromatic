@@ -47,6 +47,11 @@ It carries the exact approved versions:
   with the tarball integrity read from `pnpm-lock.yaml`
   (`doc/audit/tech-node-pty-vet-2026-12-21.md`,
   "Result and conditions").
+- The nightly Rust toolchain `tools.rust.version` in `chromapm.lock.json`,
+  installed through the CachyOS `rustup` package with its minimal profile,
+  and with its real `cargo`, `rustc` and `rustdoc` binaries linked into
+  `/usr/local/bin` so no rustup proxy or `RUSTUP_HOME` is needed while
+  recording.
 
 The GPL asciinema binary exists only in this local image and is never
 committed to the repository.
@@ -306,7 +311,7 @@ const scenario: Scenario = {
 The recorder refuses a name it does not know.
 The known capabilities are `NET_ADMIN`,
 the known sysctls are `net.ipv4.conf.all.src_valid_mark=1`,
-the known package is `wireguard-tools`,
+the known packages are `wireguard-tools` and `rust-nightly`,
 and the known kernel module is `wireguard`.
 Capabilities become `--cap-add` flags and sysctls become `--sysctl` arguments;
 requested packages name what the image built from `Containerfile` carries;
@@ -322,6 +327,8 @@ the container checks each requested facility:
 `NET_ADMIN` in `/proc/self/status`,
 each sysctl value in `/proc/sys`,
 `wg --version` for `wireguard-tools`,
+`cargo --version` for `rust-nightly`,
+which must name a nightly version,
 and for each kernel module,
 that `ip link add dev wgqprobe0 type <module>` succeeds and is removed again.
 When one is absent,
@@ -701,7 +708,8 @@ matches the replays,
 places sample files and records an outside change with its caption,
 grants a scenario the capability,
 sysctl,
-package and kernel module it names,
+packages and kernel module it names,
+including compiling and running a small Cargo crate with the nightly Rust toolchain,
 reports a planted change,
 and checks the missing-prompt,
 early-exit and private-data failure paths with the real `node-pty` and
