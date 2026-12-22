@@ -30,7 +30,8 @@ use crate::check_results_named_expectations::{
 /// Import the task expectation reader and its discovered file list.
 ///
 /// What:
-///     `RanExpectation`, `expectation_of_task` and `unit_test_files_of` choose the sentences and count files.
+///     `RanExpectation`,
+///     `expectation_of_task` and `unit_test_files_of` choose the sentences and count files.
 ///     Their sibling duplicate path and glob logic would drift from the captured cases.
 /// Why:
 ///     one passing test task is judged from its task name and the package's files.
@@ -72,7 +73,8 @@ use crate::scope_accounting_bound_lines::counted_text;
 /// Re-export the unit test file pattern and discovery helpers the TypeScript module exports.
 ///
 /// What:
-///     publishes `UNIT_TEST_FILE_PATTERN`, `unit_test_files_of` and `suite_pass_count_of`.
+///     publishes `UNIT_TEST_FILE_PATTERN`,
+///     `unit_test_files_of` and `suite_pass_count_of`.
 ///     Its sibling repeating the definitions would let the fixture and the caller use different code.
 /// Why:
 ///     the TypeScript module re-exports these three names beside its main function.

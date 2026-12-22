@@ -14,7 +14,8 @@
 /// Import the missing-path probe and checkout marker name.
 ///
 /// What:
-///     `CHECKOUT_MARKER_NAME`, `PathKind` and `path_kind_of` answer whether a folder holds a `.git` entry.
+///     `CHECKOUT_MARKER_NAME`,
+///     `PathKind` and `path_kind_of` answer whether a folder holds a `.git` entry.
 ///     Its sibling a bare string search would not match Node's `stat` error rules.
 /// Why:
 ///     the search walks folders without asking Git and reports a path it may not look at.
@@ -56,7 +57,8 @@ use crate::guest_script_step_ending::last_lines;
 /// Import JavaScript-compatible trimming for the commit text.
 ///
 /// What:
-///     `javascript_trimmed` removes ECMAScript whitespace, including U+FEFF.
+///     `javascript_trimmed` removes ECMAScript whitespace,
+///     including U+FEFF.
 ///     Its sibling `str::trim` leaves a byte order mark in place.
 /// Why:
 ///     Git may write surrounding whitespace that the TypeScript `.trim()` removes.
@@ -98,7 +100,9 @@ use crate::rented_commit_git_query::{
 /// Import the command outcome shape shared with the scope accounting group.
 ///
 /// What:
-///     `ScopeCommandOutcome` carries status, both streams, timeout flag and start problem.
+///     `ScopeCommandOutcome` carries status,
+///     both streams,
+///     timeout flag and start problem.
 ///     Its sibling `std::process::Output` has no timeout flag or problem sentence.
 /// Why:
 ///     the commit line reads the same five fields the TypeScript gate command returns.
@@ -204,7 +208,9 @@ const GIT_ASKPASS_ENVIRONMENT: &str = "GIT_ASKPASS";
 /// ```
 const GIT_TERMINAL_PROMPT_ENVIRONMENT: &str = "GIT_TERMINAL_PROMPT";
 
-/// What the folder search found: a checkout root, or no folder at or above it holding a marker.
+/// What the folder search found:
+/// a checkout root,
+/// or no folder at or above it holding a marker.
 ///
 /// What:
 ///     `CheckoutRoot` is `Found` with the root path or `None`.
@@ -284,7 +290,9 @@ impl CheckoutMarkerProbe for RealCheckoutMarkerProbe {
 /// One Git command request a runner receives.
 ///
 /// What:
-///     `CommitCommandRequest` borrows program, arguments, deadline milliseconds and environment.
+///     `CommitCommandRequest` borrows program,
+///     arguments,
+///     deadline milliseconds and environment.
 ///     Its sibling owning cloned strings would copy the environment on every query.
 /// Why:
 ///     the commit line builds one request and the runner reads it without taking ownership.
@@ -367,7 +375,8 @@ impl CommitCommandRunner for PlainGitCommitRunner {
 /// Build the words that ask Git for the short commit at a checkout.
 ///
 /// What:
-///     returns `rev-parse`, `--short=<digits>` and `HEAD` as owned strings.
+///     returns `rev-parse`,
+///     `--short=<digits>` and `HEAD` as owned strings.
 ///     Its sibling a constant array of borrowed strings cannot format the digit count.
 /// Why:
 ///     the argument array and the refusal step name the same three words.
@@ -423,7 +432,9 @@ pub fn promptless_git_environment() -> BTreeMap<String, String> {
 ///
 /// What:
 ///     starts the program with the given arguments and environment,
-///     waits up to the deadline and returns status, both streams, timeout flag and start problem.
+///     waits up to the deadline and returns status,
+///     both streams,
+///     timeout flag and start problem.
 ///     Its sibling `std::process::Command::output` waits without a bound.
 /// Why:
 ///     the commit query and its process tests need one bounded command path.

@@ -67,10 +67,12 @@ use std::path::Path;
 /// ```
 pub const CHECKOUT_MARKER_NAME: &str = ".git";
 
-/// What one path is, as the marker search and expectation search need it.
+/// What one path is,
+/// as the marker search and expectation search need it.
 ///
 /// What:
-///     `PathKind` has `Missing`, `Folder` and `Other` variants.
+///     `PathKind` has `Missing`,
+///     `Folder` and `Other` variants.
 ///     Its sibling `Result<bool>` would lose the difference between absent and present non-folder.
 /// Why:
 ///     the TypeScript `PathKind` is a three-way answer and a missing marker means absence around a checkout.
@@ -81,7 +83,8 @@ pub const CHECKOUT_MARKER_NAME: &str = ".git";
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum PathKind {
-    /// The path is not there, or a parent component is not a folder.
+    /// The path is not there,
+    /// or a parent component is not a folder.
     Missing,
     /// The path is a folder.
     Folder,

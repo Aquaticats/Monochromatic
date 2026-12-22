@@ -133,9 +133,11 @@ const CLOSE_PARENTHESIS: char = ')';
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SuitePassRecord {
-    /// Every logger tag before the pass verdict, root first.
+    /// Every logger tag before the pass verdict,
+    /// root first.
     pub tags: Vec<String>,
-    /// The last tag before the pass verdict, naming the suite that logged the line.
+    /// The last tag before the pass verdict,
+    /// naming the suite that logged the line.
     pub suite: String,
     /// The child names the suite reported as passed.
     pub children: Vec<String>,
@@ -366,7 +368,8 @@ fn count_name(
     *counter += 1;
 }
 
-/// Names one check's output must report, in expected order.
+/// Names one check's output must report,
+/// in expected order.
 ///
 /// What:
 ///     parses complete suite pass records,

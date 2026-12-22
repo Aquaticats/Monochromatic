@@ -48,7 +48,8 @@ pub fn object_value(entries: Vec<(&str, Value)>) -> Value {
     return Value::Object(map);
 }
 
-/// Collect every regular file's text below one folder, keyed by POSIX relative path.
+/// Collect every regular file's text below one folder,
+/// keyed by POSIX relative path.
 pub fn collect_file_texts(root: &Path) -> BTreeMap<String, String> {
     let mut collected: BTreeMap<String, String> = BTreeMap::new();
     let mut stack: Vec<(PathBuf, String)> = vec![(root.to_path_buf(), String::new())];
