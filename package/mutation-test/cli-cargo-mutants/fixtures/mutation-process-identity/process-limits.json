@@ -1,0 +1,1110 @@
+{
+  "suite": "test process limits, case sizing and diagnostics",
+  "source": "package/mutation-test/cli-cargo-mutants/src/process-limits.ts",
+  "capturedAtRevision": "f87292823fbc2cbcbb2b0bcd235f6ab8b445d324",
+  "cases": [
+    {
+      "id": "nearest-reads-leaf-limit",
+      "operation": "nearestPidsLimit",
+      "setup": {
+        "dirs": [
+          "system-cgroup"
+        ],
+        "files": {
+          "system-cgroup/user.slice/run-p1.scope/pids.max": "240\n"
+        }
+      },
+      "input": {
+        "directory": "<cgroup-root>/user.slice/run-p1.scope"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          {
+            "directory": "<cgroup-root>/user.slice/run-p1.scope",
+            "limit": 240
+          }
+        ]
+      }
+    },
+    {
+      "id": "nearest-climbs-past-max",
+      "operation": "nearestPidsLimit",
+      "setup": {
+        "dirs": [
+          "system-cgroup"
+        ],
+        "files": {
+          "system-cgroup/user.slice/run-p1.scope/pids.max": "max\n",
+          "system-cgroup/user.slice/pids.max": "300\n"
+        }
+      },
+      "input": {
+        "directory": "<cgroup-root>/user.slice/run-p1.scope"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          {
+            "directory": "<cgroup-root>/user.slice",
+            "limit": 300
+          }
+        ]
+      }
+    },
+    {
+      "id": "nearest-climbs-past-missing",
+      "operation": "nearestPidsLimit",
+      "setup": {
+        "dirs": [
+          "system-cgroup"
+        ],
+        "files": {
+          "system-cgroup/user.slice/pids.max": "128\n"
+        }
+      },
+      "input": {
+        "directory": "<cgroup-root>/user.slice/run-p1.scope"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          {
+            "directory": "<cgroup-root>/user.slice",
+            "limit": 128
+          }
+        ]
+      }
+    },
+    {
+      "id": "nearest-climbs-past-zero-and-float",
+      "operation": "nearestPidsLimit",
+      "setup": {
+        "dirs": [
+          "system-cgroup"
+        ],
+        "files": {
+          "system-cgroup/a/b/c/pids.max": "0\n",
+          "system-cgroup/a/b/pids.max": "1.5\n",
+          "system-cgroup/pids.max": "64\n"
+        }
+      },
+      "input": {
+        "directory": "<cgroup-root>/a/b/c"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          {
+            "directory": "<cgroup-root>",
+            "limit": 64
+          }
+        ]
+      }
+    },
+    {
+      "id": "nearest-none-sets-limit",
+      "operation": "nearestPidsLimit",
+      "setup": {
+        "dirs": [
+          "system-cgroup"
+        ],
+        "files": {}
+      },
+      "input": {
+        "directory": "<cgroup-root>/user.slice"
+      },
+      "expected": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "id": "nearest-outside-cgroup-root",
+      "operation": "nearestPidsLimit",
+      "setup": {
+        "dirs": [
+          "outside"
+        ]
+      },
+      "input": {
+        "directory": "<root>/outside"
+      },
+      "expected": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "id": "nearest-max-at-root",
+      "operation": "nearestPidsLimit",
+      "setup": {
+        "dirs": [
+          "system-cgroup"
+        ],
+        "files": {
+          "system-cgroup/pids.max": "max\n"
+        }
+      },
+      "input": {
+        "directory": "<cgroup-root>"
+      },
+      "expected": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "id": "nearest-trailing-slash",
+      "operation": "nearestPidsLimit",
+      "setup": {
+        "dirs": [
+          "system-cgroup"
+        ],
+        "files": {
+          "system-cgroup/user.slice/pids.max": "99\n"
+        }
+      },
+      "input": {
+        "directory": "<cgroup-root>/user.slice/"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          {
+            "directory": "<cgroup-root>/user.slice/",
+            "limit": 99
+          }
+        ]
+      }
+    },
+    {
+      "id": "nearest-spaced-limit",
+      "operation": "nearestPidsLimit",
+      "setup": {
+        "dirs": [
+          "system-cgroup"
+        ],
+        "files": {
+          "system-cgroup/user.slice/pids.max": " 512 \n"
+        }
+      },
+      "input": {
+        "directory": "<cgroup-root>/user.slice"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          {
+            "directory": "<cgroup-root>/user.slice",
+            "limit": 512
+          }
+        ]
+      }
+    },
+    {
+      "id": "nearest-hex-limit",
+      "operation": "nearestPidsLimit",
+      "setup": {
+        "dirs": [
+          "system-cgroup"
+        ],
+        "files": {
+          "system-cgroup/user.slice/pids.max": "0x40\n"
+        }
+      },
+      "input": {
+        "directory": "<cgroup-root>/user.slice"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          {
+            "directory": "<cgroup-root>/user.slice",
+            "limit": 64
+          }
+        ]
+      }
+    },
+    {
+      "id": "nearest-exponent-limit",
+      "operation": "nearestPidsLimit",
+      "setup": {
+        "dirs": [
+          "system-cgroup"
+        ],
+        "files": {
+          "system-cgroup/user.slice/pids.max": "1e2\n"
+        }
+      },
+      "input": {
+        "directory": "<cgroup-root>/user.slice"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          {
+            "directory": "<cgroup-root>/user.slice",
+            "limit": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "nearest-denied-leaf-climbs",
+      "operation": "nearestPidsLimit",
+      "setup": {
+        "dirs": [
+          "system-cgroup"
+        ],
+        "files": {
+          "system-cgroup/user.slice/pids.max": "200\n"
+        },
+        "fsErrors": {
+          "<cgroup-root>/user.slice/run/pids.max": {
+            "code": "EACCES",
+            "message": "denied"
+          }
+        }
+      },
+      "input": {
+        "directory": "<cgroup-root>/user.slice/run"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          {
+            "directory": "<cgroup-root>/user.slice",
+            "limit": 200
+          }
+        ]
+      }
+    },
+    {
+      "id": "own-reads-unified-group-limit",
+      "operation": "ownPidsLimit",
+      "setup": {
+        "dirs": [
+          "system-cgroup",
+          "system-proc/self"
+        ],
+        "files": {
+          "system-proc/self/cgroup": "0::/user.slice/run-p1.scope\n",
+          "system-cgroup/user.slice/run-p1.scope/pids.max": "180\n"
+        }
+      },
+      "input": {},
+      "expected": {
+        "ok": true,
+        "value": [
+          {
+            "directory": "<cgroup-root>/user.slice/run-p1.scope",
+            "limit": 180
+          }
+        ]
+      }
+    },
+    {
+      "id": "own-picks-unified-line-among-others",
+      "operation": "ownPidsLimit",
+      "setup": {
+        "dirs": [
+          "system-cgroup",
+          "system-proc/self"
+        ],
+        "files": {
+          "system-proc/self/cgroup": "12:memory:/a\n0::/user.slice/run.scope\n3:cpu:/b\n",
+          "system-cgroup/user.slice/run.scope/pids.max": "77\n"
+        }
+      },
+      "input": {},
+      "expected": {
+        "ok": true,
+        "value": [
+          {
+            "directory": "<cgroup-root>/user.slice/run.scope",
+            "limit": 77
+          }
+        ]
+      }
+    },
+    {
+      "id": "own-missing-membership",
+      "operation": "ownPidsLimit",
+      "setup": {
+        "dirs": [
+          "system-cgroup",
+          "system-proc/self"
+        ],
+        "files": {}
+      },
+      "input": {},
+      "expected": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "id": "own-no-unified-line",
+      "operation": "ownPidsLimit",
+      "setup": {
+        "dirs": [
+          "system-cgroup",
+          "system-proc/self"
+        ],
+        "files": {
+          "system-proc/self/cgroup": "12:memory:/a\n"
+        }
+      },
+      "input": {},
+      "expected": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "id": "own-empty-path-reads-root",
+      "operation": "ownPidsLimit",
+      "setup": {
+        "dirs": [
+          "system-cgroup",
+          "system-proc/self"
+        ],
+        "files": {
+          "system-proc/self/cgroup": "0::\n",
+          "system-cgroup/pids.max": "42\n"
+        }
+      },
+      "input": {},
+      "expected": {
+        "ok": true,
+        "value": [
+          {
+            "directory": "<cgroup-root>",
+            "limit": 42
+          }
+        ]
+      }
+    },
+    {
+      "id": "own-membership-denied",
+      "operation": "ownPidsLimit",
+      "setup": {
+        "dirs": [
+          "system-cgroup",
+          "system-proc/self"
+        ],
+        "files": {},
+        "fsErrors": {
+          "<system-proc-root>/self/cgroup": {
+            "code": "EACCES",
+            "message": "denied"
+          }
+        }
+      },
+      "input": {},
+      "expected": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "id": "own-trailing-slash-path",
+      "operation": "ownPidsLimit",
+      "setup": {
+        "dirs": [
+          "system-cgroup",
+          "system-proc/self"
+        ],
+        "files": {
+          "system-proc/self/cgroup": "0::/user.slice/\n",
+          "system-cgroup/user.slice/pids.max": "99\n"
+        }
+      },
+      "input": {},
+      "expected": {
+        "ok": true,
+        "value": [
+          {
+            "directory": "<cgroup-root>/user.slice/",
+            "limit": 99
+          }
+        ]
+      }
+    },
+    {
+      "id": "cases-within-no-budget",
+      "operation": "casesWithin",
+      "input": {
+        "workers": 8,
+        "fileTasks": 40,
+        "caseTasks": 25,
+        "wanted": 4
+      },
+      "expected": {
+        "ok": true,
+        "value": 4
+      }
+    },
+    {
+      "id": "cases-within-tiny-budget",
+      "operation": "casesWithin",
+      "input": {
+        "budget": 1,
+        "workers": 8,
+        "fileTasks": 40,
+        "caseTasks": 25,
+        "wanted": 4
+      },
+      "expected": {
+        "ok": true,
+        "value": 1
+      }
+    },
+    {
+      "id": "cases-within-huge-budget",
+      "operation": "casesWithin",
+      "input": {
+        "budget": 1000000,
+        "workers": 1,
+        "fileTasks": 40,
+        "caseTasks": 25,
+        "wanted": 4
+      },
+      "expected": {
+        "ok": true,
+        "value": 4
+      }
+    },
+    {
+      "id": "cases-within-zero-budget",
+      "operation": "casesWithin",
+      "input": {
+        "budget": 0,
+        "workers": 8,
+        "fileTasks": 40,
+        "caseTasks": 25,
+        "wanted": 4
+      },
+      "expected": {
+        "ok": true,
+        "value": 1
+      }
+    },
+    {
+      "id": "cases-within-exact-fit",
+      "operation": "casesWithin",
+      "input": {
+        "budget": 115,
+        "workers": 1,
+        "fileTasks": 40,
+        "caseTasks": 25,
+        "wanted": 4
+      },
+      "expected": {
+        "ok": true,
+        "value": 4
+      }
+    },
+    {
+      "id": "cases-within-floor-boundary",
+      "operation": "casesWithin",
+      "input": {
+        "budget": 114,
+        "workers": 1,
+        "fileTasks": 40,
+        "caseTasks": 25,
+        "wanted": 4
+      },
+      "expected": {
+        "ok": true,
+        "value": 3
+      }
+    },
+    {
+      "id": "cases-within-one-case-boundary",
+      "operation": "casesWithin",
+      "input": {
+        "budget": 40,
+        "workers": 1,
+        "fileTasks": 40,
+        "caseTasks": 25,
+        "wanted": 4
+      },
+      "expected": {
+        "ok": true,
+        "value": 1
+      }
+    },
+    {
+      "id": "cases-within-one-case-below",
+      "operation": "casesWithin",
+      "input": {
+        "budget": 39,
+        "workers": 1,
+        "fileTasks": 40,
+        "caseTasks": 25,
+        "wanted": 4
+      },
+      "expected": {
+        "ok": true,
+        "value": 1
+      }
+    },
+    {
+      "id": "cases-within-case-over-file",
+      "operation": "casesWithin",
+      "input": {
+        "budget": 100,
+        "workers": 1,
+        "fileTasks": 20,
+        "caseTasks": 25,
+        "wanted": 4
+      },
+      "expected": {
+        "ok": true,
+        "value": 4
+      }
+    },
+    {
+      "id": "cases-within-matrix-w1-m40",
+      "operation": "casesWithin",
+      "input": {
+        "budget": 40,
+        "workers": 1,
+        "fileTasks": 40,
+        "caseTasks": 25,
+        "wanted": 4
+      },
+      "expected": {
+        "ok": true,
+        "value": 1
+      }
+    },
+    {
+      "id": "cases-within-matrix-w1-m100",
+      "operation": "casesWithin",
+      "input": {
+        "budget": 100,
+        "workers": 1,
+        "fileTasks": 40,
+        "caseTasks": 25,
+        "wanted": 4
+      },
+      "expected": {
+        "ok": true,
+        "value": 3
+      }
+    },
+    {
+      "id": "cases-within-matrix-w1-m1000",
+      "operation": "casesWithin",
+      "input": {
+        "budget": 1000,
+        "workers": 1,
+        "fileTasks": 40,
+        "caseTasks": 25,
+        "wanted": 4
+      },
+      "expected": {
+        "ok": true,
+        "value": 4
+      }
+    },
+    {
+      "id": "cases-within-matrix-w3-m40",
+      "operation": "casesWithin",
+      "input": {
+        "budget": 120,
+        "workers": 3,
+        "fileTasks": 40,
+        "caseTasks": 25,
+        "wanted": 4
+      },
+      "expected": {
+        "ok": true,
+        "value": 1
+      }
+    },
+    {
+      "id": "cases-within-matrix-w3-m100",
+      "operation": "casesWithin",
+      "input": {
+        "budget": 300,
+        "workers": 3,
+        "fileTasks": 40,
+        "caseTasks": 25,
+        "wanted": 4
+      },
+      "expected": {
+        "ok": true,
+        "value": 3
+      }
+    },
+    {
+      "id": "cases-within-matrix-w3-m1000",
+      "operation": "casesWithin",
+      "input": {
+        "budget": 3000,
+        "workers": 3,
+        "fileTasks": 40,
+        "caseTasks": 25,
+        "wanted": 4
+      },
+      "expected": {
+        "ok": true,
+        "value": 4
+      }
+    },
+    {
+      "id": "cases-within-matrix-w8-m40",
+      "operation": "casesWithin",
+      "input": {
+        "budget": 320,
+        "workers": 8,
+        "fileTasks": 40,
+        "caseTasks": 25,
+        "wanted": 4
+      },
+      "expected": {
+        "ok": true,
+        "value": 1
+      }
+    },
+    {
+      "id": "cases-within-matrix-w8-m100",
+      "operation": "casesWithin",
+      "input": {
+        "budget": 800,
+        "workers": 8,
+        "fileTasks": 40,
+        "caseTasks": 25,
+        "wanted": 4
+      },
+      "expected": {
+        "ok": true,
+        "value": 3
+      }
+    },
+    {
+      "id": "cases-within-matrix-w8-m1000",
+      "operation": "casesWithin",
+      "input": {
+        "budget": 8000,
+        "workers": 8,
+        "fileTasks": 40,
+        "caseTasks": 25,
+        "wanted": 4
+      },
+      "expected": {
+        "ok": true,
+        "value": 4
+      }
+    },
+    {
+      "id": "run-no-budget",
+      "operation": "casesWithinRun",
+      "input": {
+        "wanted": 4,
+        "environment": {
+          "MONOCHROMATIC_TEST_FILE_WORKERS": "5",
+          "MONOCHROMATIC_TEST_FILE_TASKS": "46",
+          "MONOCHROMATIC_TEST_CASE_TASKS": "30"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": 4
+      }
+    },
+    {
+      "id": "run-missing-workers",
+      "operation": "casesWithinRun",
+      "input": {
+        "wanted": 4,
+        "environment": {
+          "MONOCHROMATIC_TEST_TASK_BUDGET": "240",
+          "MONOCHROMATIC_TEST_FILE_TASKS": "46",
+          "MONOCHROMATIC_TEST_CASE_TASKS": "30"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": 4
+      }
+    },
+    {
+      "id": "run-missing-file-tasks",
+      "operation": "casesWithinRun",
+      "input": {
+        "wanted": 4,
+        "environment": {
+          "MONOCHROMATIC_TEST_TASK_BUDGET": "240",
+          "MONOCHROMATIC_TEST_FILE_WORKERS": "5",
+          "MONOCHROMATIC_TEST_CASE_TASKS": "30"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": 4
+      }
+    },
+    {
+      "id": "run-missing-case-tasks",
+      "operation": "casesWithinRun",
+      "input": {
+        "wanted": 4,
+        "environment": {
+          "MONOCHROMATIC_TEST_TASK_BUDGET": "240",
+          "MONOCHROMATIC_TEST_FILE_WORKERS": "5",
+          "MONOCHROMATIC_TEST_FILE_TASKS": "46"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": 4
+      }
+    },
+    {
+      "id": "run-computes-width-one",
+      "operation": "casesWithinRun",
+      "input": {
+        "wanted": 4,
+        "environment": {
+          "MONOCHROMATIC_TEST_TASK_BUDGET": "240",
+          "MONOCHROMATIC_TEST_FILE_WORKERS": "5",
+          "MONOCHROMATIC_TEST_FILE_TASKS": "46",
+          "MONOCHROMATIC_TEST_CASE_TASKS": "30"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": 1
+      }
+    },
+    {
+      "id": "run-computes-width-two",
+      "operation": "casesWithinRun",
+      "input": {
+        "wanted": 4,
+        "environment": {
+          "MONOCHROMATIC_TEST_TASK_BUDGET": "160",
+          "MONOCHROMATIC_TEST_FILE_WORKERS": "2",
+          "MONOCHROMATIC_TEST_FILE_TASKS": "46",
+          "MONOCHROMATIC_TEST_CASE_TASKS": "30"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": 2
+      }
+    },
+    {
+      "id": "run-computes-width-three",
+      "operation": "casesWithinRun",
+      "input": {
+        "wanted": 4,
+        "environment": {
+          "MONOCHROMATIC_TEST_TASK_BUDGET": "220",
+          "MONOCHROMATIC_TEST_FILE_WORKERS": "2",
+          "MONOCHROMATIC_TEST_FILE_TASKS": "46",
+          "MONOCHROMATIC_TEST_CASE_TASKS": "30"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": 3
+      }
+    },
+    {
+      "id": "run-computes-width-four",
+      "operation": "casesWithinRun",
+      "input": {
+        "wanted": 4,
+        "environment": {
+          "MONOCHROMATIC_TEST_TASK_BUDGET": "1000",
+          "MONOCHROMATIC_TEST_FILE_WORKERS": "2",
+          "MONOCHROMATIC_TEST_FILE_TASKS": "46",
+          "MONOCHROMATIC_TEST_CASE_TASKS": "30"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": 4
+      }
+    },
+    {
+      "id": "run-zero-budget-is-invalid",
+      "operation": "casesWithinRun",
+      "input": {
+        "wanted": 4,
+        "environment": {
+          "MONOCHROMATIC_TEST_TASK_BUDGET": "0",
+          "MONOCHROMATIC_TEST_FILE_WORKERS": "5",
+          "MONOCHROMATIC_TEST_FILE_TASKS": "46",
+          "MONOCHROMATIC_TEST_CASE_TASKS": "30"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": 4
+      }
+    },
+    {
+      "id": "run-negative-budget-is-invalid",
+      "operation": "casesWithinRun",
+      "input": {
+        "wanted": 4,
+        "environment": {
+          "MONOCHROMATIC_TEST_TASK_BUDGET": "-5",
+          "MONOCHROMATIC_TEST_FILE_WORKERS": "5",
+          "MONOCHROMATIC_TEST_FILE_TASKS": "46",
+          "MONOCHROMATIC_TEST_CASE_TASKS": "30"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": 4
+      }
+    },
+    {
+      "id": "run-decimal-budget-is-invalid",
+      "operation": "casesWithinRun",
+      "input": {
+        "wanted": 4,
+        "environment": {
+          "MONOCHROMATIC_TEST_TASK_BUDGET": "240.5",
+          "MONOCHROMATIC_TEST_FILE_WORKERS": "5",
+          "MONOCHROMATIC_TEST_FILE_TASKS": "46",
+          "MONOCHROMATIC_TEST_CASE_TASKS": "30"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": 4
+      }
+    },
+    {
+      "id": "run-hex-and-exponent-accepted",
+      "operation": "casesWithinRun",
+      "input": {
+        "wanted": 4,
+        "environment": {
+          "MONOCHROMATIC_TEST_TASK_BUDGET": "2.4e2",
+          "MONOCHROMATIC_TEST_FILE_WORKERS": "0x5",
+          "MONOCHROMATIC_TEST_FILE_TASKS": " 46 ",
+          "MONOCHROMATIC_TEST_CASE_TASKS": "30"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": 1
+      }
+    },
+    {
+      "id": "run-complete-fit-four",
+      "operation": "casesWithinRun",
+      "input": {
+        "wanted": 4,
+        "environment": {
+          "MONOCHROMATIC_TEST_TASK_BUDGET": "115",
+          "MONOCHROMATIC_TEST_FILE_WORKERS": "1",
+          "MONOCHROMATIC_TEST_FILE_TASKS": "40",
+          "MONOCHROMATIC_TEST_CASE_TASKS": "25"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": 4
+      }
+    },
+    {
+      "id": "run-empty-budget-is-invalid",
+      "operation": "casesWithinRun",
+      "input": {
+        "wanted": 4,
+        "environment": {
+          "MONOCHROMATIC_TEST_TASK_BUDGET": "",
+          "MONOCHROMATIC_TEST_FILE_WORKERS": "5",
+          "MONOCHROMATIC_TEST_FILE_TASKS": "46",
+          "MONOCHROMATIC_TEST_CASE_TASKS": "30"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": 4
+      }
+    },
+    {
+      "id": "message-with-limit",
+      "operation": "processLimitMessage",
+      "setup": {
+        "dirs": [
+          "system-cgroup",
+          "system-proc/self"
+        ],
+        "files": {
+          "system-proc/self/cgroup": "0::/user.slice/run.scope\n",
+          "system-cgroup/user.slice/run.scope/pids.max": "240\n"
+        }
+      },
+      "input": {
+        "program": "node"
+      },
+      "expected": {
+        "ok": true,
+        "value": "node could not start a process or a thread, so the process limit was reached: <cgroup-root>/user.slice/run.scope/pids.max is 240 tasks, threads included. Raise the limit (systemd `TasksMax=`), or lower the number of test files and cases that run at once; the runner sizes the files from `MONOCHROMATIC_TEST_FILE_TASKS` and the limit."
+      }
+    },
+    {
+      "id": "message-without-limit",
+      "operation": "processLimitMessage",
+      "setup": {
+        "dirs": [
+          "system-cgroup",
+          "system-proc/self"
+        ],
+        "files": {
+          "system-proc/self/cgroup": "0::/user.slice\n"
+        }
+      },
+      "input": {
+        "program": "podman"
+      },
+      "expected": {
+        "ok": true,
+        "value": "podman could not start a process or a thread, so the process limit was reached: no control group sets a limit, so the per-user limit (`ulimit -u`) or the host is the cause. Raise the limit (systemd `TasksMax=`), or lower the number of test files and cases that run at once; the runner sizes the files from `MONOCHROMATIC_TEST_FILE_TASKS` and the limit."
+      }
+    },
+    {
+      "id": "message-missing-membership",
+      "operation": "processLimitMessage",
+      "setup": {
+        "dirs": [
+          "system-cgroup",
+          "system-proc/self"
+        ],
+        "files": {}
+      },
+      "input": {
+        "program": "node"
+      },
+      "expected": {
+        "ok": true,
+        "value": "node could not start a process or a thread, so the process limit was reached: no control group sets a limit, so the per-user limit (`ulimit -u`) or the host is the cause. Raise the limit (systemd `TasksMax=`), or lower the number of test files and cases that run at once; the runner sizes the files from `MONOCHROMATIC_TEST_FILE_TASKS` and the limit."
+      }
+    },
+    {
+      "id": "message-membership-denied",
+      "operation": "processLimitMessage",
+      "setup": {
+        "dirs": [
+          "system-cgroup",
+          "system-proc/self"
+        ],
+        "files": {},
+        "fsErrors": {
+          "<system-proc-root>/self/cgroup": {
+            "code": "EACCES",
+            "message": "denied"
+          }
+        }
+      },
+      "input": {
+        "program": "node"
+      },
+      "expected": {
+        "ok": true,
+        "value": "node could not start a process or a thread, so the process limit was reached: no control group sets a limit, so the per-user limit (`ulimit -u`) or the host is the cause. Raise the limit (systemd `TasksMax=`), or lower the number of test files and cases that run at once; the runner sizes the files from `MONOCHROMATIC_TEST_FILE_TASKS` and the limit."
+      }
+    },
+    {
+      "id": "mentions-spawn-eagain",
+      "operation": "mentionsProcessLimit",
+      "input": {
+        "text": "Error: spawn podman EAGAIN"
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "id": "mentions-uv-thread-create",
+      "operation": "mentionsProcessLimit",
+      "input": {
+        "text": "Assertion failed: (0) == (uv_thread_create(t.get(), start_thread, this))"
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "id": "mentions-pthread-create",
+      "operation": "mentionsProcessLimit",
+      "input": {
+        "text": "pthread_create failed"
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "id": "mentions-resource-temporarily-unavailable",
+      "operation": "mentionsProcessLimit",
+      "input": {
+        "text": "fork: Resource temporarily unavailable"
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "id": "mentions-enoent-is-not-limit",
+      "operation": "mentionsProcessLimit",
+      "input": {
+        "text": "ENOENT: no such file or directory"
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "id": "mentions-empty-is-false",
+      "operation": "mentionsProcessLimit",
+      "input": {
+        "text": ""
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "id": "mentions-lowercase-is-false",
+      "operation": "mentionsProcessLimit",
+      "input": {
+        "text": "eagain"
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "id": "mentions-word-inside-text",
+      "operation": "mentionsProcessLimit",
+      "input": {
+        "text": "prefix EAGAIN suffix"
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    }
+  ]
+}
