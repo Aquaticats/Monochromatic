@@ -1,0 +1,300 @@
+{
+  "about": "The native:gate launch command over disposable repositories and a fake systemd-run.",
+  "captureRevision": "2d62fe86f14607f7458401a242d814985ab8f450",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-launch.ts",
+    "package/git-policy/cli/bin/native-gate-launch.unit.test.ts",
+    "package/git-policy/cli/bin/native-gate-start.ts",
+    "package/git-policy/cli/bin/native-gate-unit.ts",
+    "package/git-policy/cli/bin/native-gate-paths.ts",
+    "package/git-policy/cli/bin/native-gate-arguments.ts",
+    "package/git-policy/cli/bin/native-gate-caps.ts"
+  ],
+  "recordKind": "command exits, output, recorded systemd-run argument arrays and log folder creation",
+  "normalizedFields": [
+    "scratch root is recorded as <root> and dynamic stamp as <stamp>; fake systemd-run stderr is the stand-in sentence"
+  ],
+  "cases": [
+    {
+      "name": "accepted-launch-default",
+      "operation": "launch-cli",
+      "input": {
+        "args": [
+          "--repository",
+          "<root>/repo",
+          "--log-directory",
+          "<root>/logs",
+          "gate-under-test",
+          "wrapper-next-alpha"
+        ]
+      },
+      "expected": {
+        "status": 0,
+        "signal": null,
+        "stdout": "Running as unit: gpc-gate-wrapper-next-alpha-<stamp>.service\ngpc-gate-wrapper-next-alpha-<stamp>.service=<root>/logs/gpc-gate-wrapper-next-alpha-<stamp>.log\n",
+        "stderr": "",
+        "starts": [
+          [
+            "--user",
+            "--unit=gpc-gate-wrapper-next-alpha-<stamp>",
+            "--collect",
+            "--expand-environment=no",
+            "--working-directory=<root>/repo/.claude/worktrees/gate-under-test",
+            "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=gpc-gate-wrapper-next-alpha-<stamp>",
+            "--property=CPUQuota=1000%",
+            "--property=MemoryMax=20G",
+            "--property=TasksMax=4000",
+            "--property=IOWeight=10",
+            "--property=StandardOutput=truncate:<root>/logs/gpc-gate-wrapper-next-alpha-<stamp>.log",
+            "--property=StandardError=inherit",
+            "--",
+            "sh",
+            "-c",
+            "pants --no-pantsd run //package/git-policy/cli:native.test.container -- --pids-limit 512; status=$?; printf \"\\ngate-exit-status=%s\\n\" \"$status\"; exit \"$status\""
+          ]
+        ],
+        "logDirectoryExists": true,
+        "logDirectoryEntries": []
+      }
+    },
+    {
+      "name": "accepted-launch-env-paths",
+      "operation": "launch-cli",
+      "input": {
+        "args": [
+          "gate-under-test",
+          "wrapper-next-alpha"
+        ],
+        "env": {
+          "GIT_POLICY_GATE_REPOSITORY": "<root>/repo",
+          "GIT_POLICY_GATE_LOG_DIRECTORY": "<root>/logs"
+        }
+      },
+      "expected": {
+        "status": 0,
+        "signal": null,
+        "stdout": "Running as unit: gpc-gate-wrapper-next-alpha-<stamp>.service\ngpc-gate-wrapper-next-alpha-<stamp>.service=<root>/logs/gpc-gate-wrapper-next-alpha-<stamp>.log\n",
+        "stderr": "",
+        "starts": [
+          [
+            "--user",
+            "--unit=gpc-gate-wrapper-next-alpha-<stamp>",
+            "--collect",
+            "--expand-environment=no",
+            "--working-directory=<root>/repo/.claude/worktrees/gate-under-test",
+            "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=gpc-gate-wrapper-next-alpha-<stamp>",
+            "--property=CPUQuota=1000%",
+            "--property=MemoryMax=20G",
+            "--property=TasksMax=4000",
+            "--property=IOWeight=10",
+            "--property=StandardOutput=truncate:<root>/logs/gpc-gate-wrapper-next-alpha-<stamp>.log",
+            "--property=StandardError=inherit",
+            "--",
+            "sh",
+            "-c",
+            "pants --no-pantsd run //package/git-policy/cli:native.test.container -- --pids-limit 512; status=$?; printf \"\\ngate-exit-status=%s\\n\" \"$status\"; exit \"$status\""
+          ]
+        ],
+        "logDirectoryExists": true,
+        "logDirectoryEntries": []
+      }
+    },
+    {
+      "name": "accepted-launch-makes-nested-log-folder",
+      "operation": "launch-cli",
+      "input": {
+        "args": [
+          "--repository",
+          "<root>/repo",
+          "--log-directory",
+          "<root>/not-yet/gate",
+          "gate-under-test",
+          "wrapper-next-alpha"
+        ],
+        "logDirectory": "<root>/not-yet/gate"
+      },
+      "expected": {
+        "status": 0,
+        "signal": null,
+        "stdout": "Running as unit: gpc-gate-wrapper-next-alpha-<stamp>.service\ngpc-gate-wrapper-next-alpha-<stamp>.service=<root>/not-yet/gate/gpc-gate-wrapper-next-alpha-<stamp>.log\n",
+        "stderr": "",
+        "starts": [
+          [
+            "--user",
+            "--unit=gpc-gate-wrapper-next-alpha-<stamp>",
+            "--collect",
+            "--expand-environment=no",
+            "--working-directory=<root>/repo/.claude/worktrees/gate-under-test",
+            "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=gpc-gate-wrapper-next-alpha-<stamp>",
+            "--property=CPUQuota=1000%",
+            "--property=MemoryMax=20G",
+            "--property=TasksMax=4000",
+            "--property=IOWeight=10",
+            "--property=StandardOutput=truncate:<root>/not-yet/gate/gpc-gate-wrapper-next-alpha-<stamp>.log",
+            "--property=StandardError=inherit",
+            "--",
+            "sh",
+            "-c",
+            "pants --no-pantsd run //package/git-policy/cli:native.test.container -- --pids-limit 512; status=$?; printf \"\\ngate-exit-status=%s\\n\" \"$status\"; exit \"$status\""
+          ]
+        ],
+        "logDirectoryExists": true,
+        "logDirectoryEntries": []
+      }
+    },
+    {
+      "name": "rejected-launch-start-refused",
+      "operation": "launch-cli",
+      "input": {
+        "args": [
+          "--repository",
+          "<root>/repo",
+          "--log-directory",
+          "<root>/logs",
+          "gate-under-test",
+          "wrapper-next-alpha"
+        ],
+        "extraEnvironment": {
+          "GATE_STAND_IN_FAIL": "1"
+        }
+      },
+      "expected": {
+        "status": 1,
+        "signal": null,
+        "stdout": "",
+        "stderr": "systemd-run --user failed with status 1 and said: Failed to start transient service unit: the stand-in was asked to refuse this start\n",
+        "starts": [
+          [
+            "--user",
+            "--unit=gpc-gate-wrapper-next-alpha-<stamp>",
+            "--collect",
+            "--expand-environment=no",
+            "--working-directory=<root>/repo/.claude/worktrees/gate-under-test",
+            "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=gpc-gate-wrapper-next-alpha-<stamp>",
+            "--property=CPUQuota=1000%",
+            "--property=MemoryMax=20G",
+            "--property=TasksMax=4000",
+            "--property=IOWeight=10",
+            "--property=StandardOutput=truncate:<root>/logs/gpc-gate-wrapper-next-alpha-<stamp>.log",
+            "--property=StandardError=inherit",
+            "--",
+            "sh",
+            "-c",
+            "pants --no-pantsd run //package/git-policy/cli:native.test.container -- --pids-limit 512; status=$?; printf \"\\ngate-exit-status=%s\\n\" \"$status\"; exit \"$status\""
+          ]
+        ],
+        "logDirectoryExists": true,
+        "logDirectoryEntries": []
+      }
+    },
+    {
+      "name": "rejected-launch-label-uppercase",
+      "operation": "launch-cli",
+      "input": {
+        "args": [
+          "--repository",
+          "<root>/repo",
+          "--log-directory",
+          "<root>/logs",
+          "gate-under-test",
+          "Wrapper"
+        ]
+      },
+      "expected": {
+        "status": 1,
+        "signal": null,
+        "stdout": "",
+        "stderr": "the label \"Wrapper\" must use only lowercase letters, digits and hyphens, because it names the systemd unit, the log file and the image tag; for example parallel-rounds-rebuilt-note.\n",
+        "starts": [],
+        "logDirectoryExists": false,
+        "logDirectoryEntries": []
+      }
+    },
+    {
+      "name": "rejected-launch-nothing-to-gate",
+      "operation": "launch-cli",
+      "input": {
+        "args": [
+          "--repository",
+          "<root>/repo",
+          "--log-directory",
+          "<root>/logs",
+          "nothing-to-gate",
+          "wrapper-next-alpha"
+        ]
+      },
+      "expected": {
+        "status": 1,
+        "signal": null,
+        "stdout": "",
+        "stderr": "<root>/repo/.claude/worktrees/nothing-to-gate holds no package/git-policy/cli, so there is nothing there to gate; pass a worktree name under the repository's worktrees folder or the worktree's full path.\n",
+        "starts": [],
+        "logDirectoryExists": false,
+        "logDirectoryEntries": []
+      }
+    },
+    {
+      "name": "rejected-launch-one-positional",
+      "operation": "launch-cli",
+      "input": {
+        "args": [
+          "gate-under-test"
+        ],
+        "noRepository": true
+      },
+      "expected": {
+        "status": 1,
+        "signal": null,
+        "stdout": "",
+        "stderr": "native:gate needs a worktree and a label. usage: native:gate [--repository <path>] [--log-directory <path>] [--unit-cpu-quota <value>] [--unit-memory-max <value>] [--unit-tasks-max <count>] [--unit-io-weight <weight>] [--container-pids-limit <count>] [--container-memory <size>] <worktree name under the worktrees folder, or its full path> <label>\n",
+        "starts": [],
+        "logDirectoryExists": false,
+        "logDirectoryEntries": []
+      }
+    },
+    {
+      "name": "rejected-launch-third-positional",
+      "operation": "launch-cli",
+      "input": {
+        "args": [
+          "gate-under-test",
+          "wrapper-next-alpha",
+          "ignored"
+        ],
+        "noRepository": true
+      },
+      "expected": {
+        "status": 1,
+        "signal": null,
+        "stdout": "",
+        "stderr": "native:gate takes one worktree and one label, and \"ignored\" is neither. usage: native:gate [--repository <path>] [--log-directory <path>] [--unit-cpu-quota <value>] [--unit-memory-max <value>] [--unit-tasks-max <count>] [--unit-io-weight <weight>] [--container-pids-limit <count>] [--container-memory <size>] <worktree name under the worktrees folder, or its full path> <label>\n",
+        "starts": [],
+        "logDirectoryExists": false,
+        "logDirectoryEntries": []
+      }
+    },
+    {
+      "name": "rejected-launch-io-weight-eleven",
+      "operation": "launch-cli",
+      "input": {
+        "args": [
+          "--repository",
+          "<root>/repo",
+          "--unit-io-weight",
+          "11",
+          "gate-under-test",
+          "wrapper-next-alpha"
+        ]
+      },
+      "expected": {
+        "status": 1,
+        "signal": null,
+        "stdout": "",
+        "stderr": "the gate's caps cannot be used: --unit-io-weight 11 is above 10, the highest disk weight a per-command control group may carry (rule RXI).\n",
+        "starts": [],
+        "logDirectoryExists": false,
+        "logDirectoryEntries": []
+      }
+    }
+  ]
+}
