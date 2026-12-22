@@ -1,0 +1,16 @@
+[
+  {
+    "changes": [
+      {
+        "status": "A",
+        "srcMode": "000000",
+        "dstMode": "160000",
+        "srcOid": "0000000000000000000000000000000000000000",
+        "dstOid": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "path": "sub",
+        "added": 0,
+        "deleted": 0
+      }
+    ]
+  }
+]

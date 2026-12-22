@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "revision": "950d8f712f51c6169a13efc4af46a913f14fc39c",
+    "files": [
+      "package/git-policy/cli/e2e/work-record-fixture.ts",
+      "package/git-policy/cli/e2e/scenario-claim-recovery-fixture.ts",
+      "package/git-policy/cli/e2e/commit-shape-log-fixture.ts",
+      "package/git-policy/cli/e2e/commit-shape-trace-fixture.ts"
+    ]
+  },
+  "branch": "main",
+  "commit": "4a421bca2e84385637e743c7a7717c8302bd0d06",
+  "pushRecordId": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374",
+  "maintenanceRecordId": "maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06",
+  "runningWaitCases": [
+    {
+      "name": "running wait sees a current branch done record before settled",
+      "setup": {
+        "branch": "main",
+        "files": [
+          {
+            "state": "done",
+            "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374",
+            "content": "{\"tries\":0}\n"
+          }
+        ]
+      },
+      "observation": {
+        "kind": "running",
+        "settled": true
+      },
+      "output": "record"
+    },
+    {
+      "name": "running wait settles on an empty work directory",
+      "setup": {
+        "branch": "main",
+        "files": []
+      },
+      "observation": {
+        "kind": "running",
+        "settled": true
+      },
+      "output": "settled"
+    }
+  ],
+  "claimsRunExpectationCases": [
+    {
+      "name": "claimed push with one try keeps unclaimed maintenance with zero tries settled",
+      "branch": "main",
+      "commit": "4a421bca2e84385637e743c7a7717c8302bd0d06",
+      "claimed": [
+        "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374"
+      ],
+      "files": [
+        {
+          "state": "done",
+          "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374",
+          "content": "{\"tries\":1}\n"
+        },
+        {
+          "state": "done",
+          "name": "maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06",
+          "content": "{\"tries\":0}\n"
+        }
+      ],
+      "output": {
+        "name": "claimed-work-settled-once-by-the-successor",
+        "holds": true,
+        "detail": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374: done/push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374 (tries 1); maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06: done/maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06 (tries 0)"
+      }
+    }
+  ]
+}
