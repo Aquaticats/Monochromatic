@@ -4,8 +4,10 @@
 //!  pushing both into the guest's shared folder,
 //!  starting the launcher and refusing a launcher status a person must read.
 //! Why:
-//!  A start that refused, and one whose step file never recorded its own
-//!  shell, are reported at once rather than waiting out a log's bound.
+//!  A start that refused,
+//!  and one whose step file never recorded its own
+//!  shell,
+//!  are reported at once rather than waiting out a log's bound.
 //!  Captured from
 //!  `package/git-policy/cli/bin/mvm-guest-detached-script-the-guest-log-files.ts`.
 //!

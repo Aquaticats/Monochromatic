@@ -50,9 +50,11 @@ pub enum GuestNameCheck {
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DetachedScriptFiles {
-    /// The bounded script itself, which runs detached inside the guest.
+    /// The bounded script itself,
+    /// which runs detached inside the guest.
     pub step: String,
-    /// The launcher the host starts, which returns once the script is detached.
+    /// The launcher the host starts,
+    /// which returns once the script is detached.
     pub launch: String,
 }
 
@@ -69,7 +71,8 @@ pub fn shell_quote(script: &str) -> String {
     return format!("'{escaped}'");
 }
 
-/// Whole seconds a millisecond bound gives a shell's `timeout`, rounding down.
+/// Whole seconds a millisecond bound gives a shell's `timeout`,
+/// rounding down.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -227,7 +230,8 @@ pub fn ended_line_holds(text: &str) -> bool {
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DoneStatus {
-    /// The log names a status: the digits after the first valid `DONE=` line.
+    /// The log names a status:
+    /// the digits after the first valid `DONE=` line.
     Ended(String),
     /// The log holds no `DONE=` line naming whole decimal digits.
     WithoutStatus,
@@ -246,7 +250,8 @@ fn holds_only_digits(word: &str) -> bool {
     return true;
 }
 
-/// The status a detached script ended with, read from its `DONE=` line.
+/// The status a detached script ended with,
+/// read from its `DONE=` line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

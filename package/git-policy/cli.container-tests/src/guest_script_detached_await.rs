@@ -1,6 +1,7 @@
 //! What:
 //!  Waiting for a detached guest script's status line,
-//!  pulling its log and refusing empty, timed-out or nonzero endings.
+//!  pulling its log and refusing empty,
+//!  timed-out or nonzero endings.
 //! Why:
 //!  A log the guest never wrote must be told apart from a slow step,
 //!  and the pulled log is kept on the host before either judgment is made.

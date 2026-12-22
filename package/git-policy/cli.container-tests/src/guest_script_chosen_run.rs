@@ -11,7 +11,8 @@
 //! interface GuestFacts { readonly name: string; readonly logDir: string; }
 //! ```
 
-/// One run on the host side: the guest it drives and where its logs go.
+/// One run on the host side:
+/// the guest it drives and where its logs go.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

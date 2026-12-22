@@ -62,28 +62,37 @@ pub mod guest_script_chosen_run;
 /// Node POSIX path joining and base-name lookup for host logs.
 pub mod guest_script_host_paths;
 
-/// Time bounds, poll spacing and status constants of the guest script helpers.
+/// Time bounds,
+/// poll spacing and status constants of the guest script helpers.
 pub mod guest_script_time_bounds;
 
-/// Quoting, guest command lines and detached script file text.
+/// Quoting,
+/// guest command lines and detached script file text.
 pub mod guest_script_script_text;
 
-/// Pulled guest arm log line, marker and text questions.
+/// Pulled guest arm log line,
+/// marker and text questions.
 pub mod guest_script_arm_log;
 
-/// Guest shared-folder preparation, once per guest name and process.
+/// Guest shared-folder preparation,
+/// once per guest name and process.
 pub mod guest_script_shared_folder;
 
-/// Step command text, kept failed logs and failure refusals.
+/// Step command text,
+/// kept failed logs and failure refusals.
 pub mod guest_script_step_ending;
 
 /// One guest script command through `mvm exec`.
 pub mod guest_script_single_command;
 
-/// Detached guest log arguments, last line, pull, probe and discard.
+/// Detached guest log arguments,
+/// last line,
+/// pull,
+/// probe and discard.
 pub mod guest_script_detached_log_files;
 
-/// Writing, pushing and starting a detached guest script.
+/// Writing,
+/// pushing and starting a detached guest script.
 pub mod guest_script_detached_start;
 
 /// Waiting for a detached guest script and judging its pulled log.

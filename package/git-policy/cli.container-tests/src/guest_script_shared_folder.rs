@@ -43,7 +43,8 @@ pub struct PreparedGuests {
 }
 
 impl PreparedGuests {
-    /// Empty preparation state, as a fresh process has.
+    /// Empty preparation state,
+    /// as a fresh process has.
     pub fn new() -> Self {
         return Self {
             names: HashSet::new(),
@@ -144,7 +145,8 @@ pub fn shared_folder_answer(chosen: &GuestChosen) -> String {
     };
 }
 
-/// Make the folder a guest's pushed files land in, once for the process.
+/// Make the folder a guest's pushed files land in,
+/// once for the process.
 ///
 /// A backend that mounts the folder makes nothing.
 /// A guest is marked prepared before its command is started,

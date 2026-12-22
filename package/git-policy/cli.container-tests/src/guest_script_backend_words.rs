@@ -22,7 +22,8 @@ pub enum GuestHostnameRule {
     TheNameItself,
     /// The guest answers the run's name with `mvm-` in front.
     PrefixedWithMvm,
-    /// A virtual provider record names a concrete provider; libvirt answers the name itself.
+    /// A virtual provider record names a concrete provider;
+    /// libvirt answers the name itself.
     FromProvider(String),
 }
 
@@ -44,20 +45,23 @@ pub struct GuestScriptBackendWords {
     pub mvm_argument_words: Vec<String>,
     /// The words that run a guest command as root when the backend needs asking.
     pub root_words: Vec<String>,
-    /// Words that run only the action script as the account, when they differ from root words.
+    /// Words that run only the action script as the account,
+    /// when they differ from root words.
     pub action_words: Option<Vec<String>>,
     /// The folder inside the guest every pushed file lands in.
     pub guest_shared_folder: String,
     /// The prefix of `mvm push`'s guest destination for a file's base name.
     pub push_destination_prefix: String,
-    /// The command a guest runs to make the shared folder, absent when mounted.
+    /// The command a guest runs to make the shared folder,
+    /// absent when mounted.
     pub makes_the_shared_folder: Option<Vec<String>>,
     /// The hostname the guest answers on.
     pub hostname_rule: GuestHostnameRule,
 }
 
 impl GuestScriptBackendWords {
-    /// The guest path of one pushed file, from its base name.
+    /// The guest path of one pushed file,
+    /// from its base name.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

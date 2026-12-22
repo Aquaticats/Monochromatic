@@ -84,7 +84,8 @@ pub fn timeout_refusal(
     );
 }
 
-/// The last non-empty lines of text, trimmed with JavaScript's rules.
+/// The last non-empty lines of text,
+/// trimmed with JavaScript's rules.
 ///
 /// This helper mirrors `lastLines` of
 /// `native-release-host-control-requirements.ts`;
@@ -112,7 +113,8 @@ pub fn last_lines(output: &str) -> Vec<String> {
     return lines;
 }
 
-/// Where a failed step's output is kept, beside its own log.
+/// Where a failed step's output is kept,
+/// beside its own log.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -140,7 +142,8 @@ pub struct GuestStepCommandRequest {
     pub log_directory: String,
     /// The program to run.
     pub program: String,
-    /// Its argument words, each passed whole.
+    /// Its argument words,
+    /// each passed whole.
     pub argument_words: Vec<String>,
     /// The log's name inside the log directory.
     pub log: String,
@@ -158,7 +161,8 @@ pub struct GuestStepCommandRequest {
 pub struct GuestQuietCommandRequest {
     /// The program to run.
     pub program: String,
-    /// Its argument words, each passed whole.
+    /// Its argument words,
+    /// each passed whole.
     pub argument_words: Vec<String>,
     /// How long it may run.
     pub timeout_milliseconds: i64,
@@ -174,7 +178,8 @@ pub struct GuestQuietCommandRequest {
 pub struct GuestHostCommandRequest {
     /// The program to run.
     pub program: String,
-    /// Its arguments, each passed whole.
+    /// Its arguments,
+    /// each passed whole.
     pub args: Vec<String>,
     /// How long it may run.
     pub timeout_milliseconds: i64,
@@ -188,7 +193,8 @@ pub struct GuestHostCommandRequest {
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GuestHostCommandAnswer {
-    /// The exit status, or minus one when it never ran to an exit.
+    /// The exit status,
+    /// or minus one when it never ran to an exit.
     pub status: i32,
     /// What it printed on standard output.
     pub stdout: String,
@@ -233,7 +239,8 @@ where
     return Err(GuestScriptRefusal::guest_driver(message));
 }
 
-/// What a failed step's own log is kept as, and the last lines it wrote.
+/// What a failed step's own log is kept as,
+/// and the last lines it wrote.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

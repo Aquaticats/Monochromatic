@@ -165,7 +165,8 @@ pub fn assert_error(
     );
 }
 
-/// Compare a rejection with an expected refused outcome, normalizing the case folder.
+/// Compare a rejection with an expected refused outcome,
+/// normalizing the case folder.
 pub fn assert_error_normalized(
     expected: &Value,
     refusal: &GuestScriptRefusal,

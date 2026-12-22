@@ -15,7 +15,8 @@
 
 use crate::guest_script_refusal::GuestScriptRefusal;
 
-/// The markers a log lacks, in the order the driver asked for them.
+/// The markers a log lacks,
+/// in the order the driver asked for them.
 ///
 /// A marker counts when it appears anywhere in the text,
 /// as the drivers have always read it.
