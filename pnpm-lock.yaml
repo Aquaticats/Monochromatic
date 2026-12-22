@@ -2568,6 +2568,15 @@ importers:
         specifier: 'catalog:'
         version: 26.6.12
 
+  package/file-enforcer/cli:
+    devDependencies:
+      '@monochromatic-dev/config-typescript':
+        specifier: workspace:*
+        version: link:../../config/typescript
+      '@monochromatic-dev/terminal-recording-recorder':
+        specifier: workspace:*
+        version: link:../../terminal-recording/recorder
+
   package/file-manager/variant-electron:
     dependencies:
       '@monochromatic-dev/caught-value-core':
