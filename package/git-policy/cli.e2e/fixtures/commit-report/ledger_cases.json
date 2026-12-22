@@ -1,0 +1,1317 @@
+{
+  "schemaVersion": 1,
+  "contentOf": [
+    {
+      "name": "absent deletion",
+      "input": {
+        "present": false
+      },
+      "output": {
+        "state": "absent"
+      }
+    },
+    {
+      "name": "empty bytes",
+      "input": {
+        "present": true,
+        "data": []
+      },
+      "output": {
+        "state": "present",
+        "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "one byte",
+      "input": {
+        "present": true,
+        "data": [
+          120
+        ]
+      },
+      "output": {
+        "state": "present",
+        "digest": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881"
+      }
+    },
+    {
+      "name": "newline and unicode",
+      "input": {
+        "present": true,
+        "data": [
+          97,
+          10,
+          195,
+          169,
+          10
+        ]
+      },
+      "output": {
+        "state": "present",
+        "digest": "3b8e79201784bc682391208841e1a8828ef127e472db56268550ec614ae629b8"
+      }
+    },
+    {
+      "name": "binary bytes",
+      "input": {
+        "present": true,
+        "data": [
+          0,
+          255,
+          1,
+          128,
+          10
+        ]
+      },
+      "output": {
+        "state": "present",
+        "digest": "6d1dc71fb8c1d9f7786ddddd833d3f60835dd60e3b86b652e4458f780c6532f6"
+      }
+    }
+  ],
+  "snapshots": [
+    {
+      "name": "latest worktree intent staging attempts and auxiliaries",
+      "operations": [
+        {
+          "op": "recordWorktree",
+          "path": "a.txt",
+          "present": true,
+          "data": [
+            49
+          ]
+        },
+        {
+          "op": "recordWorktree",
+          "path": "a.txt",
+          "present": false
+        },
+        {
+          "op": "recordStaged",
+          "path": "b.txt",
+          "staged": true
+        },
+        {
+          "op": "recordStaged",
+          "path": "c.txt",
+          "staged": true
+        },
+        {
+          "op": "recordStaged",
+          "path": "c.txt",
+          "staged": false
+        },
+        {
+          "op": "addAttempt",
+          "record": {
+            "label": "w0",
+            "token": "E2E-TOKEN-w0",
+            "mode": "explicit",
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "captured": [
+              {
+                "path": "a.txt",
+                "bytes": {
+                  "type": "Buffer",
+                  "data": [
+                    97
+                  ]
+                }
+              }
+            ],
+            "headBefore": "0000000000000000000000000000000000000000",
+            "startedAt": 0,
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 0
+            },
+            "killed": false,
+            "requiresRemote": true
+          }
+        },
+        {
+          "op": "addAuxiliary",
+          "record": {
+            "label": "add",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 0
+            },
+            "mustSucceed": true,
+            "wrapper": true
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "label": "after operations",
+          "value": {
+            "worktree": [
+              {
+                "path": "a.txt",
+                "content": {
+                  "state": "absent"
+                }
+              }
+            ],
+            "staged": [
+              "b.txt"
+            ],
+            "attempts": [
+              {
+                "label": "w0",
+                "token": "E2E-TOKEN-w0",
+                "mode": "explicit",
+                "selectedPaths": [
+                  "a.txt"
+                ],
+                "captured": [
+                  {
+                    "path": "a.txt",
+                    "bytes": {
+                      "type": "Buffer",
+                      "data": [
+                        97
+                      ]
+                    }
+                  }
+                ],
+                "headBefore": "0000000000000000000000000000000000000000",
+                "startedAt": 0,
+                "expectedBranch": "main",
+                "outcome": {
+                  "exitCode": 0,
+                  "stdout": "",
+                  "stderr": "",
+                  "durationMs": 0
+                },
+                "killed": false,
+                "requiresRemote": true
+              }
+            ],
+            "auxiliaries": [
+              {
+                "label": "add",
+                "outcome": {
+                  "exitCode": 0,
+                  "stdout": "",
+                  "stderr": "",
+                  "durationMs": 0
+                },
+                "mustSucceed": true,
+                "wrapper": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "snapshot is independent of later changes",
+      "operations": [
+        {
+          "op": "recordWorktree",
+          "path": "a.txt",
+          "present": true,
+          "data": [
+            111,
+            110,
+            101
+          ]
+        },
+        {
+          "op": "recordStaged",
+          "path": "a.txt",
+          "staged": true
+        },
+        {
+          "op": "addAttempt",
+          "record": {
+            "label": "w0",
+            "token": "E2E-TOKEN-w0",
+            "mode": "explicit",
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "captured": [
+              {
+                "path": "a.txt",
+                "bytes": {
+                  "type": "Buffer",
+                  "data": [
+                    111,
+                    110,
+                    101
+                  ]
+                }
+              }
+            ],
+            "headBefore": "0000000000000000000000000000000000000000",
+            "startedAt": 0,
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 0
+            },
+            "killed": false,
+            "requiresRemote": true
+          }
+        },
+        {
+          "op": "recordWorktree",
+          "path": "a.txt",
+          "present": true,
+          "data": [
+            116,
+            119,
+            111
+          ]
+        },
+        {
+          "op": "recordStaged",
+          "path": "a.txt",
+          "staged": false
+        },
+        {
+          "op": "recordStaged",
+          "path": "b.txt",
+          "staged": true
+        },
+        {
+          "op": "addAttempt",
+          "record": {
+            "label": "w1",
+            "token": "E2E-TOKEN-w1",
+            "mode": "explicit",
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "captured": [
+              {
+                "path": "a.txt",
+                "bytes": {
+                  "type": "Buffer",
+                  "data": [
+                    116,
+                    119,
+                    111
+                  ]
+                }
+              }
+            ],
+            "headBefore": "2222222222222222222222222222222222222222",
+            "startedAt": 2,
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 2,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 2
+            },
+            "killed": false,
+            "requiresRemote": true
+          }
+        },
+        {
+          "op": "addAuxiliary",
+          "record": {
+            "label": "status",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 0
+            },
+            "mustSucceed": true,
+            "wrapper": false
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "label": "before later changes",
+          "value": {
+            "worktree": [
+              {
+                "path": "a.txt",
+                "content": {
+                  "state": "present",
+                  "digest": "7692c3ad3540bb803c020b3aee66cd8887123234ea0c6e7143c0add73ff431ed"
+                }
+              }
+            ],
+            "staged": [
+              "a.txt"
+            ],
+            "attempts": [
+              {
+                "label": "w0",
+                "token": "E2E-TOKEN-w0",
+                "mode": "explicit",
+                "selectedPaths": [
+                  "a.txt"
+                ],
+                "captured": [
+                  {
+                    "path": "a.txt",
+                    "bytes": {
+                      "type": "Buffer",
+                      "data": [
+                        111,
+                        110,
+                        101
+                      ]
+                    }
+                  }
+                ],
+                "headBefore": "0000000000000000000000000000000000000000",
+                "startedAt": 0,
+                "expectedBranch": "main",
+                "outcome": {
+                  "exitCode": 0,
+                  "stdout": "",
+                  "stderr": "",
+                  "durationMs": 0
+                },
+                "killed": false,
+                "requiresRemote": true
+              }
+            ],
+            "auxiliaries": []
+          }
+        },
+        {
+          "label": "after later changes",
+          "value": {
+            "worktree": [
+              {
+                "path": "a.txt",
+                "content": {
+                  "state": "present",
+                  "digest": "3fc4ccfe745870e2c0d99f71f30ff0656c8dedd41cc1d7d3d376b0dbe685e2f3"
+                }
+              }
+            ],
+            "staged": [
+              "b.txt"
+            ],
+            "attempts": [
+              {
+                "label": "w0",
+                "token": "E2E-TOKEN-w0",
+                "mode": "explicit",
+                "selectedPaths": [
+                  "a.txt"
+                ],
+                "captured": [
+                  {
+                    "path": "a.txt",
+                    "bytes": {
+                      "type": "Buffer",
+                      "data": [
+                        111,
+                        110,
+                        101
+                      ]
+                    }
+                  }
+                ],
+                "headBefore": "0000000000000000000000000000000000000000",
+                "startedAt": 0,
+                "expectedBranch": "main",
+                "outcome": {
+                  "exitCode": 0,
+                  "stdout": "",
+                  "stderr": "",
+                  "durationMs": 0
+                },
+                "killed": false,
+                "requiresRemote": true
+              },
+              {
+                "label": "w1",
+                "token": "E2E-TOKEN-w1",
+                "mode": "explicit",
+                "selectedPaths": [
+                  "a.txt"
+                ],
+                "captured": [
+                  {
+                    "path": "a.txt",
+                    "bytes": {
+                      "type": "Buffer",
+                      "data": [
+                        116,
+                        119,
+                        111
+                      ]
+                    }
+                  }
+                ],
+                "headBefore": "2222222222222222222222222222222222222222",
+                "startedAt": 2,
+                "expectedBranch": "main",
+                "outcome": {
+                  "exitCode": 2,
+                  "stdout": "",
+                  "stderr": "",
+                  "durationMs": 2
+                },
+                "killed": false,
+                "requiresRemote": true
+              }
+            ],
+            "auxiliaries": [
+              {
+                "label": "status",
+                "outcome": {
+                  "exitCode": 0,
+                  "stdout": "",
+                  "stderr": "",
+                  "durationMs": 0
+                },
+                "mustSucceed": true,
+                "wrapper": false
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "attempts and auxiliaries keep completion order",
+      "operations": [
+        {
+          "op": "addAttempt",
+          "record": {
+            "label": "w2",
+            "token": "E2E-TOKEN-w2",
+            "mode": "explicit",
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "captured": [
+              {
+                "path": "a.txt",
+                "bytes": {
+                  "type": "Buffer",
+                  "data": [
+                    99
+                  ]
+                }
+              }
+            ],
+            "headBefore": "2222222222222222222222222222222222222222",
+            "startedAt": 2,
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 2,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 2
+            },
+            "killed": false,
+            "requiresRemote": true
+          }
+        },
+        {
+          "op": "addAttempt",
+          "record": {
+            "label": "w0",
+            "token": "E2E-TOKEN-w0",
+            "mode": "explicit",
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "captured": [
+              {
+                "path": "a.txt",
+                "bytes": {
+                  "type": "Buffer",
+                  "data": [
+                    97
+                  ]
+                }
+              }
+            ],
+            "headBefore": "0000000000000000000000000000000000000000",
+            "startedAt": 0,
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 0
+            },
+            "killed": false,
+            "requiresRemote": true
+          }
+        },
+        {
+          "op": "addAttempt",
+          "record": {
+            "label": "w1",
+            "token": "E2E-TOKEN-w1",
+            "mode": "explicit",
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "captured": [
+              {
+                "path": "a.txt",
+                "bytes": {
+                  "type": "Buffer",
+                  "data": [
+                    98
+                  ]
+                }
+              }
+            ],
+            "headBefore": "1111111111111111111111111111111111111111",
+            "startedAt": 1,
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 1,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 1
+            },
+            "killed": false,
+            "requiresRemote": true
+          }
+        },
+        {
+          "op": "addAuxiliary",
+          "record": {
+            "label": "z",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 0
+            },
+            "mustSucceed": true,
+            "wrapper": false
+          }
+        },
+        {
+          "op": "addAuxiliary",
+          "record": {
+            "label": "a",
+            "outcome": {
+              "exitCode": 1,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 1
+            },
+            "mustSucceed": false,
+            "wrapper": true
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "label": "after operations",
+          "value": {
+            "worktree": [],
+            "staged": [],
+            "attempts": [
+              {
+                "label": "w2",
+                "token": "E2E-TOKEN-w2",
+                "mode": "explicit",
+                "selectedPaths": [
+                  "a.txt"
+                ],
+                "captured": [
+                  {
+                    "path": "a.txt",
+                    "bytes": {
+                      "type": "Buffer",
+                      "data": [
+                        99
+                      ]
+                    }
+                  }
+                ],
+                "headBefore": "2222222222222222222222222222222222222222",
+                "startedAt": 2,
+                "expectedBranch": "main",
+                "outcome": {
+                  "exitCode": 2,
+                  "stdout": "",
+                  "stderr": "",
+                  "durationMs": 2
+                },
+                "killed": false,
+                "requiresRemote": true
+              },
+              {
+                "label": "w0",
+                "token": "E2E-TOKEN-w0",
+                "mode": "explicit",
+                "selectedPaths": [
+                  "a.txt"
+                ],
+                "captured": [
+                  {
+                    "path": "a.txt",
+                    "bytes": {
+                      "type": "Buffer",
+                      "data": [
+                        97
+                      ]
+                    }
+                  }
+                ],
+                "headBefore": "0000000000000000000000000000000000000000",
+                "startedAt": 0,
+                "expectedBranch": "main",
+                "outcome": {
+                  "exitCode": 0,
+                  "stdout": "",
+                  "stderr": "",
+                  "durationMs": 0
+                },
+                "killed": false,
+                "requiresRemote": true
+              },
+              {
+                "label": "w1",
+                "token": "E2E-TOKEN-w1",
+                "mode": "explicit",
+                "selectedPaths": [
+                  "a.txt"
+                ],
+                "captured": [
+                  {
+                    "path": "a.txt",
+                    "bytes": {
+                      "type": "Buffer",
+                      "data": [
+                        98
+                      ]
+                    }
+                  }
+                ],
+                "headBefore": "1111111111111111111111111111111111111111",
+                "startedAt": 1,
+                "expectedBranch": "main",
+                "outcome": {
+                  "exitCode": 1,
+                  "stdout": "",
+                  "stderr": "",
+                  "durationMs": 1
+                },
+                "killed": false,
+                "requiresRemote": true
+              }
+            ],
+            "auxiliaries": [
+              {
+                "label": "z",
+                "outcome": {
+                  "exitCode": 0,
+                  "stdout": "",
+                  "stderr": "",
+                  "durationMs": 0
+                },
+                "mustSucceed": true,
+                "wrapper": false
+              },
+              {
+                "label": "a",
+                "outcome": {
+                  "exitCode": 1,
+                  "stdout": "",
+                  "stderr": "",
+                  "durationMs": 1
+                },
+                "mustSucceed": false,
+                "wrapper": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "empty ledger snapshot",
+      "operations": [],
+      "snapshots": [
+        {
+          "label": "empty",
+          "value": {
+            "worktree": [],
+            "staged": [],
+            "attempts": [],
+            "auxiliaries": []
+          }
+        }
+      ]
+    }
+  ],
+  "workloadDigest": [
+    {
+      "name": "empty attempts",
+      "input": [],
+      "output": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "two attempts completion order",
+      "input": [
+        {
+          "label": "w0",
+          "token": "E2E-TOKEN-w0",
+          "mode": "explicit",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [
+            {
+              "path": "a.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  97
+                ]
+              }
+            }
+          ],
+          "headBefore": "0000000000000000000000000000000000000000",
+          "startedAt": 0,
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 0
+          },
+          "killed": false,
+          "requiresRemote": true
+        },
+        {
+          "label": "w1",
+          "token": "E2E-TOKEN-w1",
+          "mode": "explicit",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [
+            {
+              "path": "a.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  98
+                ]
+              }
+            }
+          ],
+          "headBefore": "2222222222222222222222222222222222222222",
+          "startedAt": 2,
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 2,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 2
+          },
+          "killed": false,
+          "requiresRemote": true
+        }
+      ],
+      "output": "a1d08c5bdd469098b725532a3cabbec12cdd7e32563f8e419b026094111dc77c"
+    },
+    {
+      "name": "two attempts reverse completion order",
+      "input": [
+        {
+          "label": "w1",
+          "token": "E2E-TOKEN-w1",
+          "mode": "explicit",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [
+            {
+              "path": "a.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  98
+                ]
+              }
+            }
+          ],
+          "headBefore": "2222222222222222222222222222222222222222",
+          "startedAt": 2,
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 2,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 2
+          },
+          "killed": false,
+          "requiresRemote": true
+        },
+        {
+          "label": "w0",
+          "token": "E2E-TOKEN-w0",
+          "mode": "explicit",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [
+            {
+              "path": "a.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  97
+                ]
+              }
+            }
+          ],
+          "headBefore": "0000000000000000000000000000000000000000",
+          "startedAt": 0,
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 0
+          },
+          "killed": false,
+          "requiresRemote": true
+        }
+      ],
+      "output": "a1d08c5bdd469098b725532a3cabbec12cdd7e32563f8e419b026094111dc77c"
+    },
+    {
+      "name": "timing and outcome facts do not change digest",
+      "input": [
+        {
+          "label": "w0",
+          "token": "E2E-TOKEN-w0",
+          "mode": "explicit",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [
+            {
+              "path": "a.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  97
+                ]
+              }
+            }
+          ],
+          "headBefore": "0000000000000000000000000000000000000000",
+          "startedAt": 0,
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 0
+          },
+          "killed": false,
+          "requiresRemote": true
+        },
+        {
+          "label": "w1",
+          "token": "E2E-TOKEN-w1",
+          "mode": "explicit",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [
+            {
+              "path": "a.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  98
+                ]
+              }
+            }
+          ],
+          "headBefore": "2222222222222222222222222222222222222222",
+          "startedAt": 2,
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 2,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 2
+          },
+          "killed": false,
+          "requiresRemote": true
+        }
+      ],
+      "output": "a1d08c5bdd469098b725532a3cabbec12cdd7e32563f8e419b026094111dc77c"
+    },
+    {
+      "name": "changed captured bytes change digest",
+      "input": [
+        {
+          "label": "w0",
+          "token": "E2E-TOKEN-w0",
+          "mode": "explicit",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [
+            {
+              "path": "a.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  99,
+                  104,
+                  97,
+                  110,
+                  103,
+                  101,
+                  100
+                ]
+              }
+            }
+          ],
+          "headBefore": "0000000000000000000000000000000000000000",
+          "startedAt": 0,
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 0
+          },
+          "killed": false,
+          "requiresRemote": true
+        },
+        {
+          "label": "w1",
+          "token": "E2E-TOKEN-w1",
+          "mode": "explicit",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [
+            {
+              "path": "a.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  98
+                ]
+              }
+            }
+          ],
+          "headBefore": "2222222222222222222222222222222222222222",
+          "startedAt": 2,
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 2,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 2
+          },
+          "killed": false,
+          "requiresRemote": true
+        }
+      ],
+      "output": "ebaddcabc77d9811ba39d45a5341915af11fcf4c471250baaa5e02188c3578c7"
+    },
+    {
+      "name": "absent captured bytes",
+      "input": [
+        {
+          "label": "w0",
+          "token": "E2E-TOKEN-w0",
+          "mode": "explicit",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [
+            {
+              "path": "a.txt"
+            }
+          ],
+          "headBefore": "0000000000000000000000000000000000000000",
+          "startedAt": 0,
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 0
+          },
+          "killed": false,
+          "requiresRemote": true
+        },
+        {
+          "label": "w1",
+          "token": "E2E-TOKEN-w1",
+          "mode": "explicit",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [
+            {
+              "path": "a.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  98
+                ]
+              }
+            }
+          ],
+          "headBefore": "2222222222222222222222222222222222222222",
+          "startedAt": 2,
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 2,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 2
+          },
+          "killed": false,
+          "requiresRemote": true
+        }
+      ],
+      "output": "862ed0be87b79b6742772699be0deba962b7f9666944e6450304f1684e6f91b7"
+    },
+    {
+      "name": "captured list order changes digest",
+      "input": [
+        {
+          "label": "w0",
+          "token": "E2E-TOKEN-w0",
+          "mode": "explicit",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [
+            {
+              "path": "b.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  50
+                ]
+              }
+            },
+            {
+              "path": "a.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  49
+                ]
+              }
+            }
+          ],
+          "headBefore": "0000000000000000000000000000000000000000",
+          "startedAt": 0,
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 0
+          },
+          "killed": false,
+          "requiresRemote": true
+        },
+        {
+          "label": "w0",
+          "token": "E2E-TOKEN-w0",
+          "mode": "explicit",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [
+            {
+              "path": "a.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  49
+                ]
+              }
+            },
+            {
+              "path": "b.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  50
+                ]
+              }
+            }
+          ],
+          "headBefore": "0000000000000000000000000000000000000000",
+          "startedAt": 0,
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 0
+          },
+          "killed": false,
+          "requiresRemote": true
+        }
+      ],
+      "output": "80bd7b9d24d07141e6495f57feb6f7af6e385dea79ef60a8d8c962176aecec64"
+    },
+    {
+      "name": "escaped and unicode label and path",
+      "input": [
+        {
+          "label": "w\"\\\n\t\u0001é",
+          "token": "E2E-TOKEN-w\"\\\n\t\u0001é",
+          "mode": "explicit",
+          "selectedPaths": [
+            "a.txt"
+          ],
+          "captured": [
+            {
+              "path": "p\"\\\n\u0001é",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  97
+                ]
+              }
+            }
+          ],
+          "headBefore": "0000000000000000000000000000000000000000",
+          "startedAt": 0,
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 0
+          },
+          "killed": false,
+          "requiresRemote": true
+        }
+      ],
+      "output": "507cee63660eea8f098f0affeae6a1987ca09e2d32b5260c8e06464f08e5c27c"
+    },
+    {
+      "name": "modes and selected paths",
+      "input": [
+        {
+          "label": "w0",
+          "token": "E2E-TOKEN-w0",
+          "mode": "amend",
+          "selectedPaths": [
+            "z.txt",
+            "a.txt"
+          ],
+          "captured": [
+            {
+              "path": "a.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  97
+                ]
+              }
+            }
+          ],
+          "headBefore": "0000000000000000000000000000000000000000",
+          "startedAt": 0,
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 0
+          },
+          "killed": false,
+          "requiresRemote": true
+        },
+        {
+          "label": "w1",
+          "token": "E2E-TOKEN-w1",
+          "mode": "foreign",
+          "selectedPaths": [
+            "b.txt"
+          ],
+          "captured": [
+            {
+              "path": "a.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  98
+                ]
+              }
+            }
+          ],
+          "headBefore": "0000000000000000000000000000000000000000",
+          "startedAt": 0,
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 0
+          },
+          "killed": false,
+          "requiresRemote": true
+        },
+        {
+          "label": "w2",
+          "token": "E2E-TOKEN-w2",
+          "mode": "index",
+          "selectedPaths": [
+            "c.txt"
+          ],
+          "captured": [
+            {
+              "path": "a.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  99
+                ]
+              }
+            }
+          ],
+          "headBefore": "0000000000000000000000000000000000000000",
+          "startedAt": 0,
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 0
+          },
+          "killed": false,
+          "requiresRemote": true
+        }
+      ],
+      "output": "52354fc5746bdd72e6ecc32202a7e17ae15106b577f90a5d0bb08019e5c53511"
+    }
+  ]
+}
