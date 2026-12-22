@@ -111,3 +111,10 @@ the output directories with `diff -rq`.
 - `pushWorktreeSnapshot` fixture cases cover the successful command arrays,
   removal of the stale snapshot entry and both logs; the copy of every
   wrapper crate file is checked by the existing wrapper snapshot tests.
+- `step-timeout` corrects the captured value after a disposable TypeScript
+  run with a closed inert `PATH` returned `-1` in 206 ms.
+  `awaitStepCommand`'s stopped branch throws `GuestDriverError` with the
+  deadline sentence, but its `endedOrRefused` race lets the killed child's
+  close event win before the five-second grace sentinel resolves.
+  The port reports the deadline sentence the TypeScript branch names; the
+  correction and the observed race are open findings in the run report.

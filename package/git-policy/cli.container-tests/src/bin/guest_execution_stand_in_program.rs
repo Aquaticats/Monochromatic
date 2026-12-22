@@ -298,6 +298,16 @@ fn main() {
     record_call(case_dir.as_path(), program_name.as_str(), argument_words.as_slice());
     let answers: Vec<Value> = answers_of(case_dir.as_path(), program_name.as_str());
     let answer: Value = next_answer(case_dir.as_path(), program_name.as_str(), answers.as_slice());
+    // What: Holds the handle of a descendant whose standard streams are pipes,
+    // so both pipe ends stay open while this stand-in sleeps.
+    // Why: A step timeout must stop a descendant that holds an output pipe
+    // instead of waiting on that pipe or leaving the descendant behind.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let heldDescendant = spawn(descendant, [], { stdio: ['ignore', 'pipe', 'pipe'] });
+    // ```
+    let mut _held_descendant: Option<std::process::Child> = None;
     if let Some(pid_path) = text_field(&answer, "write_pid_to") {
         let _written = write(pid_path, getpid().as_raw_nonzero().to_string());
     }
@@ -342,6 +352,29 @@ fn main() {
         .env("GUEST_EXECUTION_STANDIN_DESCENDANT_PID", descendant_pid_path)
         .stdin(std::process::Stdio::null())
         .spawn();
+    }
+    if let Some(descendant_pid_path) = text_field(&answer, "spawn_descendant_holding_pipe_pid_to") {
+        // What: Starts the same native stand-in as a descendant with piped standard output and error,
+        // keeping its child handle in `_held_descendant`.
+        // Why: Its inherited pipes remain open while the descendant lives,
+        // which is the output-pipe holder the cleanup controls exercise.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // heldDescendant = spawn(process.execPath, [...], { stdio: ['ignore', 'pipe', 'pipe'] });
+        // ```
+        let spawned = std::process::Command::new(
+            std::env::current_exe().expect("the stand-in has a program path"),
+        )
+        .env_clear()
+        .env("GUEST_EXECUTION_STANDIN_DESCENDANT_PID", descendant_pid_path)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn();
+        if let Ok(child) = spawned {
+            _held_descendant = Some(child);
+        }
     }
     if let Some(sleep_milliseconds) = answer.get("sleep_ms").and_then(Value::as_u64) {
         std::thread::sleep(Duration::from_millis(sleep_milliseconds));

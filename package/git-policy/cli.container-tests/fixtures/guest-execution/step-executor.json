@@ -166,8 +166,11 @@
       },
       "expected": {
         "outcome": {
-          "ok": true,
-          "value": -1
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "stand-in-step  was still running after 2000 ms, the bound it is given, so it and everything it started were stopped."
+          }
         },
         "calls": [
           {
