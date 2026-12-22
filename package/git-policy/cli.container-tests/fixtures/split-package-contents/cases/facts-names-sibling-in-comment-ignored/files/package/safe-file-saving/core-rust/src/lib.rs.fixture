@@ -1,0 +1,3 @@
+//! The comment names monochromatic_parallel_work_within_a_budget::thing and monochromatic_git_policy_cli::other.
+
+pub const ONE: u8 = 1;

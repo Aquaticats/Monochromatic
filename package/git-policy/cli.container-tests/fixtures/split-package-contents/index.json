@@ -1,0 +1,728 @@
+{
+  "about": "Deterministic reference corpus for split package contents captured from the TypeScript implementation.",
+  "captureRevision": "86929d2c810ddc67e06ae1cf30f467a7d29a8f37",
+  "sourceRevision": "620864ef9052afb4ca69ff7abbe51b21b2e39c91",
+  "operations": [
+    "programPackagesIn",
+    "whatALiftedPackageHolds",
+    "packageSourceCountOf",
+    "whyThePackageFallsShort"
+  ],
+  "cases": [
+    "facts-all-faults-combined",
+    "facts-build-is-directory",
+    "facts-holds-all",
+    "facts-manifest-stays-false",
+    "facts-multiple-unpinned-order",
+    "facts-names-sibling-in-code-unpinned",
+    "facts-names-sibling-in-comment-ignored",
+    "facts-names-sibling-in-literal-ignored",
+    "facts-no-build",
+    "facts-no-package-folder",
+    "facts-no-readme",
+    "facts-own-crate-path-ignored",
+    "facts-pinned-alias-ok",
+    "facts-pinned-path-ok",
+    "facts-program-dependency-direct",
+    "facts-program-dependency-folded-renamed",
+    "facts-program-dependency-malformed-manifest",
+    "facts-program-dependency-other-not-listed",
+    "facts-program-paths-crate-path-absent",
+    "facts-program-paths-found",
+    "facts-program-paths-multiple-order",
+    "facts-program-paths-substring-boundary",
+    "facts-readme-is-directory",
+    "facts-unpinned-missing-path",
+    "facts-unpinned-missing-pin",
+    "facts-unpinned-version-without-equals",
+    "facts-workspace-dependency-unpinned",
+    "program-packages-comment-header",
+    "program-packages-comment-name",
+    "program-packages-crlf",
+    "program-packages-dotted-name",
+    "program-packages-duplicate-folded",
+    "program-packages-empty-name",
+    "program-packages-first-name-wins",
+    "program-packages-good",
+    "program-packages-malformed-header",
+    "program-packages-missing-package-name",
+    "program-packages-multiple-folded",
+    "program-packages-name-in-metadata",
+    "program-packages-name-spaces",
+    "program-packages-no-equals",
+    "program-packages-no-folded",
+    "program-packages-no-package-table",
+    "program-packages-package-without-name",
+    "program-packages-single-quoted-name",
+    "program-packages-trailing-comment-value",
+    "source-count-folder-is-file",
+    "source-count-folder-without-rust",
+    "source-count-missing-folder",
+    "source-count-rust-sources",
+    "source-count-unreadable-folder",
+    "why-all-faults-in-order",
+    "why-all-hold",
+    "why-build-missing-only",
+    "why-program-dependency-many",
+    "why-program-dependency-one",
+    "why-program-paths-four",
+    "why-program-paths-three",
+    "why-program-paths-two",
+    "why-readme-and-build-missing",
+    "why-readme-missing-only",
+    "why-unpinned-many",
+    "why-unpinned-one"
+  ],
+  "fixtures": [
+    {
+      "bytes": 50,
+      "path": "bases/core-rust-is-file/package/safe-file-saving/core-rust.fixture",
+      "sha256": "4d477d11446e9d38d79758e8828c0a02b6963afefed56566850dd3025ffcd44c"
+    },
+    {
+      "bytes": 61,
+      "path": "bases/full/package/safe-file-saving/core-rust/BUILD.fixture",
+      "sha256": "a10cf826bc8ce23db2a535cb8db09bee2208b5e44666308a4522d18b59bd877a"
+    },
+    {
+      "bytes": 68,
+      "path": "bases/full/package/safe-file-saving/core-rust/Cargo.toml.fixture",
+      "sha256": "f3bba7ae7cf8702bdcb68f82b9eb1d196a366fc318d57a6d249431cd5e2428a7"
+    },
+    {
+      "bytes": 77,
+      "path": "bases/full/package/safe-file-saving/core-rust/README.md.fixture",
+      "sha256": "90674857d81cc28fd37c90e9b1ac6770d6bcc115104fac08220db3425a9bbbb2"
+    },
+    {
+      "bytes": 46,
+      "path": "bases/full/package/safe-file-saving/core-rust/src/lib.rs.fixture",
+      "sha256": "26a16240036730714732c274317771452009ffbb5aa0fe85ce322dd44cf6ff02"
+    },
+    {
+      "bytes": 52,
+      "path": "bases/full/package/safe-file-saving/core-rust/src/nested/other.rs.fixture",
+      "sha256": "b8994eeef95fe793224bd65d3d71c2e182d843821e36421025a484abc8918297"
+    },
+    {
+      "bytes": 22,
+      "path": "bases/package-folder-empty/package/safe-file-saving/core-rust/README.md.fixture",
+      "sha256": "4c789c2d2eb7c01d24981f51369dd3a40267205e3bd346aa0fb7691e5952b2f7"
+    },
+    {
+      "bytes": 68,
+      "path": "bases/sources-tree/package/safe-file-saving/core-rust/Cargo.toml.fixture",
+      "sha256": "f3bba7ae7cf8702bdcb68f82b9eb1d196a366fc318d57a6d249431cd5e2428a7"
+    },
+    {
+      "bytes": 33,
+      "path": "bases/sources-tree/package/safe-file-saving/core-rust/README.md.fixture",
+      "sha256": "e5ab03b2c2bd0dd01c066d150fc5d95eae036ea991e3ddb5735eaa35382ef5b3"
+    },
+    {
+      "bytes": 22,
+      "path": "bases/sources-tree/package/safe-file-saving/core-rust/src/lib.rs.fixture",
+      "sha256": "1ac127aea3421d99424b8a11ea85d06aaefb0dd8bf5d50a2d1baf09232029e09"
+    },
+    {
+      "bytes": 21,
+      "path": "bases/sources-tree/package/safe-file-saving/core-rust/src/nested/deeper.rs.fixture",
+      "sha256": "c226135af1b735f4be9bf914cbcd2540917221613f4644ac9044e88048c49363"
+    },
+    {
+      "bytes": 9,
+      "path": "bases/sources-tree/package/safe-file-saving/core-rust/src/notes.txt.fixture",
+      "sha256": "00988045243452f0e953e9da20ef5a15a842dcfecab16e1400235a755c699ef7"
+    },
+    {
+      "bytes": 35,
+      "path": "bases/sources-tree/package/safe-file-saving/core-rust/src/odd.rs/placeholder.txt.fixture",
+      "sha256": "0b9d2006db3f3c61226eb58bc46acbdc3d5932592fa5d1891259804387bf5eb5"
+    },
+    {
+      "bytes": 16,
+      "path": "bases/sources-tree/package/safe-file-saving/core-rust/src/rust.rs.txt.fixture",
+      "sha256": "7b2eefd728aea8c9708fda17ddad04601c9d1a7547c65a6033f0b1eba7336017"
+    },
+    {
+      "bytes": 1220,
+      "path": "cases/facts-all-faults-combined/case.json",
+      "sha256": "d809ccade309782dfffc4c278d900ae52ead9992234d6346ca3b125a81a0b5a5"
+    },
+    {
+      "bytes": 130,
+      "path": "cases/facts-all-faults-combined/files/package/safe-file-saving/core-rust/Cargo.toml.fixture",
+      "sha256": "8def95bb41f3c6cc8fcaba0a519800472075553c7184a0efa13044c32a0bed40"
+    },
+    {
+      "bytes": 97,
+      "path": "cases/facts-all-faults-combined/files/package/safe-file-saving/core-rust/src/lib.rs.fixture",
+      "sha256": "08a2fc56a930ef03c45373dc8294052a8a8cb6e215f6c4ddb29733907ef7e6c2"
+    },
+    {
+      "bytes": 877,
+      "path": "cases/facts-build-is-directory/case.json",
+      "sha256": "d6b3e09fc5da823829986ba676e49b4b08dce29d180e51fca489c43c43230b15"
+    },
+    {
+      "bytes": 24,
+      "path": "cases/facts-build-is-directory/files/package/safe-file-saving/core-rust/BUILD/placeholder.txt.fixture",
+      "sha256": "c8b0bcf5c2b9ab01965c83b4837bdcd811c7334dc275f234aaef841029c0c696"
+    },
+    {
+      "bytes": 773,
+      "path": "cases/facts-holds-all/case.json",
+      "sha256": "9a7e1497c3cdaf09ae266ed1a5bbb11edd4f726fb3b79b3f41b0bc53ed216891"
+    },
+    {
+      "bytes": 848,
+      "path": "cases/facts-manifest-stays-false/case.json",
+      "sha256": "659c4d34ee40b6ac0c1017f8d12d4b28860aacb84efa243bb171d2dda5a04b62"
+    },
+    {
+      "bytes": 115,
+      "path": "cases/facts-manifest-stays-false/files/package/safe-file-saving/core-rust/Cargo.toml.fixture",
+      "sha256": "0a211afe2e5051212a7c24762105fed453f9b8f1ff2e2b72dead7dfc57581485"
+    },
+    {
+      "bytes": 105,
+      "path": "cases/facts-manifest-stays-false/files/package/safe-file-saving/core-rust/src/lib.rs.fixture",
+      "sha256": "1d03da2a65950f49e74041bb8e00f650eef1fcdcb0b88962c19c23ad88a3d18e"
+    },
+    {
+      "bytes": 905,
+      "path": "cases/facts-multiple-unpinned-order/case.json",
+      "sha256": "4e049f934a95656c6e08c67bf4678eab1be6f4cad2e16e3f456d286c3f26e474"
+    },
+    {
+      "bytes": 59,
+      "path": "cases/facts-multiple-unpinned-order/files/package/safe-file-saving/core-rust/src/lib.rs.fixture",
+      "sha256": "2782f44cea3c3dd778a62fbd436496b16936582010803cd9fa65cd59ece4842d"
+    },
+    {
+      "bytes": 916,
+      "path": "cases/facts-names-sibling-in-code-unpinned/case.json",
+      "sha256": "c69010a541d5b995f3e4a049af57233b2e4d27e2580668ef2bdd88d7ab9fa4f2"
+    },
+    {
+      "bytes": 85,
+      "path": "cases/facts-names-sibling-in-code-unpinned/files/package/safe-file-saving/core-rust/src/lib.rs.fixture",
+      "sha256": "7daa6e5e91a671c27786b47a8082da65f20959d8058c16c95b7a8f056c2ae743"
+    },
+    {
+      "bytes": 857,
+      "path": "cases/facts-names-sibling-in-comment-ignored/case.json",
+      "sha256": "c6d38d25b7ec9fc986619995dec913ff5d0bad405ab5cf72a653298336f4115d"
+    },
+    {
+      "bytes": 138,
+      "path": "cases/facts-names-sibling-in-comment-ignored/files/package/safe-file-saving/core-rust/src/lib.rs.fixture",
+      "sha256": "f50ff85727ca5fda8e56821ef7a04317724bd5c75f4fa218af344a5d1bbd7c1a"
+    },
+    {
+      "bytes": 857,
+      "path": "cases/facts-names-sibling-in-literal-ignored/case.json",
+      "sha256": "6fd08a564d98c37e4327fc5f0c68978f6041d38b08d2edb3e28d25db84d27947"
+    },
+    {
+      "bytes": 113,
+      "path": "cases/facts-names-sibling-in-literal-ignored/files/package/safe-file-saving/core-rust/src/lib.rs.fixture",
+      "sha256": "9ad8773f3aa783c23a9e0f08b0e078a8700eb1d0394fda89fd872b1ef203c24b"
+    },
+    {
+      "bytes": 845,
+      "path": "cases/facts-no-build/case.json",
+      "sha256": "070d0d35d5787a01955790316e0af37f2bbd85411dd32f7e4a72e58838777b78"
+    },
+    {
+      "bytes": 937,
+      "path": "cases/facts-no-package-folder/case.json",
+      "sha256": "8ec3f1015efbd4191fe644f3bcd53276af8f86a6ad614b8dfb67aa645f48c590"
+    },
+    {
+      "bytes": 115,
+      "path": "cases/facts-no-package-folder/files/inputs/library/Cargo.toml.fixture",
+      "sha256": "0a211afe2e5051212a7c24762105fed453f9b8f1ff2e2b72dead7dfc57581485"
+    },
+    {
+      "bytes": 97,
+      "path": "cases/facts-no-package-folder/files/inputs/library/src/lib.rs.fixture",
+      "sha256": "01634572aa653039c8a5513c4fcade7c60075a0948d4c17cba2548f80fedb1b1"
+    },
+    {
+      "bytes": 850,
+      "path": "cases/facts-no-readme/case.json",
+      "sha256": "8e045cb92abdc82144f8d8f8207423ab632f1ae7f6222528d6e8ec74e1fb0fa2"
+    },
+    {
+      "bytes": 808,
+      "path": "cases/facts-own-crate-path-ignored/case.json",
+      "sha256": "9ca15996a2ee4c13a807ce6917d73a675e5c6c06ebadc259eb58abf4dd59a0d2"
+    },
+    {
+      "bytes": 43,
+      "path": "cases/facts-own-crate-path-ignored/files/package/safe-file-saving/core-rust/src/lib.rs.fixture",
+      "sha256": "6223f3cb9df0a94219a74d0aee1d2450d851ef11fcbf83895142a0b63c46f3d0"
+    },
+    {
+      "bytes": 840,
+      "path": "cases/facts-pinned-alias-ok/case.json",
+      "sha256": "2528abb90dee5ff8706f71de023f151ac8c6d67d3c0340fca8c3e74af62cef1f"
+    },
+    {
+      "bytes": 232,
+      "path": "cases/facts-pinned-alias-ok/files/package/safe-file-saving/core-rust/Cargo.toml.fixture",
+      "sha256": "ccda70b74a4c9b218d6afe0ad58026dc4ac30d21ad460f0e8f166be3b7cfd00f"
+    },
+    {
+      "bytes": 56,
+      "path": "cases/facts-pinned-alias-ok/files/package/safe-file-saving/core-rust/src/lib.rs.fixture",
+      "sha256": "13cf103c6149fe5733abffcbc82d1d010d16f8272deb54cb7bc7b71cd4791124"
+    },
+    {
+      "bytes": 839,
+      "path": "cases/facts-pinned-path-ok/case.json",
+      "sha256": "f9554427200695cd4b2f7b30894d38ffe5119da2b2b0bdb57f7b0593b7959a46"
+    },
+    {
+      "bytes": 212,
+      "path": "cases/facts-pinned-path-ok/files/package/safe-file-saving/core-rust/Cargo.toml.fixture",
+      "sha256": "2d336a88a92bd78b414a632c713eacc37864761b7955657403465b00ddfff65d"
+    },
+    {
+      "bytes": 56,
+      "path": "cases/facts-pinned-path-ok/files/package/safe-file-saving/core-rust/src/lib.rs.fixture",
+      "sha256": "13cf103c6149fe5733abffcbc82d1d010d16f8272deb54cb7bc7b71cd4791124"
+    },
+    {
+      "bytes": 903,
+      "path": "cases/facts-program-dependency-direct/case.json",
+      "sha256": "0d93ed89febca2335ea0fa950fa1717a1cf4bb78aea4ad25a42408f9feed8586"
+    },
+    {
+      "bytes": 134,
+      "path": "cases/facts-program-dependency-direct/files/package/safe-file-saving/core-rust/Cargo.toml.fixture",
+      "sha256": "b0a04cb3cc7ea68ad33d3e591400530545b38e738e14b7057b416ec0ab95c8f7"
+    },
+    {
+      "bytes": 1043,
+      "path": "cases/facts-program-dependency-folded-renamed/case.json",
+      "sha256": "6a9c1a0b19df20f45f5f389e18e35fbb6ba0c8aefdb2244921c8332a4aa60e35"
+    },
+    {
+      "bytes": 233,
+      "path": "cases/facts-program-dependency-folded-renamed/files/package/safe-file-saving/core-rust/Cargo.toml.fixture",
+      "sha256": "5f7587aa3c6a71973ac923f526b811a2503e4e3a627271af3cdee56b66d145fd"
+    },
+    {
+      "bytes": 823,
+      "path": "cases/facts-program-dependency-malformed-manifest/case.json",
+      "sha256": "315dc3ca3ebe30e8498dff61f593ee4249e5b35d0b8c0f30de8b2ae726c50340"
+    },
+    {
+      "bytes": 95,
+      "path": "cases/facts-program-dependency-malformed-manifest/files/package/safe-file-saving/core-rust/Cargo.toml.fixture",
+      "sha256": "43126ab513adcc94c52031532479fb81be7a353642c1f810f0902a457a270077"
+    },
+    {
+      "bytes": 821,
+      "path": "cases/facts-program-dependency-other-not-listed/case.json",
+      "sha256": "eb53c46f28bc470d43f2516b7b4a5d8a2b4ff2dfcf0b6e073c723791f66f7b27"
+    },
+    {
+      "bytes": 96,
+      "path": "cases/facts-program-dependency-other-not-listed/files/package/safe-file-saving/core-rust/Cargo.toml.fixture",
+      "sha256": "bb18383548b00e999d248dc8f377f264d2ccccfa07e1f926be6ac4fe49f971b4"
+    },
+    {
+      "bytes": 759,
+      "path": "cases/facts-program-paths-crate-path-absent/case.json",
+      "sha256": "7f9aa2b4edca04aacdf62e491fdff95456badb65baaec0aa1435870afd428ac8"
+    },
+    {
+      "bytes": 47,
+      "path": "cases/facts-program-paths-crate-path-absent/files/package/safe-file-saving/core-rust/src/lib.rs.fixture",
+      "sha256": "983497155047acf183e0299775017fa000ba90b6576d62cb4d99ee5d90f1aa36"
+    },
+    {
+      "bytes": 868,
+      "path": "cases/facts-program-paths-found/case.json",
+      "sha256": "5c70548241bfbb401e7160195bf1591591c1874eccf50d02f21578c59dbe8346"
+    },
+    {
+      "bytes": 94,
+      "path": "cases/facts-program-paths-found/files/package/safe-file-saving/core-rust/src/lib.rs.fixture",
+      "sha256": "df5b35c6543e215dd6ade699d694f45054f195782ca82434a81062c265ccf659"
+    },
+    {
+      "bytes": 943,
+      "path": "cases/facts-program-paths-multiple-order/case.json",
+      "sha256": "16f0c94a3199ec5aee9c5b0af01344498289ea2d0ee984b8af4e88eb06f1ac92"
+    },
+    {
+      "bytes": 39,
+      "path": "cases/facts-program-paths-multiple-order/files/package/safe-file-saving/core-rust/src/lib.rs.fixture",
+      "sha256": "fff456395682b4f7dd239fbd109fce9425919545f67eaf94d6d27d03135a7def"
+    },
+    {
+      "bytes": 39,
+      "path": "cases/facts-program-paths-multiple-order/files/package/safe-file-saving/core-rust/src/nested/other.rs.fixture",
+      "sha256": "9c3a96c5b17710abe264a1d4b0ff9e7b7c42b93531addf639bee3961c509d681"
+    },
+    {
+      "bytes": 881,
+      "path": "cases/facts-program-paths-substring-boundary/case.json",
+      "sha256": "6d96197f1f8c999dcf4688580e80772319de6946b0ad5b0157737bb29342c905"
+    },
+    {
+      "bytes": 46,
+      "path": "cases/facts-program-paths-substring-boundary/files/package/safe-file-saving/core-rust/src/lib.rs.fixture",
+      "sha256": "5b19bf13039d865b2425e574a7da3abd5aee4dc93f1928755e851514161e0bf5"
+    },
+    {
+      "bytes": 882,
+      "path": "cases/facts-readme-is-directory/case.json",
+      "sha256": "567320abd75500695d47bf388fab164e983ccbcc4a3582ea2193aa0819d8a0b9"
+    },
+    {
+      "bytes": 28,
+      "path": "cases/facts-readme-is-directory/files/package/safe-file-saving/core-rust/README.md/placeholder.txt.fixture",
+      "sha256": "43da68093bad1f6d71121c4006b8016fd2f732fd1df66dbe4f4fd7cf5e82da93"
+    },
+    {
+      "bytes": 907,
+      "path": "cases/facts-unpinned-missing-path/case.json",
+      "sha256": "913a1c8f079b53eb189918afa5222b7552141a88bde1014288f5e771229a01fd"
+    },
+    {
+      "bytes": 153,
+      "path": "cases/facts-unpinned-missing-path/files/package/safe-file-saving/core-rust/Cargo.toml.fixture",
+      "sha256": "a2c11375a9c00002eeda45f1d10ce0fe4cf616ffd448e82539f7fb21447bfc99"
+    },
+    {
+      "bytes": 56,
+      "path": "cases/facts-unpinned-missing-path/files/package/safe-file-saving/core-rust/src/lib.rs.fixture",
+      "sha256": "13cf103c6149fe5733abffcbc82d1d010d16f8272deb54cb7bc7b71cd4791124"
+    },
+    {
+      "bytes": 906,
+      "path": "cases/facts-unpinned-missing-pin/case.json",
+      "sha256": "9238f72c6a387b67dd63fb958992cf8588d3e0539b82de99fceac7a0254d84af"
+    },
+    {
+      "bytes": 192,
+      "path": "cases/facts-unpinned-missing-pin/files/package/safe-file-saving/core-rust/Cargo.toml.fixture",
+      "sha256": "5ddec3750e07a352f4ecebd83f4b4bdb3518809c53032ad90e1c1b5e4dd0eec0"
+    },
+    {
+      "bytes": 56,
+      "path": "cases/facts-unpinned-missing-pin/files/package/safe-file-saving/core-rust/src/lib.rs.fixture",
+      "sha256": "13cf103c6149fe5733abffcbc82d1d010d16f8272deb54cb7bc7b71cd4791124"
+    },
+    {
+      "bytes": 917,
+      "path": "cases/facts-unpinned-version-without-equals/case.json",
+      "sha256": "fbbeb0b9ceb2d3978b4bb582b6895cbc6fc43bb18b6546daa5b379bf945cd059"
+    },
+    {
+      "bytes": 211,
+      "path": "cases/facts-unpinned-version-without-equals/files/package/safe-file-saving/core-rust/Cargo.toml.fixture",
+      "sha256": "077b440e893a483938229a1afbd7342983b98d0a66a369376bf6e6f9bf2ff661"
+    },
+    {
+      "bytes": 56,
+      "path": "cases/facts-unpinned-version-without-equals/files/package/safe-file-saving/core-rust/src/lib.rs.fixture",
+      "sha256": "13cf103c6149fe5733abffcbc82d1d010d16f8272deb54cb7bc7b71cd4791124"
+    },
+    {
+      "bytes": 915,
+      "path": "cases/facts-workspace-dependency-unpinned/case.json",
+      "sha256": "05044806b3788ead886d0d6c195329abd36fd57ad7a3d96aed8eea41fcade8cf"
+    },
+    {
+      "bytes": 305,
+      "path": "cases/facts-workspace-dependency-unpinned/files/package/safe-file-saving/core-rust/Cargo.toml.fixture",
+      "sha256": "627fa4572998edb0d6d2617652e9a1e8d6f5b880d4ca4482ed379ca13f039476"
+    },
+    {
+      "bytes": 56,
+      "path": "cases/facts-workspace-dependency-unpinned/files/package/safe-file-saving/core-rust/src/lib.rs.fixture",
+      "sha256": "13cf103c6149fe5733abffcbc82d1d010d16f8272deb54cb7bc7b71cd4791124"
+    },
+    {
+      "bytes": 284,
+      "path": "cases/program-packages-comment-header/case.json",
+      "sha256": "89b16e5e1a6c6269ee0e59aa20ec92c55ac83b45c3a1369ef8782bb8cb536b81"
+    },
+    {
+      "bytes": 29,
+      "path": "cases/program-packages-comment-header/files/package/git-policy/cli/Cargo.toml.fixture",
+      "sha256": "c413ce92b865aefeb497cffd1df6a32598ef7d05f610015502bc5c343de2e16d"
+    },
+    {
+      "bytes": 282,
+      "path": "cases/program-packages-comment-name/case.json",
+      "sha256": "0753690f1af766353fe8b209b277a53c47bbed055e9a825b9f543b985694e9a5"
+    },
+    {
+      "bytes": 31,
+      "path": "cases/program-packages-comment-name/files/package/git-policy/cli/Cargo.toml.fixture",
+      "sha256": "ec23cf6058bf7f45e373422991e44ecf98eeb56b977ab66318b732a5e3b67361"
+    },
+    {
+      "bytes": 361,
+      "path": "cases/program-packages-crlf/case.json",
+      "sha256": "57c377555008fc1e066c8ec68c37a71412b7753963091d43710e58ed21519acc"
+    },
+    {
+      "bytes": 25,
+      "path": "cases/program-packages-crlf/files/package/git-policy/cli/Cargo.toml.fixture",
+      "sha256": "3c9d56cbeaa5d876a995e515af37bda7336e3a9abe146f76ed2518df056b2e0e"
+    },
+    {
+      "bytes": 380,
+      "path": "cases/program-packages-dotted-name/case.json",
+      "sha256": "2967b43ea33224dadc86bca1b80628bee5039d87f985e94e83c14777f16b9426"
+    },
+    {
+      "bytes": 27,
+      "path": "cases/program-packages-dotted-name/files/package/git-policy/cli/Cargo.toml.fixture",
+      "sha256": "4b31bfc17280b452e8db08a473953953d7afb0ea4816fb0565140b88472c4fec"
+    },
+    {
+      "bytes": 536,
+      "path": "cases/program-packages-duplicate-folded/case.json",
+      "sha256": "c0f14c538222d0e903e5f5f755d1732db2e23d185cf4f2efe43d7cb081ccc3fc"
+    },
+    {
+      "bytes": 48,
+      "path": "cases/program-packages-duplicate-folded/files/package/git-policy/cli/Cargo.toml.fixture",
+      "sha256": "b05258464e2481b6b3180d50337ffa595f06524db05c307ed891243ce6becb07"
+    },
+    {
+      "bytes": 430,
+      "path": "cases/program-packages-empty-name/case.json",
+      "sha256": "4e8b281b89450d0df40240d24f47967cbdb271607d53b7bc795db4e86068d393"
+    },
+    {
+      "bytes": 20,
+      "path": "cases/program-packages-empty-name/files/package/git-policy/cli/Cargo.toml.fixture",
+      "sha256": "9487af24cea313559821eb18e24ed2b6ddbd5ef30f9c45c5507ca9d4226baff4"
+    },
+    {
+      "bytes": 393,
+      "path": "cases/program-packages-first-name-wins/case.json",
+      "sha256": "693b8daea91c72aa647192ca13f7cf958357dbafa023ffd2eeffeca0b21ddf21"
+    },
+    {
+      "bytes": 51,
+      "path": "cases/program-packages-first-name-wins/files/package/git-policy/cli/Cargo.toml.fixture",
+      "sha256": "1df1fa0a39d7b022085cc7184589ec25789f2176b46d13db209678458b9d693e"
+    },
+    {
+      "bytes": 508,
+      "path": "cases/program-packages-good/case.json",
+      "sha256": "f850308037ca9b97fe520a427f6e595e2edecb78a9d29826be63e9d9202e0fad"
+    },
+    {
+      "bytes": 48,
+      "path": "cases/program-packages-good/files/package/git-policy/cli/Cargo.toml.fixture",
+      "sha256": "b05258464e2481b6b3180d50337ffa595f06524db05c307ed891243ce6becb07"
+    },
+    {
+      "bytes": 286,
+      "path": "cases/program-packages-malformed-header/case.json",
+      "sha256": "3a2c4502eb3b8ae12e500aa51a4478464be6bcd90c760f6f7ef4ca968d40e961"
+    },
+    {
+      "bytes": 20,
+      "path": "cases/program-packages-malformed-header/files/package/git-policy/cli/Cargo.toml.fixture",
+      "sha256": "08fa66e7fd2e797b7b123659193b3246eba993309fd58964557945f677e92a86"
+    },
+    {
+      "bytes": 320,
+      "path": "cases/program-packages-missing-package-name/case.json",
+      "sha256": "e8255b6fd5dde538fd67cdd93704783ab35875646533453a499ccbe262fb6bd9"
+    },
+    {
+      "bytes": 0,
+      "path": "cases/program-packages-missing-package-name/files/package/git-policy/cli/Cargo.toml.fixture",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 535,
+      "path": "cases/program-packages-multiple-folded/case.json",
+      "sha256": "957c9a78352b2da4f699b03f95258351596d086f5e0128bc9b5618373bd8bb35"
+    },
+    {
+      "bytes": 48,
+      "path": "cases/program-packages-multiple-folded/files/package/git-policy/cli/Cargo.toml.fixture",
+      "sha256": "b05258464e2481b6b3180d50337ffa595f06524db05c307ed891243ce6becb07"
+    },
+    {
+      "bytes": 286,
+      "path": "cases/program-packages-name-in-metadata/case.json",
+      "sha256": "98cbf6838c0034f1236071e4992d73ecb52fd46a0c8daac0dceadb4ea42c184a"
+    },
+    {
+      "bytes": 62,
+      "path": "cases/program-packages-name-in-metadata/files/package/git-policy/cli/Cargo.toml.fixture",
+      "sha256": "106344b11bf47ad8ecea4a12ce4f5d0523114bbf7a8b4828b57ea1f3d64427c4"
+    },
+    {
+      "bytes": 374,
+      "path": "cases/program-packages-name-spaces/case.json",
+      "sha256": "ff2e30eb5034464ef8490f79707fd9515c53f3dbe397e9b4887f1508a0386200"
+    },
+    {
+      "bytes": 33,
+      "path": "cases/program-packages-name-spaces/files/package/git-policy/cli/Cargo.toml.fixture",
+      "sha256": "e5e3c276f1449720f2f91ab2af76173d2edf273ce3da2bdf528496af555e5733"
+    },
+    {
+      "bytes": 279,
+      "path": "cases/program-packages-no-equals/case.json",
+      "sha256": "f2cf852ce05172f5d1bdc4ebd5d7b60dca0efaadb06878f2c66b6e5714dfd9db"
+    },
+    {
+      "bytes": 15,
+      "path": "cases/program-packages-no-equals/files/package/git-policy/cli/Cargo.toml.fixture",
+      "sha256": "918dffed4246979d261aade960d60f08b967ef5b566bf016f1424812b9167f54"
+    },
+    {
+      "bytes": 441,
+      "path": "cases/program-packages-no-folded/case.json",
+      "sha256": "b791dacc97710f0e25ca5c4dddb76f36f1ca6881b1362192d5d083e7b42eb7e9"
+    },
+    {
+      "bytes": 48,
+      "path": "cases/program-packages-no-folded/files/package/git-policy/cli/Cargo.toml.fixture",
+      "sha256": "b05258464e2481b6b3180d50337ffa595f06524db05c307ed891243ce6becb07"
+    },
+    {
+      "bytes": 316,
+      "path": "cases/program-packages-no-package-table/case.json",
+      "sha256": "031e5166566e917b32bd8a91632da02e0826f24f47fc398400ff0f823034f60b"
+    },
+    {
+      "bytes": 27,
+      "path": "cases/program-packages-no-package-table/files/package/git-policy/cli/Cargo.toml.fixture",
+      "sha256": "2047814805095d0b60e06fa2347656dea66f2030058d3526f51220cde7132842"
+    },
+    {
+      "bytes": 320,
+      "path": "cases/program-packages-package-without-name/case.json",
+      "sha256": "7f0583d459431488be196483bdea4f95db331b5ade56a3b9efd3b03e2e81cb7b"
+    },
+    {
+      "bytes": 28,
+      "path": "cases/program-packages-package-without-name/files/package/git-policy/cli/Cargo.toml.fixture",
+      "sha256": "fd7600653398ea097d63d75aff7f96522b4c3a1f9dd405d60ca8583bc27602a7"
+    },
+    {
+      "bytes": 457,
+      "path": "cases/program-packages-single-quoted-name/case.json",
+      "sha256": "319e818623e44c30f2c927e1356e80df732dd169ace5f8e555b3479f3bb01622"
+    },
+    {
+      "bytes": 35,
+      "path": "cases/program-packages-single-quoted-name/files/package/git-policy/cli/Cargo.toml.fixture",
+      "sha256": "a72cf2d477c409478ffc7c0f4b9d16c5691ff9ef0ca24b836162d92269b354f2"
+    },
+    {
+      "bytes": 421,
+      "path": "cases/program-packages-trailing-comment-value/case.json",
+      "sha256": "928ed321b68a6f02bf876ae219c26f54c513d0d7b4cb88f470cf4319a8460de1"
+    },
+    {
+      "bytes": 33,
+      "path": "cases/program-packages-trailing-comment-value/files/package/git-policy/cli/Cargo.toml.fixture",
+      "sha256": "17cfcfbaf0d73119e37998d6a20453169db3e9d95fa6ab45b1fc9a4896a42109"
+    },
+    {
+      "bytes": 224,
+      "path": "cases/source-count-folder-is-file/case.json",
+      "sha256": "fcfdeea0c19600d6e7ff7c7d7698da83c8c3426249178ff6eaad893007261979"
+    },
+    {
+      "bytes": 232,
+      "path": "cases/source-count-folder-without-rust/case.json",
+      "sha256": "27e017eaaf8c2aedce4a0b442b15a1fea4790fd0e8324edefed0cb248287ab39"
+    },
+    {
+      "bytes": 212,
+      "path": "cases/source-count-missing-folder/case.json",
+      "sha256": "c0784f120209061721efccbe4276a0d91092267aedf905cd3c231b7306407604"
+    },
+    {
+      "bytes": 217,
+      "path": "cases/source-count-rust-sources/case.json",
+      "sha256": "ee8e41727be2f412f35c6647fa271fad26b4a9e91346a1da3954ed3e6994ffce"
+    },
+    {
+      "bytes": 352,
+      "path": "cases/source-count-unreadable-folder/case.json",
+      "sha256": "f78ad35326d80db58075c55b0672d990319c783ea53d548bb21e4b23e908aa54"
+    },
+    {
+      "bytes": 1021,
+      "path": "cases/why-all-faults-in-order/case.json",
+      "sha256": "a14f96fef00625825686028662e1cb93299dc2bfd83fb6fb3cc47792da497f83"
+    },
+    {
+      "bytes": 368,
+      "path": "cases/why-all-hold/case.json",
+      "sha256": "83d2faf9740770430e4eff2cc8102d346d12fcfd0e16cbe8e8b937da452188cc"
+    },
+    {
+      "bytes": 446,
+      "path": "cases/why-build-missing-only/case.json",
+      "sha256": "46de66f3c4169a3372a984c74fa50149513509637a2f50c23851952579ba82de"
+    },
+    {
+      "bytes": 644,
+      "path": "cases/why-program-dependency-many/case.json",
+      "sha256": "814b74d60c97f018e5b80391151f73688d9fb4566ef4ca5d1afda05c7637bea5"
+    },
+    {
+      "bytes": 599,
+      "path": "cases/why-program-dependency-one/case.json",
+      "sha256": "1cff6cf19a10a238c3ebea5c5ecd3104e2c1ee5c23ce3452bb3634cb38291292"
+    },
+    {
+      "bytes": 555,
+      "path": "cases/why-program-paths-four/case.json",
+      "sha256": "b84e5c22ac0c73248ea38b9735124db5e6b605918e577280a1e66a0e098e891a"
+    },
+    {
+      "bytes": 532,
+      "path": "cases/why-program-paths-three/case.json",
+      "sha256": "fe171a617bc15ef31d127e5c3e5f40fa4d334ef5aa319735a4a3f5c51d922815"
+    },
+    {
+      "bytes": 500,
+      "path": "cases/why-program-paths-two/case.json",
+      "sha256": "6283da85308428f3ab5dbc79f69511cb4474f710cb12499cbfd141d1d62be22d"
+    },
+    {
+      "bytes": 520,
+      "path": "cases/why-readme-and-build-missing/case.json",
+      "sha256": "12fa78c58826499cfb4fe9309392d24a2896b9609010004f1797255658ff8b01"
+    },
+    {
+      "bytes": 451,
+      "path": "cases/why-readme-missing-only/case.json",
+      "sha256": "eac01de966493da6c2f91054b941d11d1fd9a419d4138831d56c126e1baab25a"
+    },
+    {
+      "bytes": 551,
+      "path": "cases/why-unpinned-many/case.json",
+      "sha256": "8d16aa67162fb878578c1178dbf4cf2570f6d4d85d790848dc299f9e3040a097"
+    },
+    {
+      "bytes": 502,
+      "path": "cases/why-unpinned-one/case.json",
+      "sha256": "71292693c8c9e656380be64b5fe9b13e0ce6b945d1dafad755b66822b2e0cc82"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "name": "facts-no-build",
+  "request": {
+    "operation": "whatALiftedPackageHolds",
+    "library": "safe-file-saving",
+    "manifest": "package/safe-file-saving/core-rust/Cargo.toml",
+    "manifestStands": true,
+    "texts": [
+      "package/safe-file-saving/core-rust/src/lib.rs",
+      "package/safe-file-saving/core-rust/src/nested/other.rs"
+    ],
+    "siblingLibraries": [
+      "safe-file-saving"
+    ],
+    "programPackages": [
+      "monochromatic-git-policy-cli"
+    ],
+    "programCratePath": "monochromatic_git_policy_cli::",
+    "base": "full",
+    "remove": [
+      "package/safe-file-saving/core-rust/BUILD"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "readmeStands": true,
+      "buildStands": false,
+      "unpinnedDependencies": [],
+      "programDependencies": [],
+      "programPaths": []
+    }
+  }
+}

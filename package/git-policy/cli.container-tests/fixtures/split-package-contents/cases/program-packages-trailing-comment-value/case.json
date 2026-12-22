@@ -1,0 +1,19 @@
+{
+  "name": "program-packages-trailing-comment-value",
+  "request": {
+    "operation": "programPackagesIn",
+    "manifest": "package/git-policy/cli/Cargo.toml",
+    "folded": [],
+    "files": "files"
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "programPackage": "\"a-b\" # comment",
+      "programCratePath": "\"a_b\" # comment::",
+      "programPackages": [
+        "\"a-b\" # comment"
+      ]
+    }
+  }
+}

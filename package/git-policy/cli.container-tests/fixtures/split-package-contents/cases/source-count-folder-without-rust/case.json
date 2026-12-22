@@ -1,0 +1,12 @@
+{
+  "name": "source-count-folder-without-rust",
+  "request": {
+    "operation": "packageSourceCountOf",
+    "library": "safe-file-saving",
+    "base": "package-folder-empty"
+  },
+  "expected": {
+    "ok": true,
+    "value": 0
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "why-program-dependency-many",
+  "request": {
+    "operation": "whyThePackageFallsShort",
+    "named": "package/a/core-rust/Cargo.toml",
+    "packageFacts": {
+      "readmeStands": true,
+      "buildStands": true,
+      "unpinnedDependencies": [],
+      "programDependencies": [
+        "dependencies: a -> monochromatic-git-policy-cli",
+        "dev-dependencies: b -> monochromatic-other"
+      ],
+      "programPaths": []
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": [
+      "its manifest depends on the program: dependencies: a -> monochromatic-git-policy-cli; dev-dependencies: b -> monochromatic-other"
+    ]
+  }
+}
