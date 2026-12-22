@@ -223,51 +223,46 @@ fn record_started(
 /// ```ts
 /// const layers: GateChecks = { testRun, clippyRun };
 /// ```
-pub(crate) struct GateLivePairLayers<'inputs, 'content> {
+pub(crate) struct GateLivePairLayers<'inputs, 'content, 'printer> {
     /// The real inputs of this pair run.
     inputs: &'inputs GateLivePairInputs<'content>,
     /// The complete suite and Clippy argument arrays from the shared bounds builder.
     bounds: GateContainerBounds,
-    /// The ordered printed lines collected from both container runs and the pair.
-    lines: Mutex<Vec<String>>,
+    /// The caller's line printer shared by both concurrent checks.
+    printer: Mutex<&'printer mut dyn FnMut(&str)>,
 }
 
 /// Build and read one layers record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const layers = new GateLivePairLayers(inputs, bounds);
+/// const layers = new GateLivePairLayers(inputs, bounds, console.log);
 /// ```
-impl<'inputs, 'content> GateLivePairLayers<'inputs, 'content> {
-    /// Construct layers from one input record and complete bounds.
+impl<'inputs, 'content, 'printer> GateLivePairLayers<'inputs, 'content, 'printer> {
+    /// Construct layers from one input record, complete bounds and line printer.
     pub(crate) fn new(
         inputs: &'inputs GateLivePairInputs<'content>,
         bounds: GateContainerBounds,
+        printer: &'printer mut dyn FnMut(&str),
     ) -> Self {
         return Self {
             inputs,
             bounds,
-            lines: Mutex::new(Vec::new()),
+            printer: Mutex::new(printer),
         };
     }
 
-    /// Append one printed line to the shared buffer, even after a poisoned lock.
+    /// Print one line now, even after a poisoned lock.
     pub(crate) fn push_printed_line(
         &self,
         line: &str,
     ) {
-        match self.lines.lock() {
-            Ok(mut guard) => guard.push(line.to_string()),
-            Err(poisoned) => poisoned.into_inner().push(line.to_string()),
-        }
-    }
-
-    /// Take the collected lines in print order.
-    pub(crate) fn take_lines(&self) -> Vec<String> {
-        return match self.lines.lock() {
-            Ok(mut guard) => std::mem::take(&mut *guard),
-            Err(poisoned) => std::mem::take(&mut *poisoned.into_inner()),
+        let mut guard = match self.printer.lock() {
+            Ok(held) => held,
+            Err(poisoned) => poisoned.into_inner(),
         };
+        let callback: &mut &mut dyn FnMut(&str) = &mut guard;
+        callback(line);
     }
 }
 
@@ -278,7 +273,7 @@ impl<'inputs, 'content> GateLivePairLayers<'inputs, 'content> {
 /// testRun: (deadlineMilliseconds) => runGateContainer({ ...suite });
 /// clippyRun: (deadlineMilliseconds) => runGateContainer({ ...clippy });
 /// ```
-impl<'inputs, 'content> GateCheckRunLayers for GateLivePairLayers<'inputs, 'content> {
+impl<'inputs, 'content, 'printer> GateCheckRunLayers for GateLivePairLayers<'inputs, 'content, 'printer> {
     /// Start the suite container under the bound and record its reported ID.
     fn test_run<'b>(
         &'b self,

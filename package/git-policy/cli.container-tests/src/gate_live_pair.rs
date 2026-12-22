@@ -126,15 +126,11 @@ pub async fn run_gate_live_pair(
         &inputs.limits.clippy_limits,
         disk_weight_options,
     );
-    let layers = GateLivePairLayers::new(inputs, bounds);
+    let layers = GateLivePairLayers::new(inputs, bounds, print);
     let mut collect_print = |line: &str| {
         layers.push_printed_line(line);
     };
     let outcome: Result<(), NativeVerificationError> =
         run_gate_checks(&layers, options, &mut collect_print).await;
-    let collected: Vec<String> = layers.take_lines();
-    for line in collected {
-        print(line.as_str());
-    }
     return outcome;
 }
