@@ -1,0 +1,521 @@
+{
+  "cases": [
+    {
+      "id": "unique-simple",
+      "file": "example.rs",
+      "plant": {
+        "name": "simple",
+        "edits": [
+          {
+            "from": "alpha",
+            "to": "beta"
+          }
+        ]
+      },
+      "original": "one alpha two",
+      "outcome": {
+        "ok": true,
+        "value": "one beta two"
+      }
+    },
+    {
+      "id": "zero-matches",
+      "file": "example.rs",
+      "plant": {
+        "name": "absent",
+        "edits": [
+          {
+            "from": "gamma",
+            "to": "beta"
+          }
+        ]
+      },
+      "original": "one alpha two",
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Planted control \"absent\" matches 0 times in example.rs; it must match exactly once."
+        }
+      }
+    },
+    {
+      "id": "two-matches",
+      "file": "example.rs",
+      "plant": {
+        "name": "twice",
+        "edits": [
+          {
+            "from": "alpha",
+            "to": "beta"
+          }
+        ]
+      },
+      "original": "alpha and alpha",
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Planted control \"twice\" matches 2 times in example.rs; it must match exactly once."
+        }
+      }
+    },
+    {
+      "id": "three-matches",
+      "file": "example.rs",
+      "plant": {
+        "name": "thrice",
+        "edits": [
+          {
+            "from": "a",
+            "to": "b"
+          }
+        ]
+      },
+      "original": "a a a",
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Planted control \"thrice\" matches 3 times in example.rs; it must match exactly once."
+        }
+      }
+    },
+    {
+      "id": "overlapping-single",
+      "file": "example.rs",
+      "plant": {
+        "name": "overlap one",
+        "edits": [
+          {
+            "from": "aa",
+            "to": "X"
+          }
+        ]
+      },
+      "original": "aaa",
+      "outcome": {
+        "ok": true,
+        "value": "Xa"
+      }
+    },
+    {
+      "id": "overlapping-two",
+      "file": "example.rs",
+      "plant": {
+        "name": "overlap two",
+        "edits": [
+          {
+            "from": "aa",
+            "to": "X"
+          }
+        ]
+      },
+      "original": "aaaa",
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Planted control \"overlap two\" matches 2 times in example.rs; it must match exactly once."
+        }
+      }
+    },
+    {
+      "id": "empty-from-three-chars",
+      "file": "example.rs",
+      "plant": {
+        "name": "empty three",
+        "edits": [
+          {
+            "from": "",
+            "to": "X"
+          }
+        ]
+      },
+      "original": "abc",
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Planted control \"empty three\" matches 2 times in example.rs; it must match exactly once."
+        }
+      }
+    },
+    {
+      "id": "empty-from-two-chars",
+      "file": "example.rs",
+      "plant": {
+        "name": "empty two",
+        "edits": [
+          {
+            "from": "",
+            "to": "X"
+          }
+        ]
+      },
+      "original": "ab",
+      "outcome": {
+        "ok": true,
+        "value": "Xab"
+      }
+    },
+    {
+      "id": "empty-from-one-char",
+      "file": "example.rs",
+      "plant": {
+        "name": "empty one",
+        "edits": [
+          {
+            "from": "",
+            "to": "X"
+          }
+        ]
+      },
+      "original": "a",
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Planted control \"empty one\" matches 0 times in example.rs; it must match exactly once."
+        }
+      }
+    },
+    {
+      "id": "empty-from-empty-text",
+      "file": "example.rs",
+      "plant": {
+        "name": "empty empty",
+        "edits": [
+          {
+            "from": "",
+            "to": "X"
+          }
+        ]
+      },
+      "original": "",
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Planted control \"empty empty\" matches -1 times in example.rs; it must match exactly once."
+        }
+      }
+    },
+    {
+      "id": "empty-from-non-ascii",
+      "file": "example.rs",
+      "plant": {
+        "name": "empty unicode",
+        "edits": [
+          {
+            "from": "",
+            "to": "X"
+          }
+        ]
+      },
+      "original": "πa",
+      "outcome": {
+        "ok": true,
+        "value": "Xπa"
+      }
+    },
+    {
+      "id": "non-ascii-unique",
+      "file": "example.rs",
+      "plant": {
+        "name": "non ascii",
+        "edits": [
+          {
+            "from": "é",
+            "to": "E"
+          }
+        ]
+      },
+      "original": "aeéé",
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Planted control \"non ascii\" matches 2 times in example.rs; it must match exactly once."
+        }
+      }
+    },
+    {
+      "id": "non-ascii-twice",
+      "file": "example.rs",
+      "plant": {
+        "name": "non ascii twice",
+        "edits": [
+          {
+            "from": "é",
+            "to": "E"
+          }
+        ]
+      },
+      "original": "aéé",
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Planted control \"non ascii twice\" matches 2 times in example.rs; it must match exactly once."
+        }
+      }
+    },
+    {
+      "id": "replacement-dollar-dollar",
+      "file": "example.rs",
+      "plant": {
+        "name": "dollar dollar",
+        "edits": [
+          {
+            "from": "b",
+            "to": "[$$]"
+          }
+        ]
+      },
+      "original": "abc",
+      "outcome": {
+        "ok": true,
+        "value": "a[$]c"
+      }
+    },
+    {
+      "id": "replacement-match",
+      "file": "example.rs",
+      "plant": {
+        "name": "match",
+        "edits": [
+          {
+            "from": "b",
+            "to": "<$&>"
+          }
+        ]
+      },
+      "original": "abc",
+      "outcome": {
+        "ok": true,
+        "value": "a<b>c"
+      }
+    },
+    {
+      "id": "replacement-prefix",
+      "file": "example.rs",
+      "plant": {
+        "name": "prefix",
+        "edits": [
+          {
+            "from": "b",
+            "to": "<$`>"
+          }
+        ]
+      },
+      "original": "abc",
+      "outcome": {
+        "ok": true,
+        "value": "a<a>c"
+      }
+    },
+    {
+      "id": "replacement-suffix",
+      "file": "example.rs",
+      "plant": {
+        "name": "suffix",
+        "edits": [
+          {
+            "from": "b",
+            "to": "<$'>"
+          }
+        ]
+      },
+      "original": "abc",
+      "outcome": {
+        "ok": true,
+        "value": "a<c>c"
+      }
+    },
+    {
+      "id": "replacement-group",
+      "file": "example.rs",
+      "plant": {
+        "name": "group",
+        "edits": [
+          {
+            "from": "b",
+            "to": "<$1>"
+          }
+        ]
+      },
+      "original": "abc",
+      "outcome": {
+        "ok": true,
+        "value": "a<$1>c"
+      }
+    },
+    {
+      "id": "replacement-dollar-other",
+      "file": "example.rs",
+      "plant": {
+        "name": "other",
+        "edits": [
+          {
+            "from": "b",
+            "to": "<$x>"
+          }
+        ]
+      },
+      "original": "abc",
+      "outcome": {
+        "ok": true,
+        "value": "a<$x>c"
+      }
+    },
+    {
+      "id": "replacement-trailing-dollar",
+      "file": "example.rs",
+      "plant": {
+        "name": "trailing",
+        "edits": [
+          {
+            "from": "b",
+            "to": "x$"
+          }
+        ]
+      },
+      "original": "abc",
+      "outcome": {
+        "ok": true,
+        "value": "ax$c"
+      }
+    },
+    {
+      "id": "sequential-two",
+      "file": "example.rs",
+      "plant": {
+        "name": "sequential",
+        "edits": [
+          {
+            "from": "alpha",
+            "to": "A"
+          },
+          {
+            "from": "beta",
+            "to": "B"
+          }
+        ]
+      },
+      "original": "alpha beta",
+      "outcome": {
+        "ok": true,
+        "value": "A B"
+      }
+    },
+    {
+      "id": "sequential-second-missing",
+      "file": "example.rs",
+      "plant": {
+        "name": "second missing",
+        "edits": [
+          {
+            "from": "alpha",
+            "to": "A"
+          },
+          {
+            "from": "gamma",
+            "to": "G"
+          }
+        ]
+      },
+      "original": "alpha beta",
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Planted control \"second missing\" matches 0 times in example.rs; it must match exactly once."
+        }
+      }
+    },
+    {
+      "id": "sequential-chain",
+      "file": "example.rs",
+      "plant": {
+        "name": "chain",
+        "edits": [
+          {
+            "from": "A",
+            "to": "B"
+          },
+          {
+            "from": "B",
+            "to": "C"
+          }
+        ]
+      },
+      "original": "A",
+      "outcome": {
+        "ok": true,
+        "value": "C"
+      }
+    },
+    {
+      "id": "sequential-second-twice",
+      "file": "example.rs",
+      "plant": {
+        "name": "second twice",
+        "edits": [
+          {
+            "from": "alpha",
+            "to": "x"
+          },
+          {
+            "from": "x",
+            "to": "y"
+          }
+        ]
+      },
+      "original": "x alpha",
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Planted control \"second twice\" matches 2 times in example.rs; it must match exactly once."
+        }
+      }
+    },
+    {
+      "id": "newlines-and-tabs",
+      "file": "example.rs",
+      "plant": {
+        "name": "layout",
+        "edits": [
+          {
+            "from": "line1\n\tline2",
+            "to": "line3"
+          }
+        ]
+      },
+      "original": "before\nline1\n\tline2\nafter\n",
+      "outcome": {
+        "ok": true,
+        "value": "before\nline3\nafter\n"
+      }
+    },
+    {
+      "id": "crlf",
+      "file": "example.rs",
+      "plant": {
+        "name": "crlf",
+        "edits": [
+          {
+            "from": "one\r\ntwo",
+            "to": "three"
+          }
+        ]
+      },
+      "original": "zero\r\none\r\ntwo\r\nfour",
+      "outcome": {
+        "ok": true,
+        "value": "zero\r\nthree\r\nfour"
+      }
+    }
+  ]
+}

@@ -1581,3 +1581,114 @@ pub mod service_manager_proof_install_proof;
 
 /// The reload proof's arm runner and verdict.
 pub mod service_manager_proof_run;
+
+/// What:
+///  Planted defect records, exact edit matching and JavaScript replacement rules.
+/// Why:
+///  The planted controls apply text edits that must match exactly once and report exact refusals.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { plants, type Plant } from './planted-table.ts';
+/// ```
+pub mod fuzz_controls_plant;
+
+/// What:
+///  The eighteen wrapper crate planted defects in captured table order.
+/// Why:
+///  The combined table keeps these rows ahead of the dependent-version and Markdown rows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // wrapper rows spread into plants
+/// ```
+pub mod fuzz_controls_plants_wrapper;
+
+/// What:
+///  The three dependent-version planner planted defects in captured order.
+/// Why:
+///  The combined table spreads these rows after the wrapper rows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { dependentVersionPlants } from './planted-dependent-version.ts';
+/// ```
+pub mod fuzz_controls_plants_dependent_version;
+
+/// What:
+///  The seven Markdown policy planted defects in captured order.
+/// Why:
+///  The combined table spreads these rows last.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { markdownPlants } from './planted-markdown.ts';
+/// ```
+pub mod fuzz_controls_plants_markdown;
+
+/// What:
+///  The complete ordered planted-defect table.
+/// Why:
+///  The workflow indexes this list to number evidence logs and judge notice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { plants } from './planted-table.ts';
+/// ```
+pub mod fuzz_controls_plant_table;
+
+/// What:
+///  Nextest result-line scanning and the parsed generator-controls outcome.
+/// Why:
+///  Failed names, pass count, combined output and the notice verdict feed the planted workflow.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { controls, type ControlsOutcome } from './running-the-generator-controls-in-a-copy.ts';
+/// ```
+pub mod fuzz_controls_outcome;
+
+/// What:
+///  Running the generator controls through the shared process supervisor.
+/// Why:
+///  The command words, working folder, target folder and bounded wait match the TypeScript runner.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { controls } from './running-the-generator-controls-in-a-copy.ts';
+/// ```
+pub mod fuzz_controls_runner;
+
+/// What:
+///  The repository inputs a planted run copies into its fresh disposable copy.
+/// Why:
+///  Wrapper snapshot entries and cli.fuzz inputs must reach the copy before baseline controls run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const ownInputs = ['package/git-policy/cli.fuzz/Cargo.toml', ...];
+/// ```
+pub mod fuzz_controls_planted_inputs;
+
+/// What:
+///  One planted-defect run over a fresh disposable copy and its observation record.
+/// Why:
+///  The workflow finds the module, edits it, restores it and writes its evidence log.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { plants } from './planted-table.ts';
+/// // await runPlant({ root, evidence, plant, index });
+/// ```
+pub mod fuzz_controls_planted_run;
+
+/// What:
+///  The complete planted-control workflow and its typed report or failure.
+/// Why:
+///  It checks the baseline, runs plants in order, writes results.json and refuses unnoticed defects.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // planted-controls.ts top-level observations over a disposable copy
+/// ```
+pub mod fuzz_controls_planted_workflow;
