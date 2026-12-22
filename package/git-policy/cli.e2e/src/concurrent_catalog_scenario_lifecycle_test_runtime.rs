@@ -264,7 +264,7 @@ impl ConcurrentCatalogScenarioRuntime for FakeRuntime {
         &'a self,
         _definition: &'a ScenarioDefinition,
         context: ScenarioContext<'a, Self::Repository>,
-    ) -> ConcurrentCatalogFuture<'a, Result<Expectations, String>> {
+    ) -> crate::concurrent_catalog_scenario_runtime::WorkloadFuture<'a> {
         return Box::pin(async move {
             let (attempts, pending, error, expectations) = self.update(|state| {
                 state.calls.push(String::from("run_workload"));

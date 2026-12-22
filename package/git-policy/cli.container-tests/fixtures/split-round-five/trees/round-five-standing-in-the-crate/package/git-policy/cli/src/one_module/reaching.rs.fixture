@@ -1,0 +1,6 @@
+//! A file of the first library that reaches the program from the crate root.
+
+/// What the program's own module holds.
+pub fn reaches() -> u8 {
+    return crate::one_module::ONE;
+}

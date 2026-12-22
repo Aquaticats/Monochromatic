@@ -1,0 +1,6 @@
+//! The child that names a sibling module and the module above it.
+
+/// The two items this module reaches.
+pub fn reached() -> u8 {
+    super::a_sibling::ITEM + super::ITEM
+}

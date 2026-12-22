@@ -1,0 +1,23 @@
+{
+  "name": "round-nine-no-package-list-missing",
+  "request": {
+    "operation": "roundNine",
+    "base": "layout-lists",
+    "remove": [
+      "package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "number": 9,
+      "round": "split-folder-lists-and-links",
+      "done": false,
+      "read": {
+        "count": 1,
+        "noun": "file"
+      },
+      "reason": "1 findings are still tolerated in package/git-policy/cli/layout-allow-list/folder-rule.txt; no lift is known: no list of lifted libraries stands at package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json; it reads the allow lists and not the folders' file lists, the uses/ links and the group summaries themselves, which the folder rule reports"
+    }
+  }
+}

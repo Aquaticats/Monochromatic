@@ -1,0 +1,20 @@
+{
+  "name": "round-ten-no-manifest-second",
+  "request": {
+    "operation": "roundTen",
+    "base": "lifted-no-manifest-second"
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "number": 10,
+      "round": "split-test-folders-library",
+      "done": true,
+      "read": {
+        "count": 1,
+        "noun": "entry"
+      },
+      "reason": "disposable-test-folders reads lifted: its manifest stands at package/disposable-test-folders/core-rust/Cargo.toml with a README.md and a BUILD beside it, its package holds 2 Rust sources of its own that name no crate of the program and owe their own library crates a path dependency pinned to one version, and none of the files the placing gives it stands in package/git-policy/cli/src; files the placing gives it: disposable-test-folders: places 1, standing 0; it does not read whether the package builds, lints and passes its tests from its own manifest, nor whether its README states its job without naming the wrapper"
+    }
+  }
+}

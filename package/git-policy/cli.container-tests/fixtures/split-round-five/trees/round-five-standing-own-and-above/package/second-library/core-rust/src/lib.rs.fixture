@@ -1,0 +1,4 @@
+//! The crate root of the second library, which declares the name its own file reads from it.
+
+/// One name the library reads from its crate root.
+pub const SIBLING: u8 = 1;

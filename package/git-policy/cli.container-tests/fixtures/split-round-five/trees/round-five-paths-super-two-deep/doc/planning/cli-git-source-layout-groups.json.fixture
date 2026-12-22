@@ -1,0 +1,27 @@
+{
+  "after_the_reformat": {
+    "placements": {
+      "Alpha": [
+        "cli",
+        "reading_the_command",
+        "Alpha"
+      ],
+      "bravo": [
+        "cli",
+        "reading_the_command",
+        "bravo"
+      ],
+      "Golf": [
+        "cli",
+        "reading_the_command",
+        "Golf"
+      ],
+      "reading_library": [
+        "first-library",
+        "reading_a_library",
+        "reading_library"
+      ]
+    },
+    "folder_placement": {}
+  }
+}

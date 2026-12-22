@@ -1,0 +1,16 @@
+{
+  "name": "round-eleven-reject-missing-program-manifest",
+  "request": {
+    "operation": "roundEleven",
+    "base": "lifted-missing-program-manifest"
+  },
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "Error",
+      "message": "<os-error>",
+      "code": "ENOENT",
+      "path": "<root>/package/git-policy/cli/Cargo.toml"
+    }
+  }
+}

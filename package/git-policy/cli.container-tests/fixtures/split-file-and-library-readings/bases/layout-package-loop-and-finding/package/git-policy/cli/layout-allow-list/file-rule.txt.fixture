@@ -1,0 +1,2 @@
+# The file loops the allow list tolerates.
+index-item src/one_module.rs private-use-std::ffi::OsString

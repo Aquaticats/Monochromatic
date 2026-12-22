@@ -1,0 +1,3 @@
+//! A file of the first library that writes five entries under the module above it.
+
+use super::{Alpha, bravo::{Charlie, delta::{Echo, Foxtrot}}, Golf};

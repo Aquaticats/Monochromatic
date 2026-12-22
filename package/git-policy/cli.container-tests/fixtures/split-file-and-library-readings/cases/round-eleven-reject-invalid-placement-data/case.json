@@ -1,0 +1,14 @@
+{
+  "name": "round-eleven-reject-invalid-placement-data",
+  "request": {
+    "operation": "roundEleven",
+    "base": "lifted-invalid-placement-data"
+  },
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "SyntaxError",
+      "message": "<json-parse-error>"
+    }
+  }
+}

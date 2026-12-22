@@ -1,0 +1,6 @@
+//! The module the folder's index file declares.
+
+/// The item of the folder's module this module reaches.
+pub fn reached() -> u8 {
+    super::AN_ITEM_OF_THE_FOLDER
+}

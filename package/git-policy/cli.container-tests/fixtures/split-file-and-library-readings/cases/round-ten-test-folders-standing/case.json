@@ -1,0 +1,20 @@
+{
+  "name": "round-ten-test-folders-standing",
+  "request": {
+    "operation": "roundTen",
+    "base": "lifted-test-folders-standing"
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "number": 10,
+      "round": "split-test-folders-library",
+      "done": false,
+      "read": {
+        "count": 1,
+        "noun": "entry"
+      },
+      "reason": "disposable-test-folders does not read lifted: files the placing gives it that still stand in package/git-policy/cli/src: 1, first disposable-test-folders/running_a_child/a_test_folders_module.rs; files the placing gives it: disposable-test-folders: places 1, standing 1; it does not read whether the package builds, lints and passes its tests from its own manifest, nor whether its README states its job without naming the wrapper"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "after_the_reformat": {
+    "placements": {
+      "lazy_runtime": [
+        "cli",
+        "reading_the_command",
+        "lazy_runtime"
+      ],
+      "other": [
+        "cli",
+        "reading_the_command",
+        "other"
+      ],
+      "reading_library": [
+        "first-library",
+        "reading_a_library",
+        "reading_library"
+      ]
+    },
+    "folder_placement": {}
+  }
+}

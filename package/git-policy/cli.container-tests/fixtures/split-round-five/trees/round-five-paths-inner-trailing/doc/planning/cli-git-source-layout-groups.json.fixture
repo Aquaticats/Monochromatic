@@ -1,0 +1,22 @@
+{
+  "after_the_reformat": {
+    "placements": {
+      "bravo": [
+        "cli",
+        "reading_the_command",
+        "bravo"
+      ],
+      "echo": [
+        "cli",
+        "reading_the_command",
+        "echo"
+      ],
+      "reading_library": [
+        "first-library",
+        "reading_a_library",
+        "reading_library"
+      ]
+    },
+    "folder_placement": {}
+  }
+}

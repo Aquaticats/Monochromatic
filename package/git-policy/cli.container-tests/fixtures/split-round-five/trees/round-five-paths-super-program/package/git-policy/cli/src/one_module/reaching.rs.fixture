@@ -1,0 +1,6 @@
+//! A file of the first library that reaches the program above it.
+
+/// What the program's own module holds.
+pub fn reaches() -> u8 {
+    return super::ONE;
+}

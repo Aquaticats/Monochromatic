@@ -1,0 +1,19 @@
+{
+  "name": "round-nine-folder-list-missing",
+  "request": {
+    "operation": "roundNine",
+    "base": "layout-lists",
+    "remove": [
+      "package/git-policy/cli/layout-allow-list/folder-rule.txt"
+    ]
+  },
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "Error",
+      "message": "<os-error>",
+      "code": "ENOENT",
+      "path": "<root>/package/git-policy/cli/layout-allow-list/folder-rule.txt"
+    }
+  }
+}

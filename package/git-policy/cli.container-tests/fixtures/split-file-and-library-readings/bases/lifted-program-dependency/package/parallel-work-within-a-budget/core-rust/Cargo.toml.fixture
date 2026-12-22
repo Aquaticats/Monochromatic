@@ -1,0 +1,6 @@
+[package]
+name = "a-library-the-plan-lifts"
+version = "0.0.0"
+
+[dependencies]
+monochromatic-git-policy-cli = "0.0.0"

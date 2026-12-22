@@ -1,0 +1,11 @@
+{
+  "name": "round-five-extra-rejection-invalid-placement-json",
+  "operation": "roundFive",
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "SyntaxError",
+      "message": "<json-parse-error>"
+    }
+  }
+}
