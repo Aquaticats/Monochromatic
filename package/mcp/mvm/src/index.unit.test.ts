@@ -256,7 +256,11 @@ await describe({
           [BIN_PATH,],
           {
             cwd: REPO_ROOT,
-            env: { NODE_V8_COVERAGE: folder.path, },
+            // Node writes no coverage reports under `--permission-audit`, which a session's NODE_OPTIONS can carry.
+            env: {
+              NODE_OPTIONS: '',
+              NODE_V8_COVERAGE: folder.path,
+            },
             stdin: 'ignore',
           },
         );
@@ -280,6 +284,8 @@ await describe({
          All reports as one text.
          */
         const loaded = reports.join('\n',);
+        // Reports that do not name the server's own entry say nothing about what it loaded.
+        expect(loaded,).toContain('/package/mcp/mvm/src/index.ts',);
         for (const kind of ['hetzner', 'ovh', 'local-beam-gcloud',])
           expect(loaded,).toContain(`/backend/${kind}/index.ts`,);
       },
