@@ -853,6 +853,9 @@ pub struct ScreenReadingScratch {
     environment: BTreeMap<OsString, OsString>,
     /// The built `async-prompt` program's path.
     real_binary: PathBuf,
+    /// Extra PowerShell profile text placed after the generated hook is sourced,
+    /// empty unless a test plants a wrapper around the shell's own functions.
+    pwsh_profile_suffix: String,
 }
 
 impl ScreenReadingScratch {
@@ -1022,7 +1025,30 @@ impl ScreenReadingScratch {
             work,
             environment,
             real_binary,
+            // `String::new()` starts the optional PowerShell profile suffix as an empty owned text.
+            pwsh_profile_suffix: String::new(),
         };
+    }
+
+    /// What:
+    /// Sets extra PowerShell profile text that runs after the generated hook is sourced.
+    /// `suffix` is borrowed; the field owns a copy.
+    /// Why:
+    /// A test plants a delay around PSConsoleHostReadLine after the hook wraps it,
+    /// so typed input reaches the shell before PSReadLine starts reading.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function setPwshProfileSuffix(self: ScreenReadingScratch, suffix: string): void {
+    ///   self.pwshProfileSuffix = suffix;
+    /// }
+    /// ```
+    pub fn set_pwsh_profile_suffix(
+        &mut self,
+        suffix: &str,
+    ) {
+        // `.to_string()` copies the borrowed suffix into the owned field.
+        self.pwsh_profile_suffix = suffix.to_string();
     }
 
     /// What:
@@ -1393,7 +1419,11 @@ impl ScreenReadingScratch {
             let profile_file: PathBuf = profile_folder.join("Microsoft.PowerShell_profile.ps1");
             fs::write(
                 &profile_file,
-                format!(". {}\n", quote_pwsh_path(&hook_file)),
+                format!(
+                    ". {}\n{}",
+                    quote_pwsh_path(&hook_file),
+                    self.pwsh_profile_suffix
+                ),
             )
             .expect("write PowerShell profile sourcing the hook");
             command.env("TERM", "xterm-256color");
@@ -1834,6 +1864,33 @@ impl ScreenSession {
                 }
             }
         }
+    }
+
+    /// What:
+    /// Waits until a file exists while feeding terminal bytes to the emulated terminal,
+    /// or fails with the waited-for label and path after `limit`.
+    /// `label` and `path` are borrowed; `limit` is copied.
+    /// Why:
+    /// A real terminal answers shell queries such as cursor-position requests while a person waits,
+    /// so waiting on a marker file must keep the emulated terminal fed and its replies sent.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function waitForFile(self: ScreenSession, label: string, path: string, limitMs: number): void {
+    ///   self.waitForScreen(`${label}: ${path}`, limitMs, () => existsSync(path));
+    /// }
+    /// ```
+    pub fn wait_for_file(
+        &mut self,
+        label: &str,
+        path: &Path,
+        limit: Duration,
+    ) {
+        // `format!` builds the wait label with the marker path for a failure message that names it.
+        let described_label: String = format!("{label}: {}", path.display());
+        // `wait_for_screen` keeps feeding terminal bytes and answers shell queries until the file exists.
+        let _snapshot: ScreenSnapshot =
+            self.wait_for_screen(&described_label, limit, |_screen| return path.exists());
     }
 
     /// What:

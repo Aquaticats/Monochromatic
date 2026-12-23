@@ -69,37 +69,19 @@ use std::fs;
 /// ```ts
 /// import { join } from 'node:path';
 /// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::PathBuf;
 
-/// Import the thread sleep helper.
+/// Import the time span type.
 /// What:
-/// `std::thread::sleep` pauses the calling thread for a span of time.
-/// Why:
-/// The file-marker wait pauses between looks instead of spinning.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: await new Promise((resolve) => setTimeout(resolve, ms));
-/// ```
-use std::thread;
-
-/// Import the clock and span types.
-/// What:
-/// `Duration` is a time span and `Instant` a monotonic moment.
+/// `Duration` is a time span used as the deadline of each screen wait.
 /// Why:
 /// Every wait in these tests has a deadline so nothing waits forever.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: Date.now() and setTimeout use milliseconds.
+/// // Built in: setTimeout uses milliseconds.
 /// ```
-use std::time::{
-    Duration,
-    Instant,
-};
+use std::time::Duration;
 
 /// Import the fixture helpers and shell choice.
 /// What:
@@ -254,30 +236,6 @@ fn get_two_row_prompt(
 }
 
 /// What:
-/// Waits until a marker file exists or fails with the waited-for label and path.
-/// `label` and `path` are borrowed; the wait has a fixed deadline.
-/// Why:
-/// Tests wait for a stand-in command to start with a bounded, explicit failure.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function waitForFile(label: string, path: string): void
-/// ```
-fn wait_for_file(
-    label: &str,
-    path: &Path,
-) {
-    // `Instant::now() + WAIT_LIMIT` sets the deadline for this file wait.
-    let deadline: Instant = Instant::now() + WAIT_LIMIT;
-    while !path.exists() {
-        if Instant::now() >= deadline {
-            panic!("timed out waiting for {label}: {}", path.display());
-        }
-        thread::sleep(Duration::from_millis(10));
-    }
-}
-
-/// What:
 /// Finds the lowest row holding bash's prompt marker and prompt character, the current prompt.
 /// `snapshot` is borrowed; `usize` is its zero-based row index.
 /// Why:
@@ -337,8 +295,8 @@ fn segments_land_in_their_places_as_their_results_arrive() {
     let mut session: ScreenSession = start_bash_with_hook(&scratch, 160);
     get_two_row_prompt(&mut session, &scratch);
     // Both slow stand-ins are running before either result is triggered.
-    wait_for_file("second slow segment started", &started_second);
-    wait_for_file("first slow segment started", &started_first);
+    session.wait_for_file("second slow segment started", &started_second, WAIT_LIMIT);
+    session.wait_for_file("first slow segment started", &started_first, WAIT_LIMIT);
     // `before_trigger` is the screen before either result arrives.
     let before_trigger: ScreenSnapshot = session.snapshot();
     let prompt_row: usize = bash_prompt_row(&before_trigger);
@@ -488,7 +446,7 @@ fn prompt_row_and_typed_text_stay_intact_while_results_arrive() {
     // `session` is the live bash with the hook loaded.
     let mut session: ScreenSession = start_bash_with_hook(&scratch, 120);
     get_two_row_prompt(&mut session, &scratch);
-    wait_for_file("slow segment started", &started);
+    session.wait_for_file("slow segment started", &started, WAIT_LIMIT);
     // Type a line without Enter so readline holds typed text on the prompt row.
     session.send("echo kept");
     // `typed_screen` is the screen after bash echoed the typed text and placed the cursor after it.
@@ -614,13 +572,13 @@ fn no_row_changes_after_a_command_starts() {
     // `session` is the live bash with the hook loaded.
     let mut session: ScreenSession = start_bash_with_hook(&scratch, 120);
     get_two_row_prompt(&mut session, &scratch);
-    wait_for_file("slow segment started", &started);
+    session.wait_for_file("slow segment started", &started, WAIT_LIMIT);
     // `prompt_row_before` is the prompt row's index before the command is typed.
     let before_command: ScreenSnapshot = session.snapshot();
     let prompt_row_before: usize = bash_prompt_row(&before_command);
     // Type a short command that prints nothing and waits for the release file.
     session.send_line(WAITING_COMMAND_PROGRAM);
-    wait_for_file("waiting command started", &command_started);
+    session.wait_for_file("waiting command started", &command_started, WAIT_LIMIT);
     // `command_running` is the screen while the command is held with no output.
     let command_running: ScreenSnapshot =
         session.wait_for_screen("waiting command running", WAIT_LIMIT, |screen| {
@@ -722,7 +680,7 @@ fn hostile_text_in_a_segment_value_shows_as_visible_names_and_never_acts() {
     // `session` is the live bash with the hook loaded on a wide terminal so the value fits one row.
     let mut session: ScreenSession = start_bash_with_hook(&scratch, 300);
     get_two_row_prompt(&mut session, &scratch);
-    wait_for_file("hostile segment started", &started);
+    session.wait_for_file("hostile segment started", &started, WAIT_LIMIT);
     // `before_result` is the screen and cursor before the hostile value arrives.
     let before_result: ScreenSnapshot = session.snapshot();
     let prompt_row: usize = bash_prompt_row(&before_result);
@@ -1000,7 +958,7 @@ fn a_late_result_that_overflows_reserved_rows_inserts_rows_with_prompt_and_typed
             return screen_changed && prompt_ready;
         },
     );
-    wait_for_file("overflow slow segment started", &started);
+    session.wait_for_file("overflow slow segment started", &started, WAIT_LIMIT);
     // Type a line without Enter so the typed text waits on the prompt row.
     session.send("echo kept");
     let typed_screen: ScreenSnapshot =
@@ -1111,7 +1069,7 @@ fn a_late_result_on_the_bottom_prompt_row_scrolls_and_inserts_rows_intact() {
             return screen_changed && prompt_ready;
         },
     );
-    wait_for_file("bottom slow segment started", &started);
+    session.wait_for_file("bottom slow segment started", &started, WAIT_LIMIT);
     // Type a line without Enter so the typed text waits on the bottom prompt row.
     session.send("echo kept");
     let typed_screen: ScreenSnapshot =
@@ -1210,7 +1168,7 @@ fn a_segment_wider_than_the_window_wraps_across_rows_without_cutting() {
             return screen_changed && prompt_ready;
         },
     );
-    wait_for_file("wide slow segment started", &started);
+    session.wait_for_file("wide slow segment started", &started, WAIT_LIMIT);
     // Trigger the wide slow result.
     scratch.write_file(&trigger, "go");
     let after_result: ScreenSnapshot =

@@ -70,37 +70,19 @@ use std::fs;
 /// ```ts
 /// import { join } from 'node:path';
 /// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::PathBuf;
 
-/// Import the thread sleep helper.
+/// Import the time span type.
 /// What:
-/// `std::thread::sleep` pauses the calling thread for a span of time.
-/// Why:
-/// The file-marker wait pauses between looks instead of spinning.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: await new Promise((resolve) => setTimeout(resolve, ms));
-/// ```
-use std::thread;
-
-/// Import the clock and span types.
-/// What:
-/// `Duration` is a time span and `Instant` a monotonic moment.
+/// `Duration` is a time span used as the deadline of each screen wait.
 /// Why:
 /// Every wait in these tests has a deadline so nothing waits forever.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: Date.now() and setTimeout use milliseconds.
+/// // Built in: setTimeout uses milliseconds.
 /// ```
-use std::time::{
-    Duration,
-    Instant,
-};
+use std::time::Duration;
 
 /// Import the fixture helpers and shell choice.
 /// What:
@@ -245,30 +227,6 @@ fn get_two_row_prompt(
 }
 
 /// What:
-/// Waits until a marker file exists or fails with the waited-for label and path.
-/// `label` and `path` are borrowed; the wait has a fixed deadline.
-/// Why:
-/// Tests wait for a stand-in command to start with a bounded, explicit failure.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function waitForFile(label: string, path: string): void
-/// ```
-fn wait_for_file(
-    label: &str,
-    path: &Path,
-) {
-    // `Instant::now() + WAIT_LIMIT` sets the deadline for this file wait.
-    let deadline: Instant = Instant::now() + WAIT_LIMIT;
-    while !path.exists() {
-        if Instant::now() >= deadline {
-            panic!("timed out waiting for {label}: {}", path.display());
-        }
-        thread::sleep(Duration::from_millis(10));
-    }
-}
-
-/// What:
 /// Finds the lowest row holding PowerShell's prompt marker and prompt character, the current prompt.
 /// `snapshot` is borrowed; `usize` is its zero-based row index.
 /// Why:
@@ -328,8 +286,8 @@ fn segments_land_in_their_places_as_their_results_arrive() {
     let mut session: ScreenSession = start_pwsh_with_hook(&scratch, 160);
     get_two_row_prompt(&mut session, &scratch);
     // Both slow stand-ins are running before either result is triggered.
-    wait_for_file("second slow segment started", &started_second);
-    wait_for_file("first slow segment started", &started_first);
+    session.wait_for_file("second slow segment started", &started_second, WAIT_LIMIT);
+    session.wait_for_file("first slow segment started", &started_first, WAIT_LIMIT);
     // `before_trigger` is the screen before either result arrives.
     let before_trigger: ScreenSnapshot = session.snapshot();
     let prompt_row: usize = pwsh_prompt_row(&before_trigger);
@@ -479,7 +437,7 @@ fn prompt_row_and_typed_text_stay_intact_while_results_arrive() {
     // `session` is the live PowerShell with the hook loaded.
     let mut session: ScreenSession = start_pwsh_with_hook(&scratch, 120);
     get_two_row_prompt(&mut session, &scratch);
-    wait_for_file("slow segment started", &started);
+    session.wait_for_file("slow segment started", &started, WAIT_LIMIT);
     // Type a line without Enter so PSReadLine holds typed text on the prompt row.
     session.send("echo kept");
     // `typed_screen` is the screen after PowerShell echoed the typed text and placed the cursor after it.
@@ -606,13 +564,13 @@ fn no_row_changes_after_a_command_starts() {
     // `session` is the live PowerShell with the hook loaded.
     let mut session: ScreenSession = start_pwsh_with_hook(&scratch, 120);
     get_two_row_prompt(&mut session, &scratch);
-    wait_for_file("slow segment started", &started);
+    session.wait_for_file("slow segment started", &started, WAIT_LIMIT);
     // `prompt_row_before` is the prompt row's index before the command is typed.
     let before_command: ScreenSnapshot = session.snapshot();
     let prompt_row_before: usize = pwsh_prompt_row(&before_command);
     // Type a short command that prints nothing and waits for the release file.
     session.send_line(WAITING_COMMAND_PROGRAM);
-    wait_for_file("waiting command started", &command_started);
+    session.wait_for_file("waiting command started", &command_started, WAIT_LIMIT);
     // `command_running` is the screen while the command is held with no output.
     let command_running: ScreenSnapshot =
         session.wait_for_screen("waiting command running", WAIT_LIMIT, |screen| {
@@ -682,6 +640,89 @@ fn no_row_changes_after_a_command_starts() {
     let _output: Vec<u8> = session.finish();
 }
 
+/// What:
+/// Types a command while a planted delay holds PSConsoleHostReadLine before PSReadLine reads,
+/// and checks the command runs once the delay is released.
+/// Why:
+/// The screen harness's terminal must keep answering the shell's queries while a test waits on files,
+/// or typed input after the prompt is drawn can wait forever for an unanswered query.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // test('a command typed while a delayed readline starts still runs', () => { ... });
+/// ```
+#[test]
+fn a_command_typed_while_a_delayed_readline_starts_still_runs() {
+    // `scratch` owns this test's disposable home, folders and environment.
+    let mut scratch: ScreenReadingScratch =
+        ScreenReadingScratch::new("pwsh-delayed-readline-typed-command");
+    // `command_started` and `command_release` hold the waiting command's marker files.
+    let command_started: PathBuf = scratch.root().join("command-started");
+    let command_release: PathBuf = scratch.root().join("command-release");
+    scratch.set_variable(
+        "SCREEN_TEST_COMMAND_STARTED",
+        command_started.to_str().expect("started path is UTF-8"),
+    );
+    scratch.set_variable(
+        "SCREEN_TEST_COMMAND_RELEASE",
+        command_release.to_str().expect("release path is UTF-8"),
+    );
+    // `delay_armed` switches the planted delay on only for the prompt after the first one.
+    let delay_armed: PathBuf = scratch.root().join("delay-armed");
+    // `readline_entered` is written when the delayed wrapper starts, after the prompt is drawn.
+    let readline_entered: PathBuf = scratch.root().join("readline-entered");
+    // `readline_release` lets the wrapper call PSReadLine after the test typed its command.
+    let readline_release: PathBuf = scratch.root().join("readline-release");
+    // These three literals are the PowerShell-quoted marker paths the planted wrapper reads and writes.
+    let delay_armed_literal: String = quote_pwsh_path(&delay_armed);
+    let readline_entered_literal: String = quote_pwsh_path(&readline_entered);
+    let readline_release_literal: String = quote_pwsh_path(&readline_release);
+    // `profile_suffix` wraps PSConsoleHostReadLine after the hook wraps it and waits while armed.
+    let profile_suffix: String = format!(
+        "\n$global:__screen_test_previous_console_host_readline = (Get-Command PSConsoleHostReadLine).ScriptBlock\nfunction global:PSConsoleHostReadLine {{\n  if (Test-Path -LiteralPath {delay_armed_literal}) {{\n    [System.IO.File]::WriteAllText({readline_entered_literal}, '')\n    while (-not (Test-Path -LiteralPath {readline_release_literal})) {{ Start-Sleep -Milliseconds 10 }}\n  }}\n  & $global:__screen_test_previous_console_host_readline\n}}\n"
+    );
+    scratch.set_pwsh_profile_suffix(&profile_suffix);
+    // `config` draws the folder row above the prompt row with no slow segments.
+    let config: &str = r#"{
+  "lines": [
+    {"start": ["folder"], "end": []},
+    {"start": ["shell", "character"], "end": []}
+  ]
+}"#;
+    scratch.write_configuration(config);
+    // `session` is the live PowerShell with the hook loaded on a wide terminal.
+    let mut session: ScreenSession = start_pwsh_with_hook(&scratch, 120);
+    // Wait for the complete first prompt before the empty Enter draws the next prompt.
+    let _ready: ScreenSnapshot = wait_for_prompt_ready(&mut session, "pw", WAIT_LIMIT);
+    // Arm the planted delay for the next prompt's PSConsoleHostReadLine call.
+    scratch.write_file(&delay_armed, "");
+    // An empty Enter draws the next prompt, whose ReadLine call is held before reading.
+    session.send_line("");
+    // Wait with pumped terminal bytes until the delayed wrapper has started.
+    let _entered: ScreenSnapshot = session.wait_for_screen(
+        "planted readline delay entered",
+        WAIT_LIMIT,
+        |_screen| return readline_entered.exists(),
+    );
+    // Type the command while PSReadLine has not started reading yet.
+    session.send_line(WAITING_COMMAND_PROGRAM);
+    // Let the wrapper call PSReadLine, which sends its cursor-position query before reading.
+    scratch.write_file(&readline_release, "go");
+    // The waiting command must run once the terminal answers that query.
+    session.wait_for_file("waiting command started", &command_started, WAIT_LIMIT);
+    // `running` is the screen while the command is held with no output.
+    let _running: ScreenSnapshot =
+        session.wait_for_screen("typed command running", WAIT_LIMIT, |screen| {
+            return screen
+                .rows
+                .iter()
+                .any(|row| return row.contains(WAITING_COMMAND_PROGRAM));
+        });
+    // Release the waiting command so the shell returns to a prompt and finishes cleanly.
+    scratch.write_file(&command_release, "go");
+    let _output: Vec<u8> = session.finish();
+}
+
 /// Hostile text in a slow segment value shows as visible names and never runs or clears the screen.
 #[test]
 fn hostile_text_in_a_segment_value_shows_as_visible_names_and_never_acts() {
@@ -714,7 +755,7 @@ fn hostile_text_in_a_segment_value_shows_as_visible_names_and_never_acts() {
     // `session` is the live PowerShell with the hook loaded on a wide terminal so the value fits one row.
     let mut session: ScreenSession = start_pwsh_with_hook(&scratch, 300);
     get_two_row_prompt(&mut session, &scratch);
-    wait_for_file("hostile segment started", &started);
+    session.wait_for_file("hostile segment started", &started, WAIT_LIMIT);
     // `before_result` is the screen and cursor before the hostile value arrives.
     let before_result: ScreenSnapshot = session.snapshot();
     let prompt_row: usize = pwsh_prompt_row(&before_result);
@@ -860,7 +901,7 @@ fn clear_screen_redraw_shows_results_so_far() {
                 && screen.text().contains("BEFORE-CLEAR");
         },
     );
-    wait_for_file("slow segment started", &started);
+    session.wait_for_file("slow segment started", &started, WAIT_LIMIT);
     // Trigger the slow result so the current prompt block shows it.
     scratch.write_file(&trigger, "go");
     session.wait_for_screen("slow result before clear screen", WAIT_LIMIT, |screen| {
@@ -1256,7 +1297,7 @@ fn a_late_result_on_the_bottom_prompt_row_scrolls_and_inserts_rows_intact() {
             return screen_changed && prompt_row == bottom_row && folder_above && cursor_on_prompt;
         },
     );
-    wait_for_file("bottom slow segment started", &started);
+    session.wait_for_file("bottom slow segment started", &started, WAIT_LIMIT);
     // Type a line without Enter so the typed text waits on the bottom prompt row.
     session.send("echo kept");
     let typed_screen: ScreenSnapshot =
@@ -1357,7 +1398,7 @@ fn a_segment_wider_than_the_window_wraps_across_rows_without_cutting() {
             return prompt_row > before_prompt_row && screen.cursor_row == prompt_row;
         },
     );
-    wait_for_file("wide slow segment started", &started);
+    session.wait_for_file("wide slow segment started", &started, WAIT_LIMIT);
     let _ready: ScreenSnapshot = wait_for_prompt_ready(&mut session, "pw", WAIT_LIMIT);
     // Trigger the wide slow result.
     scratch.write_file(&trigger, "go");
