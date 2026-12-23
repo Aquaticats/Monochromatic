@@ -31,6 +31,18 @@ serde = { workspace = true, features = ["derive"] }
 # Writes and reads the JSON text the message bodies use.
 serde_json = { workspace = true }
 
+[target.'cfg(windows)'.dependencies]
+# Microsoft's official Win32 bindings for the client pipe, owner check and timed overlapped I/O.
+windows = { workspace = true, features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_Security_Authorization",
+  "Win32_Storage_FileSystem",
+  "Win32_System_IO",
+  "Win32_System_Pipes",
+  "Win32_System_Threading",
+] }
+
 # Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
 # Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
 [workspace]
@@ -39,3 +51,4 @@ serde_json = { workspace = true }
 [workspace.dependencies]
 serde = ">=1.0.230"
 serde_json = ">=1.0.157"
+windows = ">=0.101.0"
