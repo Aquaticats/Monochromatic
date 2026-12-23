@@ -1976,6 +1976,12 @@ Measured on one `c3-16-flex` machine on 2026-12-04,
 the line adds the sidecar's cold compile to the first `check` call there and a few seconds to the calls after it;
 the round's report holds both figures.
 
+On Google Cloud the machine the first call makes is deleted by Google after the time one call of each action
+and the removal may take
+(`rented_machine_delete_after.rs`),
+whether or not the round is done with it,
+so a round that outlasts it gets a new machine from its next call and builds from nothing.
+
 The output is the machine's own,
 streamed to the call's output while it is written,
 and the call ends with the action's exit status.

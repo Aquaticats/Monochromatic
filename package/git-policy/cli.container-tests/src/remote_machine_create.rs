@@ -27,8 +27,15 @@ use crate::remote_machine_machines_of_a_round::{
 use crate::remote_machine_program_runner::RemoteMachineProgramRunner;
 /// Import the recipe step runner that prepares the freshly created machine.
 use crate::remote_machine_recipe_step::run_guest_recipe_step;
-/// Import the machine size words builder that the create command's argument words end with.
+/// Import the machine size words builder that the create command's argument words begin with.
 use crate::rented_options_machine_size::gate_machine_size_words;
+/// Import the deletion words builder,
+/// the sum of this action's bounds and the bounds themselves,
+/// so Google Cloud deletes a machine nobody is left to destroy.
+use crate::rented_machine_delete_after::{
+    RENTED_ACTION_BOUNDS, delete_after_words_of,
+    rented_action_delete_after_milliseconds_of,
+};
 
 /// Why a create call made no machine.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -78,13 +85,20 @@ impl std::fmt::Display for RemoteMachineCreateFailure {
 impl std::error::Error for RemoteMachineCreateFailure {}
 
 /// What:
-///  `fn create_words_for` translates the guest backend kind into the rented backend kind and returns that backend's machine-size words.
+///  `fn create_words_for` translates the guest backend kind into the rented backend kind and returns that backend's machine-size words,
+///  followed on Google Cloud by the time after which it deletes the machine.
 /// Why:
-///  the create call spells the machine with the same size words as the gate for that backend.
+///  the create call spells the machine with the same size words as the gate for that backend,
+///  and a program that dies leaves a machine only Google can still end.
+///  The time is fixed here:
+///  a later call that finds the machine listed cannot move it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function createWordsFor(backend: GuestBackend): string[] { return gateMachineSizeWords(kindOf(backend)); }
+/// function createWordsFor(backend: GuestBackend): string[] {
+///   const total = rentedActionDeleteAfterMillisecondsOf(RENTED_ACTION_BOUNDS);
+///   return [...gateMachineSizeWords(kindOf(backend)), ...deleteAfterWordsOf(kindOf(backend), total)];
+/// }
 /// ```
 fn create_words_for(backend: &GuestBackend) -> Vec<String> {
     let kind = match backend.kind {
@@ -100,7 +114,26 @@ fn create_words_for(backend: &GuestBackend) -> Vec<String> {
         }
         GuestBackendKind::Ovh => crate::rented_options_guest_backend_kind::GuestBackendKind::Ovh,
     };
-    return gate_machine_size_words(kind);
+    // What: `let mut` declares a list that may grow, TS's `const words = [...]` then `push`.
+    // Why:  the size words come first, then the deletion words.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const words = gateMachineSizeWords(kind);
+    // ```
+    let mut words: Vec<String> = gate_machine_size_words(kind);
+    // What: `as f64` turns the integer sum into TS's `number`, which the words builder takes.
+    //  `.extend(...)` is TS's `push(...list)`.
+    // Why:  the builder adds nothing for a provider other than Google Cloud.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // words.push(...deleteAfterWordsOf(kind, rentedActionDeleteAfterMillisecondsOf(RENTED_ACTION_BOUNDS)));
+    // ```
+    let milliseconds: f64 =
+        rented_action_delete_after_milliseconds_of(RENTED_ACTION_BOUNDS) as f64;
+    words.extend(delete_after_words_of(kind, milliseconds));
+    return words;
 }
 
 /// Make the machine when no machine of the round's prefix stands.
