@@ -100,9 +100,15 @@ pub(crate) enum Request {
         day: u32,
     },
     /// Hold one measured level.
-    Record(Measured),
+    Record(
+        /// The level.
+        Measured,
+    ),
     /// Write the listening place.
-    Listen(Place),
+    Listen(
+        /// The place.
+        Place,
+    ),
     /// Write whatever waits.
     Flush,
     /// Write whatever waits and end.

@@ -155,22 +155,28 @@ data class MusicFolderMeasuredLevel(
 
 /** The calls into the native library. */
 object RustMusicFolderCalls : MusicFolderNativeCalls {
+    /** Makes the owner in Rust. */
     override fun create(store: MusicFolderCache): Long = NativeBridge.nativeMusicFolderCacheCreate(store)
 
+    /** Closes the owner in Rust. */
     override fun release(handle: Long) {
         NativeBridge.nativeMusicFolderCacheRelease(handle)
     }
 
+    /** Waits in Rust for the next answer. */
     override fun nextEvent(handle: Long): MusicFolderEventResult? = NativeBridge.nativeMusicFolderEvent(handle)
 
+    /** Hands the walk to Rust. */
     override fun look(handle: Long, paths: Array<String>, sizes: LongArray, timesNanos: LongArray, ended: Boolean) {
         NativeBridge.nativeMusicFolderLook(handle, paths, sizes, timesNanos, ended)
     }
 
+    /** Asks Rust to write what waits. */
     override fun flush(handle: Long) {
         NativeBridge.nativeMusicFolderFlush(handle)
     }
 
+    /** Hands one level to Rust, its time in nanoseconds. */
     override fun recordMeasured(handle: Long, level: MusicFolderMeasuredLevel) {
         NativeBridge.nativeMusicFolderRecordMeasured(
             handle,
@@ -184,6 +190,7 @@ object RustMusicFolderCalls : MusicFolderNativeCalls {
         )
     }
 
+    /** Hands the place to Rust. */
     override fun writeListeningState(handle: Long, trackUri: String, positionSeconds: Double, writtenAtNanos: Long) {
         NativeBridge.nativeMusicFolderWriteListeningState(handle, trackUri, positionSeconds, writtenAtNanos)
     }

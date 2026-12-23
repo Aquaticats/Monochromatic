@@ -153,9 +153,16 @@ pub(crate) struct Report {
 #[derive(Clone)]
 pub(crate) enum Event {
     /// Opening finished.
-    Opened(Result<OpenSummary, Problem>),
+    Opened(
+        /// The library,
+        /// or why it could not be opened.
+        Result<OpenSummary, Problem>,
+    ),
     /// A look or a write finished.
-    Reported(Report),
+    Reported(
+        /// What the look or write did.
+        Report,
+    ),
 }
 
 /// What the lock guards.

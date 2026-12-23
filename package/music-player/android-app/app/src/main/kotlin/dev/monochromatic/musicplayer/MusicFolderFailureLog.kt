@@ -22,25 +22,6 @@ import android.util.Log
 internal const val MUSIC_FOLDER_CACHE_LOG_TAG: String = "MusicFolderCache"
 
 /**
- * Writes one operational failure line naming the operation and the caught exception class only.
- *
- * What:
- * `logMusicFolderFailure` logs the operation name, mapped result code and `failure.javaClass.name` without its message.
- * Why:
- * provider messages can hold folder and track names, so only the class and operation may leave the app.
- *
- * In TS you'd write (pseudocode):
- * ```ts
- * function logMusicFolderFailure(operation: string, code: number, failure: Error): void {
- *   Log.w("MusicFolderCache", `operation ${operation} failed with code ${code} after ${failure.constructor.name}`);
- * }
- * ```
- *
- * @param operation short operation name written beside the failure
- * @param code mapped folder result code
- * @param failure caught exception whose class is logged
- */
-/**
  * Keeps the first exception a provider operation caught, per thread, until Rust takes it.
  *
  * What:
@@ -79,6 +60,25 @@ internal class MusicFolderCaughtFailure {
     }
 }
 
+/**
+ * Writes one operational failure line naming the operation and the caught exception class only.
+ *
+ * What:
+ * `logMusicFolderFailure` logs the operation name, mapped result code and `failure.javaClass.name` without its message.
+ * Why:
+ * provider messages can hold folder and track names, so only the class and operation may leave the app.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function logMusicFolderFailure(operation: string, code: number, failure: Error): void {
+ *   Log.w("MusicFolderCache", `operation ${operation} failed with code ${code} after ${failure.constructor.name}`);
+ * }
+ * ```
+ *
+ * @param operation short operation name written beside the failure
+ * @param code mapped folder result code
+ * @param failure caught exception whose class is logged
+ */
 internal fun logMusicFolderFailure(operation: String, code: Int, failure: Throwable) {
     Log.w(
         MUSIC_FOLDER_CACHE_LOG_TAG,

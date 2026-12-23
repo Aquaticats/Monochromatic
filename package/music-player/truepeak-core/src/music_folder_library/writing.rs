@@ -38,6 +38,8 @@ use super::state::{
     read_last_record,
     verdict,
 };
+/// Import the count of bytes one write adds.
+use super::bytes_of_a_write::planned_bytes;
 /// Import the slot and filename helpers.
 use super::opening::{
     OwnFileSlot,
@@ -145,39 +147,6 @@ fn failure(
         earlier_write_worked,
         bytes_needed: 0,
     };
-}
-
-/// What:
-/// `fn planned_bytes(plan: &WritePlan<'_>, slot: &OwnFileSlot) -> u64` counts the bytes this write adds to the drive.
-/// `u64` (sibling `usize`) is the width of a file length.
-/// Why:
-/// a failed write must say how much room it needed,
-/// whichever step failed.
-/// A record that cannot be encoded counts as nothing,
-/// because that write fails for another reason than room.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const plannedBytes = (plan, slot) => (appends(plan, slot) ? size(plan.append) : HEADER_LEN + size(plan.all));
-/// ```
-fn planned_bytes(
-    plan: &WritePlan<'_>,
-    slot: &OwnFileSlot,
-) -> u64 {
-    let anew: bool = !slot.exists || slot.force_rewrite || plan.rewrite_due || plan.append.is_empty();
-    let records: &[Record] = if anew { plan.all } else { plan.append };
-    let header: u64 = if anew { HEADER_LEN as u64 } else { 0 };
-    // What:     Encode each record and add up the frame lengths, skipping the ones that fail.
-    // Why:      only the size matters here.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return records.reduce((sum, record) => sum + encodeFrame(record).length, header);
-    // ```
-    return records
-        .iter()
-        .filter_map(|record| return encode_frame(record).ok())
-        .fold(header, |sum, frame| return sum + frame.len() as u64);
 }
 
 /// What:

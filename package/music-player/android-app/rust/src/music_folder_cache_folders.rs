@@ -91,6 +91,7 @@ impl std::fmt::Display for ProviderFailure {
 impl std::error::Error for ProviderFailure {}
 
 /// Turn one Kotlin error code into an I/O error with a distinct kind a later notice can inspect.
+#[cfg(test)]
 pub(crate) fn error_from_code(code: i32) -> io::Error {
     return error_with_exception(code, None);
 }

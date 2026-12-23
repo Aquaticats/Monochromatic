@@ -386,19 +386,6 @@ internal class MusicFolderProviderStore(
     }
 
     /**
-     * Lists the cache folder's files, answering empty when no cache exists yet.
-     *
-     * What:
-     * `list` returns names, sizes and nanosecond modification times of the cache folder's files.
-     * Why:
-     * the shared library reads only the device's own files on a launch and scans other devices' names later.
-     *
-     * In TS you'd write (pseudocode):
-     * ```ts
-     * function list(): MusicFolderListResult { ... }
-     * ```
-     */
-    /**
      * Looks for a cache folder made since the folder was resolved, by another device or an earlier owner.
      * Creating a second one beside it would get it a changed name.
      */
@@ -414,6 +401,19 @@ internal class MusicFolderProviderStore(
         }
     }
 
+    /**
+     * Lists the cache folder's files, answering empty when no cache exists yet.
+     *
+     * What:
+     * `list` returns names, sizes and nanosecond modification times of the cache folder's files.
+     * Why:
+     * the shared library reads only the device's own files on a launch and scans other devices' names later.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * function list(): MusicFolderListResult { ... }
+     * ```
+     */
     fun list(): MusicFolderListResult {
         /** Answer carrying the error code and parallel name, size and time arrays. */
         val result = MusicFolderListResult()

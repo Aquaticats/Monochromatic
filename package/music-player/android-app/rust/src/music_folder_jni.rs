@@ -21,9 +21,6 @@ use jni::{
     },
     sys::{
         jboolean,
-        jbyte,
-        jdouble,
-        jfloat,
         jlong,
     },
     objects::JFloatArray,
@@ -40,13 +37,6 @@ use crate::music_folder_jni_event_result::{
     event_result_object,
     kind_from_code,
 };
-/// Import the shapes of the two writes.
-use crate::music_folder_library_requests::{
-    Measured,
-    Place,
-};
-/// Import the measured gain shape.
-use truepeak_core::Decision;
 /// Import the service reference helper.
 use crate::service::service_ref;
 /// Import the actor level shape.
@@ -132,124 +122,6 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeMus
         handle,
     };
     return run_with_env(&mut env, "nativeMusicFolderEvent", body).unwrap_or(std::ptr::null_mut());
-}
-
-/// Body sending one measured level to the owner.
-struct RecordMeasuredBody<'a, 'local> {
-    /// Owner's number.
-    handle: jlong,
-    /// Track address.
-    track_uri: &'a JString<'local>,
-    /// Everything about the file and the measurement except the address.
-    size: jlong,
-    /// Modification time in nanoseconds.
-    time_nanos: jlong,
-    /// The measurement.
-    decision: Decision,
-}
-
-/// Read the address and send.
-impl<'local> JniBody<'local, ()> for RecordMeasuredBody<'_, 'local> {
-    /// Convert and send without waiting.
-    fn run(
-        self,
-        env: &mut Env<'local>,
-    ) -> jni::errors::Result<()> {
-        let Some(held) = owner(self.handle) else {
-            return Ok(());
-        };
-        held.record_measured(Measured {
-            track_uri: self.track_uri.try_to_string(env)?,
-            size: u64::try_from(self.size).unwrap_or(0),
-            time_nanos: i128::from(self.time_nanos),
-            decision: self.decision,
-            content_id: None,
-        });
-        return Ok(());
-    }
-}
-
-/// Hold one measured level for the next flush.
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeMusicFolderRecordMeasured<
-    'local,
->(
-    mut env: EnvUnowned<'local>,
-    _class: JClass<'local>,
-    handle: jlong,
-    track_uri: JString<'local>,
-    size: jlong,
-    time_nanos: jlong,
-    duration_secs: jdouble,
-    gain: jfloat,
-    measured_peak: jfloat,
-    kind: jbyte,
-) {
-    let body = RecordMeasuredBody {
-        handle,
-        track_uri: &track_uri,
-        size,
-        time_nanos,
-        decision: Decision {
-            gain,
-            kind: kind_from_code(kind as u8),
-            measured_peak,
-            duration_secs,
-        },
-    };
-    let _ = run_with_env(&mut env, "nativeMusicFolderRecordMeasured", body);
-}
-
-/// Body sending the listening place to the owner.
-struct WritePlaceBody<'a, 'local> {
-    /// Owner's number.
-    handle: jlong,
-    /// Track address.
-    track_uri: &'a JString<'local>,
-    /// Position in seconds.
-    position_secs: jdouble,
-    /// Caller's time of writing in nanoseconds since 1970.
-    written_at_nanos: jlong,
-}
-
-/// Read the address and send.
-impl<'local> JniBody<'local, ()> for WritePlaceBody<'_, 'local> {
-    /// Convert and send without waiting.
-    fn run(
-        self,
-        env: &mut Env<'local>,
-    ) -> jni::errors::Result<()> {
-        let Some(held) = owner(self.handle) else {
-            return Ok(());
-        };
-        held.write_listening_state(Place {
-            track_uri: self.track_uri.try_to_string(env)?,
-            position_secs: self.position_secs,
-            written_at_nanos: i128::from(self.written_at_nanos),
-        });
-        return Ok(());
-    }
-}
-
-/// Write the last track and position.
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeMusicFolderWriteListeningState<
-    'local,
->(
-    mut env: EnvUnowned<'local>,
-    _class: JClass<'local>,
-    handle: jlong,
-    track_uri: JString<'local>,
-    position_secs: jdouble,
-    written_at_nanos: jlong,
-) {
-    let body = WritePlaceBody {
-        handle,
-        track_uri: &track_uri,
-        position_secs,
-        written_at_nanos,
-    };
-    let _ = run_with_env(&mut env, "nativeMusicFolderWriteListeningState", body);
 }
 
 /// Body sending one look to the worker.

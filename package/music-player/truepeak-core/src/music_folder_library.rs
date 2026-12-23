@@ -27,6 +27,8 @@ pub mod opening;
 /// rewrites,
 /// and failures.
 pub mod writing;
+/// Counting the bytes one write adds.
+pub mod bytes_of_a_write;
 /// Choosing the next file number and deleting older files.
 pub mod rewrite_files;
 /// Read-only queries over the library facts and listening state.
