@@ -169,6 +169,8 @@ impl ActorState {
             view_rows_copied: 0,
             #[cfg(test)]
             memory_limit_save_failures: 0,
+            #[cfg(test)]
+            folder_lock_attempts: 0,
         };
     }
 }

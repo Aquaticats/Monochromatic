@@ -543,6 +543,31 @@ While music plays the service goes on for as long as Android lets it.
 `MediaButtonForegroundTest` and
 `PlaybackServiceForegroundStartTest` pin these cases.
 
+## Folder lock reports during a listing
+
+While the library is listed,
+each finished folder's own file names,
+sizes and times go to the native cache actor
+through [`FolderLockReporting.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FolderLockReporting.kt),
+from `SafTreeSource` and `MediaStoreSource`.
+The entry `nativeReportFolderFiles` queues the report and returns without waiting,
+and the actor calls `PrivacyCacheLibrary::try_folder_locks` for that folder,
+so a folder lock opens the cache while the listing continues instead of after the whole scan.
+The report opens no music file.
+For a folder whose times carry a fraction of a second,
+the SAF walk reports the provider's exact times first and then the whole seconds,
+so either the millisecond locks on phones today or the whole-second locks of the index listing open it.
+Unknown folders,
+root reports and a folder with too few files open nothing and do no harm.
+Once the cache is open,
+a later report returns at once without reading its arrays,
+the actor drops what is still queued,
+and both library sources skip collecting folder files.
+A newer scan session supersedes an older one,
+and a cancelled scan stops asking.
+An early lock opening queues the same quiet keystore reseal as an opening at view registration,
+and the final view registration is unchanged.
+
 ## Starting gain of a track
 
 A start reads its gain from memory and never waits for the cache.

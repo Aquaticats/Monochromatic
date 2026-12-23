@@ -28,6 +28,7 @@ use truepeak_core::{
 
 /// Import the shared queue types and mutation variants.
 use crate::service::{
+    FolderLockReport,
     Mutation,
     Read,
     SharedQueues,
@@ -80,6 +81,11 @@ enum NextWork {
     },
     /// Run one slice of the pending read-ahead work.
     PageReadAhead,
+    /// Try one finished folder's time locks while the cache is closed.
+    FolderLocks(
+        /// The finished folder and its reported files.
+        FolderLockReport,
+    ),
     /// Run one idle slice of filling the in-memory gain table.
     GainTableStep,
     /// Run the debounced automatic save.
@@ -139,6 +145,9 @@ fn next_work(
             && now >= deadline
         {
             return NextWork::KeystoreRetryTick;
+        }
+        if let Some(report) = guard.folder_locks.pop_front() {
+            return NextWork::FolderLocks(report);
         }
         // What:     Return one gain-table fill step when work remains, checked before read-ahead.
         // Why:      The table fills in slices right after unlock, and queued reads above still go first.
@@ -338,6 +347,7 @@ pub(crate) fn run(
                 actor.flush();
                 let _ = reply.send(());
             }
+            NextWork::FolderLocks(report) => actor.try_folder_locks_report(&report.folder, &report.files),
             NextWork::PageReadAhead => actor.run_read_ahead_step(),
             NextWork::GainTableStep => actor.run_gain_table_step(),
             NextWork::SaveTick => actor.flush(),
@@ -347,6 +357,14 @@ pub(crate) fn run(
                 break;
             }
         }
+        // What:     Publish the actor's unlocked state and drop queued folder reports once a lock opens.
+        // Why:      The handle answers an open cache without reading arrays, and queued reports cost nothing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // shared.setCacheOpen(actor.unlocked);
+        // ```
+        shared.set_cache_open(actor.unlocked);
     }
     tracing::info!("truepeak service actor stopped");
 }

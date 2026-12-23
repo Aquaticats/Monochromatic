@@ -590,6 +590,34 @@ object TruePeakGain {
     }
 
     /**
+     * Sends one finished folder's files to the native cache actor for an early time-lock attempt,
+     * without waiting for a reply.
+     *
+     * @param scanId number of the library scan that reported the folder
+     * @param folder parent folder name shared by [files]
+     * @param files files of the finished folder
+     * @return true when the native side already has the cache open
+     */
+    internal fun reportFolderFiles(
+        scanId: Long,
+        folder: String,
+        files: List<FolderLockFile>,
+    ): Boolean {
+        /** Shared native service handle as it exists now, or zero before creation. */
+        val h: Long = currentHandle()
+        if (h == 0L || folder.isEmpty() || files.isEmpty()) {
+            return false
+        }
+        /** File names of the folder's files. */
+        val names: Array<String> = Array(files.size) { index -> files[index].name }
+        /** Byte sizes of the folder's files. */
+        val sizes: LongArray = LongArray(files.size) { index -> files[index].size }
+        /** Modification times in nanoseconds of the folder's files. */
+        val mtimes: LongArray = LongArray(files.size) { index -> files[index].mtimeNs }
+        return NativeBridge.nativeReportFolderFiles(h, scanId, folder, names, sizes, mtimes)
+    }
+
+    /**
      * Registers the scanned library views and tries their time and Opus locks for the library secret.
      *
      * @param context any context of this app
@@ -647,6 +675,9 @@ object TruePeakGain {
                 if (opened) {
                     anyUnlocked = true
                 }
+            }
+            if (anyUnlocked) {
+                FolderLockReporter.markCacheOpen()
             }
             finishGenerationCheck(context, unlockedByRegistration = anyUnlocked)
             maybeReseal(context)
