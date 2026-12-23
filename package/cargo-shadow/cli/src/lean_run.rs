@@ -288,12 +288,29 @@ pub fn run_lean(options: &RunOptions) -> i32 {
     // const fallbackSettings = fallbackSettingsPath()
     // ```
     let fallback_settings: PathBuf = crate::lean_rustup_toolchains::fallback_settings_path();
-    // What: `run_mechanisms` walks `order` and calls the two closures for the pin read and one mechanism.
-    // Why: both closures are seams a control can replace with stand-ins, and the pin read happens only when the first pin-consulting mechanism is reached.
+    // What: `steps` is the real pin reader and mechanism dispatcher handed to the walk.
+    // Why: the walk takes one object with those two methods, so a control can hand it stand-ins through the same order and progress record.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // runMechanisms(order, options, deadline, state, progress, summary, readPins, runStep)
+    // const steps = new RealMechanismSteps(order, options, environment, checkouts, base, cargoHome, rustupHome, fallbackSettings)
+    // ```
+    let mut steps: RealMechanismSteps = RealMechanismSteps {
+        order: &order,
+        options,
+        environment: &environment,
+        checkouts: &checkouts,
+        base: base.as_deref(),
+        cargo_home: &cargo_home,
+        rustup_home: &rustup_home,
+        fallback_settings: &fallback_settings,
+    };
+    // What: `run_mechanisms` walks `order` with the pin read and the step behind `steps`.
+    // Why: it is the one walk that applies the order, reads pins lazily and records where a long pass stopped.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // runMechanisms(order, options, deadline, state, progress, summary, steps)
     // ```
     run_mechanisms(
         &order,
@@ -302,34 +319,7 @@ pub fn run_lean(options: &RunOptions) -> i32 {
         state.as_deref(),
         &mut progress,
         &mut summary,
-        |read_deadline: &Deadline| -> (Pins, Vec<String>) {
-            return pins_for_run(
-                &order,
-                &checkouts,
-                &rustup_home.join("settings.toml"),
-                base.as_deref(),
-                &fallback_settings,
-                read_deadline,
-            );
-        },
-        |mechanism: Mechanism,
-         step_deadline: &Deadline,
-         step_progress: &Progress,
-         pinned: &Pins|
-         -> MechanismReport {
-            let context: RunContext = RunContext {
-                options,
-                deadline: *step_deadline,
-                environment: &environment,
-                checkouts: &checkouts,
-                pinned,
-                base: base.as_deref(),
-                cargo_home: &cargo_home,
-                rustup_home: &rustup_home,
-                progress: step_progress,
-            };
-            return run_mechanism(mechanism, &context);
-        },
+        &mut steps,
     );
     say(&mut summary, space_lines(&measured));
     if deadline.passed() {
@@ -339,29 +329,158 @@ pub fn run_lean(options: &RunOptions) -> i32 {
 }
 
 /// What:
+/// `trait MechanismSteps` is the two actions a run's walk asks of its steps:
+/// read the pin set and run one mechanism.
+/// Why:
+/// The real run and a control's stand-ins differ in those two actions only,
+/// so the walk can take either without a closure that captures the run's state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface MechanismSteps { readPins(deadline: Deadline): [Pins, string[]]; runStep(mechanism: Mechanism, deadline: Deadline, progress: Progress, pinned: Pins): MechanismReport }
+/// ```
+trait MechanismSteps {
+    /// What:
+    /// `read_pins` reads the pin set and the blocked-folder report for this run.
+    /// Why:
+    /// Only the toolchain and tree passes need it,
+    /// and it is called just before the first of them.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// readPins(deadline: Deadline): [Pins, string[]]
+    /// ```
+    fn read_pins(&mut self, deadline: &Deadline) -> (Pins, Vec<String>);
+
+    /// What:
+    /// `run_step` runs one mechanism and answers its report.
+    /// Why:
+    /// The walk prints the report's lines and records its resume position after a long pass.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// runStep(mechanism: Mechanism, deadline: Deadline, progress: Progress, pinned: Pins): MechanismReport
+    /// ```
+    fn run_step(
+        &mut self,
+        mechanism: Mechanism,
+        deadline: &Deadline,
+        progress: &Progress,
+        pinned: &Pins,
+    ) -> MechanismReport;
+}
+
+/// What:
+/// `struct RealMechanismSteps<'a>` is the real pin reader and mechanism dispatcher a run hands its walk.
+/// Why:
+/// It holds the run's borrowed facts for the walk without a closure that captures them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class RealMechanismSteps { constructor(readonly order, readonly options, readonly environment, readonly checkouts, readonly base, readonly cargoHome, readonly rustupHome, readonly fallbackSettings) {} }
+/// ```
+struct RealMechanismSteps<'a> {
+    /// The selected mechanisms in the order the walk takes them.
+    order: &'a [Mechanism],
+    /// What the caller asked the run for.
+    options: &'a RunOptions,
+    /// The process table the guards read.
+    environment: &'a GuardEnvironment,
+    /// The checkouts the run found.
+    checkouts: &'a [PathBuf],
+    /// The host build base when the Cargo configuration has one.
+    base: Option<&'a Path>,
+    /// The cargo home the registry and git checkouts live under.
+    cargo_home: &'a Path,
+    /// The rustup home the toolchains and settings live under.
+    rustup_home: &'a Path,
+    /// The rustup settings file the pin read falls back to.
+    fallback_settings: &'a Path,
+}
+
+/// The real steps a run hands its walk.
+impl MechanismSteps for RealMechanismSteps<'_> {
+    /// What:
+    /// `read_pins` reads the shared pin set and blocked-folder report once for this run.
+    /// Why:
+    /// The toolchain and tree passes ask the same set,
+    /// and the walk calls this just before the first of them.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// readPins(deadline: Deadline): [Pins, string[]] { return pinsForRun(this.order, this.checkouts, join(this.rustupHome, 'settings.toml'), this.base, this.fallbackSettings, deadline) }
+    /// ```
+    fn read_pins(&mut self, deadline: &Deadline) -> (Pins, Vec<String>) {
+        return pins_for_run(
+            self.order,
+            self.checkouts,
+            &self.rustup_home.join("settings.toml"),
+            self.base,
+            self.fallback_settings,
+            deadline,
+        );
+    }
+
+    /// What:
+    /// `run_step` builds the mechanism's context and calls the production dispatcher.
+    /// Why:
+    /// This is the real run's one place that turns the walk's arguments into a mechanism report.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// runStep(mechanism, deadline, progress, pinned): MechanismReport { return runMechanism(mechanism, new RunContext(...)) }
+    /// ```
+    fn run_step(
+        &mut self,
+        mechanism: Mechanism,
+        deadline: &Deadline,
+        progress: &Progress,
+        pinned: &Pins,
+    ) -> MechanismReport {
+        // What: `context` is what one mechanism is given when the run reaches it.
+        // Why: the dispatcher reads the run's options, deadline, environment, checkouts, pin set and base from it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const context = new RunContext(this.options, deadline, this.environment, this.checkouts, pinned, this.base, this.cargoHome, this.rustupHome, progress)
+        // ```
+        let context: RunContext = RunContext {
+            options: self.options,
+            deadline: *deadline,
+            environment: self.environment,
+            checkouts: self.checkouts,
+            pinned,
+            base: self.base,
+            cargo_home: self.cargo_home,
+            rustup_home: self.rustup_home,
+            progress,
+        };
+        return run_mechanism(mechanism, &context);
+    }
+}
+
+/// What:
 /// `fn run_mechanisms(...)` walks the selected mechanisms in order,
 /// reads pins lazily,
 /// and records where a long pass stopped.
 /// Why:
 /// The walk is the one place the run's order is applied,
-/// and taking the pin read and the step as closures lets a control run stand-ins through the same order and progress record.
+/// and taking a `MechanismSteps` lets a control run stand-ins through the same order and progress record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runMechanisms(order: Mechanism[], options: RunOptions, deadline: Deadline, state: string | undefined, progress: Progress, summary: string[], readPins: (deadline: Deadline) => [Pins, string[]], runStep: (mechanism: Mechanism, deadline: Deadline, progress: Progress, pinned: Pins) => MechanismReport): void
+/// function runMechanisms(order: Mechanism[], options: RunOptions, deadline: Deadline, state: string | undefined, progress: Progress, summary: string[], steps: MechanismSteps): void
 /// ```
-fn run_mechanisms<P, R>(
+fn run_mechanisms<S>(
     order: &[Mechanism],
     options: &RunOptions,
     deadline: &Deadline,
     state: Option<&Path>,
     progress: &mut Progress,
     summary: &mut Vec<String>,
-    mut read_pins: P,
-    mut run_step: R,
+    steps: &mut S,
 ) where
-    P: FnMut(&Deadline) -> (Pins, Vec<String>),
-    R: FnMut(Mechanism, &Deadline, &Progress, &Pins) -> MechanismReport,
+    S: MechanismSteps,
 {
     // What: `pinned` is the pin set every pin-consulting mechanism receives, empty until the first pin read.
     // Why: records and Podman consult no pins, so no pin file is read before them.
@@ -395,7 +514,7 @@ fn run_mechanisms<P, R>(
             // ```ts
             // const [found, lines] = readPins(deadline)
             // ```
-            let (found, lines): (Pins, Vec<String>) = read_pins(deadline);
+            let (found, lines): (Pins, Vec<String>) = steps.read_pins(deadline);
             pinned = found;
             pins_read = true;
             say(summary, lines);
@@ -407,7 +526,7 @@ fn run_mechanisms<P, R>(
         // ```ts
         // const report = runStep(mechanism, deadline, progress, pinned)
         // ```
-        let report: MechanismReport = run_step(*mechanism, deadline, &*progress, &pinned);
+        let report: MechanismReport = steps.run_step(*mechanism, deadline, &*progress, &pinned);
         say(summary, report.lines);
         // What: a non-dry run records the position of a long pass after its step returns.
         // Why: a pass the deadline cut continues where it stopped, and a dry run records no position at all.
