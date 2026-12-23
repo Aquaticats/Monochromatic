@@ -17,6 +17,19 @@
 /// Import filesystem operations for logs,
 /// state and markers.
 use std::fs;
+/// Import the standard file open options the stand-in writes its log and state with.
+///
+/// What:
+///     `OpenOptions` builds a file handle with chosen create,
+///     append and truncate flags;
+///     its sibling `fs::write` would overwrite the log on every call.
+/// Why:
+///     the stand-in appends each call record to its log and writes state files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { appendFileSync } from 'node:fs';
+/// ```
 use std::fs::OpenOptions;
 /// Import `Write` for log lines and child streams.
 use std::io::Write;
@@ -27,10 +40,35 @@ use std::path::{
 };
 /// Import exit status and timing types.
 use std::process::ExitCode;
+/// Import the duration and instant the stand-in measures its pauses with.
+///
+/// What:
+///     `Duration` is a span of time and `Instant` a point on the monotonic clock;
+///     their sibling `SystemTime` can jump when the clock is adjusted.
+/// Why:
+///     a stand-in holding until a release file appears measures its wait and deadline with these.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const started = Date.now();
+/// ```
 use std::time::{
     Duration,
     Instant,
 };
+/// Import the serializer that writes the stand-in's recorded calls as JSON.
+///
+/// What:
+///     `Serialize` derives the JSON writer for a record type;
+///     its sibling `Deserialize` reads JSON,
+///     which the stand-in never does for its records.
+/// Why:
+///     each recorded call is written to the log as one JSON line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.stringify(call);
+/// ```
 use serde::Serialize;
 
 /// Environment variable holding the stand-in call log path.
@@ -56,8 +94,9 @@ pub const RECORD_PATH_VARIABLE: &str = "WORKFLOW_STANDIN_RECORD_PATH";
 // ```ts
 // process.on('SIGTERM', () => {});
 // ```
+/// Wraps the C library's `signal` so a stand-in can ignore `SIGTERM`.
 unsafe extern "C" {
-    // Set one signal's disposition and answer the previous one.
+    /// Set one signal's disposition and answer the previous one.
     fn signal(
         signum: i32,
         handler: usize,

@@ -25,6 +25,19 @@ use std::path::{
 use std::process::ExitCode;
 /// Import the sleep used by the overflow answer.
 use std::time::Duration;
+/// Import the serializer that writes each answer as JSON.
+///
+/// What:
+///     `Serialize` derives the JSON writer for a record type;
+///     its sibling `Deserialize` reads JSON,
+///     which the stand-in never does for its answers.
+/// Why:
+///     each Podman answer the stand-in prints is serialized from these records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.stringify(answer);
+/// ```
 use serde::Serialize;
 
 /// Import shared stand-in helpers.
@@ -52,8 +65,11 @@ use crate::test_container_workflow_standin_common::{
 /// Podman's JSON report of its security settings.
 #[derive(Serialize)]
 struct SecurityReport {
+    /// Whether Podman reports the seccomp profile as enabled.
     #[serde(rename = "seccompEnabled")]
     seccomp_enabled: bool,
+    /// The seccomp profile path Podman reports,
+    /// absent when it names none.
     #[serde(rename = "seccompProfilePath", skip_serializing_if = "Option::is_none")]
     seccomp_profile_path: Option<String>,
 }

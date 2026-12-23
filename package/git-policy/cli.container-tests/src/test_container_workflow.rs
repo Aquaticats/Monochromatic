@@ -19,6 +19,18 @@
 
 /// Import ordered environment and path types.
 use std::collections::BTreeMap;
+/// Import the borrowed filesystem path type.
+///
+/// What:
+///     `Path` is a borrowed filesystem path and `PathBuf` its owned sibling;
+///     `BTreeMap` keeps the environment in deterministic order.
+/// Why:
+///     the workflow body reads the checkout and working directory as borrows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // readonly paths and a plain string map.
+/// ```
 use std::path::Path;
 
 /// Import the shared disk weight options type.
@@ -42,6 +54,18 @@ use crate::gate_checks_test_base_layers::TestBaseLocations;
 /// Import the gate live build context prefix,
 /// error and image name listing.
 use crate::gate_live_build_image_cleanup::local_gate_live_image_names;
+/// Import the prefix of the disposable build context folder.
+///
+/// What:
+///     `GATE_LIVE_BUILD_CONTEXT_PREFIX` is the name prefix the gate gives a disposable build context folder;
+///     its sibling a fixed folder name would make two runs share one context.
+/// Why:
+///     the workflow names its build context folder with this prefix and its run id.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GATE_LIVE_BUILD_CONTEXT_PREFIX } from './gate-live-build-types.ts';
+/// ```
 use crate::gate_live_build_types::GATE_LIVE_BUILD_CONTEXT_PREFIX;
 /// Import the manifest run container builder.
 use crate::gate_manifest_run_containers::gate_run_containers_of as manifest_run_containers_of;
@@ -50,8 +74,31 @@ use crate::gate_manifest_image_tag::{
     NATIVE_TEST_IMAGE_REPOSITORY,
     gate_image_tag_of,
 };
-/// Import the gate run line and run containers naming adapter.
+/// Import the run containers naming adapter.
+///
+/// What:
+///     `GateLivePairNaming` names the containers the gate pair runs by their role;
+///     its sibling a fixed name would collide with another run's container.
+/// Why:
+///     the workflow records each container ID under the role name this adapter gives it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GateLivePairNaming } from './gate-live-pair-naming.ts';
+/// ```
 use crate::gate_live_pair_naming::GateLivePairNaming;
+/// Import the line a gate prints once before any container starts.
+///
+/// What:
+///     `gate_run_line_of` builds the line naming the run id and copied Podman configuration;
+///     its sibling a bare log line would not give the run's evidence a stable search key.
+/// Why:
+///     the workflow prints it before the first container starts and prints the evidence line after.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { gateRunLineOf } from './image-retention-gate-identity.ts';
+/// ```
 use crate::image_retention_gate_identity::gate_run_line_of;
 /// Import the native context creator.
 use crate::image_retention_scratch::{
@@ -60,6 +107,18 @@ use crate::image_retention_scratch::{
 };
 /// Import the production Podman security reporter and profile builder.
 use crate::gate_profile_podman_report::PlainPodmanSecurity;
+/// Import the chooser of the gate containers' seccomp profile.
+///
+/// What:
+///     `syscall_profile_for_the_gate_containers` reads the profile and returns the arguments the gate containers take;
+///     its sibling a fixed profile would ignore what the gate profile reader found.
+/// Why:
+///     the workflow runs its gate containers under the chosen seccomp profile.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { syscallProfileForTheGateContainers } from './gate-profile-syscall-profile.ts';
+/// ```
 use crate::gate_profile_syscall_profile::syscall_profile_for_the_gate_containers;
 /// Import the sidecar lock check and diagnostic formatter.
 use crate::sidecar_locks_problems::{
@@ -68,18 +127,78 @@ use crate::sidecar_locks_problems::{
 };
 /// Import this group's workflow modules.
 use crate::test_container_workflow_arguments::parse_test_container_workflow_arguments;
+/// Import the base image command layer of one workflow environment.
+///
+/// What:
+///     `TestContainerWorkflowBaseLayers` is the base image command layer bound to one workflow
+///     environment and scratch folder;
+///     its sibling a raw runner would repeat the bounded command setup at each stage.
+/// Why:
+///     the workflow ensures the base image and builds the derived one through this layer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TestContainerWorkflowBaseLayers } from './test-container-workflow-base-layers.ts';
+/// ```
 use crate::test_container_workflow_base_layers::TestContainerWorkflowBaseLayers;
+/// Import the check pair run and its bounds.
+///
+/// What:
+///     `TestContainerWorkflowChecksInput` is the borrowed record of one check pair run,
+///     `run_test_container_workflow_checks` runs the bound suite and Clippy containers,
+///     `shared_gate_container_limits` is the Podman flag list both take,
+///     and `test_container_workflow_bounds` builds the bounds once for the manifest and both runs;
+///     their sibling a second bounds computation would probe the disk weight again.
+/// Why:
+///     the workflow runs its two checks under one pair of bounds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runTestContainerWorkflowChecks, sharedGateContainerLimits, testContainerWorkflowBounds, type TestContainerWorkflowChecksInput } from './test-container-workflow-checks.ts';
+/// ```
 use crate::test_container_workflow_checks::{
     TestContainerWorkflowChecksInput,
     run_test_container_workflow_checks,
     shared_gate_container_limits,
     test_container_workflow_bounds,
 };
+/// Import the build context fill and its input record.
+///
+/// What:
+///     `fill_test_container_workflow_context_in_environment` fills one build context with the snapshot,
+///     stand-ins,
+///     vendored sources and Containerfile,
+///     and `TestContainerWorkflowContextInput` holds the caller paths and limits it takes;
+///     their sibling a fresh copy in this file would drift from the context stage.
+/// Why:
+///     the workflow fills its disposable build context before building the image.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { fillTestContainerWorkflowContextInEnvironment, type TestContainerWorkflowContextInput } from './test-container-workflow-context.ts';
+/// ```
 use crate::test_container_workflow_context::{
     TestContainerWorkflowContextInput,
     fill_test_container_workflow_context_in_environment,
 };
+/// Import the workflow's refusal type.
 use crate::test_container_workflow_error::TestContainerWorkflowError;
+/// Import the evidence writers of the run.
+///
+/// What:
+///     `create_test_container_workflow_evidence` makes the run's unique evidence folder,
+///     `evidence_line` builds the line the run prints after its first manifest write,
+///     `make_test_container_workflow_manifest` builds the run manifest from the workflow fields,
+///     `write_test_container_workflow_manifest` writes it once,
+///     and `write_test_container_workflow_passed` writes `passed.json` after both checks pass;
+///     `TestContainerWorkflowManifestInput` is the manifest input the workflow has after the build.
+/// Why:
+///     the workflow records its evidence and manifest through these writers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { createTestContainerWorkflowEvidence, evidenceLine, makeTestContainerWorkflowManifest, writeTestContainerWorkflowManifest, writeTestContainerWorkflowPassed, type TestContainerWorkflowManifestInput } from './test-container-workflow-evidence.ts';
+/// ```
 use crate::test_container_workflow_evidence::{
     TestContainerWorkflowManifestInput,
     create_test_container_workflow_evidence,
@@ -88,6 +207,20 @@ use crate::test_container_workflow_evidence::{
     write_test_container_workflow_manifest,
     write_test_container_workflow_passed,
 };
+/// Import the test image build step and its input record.
+///
+/// What:
+///     `build_test_container_workflow_image` builds the gate test image,
+///     inspects its ID and removes the image it replaced,
+///     and `TestContainerWorkflowImageInput` holds the inputs that pass takes;
+///     their sibling a bare Podman build here would skip the cleanup of the replaced image.
+/// Why:
+///     the workflow builds its derived test image before running the checks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { buildTestContainerWorkflowImage, type TestContainerWorkflowImageInput } from './test-container-workflow-image.ts';
+/// ```
 use crate::test_container_workflow_image::{
     TestContainerWorkflowImageInput,
     build_test_container_workflow_image,
