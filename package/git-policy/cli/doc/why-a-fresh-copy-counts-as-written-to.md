@@ -477,6 +477,18 @@ The comparison is therefore seconds to tens of seconds of metadata reads on this
 not a content scan:
 no file bytes were read except `.git/index`.
 
+## Linter
+
+The page itself reports nothing under
+`monochromatic-lint --max-warnings 0 package/git-policy/cli/doc/why-a-fresh-copy-counts-as-written-to.md`
+(exit 0).
+The package-wide `monochromatic-lint --max-warnings 0 package/git-policy/cli` reports one existing warning,
+`rust/avoidable-closure` at
+`package/git-policy/cli/src/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_compare_clone_unmount.rs:230`.
+That file is wrapper code this task did not change.
+No test or guard was added;
+this task changes no code.
+
 ## The one change I would make
 
 For the frozen-proof settle before any fill writes,
