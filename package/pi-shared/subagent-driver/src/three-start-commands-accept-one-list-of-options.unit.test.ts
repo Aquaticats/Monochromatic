@@ -102,7 +102,14 @@ function wordsOfOptions(
      Whether this option is the case's own, whose value is one above the shared one.
      */
     const bump = (name === varied) ? 1 : 0;
-    return `--${name}=${String(MINIMUM_CPU_PERCENT_OF_A_RUN + index + bump,)}`;
+    /**
+     The valid value for this option, drawn from the shared constant.
+     */
+    const value = String(MINIMUM_CPU_PERCENT_OF_A_RUN + index + bump,);
+    if (name.endsWith('-folder',)) {
+      return `--${name}=/${value}`;
+    }
+    return `--${name}=${value}`;
   },);
 }
 

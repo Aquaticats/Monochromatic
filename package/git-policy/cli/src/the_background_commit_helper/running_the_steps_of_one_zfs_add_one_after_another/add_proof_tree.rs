@@ -24,7 +24,10 @@
 //! ```
 
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::SiblingMetadata;
-use super::add_proof_tree_entry::add_entry;
+use super::add_proof_tree_entry::{
+    FolderFacts,
+    add_entry,
+};
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::{
     publish_fill_tree,
     publish_origin_proof,
@@ -140,7 +143,9 @@ fn walk_tree(
         let (target, mut also_copy) = match &mut copied {
             CopiedGit::Retain if relative == Path::new(".git") => continue,
             CopiedGit::Separate(git) if relative.starts_with(".git") => (&mut **git, None),
-            CopiedGit::Upgrade(git) if relative.starts_with(".git") => (&mut hasher, Some(&mut **git)),
+            CopiedGit::Upgrade(git) if relative.starts_with(".git") => {
+                (&mut hasher, Some(&mut **git))
+            }
             _ => (&mut hasher, None),
         };
         let components: Vec<OsString> = relative.iter().map(OsString::from).collect();
@@ -180,7 +185,14 @@ fn walk_tree(
             // Reuse the folder's path allocation across its entries.
             relative.push(&name);
             encoded.clear();
-            add_entry(&mut encoded, relative.as_path(), siblings.directory, &name, &metadata)?;
+            add_entry(
+                &mut encoded,
+                relative.as_path(),
+                siblings.directory,
+                &name,
+                &metadata,
+                FolderFacts::RollbackRecord,
+            )?;
             target.update(&encoded);
             if let Some(second) = also_copy.as_deref_mut() {
                 second.update(&encoded);
