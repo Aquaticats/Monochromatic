@@ -11,10 +11,12 @@
 //! the session file and the cache actor all need the same whole-MB conversions and wording,
 //! and truepeak-core's `cache_budget` owns the byte caps they map to.
 
-/// Imports `OnceLock`, which caches the device's memory sizes read once per process.
+/// Imports `OnceLock`,
+/// which caches the device's memory sizes read once per process.
 use std::sync::OnceLock;
 
-/// Imports `cache_budget`, which owns the automatic and chosen byte caps.
+/// Imports `cache_budget`,
+/// which owns the automatic and chosen byte caps.
 use truepeak_core::cache_budget;
 
 /// What:
@@ -72,7 +74,8 @@ struct DeviceMemory {
 /// What:
 /// `DEVICE_MEMORY` caches the one memory read for this process.
 /// Why:
-/// every projection and every step asks for these sizes, and the device's memory does not change while the app runs.
+/// every projection and every step asks for these sizes,
+/// and the device's memory does not change while the app runs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -83,7 +86,8 @@ static DEVICE_MEMORY: OnceLock<DeviceMemory> = OnceLock::new();
 /// What:
 /// `device_memory` reads the device memory once and returns the cached sizes.
 /// Why:
-/// the projection, the session load and the stepper all need the same two whole-MB figures.
+/// the projection,
+/// the session load and the stepper all need the same two whole-MB figures.
 fn device_memory() -> &'static DeviceMemory {
     // What:     Fill the cache on the first call and return it on every later call. Tail expression.
     // Why:      A second sysinfo query on a projection path would slow every window update.
@@ -457,7 +461,8 @@ pub fn step_megabytes(
 /// the automatic size while Automatic holds,
 /// otherwise the chosen size.
 /// Why:
-/// D144 and the brief require "Automatic, up to N MB on this device" or "Up to N MB".
+/// D144 and the brief require "Automatic,
+/// up to N MB on this device" or "Up to N MB".
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

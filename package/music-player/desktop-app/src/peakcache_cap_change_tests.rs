@@ -106,7 +106,8 @@ fn listed_row(path: &Path) -> truepeak_core::PrivacyCacheListed {
 /// What:
 /// `fixture` builds an actor with five seeded measured tracks and an opened library.
 /// Why:
-/// the tests seed gains, enable preload state and then apply a cap change.
+/// the tests seed gains,
+/// enable preload state and then apply a cap change.
 fn fixture(tag: &str) -> Fixture {
     // What:     Create five track files under a disposable directory.
     // Why:      The library records and the page catalog need real files.
@@ -227,7 +228,8 @@ fn fixture(tag: &str) -> Fixture {
 }
 
 /// What:
-/// `seed_table_and_preload_state` gives the actor held gains, a finished preload and startable tracks.
+/// `seed_table_and_preload_state` gives the actor held gains,
+/// a finished preload and startable tracks.
 /// Why:
 /// the tests then watch what a cap change does to the table and the preload flag.
 fn seed_table_and_preload_state(fixture: &mut Fixture) {
@@ -288,7 +290,8 @@ fn a_higher_cap_schedules_a_preload_again_and_keeps_held_gains() {
     );
 }
 
-/// A lower cap evicts at once, starts no preload and keeps every startable gain.
+/// A lower cap evicts at once,
+/// starts no preload and keeps every startable gain.
 #[test]
 fn a_lower_cap_evicts_at_once_and_starts_no_preload() {
     let mut fixture = fixture("lower");
@@ -345,7 +348,8 @@ fn a_lower_cap_evicts_at_once_and_starts_no_preload() {
 /// `a_lower_cap_evicts_non_startable_entries_and_keeps_the_open_page` fills the table past one MB's share,
 /// marks the open page startable and lowers the cap to one MB.
 /// Why:
-/// the table must evict at once, keeping the tracks that can start next longest.
+/// the table must evict at once,
+/// keeping the tracks that can start next longest.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

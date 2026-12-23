@@ -106,7 +106,8 @@ mod ui_text_size;
 /// What:
 ///     `mod ui_memory;` loads the window binding for the Memory for track levels setting (D144).
 /// Why:
-///     The Settings row, the Memory page and the cache actor share one apply path there.
+///     The Settings row,
+///     the Memory page and the cache actor share one apply path there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

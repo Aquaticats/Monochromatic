@@ -83,7 +83,8 @@ pub mod session;
 /// What:
 /// `pub mod memory_limit;` the memory limit for track levels (`src/memory_limit.rs`).
 /// Why:
-/// its whole-MB rules, wording and stored-field reader are pure logic shared by the session file,
+/// its whole-MB rules,
+/// wording and stored-field reader are pure logic shared by the session file,
 /// the Settings page and the cache actor.
 ///
 /// In TS you'd write (pseudocode):

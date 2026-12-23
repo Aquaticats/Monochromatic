@@ -101,7 +101,8 @@ pub(crate) fn close_memory_page(window: &AppWindow) {
 }
 
 /// What:
-/// `wire_callbacks` registers the Memory row, the page's Back and the typed-size callback.
+/// `wire_callbacks` registers the Memory row,
+/// the page's Back and the typed-size callback.
 /// Why:
 /// split from the app's start so the window tests register the same callbacks.
 pub(crate) fn wire_callbacks(app: &AppWindow) {

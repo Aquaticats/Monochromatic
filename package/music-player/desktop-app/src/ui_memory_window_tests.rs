@@ -5,7 +5,8 @@
 //! the reset to Automatic,
 //! the spoken names,
 //! the saves and a failed save,
-//! and the layout at six digits, at the narrowest window and at both text size ends.
+//! and the layout at six digits,
+//! at the narrowest window and at both text size ends.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -141,7 +142,8 @@ fn clear_records() {
 }
 
 /// What:
-/// `window_at` builds a window at `width` with recording savers, a recording actor applier and a library loaded.
+/// `window_at` builds a window at `width` with recording savers,
+/// a recording actor applier and a library loaded.
 /// Why:
 /// every test starts from the same empty records and the same invented library.
 fn window_at(width: f32) -> AppWindow {
@@ -367,7 +369,8 @@ fn previous_power(value: usize) -> Option<usize> {
 /// the window test checks that a failed save wrote a warning without touching stderr.
 #[derive(Clone)]
 struct SharedBuffer {
-    /// Bytes written so far, shared with the test.
+    /// Bytes written so far,
+    /// shared with the test.
     bytes: std::sync::Arc<std::sync::Mutex<Vec<u8>>>,
 }
 
@@ -385,7 +388,8 @@ impl std::io::Write for SharedBuffer {
         return Ok(bytes.len());
     }
 
-    /// Does nothing, because an in-memory buffer needs no flushing.
+    /// Does nothing,
+    /// because an in-memory buffer needs no flushing.
     fn flush(&mut self) -> std::io::Result<()> {
         return Ok(());
     }
@@ -393,7 +397,8 @@ impl std::io::Write for SharedBuffer {
 
 /// Hands the subscriber one handle on the shared buffer per record.
 impl<'writer> tracing_subscriber::fmt::MakeWriter<'writer> for SharedBuffer {
-    /// The writer type, which is this same buffer handle.
+    /// The writer type,
+    /// which is this same buffer handle.
     type Writer = SharedBuffer;
 
     /// Returns another handle on the shared buffer.
@@ -436,7 +441,9 @@ fn the_memory_row_shows_automatic_and_its_automatic_size() {
     assert_eq!(row.accessible_description().as_deref(), Some(expected.as_str()));
 }
 
-/// The Memory row opens its own page in both forms, marks the row selected wide, and Back returns.
+/// The Memory row opens its own page in both forms,
+/// marks the row selected wide,
+/// and Back returns.
 #[test]
 fn the_memory_row_opens_its_page_in_both_forms() {
     let wide = page_at(WIDE_WIDTH);
@@ -540,7 +547,8 @@ fn minus_and_plus_step_between_powers_of_two_and_save() {
     assert_eq!(limit(), Some(next));
 }
 
-/// The typed number applies on Enter and on leaving, clamps outside the range and an empty field keeps the old value.
+/// The typed number applies on Enter and on leaving,
+/// clamps outside the range and an empty field keeps the old value.
 #[test]
 fn the_typed_number_applies_clamps_and_keeps_the_old_value_when_empty() {
     let app = page_at(NARROW_WIDTH);
@@ -592,7 +600,8 @@ fn the_typed_number_applies_clamps_and_keeps_the_old_value_when_empty() {
     assert_eq!(saves().len(), before, "an empty field saves nothing");
 }
 
-/// The reset is active only when a size was chosen, restores Automatic and saves it.
+/// The reset is active only when a size was chosen,
+/// restores Automatic and saves it.
 #[test]
 fn the_reset_returns_to_automatic_only_when_a_size_was_chosen() {
     let app = page_at(NARROW_WIDTH);
@@ -614,7 +623,10 @@ fn the_reset_returns_to_automatic_only_when_a_size_was_chosen() {
     assert_eq!(applied().last(), Some(&None));
 }
 
-/// The number speaks its name, value and unit, each button the size it leads to, and the reset what it does.
+/// The number speaks its name,
+/// value and unit,
+/// each button the size it leads to,
+/// and the reset what it does.
 #[test]
 fn the_spoken_names_match_the_shown_size_and_the_actions() {
     let app = page_at(NARROW_WIDTH);
@@ -645,7 +657,8 @@ fn the_spoken_names_match_the_shown_size_and_the_actions() {
     );
 }
 
-/// A failed save leaves the limit in force, still reaches the actor and logs the error.
+/// A failed save leaves the limit in force,
+/// still reaches the actor and logs the error.
 #[test]
 fn a_failed_save_keeps_the_limit_in_force_and_logs_the_error() {
     let app = page_at(NARROW_WIDTH);
@@ -686,7 +699,8 @@ fn selecting_another_row_leaves_the_memory_page_for_its_editor() {
     );
 }
 
-/// The stepper and reset keep their target sizes, the fixed stepper width and the row geometry.
+/// The stepper and reset keep their target sizes,
+/// the fixed stepper width and the row geometry.
 #[test]
 fn the_memory_controls_keep_their_targets_and_fixed_geometry() {
     let app = page_at(NARROW_WIDTH);

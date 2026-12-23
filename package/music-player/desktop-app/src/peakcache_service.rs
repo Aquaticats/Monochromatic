@@ -286,7 +286,8 @@ mod actor_gains_tests;
 /// What:
 ///     `mod cap_change_tests;` attaches the tests of the memory-limit actor message and opening limit.
 /// Why:
-///     The cap change touches the library, the table and the preload schedule as one actor operation.
+///     The cap change touches the library,
+///     the table and the preload schedule as one actor operation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

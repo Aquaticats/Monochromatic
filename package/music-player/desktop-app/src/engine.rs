@@ -498,7 +498,8 @@ pub struct Engine {
     /// What:
     ///     `cache` is a clone of the peak-cache actor handle for the Settings page to send a memory limit.
     /// Why:
-    ///     The worker owns the controller's handle; the window reaches the same actor through this clone without
+    ///     The worker owns the controller's handle;
+    ///     the window reaches the same actor through this clone without
     ///     waiting for the worker thread.
     ///
     /// In TS you'd write (pseudocode):

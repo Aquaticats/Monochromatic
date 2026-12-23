@@ -96,7 +96,8 @@ pub enum KeyRoute {
     /// What:
     ///     `Memory` is the Memory page that the Memory for track levels row of Settings opens.
     /// Why:
-    ///     Escape on that page is classified as Back, as on the Text size page.
+    ///     Escape on that page is classified as Back,
+    ///     as on the Text size page.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

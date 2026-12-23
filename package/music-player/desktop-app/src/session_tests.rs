@@ -767,7 +767,8 @@ fn a_corrupt_memory_limit_becomes_automatic_and_is_logged() {
     assert!(log.contains("WARN"), "a warning is logged: {log}");
 }
 
-/// Zero, negative and fractional stored limits all mean Automatic.
+/// Zero,
+/// negative and fractional stored limits all mean Automatic.
 #[test]
 fn out_of_range_stored_memory_limits_mean_automatic() {
     for value in ["0", "-4", "12.5", "true", "\"64\""] {

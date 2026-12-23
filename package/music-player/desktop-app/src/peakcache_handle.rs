@@ -275,8 +275,10 @@ impl CacheHandle {
     }
 
     /// What:
-    ///     `pub(crate) fn set_memory_limit(&self, chosen)` sends the chosen whole-MB limit, or Automatic when
-    ///     `chosen` is `None`, to the actor without waiting for an answer.
+    ///     `pub(crate) fn set_memory_limit(&self, chosen)` sends the chosen whole-MB limit,
+    ///     or Automatic when
+    ///     `chosen` is `None`,
+    ///     to the actor without waiting for an answer.
     /// Why:
     ///     The Settings page applies a new memory limit at once while the app runs;
     ///     the actor turns it into the shared cap and its transient budget and applies both together.

@@ -67,7 +67,8 @@ type SaveMemoryLimit = fn(Option<usize>) -> std::io::Result<()>;
 /// What:
 /// `ApplyMemoryLimit` is the callable that hands a new limit to the running cache actor.
 /// Why:
-/// the window module sends through a closure the engine's handle, and its tests can plug in a recorder.
+/// the window module sends through a closure the engine's handle,
+/// and its tests can plug in a recorder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -103,7 +104,8 @@ pub(crate) fn replace_saver(saver: SaveMemoryLimit) {
 /// What:
 /// `set_applier` gives this thread the callable that hands a new limit to the cache actor.
 /// Why:
-/// production passes the engine's handle through it, and a window test can record what would be sent.
+/// production passes the engine's handle through it,
+/// and a window test can record what would be sent.
 pub(crate) fn set_applier(applier: impl Fn(Option<usize>) + 'static) {
     APPLIER.set(Some(Box::new(applier)));
 }
@@ -134,7 +136,8 @@ pub(crate) fn load_into_state() {
 }
 
 /// What:
-/// `wire_callbacks` registers the memory setting's step, reset and page callbacks.
+/// `wire_callbacks` registers the memory setting's step,
+/// reset and page callbacks.
 /// Why:
 /// split from `load_into_state` so the window tests register the same callbacks without reading the user's session file.
 pub(crate) fn wire_callbacks(app: &AppWindow) {
