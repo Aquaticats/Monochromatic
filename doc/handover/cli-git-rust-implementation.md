@@ -159,26 +159,20 @@ Still open:
   Windows left alone).
   Left:
   no Beam template has reached 24 hours yet.
-- **One start path for Pi agents.**
-  The owner,
-  2026-12-23:
-  "This is a good opportunity to de-dup start paths too."
-  [The map and the plan](../planning/one-start-path-for-pi-runs.md).
-  On `main`:
-  one list of options,
-  one table of defaults,
-  one check of the values,
-  one writer of the option words,
-  and one start sequence that the launcher and the pool gate both call (tasks 1 and 2).
-  Next:
-  task 3 (send-back,
-  reviews,
-  fixes and the wake),
-  then task 4 (the skill and the README).
-- **A full quota is asked once in a pass.**
-  In a real run `mvm` left a region whose `C3_CPUS` quota was full and got a machine in another,
-  after it had asked five times for the same quota.
-  `fix/mvm-cli-a-full-quota-of-one-family-leads-to-the-next-machine` leaves the rest of that family in that region out.
+- **The Btrfs controls have no regular home** (found on 2026-12-23).
+  In the container of the wrapper's gate 255 different controls end with `BTRFS CONTROL NOT RUN` and count as passed,
+  and this computer has no Btrfs folder any more.
+  On a rented machine with its Btrfs fixture all but two ran,
+  and two tests of the program were out of date since `93e66f79aa7`.
+  Until the gate runs them,
+  run `native.rented.test` and `native.rented.test.binary` before a release.
+- **GitHub's check skips the closure rule** `rust/avoidable-closure`,
+  because its runner has no `cargo-dylint`,
+  and the step stays green.
+  Three errors stood on `main` for two days that way.
+  The cost on a machine of that size is being measured;
+  whether packages without their system libraries may be skipped there is the owner's decision
+  ([needs of a runner](../planning/closure-lint-everywhere.md)).
 - [Issue 7197](https://github.com/Aquaticats/Monochromatic/issues/7197) closes when the commit service has backed up a linked worktree with a new LFS file.
 
 The next guest run of the checkout boot check should be one whole run,
