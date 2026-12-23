@@ -194,6 +194,9 @@ pub(crate) fn question_allowed(
     if entry.direction != wfwc_rule_core::Direction::Outgoing {
         return false;
     }
+    if !matches!(entry.protocol, RefusalProtocol::Tcp | RefusalProtocol::Udp) {
+        return false;
+    }
     let signer: Option<String> = core.signer_for_present(&entry.program);
     let answers = answers_for_file(
         core.data.rules.as_slice(),
@@ -209,6 +212,29 @@ pub(crate) fn question_allowed(
     }
     return true;
 }
+/// What:
+///     `question_is_quiet` says whether the same program and destination recently failed to ask.
+/// Why:
+///     A failed window must not start an endless row for one hammering program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function questionIsQuiet(core: ServiceCore, event: UndecidedEvent, now: number): boolean
+/// ```
+pub(crate) fn question_is_quiet(
+    core: &ServiceCore,
+    event: &wfwc_service_messages::UndecidedEvent,
+    now_unix_seconds: i64,
+) -> bool {
+    let wanted: crate::popup_types::QuestionKey = crate::popup_types::question_key(event);
+    for quiet in &core.quiet_questions {
+        if quiet.key == wanted && now_unix_seconds < quiet.until_unix_seconds {
+            return true;
+        }
+    }
+    return false;
+}
+
 /// What:
 ///     `port_protocol_matches` compares a stored port protocol with a refused protocol.
 /// Why:

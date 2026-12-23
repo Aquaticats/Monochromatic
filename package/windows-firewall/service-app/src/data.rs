@@ -266,6 +266,14 @@ pub struct ServiceData {
     pub older_rule_count: u32,
     /// When each watched folder was last fully checked.
     pub last_folder_checks: Vec<FolderCheckTime>,
+    /// The number given to the newest pop-up question;
+    /// `u64` holds it without a sign because it only grows.
+    #[serde(default)]
+    pub last_question_number: u64,
+    /// The ids of stored answers the pop-up countdown applied;
+    /// `String` matches the stored answer id.
+    #[serde(default)]
+    pub countdown_rule_ids: Vec<String>,
 }
 
 /// Building an empty state for a fresh service.
@@ -294,6 +302,8 @@ impl ServiceData {
             recording: false,
             older_rule_count: 0,
             last_folder_checks: Vec::new(),
+            last_question_number: 0,
+            countdown_rule_ids: Vec::new(),
         };
     }
 }

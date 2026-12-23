@@ -162,6 +162,12 @@ pub enum Request {
     Undo,
     /// Switch recording of refused connections on.
     SwitchRecordingOn,
+    /// Confirm the pending pop-up question with this number after Windows' permission window said yes.
+    ConfirmPendingQuestion {
+        /// The number the pop-up question was given;
+        /// `u64` holds it without a sign because it only grows.
+        number: u64,
+    },
 }
 
 /// What:
@@ -319,6 +325,29 @@ pub enum Remaining {
 }
 
 /// What:
+///     `DecidedBy` says who produced one stored answer:
+///     a person,
+///     or the pop-up countdown when nobody answered.
+///     Its sibling is a bare bool,
+///     which would not name the two cases at a call site.
+/// Why:
+///     The answers list says plainly which answers came from nobody answering.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type DecidedBy = 'person' | 'countdown';
+/// ```
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DecidedBy {
+    /// A person or a command made the answer.
+    #[default]
+    Person,
+    /// The pop-up countdown applied a block because nobody answered.
+    Countdown,
+}
+
+/// What:
 ///     `AnswerView` is one stored answer with how long it still lasts
 ///     and how many programs a folder answer covers.
 /// Why:
@@ -327,7 +356,7 @@ pub enum Remaining {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type AnswerView = { rule: Rule; remaining: Remaining; folder_program_count: number | null };
+/// type AnswerView = { rule: Rule; remaining: Remaining; folder_program_count: number | null; decided_by: DecidedBy };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct AnswerView {
@@ -338,6 +367,10 @@ pub struct AnswerView {
     /// How many programs a folder answer covers,
     /// or `None` for other answers.
     pub folder_program_count: Option<u32>,
+    /// Who produced the answer,
+    /// a person or the pop-up countdown.
+    #[serde(default)]
+    pub decided_by: DecidedBy,
 }
 
 /// What:

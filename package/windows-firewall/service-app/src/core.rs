@@ -98,6 +98,7 @@ use wfwc_rule_core::{
 use wfwc_service_messages::{
     AnswerView,
     AnswersView,
+    DecidedBy,
     Remaining,
     Reply,
     Request,
@@ -175,6 +176,14 @@ pub struct ServiceCore {
     pub data: ServiceData,
     /// The one undecided refusal that may become the open pop-up question.
     pub open_question: Option<UndecidedEvent>,
+    /// The number given to the open pop-up question,
+    /// or zero when none is open.
+    pub open_question_number: u64,
+    /// The answer waiting for Windows' permission window,
+    /// when one does.
+    pub pending_permission: Option<crate::popup_types::PendingPermission>,
+    /// Refused destinations that recently failed to show a window and must wait.
+    pub quiet_questions: Vec<crate::popup_types::QuietQuestion>,
     /// Watch roots queued by recent Windows folder notices,
     /// waiting for one scan each.
     pub notice_checks: Vec<WindowsPath>,
@@ -196,6 +205,9 @@ impl ServiceCore {
         return Self {
             data,
             open_question: None,
+            open_question_number: 0,
+            pending_permission: None,
+            quiet_questions: Vec::new(),
             notice_checks: Vec::new(),
         };
     }
@@ -385,10 +397,24 @@ impl ServiceCore {
                 }
                 _ => None,
             };
+            // `DecidedBy::Person` marks ordinary answers while a recorded countdown id marks the others.
+            let mut counted_down: bool = false;
+            for counted_id in &self.data.countdown_rule_ids {
+                if counted_id == &rule.id {
+                    counted_down = true;
+                    break;
+                }
+            }
+            let decided_by: DecidedBy = if counted_down {
+                DecidedBy::Countdown
+            } else {
+                DecidedBy::Person
+            };
             answers.push(AnswerView {
                 rule: rule.clone(),
                 remaining,
                 folder_program_count,
+                decided_by,
             });
         }
         return AnswersView {

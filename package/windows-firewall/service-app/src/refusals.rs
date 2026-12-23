@@ -43,6 +43,7 @@ use crate::data::StoppedState;
 use crate::refusals_questions::{
     entry_is_explained,
     question_allowed,
+    question_is_quiet,
 };
 /// What:
 ///     `wfwc_rule_core::{ Expiry, Rule, Target, answers_for_file, remove_ended }` decide active answers and expiry.
@@ -114,7 +115,7 @@ pub const MAX_STOPPED_PORTS: usize = 16;
 /// ```ts
 /// function isSvchost(path: string): boolean
 /// ```
-fn is_svchost(path: &str) -> bool {
+pub(crate) fn is_svchost(path: &str) -> bool {
     let wrapped: wfwc_rule_core::WindowsPath = wfwc_rule_core::WindowsPath::new(path);
     return match wrapped.file_name() {
         Some(name) => name.eq_ignore_ascii_case("svchost.exe"),
@@ -354,6 +355,9 @@ impl ServiceCore {
             remote_address: entry.remote_address.clone(),
             time: entry.last_time.clone(),
         };
+        if question_is_quiet(self, &undecided, now_unix_seconds) {
+            return RefusalOutcome::Known;
+        }
         if self.queue_undecided(undecided) {
             return RefusalOutcome::Queued;
         }
@@ -381,6 +385,8 @@ impl ServiceCore {
         if is_svchost(event.program.as_str()) {
             return false;
         }
+        self.data.last_question_number = self.data.last_question_number.saturating_add(1);
+        self.open_question_number = self.data.last_question_number;
         self.open_question = Some(event);
         return true;
     }
@@ -410,6 +416,8 @@ impl ServiceCore {
     /// closeQuestion(): UndecidedEvent | undefined
     /// ```
     pub fn close_question(&mut self) -> Option<UndecidedEvent> {
+        self.open_question_number = 0;
+        self.pending_permission = None;
         return self.open_question.take();
     }
 
@@ -453,6 +461,8 @@ impl ServiceCore {
         };
         if explained_question {
             self.open_question = None;
+            self.open_question_number = 0;
+            self.pending_permission = None;
         }
     }
 }

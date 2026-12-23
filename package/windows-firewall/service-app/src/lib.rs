@@ -189,6 +189,56 @@ pub mod paths;
 /// ```
 pub mod pipe_instance_order;
 /// What:
+///     `pub mod popup_answer` declares the answer-line parser and stored-rule builder.
+/// Why:
+///     Everything the window hands back is checked before any change is applied.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as popup_answer from './popup_answer.ts';
+/// ```
+pub mod popup_answer;
+/// What:
+///     `pub mod popup_flow` declares applying pop-up answers and permission waiting.
+/// Why:
+///     The runtime calls these pure decision methods after the window answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as popup_flow from './popup_flow.ts';
+/// ```
+pub mod popup_flow;
+/// What:
+///     `pub mod popup_question` declares the JSON question builder for the window.
+/// Why:
+///     One typed value builds the line the window reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as popup_question from './popup_question.ts';
+/// ```
+pub mod popup_question;
+/// What:
+///     `pub mod popup_session` declares the signed-in session choice for the pop-up.
+/// Why:
+///     Only the active administrator at the screen may see a window.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as popup_session from './popup_session.ts';
+/// ```
+pub mod popup_session;
+/// What:
+///     `pub mod popup_types` declares the transient pop-up values.
+/// Why:
+///     The core and flow share these plain types without depending on each other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as popup_types from './popup_types.ts';
+/// ```
+pub mod popup_types;
+/// What:
 ///     `pub mod port_conflicts` declares the port-allow listener conflict check.
 /// Why:
 ///     A blocked program listening on an opened port must be reported as a conflict.
