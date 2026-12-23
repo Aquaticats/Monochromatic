@@ -21,16 +21,20 @@
 /// ```
 use crate::screen::question::confirmation_question;
 /// What:
-///     `crate::screen::rows::waiting_program_display_name` names a program with the services of Windows in it.
+///     `crate::screen::rows::{ program_place_line, waiting_program_display_name }`
+///     make the line with a program's place and name a program with the services of Windows in it.
 /// Why:
 ///     Many services share `svchost.exe`,
 ///     so its name alone would not say who waits.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { waitingProgramDisplayName } from './rows.ts';
+/// import { programPlaceLine, waitingProgramDisplayName } from './rows.ts';
 /// ```
-use crate::screen::rows::waiting_program_display_name;
+use crate::screen::rows::{
+    program_place_line,
+    waiting_program_display_name,
+};
 /// What:
 ///     `crate::screen::text::sanitize_external` cleans a name that comes from outside.
 /// Why:
@@ -61,19 +65,17 @@ use crate::screen::values::{
     WaitingProgram,
 };
 /// What:
-///     `crate::screen::{ Line, Screen, Span }` are a line of a screen,
-///     the whole screen and a piece of text within a line.
+///     `crate::screen::{ Line, Screen }` are a line of a screen and the whole screen.
 /// Why:
-///     The path of the waiting program is a piece that must not be cut at the end of a line.
+///     Everything said before a port is opened is a list of lines with one question below.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Line, Screen, Span } from './screen.ts';
+/// import { Line, Screen } from './screen.ts';
 /// ```
 use crate::screen::{
     Line,
     Screen,
-    Span,
 };
 
 /// What:
@@ -139,10 +141,7 @@ fn who_waits(request: &OpenPortRequest) -> Vec<Line> {
             let name: String = waiting_program_display_name(program, services.as_slice());
             Vec::from([
                 indented(&format!("{name} is waiting for visitors on port {port}.")),
-                Line::new(Vec::from([
-                    Span::plain("  "),
-                    Span::unbreakable(program.path.as_str()),
-                ])),
+                program_place_line("  ", &program.path),
             ])
         }
         WaitingProgram::Unnamed => Vec::from([

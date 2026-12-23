@@ -47,6 +47,8 @@ fn sample_offer() -> OlderTakeover {
         programs: 1856,
         old_rules: 2009,
         rules_kept: 153,
+
+        plan_unknown: false,
     };
 }
 
@@ -329,4 +331,32 @@ fn wrapped_offer_and_end_lines_continue_under_their_values() {
     );
     let done: String = takeover_done_screen(&sample_offer()).render(RenderOptions::plain(80));
     assert!(done.contains("\n                          were."), "{done}");
+}
+
+/// A half-done take-over without a readable plan shows no numbers it does not know.
+#[test]
+fn half_done_offer_without_a_plan_shows_no_numbers() {
+    let mut offer: OlderTakeover = sample_offer();
+    offer.half_done = true;
+    offer.plan_unknown = true;
+    offer.folders = 0;
+    offer.folder_answers = 0;
+    offer.folders_kept = 0;
+    offer.single_programs = 0;
+    offer.programs = 0;
+    offer.old_rules = 0;
+    offer.rules_kept = 0;
+    let plan: SetupPlan = SetupPlan {
+        steps: Vec::from([
+            SetupStep::TakeOverOlder {
+                plan: offer,
+                service_fingerprint: crate::file_fingerprint::FileFingerprint::default(),
+            },
+            SetupStep::SwitchOnRecording,
+        ]),
+    };
+    assert_screen_matches_section(
+        &takeover_offer_screen(&plan, true),
+        "An older wfwc is half done and its plan could not be read",
+    );
 }

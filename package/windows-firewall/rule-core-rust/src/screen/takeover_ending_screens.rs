@@ -96,6 +96,21 @@ pub fn takeover_run_failed_screen(
     }
     if report.going_back_failed {
         lines.push(Line::plain("  Putting the older version back failed too."));
+        if let Some(back_reason) = &report.going_back_reason {
+            // `sanitize_external` keeps the put-back reason on its own screen lines.
+            let back_text: String = sanitize_external(back_reason.person_text().as_str());
+            // `forward_text` is the first reason so the same sentence is not shown twice.
+            let forward_text: String = report
+                .reason
+                .as_ref()
+                .map(|reason| return sanitize_external(reason.person_text().as_str()))
+                .unwrap_or_default();
+            if forward_text != back_text {
+                lines.push(Line::plain(&format!(
+                    "  Why putting it back failed: {back_text}"
+                )));
+            }
+        }
     }
     // `push_older_version_state` writes the honest state the lookup found for the older version.
     push_older_version_state(&mut lines, report.older);
@@ -133,7 +148,7 @@ fn push_older_version_state(
             lines.push(Line::plain("  The older version is running again."));
         }
         OlderVersionState::NotRunning => {
-            lines.push(Line::plain("  The older version is not running again."));
+            lines.push(Line::plain("  The older version is not running."));
         }
         OlderVersionState::AnotherProgram => {
             lines.push(Line::plain(

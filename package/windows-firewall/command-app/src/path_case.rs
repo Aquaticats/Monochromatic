@@ -14,6 +14,11 @@
 /// function diskCasePath(path: string): string
 /// ```
 pub(crate) fn disk_case_path(path: &str) -> String {
+    // What: `wfwc_rule_core::is_windows_itself` checks the one classifier for `System`.
+    // Why: Windows itself has no file on disk whose letter case could be read.
+    if wfwc_rule_core::is_windows_itself(&wfwc_rule_core::WindowsPath::new(path)) {
+        return path.to_string();
+    }
     // On Windows the shared Windows access reads each path component once and caches the answer.
     #[cfg(windows)]
     {

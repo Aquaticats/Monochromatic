@@ -31,6 +31,7 @@ use crate::takeover_files::{
 /// import { restoreBinaries, restoreOldDataFiles } from './takeover_rollback_files.ts';
 /// ```
 use crate::takeover_rollback_files::{
+    remove_finished_journal,
     restore_binaries,
     restore_old_data_files,
 };
@@ -298,6 +299,20 @@ fn undeletable_leftovers_do_not_fail_going_back() {
     assert!(!data.join(NEW_SERVICE_STATE_FILE).exists());
     assert!(!data.join(TAKEOVER_REPORT_FILE).exists());
     assert!(data.join(TAKEOVER_JOURNAL_FILE).exists());
+    let root: &Path = programs.parent().expect("the test root exists");
+    std::fs::remove_dir_all(root).expect("the test folder is removed");
+}
+
+/// A finished rollback deletes the journal so the data folder holds what it held before.
+#[test]
+fn finished_rollback_removes_the_journal() {
+    let (programs, data): (PathBuf, PathBuf) = test_folders("finished-journal");
+    let journal_path: PathBuf = data.join(TAKEOVER_JOURNAL_FILE);
+    std::fs::write(journal_path.as_path(), b"journal").expect("journal is written");
+    remove_finished_journal(journal_path.as_path());
+    assert!(!journal_path.exists());
+    remove_finished_journal(journal_path.as_path());
+    assert!(!journal_path.exists());
     let root: &Path = programs.parent().expect("the test root exists");
     std::fs::remove_dir_all(root).expect("the test folder is removed");
 }

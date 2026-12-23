@@ -688,3 +688,21 @@ fn log_refusal_keeps_the_rule_name_without_a_question() {
         })
     );
 }
+
+/// System,
+/// the core of Windows,
+/// is listed when refused but never asked about in a pop-up.
+#[test]
+fn system_is_listed_but_not_asked() {
+    let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
+    let outcome: RefusalOutcome = core.record_refusal(
+        &refused_outgoing("System", 445, "2026-12-22T10:00:00Z"),
+        "2026-12-22",
+        100,
+        1,
+    );
+    assert_ne!(outcome, RefusalOutcome::Queued);
+    assert!(core.open_question.is_none());
+    assert_eq!(core.data.stopped.entries.len(), 1);
+    assert_eq!(core.data.stopped.entries[0].program.as_str(), "System");
+}

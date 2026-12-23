@@ -469,7 +469,7 @@ fn resume_forward(
                 let active = fingerprint_file(binary.as_path())?;
                 if active != journal.new_service_fingerprint {
                     return Err(TakeoverStepError::other(
-                        "the active service program is not the staged new program".to_string(),
+                        wfwc_rule_core::screen::takeover_other_build_phrase(),
                     ));
                 }
                 let running = running_service_program()?;

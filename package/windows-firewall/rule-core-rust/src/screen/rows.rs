@@ -60,6 +60,17 @@ use crate::screen::values::StoppedEntry;
 /// ```
 use crate::windows_path::WindowsPath;
 /// What:
+///     `crate::windows_programs::is_windows_itself` recognizes `System`,
+///     the core of Windows reported without a path.
+/// Why:
+///     A row for Windows itself shows the note that says what it is instead of a product name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isWindowsItself } from '../windows_programs.ts';
+/// ```
+use crate::windows_programs::is_windows_itself;
+/// What:
 ///     `crate::word_lookup_types::ProgramMatch` is one program file found by lookup.
 /// Why:
 ///     Stopped and choice rows show a matched program's product name,
@@ -272,11 +283,63 @@ pub(crate) fn product_note(
 }
 
 /// What:
+///     `program_place_text` says where a program is:
+///     the path of its file,
+///     or for `System`,
+///     which has no file,
+///     what it is.
+/// Why:
+///     Nobody can tell what `System` means from its name,
+///     and a second line that repeats the name would not help.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function programPlaceText(path: WindowsPath): string
+/// ```
+pub(crate) fn program_place_text(path: &WindowsPath) -> String {
+    if is_windows_itself(path) {
+        return "Windows itself, which opens shared folders and looks for other PCs".to_string();
+    }
+    return sanitized_path(path);
+}
+
+/// What:
+///     `program_place_line` is the line below a program's name in every list and question,
+///     `indent` spaces in.
+/// Why:
+///     The place is one piece that must not be cut at the end of a line,
+///     so that a path can be copied.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function programPlaceLine(indent: string, path: WindowsPath): Line
+/// ```
+pub(crate) fn program_place_line(
+    indent: &str,
+    path: &WindowsPath,
+) -> Line {
+    return Line::new(Vec::from([
+        Span::plain(indent),
+        Span::unbreakable(&program_place_text(path)),
+    ]));
+}
+
+/// What:
 ///     `program_product_note` returns the product note a program row shows under its path.
 /// Why:
-///     Shared hosts say a Windows service and other programs show their product name when it adds something.
+///     Shared hosts say a Windows service,
+///     and other programs show their product name when it adds something.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function programProductNote(program: ProgramMatch): string | undefined {
+///   if (program.runsManyServices) return 'a Windows service';
+///   return productNote(programFileName(program.path), program.productName);
+/// }
+/// ```
 pub(crate) fn program_product_note(program: &ProgramMatch) -> Option<String> {
     if program.runs_many_services {
+        // `.to_string()` copies the borrowed literal into owned text for the row line.
         return Some("a Windows service".to_string());
     }
     let file_name: String = program_file_name(&program.path);
@@ -371,11 +434,7 @@ pub(crate) fn stopped_rows(
         ]);
         lines.push(Line::new(first_spans));
         let indent: String = " ".repeat(prefix_width);
-        let path_spans: Vec<Span> = Vec::from([
-            Span::plain(&indent),
-            Span::unbreakable(entry.program.path.as_str()),
-        ]);
-        lines.push(Line::new(path_spans));
+        lines.push(program_place_line(&indent, &entry.program.path));
         if let Some(note) = program_product_note(&entry.program) {
             lines.push(Line::plain(&format!("{indent}{note}")));
         }
@@ -458,11 +517,8 @@ pub(crate) fn choice_rows_with_status(choices: &[ProgramMatch]) -> Vec<Line> {
         };
         let line_text: String = format!("{prefix}{status}");
         lines.push(Line::plain(&line_text));
-        let path_text: String = sanitized_path(&program.path);
         let indent: String = " ".repeat(prefix_width);
-        let path_spans: Vec<Span> =
-            Vec::from([Span::plain(&indent), Span::unbreakable(&path_text)]);
-        lines.push(Line::new(path_spans));
+        lines.push(program_place_line(&indent, &program.path));
     }
     return lines;
 }
@@ -487,11 +543,8 @@ pub(crate) fn choice_rows_with_names(choices: &[ProgramMatch]) -> Vec<Line> {
         let spans: Vec<Span> =
             Vec::from([Span::plain(&prefix), Span::styled(&name, Emphasis::Name)]);
         lines.push(Line::new(spans));
-        let path_text: String = sanitized_path(&program.path);
         let indent: String = " ".repeat(prefix_width);
-        let path_spans: Vec<Span> =
-            Vec::from([Span::plain(&indent), Span::unbreakable(&path_text)]);
-        lines.push(Line::new(path_spans));
+        lines.push(program_place_line(&indent, &program.path));
     }
     return lines;
 }

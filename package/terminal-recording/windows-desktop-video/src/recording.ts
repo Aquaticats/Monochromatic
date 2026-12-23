@@ -33,9 +33,47 @@ import {
   namedKeyOf,
   typeKeyOf,
 } from './keys.ts';
+import {
+  type ScreenPoint,
+  pointerEventsAt,
+  pointerPath,
+} from './pointer.ts';
 import type {
   Scenario,
 } from './scenario.ts';
+import { WRITE_TERMINAL_SETTINGS, } from './terminal-settings.ts';
+
+/**
+ Picks the picture a viewer sees at one moment of the recording.
+
+ @param atMs - moment counted from the first picture
+
+ @param frames - pictures in the order they were taken
+
+ @returns picture on screen at that moment
+
+ @throws RecordingEnvironmentError when the recording has no picture
+
+ @internal
+ */
+export function frameShownAt<const Frame extends { readonly timeMs: number },>({
+  atMs,
+  frames,
+}: {
+  readonly atMs: number;
+  readonly frames: readonly Frame[];
+},): Frame {
+  /**
+   First picture, whose time is the start of the recording.
+   */
+  const [first,] = frames;
+  if (first === undefined) {
+    throw new RecordingEnvironmentError('no frame is available for the still picture',);
+  }
+  return frames.findLast(function atOrBefore(frame,): boolean {
+    return (frame.timeMs - first.timeMs) <= atMs;
+  },) ?? first;
+}
 
 /**
  Records one scenario into an H.264 video and an optional still PNG.
@@ -190,7 +228,10 @@ export async function recordScenarioToVideo(options: {
       ),
     },);
   }
-  for (const command of scenario.commands ?? []) {
+  for (const command of [
+    WRITE_TERMINAL_SETTINGS,
+    ...scenario.commands ?? [],
+  ]) {
     /**
      Result of one preparation command.
      */
@@ -207,22 +248,6 @@ export async function recordScenarioToVideo(options: {
   await environment.sendKey('ret',);
   await waitFor('if (Get-Process WindowsTerminal -ErrorAction SilentlyContinue) { exit 0 } else { exit 1 }',);
   await pause(LIMITS.settlePauseMs,);
-  await environment.sendKey('meta_l-up',);
-  await pause(LIMITS.windowActionPauseMs,);
-  for (let zoom = 0; zoom < LIMITS.terminalZoomPresses; zoom += 1) {
-    // oxlint-disable-next-line eslint/no-await-in-loop -- each zoom key press changes the font once.
-    await environment.sendKey('ctrl-equal',);
-    // oxlint-disable-next-line eslint/no-await-in-loop -- each zoom key press gets time to repaint.
-    await pause(LIMITS.zoomPauseMs,);
-  }
-  for (const character of 'cls') {
-    // oxlint-disable-next-line no-await-in-loop -- characters are typed in order.
-    await environment.sendKey(typeKeyOf(character,),);
-    // oxlint-disable-next-line no-await-in-loop -- characters keep a viewing pace.
-    await pause(LIMITS.typeIntervalMs,);
-  }
-  await environment.sendKey('ret',);
-  await pause(LIMITS.windowActionPauseMs,);
   /**
    Takes repeated screenshots until stopped.
    */
@@ -248,6 +273,48 @@ export async function recordScenarioToVideo(options: {
         failure.error = Error.isError(error,) ? error : new RecordingEnvironmentError(caughtValueText(error,),);
         return;
       }
+    }
+  }
+  /**
+   Place of the pointer, which starts in the middle of the screen.
+   */
+  const pointer: { at: ScreenPoint } = {
+    at: {
+      x: LIMITS.screenWidth / 2,
+      y: LIMITS.screenHeight / 2,
+    },
+  };
+  /**
+   Moves the pointer to a point at a viewing pace, rests there and clicks.
+
+   @param target - screen point to click
+   */
+  async function clickAt(target: ScreenPoint,): Promise<void> {
+    for (const point of pointerPath({
+      from: pointer.at,
+      to: target,
+    },)) {
+      // oxlint-disable-next-line no-await-in-loop -- the pointer passes its points in order.
+      await environment.sendPointerEvents(pointerEventsAt(point,),);
+      // oxlint-disable-next-line no-await-in-loop -- the movement keeps a viewing pace.
+      await pause(LIMITS.pointerMovePauseMs,);
+    }
+    pointer.at = target;
+    await pause(LIMITS.pointerRestMs,);
+    for (const down of [
+      true,
+      false,
+    ]) {
+      // oxlint-disable-next-line no-await-in-loop -- the button goes down before it comes up.
+      await environment.sendPointerEvents([{
+        type: 'btn',
+        data: {
+          button: 'left',
+          down,
+        },
+      },],);
+      // oxlint-disable-next-line no-await-in-loop -- a press lasts long enough for Windows to see it.
+      await pause(LIMITS.keyHoldMs,);
     }
   }
   frames.push({
@@ -289,6 +356,10 @@ export async function recordScenarioToVideo(options: {
         // oxlint-disable-next-line no-await-in-loop -- scenario steps run in order.
         await environment.sendKey(namedKeyOf(step.key,),);
       }
+      else if (step.kind === 'click') {
+        // oxlint-disable-next-line no-await-in-loop -- scenario steps run in order.
+        await clickAt(step,);
+      }
       else {
         // oxlint-disable-next-line no-await-in-loop -- scenario steps run in order.
         await pause(step.ms,);
@@ -316,12 +387,10 @@ export async function recordScenarioToVideo(options: {
     /**
      Frame at or before the requested still time, or the first frame.
      */
-    const target = frames.findLast(function atOrBefore(frame,): boolean {
-      return frame.timeMs <= (stillAtMs ?? 0);
-    },) ?? frames[0];
-    if (target === undefined) {
-      throw new RecordingEnvironmentError('no frame is available for the still picture',);
-    }
+    const target = frameShownAt({
+      atMs: stillAtMs ?? 0,
+      frames,
+    },);
     await copyFile(
       target.path,
       still,

@@ -61,6 +61,31 @@ pub fn send_read(request: &Request) -> ReadAnswer<Reply> {
 }
 
 /// What:
+///     `read_from_service` asks the service and takes what was asked for out of its reply.
+///     `pick` gets the reply and returns `None` when it is of another kind,
+///     which counts as no answer.
+///     `T` stands for whatever `pick` takes out.
+/// Why:
+///     Every question has its own kind of reply,
+///     and a refusal or no answer means the same for all of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readFromService<T>(request: Request, pick: (reply: Reply) => T | undefined): ReadAnswer<T>
+/// ```
+pub fn read_from_service<T>(
+    request: &Request,
+    pick: impl FnOnce(Reply) -> Option<T>,
+) -> ReadAnswer<T> {
+    return match send_read(request) {
+        // `map_or` gives the first value for `None` and otherwise wraps what was picked.
+        ReadAnswer::Value(reply) => pick(reply).map_or(ReadAnswer::NoAnswer, ReadAnswer::Value),
+        ReadAnswer::Refused(reason) => ReadAnswer::Refused(reason),
+        ReadAnswer::NoAnswer => ReadAnswer::NoAnswer,
+    };
+}
+
+/// What:
 ///     `change_answer_from_reply` maps one service reply to the command-side change answer.
 /// Why:
 ///     Every changing command shows one screen for each mapped answer.

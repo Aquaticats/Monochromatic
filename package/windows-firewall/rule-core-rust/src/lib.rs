@@ -15,6 +15,8 @@
 //!
 //! - `windows_path.rs`:
 //!   Windows path text that compares without regard to letter case.
+//! - `windows_programs.rs`:
+//!   recognizing `svchost.exe` and `System` as Windows itself rather than an ordinary program file.
 //! - `update_following.rs`:
 //!   matching a program across version folder changes with the same valid signer.
 //! - `rule.rs`:
@@ -337,6 +339,18 @@ pub(crate) mod windows_file_rules;
 /// ```
 pub mod windows_path;
 /// What:
+///     `mod windows_programs` declares the file `src/windows_programs.rs`,
+///     which tells `svchost.exe` and `System` apart from ordinary program files.
+/// Why:
+///     Commands,
+///     screens and the service ask this one module whether a program is Windows itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as windowsPrograms from './windows_programs.ts';
+/// ```
+pub mod windows_programs;
+/// What:
 ///     `mod windows_rules` declares the file `src/windows_rules.rs`,
 ///     which computes exact Windows Firewall rules,
 ///     conflicts and their smallest changes.
@@ -455,9 +469,13 @@ pub use install_layout::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { answersForFile } from './precedence.ts';
+/// export { ProgramPlace, answersForFile, answersForProgram } from './precedence.ts';
 /// ```
-pub use precedence::answers_for_file;
+pub use precedence::{
+    ProgramPlace,
+    answers_for_file,
+    answers_for_program,
+};
 /// What:
 ///     The stored rule,
 ///     its action,
@@ -516,21 +534,19 @@ pub use store::{
 };
 /// What:
 ///     The take-over ending value,
-///     its line formatters and its line reader exported at the crate root.
+///     the line that is written for it and its reader exported at the crate root.
 /// Why:
 ///     The service and the command share one definition of every ending name and its reason.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { TakeoverEnding, TakeoverEndingDetails, TAKEOVER_ENDING_WHAT, formatTakeoverEndingLine, formatTakeoverEndingLineWithDetails, formatTakeoverEndingLineWithState, parseTakeoverEndingDetails, parseTakeoverEndingLine } from './takeover_ending.ts';
+/// export { TakeoverEnding, TakeoverEndingDetails, TAKEOVER_ENDING_WHAT, formatTakeoverEndingLine, parseTakeoverEndingDetails, parseTakeoverEndingLine } from './takeover_ending.ts';
 /// ```
 pub use takeover_ending::{
     TAKEOVER_ENDING_WHAT,
     TakeoverEnding,
     TakeoverEndingDetails,
     format_takeover_ending_line,
-    format_takeover_ending_line_with_details,
-    format_takeover_ending_line_with_state,
     parse_takeover_ending_details,
     parse_takeover_ending_line,
 };
@@ -581,6 +597,26 @@ pub use update_following::follows_update;
 /// export { WindowsPath } from './windows_path.ts';
 /// ```
 pub use windows_path::WindowsPath;
+/// What:
+///     `WindowsProgramRole`,
+///     `windows_program_role`,
+///     `is_shared_service_host`,
+///     `is_windows_itself` and `is_never_asked_about` are the one classifier of Windows itself.
+/// Why:
+///     Every crate calls these names at the crate root to recognize `svchost.exe` and `System`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { WindowsProgramRole, windowsProgramRole, isSharedServiceHost, isWindowsItself, isNeverAskedAbout, windowsItself } from './windows_programs.ts';
+/// ```
+pub use windows_programs::{
+    WindowsProgramRole,
+    is_never_asked_about,
+    is_shared_service_host,
+    is_windows_itself,
+    windows_itself,
+    windows_program_role,
+};
 /// What:
 ///     The exact Windows rule types,
 ///     conflicts,

@@ -15,15 +15,15 @@
 /// ```
 use crate::environment::ProgramDescription;
 /// What:
-///     `crate::stopped_build::is_shared_host` recognizes `svchost.exe` by its file name.
+///     `wfwc_rule_core::is_shared_service_host` recognizes `svchost.exe` by its file name.
 /// Why:
-///     The refused list uses that same test to mark a shared host as a Windows service.
+///     The waiting program marks a shared host through the one classifier in rule core.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { isSharedHost } from './stopped_build.ts';
+/// import { isSharedServiceHost } from 'wfwc_rule_core';
 /// ```
-use crate::stopped_build::is_shared_host;
+use wfwc_rule_core::is_shared_service_host;
 /// What:
 ///     `wfwc_rule_core::screen::WaitingProgram` is the screen's waiting-program value.
 /// Why:
@@ -100,7 +100,7 @@ pub fn waiting_program_from_views(
             signer: details.signer,
             source: ProgramSource::Running,
             refused_count: 0,
-            runs_many_services: is_shared_host(&path),
+            runs_many_services: is_shared_service_host(&path),
         };
         // `WaitingProgram::Named` carries the program and the Windows services Windows told.
         return WaitingProgram::Named {

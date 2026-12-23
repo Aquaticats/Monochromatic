@@ -121,6 +121,7 @@ fn program_rule(
         name: name.to_string(),
         description: r#"{"v":1,"k":"manual","t":1}"#.to_string(),
         grouping: "wfwc".to_string(),
+        managed: false,
         application_name: program.to_string(),
         service_name: String::new(),
         protocol: 256,

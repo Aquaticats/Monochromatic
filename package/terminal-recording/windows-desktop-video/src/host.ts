@@ -39,16 +39,38 @@ export const LIMITS = {
   typeIntervalMs: 40,
   enterPauseMs: 180,
   settlePauseMs: 1_500,
-  windowActionPauseMs: 400,
-  zoomPauseMs: 250,
-  terminalZoomPresses: 4,
   pollPauseMs: 250,
   setupTimeoutMs: 60_000,
+  screenWidth: 1_024,
+  screenHeight: 768,
+  pointerAxisMaximum: 32_767,
+  pointerMoves: 20,
+  pointerMovePauseMs: 25,
+  pointerRestMs: 900,
   clockToleranceSeconds: 120,
   minimumFrameMs: 1,
   millisecondsPerSecond: 1_000,
   decimalPlaces: 3,
 } as const;
+
+/**
+ Event of the guest's own mouse, in the words of QEMU's `input-send-event`.
+ */
+export type PointerEvent
+  = | {
+    readonly type: 'abs';
+    readonly data: {
+      readonly axis: 'x' | 'y';
+      readonly value: number
+    }
+  }
+    | {
+      readonly type: 'btn';
+      readonly data: {
+        readonly button: 'left';
+        readonly down: boolean
+      }
+    };
 
 /**
  Host guest operations a recording needs.
@@ -63,6 +85,7 @@ export type RecordingEnvironment = {
     readonly guestPath: string
   },) => Promise<void>;
   readonly sendKey: (qemuKey: string,) => Promise<void>;
+  readonly sendPointerEvents: (events: readonly PointerEvent[],) => Promise<void>;
   readonly screenshot: (file: string,) => Promise<void>;
 };
 
@@ -128,6 +151,18 @@ export function createRealEnvironment(): RecordingEnvironment {
           `${VM_PREFIX}${LIMITS.guestName}`,
           '--hmp',
           `sendkey ${qemuKey} ${String(LIMITS.keyHoldMs,)}`,
+        ],
+      },);
+    },
+    async sendPointerEvents(events: readonly PointerEvent[],): Promise<void> {
+      await virsh({
+        args: [
+          'qemu-monitor-command',
+          `${VM_PREFIX}${LIMITS.guestName}`,
+          JSON.stringify({
+            arguments: { events, },
+            execute: 'input-send-event',
+          },),
         ],
       },);
     },

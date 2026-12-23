@@ -226,12 +226,14 @@ pub fn launch_setup_session(steps: &[wfwc_rule_core::screen::SetupStep]) -> Setu
                         holds,
                         error,
                         takeover,
+                        done_plan,
                     } => {
                         // `result` keeps the whole setup frame for the waiting session or ending.
                         let result: ElevatedResult = ElevatedResult::Setup {
                             holds,
                             error,
                             takeover,
+                            done_plan,
                         };
                         if matches!(
                             result,
