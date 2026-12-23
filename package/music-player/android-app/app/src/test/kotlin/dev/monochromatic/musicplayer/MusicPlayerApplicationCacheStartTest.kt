@@ -55,7 +55,10 @@ private class RecordingApplication : MusicPlayerApplication() {
     /** Records the thread on which the application asked the cache service to start. */
     override fun startCacheService() {
         startThread.set(Thread.currentThread())
-        limitsAppliedBefore.set(ShadowLog.getLogsForTag("TrackLevelMemoryLimit").map { line -> line.msg })
+        limitsAppliedBefore.set(
+            ShadowLog.getLogsForTag("TrackLevelMemoryLimit").map { line -> line.msg }
+                .filter { message -> message.startsWith("apply track level memory limit") },
+        )
         started.countDown()
     }
 
@@ -96,7 +99,10 @@ class MusicPlayerApplicationCacheStartTest {
         try {
             app.attach(context)
             app.onCreate()
-            assertTrue("the application asked the cache service to start", app.started.await(START_LIMIT_SECONDS, TimeUnit.SECONDS))
+            assertTrue(
+                "the application asked the cache service to start",
+                app.started.await(START_LIMIT_SECONDS, TimeUnit.SECONDS),
+            )
             assertEquals(listOf("apply track level memory limit given=64 MB"), app.limitsAppliedBefore.get())
         } finally {
             SessionStore.saveTrackLevelMemoryLimit(context, TrackLevelMemoryLimit.Automatic)

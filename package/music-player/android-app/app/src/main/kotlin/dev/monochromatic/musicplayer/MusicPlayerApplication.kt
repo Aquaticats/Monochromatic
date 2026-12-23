@@ -59,9 +59,13 @@ open class MusicPlayerApplication : Application() {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const settings = storage.readAll(); // not awaited here
+        // try { void storage.readAll(); } catch (e) { Log.w(TAG, "session preferences could not be opened early", e); }
         // ```
-        SessionStore.startReading(this)
+        try {
+            SessionStore.startReading(this)
+        } catch (expectedFailure: Throwable) {
+            Log.w(WARM_UP_TAG, "session preferences could not be opened early", expectedFailure)
+        }
         /** Start of the native library load. */
         val nativeStart: Long = System.nanoTime()
         /** Whether the native library loaded, which the cache service needs before it can exist. */
