@@ -4,9 +4,14 @@
  when the wait ends.
 
  The quota limit is read at run time through `gcloud quotas info describe`, never
- typed into mvm as a number. A quota refusal is not a capacity refusal: spot and
- standard consume the same CPU quota in this project, so the wait retries the
- same request in the same zone instead of asking for standard.
+ typed into mvm as a number. A refusal for one machine family in one region is
+ handled before this wait, because another family or region may still have room.
+ This wait runs when a refusal is for the whole project's processor quota or
+ when a pass over the priced options ends without a machine and at least one
+ option refused for a family-and-region quota, even when other options had no
+ place; it then goes through all options again. A quota refusal is not a
+ capacity refusal: spot and standard consume the same CPU quota, so the wait
+ retries the same request instead of asking for standard.
 
  @module
  */
@@ -92,6 +97,8 @@ export type GcloudQuotaWaitState = {
 
  @param model - provisioning model the wait retries
 
+ @param otherOptionsHadNoPlace - whether other options of the pass were refused for capacity or left out
+
  @param reason - Google Cloud's own refusal words, masked
 
  @param requestVcpus - virtual CPUs the request needs
@@ -109,6 +116,7 @@ export function gcloudQuotaWaitStartLine({
   deadlineSeconds,
   fullName,
   model,
+  otherOptionsHadNoPlace,
   reason,
   requestVcpus,
   zone,
@@ -116,6 +124,7 @@ export function gcloudQuotaWaitStartLine({
   readonly deadlineSeconds?: number;
   readonly fullName: string;
   readonly model: string;
+  readonly otherOptionsHadNoPlace?: boolean;
   readonly reason: string;
   readonly requestVcpus: number;
   readonly zone: string;
@@ -126,7 +135,13 @@ export function gcloudQuotaWaitStartLine({
   const until = (deadlineSeconds === undefined)
     ? 'the process receives SIGINT or SIGTERM'
     : `${String(deadlineSeconds,)} seconds pass`;
-  return `waiting for room on Google Cloud for ${fullName} in ${zone} on the ${model} model: Google Cloud's project quota refused a request for ${String(requestVcpus,)} vCPUs (${reason}); retrying until Google Cloud accepts it or ${until}`;
+  /**
+   Note that other options of the pass had no place, when any did.
+   */
+  const otherOptionsClause = (otherOptionsHadNoPlace === true)
+    ? '; other options had no place'
+    : '';
+  return `waiting for room on Google Cloud for ${fullName} in ${zone} on the ${model} model: Google Cloud's project quota refused a request for ${String(requestVcpus,)} vCPUs (${reason})${otherOptionsClause}; retrying until Google Cloud accepts it or ${until}`;
 }
 
 /**
@@ -234,6 +249,8 @@ function waitForGcloudQuotaRetry({
 
  @param name - requested machine name without mvm's prefix
 
+ @param otherOptionsHadNoPlace - whether other options of the pass were refused for capacity or left out
+
  @param project - the project the commands run in
 
  @param quotaWait - what this create's wait has done so far
@@ -262,6 +279,7 @@ export async function handleGcloudQuotaRefusal({
   fullName,
   model,
   name,
+  otherOptionsHadNoPlace,
   project,
   quotaWait,
   quotaWaitSeconds,
@@ -275,6 +293,7 @@ export async function handleGcloudQuotaRefusal({
   readonly fullName: string;
   readonly model: string;
   readonly name: string;
+  readonly otherOptionsHadNoPlace?: boolean;
   readonly project: GcloudProject;
   readonly quotaWait: GcloudQuotaWaitState;
   readonly quotaWaitSeconds?: number;
@@ -356,6 +375,7 @@ export async function handleGcloudQuotaRefusal({
       ...((quotaWaitSeconds === undefined) ? {} : { deadlineSeconds: quotaWaitSeconds, }),
       fullName,
       model,
+      ...((otherOptionsHadNoPlace === undefined) ? {} : { otherOptionsHadNoPlace, }),
       reason,
       requestVcpus,
       zone,
