@@ -582,9 +582,6 @@
       "doc/planning/music-player-shared-search-parts-one-character-answers-and-merging-evidence/prototype/**/*.rs",
     ],
     "rules": {
-      "markdown/semantic-line-breaks": {
-        "severity": "off",
-      },
       "rust/avoidable-closure": {
         "severity": "off",
       },
@@ -592,6 +589,19 @@
         "severity": "off",
       },
       "rust/require-rustdoc": {
+        "severity": "off",
+      },
+    },
+  },
+  // The doc comments of the same programs keep the line breaks they had.
+  {
+    "name": "recorded-measuring-programs-keep-the-line-breaks-of-their-comments",
+    "files": [
+      "doc/planning/music-player-shared-search-index-without-concurrency-locks-evidence/measuring-program-of-the-first-round/**/*.rs/*.md",
+      "doc/planning/music-player-shared-search-index-without-concurrency-locks-evidence/measuring-program-of-the-second-round/**/*.rs/*.md",
+    ],
+    "rules": {
+      "markdown/semantic-line-breaks": {
         "severity": "off",
       },
     },
