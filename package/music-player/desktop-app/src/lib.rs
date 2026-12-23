@@ -1283,3 +1283,17 @@ pub mod folder_write_failure;
 /// export * as folderWriteNotice from "./folder_write_notice";
 /// ```
 pub mod folder_write_notice;
+
+/// What:
+/// `pub mod folder_write_notification_logic;` holds the pure rules of the folder write system notification.
+/// Why:
+/// the title,
+/// paragraph,
+/// urgency and once-per-folder-and-situation rule need no bus,
+/// so they are tested without one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as folderWriteNotificationLogic from "./folder_write_notification_logic";
+/// ```
+pub mod folder_write_notification_logic;
