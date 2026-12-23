@@ -931,3 +931,118 @@ fn countdown_stores_its_block_when_the_new_rule_is_for_another_port() {
     assert!(!outcome.superseded_by_rule);
     assert_eq!(core.data.rules.len(), 1);
 }
+
+/// Lets the question about `ace.exe` end without an answer.
+fn end_the_question_unanswered(core: &mut ServiceCore) {
+    let (event, number) = queued(core, 100);
+    let nobody: crate::popup_answer::PopupAnswer = answer(
+        r#"{"decision":"block","duration":"until-restart","scope":{"kind":"program"},"answered_by":"countdown"}"#,
+    );
+    let outcome: PopupApplyOutcome = core.apply_popup_answer(
+        number,
+        &event,
+        &nobody,
+        None,
+        &stamp(),
+        &stamp(),
+        &[],
+        100,
+        1,
+    );
+    assert!(matches!(outcome.change.reply, Reply::Changed { .. }));
+}
+
+/// Reads today's list the way plain `wfwc` does.
+fn listed(
+    core: &mut ServiceCore,
+    now: i64,
+    boot: u32,
+) -> Vec<wfwc_service_messages::StoppedEntry> {
+    let input = wfwc_rule_core::LookupInput::default();
+    let reply: Reply = core.read_request(&Request::ReadStopped, input, now, boot, None);
+    let Reply::Stopped {
+        list,
+    } = reply
+    else {
+        panic!("reading the list gives the list");
+    };
+    return list.entries;
+}
+
+/// Nobody decided about this program,
+/// so it stays listed with the reason and is not asked about again.
+/// After a restart the block is gone and the question comes back.
+#[test]
+fn a_program_nobody_answered_about_stays_listed() {
+    let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
+    end_the_question_unanswered(&mut core);
+    let before = listed(&mut core, 101, 1);
+    assert_eq!(before.len(), 1);
+    assert!(before[0].nobody_answered);
+
+    let again: RefusalOutcome =
+        core.record_refusal(&refused(r"C:\Apps\ace.exe", 443), "2026-12-22", 110, 1);
+    assert_eq!(again, RefusalOutcome::Known);
+    let after = listed(&mut core, 111, 1);
+    assert_eq!(after[0].refused_count, 2);
+    assert!(after[0].nobody_answered);
+    assert_eq!(after[0].blocked_by_rule, None);
+
+    // Another boot number is another start of the PC.
+    assert!(remove_ended_rules(&mut core, 120, 2));
+    let restarted = listed(&mut core, 121, 2);
+    assert_eq!(restarted.len(), 1);
+    assert!(!restarted[0].nobody_answered);
+    let asked: RefusalOutcome =
+        core.record_refusal(&refused(r"C:\Apps\ace.exe", 443), "2026-12-22", 122, 2);
+    assert_eq!(asked, RefusalOutcome::Queued);
+}
+
+/// A person's decision takes the program off the list,
+/// whichever it is,
+/// and an allow holds against the block nobody decided.
+#[test]
+fn deciding_after_an_unanswered_question_takes_the_program_off_the_list() {
+    for action in [Action::Allow, Action::Block] {
+        let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
+        end_the_question_unanswered(&mut core);
+        let program: WindowsPath = WindowsPath::new(r"C:\Apps\ace.exe");
+        let decided: ChangeOutcome = core.apply_change(
+            &Request::PutAnswer {
+                seen: SeenTarget::Program {
+                    path: program.clone(),
+                    signer: None,
+                },
+                answer: Rule::new(
+                    "person-1",
+                    action,
+                    Target::Program {
+                        path: program.clone(),
+                        signer: None,
+                        limit: None,
+                    },
+                    Expiry::Forever,
+                ),
+            },
+            &crate::changes_types::ObservedTarget::File {
+                real_path: program.clone(),
+                signer: None,
+                size: 10,
+                modified_seconds: 20,
+            },
+            None,
+            &[],
+            130,
+            1,
+        );
+        assert!(matches!(decided.reply, Reply::Changed { .. }));
+        let plan = decided.plan.expect("the decision changes Windows");
+        assert!(
+            plan.additions
+                .iter()
+                .all(|rule| return rule.action == action),
+            "only the person's decision reaches Windows"
+        );
+        assert!(listed(&mut core, 131, 1).is_empty(), "{action:?}");
+    }
+}

@@ -102,6 +102,8 @@ struct StoppedRow {
     /// The rule that stopped every connection counted here,
     /// or `None` when at least one was stopped because nothing allows it.
     blocked_by_rule: Option<wfwc_service_messages::StoppingRule>,
+    /// Whether it is blocked for now because nobody answered a question about it.
+    nobody_answered: bool,
     /// The newest refusal time in Unix seconds,
     /// when known.
     last_seconds: Option<i64>,
@@ -115,23 +117,27 @@ struct StoppedRow {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function addRefusedRow(rows: StoppedRow[], viewEntry: StoppedEntry): void
+/// function addRefusedRow(rows: StoppedRow[], indexByPath: Map<string, number>, path: WindowsPath, entry: StoppedEntry): void
 /// ```
 fn add_refused_row(
     rows: &mut Vec<StoppedRow>,
     index_by_path: &mut std::collections::HashMap<String, usize>,
     path: &WindowsPath,
-    count: u32,
-    ports: &[u16],
-    ports_truncated: bool,
-    blocked_by_rule: Option<&wfwc_service_messages::StoppingRule>,
-    last_time: &str,
+    entry: &wfwc_service_messages::StoppedEntry,
 ) {
-    let parsed: Option<i64> = parse_iso8601_to_unix_seconds(last_time);
+    // Only visitors are shown with their ports; `&[]` is an empty list lent for the others.
+    let (ports, ports_truncated): (&[u16], bool) =
+        if entry.direction == wfwc_rule_core::Direction::Incoming {
+            (entry.ports.as_slice(), entry.ports_truncated)
+        } else {
+            (&[], false)
+        };
+    let parsed: Option<i64> = parse_iso8601_to_unix_seconds(entry.last_time.as_str());
     let key: String = path.as_str().to_lowercase();
     if let Some(index) = index_by_path.get(key.as_str()).copied() {
         let row: &mut StoppedRow = &mut rows[index];
-        row.count = row.count.saturating_add(count);
+        row.count = row.count.saturating_add(entry.refused_count);
+        row.nobody_answered = row.nobody_answered || entry.nobody_answered;
         for port in ports {
             if !row.ports.contains(port) && row.ports.len() < 16 {
                 row.ports.push(*port);
@@ -139,7 +145,7 @@ fn add_refused_row(
         }
         row.ports_truncated = row.ports_truncated || ports_truncated;
         // One connection that nothing allows is enough: allowing the program helps with that one.
-        if blocked_by_rule.is_none() {
+        if entry.blocked_by_rule.is_none() {
             row.blocked_by_rule = None;
         }
         if let (Some(new_time), Some(old_time)) = (parsed, row.last_seconds)
@@ -154,11 +160,12 @@ fn add_refused_row(
     index_by_path.insert(key, rows.len());
     rows.push(StoppedRow {
         path: path.clone(),
-        count,
+        count: entry.refused_count,
         ports: ports.to_vec(),
         ports_truncated,
-        // `.cloned()` copies the borrowed rule, because the row outlives the entry it came with.
-        blocked_by_rule: blocked_by_rule.cloned(),
+        // `.clone()` copies the rule, because the row outlives the entry it came with.
+        blocked_by_rule: entry.blocked_by_rule.clone(),
+        nobody_answered: entry.nobody_answered,
         last_seconds: parsed,
     });
 }
@@ -234,22 +241,7 @@ pub fn build_stopped_list(
         // `disk_case_path` spells the refused program path as Windows writes it on disk.
         let disk_text: String = crate::path_case::disk_case_path(entry.program.as_str());
         let disk_path: WindowsPath = WindowsPath::new(disk_text.as_str());
-        let (ports, ports_truncated): (&[u16], bool) =
-            if entry.direction == wfwc_rule_core::Direction::Incoming {
-                (entry.ports.as_slice(), entry.ports_truncated)
-            } else {
-                (&[], false)
-            };
-        add_refused_row(
-            &mut rows,
-            &mut index_by_path,
-            &disk_path,
-            entry.refused_count,
-            ports,
-            ports_truncated,
-            entry.blocked_by_rule.as_ref(),
-            entry.last_time.as_str(),
-        );
+        add_refused_row(&mut rows, &mut index_by_path, &disk_path, entry);
     }
     sort_stopped_rows(&mut rows);
     // `Vec::new()` starts the screen rows empty.
@@ -271,6 +263,7 @@ pub fn build_stopped_list(
             last_refused_at_unix_seconds: row.last_seconds,
             ports: row.ports.clone(),
             ports_truncated: row.ports_truncated,
+            nobody_answered: row.nobody_answered,
             blocked_by_managed_rule: row
                 .blocked_by_rule
                 .as_ref()

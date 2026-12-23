@@ -39,7 +39,7 @@ use wfwc_service_messages::{
 };
 
 /// What:
-///     `crate::environment::{ FolderPresence, ReadAnswer }` are the three folder answers and the
+///     `crate::environment::{ PlacePresence, ReadAnswer }` are the three folder answers and the
 ///     service's three-way read reply.
 /// Why:
 ///     The controls script missing,
@@ -47,10 +47,10 @@ use wfwc_service_messages::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { FolderPresence, ReadAnswer } from './environment.ts';
+/// import { PlacePresence, ReadAnswer } from './environment.ts';
 /// ```
 use crate::environment::{
-    FolderPresence,
+    PlacePresence,
     ReadAnswer,
 };
 /// What:
@@ -436,17 +436,17 @@ fn doctor_folders_fine_trouble_unknown_and_unplugged_drive() {
         folder_answer(r"C:\Games\two"),
     ]));
     missing
-        .folder_presences
-        .insert(r"C:\Games\one".to_string(), FolderPresence::Missing);
+        .place_presences
+        .insert(r"C:\Games\one".to_string(), PlacePresence::Missing);
     missing
-        .folder_presences
-        .insert(r"C:\Games\two".to_string(), FolderPresence::Missing);
+        .place_presences
+        .insert(r"C:\Games\two".to_string(), PlacePresence::Missing);
     let (code, output) = run_words(&mut missing, &["doctor"]);
     assert_eq!(code, 1);
     assert!(has(
         &output,
         "trouble",
-        "Folders you decided on",
+        "What you decided on",
         "2 folders are not there now"
     ));
     assert!(output.contains("is not there"), "output: {output}");
@@ -456,14 +456,60 @@ fn doctor_folders_fine_trouble_unknown_and_unplugged_drive() {
     let mut unplugged = healthy();
     unplugged.service_answers_answer = ReadAnswer::Value(answers(vec![folder_answer(r"F:\Games")]));
     unplugged
-        .folder_presences
-        .insert(r"F:\Games".to_string(), FolderPresence::DriveNotThere);
+        .place_presences
+        .insert(r"F:\Games".to_string(), PlacePresence::DriveNotThere);
     let mut folder_rule = FakeEnvironment::other_rule("wfwc f1 block", Action::Block, "");
     folder_rule.application_name = r"F:\Games".to_string();
     unplugged.all_other_rules = Ok(vec![folder_rule]);
     let (code2, output2) = run_words(&mut unplugged, &["doctor"]);
     assert_eq!(code2, 0, "output: {output2}");
-    assert!(has(&output2, "fine", "Folders you decided on", ""));
+    assert!(has(&output2, "fine", "What you decided on", ""));
+}
+
+/// An answer about an uninstalled program has no rule and none is missing.
+/// It is named with the folders that are gone,
+/// and one that Windows has a rule for under a new path is not.
+#[test]
+fn doctor_names_uninstalled_programs_and_misses_no_rule_for_them() {
+    let mut env = healthy();
+    env.service_answers_answer = ReadAnswer::Value(answers(vec![
+        folder_answer(r"C:\Games\one"),
+        program_answer("gone-1", Action::Allow, r"C:\Tools\SSDToolBox.exe"),
+        program_answer("moved-1", Action::Allow, r"C:\Tools\1.0\app.exe"),
+        program_answer("system-1", Action::Allow, "System"),
+    ]));
+    for place in [
+        r"C:\Games\one",
+        r"C:\Tools\SSDToolBox.exe",
+        r"C:\Tools\1.0\app.exe",
+        "System",
+    ] {
+        env.place_presences
+            .insert(place.to_string(), PlacePresence::Missing);
+    }
+    let mut rules: Vec<OtherRule> = Vec::new();
+    for name in [
+        "wfwc f1 block one",
+        "wfwc moved-1 allow app.exe",
+        "wfwc system-1 allow System",
+    ] {
+        rules.push(FakeEnvironment::other_rule(name, Action::Allow, ""));
+    }
+    env.all_other_rules = Ok(rules);
+    let (code, output) = run_words(&mut env, &["doctor"]);
+    assert_eq!(code, 1, "output: {output}");
+    assert!(
+        has(
+            &output,
+            "trouble",
+            "What you decided on",
+            "1 folder and 1 program are not there now"
+        ),
+        "output: {output}"
+    );
+    assert!(output.contains("SSDToolBox.exe"), "output: {output}");
+    assert!(!output.contains("app.exe"), "output: {output}");
+    assert!(!output.contains("no Windows rule"), "output: {output}");
 }
 
 #[test]

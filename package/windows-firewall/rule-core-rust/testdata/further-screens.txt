@@ -166,7 +166,7 @@
   C:\Program Files\ShareX\ShareX.exe
 
 === A number, but no list was shown yet
-  You have not seen a list yet, so there is no 3.
+  There is no 3. You have not seen a list yet, or the last one was empty.
   See what was stopped:  wfwc
 
 === Change one of your own rules, after c
@@ -732,7 +732,7 @@
   not checked   What Windows stops: comes after the older wfwc
   not checked   The word wfwc: comes after the older wfwc
   not checked   Windows rules: comes after the older wfwc
-  not checked   Folders you decided on: comes after the older wfwc
+  not checked   What you decided on: comes after the older wfwc
   not checked   Allowed programs still blocked: comes after the older wfwc
   not checked   Installed apps: comes after the older wfwc
 
@@ -748,7 +748,7 @@
   not checked   What Windows stops: comes after the older wfwc
   not checked   The word wfwc: comes after the older wfwc
   not checked   Windows rules: comes after the older wfwc
-  not checked   Folders you decided on: comes after the older wfwc
+  not checked   What you decided on: comes after the older wfwc
   not checked   Allowed programs still blocked: comes after the older wfwc
   not checked   Installed apps: comes after the older wfwc
 
@@ -765,7 +765,7 @@
   not checked   What Windows stops: comes after the older wfwc
   not checked   The word wfwc: comes after the older wfwc
   not checked   Windows rules: comes after the older wfwc
-  not checked   Folders you decided on: comes after the older wfwc
+  not checked   What you decided on: comes after the older wfwc
   not checked   Allowed programs still blocked: comes after the older wfwc
   not checked   Installed apps: comes after the older wfwc
 
@@ -1250,6 +1250,16 @@
   The port you opened is closed.
 
 # Added for System, the core of Windows
+
+=== The stopped list with a program whose question nobody answered
+  Stopped today, because nothing allows them yet:
+
+    1  photo-backup.exe  once, 5 minutes ago
+       C:\Tools\photo-backup.exe
+       blocked for now, because nobody answered the question
+
+  Let one use the internet:   wfwc allow 1
+  See what you have decided:  wfwc rules
 
 === The stopped list with System, the core of Windows
   Stopped today, because nothing allows them yet:

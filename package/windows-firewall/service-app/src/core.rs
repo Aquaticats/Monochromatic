@@ -479,7 +479,7 @@ impl ServiceCore {
             Request::ReadStopped => {
                 self.prune_explained(now_unix_seconds, current_boot_id);
                 return Reply::Stopped {
-                    list: self.stopped_view(),
+                    list: self.stopped_view(now_unix_seconds, current_boot_id),
                 };
             }
             Request::ReadAnswers => {

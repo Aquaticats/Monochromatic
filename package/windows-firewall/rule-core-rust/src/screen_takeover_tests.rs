@@ -272,7 +272,7 @@ fn older_cause_report(
         "What Windows stops",
         "The word wfwc",
         "Windows rules",
-        "Folders you decided on",
+        "What you decided on",
         "Allowed programs still blocked",
         "Installed apps",
     ] {

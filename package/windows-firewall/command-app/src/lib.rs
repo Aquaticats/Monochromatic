@@ -119,6 +119,12 @@ pub mod cmd_doctor;
 ///     `cmd_doctor.rs` stays under the line limit.
 pub mod cmd_doctor_checks;
 /// What:
+///     `mod cmd_doctor_places` declares the doctor check of decided programs and folders that are gone.
+/// Why:
+///     The check of the rules asks it too,
+///     because an uninstalled program needs none.
+mod cmd_doctor_places;
+/// What:
 ///     `mod cmd_doctor_rules` declares doctor checks over stored answers and rules.
 /// Why:
 ///     These checks live in a sibling file under the line limit.
