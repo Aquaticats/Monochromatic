@@ -146,10 +146,7 @@ pub(crate) enum JournalLoad {
 /// function standardProgramFolder(): string
 /// ```
 pub(crate) fn standard_program_folder() -> PathBuf {
-    let base: PathBuf = std::env::var_os("ProgramFiles")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| return PathBuf::from(r"C:\Program Files"));
-    return base.join("wfwc");
+    return crate::win::acl::program_files_folder().join("wfwc");
 }
 
 /// What:

@@ -133,10 +133,17 @@ fn setup_screens_match_the_file() {
         on_path: true,
         firewall_on: true,
         firewall_kept_off_by_policy: false,
+        adopted_decisions: 0,
     };
     assert_screen_matches_section(
         &setup_holds_screen(&holds),
         "wfwc setup, what holds at the end",
+    );
+    let mut with_kept: SetupHolds = holds.clone();
+    with_kept.adopted_decisions = 2;
+    assert_screen_matches_section(
+        &setup_holds_screen(&with_kept),
+        "wfwc setup, kept decisions came back",
     );
     let mut missing_recording: SetupHolds = holds.clone();
     missing_recording.recording = false;

@@ -3,24 +3,18 @@
 //!     so a later setup of wfwc knows them again.
 //! Why:
 //!     The data folder is removed with wfwc,
-//!     and one small file under ProgramData remembers exactly the lasting answers until setup adopts them.
+//!     and one value in the administrator-only registry key remembers exactly the lasting answers until setup adopts them.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export function keptAnswersPath(): string
 //! export function writeKeptAnswers(answers: Rule[]): Result<void, string>
 //! export function readKeptAnswers(): Rule[]
 //! export function adoptKeptAnswers(): usize
+//! export function keptAnswersPresent(): boolean
 //! ```
 
 /// What:
-///     `std::path::PathBuf` owns the kept-answers file path under ProgramData.
-/// Why:
-///     The file outlives the removed data folder until setup or a later removal reads it.
-use std::path::PathBuf;
-
-/// What:
-///     `crate::environment::ChangeAnswer` is the service's answer to one change.
+///     `ChangeAnswer` is the service's answer to one change.
 /// Why:
 ///     A kept answer counts as adopted only when the service changed for it.
 ///
@@ -43,36 +37,36 @@ use serde::{
     Serialize,
 };
 /// What:
-///     `wfwc_rule_core::{ Rule, Target }` are the stored answer and its target kind.
+///     `Rule` and `Target` are the stored answer and its target kind.
 /// Why:
 ///     Adoption builds the seen fact each answer needs from its target.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Rule, Target } from 'wfwc-rule-core';
+/// ```
 use wfwc_rule_core::{
     Rule,
     Target,
 };
 /// What:
-///     `wfwc_service_messages::{ Request, SeenTarget }` are the changing request and seen fact.
+///     `Request` and `SeenTarget` are the changing request and seen fact.
 /// Why:
 ///     Setup sends each kept answer to the service through the same change channel as a person's answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Request, SeenTarget } from 'wfwc-service-messages';
+/// ```
 use wfwc_service_messages::{
     Request,
     SeenTarget,
 };
 
 /// What:
-///     `KEPT_FILE_NAME` is the file under ProgramData holding kept answers.
+///     `KEPT_FILE_VERSION` is the format version of the stored JSON text.
 /// Why:
-///     It sits beside the removed data folder and is easy to name in the report.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const KEPT_FILE_NAME = 'wfwc-kept-answers.json';
-/// ```
-const KEPT_FILE_NAME: &str = "wfwc-kept-answers.json";
-/// What:
-///     `KEPT_FILE_VERSION` is the format version of that file.
-/// Why:
-///     An unknown or damaged file is ignored instead of feeding answers to the service.
+///     An unknown or damaged value is ignored instead of feeding answers to the service.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -81,7 +75,7 @@ const KEPT_FILE_NAME: &str = "wfwc-kept-answers.json";
 const KEPT_FILE_VERSION: u32 = 1;
 
 /// What:
-///     `KeptAnswersFile` is the versioned JSON shape on disk.
+///     `KeptAnswersFile` is the versioned JSON shape stored in the registry value.
 /// Why:
 ///     Version and answers live in one record that parses as a whole or not at all.
 ///
@@ -98,36 +92,21 @@ struct KeptAnswersFile {
 }
 
 /// What:
-///     `kept_answers_path` returns the full path of the kept-answers file.
+///     `write_kept_answers` writes the lasting answers into the protected registry key,
+///     or removes the value when none remains.
 /// Why:
-///     Removal,
-///     inventory and setup all name this one path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function keptAnswersPath(): string
-/// ```
-pub fn kept_answers_path() -> PathBuf {
-    let base: PathBuf = match std::env::var_os("ProgramData") {
-        Some(value) => PathBuf::from(value),
-        None => PathBuf::from(r"C:\ProgramData"),
-    };
-    return base.join(KEPT_FILE_NAME);
-}
-
-/// What:
-///     `write_kept_answers` writes the lasting answers for a later setup or removes the file when none.
-/// Why:
-///     Setting up again reads the exact same answers back, including folder rules and limits.
+///     Setting up again reads the exact same answers back,
+///     including folder rules and limits,
+///     and no file is created where ordinary users could own it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function writeKeptAnswers(answers: Rule[]): Result<void, string>
 /// ```
 pub fn write_kept_answers(answers: &[Rule]) -> Result<(), String> {
-    let path: PathBuf = kept_answers_path();
     if answers.is_empty() {
-        return crate::win::uninstall_files::remove_kept_answers_file();
+        crate::win::admin_store::delete_value(crate::win::admin_store::KEPT_ANSWERS_VALUE)?;
+        return crate::win::admin_store::delete_key_when_empty();
     }
     let file: KeptAnswersFile = KeptAnswersFile {
         version: KEPT_FILE_VERSION,
@@ -135,26 +114,26 @@ pub fn write_kept_answers(answers: &[Rule]) -> Result<(), String> {
     };
     let text: String = serde_json::to_string(&file)
         .map_err(|error| return format!("cannot write the kept decisions: {error}"))?;
-    let temporary: PathBuf = path.with_extension("json.new");
-    std::fs::write(temporary.as_path(), text.as_bytes())
-        .map_err(|error| return format!("cannot write the kept decisions: {error}"))?;
-    std::fs::rename(temporary.as_path(), path.as_path())
-        .map_err(|error| return format!("cannot save the kept decisions: {error}"))?;
+    crate::win::admin_store::write_string_value(
+        crate::win::admin_store::KEPT_ANSWERS_VALUE,
+        text.as_str(),
+    )?;
     return Ok(());
 }
 
 /// What:
-///     `read_kept_answers` reads and checks the kept-answers file.
+///     `read_kept_answers` reads and checks the kept-answers value in the protected registry key.
 /// Why:
-///     Removal and setup read the exact lasting answers that were kept.
+///     Removal and setup read the exact lasting answers that were kept and ignore any file ordinary users wrote.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function readKeptAnswers(): Rule[]
 /// ```
 pub fn read_kept_answers() -> Vec<Rule> {
-    let path: PathBuf = kept_answers_path();
-    let Ok(text) = std::fs::read_to_string(path.as_path()) else {
+    let Some(text) =
+        crate::win::admin_store::read_string_value(crate::win::admin_store::KEPT_ANSWERS_VALUE)
+    else {
         return Vec::new();
     };
     let parsed: Result<KeptAnswersFile, _> = serde_json::from_str(text.as_str());
@@ -165,6 +144,32 @@ pub fn read_kept_answers() -> Vec<Rule> {
         return Vec::new();
     }
     return file.answers;
+}
+
+/// What:
+///     `kept_answers_present` says whether the protected registry key holds kept decisions.
+/// Why:
+///     Inventory counts them as something removal must clear and never counts files ordinary users wrote.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function keptAnswersPresent(): boolean
+/// ```
+pub fn kept_answers_present() -> bool {
+    return crate::win::admin_store::value_exists(crate::win::admin_store::KEPT_ANSWERS_VALUE);
+}
+
+/// What:
+///     `remove_kept_answers` deletes the kept decisions value and the key when nothing else remains.
+/// Why:
+///     Removing wfwc without keeping decisions leaves nothing of wfwc in the registry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function removeKeptAnswers(): Result<void, string>
+/// ```
+pub fn remove_kept_answers() -> Result<(), String> {
+    return write_kept_answers(&[]);
 }
 
 /// What:
@@ -212,7 +217,7 @@ fn seen_for_answer(answer: &Rule) -> SeenTarget {
 ///     `adopt_kept_answers` gives the service every kept answer on a later setup.
 /// Why:
 ///     wfwc knows its kept decisions again and manages them as its own,
-///     while any answer whose target is gone stays in the file and in Windows.
+///     while any answer whose target is gone stays in the registry and in Windows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

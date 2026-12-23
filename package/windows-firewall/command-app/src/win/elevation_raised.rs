@@ -135,13 +135,9 @@ pub fn run_elevated_file(
             }
             ElevatedAction::Uninstall {
                 keep_decisions,
-                person_folder,
             } => {
                 let result: ElevatedResult = uninstall_result(keep_decisions);
                 write_result(&mut stream, &result);
-                if let Some(saved_lists) = person_folder {
-                    crate::win::uninstall_files::remove_person_folder_at(saved_lists.as_str());
-                }
                 return 0;
             }
         }

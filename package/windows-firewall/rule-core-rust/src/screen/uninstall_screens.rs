@@ -142,7 +142,8 @@ pub struct UninstallSummary {
 }
 
 /// What:
-///     `ending_sentence` states that answers which end by themselves always go, in the right number.
+///     `ending_sentence` states that answers which end by themselves always go,
+///     in the right number.
 /// Why:
 ///     The sentence appears in the question and in the confirmation with correct grammar for one or many.
 ///
@@ -163,7 +164,8 @@ fn ending_sentence(count: usize) -> String {
 /// What:
 ///     `ending_removed_sentence` states how many ending answers removal deleted in the right number.
 /// Why:
-///     The done screen names them as removed before they ended, singular or plural.
+///     The done screen names them as removed before they ended,
+///     singular or plural.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -224,7 +226,8 @@ pub fn uninstall_question_screen(counts: &UninstallDecisions) -> Screen {
 }
 
 /// What:
-///     `uninstall_decisions_question` builds the one question with `k`, `d` and Enter.
+///     `uninstall_decisions_question` builds the one question with `k`,
+///     `d` and Enter.
 /// Why:
 ///     Keeping and deleting each need their own word so Enter can leave without a change.
 ///
@@ -386,6 +389,9 @@ pub fn uninstall_done_screen(summary: &UninstallSummary) -> Screen {
                 "  Your {kept_word} in Windows Firewall and {work_word} on without wfwc."
             )));
         }
+        lines.push(Line::plain(
+            "  Your kept decisions are stored for a later setup in the Windows registry under HKEY_LOCAL_MACHINE\\SOFTWARE\\wfwc.",
+        ));
     } else if summary.deleted > 0 {
         let deleted_word: String = format_plural(
             summary.deleted,

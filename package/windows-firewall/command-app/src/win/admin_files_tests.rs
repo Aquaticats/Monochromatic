@@ -148,13 +148,9 @@ fn planted_rule() -> Rule {
 /// function legacyKeptAnswersJson(rule: Rule): string
 /// ```
 fn legacy_kept_answers_json(rule: &Rule) -> String {
-    // `serde_json::json` builds the old versioned wrapper around the stored decision.
-    let file = serde_json::json!({
-        "version": 1,
-        "answers": [rule],
-    });
-    // `to_string()` turns the JSON value into the file text.
-    return file.to_string();
+    // `format` builds the old versioned wrapper around the serialized decision.
+    let decision: String = serde_json::to_string(rule).expect("serialize planted rule");
+    return format!("{{\"version\":1,\"answers\":[{decision}]}}");
 }
 
 /// What:
@@ -253,6 +249,52 @@ fn legacy_removal_marker_and_snapshot_are_ignored() {
 }
 
 /// What:
+///     `recording_marker_uses_the_protected_registry_key` proves setup's audit note is not a file users can plant.
+/// Why:
+///     A planted recording-was-on-before-setup file could make removal switch off Windows' audit policy.
+#[test]
+fn recording_marker_uses_the_protected_registry_key() {
+    let legacy_folder: PathBuf = PathBuf::from(r"C:\ProgramData\wfwc");
+    let legacy_file: PathBuf = legacy_folder.join("recording-was-on-before-setup");
+    let _ = crate::win::admin_store::delete_value(crate::win::admin_store::RECORDING_MARKER_VALUE);
+    crate::win::admin_store::delete_key_when_empty().expect("clean key");
+    crate::win::uninstall_recording::remember_recording_before_setup();
+    let stored: Option<String> =
+        crate::win::admin_store::read_string_value(crate::win::admin_store::RECORDING_MARKER_VALUE);
+    let legacy_exists: bool = legacy_file.exists();
+    let _ = crate::win::uninstall_recording::restore_recording_after_removal();
+    let key_after: bool = crate::win::admin_store::key_exists();
+    assert!(
+        stored.is_some(),
+        "the recording note must be in the protected key"
+    );
+    assert!(
+        !legacy_exists,
+        "the recording note must not be a file under ProgramData"
+    );
+    assert!(
+        !key_after,
+        "the key must be gone after its last value is removed"
+    );
+}
+
+/// What:
+///     `empty_store_key_is_deleted` proves removing all kept decisions leaves no wfwc registry key.
+/// Why:
+///     Removing wfwc completely leaves nothing of wfwc behind,
+///     that registry place included.
+#[test]
+fn empty_store_key_is_deleted() {
+    let rule: Rule = planted_rule();
+    write_kept_answers(std::slice::from_ref(&rule)).expect("write kept answers");
+    let present: bool = crate::win::admin_store::key_exists();
+    write_kept_answers(&[]).expect("clear kept answers");
+    let after: bool = crate::win::admin_store::key_exists();
+    assert!(present, "kept decisions must live in the wfwc registry key");
+    assert!(!after, "an empty wfwc registry key must be deleted");
+}
+
+/// What:
 ///     `removal_marker_and_snapshot_round_trip_without_program_data_files` proves a real cut-off removal still finishes.
 /// Why:
 ///     The marker and counts must work for an administrator while no file of wfwc sits in ProgramData.
@@ -286,5 +328,8 @@ fn removal_marker_and_snapshot_round_trip_without_program_data_files() {
         "the real counts must not be a file directly in ProgramData"
     );
     assert!(!pending_after, "clearing the mark must remove it");
-    assert_eq!(snapshot_after, None, "clearing the mark must remove the counts");
+    assert_eq!(
+        snapshot_after, None,
+        "clearing the mark must remove the counts"
+    );
 }

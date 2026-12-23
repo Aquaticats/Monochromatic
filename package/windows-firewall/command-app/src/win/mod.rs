@@ -14,6 +14,18 @@
 //! ```
 
 /// What:
+///     `mod admin_files_tests` declares the Windows controls for files ordinary users planted in ProgramData.
+/// Why:
+///     Those controls prove that an ordinary user's files are neither believed nor in the way.
+#[cfg(all(test, windows))]
+#[path = "admin_files_tests.rs"]
+mod admin_files_tests;
+/// What:
+///     `pub(crate) mod admin_store` declares the one HKLM registry key only administrators can change.
+/// Why:
+///     Kept decisions and removal marks survive removal there without any file ordinary users can pre-create.
+pub(crate) mod admin_store;
+/// What:
 ///     `pub mod console` declares terminal size,
 ///     colour and reading.
 /// Why:
@@ -73,20 +85,14 @@ pub mod host_state;
 /// What:
 ///     `pub mod installed_apps` declares the Installed apps entry in Windows settings.
 /// Why:
-///     Setup writes it, doctor checks it and removal deletes it.
+///     Setup writes it,
+///     doctor checks it and removal deletes it.
 pub mod installed_apps;
 /// What:
 ///     `pub mod kept_answers` declares the small file that remembers kept decisions.
 /// Why:
 ///     Removal keeps lasting answers there and a later setup adopts them again.
 pub mod kept_answers;
-/// What:
-///     `mod admin_files_tests` declares the Windows controls for files ordinary users planted in ProgramData.
-/// Why:
-///     Those controls prove that an ordinary user's files are neither believed nor in the way.
-#[cfg(all(test, windows))]
-#[path = "admin_files_tests.rs"]
-mod admin_files_tests;
 /// What:
 ///     `pub mod pipe_client` declares the two local named-pipe calls.
 /// Why:
@@ -123,7 +129,8 @@ pub mod uninstall;
 /// What:
 ///     `pub mod uninstall_files` declares folder removal and next-start deletion.
 /// Why:
-///     Windows cannot delete the running wfwc program, so it is moved out and scheduled.
+///     Windows cannot delete the running wfwc program,
+///     so it is moved out and scheduled.
 pub mod uninstall_files;
 /// What:
 ///     `pub mod uninstall_marker` declares the unfinished-removal marker.
@@ -145,6 +152,34 @@ pub mod uninstall_recording;
 /// Why:
 ///     The service must be gone before its rules are deleted.
 pub mod uninstall_service;
+
+/// What:
+///     `program_data_folder` returns the machine-wide ProgramData folder from Windows itself.
+/// Why:
+///     A person can set ProgramData in their own environment,
+///     so raised work must never take it from there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function programDataFolder(): string { return knownFolder('ProgramData'); }
+/// ```
+pub(crate) fn program_data_folder() -> std::path::PathBuf {
+    return wfwc_windows_access::program_data_folder()
+        .unwrap_or_else(|_| return std::path::PathBuf::from(r"C:\ProgramData"));
+}
+
+/// What:
+///     `local_app_data_folder` returns the signed-in person's own LocalAppData folder from Windows.
+/// Why:
+///     A person's saved state sits there and must not depend on a variable another process sets.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function localAppDataFolder(): string | undefined { try { return knownFolder('LocalAppData'); } catch { return undefined; } }
+/// ```
+pub(crate) fn local_app_data_folder() -> Option<std::path::PathBuf> {
+    return wfwc_windows_access::local_app_data_folder().ok();
+}
 
 /// What:
 ///     `INSTALL_FOLDER` is the fixed folder under Program Files the programs go into.

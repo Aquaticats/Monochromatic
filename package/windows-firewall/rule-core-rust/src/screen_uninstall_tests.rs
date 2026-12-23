@@ -26,7 +26,9 @@ use super::uninstall_screens::{
 };
 
 /// What:
-///     The question names the count, the ending answers, the blocked-outbound warning and all three answers.
+///     The question names the count,
+///     the ending answers,
+///     the blocked-outbound warning and all three answers.
 /// Why:
 ///     A person must see what deleting their decisions does before typing an answer.
 #[test]
@@ -108,6 +110,12 @@ fn uninstall_done_with_kept_decisions_names_the_lost_folder_watch() {
     ));
     assert!(text.contains("An older wfwc rule stays in Windows Firewall."));
     assert!(text.contains("The running wfwc program goes when the PC next starts."));
+    assert!(
+        joined.contains(
+            "Your kept decisions are stored for a later setup in the Windows registry under HKEY_LOCAL_MACHINE\\SOFTWARE\\wfwc."
+        ),
+        "text: {text}"
+    );
 }
 
 /// What:
@@ -134,7 +142,8 @@ fn uninstall_done_with_deleted_decisions_words_it_as_deleted() {
 /// What:
 ///     The done line keeps one space between `Done.` and the sentence after it.
 /// Why:
-///     Every other screen leaves one space between words, and the removal screen must match them.
+///     Every other screen leaves one space between words,
+///     and the removal screen must match them.
 #[test]
 fn uninstall_done_line_has_one_space_after_done() {
     let summary: UninstallSummary = UninstallSummary {
@@ -149,7 +158,8 @@ fn uninstall_done_line_has_one_space_after_done() {
 /// What:
 ///     The done screen words plural ending decisions as decisions and says without wfwc nothing ends them.
 /// Why:
-///     One and them do not fit, and an ending answer is removed before it ends.
+///     One and them do not fit,
+///     and an ending answer is removed before it ends.
 #[test]
 fn uninstall_done_with_many_ending_decisions_words_it_as_decisions() {
     let summary: UninstallSummary = UninstallSummary {
@@ -188,6 +198,12 @@ fn uninstall_done_with_kept_file_decisions_leaves_out_folder_watch() {
     let joined: String = text.split_whitespace().collect::<Vec<&str>>().join(" ");
     assert!(
         joined.contains("Your 2 decisions stay in Windows Firewall and work on without wfwc."),
+        "text: {text}"
+    );
+    assert!(
+        joined.contains(
+            "Your kept decisions are stored for a later setup in the Windows registry under HKEY_LOCAL_MACHINE\\SOFTWARE\\wfwc."
+        ),
         "text: {text}"
     );
     assert!(!text.contains("nobody covers new programs in a folder any more"));

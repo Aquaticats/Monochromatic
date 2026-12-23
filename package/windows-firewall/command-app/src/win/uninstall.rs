@@ -72,20 +72,32 @@ use wfwc_windows_access::{
 };
 
 /// What:
-///     `data_folder_path` returns `%ProgramData%\wfwc`.
+///     `data_folder_path` returns `%ProgramData%\wfwc` from Windows' known-folder call.
 /// Why:
-///     Removal reads answers from the state file and checks whether the data folder exists.
+///     Removal reads answers from the state file and checks whether the data folder exists,
+///     and Windows names ProgramData rather than a user environment variable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function dataFolderPath(): string
 /// ```
 fn data_folder_path() -> PathBuf {
-    let base: PathBuf = match std::env::var_os("ProgramData") {
-        Some(value) => PathBuf::from(value),
-        None => PathBuf::from(r"C:\ProgramData"),
-    };
-    return base.join("wfwc");
+    return crate::win::program_data_folder().join("wfwc");
+}
+
+/// What:
+///     `data_folder_is_trusted` says whether only trusted accounts can change the data folder.
+/// Why:
+///     Ordinary users may create a folder there that only looks like wfwc's,
+///     so raised removal reads its state file only from a folder owned and protected by trusted accounts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function dataFolderIsTrusted(): boolean
+/// ```
+fn data_folder_is_trusted() -> bool {
+    return wfwc_windows_access::path_is_admin_only_folder(data_folder_path().as_path())
+        .unwrap_or(false);
 }
 
 /// What:
@@ -137,6 +149,9 @@ fn rules_from_state_text(text: &str) -> Vec<Rule> {
 /// function rulesFromStateFile(): Rule[]
 /// ```
 fn rules_from_state_file() -> Vec<Rule> {
+    if !data_folder_is_trusted() {
+        return Vec::new();
+    }
     let path: PathBuf = state_file_path();
     let Ok(text) = std::fs::read_to_string(path.as_path()) else {
         return Vec::new();
@@ -147,10 +162,10 @@ fn rules_from_state_file() -> Vec<Rule> {
 /// What:
 ///     `answers_for_inventory` reads answers from the service,
 ///     else from the state file,
-///     else from the kept-answers file.
+///     else from the registry key for kept answers.
 /// Why:
 ///     An ordinary person sees the count while the service runs,
-///     and a later removal after keeping still sees the kept answers.
+///     and a later removal after keeping still sees the kept answers in the protected key.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -289,9 +304,9 @@ pub fn inventory() -> UninstallInventory {
         || crate::win::installed_apps::install_entry_exists()
         || path_has_install_folder()
         || crate::win::uninstall_service::event_source_exists()
-        || data_folder_path().exists()
+        || data_folder_is_trusted()
         || crate::win::uninstall_marker::is_removal_pending()
-        || crate::win::kept_answers::kept_answers_path().exists()
+        || crate::win::kept_answers::kept_answers_present()
         || any_wfwc_rules_exist();
     let decisions: usize = if answers.is_empty() {
         decisions_from_rules
@@ -309,7 +324,8 @@ pub fn inventory() -> UninstallInventory {
 /// What:
 ///     `leftover_sentence_for_count` names older wfwc rules in one plain sentence.
 /// Why:
-///     These rules go on working after the removal, and nobody else would tell the person about them.
+///     These rules go on working after the removal,
+///     and nobody else would tell the person about them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -346,7 +362,8 @@ fn remove_rules(removals: &[FirewallRule]) -> Result<(), String> {
 /// What:
 ///     `perform_removal` runs every removal step in crash-safe order and reports what stayed.
 /// Why:
-///     Each step tolerates what is already gone, so running `wfwc uninstall` again finishes.
+///     Each step tolerates what is already gone,
+///     so running `wfwc uninstall` again finishes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -358,7 +375,7 @@ fn perform_removal(
     crate::win::uninstall_marker::mark_removal_started()?;
     let answers_before: Vec<Rule> = {
         let from_state: Vec<Rule> = rules_from_state_file();
-        if !from_state.is_empty() || state_file_path().exists() {
+        if data_folder_is_trusted() && (!from_state.is_empty() || state_file_path().exists()) {
             from_state
         } else {
             crate::win::kept_answers::read_kept_answers()
@@ -427,7 +444,7 @@ fn perform_removal(
             .cloned()
             .collect();
         remove_rules(removals.as_slice())?;
-        crate::win::uninstall_files::remove_kept_answers_file()?;
+        crate::win::kept_answers::remove_kept_answers()?;
         summary.deleted = answers.len();
         summary.kept = 0;
         summary.ending_removed = 0;
@@ -484,7 +501,8 @@ pub fn choice_from_flag(keep: bool) -> DecisionsChoice {
 /// What:
 ///     `mod tests` declares the Windows controls for paths removal derives without the environment.
 /// Why:
-///     A person can set ProgramData for their own processes, so removal must ask Windows for the folder.
+///     A person can set ProgramData for their own processes,
+///     so removal must ask Windows for the folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
