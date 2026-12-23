@@ -142,22 +142,22 @@ Still open:
   (branch `feat/git-policy-cli-container-tests-the-rented-gate-uses-every-processor-of-its-machine`,
   which joins `main` only then).
   Beam allows 30 processors at once beside Google Cloud's 32.
-- **GitHub's check skips the closure rule** `rust/avoidable-closure`,
-  because its runner has no `cargo-dylint`,
-  and the step stays green.
-  The owner chose on 2026-12-23 that a job of its own checks the changed Rust packages
-  and installs the libraries they need first
-  ([answer](../decision/owner-answers-of-2026-12-23-on-the-repository-linter.md),
-  [measured times](../planning/closure-lint-everywhere.md)).
-  The job is on `feat/monorepo-task-core-exec-github-checks-the-closure-rule`,
-  and a trial of it alone runs from `chore/push-checks-try-the-closure-job-alone`,
-  which is never merged and goes when the job is on `main`.
-  It holds the preparation of the IDE,
-  the terminal and the Windows firewall packages,
-  which no Ubuntu package covers.
+- **GitHub's check runs the closure rule** `rust/avoidable-closure` in a job of its own,
+  on `main` since 2026-12-23
+  ([the owner's answer](../decision/owner-answers-of-2026-12-23-on-the-repository-linter.md),
+  `package/monorepo-task/core-exec/README.md` describes the job).
+  In the last trial every package passed but the music player,
+  whose closures are gone from `main` since.
   Left:
-  a trial in which only the music player's known closures are red,
-  then the merge.
+  its first whole run on `main`,
+  then issue 6267 can be judged.
+- **The home drive filled up** at 2026-12-23T12:47-05:00,
+  and programs of every session failed to write.
+  `cargo-shadow lean run` is the cleanup that prevents it;
+  issue 7254 says why it did not:
+  its long step keeps the Podman step waiting,
+  and containers of ended builds hold nearly all images.
+  The branch `fix/cargo-shadow-cli-the-cleanup-removes-what-ended-builds-left-in-podman` holds the second of three points.
 
 The next guest run of the checkout boot check should be one whole run,
 which also shows the repaired shutdown scene.
