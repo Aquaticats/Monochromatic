@@ -18,6 +18,7 @@ import {
   type BaseImageKind,
   type CachyosLevel,
   LoaderUnavailableError,
+  readLoaderOutput,
   resolveBaseImage,
 } from '@monochromatic-dev/cachyos-image-core/ts';
 import { PLAIN_CACHYOS_IMAGE_NAME, } from './plain-cachyos-image-name.ts';
@@ -204,7 +205,7 @@ function cachyosLevelOfKind(kind: BaseImageKind,): CachyosLevel {
  */
 export async function cachyosPlainImageForHost({
   arch = process.arch,
-  readLoader,
+  readLoader = readLoaderOutput,
 }: {
   readonly arch?: string;
   readonly readLoader?: () => Promise<string>;
