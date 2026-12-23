@@ -116,8 +116,10 @@ use std::thread;
 /// `Signal::KILL` cannot be caught or ignored and `Signal::USR1` is fish's repaint signal.
 /// Why:
 /// Closing the liveness pipe must end the worker and every child it started,
-/// Git's own children included, with no process left behind,
-/// fish must be told of each result by signal, and its shell ending must end the worker.
+/// Git's own children included,
+/// with no process left behind,
+/// fish must be told of each result by signal,
+/// and its shell ending must end the worker.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -225,7 +227,9 @@ use crate::keeping_what_a_folder_needed::where_the_state_of_a_folder_lives::stat
 /// What:
 /// `load_configuration` merges the shipped default and the person's files into prepared settings.
 /// Why:
-/// The worker needs the segment names, rewrites, switches and account masking.
+/// The worker needs the segment names,
+/// rewrites,
+/// switches and account masking.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -259,7 +263,8 @@ use crate::reading_git_status::running_the_git_status_child::start_git_status;
 
 /// Import the parsed Git status value type.
 /// What:
-/// `GitStatus` holds the branch headers, stash count and entry counts one completed status call gives.
+/// `GitStatus` holds the branch headers,
+/// stash count and entry counts one completed status call gives.
 /// Why:
 /// The Git status thread handles the optional parsed status before turning it into result text.
 ///
@@ -295,7 +300,9 @@ use crate::reading_what_is_known_at_once::the_machine_the_prompt_runs_on::Machin
 
 /// Import the entry switch decision.
 /// What:
-/// `entry_is_switched_on` checks a tool-version entry's file, extension, folder and environment switches.
+/// `entry_is_switched_on` checks a tool-version entry's file,
+/// extension,
+/// folder and environment switches.
 /// Why:
 /// The worker starts only the tool-version entries the configuration and folder switch on.
 ///
@@ -333,7 +340,8 @@ use crate::running_a_tool_version_entry::starting_a_command_its_caller_can_end::
 /// What:
 /// `OutputPattern` is one compiled regex and its source text.
 /// Why:
-/// The command starter takes the entry's output pattern by value, so each thread gets its copy.
+/// The command starter takes the entry's output pattern by value,
+/// so each thread gets its copy.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -389,7 +397,8 @@ use crate::making_text_safe_for_a_shell_and_a_terminal::visible_text_for_a_termi
 
 /// Import the result text builders for Git status and Google Cloud.
 /// What:
-/// `git_status_text`, `gcloud_text` and `text_after_rewrite` turn finished values into written result text.
+/// `git_status_text`,
+/// `gcloud_text` and `text_after_rewrite` turn finished values into written result text.
 /// Why:
 /// Each slow segment's result is the text after its rewrites and visible names.
 ///
@@ -418,7 +427,9 @@ use crate::running_a_prompt_worker::writing_a_result_and_its_last_value::write_a
 /// Import the reserved-row painter and its settings.
 /// What:
 /// `ReservedRowsPainter` writes the rows bash or PowerShell on Linux reserved on the prompt's terminal;
-/// `PaintingSettings` holds the shell, width, reserved count and render values for that paint.
+/// `PaintingSettings` holds the shell,
+/// width,
+/// reserved count and render values for that paint.
 /// Why:
 /// The worker repaints the reserved rows each time a result arrives when `start` gave it painting settings.
 ///
@@ -468,7 +479,11 @@ const WINDOWS_RESULT_NOTIFICATION_LINE: &[u8] = b"result\n";
 
 /// What:
 /// The one byte zsh writes back through the liveness pipe after it has drawn a result.
-/// `u8` is one raw byte (siblings: `char`, which is a Unicode scalar value, and `usize`, a count).
+/// `u8` is one raw byte (siblings:
+/// `char`,
+/// which is a Unicode scalar value,
+/// and `usize`,
+/// a count).
 /// Why:
 /// The worker keeps the results folder until the shell finishes rendering each notified result,
 /// while another shell's stop byte (`b'.'`) or a closed pipe still ends the worker.
@@ -495,7 +510,8 @@ const RESULT_ACKNOWLEDGED_BYTE: u8 = b'\n';
 /// }
 /// ```
 struct LivenessPathToRemove {
-    /// The named-pipe path still to remove, or `None` after removal.
+    /// The named-pipe path still to remove,
+    /// or `None` after removal.
     path: Option<PathBuf>,
 }
 
@@ -503,7 +519,8 @@ impl LivenessPathToRemove {
     /// What:
     /// Removes the named-pipe path now when it has not been removed yet.
     /// Why:
-    /// The worker calls this before ending its group, where a drop step cannot run after SIGKILL.
+    /// The worker calls this before ending its group,
+    /// where a drop step cannot run after SIGKILL.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -528,7 +545,8 @@ impl Drop for LivenessPathToRemove {
     /// What:
     /// Removes the named-pipe path when the owner value is dropped.
     /// Why:
-    /// The worker removes it on every ordinary return, including an early error and a finished prompt.
+    /// The worker removes it on every ordinary return,
+    /// including an early error and a finished prompt.
     fn drop(&mut self) {
         self.remove_now();
     }
@@ -548,30 +566,38 @@ impl Drop for LivenessPathToRemove {
 ///   | { kind: 'pipe-closed' };
 /// ```
 enum WorkerEvent {
-    /// One slow segment reached its answer, or finished without one.
+    /// One slow segment reached its answer,
+    /// or finished without one.
     SegmentFinished {
         /// The configured segment name whose result this is.
         segment_name: String,
-        /// The rewritten, visible text to show, or `None` when the segment has no result.
+        /// The rewritten,
+        /// visible text to show,
+        /// or `None` when the segment has no result.
         text: Option<String>,
     },
     /// The shell finished drawing one result it was notified of.
     #[cfg(unix)]
     ResultAcknowledged,
-    /// The shell's end of the liveness pipe closed, or its standard input on Windows reached end of file.
+    /// The shell's end of the liveness pipe closed,
+    /// or its standard input on Windows reached end of file.
     PipeClosed,
 }
 
 /// What:
 /// Runs one prompt's slow segments until every one has a result and any
-/// shell watching a result pipe has drawn each notification, or the liveness pipe closes.
+/// shell watching a result pipe has drawn each notification,
+/// or the liveness pipe closes.
 /// `liveness_path` is the optional named-pipe path fish passed and the worker removes when it ends.
 /// `result_pipe_fd` is the optional descriptor of the pipe the shell watches for results.
 /// `shell_pid` is the optional fish shell process number the worker signals after each stored result.
 /// `results_folder_path` is adopted as the folder the worker owns and removes when it ends.
-/// `working_folder` is the folder whose Git status, tool switches and state file the worker reads.
-/// `painting` is the optional settings for painting the reserved rows, or `None` when the shell redraws itself.
-/// `Result<(), String>` is success or a message; `Result` carries failure as a value
+/// `working_folder` is the folder whose Git status,
+/// tool switches and state file the worker reads.
+/// `painting` is the optional settings for painting the reserved rows,
+/// or `None` when the shell redraws itself.
+/// `Result<(), String>` is success or a message;
+/// `Result` carries failure as a value
 /// and its sibling `Option` could not say why.
 /// Why:
 /// This is the worker process's whole job after its command line is read.
@@ -1139,7 +1165,17 @@ pub fn run_the_worker(
     // const gitStatusSettings = configuration.segments.get('git-status');
     // ```
     let git_status_settings = configuration.segments.get("git-status");
-    {
+    // What:
+    // `if configuration.is_named_by_any_line("git-status")` checks whether any configured line names this built-in segment.
+    // Why:
+    // A segment that no line names must start no process,
+    // so Git runs only when a line would show its value.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (configuration.isNamedByAnyLine('git-status')) { ... }
+    // ```
+    if configuration.is_named_by_any_line("git-status") {
         // What:
         // `start_git_status(&working_folder)` starts the child and returns `Result<RunningGitStatus, io::Error>`.
         // `match` handles a started child and a spawn failure; the failure gives no result.
@@ -1322,6 +1358,18 @@ pub fn run_the_worker(
         // if (segmentName === 'git-status' || segmentName === 'gcloud') continue;
         // ```
         if segment_name == "git-status" || segment_name == "gcloud" {
+            continue;
+        }
+        // What:
+        // `if !configuration.is_named_by_any_line(segment_name)` checks whether any configured line names this segment.
+        // Why:
+        // A segment that no line names must start no process.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!configuration.isNamedByAnyLine(segmentName)) continue;
+        // ```
+        if !configuration.is_named_by_any_line(segment_name) {
             continue;
         }
         // What:
