@@ -30,6 +30,10 @@ import {
   pullFromVm,
   pushToVm,
 } from './host-guest-file-transfer.ts';
+import {
+  isCommandAboutWhatABackendKeeps,
+  runACommandAboutWhatABackendKeeps,
+} from './commands-about-what-a-backend-keeps.ts';
 import { leftoverLine, } from './leftover-removal.ts';
 import { printListing, } from './list-command.ts';
 import {
@@ -271,34 +275,12 @@ async function dispatch(): Promise<void> {
       console.log('nothing here was removed',);
     }
   }
-  else if (args.cmd === 'removeTemplate') {
-    if (backend.removeTemplate === undefined) {
-      throw new Error(
-        `the ${kind} backend keeps no run-commit template of its own, so there is nothing to remove; a kept template lives on gcloud, libvirt or beam, which each leftovers line names`,
-      );
-    }
-    await backend.removeTemplate({ name: args.name, },);
-  }
-  else if (args.cmd === 'removeNetwork') {
-    if (backend.removeNetwork === undefined) {
-      throw new Error(
-        `the ${kind} backend keeps no Cloud Router and Cloud NAT pair of its own, so there is nothing to remove; a kept pair lives on gcloud, which each leftovers line names`,
-      );
-    }
-    await backend.removeNetwork({ name: args.name, },);
-  }
-  else if (args.cmd === 'bakeDevToolsTemplate') {
-    if (backend.bakeDevToolsTemplate === undefined) {
-      throw new Error(`the ${kind} backend bakes no local dev-tools template, so there is nothing to bake`,);
-    }
-    await backend.bakeDevToolsTemplate();
-  }
-  else if (args.cmd === 'bakeDevToolsImage') {
-    if (backend.bakeDevToolsImage === undefined) {
-      throw new Error(`the ${kind} backend builds no local Podman dev-tools image, so there is nothing to bake`,);
-    }
-    await backend.bakeDevToolsImage();
-  }
+  else if (isCommandAboutWhatABackendKeeps(args,))
+    await runACommandAboutWhatABackendKeeps({
+      args,
+      backend,
+      kind,
+    },);
   else if (args.cmd
     === 'update')
     await backend.update();

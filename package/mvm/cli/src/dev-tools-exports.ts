@@ -61,3 +61,5 @@ export {
   LOWEST_CPU_SHARES,
   LOWEST_PRIORITY_OF_A_BAKE_UNIT,
 } from './priority-of-an-image-bake.ts';
+export * from './backend/stored-cloud-images/index.ts';
+export * from './backend/gcloud/exports-for-stored-image-verification.ts';

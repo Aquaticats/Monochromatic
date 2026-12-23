@@ -486,6 +486,34 @@ the next `mvm exec`,
 [What a paused Beam machine keeps and costs](doc/what-a-paused-beam-machine-keeps-and-costs.md)
 for the measurements and why the limit is not shorter).
 
+A create,
+a run,
+and every virtual-provider Beam offer boot the newest fresh saved dev-tools
+Beam template when one stands,
+passing `--template` instead of `--image`;
+a template is fresh while under 24 hours old
+(see [What a baked dev-tools template on Beam is and what it costs](doc/what-a-baked-dev-tools-template-on-beam-is.md)).
+When none is usable,
+the create boots Beam's plain Ubuntu image,
+prints one line saying why,
+and starts a detached `systemd-run --user` unit baking a fresh template beside
+itself,
+which neither delays the create nor dies with the command.
+`--image ubuntu-plain` boots the plain image and starts no bake;
+a named other image and an explicit `run-commit` template keep what they ask
+for.
+A create never fails because of a stored template:
+an unreadable listing or a refused template falls back to the plain image with
+a line naming the reason.
+A create and `mvm --backend beam update` remove expired dev-tools templates they
+meet;
+`mvm --backend beam leftovers` names fresh and expired dev-tools templates and
+worktree run-commit templates with their ages and removes nothing,
+marking an expired one as the next create's or update's removal;
+`mvm --backend beam remove-image <name>` removes one dev-tools template and
+refuses a run-commit template;
+run-commit templates stay until `remove-template` removes them.
+
 `mvm --backend beam destroy <name>` removes the machine by the name mvm gave it and
 returns only after two reads an interval apart find it gone from Beam's listing;
 a destroy that cannot confirm it gone says so,
@@ -927,6 +955,32 @@ and an `arm64` image name takes only ARM64 types
 When no predefined type meets the floors,
 a custom E2 type is made at the floors and the line names its published 5% premium.
 
+A create with no `--image` also reads one
+`gcloud compute images list --no-standard-images --filter=labels.mvm=true` call
+started beside its machine-type plan,
+and boots the newest mvm-labelled dev-tools image under 24 hours old when its
+disk fits the 50 GiB boot disk;
+the image carries `mvm=true`,
+`mvm-image-made-at` and `mvm-image-digest`.
+Otherwise it boots the plain `ubuntu-2404-lts-amd64` family,
+says so in one line,
+and starts a bake in the detached user unit
+`mvm-gcloud-stored-image-bake`;
+an unreadable listing or a refused stored image falls back to the plain family
+with a line saying why.
+`--image ubuntu-plain` boots the plain family and starts no bake,
+and a named `--image`,
+an arm64 create and a create too small for the image's
+disk keep what they did before.
+Expired mvm-labelled images met by a listing are deleted,
+`mvm --backend gcloud update` removes expired images it meets,
+and `mvm --backend gcloud leftovers` names each stored image with its age and
+`mvm --backend gcloud remove-image <name>`;
+neither that command nor any other touches an image without mvm's label.
+The rules,
+the life of an image and the cited Google Cloud pages are in
+[what a baked dev-tools image in Google Cloud is](doc/what-a-baked-dev-tools-image-in-google-cloud-is.md).
+
 `mvm --backend gcloud list` reads `gcloud compute instances list --format=json`,
 prints each `mvm-` machine with its state,
 size and region,
@@ -941,11 +995,13 @@ a destroy that cannot confirm it says so and names `mvm --backend gcloud list` a
 `mvm --backend gcloud leftovers` names folders under the vms directory that no
 Google Cloud machine is behind,
 any kept `run-commit` template disk with its zone and label,
+every stored dev-tools image with its age,
 and every kept `mvm-` Cloud Router and NAT pair as kept on purpose,
 apart from those leftovers;
 each line ends with the command that really removes that kind of thing
 (`mvm --backend gcloud destroy <name>` for a folder,
 `mvm --backend gcloud remove-template <template name>` for a template disk,
+`mvm --backend gcloud remove-image <name>` for a stored image,
 `mvm --backend gcloud remove-network <router name>` for a kept pair).
 `mvm --backend gcloud sizes` reads the real machine types offered in the selected zones,
 filters them to the floors of 4 vCPUs and 8 GiB by default,
@@ -967,8 +1023,9 @@ creates the destination in the source's zone,
 and deletes the temporary snapshot on the way out,
 including on failure;
 it refuses `--server-type` and honours the source's size and zone.
-`mvm --backend gcloud update` checks the login and project by a read-only listing
-and reports the current default image and the price list's read date or named fallback.
+`mvm --backend gcloud update` checks the login and project by a read-only listing,
+reports the current default image and the price list's read date or named fallback,
+and removes the expired dev-tools images that listing meets.
 `mvm --backend gcloud run` uses the shared ephemeral teardown.
 
 A live,

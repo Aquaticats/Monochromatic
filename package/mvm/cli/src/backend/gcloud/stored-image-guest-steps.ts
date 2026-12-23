@@ -1,0 +1,172 @@
+/**
+ The guest commands one Google Cloud dev-tools image bake runs over the bake
+ machine: the repository's recipe as `run-commit` runs a guest command, and the
+ script that clears what belongs to one machine.
+
+ @module
+ */
+
+import { VM_PREFIX, } from '../../config.ts';
+import {
+  type DevToolsRecipe,
+  machineTracesRemovalScript,
+} from '../../dev-tools-recipe.ts';
+import type { GcloudLog, } from './machine-presence.ts';
+import { streamGcloudCommand, } from './run-commit-stream.ts';
+import { throwIfAborted, } from './stored-image-bake-failure.ts';
+import type { GcloudTarget, } from './target.ts';
+
+//region Constants
+
+/**
+ Shell script run as root inside the bake machine to clear what belongs to one
+ machine, so the next start makes its own. It runs the recipe's own machine
+ trace removal first (machine identity, SSH host keys, histories, account SSH
+ folders, cloud-init instance state and logs), then adds what Google Cloud's
+ guest environment alone leaves: the guest agent's state, cloud-init's seed
+ cleanup, and the login account's authorized keys.
+ */
+export const MACHINE_CLEARING_SCRIPT: string = [
+  ...machineTracesRemovalScript()
+    .split('\n',)
+    .filter(function withoutShebang(line,) {
+      return !line.startsWith('#!',);
+    },),
+  '# mvm machine reset before taking the image',
+  '# Google Cloud guest agent state',
+  'rm --recursive --force /var/lib/google-guest-agent /var/lib/google/guest-agent-state',
+  '# Google Cloud login account keys the guest agent can rewrite',
+  'rm --force /home/ubuntu/.ssh/authorized_keys /home/ubuntu/.ssh/authorized_keys2 /root/.ssh/authorized_keys',
+  '# cloud-init logs and seed the generic script leaves',
+  'if command -v cloud-init >/dev/null 2>&1; then cloud-init clean --logs --seed || true; fi',
+  'sync',
+  '',
+].join('\n',);
+
+//endregion Constants
+
+//region Guest steps
+
+/**
+ Runs the repository's recipe over the bake machine as `run-commit` runs a guest
+ command: `gcloud compute ssh` through the managed key and route, under the
+ root-started disk-weight scope.
+
+ @param recipe - recipe to run
+
+ @param rl - logger
+
+ @param signal - abort signal that stops the command
+
+ @param target - resolved machine and connection facts
+
+ @throws Error when the recipe ends nonzero or the bake is interrupted
+
+ @example
+ ```ts
+ await runRecipeOnBakeMachine({ recipe, rl, target });
+ ```
+ */
+export async function runRecipeOnBakeMachine({
+  recipe,
+  rl,
+  signal,
+  target,
+}: {
+  readonly recipe: DevToolsRecipe;
+  readonly rl: GcloudLog;
+  readonly signal?: AbortSignal;
+  readonly target: GcloudTarget;
+},): Promise<void> {
+  rl.info(`running the dev-tools recipe over ${target.machine
+    .fullName}`,);
+  /**
+   Machine name without mvm's prefix.
+   */
+  const name = target.machine
+    .fullName
+    .slice(VM_PREFIX.length,);
+  /**
+   Exit status the guest command ended with.
+   */
+  const exitCode = await streamGcloudCommand({
+    name,
+    ...((signal === undefined) ? {} : { signal, }),
+    target,
+    words: [
+      'sh',
+      '-c',
+      recipe.script,
+    ],
+  },);
+  throwIfAborted({
+    ...((signal === undefined) ? {} : { signal }),
+    step: 'running the dev-tools recipe',
+  },);
+  if (exitCode !== 0) {
+    throw new Error(`the dev-tools recipe failed on ${target.machine
+      .fullName} with exit status ${String(exitCode,)}`,);
+  }
+  rl.info(`the dev-tools recipe finished on ${target.machine
+    .fullName}`,);
+}
+
+/**
+ Clears one bake machine's machine-specific state so the next start makes its
+ own: cloud-init state, host keys, machine identity, the login account's keys
+ and log contents.
+
+ @param rl - logger
+
+ @param signal - abort signal that stops the command
+
+ @param target - resolved machine and connection facts
+
+ @throws Error when the clearing script ends nonzero or the bake is interrupted
+
+ @example
+ ```ts
+ await clearBakeMachine({ rl, target });
+ ```
+ */
+export async function clearBakeMachine({
+  rl,
+  signal,
+  target,
+}: {
+  readonly rl: GcloudLog;
+  readonly signal?: AbortSignal;
+  readonly target: GcloudTarget;
+},): Promise<void> {
+  rl.info(`clearing machine-specific state on ${target.machine
+    .fullName}`,);
+  /**
+   Machine name without mvm's prefix.
+   */
+  const name = target.machine
+    .fullName
+    .slice(VM_PREFIX.length,);
+  /**
+   Exit status the guest command ended with.
+   */
+  const exitCode = await streamGcloudCommand({
+    name,
+    ...((signal === undefined) ? {} : { signal, }),
+    target,
+    words: [
+      'sh',
+      '-c',
+      MACHINE_CLEARING_SCRIPT,
+    ],
+  },);
+  throwIfAborted({
+    ...((signal === undefined) ? {} : { signal }),
+    step: 'clearing the bake machine',
+  },);
+  if (exitCode !== 0) {
+    throw new Error(`clearing machine-specific state on ${target.machine
+      .fullName} failed with exit status ${String(exitCode,)}`,);
+  }
+}
+
+//endregion Guest steps

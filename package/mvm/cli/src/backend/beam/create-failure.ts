@@ -401,7 +401,7 @@ export function beamNewArgs({
     '--idle-action',
     'pause',
     '--auto-resume',
-    ...((template === undefined) ? [] : [
+    ...(((template === undefined) || (template === '')) ? [] : [
       '--template',
       template,
     ]),

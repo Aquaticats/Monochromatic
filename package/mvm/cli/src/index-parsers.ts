@@ -36,10 +36,12 @@ import {
 } from './index-parsers-destroy.ts';
 import { runCommitCmd, } from './index-parsers-run-commit.ts';
 import {
+  bakeStoredImageCmd,
   bakeWindowsDevToolsCmd,
   bakeDevToolsImageCmd,
   bakeDevToolsTemplateCmd,
   leftoversCmd,
+  removeImageCmd,
   removeNetworkCmd,
   removeTemplateCmd,
   updateCmd,
@@ -92,6 +94,11 @@ export type MvmArgs =
       cmd: 'removeNetwork';
       name: string;
     }
+    | {
+      cmd: 'removeImage';
+      name: string;
+    }
+    | { cmd: 'bakeStoredImage'; }
     | { cmd: 'bakeWindowsDevTools'; }
     | { cmd: 'bakeDevToolsImage'; }
     | { cmd: 'bakeDevToolsTemplate'; }
@@ -243,6 +250,8 @@ export const parser: Parser<'sync', MvmArgs, any> = or(
     screenshotCmd,
     removeTemplateCmd,
     removeNetworkCmd,
+    removeImageCmd,
+    bakeStoredImageCmd,
     bakeWindowsDevToolsCmd,
     bakeDevToolsImageCmd,
     bakeDevToolsTemplateCmd,

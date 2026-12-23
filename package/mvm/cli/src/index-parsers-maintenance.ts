@@ -99,6 +99,46 @@ export const removeNetworkCmd: SubcommandParser = command(
 
 /**
  TODO: deprecate Optique
+ Parser for `remove-image <name>` -- removes one stored dev-tools image mvm made
+ */
+export const removeImageCmd: SubcommandParser = command(
+  'remove-image',
+  map(
+    object({ name: argument(string({ metavar: 'NAME', },),), },),
+    function toRemoveImageArgs(v,): MvmArgs {
+      return {
+        cmd: 'removeImage',
+        name: v.name,
+      };
+    },
+  ),
+  {
+    brief:
+      message`Remove one stored dev-tools image mvm made, refusing an image without mvm's label`,
+  },
+);
+
+/**
+ TODO: deprecate Optique
+ Parser for `bake-stored-image` (hidden), which a create starts in a user unit
+ of its own
+ */
+export const bakeStoredImageCmd: SubcommandParser = command(
+  'bake-stored-image',
+  map(
+    object({},),
+    function toBakeStoredImageArgs(): MvmArgs {
+      return { cmd: 'bakeStoredImage', };
+    },
+  ),
+  {
+    brief: message`Bake one stored dev-tools image in a backend that keeps one`,
+    hidden: true,
+  },
+);
+
+/**
+ TODO: deprecate Optique
  Parser for `bake-windows-dev-tools` (hidden), which a create starts in a user
  unit of its own
  */

@@ -10,6 +10,7 @@ import {
   iapNatPairLeftover,
   machineFolderLeftover,
   runCommitTemplateLeftover,
+  storedImageLeftover,
 } from '../../leftover-removal.ts';
 import { cloudLeftoverNames, } from '../cloud-machine-folder.ts';
 import type { Leftover, } from '../types.ts';
@@ -25,6 +26,12 @@ import {
 import { resolveGcloudProject, } from './runner.ts';
 import type { GcloudMachine, } from './types.ts';
 import { resolveGcloudZones, } from './zones.ts';
+import {
+  isStoredCloudImageExpired,
+  storedImageAgeWords,
+  storedImagesAt,
+} from '../stored-cloud-images/index.ts';
+import { listGcloudStoredImages, } from './stored-image-store.ts';
 
 //region Helpers
 
@@ -123,6 +130,18 @@ export async function gcloudLeftovers(): Promise<readonly Leftover[]> {
         name: router.name,
       },);
     },);
+  /**
+   Time this listing ages stored images at.
+   */
+  const nowMs = Date.now();
+  /**
+   Stored dev-tools images, split by age and all left in place: `leftovers`
+   removes nothing, and the next create or `update` takes the expired ones.
+   */
+  const storedImages = storedImagesAt({
+    images: await listGcloudStoredImages({ project, },),
+    nowMs,
+  },);
   return [
     ...folders.map(function folderEntry(name,) {
       return machineFolderLeftover({
@@ -131,6 +150,26 @@ export async function gcloudLeftovers(): Promise<readonly Leftover[]> {
       },);
     },),
     ...templates,
+    ...[
+      ...storedImages.fresh,
+      ...storedImages.expired,
+    ].map(function storedImageEntry(image,) {
+      return storedImageLeftover({
+        backend: 'gcloud',
+        display: `stored dev-tools image ${image.name} (digest ${image.digest}, ${storedImageAgeWords({
+          image,
+          nowMs,
+        },)}${
+          isStoredCloudImageExpired({
+              image,
+              nowMs,
+            },)
+            ? ', expired: the next create or `mvm update` removes it'
+            : ''
+        })`,
+        name: image.name,
+      },);
+    },),
     ...networks,
   ];
 }
