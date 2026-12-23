@@ -9,17 +9,18 @@
 //! ```
 
 /// What:
-///     `clap::Subcommand` derives the command list from the enum variants.
+///     `crate::uninstall_types::DecisionsChoice` is whether removal keeps or deletes the stored
+///     decisions.
 /// Why:
-///     Clap builds help and argument parsing from the one enum description.
+///     The uninstall command takes it as the value of its `--decisions keep|delete` option.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Command } from 'commander';
+/// import { DecisionsChoice } from './uninstall_types.ts';
 /// ```
 use crate::uninstall_types::DecisionsChoice;
 /// What:
-///     `clap::Subcommand` derives the command list from the enum variants.
+///     `clap::Subcommand` turns the enum into clap's list of subcommands.
 /// Why:
 ///     Clap builds help and argument parsing from the one enum description.
 ///
@@ -30,7 +31,7 @@ use crate::uninstall_types::DecisionsChoice;
 use clap::Subcommand;
 
 /// What:
-///     `CommandArgs` lists the seven commands of design G.
+///     `CommandArgs` lists the seven commands wfwc offers.
 /// Why:
 ///     There are no other commands and no hidden ones.
 ///

@@ -78,42 +78,47 @@ use crate::uninstall_types::{
 /// ```
 use wfwc_rule_core::PortProtocol;
 /// What:
-///     `wfwc_rule_core::RefusedProgram` is one refused line the person last saw.
+///     `wfwc_rule_core::RefusedProgram` is one refused program line the person last saw.
 /// Why:
-///     The last shown list is kept per person and sent with a typed word.
+///     The last shown list saved per person and the stopped list carry these refused programs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { RefusedProgram } from 'wfwc_rule_core';
 /// ```
-/// What:
-///     `wfwc_rule_core::RefusedProgram` is one refused program line.
-/// Why:
-///     The last shown list and stopped list carry refused programs.
 use wfwc_rule_core::RefusedProgram;
 /// What:
-///     `wfwc_service_messages::{ AnswersView, OtherRule, RefusedProgram, ResolvedWord, SeenTarget, ServiceStateView, StoppedView }`
-///     are the service's read values and the seen target a change carries.
+///     `wfwc_rule_core::ResolvedWord` is the result of resolving one typed word:
+///     a program,
+///     a folder,
+///     choices,
+///     suggestions,
+///     or one reason it matched nothing.
 /// Why:
-///     The environment passes these plain values between the service and the commands.
+///     The service's word lookup returns this value and the trait passes it to the commands.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { AnswersView, OtherRule, RefusedProgram, ResolvedWord, SeenTarget, ServiceStateView, StoppedView } from 'wfwc_service_messages';
+/// import { ResolvedWord } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::ResolvedWord;
 /// What:
-///     `wfwc_rule_core::screen::{ SetupHolds, SetupStep, TakeoverFailureReport, WaitingProgram }`
-///     are the setup,
-///     failure and waiting-program values.
+///     `wfwc_rule_core::screen::WaitingProgram` is what waits for visitors on a port:
+///     a named program with its services,
+///     or an unnamed listener.
 /// Why:
-///     The command must tell the setup outcome and what waits on a port apart.
+///     The trait returns it from the waiting-program read so the command can tell
+///     a named program from an unnamed one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { SetupHolds, SetupStep, TakeoverFailureReport, WaitingProgram } from 'wfwc_rule_core';
+/// import { WaitingProgram } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::screen::WaitingProgram;
+/// What:
+///     `wfwc_rule_core::screen::{ SetupHolds, SetupStep, TakeoverFailureReport }`
+///     are what holds after setup,
+///     one confirmed setup step and the failure report of a take-over.
 /// Why:
 ///     The setup outcome and the raised setup call carry these plain values.
 ///
@@ -143,9 +148,19 @@ use wfwc_rule_core::{
     WindowsPath,
 };
 /// What:
-///     This import brings the names below into this file.
+///     `wfwc_service_messages::{ AnswersView, OtherRule, SeenTarget, ServiceStateView, StoppedView, TakeoverKeptView }`
+///     are the service's answer list,
+///     one other rule,
+///     the fact a change was shown as,
+///     the service state,
+///     the stopped list and what a take-over left alone.
 /// Why:
-///     The file uses those names directly.
+///     The environment trait passes these plain service values between the service and the commands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AnswersView, OtherRule, SeenTarget, ServiceStateView, StoppedView, TakeoverKeptView } from 'wfwc_service_messages';
+/// ```
 use wfwc_service_messages::{
     AnswersView,
     OtherRule,

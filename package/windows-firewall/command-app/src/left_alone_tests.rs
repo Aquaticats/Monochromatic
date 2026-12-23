@@ -1,16 +1,115 @@
 //! Controls for showing why the take-over left older rules and folders alone.
 
+/// What:
+///     `wfwc_rule_core::Action` is the allow or block action of a rule.
+/// Why:
+///     The kept-rule helper builds rules with the action the reason describes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Action } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::Action;
+/// What:
+///     `wfwc_rule_core::Direction` is whether a rule applies to outgoing or incoming traffic.
+/// Why:
+///     The other-rule helper sets the direction field of the rules it builds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Direction } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::Direction;
+/// What:
+///     `wfwc_rule_core::Networks` is the set of Windows network profiles a rule covers.
+/// Why:
+///     The helper gives every test rule the all-networks profile set.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Networks } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::Networks;
+/// What:
+///     `wfwc_rule_core::left_alone::LeftAloneReason` is why a take-over left a rule or folder alone.
+/// Why:
+///     The controls build kept reports with each reason and check the grouped screens show them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LeftAloneReason } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::left_alone::LeftAloneReason;
+/// What:
+///     `wfwc_service_messages::KeptFolderView` is one folder the take-over kept.
+/// Why:
+///     The kept-report helper builds a report's folder list from this value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { KeptFolderView } from 'wfwc_service_messages';
+/// ```
 use wfwc_service_messages::KeptFolderView;
+/// What:
+///     `wfwc_service_messages::KeptRuleView` is one rule the take-over kept with its reason.
+/// Why:
+///     The kept-report helper wraps the rule in this view for the screens.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { KeptRuleView } from 'wfwc_service_messages';
+/// ```
 use wfwc_service_messages::KeptRuleView;
+/// What:
+///     `wfwc_service_messages::OtherRule` is the serializable shape of one Windows or program rule.
+/// Why:
+///     The controls build kept and current other rules with their Windows properties.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OtherRule } from 'wfwc_service_messages';
+/// ```
 use wfwc_service_messages::OtherRule;
+/// What:
+///     `wfwc_service_messages::TakeoverKeptView` is the service's report of what a take-over kept.
+/// Why:
+///     The controls script that report and check which kept rules stay shown.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TakeoverKeptView } from 'wfwc_service_messages';
+/// ```
 use wfwc_service_messages::TakeoverKeptView;
 
+/// What:
+///     `crate::environment::ReadAnswer` is the service's three-way reply.
+/// Why:
+///     The controls script the kept report and rule list replies as values or refusals.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ReadAnswer } from './environment.ts';
+/// ```
 use crate::environment::ReadAnswer;
+/// What:
+///     `crate::fake_environment_tests::FakeEnvironment` is the scripted host for command controls.
+/// Why:
+///     The left-alone search runs without Windows through this fake.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FakeEnvironment } from './fake_environment_tests.ts';
+/// ```
 use crate::fake_environment_tests::FakeEnvironment;
+/// What:
+///     `crate::fake_environment_tests::run_words` runs one word list through the real command line.
+/// Why:
+///     Each control calls `wfwc rules left alone` through this helper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runWords } from './fake_environment_tests.ts';
+/// ```
 use crate::fake_environment_tests::run_words;
 
 fn program_rule(

@@ -13,26 +13,50 @@
 //! ```
 
 /// What:
-///     This item carries the names and behaviour this file uses.
+///     `crate::environment::{ Environment, SetupOutcome }` are the machine boundary and the result
+///     of running setup: done,
+///     permission denied,
+///     failed,
+///     or one of the take-over endings.
 /// Why:
-///     This file keeps its documentation beside the code.
+///     The offer asks the environment,
+///     runs the steps through it and maps each outcome to its screen.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Environment, SetupOutcome } from './environment.ts';
+/// ```
 use crate::environment::{
     Environment,
     SetupOutcome,
 };
 /// What:
-///     This item carries the names and behaviour this file uses.
+///     `crate::output::{ ask_question, confirm_screen, show_screen }` print screens and read answers
+///     through the environment.
 /// Why:
-///     This file keeps its documentation beside the code.
+///     The offer asks once with the confirmation rule,
+///     asks the firewall question separately and prints every outcome screen.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { askQuestion, confirmScreen, showScreen } from './output.ts';
+/// ```
 use crate::output::{
     ask_question,
     confirm_screen,
     show_screen,
 };
 /// What:
-///     This item carries the names and behaviour this file uses.
+///     `crate::setup_plan::{ SetupState, older_version_installed, plan_setup }` are the observed setup facts,
+///     the older-version check and the pure planner.
 /// Why:
-///     This file keeps its documentation beside the code.
+///     The offer reads the facts from the environment,
+///     hands older installs to takeover and turns the remaining problems into steps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SetupState, olderVersionInstalled, planSetup } from './setup_plan.ts';
+/// ```
 use crate::setup_plan::{
     SetupState,
     older_version_installed,
@@ -52,14 +76,27 @@ use crate::setup_plan::{
     takeover_plan_in_steps,
 };
 /// What:
-///     This item carries the names and behaviour this file uses.
+///     `wfwc_rule_core::WindowsPath` is the shared case-insensitive Windows folder path text.
 /// Why:
-///     This file keeps its documentation beside the code.
+///     The offer asks the environment where wfwc is installed before planning its steps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WindowsPath } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::WindowsPath;
 /// What:
-///     This item carries the names and behaviour this file uses.
+///     `wfwc_rule_core::screen::{ OlderTakeover, SetupHolds, SetupPlan, SetupStep }` are the seen
+///     take-over plan,
+///     what holds after setup,
+///     the planned steps and one step.
 /// Why:
-///     This file keeps its documentation beside the code.
+///     The offer carries the plan and steps as plain values and checks the holds afterwards.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OlderTakeover, SetupHolds, SetupPlan, SetupStep } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::screen::{
     OlderTakeover,
     SetupHolds,
@@ -67,9 +104,20 @@ use wfwc_rule_core::screen::{
     SetupStep,
 };
 /// What:
-///     This item carries the names and behaviour this file uses.
+///     `wfwc_rule_core::screen::{ Screen, firewall_needs_a_terminal_screen, setup_declined_again_screen,
+///     setup_failed_screen, setup_holds_screen, setup_needs_administrator_screen, setup_nonterminal_screen,
+///     setup_offer_screen, switch_firewall_confirmation_screen, takeover_declined_screen, takeover_done_screen,
+///     takeover_interrupted_screen, takeover_plan_changed_screen, takeover_run_failed_screen,
+///     takeover_service_changed_screen, takeover_unknown_ending_screen }`
+///     are every screen the offer can print and the type that holds them.
 /// Why:
-///     This file keeps its documentation beside the code.
+///     The wording of every question and outcome stays in the shared screen module,
+///     so this file prints screens and never writes words of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Screen, firewallNeedsATerminalScreen, setupDeclinedAgainScreen, setupFailedScreen, setupHoldsScreen, setupNeedsAdministratorScreen, setupNonterminalScreen, setupOfferScreen, switchFirewallConfirmationScreen, takeoverDeclinedScreen, takeoverDoneScreen, takeoverInterruptedScreen, takeoverPlanChangedScreen, takeoverRunFailedScreen, takeoverServiceChangedScreen, takeoverUnknownEndingScreen } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::screen::{
     Screen,
     firewall_needs_a_terminal_screen,
@@ -93,6 +141,11 @@ use wfwc_rule_core::screen::{
 ///     `SetupOffer` is what offering setup ended in.
 /// Why:
 ///     A command goes on after successful setup and stops after a decline or failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type SetupOffer = { kind: 'continue' } | { kind: 'exit'; code: number };
+/// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SetupOffer {
     /// Setup finished and the command goes on.
@@ -108,6 +161,11 @@ pub enum SetupOffer {
 ///     `all_hold` says whether every setup item holds after setup ran.
 /// Why:
 ///     Setup counts as done only when every item holds or policy keeps the firewall off.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function allHold(holds: SetupHolds): boolean { return holds.programsPresent && ...; }
+/// ```
 pub fn all_hold(holds: &SetupHolds) -> bool {
     return holds.programs_present
         && holds.service_installed
@@ -124,7 +182,15 @@ pub fn all_hold(holds: &SetupHolds) -> bool {
 ///     Missing,
 ///     stopped,
 ///     older or newer background parts stop every command before it can do its work.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function serviceSetupReason(state: SetupState): string | undefined
+/// ```
 pub fn service_setup_reason(state: &SetupState) -> Option<&'static str> {
+    // `Option<&'static str>` is either `Some(text)` where the text lives for the whole
+    // program, or `None`. Each `Some(...)` below names one broken service state.
+    // In TS this is `string | undefined`.
     if older_version_installed(state) {
         return Some("An older version of wfwc is installed on this PC.");
     }
@@ -144,6 +210,11 @@ pub fn service_setup_reason(state: &SetupState) -> Option<&'static str> {
 ///     `has_other_missing` says whether something besides the service is missing while it works.
 /// Why:
 ///     Every command says that first and only bare wfwc offers to mend it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hasOtherMissing(state: SetupState): boolean { return !state.recording || ...; }
+/// ```
 pub fn has_other_missing(state: &SetupState) -> bool {
     return !state.recording
         || !state.on_path
@@ -163,6 +234,15 @@ pub fn has_other_missing(state: &SetupState) -> bool {
 /// function hasFirewallStep(steps: SetupStep[]): boolean
 /// ```
 pub(crate) fn has_firewall_step(steps: &[SetupStep]) -> bool {
+    // What:     `steps` is a borrowed slice `&[SetupStep]` (the sibling of the owned `Vec`).
+    //           `.iter().any(|step| ...)` runs the closure over the steps and stops at the
+    //           first match; `matches!` tests the enum variant without destructuring it.
+    // Why:      Every caller asks only whether switching on the firewall is one of the steps.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return steps.some(step => step.kind === 'SwitchOnFirewall');
+    // ```
     return steps
         .iter()
         .any(|step| return matches!(step, SetupStep::SwitchOnFirewall));
@@ -179,6 +259,8 @@ pub(crate) fn has_firewall_step(steps: &[SetupStep]) -> bool {
 /// function stepsWithoutFirewall(steps: SetupStep[]): SetupStep[]
 /// ```
 pub(crate) fn steps_without_firewall(steps: &[SetupStep]) -> Vec<SetupStep> {
+    // `.to_vec()` copies the borrowed slice into a new owned growable `Vec`,
+    // and `.retain(...)` keeps only the steps whose closure returns true.
     let mut kept: Vec<SetupStep> = steps.to_vec();
     kept.retain(|step| return !matches!(step, SetupStep::SwitchOnFirewall));
     return kept;
@@ -201,10 +283,12 @@ pub(crate) fn steps_after_firewall_question(
     steps: &[SetupStep],
 ) -> Vec<SetupStep> {
     if !has_firewall_step(steps) || steps.len() == 1 {
+        // Nothing to ask about, or the single step was already the question.
         return steps.to_vec();
     }
     let firewall_screen: Screen = switch_firewall_confirmation_screen();
     let meaning = ask_question(env, &firewall_screen);
+    // Equality on the answer meaning: only `Confirm` keeps the firewall step.
     if meaning == wfwc_rule_core::screen::AnswerMeaning::Confirm {
         return steps.to_vec();
     }
@@ -218,6 +302,11 @@ pub(crate) fn steps_after_firewall_question(
 /// Why:
 ///     A first run from Downloads,
 ///     a repair and a newer program all reach the service through this one offer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function offerSetup(env: Environment, state: SetupState, reason: string, yes: boolean): SetupOffer
+/// ```
 pub fn offer_setup(
     env: &mut dyn Environment,
     state: &SetupState,
@@ -225,6 +314,7 @@ pub fn offer_setup(
     yes: bool,
 ) -> SetupOffer {
     if older_version_installed(state) {
+        // An older wfwc has its own take-over offer instead of ordinary setup.
         return crate::cmd_takeover::offer_takeover(env, state, yes);
     }
     let folder: WindowsPath = env.install_folder();
@@ -232,6 +322,7 @@ pub fn offer_setup(
     if plan.steps.is_empty() {
         return SetupOffer::Continue;
     }
+    // `.as_slice()` borrows the `Vec<SetupStep>` as a read-only `&[SetupStep]`.
     let has_firewall: bool = has_firewall_step(plan.steps.as_slice());
     if !env.is_terminal() {
         let offer: Screen = setup_offer_screen(reason, &plan);
@@ -270,6 +361,11 @@ pub fn offer_setup(
 ///     `perform_and_report` runs the confirmed steps and shows what holds.
 /// Why:
 ///     Failed or partial setup stops with code 1 and shows Windows' message or what does not hold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function performAndReport(env: Environment, steps: SetupStep[]): SetupOffer
+/// ```
 pub(crate) fn perform_and_report(
     env: &mut dyn Environment,
     steps: &[SetupStep],
@@ -290,6 +386,8 @@ pub(crate) fn perform_and_report(
             };
         }
         SetupOutcome::Failed(message) => {
+            // `.lines()` splits the message into one borrowed `&str` per line;
+            // `.map(...).collect()` copies each line into an owned `Vec<String>`.
             let details: Vec<String> = message
                 .lines()
                 .map(|line| return line.to_string())
@@ -350,6 +448,8 @@ pub(crate) fn perform_and_report(
     };
     let holds_screen: Screen = setup_holds_screen(&holds);
     show_screen(env, &holds_screen);
+    // `&& let Some(plan) = ...` asks for the optional plan only when a take-over ran;
+    // `.as_ref()` borrows the plan without taking it out of the option.
     if has_takeover && let Some(plan) = takeover_plan.as_ref() {
         let done_screen: Screen = takeover_done_screen(plan);
         show_screen(env, &done_screen);

@@ -7,6 +7,11 @@
 ///     `crate::win::host::WindowsHost` is the value this trait implementation belongs to.
 /// Why:
 ///     The implementation updates the host's saved state and setup session.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WindowsHost } from './host.ts';
+/// ```
 use super::WindowsHost;
 /// What:
 ///     `crate::environment::{ ChangeAnswer, ConfirmedChange, Environment, ProgramDescription, ReadAnswer, SetupOutcome }`
@@ -30,11 +35,21 @@ use crate::environment::{
 ///     `crate::saved::SavedRulesList` is the rules list last shown to this person.
 /// Why:
 ///     The host loads and saves the list a typed number picks from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SavedRulesList } from './saved.ts';
+/// ```
 use crate::saved::SavedRulesList;
 /// What:
 ///     `crate::uninstall_types::{ UninstallInventory, UninstallOutcome }` are the removal values.
 /// Why:
 ///     The host fills and returns these values for `wfwc uninstall`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { UninstallInventory, UninstallOutcome } from './uninstall_types.ts';
+/// ```
 use crate::uninstall_types::{
     UninstallInventory,
     UninstallOutcome,
@@ -43,16 +58,32 @@ use crate::uninstall_types::{
 ///     `crate::win::host_state::{ other_rule_from_firewall, save_person_state }` copy rules and save state.
 /// Why:
 ///     The host stores this person's state and copies rules into the message shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { otherRuleFromFirewall, savePersonState } from './host_state.ts';
+/// ```
 use crate::win::host_state::{
     other_rule_from_firewall,
     save_person_state,
 };
 /// What:
-///     `crate::win::{ console, elevation, pipe_client, setup }` are the Windows helpers this host drives.
+///     `crate::win::{ console, elevation, pipe_client, setup as windows_setup }` are the Windows helpers
+///     this host drives,
+///     with `setup` renamed `windows_setup` here.
 /// Why:
 ///     Terminal,
 ///     pipes,
-///     elevation and setup each live in their own Windows file.
+///     elevation and setup each live in their own Windows file,
+///     and the alias keeps this module's own `setup` helper distinct.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as console from './console.ts';
+/// import * as elevation from './elevation.ts';
+/// import * as pipeClient from './pipe_client.ts';
+/// import * as windowsSetup from './setup.ts';
+/// ```
 use crate::win::{
     console,
     elevation,
@@ -63,12 +94,22 @@ use crate::win::{
 ///     `wfwc_rule_core::screen::SetupStep` names one setup step to run.
 /// Why:
 ///     Setup passes the confirmed steps through the host.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SetupStep } from 'wfwc_rule_core::screen';
+/// ```
 use wfwc_rule_core::screen::SetupStep;
 /// What:
 ///     `wfwc_rule_core::{ ProgramMatch, RefusedProgram, ResolvedWord, WindowsPath }`
 ///     are the lookup and path values the host passes on.
 /// Why:
 ///     The host fills these shared values from the Windows side.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ProgramMatch, RefusedProgram, ResolvedWord, WindowsPath } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::{
     ProgramMatch,
     RefusedProgram,
@@ -80,6 +121,11 @@ use wfwc_rule_core::{
 ///     are the service values the host reads and sends.
 /// Why:
 ///     The host maps service replies into the commands' answer kinds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AnswersView, OtherRule, Reply, Request, ServiceStateView, StoppedView, TakeoverKeptView } from 'wfwc_service_messages';
+/// ```
 use wfwc_service_messages::{
     AnswersView,
     OtherRule,
@@ -94,6 +140,11 @@ use wfwc_service_messages::{
 ///     read Windows firewall rules and the clock.
 /// Why:
 ///     Windows access lives in its own crate with its own Linux and Windows tests.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FirewallRule, bootId, firewallRules, nowUnixSeconds } from 'wfwc_windows_access';
+/// ```
 use wfwc_windows_access::{
     FirewallRule,
     boot_id,

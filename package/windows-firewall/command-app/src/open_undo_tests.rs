@@ -1,25 +1,75 @@
 //! Controls for `wfwc open` and `wfwc undo`,
 //! their questions and every service reply.
 
+/// What:
+///     `wfwc_rule_core::screen::{ UndoAfter, UndoneChange }` are what a last change was and
+///     what holds after it is undone.
+/// Why:
+///     The undo controls build a last change and its after state for the service state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { UndoAfter, UndoneChange } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::screen::{
     UndoAfter,
     UndoneChange,
 };
+/// What:
+///     `wfwc_rule_core::{ Action, Expiry, WindowsPath }` are an allow or block action,
+///     a time limit and Windows path text.
+/// Why:
+///     The after-state helpers name an earlier action and expiry and a program path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Action, Expiry, WindowsPath } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::{
     Action,
     Expiry,
     WindowsPath,
 };
+/// What:
+///     `wfwc_service_messages::{ LastChangeView, ServiceStateView }` are the last change the service
+///     remembers and the service's whole state view.
+/// Why:
+///     The controls script the service state with and without an undoable last change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LastChangeView, ServiceStateView } from 'wfwc_service_messages';
+/// ```
 use wfwc_service_messages::{
     LastChangeView,
     ServiceStateView,
 };
 
+/// What:
+///     `crate::environment::{ ChangeAnswer, ConfirmedChange, ReadAnswer }` are a change outcome,
+///     the confirmed request and the service's three-way read reply.
+/// Why:
+///     The controls script the service replies and confirm the changed or undone outcome.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ChangeAnswer, ConfirmedChange, ReadAnswer } from './environment.ts';
+/// ```
 use crate::environment::{
     ChangeAnswer,
     ConfirmedChange,
     ReadAnswer,
 };
+/// What:
+///     `crate::fake_environment_tests::{ FakeEnvironment, run_words }` are the scripted host and
+///     the helper that runs one word list through the real command line.
+/// Why:
+///     These controls run `wfwc open` and `wfwc undo` end to end on Linux.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FakeEnvironment, runWords } from './fake_environment_tests.ts';
+/// ```
 use crate::fake_environment_tests::{
     FakeEnvironment,
     run_words,

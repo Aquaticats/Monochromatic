@@ -11,7 +11,8 @@
 //! ```
 
 /// What:
-///     `crate::cmd_setup` brings what setting up already does:
+///     `crate::cmd_setup::{ SetupOffer, has_firewall_step, perform_and_report, steps_after_firewall_question,
+///     steps_without_firewall }` bring what setting up already does:
 ///     asking about the firewall,
 ///     performing the steps and reporting them.
 /// Why:
@@ -20,7 +21,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { SetupOffer, performAndReport } from './cmd_setup.ts';
+/// import { SetupOffer, hasFirewallStep, performAndReport, stepsAfterFirewallQuestion, stepsWithoutFirewall } from './cmd_setup.ts';
 /// ```
 use crate::cmd_setup::{
     SetupOffer,
@@ -54,13 +55,15 @@ use crate::output::{
     show_screen,
 };
 /// What:
-///     `crate::setup_plan::{ plan_takeover_setup }` builds the confirmed setup plan.
+///     `crate::setup_plan::{ SetupState, plan_takeover_setup }` are what setup observed and the
+///     builder of the confirmed take-over setup plan.
 /// Why:
-///     The plan holds the takeover step with the numbers the person saw and the other missing repairs.
+///     The plan holds the take-over step with the numbers the person saw and the other missing repairs,
+///     planned from the observed state.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { planTakeoverSetup } from './setup_plan.ts';
+/// import { SetupState, planTakeoverSetup } from './setup_plan.ts';
 /// ```
 use crate::setup_plan::{
     SetupState,
@@ -97,14 +100,18 @@ use wfwc_rule_core::FileFingerprint;
 /// ```
 use wfwc_rule_core::WindowsPath;
 /// What:
-///     `wfwc_rule_core::screen::{ OlderTakeover, SetupPlan, SetupStep, Screen, ... }`
-///     are the takeover screens and plan values.
+///     `wfwc_rule_core::screen::{ OlderTakeover, Screen, SetupPlan, SetupStep, firewall_needs_a_terminal_screen,
+///     takeover_declined_screen, takeover_failed_screen, takeover_no_older_screen, takeover_nonterminal_screen,
+///     takeover_offer_screen, takeover_refusal_screen, takeover_unreadable_screen }`
+///     are the seen take-over plan,
+///     the plan and its steps,
+///     the Screen type and every take-over screen.
 /// Why:
 ///     Every word a person reads about taking an older version's place comes from the screen module.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { OlderTakeover, SetupPlan, SetupStep, Screen, ... } from 'wfwc_rule_core';
+/// import { OlderTakeover, Screen, SetupPlan, SetupStep, firewallNeedsATerminalScreen, takeoverDeclinedScreen, takeoverFailedScreen, takeoverNoOlderScreen, takeoverNonterminalScreen, takeoverOfferScreen, takeoverRefusalScreen, takeoverUnreadableScreen } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::screen::{
     OlderTakeover,

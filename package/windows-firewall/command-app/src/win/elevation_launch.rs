@@ -12,6 +12,11 @@
 ///     `windows::Win32::Foundation::{ CloseHandle, ERROR_CANCELLED, HANDLE }` own handles and name the cancelled window.
 /// Why:
 ///     The launch closes the server pipe on failure and turns cancellation into one message.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Native FFI binding to Win32 Win32 Foundation.
+/// ```
 use windows::Win32::Foundation::{
     CloseHandle,
     ERROR_CANCELLED,
@@ -22,6 +27,11 @@ use windows::Win32::Foundation::{
 ///     wait for the raised copy and read its exit code.
 /// Why:
 ///     The outer hidden command returns the raised copy's answer to the service.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Native FFI binding to Win32 Win32 System Threading.
+/// ```
 use windows::Win32::System::Threading::{
     GetExitCodeProcess,
     INFINITE,
@@ -32,6 +42,11 @@ use windows::Win32::System::Threading::{
 ///     start the raised copy of wfwc through Windows' own permission window.
 /// Why:
 ///     This opens the UAC window once for the confirmed work.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Native FFI binding to Win32 Win32 UI Shell.
+/// ```
 use windows::Win32::UI::Shell::{
     SEE_MASK_FLAG_NO_UI,
     SEE_MASK_NOCLOSEPROCESS,
@@ -43,6 +58,11 @@ use windows::Win32::UI::Shell::{
 /// Why:
 ///     ShellExecuteEx takes wide verb,
 ///     file and parameter text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Native FFI binding to Win32 core.
+/// ```
 use windows::core::{
     HSTRING,
     PCWSTR,

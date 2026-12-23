@@ -1,5 +1,17 @@
 //! Controls for `wfwc rules` with the person's own answers before the ones nobody gave.
 
+/// What:
+///     `wfwc_rule_core::{ Action, Expiry, Rule, Target, WindowsPath }` are the rule action,
+///     expiry,
+///     stored rule,
+///     target and Windows path values.
+/// Why:
+///     The helper builds stored answers with each expiry kind and program target.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Action, Expiry, Rule, Target, WindowsPath } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::{
     Action,
     Expiry,
@@ -7,6 +19,18 @@ use wfwc_rule_core::{
     Target,
     WindowsPath,
 };
+/// What:
+///     `wfwc_service_messages::{ AnswerView, AnswersView, DecidedBy, Remaining, StoppedView }`
+///     are stored answers,
+///     who decided them,
+///     remaining time and the stopped list.
+/// Why:
+///     The controls mark answers as the person's or nobody's and check the shown grouping.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AnswerView, AnswersView, DecidedBy, Remaining, StoppedView } from 'wfwc_service_messages';
+/// ```
 use wfwc_service_messages::{
     AnswerView,
     AnswersView,
@@ -15,10 +39,30 @@ use wfwc_service_messages::{
     StoppedView,
 };
 
+/// What:
+///     `crate::environment::{ ChangeAnswer, ReadAnswer }` are a change outcome and the service's
+///     three-way read reply.
+/// Why:
+///     The controls script the replies and change answers the rules list receives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ChangeAnswer, ReadAnswer } from './environment.ts';
+/// ```
 use crate::environment::{
     ChangeAnswer,
     ReadAnswer,
 };
+/// What:
+///     `crate::fake_environment_tests::{ FakeEnvironment, run_words }` are the scripted host and
+///     the helper that runs one word list through the real command line.
+/// Why:
+///     These controls run `wfwc rules` with unanswered answers end to end on Linux.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FakeEnvironment, runWords } from './fake_environment_tests.ts';
+/// ```
 use crate::fake_environment_tests::{
     FakeEnvironment,
     run_words,

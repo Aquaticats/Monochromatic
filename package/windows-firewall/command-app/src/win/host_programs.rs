@@ -26,6 +26,11 @@ use crate::environment::ReadAnswer;
 ///     `crate::environment::{ Environment, ProgramDescription }` are the host trait and plain answer kinds.
 /// Why:
 ///     Program reads return plain descriptions and slow folder searches show a screen.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Environment, ProgramDescription } from './environment.ts';
+/// ```
 use crate::environment::{
     Environment,
     ProgramDescription,
@@ -44,6 +49,11 @@ use crate::waiting_program::waiting_program_from_views;
 ///     `std::path::Path` borrows a filesystem path for Windows access calls.
 /// Why:
 ///     Program names and signatures take ordinary path values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import path from 'node:path';
+/// ```
 use std::path::Path;
 /// What:
 ///     `wfwc_rule_core::screen::WaitingProgram` is the screen value for what waits on a port.
@@ -59,19 +69,26 @@ use wfwc_rule_core::screen::WaitingProgram;
 ///     `wfwc_rule_core::{ PortProtocol, ProgramMatch, WindowsPath }` are the shared program and port values.
 /// Why:
 ///     Listening programs and folder searches fill these shared values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PortProtocol, ProgramMatch, WindowsPath } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::{
     PortProtocol,
     ProgramMatch,
     WindowsPath,
 };
 /// What:
-///     `wfwc_service_messages::{ Reply, Request }` are the service read request and reply values.
+///     `wfwc_service_messages::{ Reply, Request, WaitingProgramView }` are the service read request
+///     and reply values and one waiting-program reply row.
 /// Why:
-///     Waiting programs are read from the service's system account over the read channel.
+///     Waiting programs are read from the service's system account over the read channel
+///     and mapped from those rows into the screen waiting value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Reply, Request } from 'wfwc-service-messages';
+/// import { Reply, Request, WaitingProgramView } from 'wfwc_service_messages';
 /// ```
 use wfwc_service_messages::{
     Reply,
@@ -85,6 +102,11 @@ use wfwc_service_messages::{
 ///     listeners and folder programs.
 /// Why:
 ///     The fallback when the service cannot answer still keeps unnamed listeners as waiting programs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ListeningPort, ListeningProtocol, listeningPorts, productName, programFilesInFolder, signatureCompany } from 'wfwc_windows_access';
+/// ```
 use wfwc_windows_access::{
     ListeningPort,
     ListeningProtocol,

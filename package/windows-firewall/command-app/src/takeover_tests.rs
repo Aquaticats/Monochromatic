@@ -1,5 +1,18 @@
 //! Controls for offering to take the place of an older wfwc.
 
+/// What:
+///     `wfwc_rule_core::screen::{ OlderTakeover, OlderVersionState, SetupStep, TakeoverFailureReport }`
+///     are the seen take-over plan,
+///     the older install's state,
+///     one setup step and a take-over failure report.
+/// Why:
+///     The controls build take-over offers,
+///     setup replies and failure screens from these values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OlderTakeover, OlderVersionState, SetupStep, TakeoverFailureReport } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::screen::{
     OlderTakeover,
     OlderVersionState,
@@ -7,15 +20,53 @@ use wfwc_rule_core::screen::{
     TakeoverFailureReport,
 };
 
+/// What:
+///     `crate::environment::{ ReadAnswer, SetupOutcome }` are the service's three-way read reply
+///     and what running setup returned.
+/// Why:
+///     The controls script the plan and setup replies and the take-over ending.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ReadAnswer, SetupOutcome } from './environment.ts';
+/// ```
 use crate::environment::{
     ReadAnswer,
     SetupOutcome,
 };
+/// What:
+///     `crate::fake_environment_tests::{ FakeEnvironment, run_words }` are the scripted host and
+///     the helper that runs one word list through the real command line.
+/// Why:
+///     These controls run the take-over offer through the command line on Linux.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FakeEnvironment, runWords } from './fake_environment_tests.ts';
+/// ```
 use crate::fake_environment_tests::{
     FakeEnvironment,
     run_words,
 };
+/// What:
+///     `crate::setup_plan::SetupState` is what setup found on this PC.
+/// Why:
+///     Each control scripts the inspected state that decides whether an older wfwc is offered.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SetupState } from './setup_plan.ts';
+/// ```
 use crate::setup_plan::SetupState;
+/// What:
+///     `crate::takeover_plan::TakeoverPlan` is the report of what an older wfwc's take-over would do.
+/// Why:
+///     The controls script this report with its counts and endings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TakeoverPlan } from './takeover_plan.ts';
+/// ```
 use crate::takeover_plan::TakeoverPlan;
 
 fn older_state() -> SetupState {

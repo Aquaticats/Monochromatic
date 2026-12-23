@@ -13,13 +13,15 @@
 //! ```
 
 /// What:
-///     `crate::environment::ProgramDescription` is a program's product name and signer.
+///     `crate::environment::{ Environment, ProgramDescription }` are the machine boundary and one
+///     program's product name and signer.
 /// Why:
-///     Each stopped row shows the product name and signer of its program file.
+///     Each stopped row shows the product name and signer of its program file,
+///     read through the environment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ProgramDescription } from './environment.ts';
+/// import { Environment, ProgramDescription } from './environment.ts';
 /// ```
 use crate::environment::{
     Environment,

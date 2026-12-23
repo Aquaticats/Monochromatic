@@ -22,15 +22,17 @@
 /// ```
 use crate::environment::SetupOutcome;
 /// What:
-///     `wfwc_rule_core::screen::{ SetupStep, TakeoverFailureReport, TakeoverResult, ... }`
-///     are the step,
-///     ending and message values.
+///     `wfwc_rule_core::screen::{ OlderVersionState, SetupStep, TakeoverFailureReport, TakeoverResult,
+///     takeover_failure_phrase, takeover_rolled_back_detail }` are the older install's state,
+///     one setup step,
+///     a failure report,
+///     its mapped result and the failure sentence helpers.
 /// Why:
 ///     Progress events name one setup step and service endings map into the raised take-over result.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { SetupStep, TakeoverFailureReport, TakeoverResult, takeoverFailurePhrase, takeoverRolledBackDetail } from 'wfwc_rule_core';
+/// import { OlderVersionState, SetupStep, TakeoverFailureReport, TakeoverResult, takeoverFailurePhrase, takeoverRolledBackDetail } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::screen::{
     OlderVersionState,
@@ -41,13 +43,15 @@ use wfwc_rule_core::screen::{
     takeover_rolled_back_detail,
 };
 /// What:
-///     `wfwc_rule_core::TakeoverProgressLine` is one parsed service progress line.
+///     `wfwc_rule_core::{ TakeoverEnding, TakeoverProgressLine }` are how a take-over ended and
+///     one parsed service progress line.
 /// Why:
-///     A setup run forwards each line unchanged to the console.
+///     A setup run forwards each line unchanged and maps each ending to its result,
+///     so both travel through the worker as these values.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { TakeoverProgressLine } from 'wfwc_rule_core';
+/// import { TakeoverEnding, TakeoverProgressLine } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::{
     TakeoverEnding,

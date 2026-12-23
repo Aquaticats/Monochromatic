@@ -15,9 +15,16 @@
 //! ```
 
 /// What:
-///     `wfwc_rule_core::{ Expiry, Rule }` are the stored answers and their lifetime.
+///     `wfwc_rule_core::{ Expiry, Rule, Target }` are how long an answer lasts,
+///     one stored answer and what it applies to.
 /// Why:
-///     Only an answer that lasts forever can stay after wfwc is gone.
+///     Only an answer that lasts forever can stay after wfwc is gone,
+///     and only folder answers need the folder count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Expiry, Rule, Target } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::{
     Expiry,
     Rule,

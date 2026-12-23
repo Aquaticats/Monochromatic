@@ -12,18 +12,14 @@
 //! ```
 
 /// What:
-///     `crate::cmd_own_rule::run_own_rule` acts on one chosen stored answer.
+///     `crate::cmd_own_rule::run_own_rule` deletes or changes one of the person's answers.
 /// Why:
-///     The list command only picks the line and hands it to the own-rule flow.
+///     The list command only picks the line and hands it to that flow.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { runOwnRule } from './cmd_own_rule.ts';
 /// ```
-/// What:
-///     `crate::cmd_own_rule::run_own_rule` deletes or changes one of the person's answers.
-/// Why:
-///     The list hands one chosen answer to that flow.
 use crate::cmd_own_rule::run_own_rule;
 /// What:
 ///     `crate::environment::{ Environment, ReadAnswer }` are the service and machine access.
@@ -52,9 +48,9 @@ use crate::kept_reasons::{
     read_takeover_kept,
 };
 /// What:
-///     `crate::output::{ ask_question, show_screen }` print and ask through the environment.
+///     `crate::output::{ ask_question, show_screen }` print a screen and read the chosen number.
 /// Why:
-///     The list asks for a number and prints its hint after Enter.
+///     The rules list asks for a number and prints the search hint after Enter.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -65,9 +61,11 @@ use crate::output::{
     show_screen,
 };
 /// What:
-///     `crate::saved::{ RulesListKind, SavedRulesList }` is the list saved per person.
+///     `crate::saved::{ RulesListKind, SavedRulesList }` are the kind of saved list and the list
+///     itself saved per person.
 /// Why:
-///     A typed number after `wfwc rules` picks the line the person last saw.
+///     A typed number after `wfwc rules` picks the line the person last saw,
+///     so the shown order must be saved before asking.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -78,16 +76,20 @@ use crate::saved::{
     SavedRulesList,
 };
 /// What:
-///     `wfwc_rule_core::screen::{ FolderSummary, Screen, rules_empty_screen, rules_list_screen,
-///     rules_search_hint_screen, service_not_running_screen, shown_rule_positions }` are the list screens
-///     and the display order the command shares with them.
+///     `wfwc_rule_core::screen::{ AnswerMeaning, FolderSummary, Screen, change_failed_screen,
+///     nothing_changed_screen, rules_list_screen, rules_search_hint_screen,
+///     service_not_answering_screen, service_not_running_screen, shown_rule_positions }`
+///     are the answer meanings,
+///     the folder summary,
+///     the Screen type,
+///     the list and notice screens and the display-order helper.
 /// Why:
 ///     The rules screen and its hint and notices come from the one screen place,
 ///     and the command maps typed numbers through the same shown positions.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { FolderSummary, Screen, ... } from 'wfwc_rule_core';
+/// import { AnswerMeaning, FolderSummary, Screen, changeFailedScreen, nothingChangedScreen, rulesListScreen, rulesSearchHintScreen, serviceNotAnsweringScreen, serviceNotRunningScreen, shownRulePositions } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::screen::{
     AnswerMeaning,
@@ -102,34 +104,47 @@ use wfwc_rule_core::screen::{
     shown_rule_positions,
 };
 /// What:
-///     This import brings the names below into this file.
+///     `wfwc_rule_core::screen::{ RuleEntry, RulesList }` are one screen row and the whole list
+///     value the screen builder receives.
 /// Why:
-///     The file uses those names directly.
+///     `entry_from_answer` builds one `RuleEntry` and `build_rules_list` fills the `RulesList`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RuleEntry, RulesList } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::screen::{
     RuleEntry,
     RulesList,
 };
 /// What:
-///     `wfwc_rule_core::{ AnswersView, Rule, RuleEntry, RulesList, Target }` are the stored answers and list values.
+///     `wfwc_rule_core::{ Rule, Target }` are one stored answer and what it applies to
+///     (a program,
+///     a folder or a port).
 /// Why:
-///     The screen builder takes one RulesList value built from the service's answers.
+///     The row builder matches the target kind to read the product name,
+///     folder summary or waiting program,
+///     and the shown-order helper collects stored rules.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { AnswersView, Rule, RuleEntry, RulesList, Target } from 'wfwc_rule_core';
+/// import { Rule, Target } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::{
     Rule,
     Target,
 };
 /// What:
-///     `wfwc_service_messages::{ AnswerView, ServiceStateView }` are the service reply values.
+///     `wfwc_service_messages::{ AnswerView, AnswersView, ServiceStateView }` are one stored answer
+///     with its folder count and deciding person,
+///     the whole answers list and the service state.
 /// Why:
-///     The answers list carries remaining lives and folder program counts.
+///     The answers list carries remaining lives and folder program counts,
+///     and the service state says whether recording is on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { AnswerView, ServiceStateView } from 'wfwc_service_messages';
+/// import { AnswerView, AnswersView, ServiceStateView } from 'wfwc_service_messages';
 /// ```
 use wfwc_service_messages::{
     AnswerView,
@@ -151,6 +166,16 @@ pub(crate) fn entry_from_answer(
     env: &mut dyn Environment,
     view: &AnswerView,
 ) -> RuleEntry {
+    // What:     `Option<String>` is either `Some(text)` or `None`;
+    //           this match reads the product name only for a program target and uses `None`
+    //           for every other target (`_` catches them all).
+    // Why:      The screen shows the program's product name when Windows knows one,
+    //           and nothing for a folder or port.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const productName: string | undefined = view.rule.target.kind === 'program' ? env.describeProgram(view.rule.target.path).productName : undefined;
+    // ```
     let product_name: Option<String> = match &view.rule.target {
         Target::Program {
             path,
@@ -172,7 +197,20 @@ pub(crate) fn entry_from_answer(
             port,
             protocol,
         } => {
-            // `match` names a known waiting program and keeps an unnamed listener without a false name.
+            // What:     `*port` and `*protocol` copy the fields out of the borrowed target
+            //           because `waiting_program` takes them by value.
+            //           `match` names a known waiting program and keeps an unnamed listener
+            //           under the unnamed-waiting text.
+            // Why:      The row tells which program is listening without inventing a name
+            //           for a listener Windows cannot name.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const waiting = env.waitingProgram(port, protocol);
+            // if (waiting.kind === 'value' && waiting.value.kind === 'named') return waitingProgramDisplayName(waiting.value.program, waiting.value.services);
+            // if (waiting.kind === 'value' && waiting.value.kind === 'unnamed') return unnamedWaitingProgramText();
+            // return undefined;
+            // ```
             match env.waiting_program(*port, *protocol) {
                 ReadAnswer::Value(wfwc_rule_core::screen::WaitingProgram::Named {
                     program,
@@ -290,6 +328,11 @@ fn rules_in_shown_order(views: &[AnswerView]) -> Vec<Rule> {
 ///     saves their shown order and acts on the chosen line.
 /// Why:
 ///     Both `wfwc rules` and a search that finds answered and unanswered rules ask the same number question.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function showOwnRules(env: Environment, views: AnswerView[], recording: boolean, yes: boolean): number
+/// ```
 pub(crate) fn show_own_rules(
     env: &mut dyn Environment,
     views: &[AnswerView],
@@ -300,6 +343,8 @@ pub(crate) fn show_own_rules(
     // The screen groups and caps the full reply itself, so it can report how many stayed hidden.
     let list: RulesList = build_rules_list(env, views, recording, 0);
     let rules: Vec<Rule> = rules_in_shown_order(displayed.as_slice());
+    // `Vec::new()` builds the empty other-rules list; `.clone()` duplicates the owned rules
+    // so the saved list and the local list do not share one vector.
     let saved: SavedRulesList = SavedRulesList {
         kind: RulesListKind::Own,
         own_rules: rules.clone(),
@@ -308,6 +353,8 @@ pub(crate) fn show_own_rules(
     env.save_rules_list(&saved);
     let screen: Screen = rules_list_screen(&list, env.now_unix_seconds());
     let meaning: AnswerMeaning = ask_question(env, &screen);
+    // `let AnswerMeaning::Choose { index } = meaning else { ... }` takes the typed number
+    // or prints the search hint and returns 0 when the person pressed Enter.
     let AnswerMeaning::Choose {
         index,
     } = meaning
@@ -340,6 +387,18 @@ pub fn run_rules_list(
     yes: bool,
 ) -> i32 {
     let state_answer: ReadAnswer<ServiceStateView> = env.service_state();
+    // What:     `ReadAnswer<T>` is the service's three-way reply; `Value` carries the state,
+    //           `Refused(reason)` a refusal and `NoAnswer` silence.
+    // Why:      A refusal names its reason and silence gets the not-running screen;
+    //           both stop the list with code 1.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stateAnswer = env.serviceState();
+    // if (stateAnswer.kind === 'refused') { showScreen(env, changeFailedScreen(stateAnswer.reason)); return 1; }
+    // if (stateAnswer.kind === 'no-answer') { showScreen(env, serviceNotRunningScreen()); return 1; }
+    // const state: ServiceStateView = stateAnswer.value;
+    // ```
     let state: ServiceStateView = match state_answer {
         ReadAnswer::Value(value) => value,
         ReadAnswer::Refused(reason) => {
@@ -373,6 +432,15 @@ pub fn run_rules_list(
         env.now_unix_seconds()
     };
     let kept = read_takeover_kept(env);
+    // What:     `unwrap_or_default()` takes the Windows rule list on success and otherwise
+    //           builds the empty default list, dropping the error text.
+    // Why:      Counting kept reasons should not fail the rules list when Windows rules
+    //           cannot be read; only the left-alone count is lost.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const current: OtherRule[] = kept.rules.length === 0 ? [] : (env.allOtherRules() ?? []);
+    // ```
     let current = if kept.rules.is_empty() {
         Vec::new()
     } else {
@@ -380,6 +448,8 @@ pub fn run_rules_list(
     };
     let left_alone: usize = left_alone_count(current.as_slice(), &kept);
     if answers.answers.is_empty() {
+        // The answer list is empty, so the saved list and the shown list are both empty
+        // apart from the kept count and all-good notices.
         let saved: SavedRulesList = SavedRulesList {
             kind: RulesListKind::Own,
             own_rules: Vec::new(),

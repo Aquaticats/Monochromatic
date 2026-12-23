@@ -82,14 +82,19 @@ use crate::output::{
 /// ```
 use crate::rule_shapes::is_windows_builtin_other;
 /// What:
-///     `wfwc_rule_core::screen::{ BlockingRule, OpenPortRequest, Screen, not_a_port_screen,
-///     open_port_confirmation_screen, service_not_running_screen }` are the open screens.
+///     `wfwc_rule_core::screen::{ BlockingRule, OpenPortRequest, Screen, WaitingProgram, not_a_port_screen,
+///     open_port_confirmation_screen, service_not_answering_screen, service_not_running_screen }`
+///     are the blocking-rule note,
+///     the open-port request,
+///     the Screen type,
+///     the waiting-program value and the open-port screens.
 /// Why:
-///     Every word of `wfwc open` comes from the one screen place.
+///     Every word of `wfwc open` comes from the one screen place,
+///     and the waiting-program value is read from the service reply.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { BlockingRule, OpenPortRequest, ... } from 'wfwc_rule_core';
+/// import { BlockingRule, OpenPortRequest, Screen, WaitingProgram, notAPortScreen, openPortConfirmationScreen, serviceNotAnsweringScreen, serviceNotRunningScreen } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::screen::{
     BlockingRule,

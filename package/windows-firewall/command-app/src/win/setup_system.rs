@@ -73,9 +73,10 @@ use windows::Win32::Security::{
 };
 /// What:
 ///     `windows::Win32::System::Services::{ CloseServiceHandle, ControlService, OpenSCManagerW, OpenServiceW,
-///     QueryServiceConfigW, QueryServiceStatus, SC_HANDLE, SC_MANAGER_CONNECT, SERVICE_CONTROL_STOP,
-///     SERVICE_QUERY_CONFIG, SERVICE_QUERY_STATUS, SERVICE_RUNNING, SERVICE_START, SERVICE_STATUS, StartServiceW }`
-///     probe and control the wfwc service.
+///     QUERY_SERVICE_CONFIGW, QueryServiceConfigW, QueryServiceStatus, SC_HANDLE, SC_MANAGER_CONNECT,
+///     SERVICE_CONTROL_STOP, SERVICE_QUERY_CONFIG, SERVICE_QUERY_STATUS, SERVICE_RUNNING, SERVICE_START,
+///     SERVICE_STATUS, SERVICE_STOP, StartServiceW }` probe and control the wfwc service,
+///     with the config block and the stop control code among them.
 /// Why:
 ///     Setup knows whether the service is installed and running and repairs or starts it.
 ///
