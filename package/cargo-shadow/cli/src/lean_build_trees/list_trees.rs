@@ -6,12 +6,12 @@
 //! A folder under the base that is there and cannot be listed hides the trees inside it,
 //! and a pass that read the failed listing as an empty folder left those trees out of its counts,
 //! with no line at all:
-//! a base whose second shard could not be listed read `idle trees: 1 of 1 trees judged`
+//! a base whose second shard could not be listed read `build folders: 1 of 1 judged`
 //! where the same base with a listable folder says two,
 //! and nothing said a tree was never judged
 //! (Medium 3 of the second-pass read of `0.1.5-alpha.25`).
 //! So the listing answers the folders it could not read beside the trees it found,
-//! and the trees pass prints them.
+//! and the build-folder step prints them.
 //! A directory below a shard of the base that holds nothing of Cargo's is not a build tree,
 //! and the listing answers it beside the trees as one the pass leaves alone,
 //! which the pass names and neither judges nor removes.

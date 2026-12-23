@@ -587,17 +587,3 @@ pub(crate) mod listing_clock;
 /// ```
 #[path = "failpoints_retire_reads.rs"]
 pub(crate) mod retire_reads;
-
-/// What:
-/// `#[path = "failpoints_idle_tree_reads.rs"] pub(crate) mod idle_tree_reads;` declares the switches of the idle-trees pass's own
-/// reads from the file beside this one.
-/// Why:
-/// The idle tree pass has its own directory and removal observations.
-/// Keep those controls with the reads they replace.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // idle-tree-reads.failpoints.ts, imported by the module that declares this one
-/// ```
-#[path = "failpoints_idle_tree_reads.rs"]
-pub(crate) mod idle_tree_reads;

@@ -52,7 +52,7 @@ pub struct RunOptions {
     /// The directory the run starts from,
     /// inside a checkout.
     pub start: PathBuf,
-
+}
 
 /// The mechanisms in the order a run takes them:
 /// the whole-folder step first,
@@ -63,17 +63,17 @@ pub struct RunOptions {
 /// and the whole-folder step now comes first because the owner's rule of 2026-12-23
 /// makes it the fastest way to free space on a full drive;
 /// Podman follows it.
-/// The measured cost of the first run (2026-11-07,
-/// `doc/handover/cargo-shadow-lean-build-folders.md`,
-/// section "First run") is 2.5 minutes for records and toolchains together,
+/// The first run measured 2.5 minutes for records and toolchains together,
 /// 20.5 minutes for Podman,
-/// 29 minutes for the idle trees,
 /// and hours for the units pass,
-/// which reached about 700 of several thousand profile directories in 40 minutes.
+/// which reached about 700 of several thousand profile directories in 40 minutes
+/// (2026-11-07,
+/// `doc/handover/cargo-shadow-lean-build-folders.md`,
+/// section "First run").
 /// In the plan's order the units pass came second and starved the Podman pass of the deadline.
 /// A pass that a deadline cuts off waits for the next run;
 /// a pass put last therefore starves only itself,
-/// and all three short mechanisms stand before both long passes here.
+/// so the whole-folder step and the other short mechanisms stand before the units pass.
 pub const RUN_ORDER: [Mechanism; 5] = [
     Mechanism::Trees,
     Mechanism::Podman,
@@ -91,7 +91,7 @@ pub const RUN_ORDER: [Mechanism; 5] = [
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const label = (mechanism: Mechanism): string => mechanism === 'Trees' ? 'idle trees' : mechanism === 'Units' ? 'units' : mechanism === 'Records' ? 'run records' : mechanism === 'Toolchains' ? 'toolchains' : 'podman';
+/// const label = (mechanism: Mechanism): string => mechanism === 'Trees' ? 'build folders' : mechanism === 'Units' ? 'units' : mechanism === 'Records' ? 'run records' : mechanism === 'Toolchains' ? 'toolchains' : 'podman';
 /// ```
 pub fn label(mechanism: Mechanism) -> &'static str {
     return match mechanism {
@@ -132,7 +132,7 @@ pub fn run_order(requested: &[Mechanism]) -> Vec<Mechanism> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export const longPass = (mechanism: Mechanism): LongPass | undefined => mechanism === Mechanism.Trees ? LongPass.Trees : mechanism === Mechanism.Units ? LongPass.Units : undefined;
+/// export const longPass = (mechanism: Mechanism): LongPass | undefined => mechanism === Mechanism.Units ? LongPass.Units : undefined;
 /// ```
 pub fn long_pass(mechanism: Mechanism) -> Option<LongPass> {
     return match mechanism {

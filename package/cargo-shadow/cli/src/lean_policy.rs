@@ -176,11 +176,6 @@ pub const PAUSE_BETWEEN_PASSES_SECONDS: u64 = 60;
 /// The longest a whole `cargo-shadow lean run` may take:
 /// five hours.
 /// Measured 2026-11-10:
-/// the idle-trees pass judged 14,850 of 33,804 trees in 10,475 s,
-/// 0.71 s per tree including the removal of 511.49 GiB,
-/// so a pass over every tree costs about 6.6 h at today's size
-/// (`journalctl --user --unit=cargo-shadow-lean.service`,
-/// the run that ended 2026-11-10T07:37:24-05:00);
 /// the units pass judged 1,782 of 68,755 profile directories in the 921 s a planning pass had left after listing them,
 /// 0.52 s each,
 /// so a pass over every profile directory costs about 9.9 h
@@ -191,16 +186,14 @@ pub const PAUSE_BETWEEN_PASSES_SECONDS: u64 = 60;
 /// under a second and 334 s in that journaled run,
 /// 193 s,
 /// 6 s and 1,944 s in the one before it.
-/// A whole pass over both lists is therefore about seventeen hours today,
+/// A pass over every profile directory costs about 9.9 h today,
 /// which no single pass may take on a volume a person also commits to,
-/// so the bound is set below it and the two passes record where they stopped
+/// so the bound is set below it and the units pass records where it stopped
 /// (`lean_progress.rs`):
 /// a pass ends by its own bound,
 /// the service kills one that outlasts the bound by more than thirty minutes,
 /// and the next pass starts `PAUSE_BETWEEN_PASSES_SECONDS` after it,
-/// so the trees pass at 6.6 h needs a second pass,
-/// which leaves that second pass about 3.4 h for the units pass,
-/// and so on while a pass over both lists costs more than the bound.
+/// continuing where the last left off while a whole pass costs more than the bound.
 /// The run's own share of the disk is small beside that:
 /// systemd recorded `2min 22s CPU time over 3h 30min wall clock` for the run that ended 2026-11-09T08:00:00-05:00,
 /// and the unit holds `IOWeight=5` against the default 100 and `IOSchedulingClass=idle`.

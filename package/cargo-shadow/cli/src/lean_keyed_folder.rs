@@ -279,8 +279,8 @@ pub enum Ledger {
 /// that there is none,
 /// or that one is there and could not be read.
 /// Why:
-/// The idle-tree collection has to tell a folder that never had a record from one whose record it could not read,
-/// because the first falls to the leads and the second is a tree the pass could not judge.
+/// The toolchain pin read has to tell a folder that never had a record from one whose record it could not read,
+/// because the first names no workspace and the second is a tree whose workspace the pass could not learn.
 /// The read waits on nothing,
 /// takes a regular file only,
 /// and stops at the length no ledger exceeds,
@@ -381,7 +381,7 @@ pub fn read_ledger_answer(folder: &Path) -> Ledger {
 /// What:
 /// `pub fn read_ledger(folder: &Path) -> Option<PathBuf>` is the workspace root a keyed folder was made for.
 /// Why:
-/// The idle-tree collection reads it,
+/// The pin read reads a tree's ledger,
 /// and that read must answer at once:
 /// a ledger that is a pipe with no writer would otherwise hold the pass until a writer arrived,
 /// which nothing promises to do,

@@ -82,8 +82,6 @@ pub(crate) struct RunContext<'a> {
     /// The host build base,
     /// when the Cargo configuration has one.
     pub(crate) base: Option<&'a Path>,
-    /// The cargo home the registry and the git checkouts of this run live under.
-    pub(crate) cargo_home: &'a Path,
     /// The rustup home the toolchains live in.
     pub(crate) rustup_home: &'a Path,
     /// Where the last run stopped in each long pass.

@@ -515,7 +515,7 @@ pub fn collect_build_folders(
             deadline,
         }) {
             ClaimAttempt::Removed {
-                reason,
+                reason: _,
                 claim: Some(claim),
             } => pending_age.push(PendingClaim {
                 slot: index,
@@ -564,7 +564,7 @@ pub fn collect_build_folders(
                 continue;
             }
             let entry: &Surveyed = &surveyed[index];
-            let Ok(reading): Result<&FolderReading, &AgeUnknown> = &entry.reading else {
+            let Ok(reading): Result<&FolderReading, &AgeUnknown> = entry.reading.as_ref() else {
                 continue;
             };
             if !room_is_enough {
@@ -610,7 +610,7 @@ pub fn collect_build_folders(
                 deadline,
             }) {
                 ClaimAttempt::Removed {
-                    reason,
+                    reason: _,
                     claim: Some(claim),
                 } => {
                     let pending: Vec<PendingClaim> = vec![PendingClaim {

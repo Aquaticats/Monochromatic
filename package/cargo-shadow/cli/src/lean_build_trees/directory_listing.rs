@@ -99,9 +99,8 @@ impl WalkUnknown {
     /// `pub fn into_not_read(self, tree: &Path) -> NotRead` is this answer as the folder a question about a tree reports,
     /// with the tree named when no one folder is to blame.
     /// Why:
-    /// The readers of a tree's dependency information answer one folder they could not read,
-    /// and a cut has no such folder:
-    /// naming the tree keeps the sentence a person reads checkable.
+    /// A folder walk that was cut has no single folder it could not read,
+    /// and naming the tree keeps the sentence a person reads checkable.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -164,19 +163,6 @@ pub fn entries_of(directory: &Path) -> Result<Vec<fs::DirEntry>, NotRead> {
             });
         }
     };
-    // What: `crate::failpoints::idle_tree_reads::listing_that_fails_at(directory)` is the entry a control armed as the one this listing refuses.
-    // Why: a listing that fails part of the way cannot be produced from outside a test build, and a control has to know which files
-    // were read before the failure.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const refused = listingThatFailsAt(directory);
-    // ```
-    #[cfg(test)]
-    let refused: Option<std::ffi::OsString> =
-        crate::failpoints::idle_tree_reads::listing_that_fails_at(directory);
-    #[cfg(not(test))]
-    let refused: Option<std::ffi::OsString> = None;
     let mut found: Vec<fs::DirEntry> = Vec::new();
     for listing in entries {
         let entry: fs::DirEntry = match listing {
@@ -188,17 +174,6 @@ pub fn entries_of(directory: &Path) -> Result<Vec<fs::DirEntry>, NotRead> {
                 });
             }
         };
-        if let Some(name) = &refused
-            && entry.file_name() == *name
-        {
-            return Err(NotRead {
-                folder: directory.to_path_buf(),
-                why: format!(
-                    "listing it failed at {}: the entries after it were never read",
-                    name.to_string_lossy()
-                ),
-            });
-        }
         found.push(entry);
     }
     return Ok(found);

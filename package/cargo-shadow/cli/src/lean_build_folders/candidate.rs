@@ -120,7 +120,7 @@ fn keep(
 /// export function claimCandidate(req: ClaimCandidateRequest): ClaimAttempt { const held = lockFolderProfiles(req.profiles, req.environment.lockTable); if (!('held' in held)) return lockRefusal(held); if (req.deadline.passed()) return { cut: true }; const used = req.scan.blocks(req.folder); if (used) return keep('running-program', `a readable process uses it: pid ${used.pid} uses ${used.path} as ${used.how}`); const age = readFolderAge(req.folder, req.deadline); if (age.kind === 'deadline') return { cut: true }; if (!('newestSeconds' in age)) return keep('unreadable', ...); const older = req.now - age.newestSeconds > req.ageBarSeconds; if (!older && !req.roomBelow) return keep('within-a-day', ...); const reason = older ? 'older-than-a-day' : 'room-below-bound'; if (req.dryRun) return { removed: { reason } }; const claim = claimFolder({ folder: req.folder, reason, trash: req.trash, serial: req.serial, proof: locksProof(held.held), scan: req.scan }); return { removed: { reason, claim } }; }
 /// ```
 pub fn claim_candidate(request: ClaimCandidateRequest<'_>) -> ClaimAttempt {
-    let held = match lock_folder_profiles(request.profiles, request.environment.lock_table) {
+    let held = match lock_folder_profiles(request.profiles, &request.environment.lock_table) {
         Ok(found) => found,
         Err(LockRefusal::Busy(file)) => {
             return keep(
@@ -187,6 +187,12 @@ pub fn claim_candidate(request: ClaimCandidateRequest<'_>) -> ClaimAttempt {
             return keep(
                 FolderKeepCause::Unreadable,
                 format!("{} could not be read: {why}", path.display()),
+            );
+        }
+        Err(AgeUnknown::Gone) => {
+            return keep(
+                FolderKeepCause::GoneBeforeJudged,
+                String::from("it was gone before this pass judged it"),
             );
         }
     };

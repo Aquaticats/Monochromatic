@@ -48,11 +48,8 @@ use crate::lean_run_report::{
     gib,
     total_bytes,
 };
-/// The base and owned path type.
-use std::path::{
-    Path,
-    PathBuf,
-};
+/// The base path type.
+use std::path::Path;
 
 /// What:
 /// `fn free_text(bytes: Option<u64>) -> String` writes a free-room reading or says it was not readable.

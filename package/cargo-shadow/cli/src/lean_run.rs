@@ -282,7 +282,6 @@ pub fn run_lean(options: &RunOptions) -> i32 {
         environment: &environment,
         checkouts: &checkouts,
         base: base.as_deref(),
-        cargo_home: &cargo_home,
         rustup_home: &rustup_home,
         fallback_settings: &fallback_settings,
     };
@@ -324,8 +323,8 @@ trait MechanismSteps {
     /// What:
     /// `read_pins` reads the pin set and the blocked-folder report for this run.
     /// Why:
-    /// Only the toolchain and tree passes need it,
-    /// and it is called just before the first of them.
+    /// Only the toolchain pass needs it,
+    /// and it is called just before it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -374,8 +373,6 @@ struct RealMechanismSteps<'a> {
     checkouts: &'a [PathBuf],
     /// The host build base when the Cargo configuration has one.
     base: Option<&'a Path>,
-    /// The cargo home the registry and git checkouts live under.
-    cargo_home: &'a Path,
     /// The rustup home the toolchains and settings live under.
     rustup_home: &'a Path,
     /// The rustup settings file the pin read falls back to.
@@ -387,8 +384,8 @@ impl MechanismSteps for RealMechanismSteps<'_> {
     /// What:
     /// `read_pins` reads the shared pin set and blocked-folder report once for this run.
     /// Why:
-    /// The toolchain and tree passes ask the same set,
-    /// and the walk calls this just before the first of them.
+    /// The toolchain pass asks the set,
+    /// and the walk calls this just before it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -438,7 +435,6 @@ impl MechanismSteps for RealMechanismSteps<'_> {
             checkouts: self.checkouts,
             pinned,
             base: self.base,
-            cargo_home: self.cargo_home,
             rustup_home: self.rustup_home,
             progress,
         };
@@ -478,7 +474,7 @@ fn run_mechanisms<S>(
     // ```
     let mut pinned: Pins = Pins::from_names(&std::collections::HashSet::new());
     // What: `pins_read` says whether `read_pins` has run for this pass.
-    // Why: the toolchain and tree passes ask the same set, and reading it once keeps one answer for both.
+    // Why: the toolchain pass is the only pin-consulting mechanism, so reading it once keeps one answer for that pass.
     //
     // In TS you'd write (pseudocode):
     // ```ts
