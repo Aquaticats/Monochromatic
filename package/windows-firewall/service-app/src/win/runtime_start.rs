@@ -158,6 +158,7 @@ pub fn run_runtime(
         dirty: true,
         scan_in_progress: false,
         refusals_seeded: false,
+        refusals_seeding: false,
         troubles: crate::trouble::Troubles::default(),
         active_popup: None,
         permission_launcher: None,

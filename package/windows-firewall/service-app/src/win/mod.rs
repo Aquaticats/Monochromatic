@@ -325,6 +325,11 @@ mod runtime_reads;
 /// ```
 mod runtime_refusal_rules;
 /// What:
+///     `mod runtime_refusal_seed` declares the worker that reads recent refusal events off the state thread.
+/// Why:
+///     The service answers clients while a slow Security log read runs on a worker.
+mod runtime_refusal_seed;
+/// What:
 ///     `pub mod runtime_requests` declares request handling on the runtime thread.
 /// Why:
 ///     The runtime calls one entry for every decoded pipe request.

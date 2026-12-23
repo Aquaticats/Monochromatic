@@ -247,6 +247,15 @@ impl Runtime {
             RuntimeEvent::RefusalWatchFailed {
                 message,
             } => self.report_trouble("refusal-watch", Some(message.as_str())),
+            RuntimeEvent::RecentRefusalsLoaded {
+                day,
+                context,
+                entries,
+                now,
+            } => match self.apply_recent_refusals(day, context, entries, now) {
+                Ok(()) => self.report_trouble("recent-refusals", None),
+                Err(error) => self.report_trouble("recent-refusals", Some(error.as_str())),
+            },
             RuntimeEvent::ChangeReady {
                 change,
             } => runtime_requests::apply_ready_change(self, *change),
@@ -304,14 +313,15 @@ impl Runtime {
         };
         let day: String = runtime_files::now_local_day();
         self.core.reset_day_if_needed(&day);
-        if !self.refusals_seeded {
-            match self.record_recent_refusals() {
-                Ok(()) => {
-                    self.refusals_seeded = true;
-                    self.report_trouble("recent-refusals", None);
-                }
-                Err(error) => self.report_trouble("recent-refusals", Some(error.as_str())),
-            }
+        if crate::startup_seed_state::take_seed_spawn(
+            &mut self.refusals_seeding,
+            self.refusals_seeded,
+        ) {
+            crate::win::runtime_refusal_seed::spawn_recent_refusal_seed(
+                self.sender.clone(),
+                self.core.clone(),
+                self.boot_id,
+            );
         }
         let mut need_reconcile: bool = false;
         if remove_ended_rules(&mut self.core, now, self.boot_id) {

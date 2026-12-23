@@ -369,7 +369,9 @@ pub(crate) fn confirm_and_apply(
             match journal.phase {
                 TakeoverPhase::RollingBack => {
                     rollback_journal(&mut journal, journal_path.as_path(), progress).map_err(
-                        |error| return TakeoverFailure::rollback_failed(error).with_putting_back(true),
+                        |error| {
+                            return TakeoverFailure::rollback_failed(error).with_putting_back(true);
+                        },
                     )?;
                     return Ok(TakeoverOutcome::RolledBack {
                         old_service_was_running: journal.old_service_was_running,

@@ -301,7 +301,14 @@ impl ServiceCore {
         now_unix_seconds: i64,
         current_boot_id: u32,
     ) -> RefusalOutcome {
-        return self.record_refusal_inner(connection, day, now_unix_seconds, current_boot_id, true);
+        // `prepared` is the entry the slow checks accepted, or none when an answer explains it.
+        let Some(entry) =
+            self.prepare_log_refusal(connection, day, now_unix_seconds, current_boot_id)
+        else {
+            return RefusalOutcome::Explained;
+        };
+        self.merge_stopped_entry(day, entry);
+        return RefusalOutcome::Known;
     }
 
     /// What:

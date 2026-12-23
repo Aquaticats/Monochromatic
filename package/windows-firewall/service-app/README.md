@@ -449,6 +449,12 @@ state and report files,
 layout marker,
 staged `.new` files and old `.new-wfwc` leftovers,
 and restarts the older service when it was running.
+
+Recent refused connections from the Security log are read and classified on a worker,
+so the service answers pipe requests within a second while that slow start work runs.
+The worker hands prepared stopped rows back to the runtime thread,
+which merges them quickly.
+
 Only the older installation and the takeover journal remain while putting back is unfinished;
 the journal records whether an older `wfwc-popup.exe` existed (`old_popup_binary`).
 A leftover that cannot be deleted because it is held open is ignored and does not fail going back.

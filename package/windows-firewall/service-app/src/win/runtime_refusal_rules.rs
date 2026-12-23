@@ -143,21 +143,6 @@ impl crate::win::runtime_types::Runtime {
             &mut self.checked_unknown_origins,
         );
     }
-
-    /// What:
-    ///     `refresh_refusal_context` updates the current outbound and network state.
-    /// Why:
-    ///     Recent-log seeding records rows using the same Windows state as live refusals.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// refreshRefusalContext(): void
-    /// ```
-    pub(crate) fn refresh_refusal_context(&mut self) {
-        if let Ok(context) = current_refusal_context() {
-            self.core.refusal.context = context;
-        }
-    }
 }
 
 /// What:

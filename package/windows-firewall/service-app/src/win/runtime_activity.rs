@@ -10,17 +10,6 @@
 //! ```
 
 /// What:
-///     `std::time::Duration` bounds the initial refused-connection read window.
-/// Why:
-///     Recent refusals are read back only to the start of today.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Duration for the refusal query window.
-/// ```
-use std::time::Duration;
-
-/// What:
 ///     `crate::paths::watch_roots_for_rule` lists the roots one program rule watches.
 /// Why:
 ///     A scanned root updates program present files only when a program rule watches it.
@@ -133,7 +122,6 @@ use wfwc_rule_core::{
 use wfwc_windows_access::{
     RefusedConnection,
     now_unix_seconds,
-    recent_refused_connections,
 };
 
 /// What:
@@ -181,7 +169,7 @@ pub(crate) fn present_files_same(
 /// ```ts
 /// const RECENT_REFUSAL_LIMIT = 1000;
 /// ```
-const RECENT_REFUSAL_LIMIT: usize = 1000;
+pub(crate) const RECENT_REFUSAL_LIMIT: usize = 1000;
 
 /// The folder,
 /// refusal,
@@ -349,21 +337,23 @@ impl Runtime {
     /// ```ts
     /// recordRecentRefusals(): void
     /// ```
-    pub(crate) fn record_recent_refusals(&mut self) -> Result<(), String> {
-        let day: String = runtime_files::now_local_day();
-        if self.core.data.stopped.day == day && !self.core.data.stopped.entries.is_empty() {
-            return Ok(());
+    pub(crate) fn apply_recent_refusals(
+        &mut self,
+        day: String,
+        context: Option<crate::refusal_cause::RefusalContext>,
+        entries: Result<Vec<wfwc_service_messages::StoppedEntry>, String>,
+        _now: i64,
+    ) -> Result<(), String> {
+        crate::startup_seed_state::finish_seed(
+            &mut self.refusals_seeded,
+            &mut self.refusals_seeding,
+        );
+        let prepared = entries?;
+        if let Some(value) = context {
+            self.core.refusal.context = value;
         }
-        self.refresh_refusal_context();
-        let within: Duration =
-            Duration::from_secs(runtime_files::seconds_since_local_midnight().max(60));
-        let recent = recent_refused_connections(within, RECENT_REFUSAL_LIMIT)
-            .map_err(|error| return error.to_string())?;
-        let now: i64 = now_unix_seconds().map_err(|error| return error.to_string())?;
-        for connection in &recent {
-            let _ = self
-                .core
-                .record_log_refusal(connection, day.as_str(), now, self.boot_id);
+        for entry in prepared {
+            let _ = self.core.merge_stopped_entry(day.as_str(), entry);
         }
         self.dirty = true;
         return Ok(());

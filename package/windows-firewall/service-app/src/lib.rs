@@ -386,6 +386,16 @@ pub mod refusals;
 /// ```
 mod refusals_before_an_allow;
 /// What:
+///     `mod refusals_log_seed` declares preparing and merging recent log refusal rows.
+/// Why:
+///     The worker prepares rows and the runtime merges them quickly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as refusals_log_seed from './refusals_log_seed.ts';
+/// ```
+mod refusals_log_seed;
+/// What:
 ///     `mod refusals_questions` declares the hiding and question rules.
 /// Why:
 ///     These rules live in a sibling file under the repository line limit.
@@ -415,6 +425,16 @@ pub mod schedule;
 /// export * as start_failure from './start_failure.ts';
 /// ```
 pub mod start_failure;
+/// What:
+///     `pub mod startup_seed_state` declares the startup recent-refusal worker state.
+/// Why:
+///     The runtime starts that slow read once while it keeps answering pipe clients.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as startup_seed_state from './startup_seed_state.ts';
+/// ```
+pub mod startup_seed_state;
 /// What:
 ///     `mod state_store` declares the file `src/state_store.rs` with the service state file.
 /// Why:

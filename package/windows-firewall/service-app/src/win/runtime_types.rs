@@ -127,6 +127,18 @@ pub enum RuntimeEvent {
             String,
         >,
     },
+    /// A worker finished reading today's recent refused connections from the Security log.
+    RecentRefusalsLoaded {
+        /// The local day word the rows belong to.
+        day: String,
+        /// Windows' outbound and network state when read,
+        /// when it could be read.
+        context: Option<crate::refusal_cause::RefusalContext>,
+        /// Prepared stopped rows or the event log failure text.
+        entries: Result<Vec<wfwc_service_messages::StoppedEntry>, String>,
+        /// The Unix time the read finished.
+        now: i64,
+    },
 }
 /// What:
 ///     `Runtime` holds the core,
@@ -162,6 +174,8 @@ pub struct Runtime {
     pub scan_in_progress: bool,
     /// Whether today's recent refusals were already seeded from the log or state file.
     pub refusals_seeded: bool,
+    /// Whether a worker is reading today's recent refusals right now.
+    pub refusals_seeding: bool,
     /// Active troubles already logged once.
     pub troubles: crate::trouble::Troubles,
     /// The one pop-up window currently standing,
