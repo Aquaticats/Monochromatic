@@ -83,10 +83,8 @@ async function selectDownload({
       url,
       digest: integrity,
     };
-  if (integrity === 'cachyos-sha256sums')
-    return await currentCachyosServerImage(url,);
-  if (integrity === 'ubuntu-sha256sums')
-    return await currentUbuntuImage(url,);
+  if (integrity === 'cachyos-sha256sums') return await currentCachyosServerImage(url,);
+  if (integrity === 'ubuntu-sha256sums') return await currentUbuntuImage(url,);
   if (integrity === 'winfsp-release')
     return await currentWinFspInstaller();
   if (integrity === NIGHTLY)

@@ -172,6 +172,39 @@ export type CachyosPlainImageChoice = {
 //region Choosing this computer's image
 
 /**
+ Runs the loader reader and turns its one expected failure into data.
+
+ @param readLoader - Loader report reader
+
+ @returns the report text, or the reason no report exists in `missing`
+
+ @throws Error any failure other than {@link LoaderUnavailableError}
+ */
+async function readLoaderReport({
+  readLoader,
+}: {
+  readonly readLoader: () => Promise<string>;
+},): Promise<{
+  readonly missing: string;
+  readonly output: string;
+}> {
+  try {
+    return {
+      missing: '',
+      output: await readLoader(),
+    };
+  }
+  catch (error) {
+    if (!(error instanceof LoaderUnavailableError))
+      throw error;
+    return {
+      missing: error.message,
+      output: '',
+    };
+  }
+}
+
+/**
  Picks the plain CachyOS Server Edition image for this computer's processor.
 
  The level is the highest one the glibc loader reports as `(supported, searched)`,
@@ -202,18 +235,16 @@ export async function cachyosPlainImageForHost({
     throw new CachyosServerEditionUnsupportedHostError({ arch, },);
 
   /**
-   Loader report text, empty when no glibc loader ran.
+   Loader report and the reason it is missing, absent when no loader ran.
    */
-  let report: string;
-  try {
-    report = await readLoader();
-  }
-  catch (error) {
-    if (!(error instanceof LoaderUnavailableError))
-      throw error;
+  const {
+    missing,
+    output,
+  } = await readLoaderReport({ readLoader, },);
+  if (missing !== '') {
     return {
       level: 'plain',
-      reason: `no glibc loader ran, so the CPU level is unknown (${error.message})`,
+      reason: `no glibc loader ran, so the CPU level is unknown (${missing})`,
       spec: CACHYOS_PLAIN_IMAGES.plain,
     };
   }
@@ -221,7 +252,10 @@ export async function cachyosPlainImageForHost({
   /**
    Highest supported level and why the loader report chose it.
    */
-  const { level, reason, } = detectCachyosLevel(report,);
+  const {
+    level,
+    reason,
+  } = detectCachyosLevel(output,);
   return {
     level,
     reason,

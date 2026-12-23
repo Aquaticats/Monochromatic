@@ -31,7 +31,10 @@ export {
   LoaderUnavailableError,
   readLoaderOutput,
 } from '@monochromatic-dev/container-limit-core/ts/cachyos-level.ts';
-export type { CachyosLevel, LevelDetection, } from '@monochromatic-dev/container-limit-core/ts/cachyos-level.ts';
+export type {
+  CachyosLevel,
+  LevelDetection,
+} from '@monochromatic-dev/container-limit-core/ts/cachyos-level.ts';
 
 //region Constants
 
