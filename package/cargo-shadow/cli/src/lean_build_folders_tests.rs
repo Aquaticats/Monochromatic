@@ -17,6 +17,13 @@ use std::{
         Command,
         Stdio,
     },
+    sync::{
+        Arc,
+        atomic::{
+            AtomicUsize,
+            Ordering,
+        },
+    },
     time::{
         Duration,
         Instant,
@@ -30,6 +37,7 @@ use rustix::fs::{
 
 use crate::lean_build_folders::{
     FOLDER_KEEP_CAUSES,
+    FolderClaimDeleter,
     FolderCollection,
     FolderCollectionRequest,
     FolderKeepCause,
@@ -37,6 +45,7 @@ use crate::lean_build_folders::{
     RemovalReason,
     collect_build_folders,
     free_room_bound,
+    start_build_folders,
 };
 use crate::lean_build_trees::{
     Tree,
@@ -54,7 +63,9 @@ use crate::lean_policy::{
 };
 use crate::lean_removal::{
     TRASH_DIRECTORY_NAME,
+    allocated_bytes_of,
     claim_into_trash,
+    delete_claimed,
     item_of,
 };
 use crate::lean_test_support::{
@@ -93,7 +104,7 @@ fn trees_of(base: &Path) -> Vec<Tree> {
 fn collect_with_environment(
     base: &Path,
     now: i64,
-    free_room: &mut dyn FnMut() -> Option<u64>,
+    free_room: impl FnMut() -> Option<u64> + Send + 'static,
     dry_run: bool,
     environment: &GuardEnvironment,
 ) -> FolderCollection {
@@ -107,9 +118,10 @@ fn collect_with_environment(
             environment,
             now,
             drive_total_bytes: fixture_drive_size(),
-            free_room,
+            free_room: Box::new(free_room),
             dry_run,
             deadline: &Deadline::after(Duration::from_secs(120)),
+            deleter: None,
         },
         &mut log,
     );
@@ -119,7 +131,7 @@ fn collect_with_environment(
 fn collect_with(
     base: &Path,
     now: i64,
-    free_room: &mut dyn FnMut() -> Option<u64>,
+    free_room: impl FnMut() -> Option<u64> + Send + 'static,
     dry_run: bool,
 ) -> FolderCollection {
     let environment: GuardEnvironment = real_environment();
@@ -170,7 +182,7 @@ fn a_folder_not_built_for_a_day_goes_whatever_is_known_about_its_workspace() {
     age_everything(&tree, now - 2 * DAY);
     let generous: u64 = FREE_SPACE_BOUND_BYTES + GIB;
     let collection: FolderCollection =
-        collect_with(&base, now, &mut || return Some(generous), false);
+        collect_with(&base, now, move || return Some(generous), false);
     assert!(!tree.exists(), "{collection:?}");
     assert_eq!(collection.removed_for_age, 1);
     assert!(
@@ -196,7 +208,7 @@ fn a_younger_folder_stays_while_there_is_room() {
     age_everything(&tree, now - HOUR);
     let generous: u64 = FREE_SPACE_BOUND_BYTES + GIB;
     let collection: FolderCollection =
-        collect_with(&base, now, &mut || return Some(generous), false);
+        collect_with(&base, now, move || return Some(generous), false);
     assert!(tree.exists(), "{collection:?}");
     assert!(
         matches!(
@@ -220,19 +232,58 @@ fn too_little_room_removes_the_oldest_young_folder_first_and_stops_once_room_exi
     age_everything(&middle, now - 2 * HOUR);
     age_everything(&newest, now - HOUR);
     let bound: u64 = FREE_SPACE_BOUND_BYTES;
-    let watched: PathBuf = oldest.clone();
-    let mut free_room = move || {
-        if watched.exists() {
-            return Some(bound - 1);
+    let removed: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    let order: Arc<std::sync::Mutex<Vec<String>>> =
+        Arc::new(std::sync::Mutex::new(Vec::new()));
+    let removed_flag: Arc<AtomicUsize> = Arc::clone(&removed);
+    let order_log: Arc<std::sync::Mutex<Vec<String>>> = Arc::clone(&order);
+    let deleter: FolderClaimDeleter = Arc::new(move |path: &Path, identity| {
+        let result = delete_claimed(path, identity, allocated_bytes_of);
+        if result.is_ok() {
+            let name: String = path
+                .file_name()
+                .map(|found| return found.to_string_lossy().to_string())
+                .unwrap_or_default();
+            order_log.lock().expect("order lock").push(name);
+            removed_flag.fetch_add(1, Ordering::SeqCst);
         }
-        return Some(bound);
+        return result;
+    });
+    let removed_for_room: Arc<AtomicUsize> = Arc::clone(&removed);
+    let free_room = move || {
+        if removed_for_room.load(Ordering::SeqCst) >= 2 {
+            return Some(bound);
+        }
+        return Some(bound / 2);
     };
-    let collection: FolderCollection =
-        collect_with(&base, now, &mut free_room, false);
+    let deadline = a_deadline_that_does_not_pass();
+    let trees = trees_of(&base);
+    let collection: FolderCollection = collect_build_folders(
+        FolderCollectionRequest {
+            base: &base,
+            trees: &trees,
+            age_bar_seconds: DAY_SECONDS,
+            environment: &real_environment(),
+            now,
+            drive_total_bytes: fixture_drive_size(),
+            free_room: Box::new(free_room),
+            dry_run: false,
+            deadline: &deadline,
+            deleter: Some(deleter),
+        },
+        &mut Vec::new(),
+    );
+    assert_eq!(removed.load(Ordering::SeqCst), 2, "two folders restore the room");
+    let deleted: Vec<String> = order.lock().expect("order lock").clone();
+    assert!(
+        deleted[0].ends_with("00000000000009")
+            && deleted[1].ends_with("00000000000003"),
+        "the oldest build is removed first, then the next oldest: {deleted:?}"
+    );
     assert!(!oldest.exists(), "{collection:?}");
-    assert!(middle.exists(), "{collection:?}");
-    assert!(newest.exists(), "{collection:?}");
-    assert_eq!(collection.removed_for_room, 1);
+    assert!(!middle.exists(), "{collection:?}");
+    assert!(newest.exists(), "the youngest stays once room is restored: {collection:?}");
+    assert_eq!(collection.removed_for_room, 2);
     assert_eq!(collection.removed_for_age, 0);
     assert!(
         matches!(
@@ -262,7 +313,7 @@ fn a_claim_a_stopped_run_left_in_the_trash_is_emptied_first() {
     assert!(claimed.exists());
     let generous: u64 = FREE_SPACE_BOUND_BYTES + GIB;
     let collection: FolderCollection =
-        collect_with(&base, now, &mut || return Some(generous), false);
+        collect_with(&base, now, move || return Some(generous), false);
     assert!(!claimed.exists(), "{collection:?}");
     assert_eq!(collection.given, 0, "{collection:?}");
 }
@@ -279,7 +330,7 @@ fn an_old_folder_held_by_a_build_lock_stays_at_any_age() {
     flock(&lock, FlockOperation::NonBlockingLockExclusive).expect("take like a build");
     let low: u64 = FREE_SPACE_BOUND_BYTES / 2;
     let collection: FolderCollection =
-        collect_with(&base, now, &mut || return Some(low), false);
+        collect_with(&base, now, move || return Some(low), false);
     assert!(tree.exists(), "{collection:?}");
     assert!(
         matches!(
@@ -308,7 +359,7 @@ fn an_old_folder_a_running_program_uses_stays_at_any_age() {
     };
     let low: u64 = FREE_SPACE_BOUND_BYTES / 2;
     let collection: FolderCollection =
-        collect_with(&base, now, &mut || return Some(low), false);
+        collect_with(&base, now, move || return Some(low), false);
     assert!(tree.exists(), "{collection:?}");
     assert!(
         matches!(
@@ -347,7 +398,7 @@ fn a_process_that_hides_what_it_runs_keeps_nothing() {
     let collection: FolderCollection = collect_with_environment(
         &base,
         now,
-        &mut || return Some(generous),
+        move || return Some(generous),
         false,
         &environment,
     );
@@ -376,7 +427,7 @@ fn a_readable_command_line_that_names_a_path_in_the_folder_keeps_it() {
     };
     let generous: u64 = FREE_SPACE_BOUND_BYTES + GIB;
     let collection: FolderCollection =
-        collect_with(&base, now, &mut || return Some(generous), false);
+        collect_with(&base, now, move || return Some(generous), false);
     assert!(tree.exists(), "{collection:?}");
     assert!(
         matches!(
@@ -413,31 +464,31 @@ fn ten_thousand_fixture_folders_are_judged_and_set_aside_in_under_a_minute() {
     let trees: Vec<Tree> = trees_of(&base);
     assert_eq!(trees.len(), count);
     let environment: GuardEnvironment = real_environment();
-    let mut log: Vec<String> = Vec::new();
     let generous: u64 = FREE_SPACE_BOUND_BYTES + GIB;
-    let mut free_room = move || return Some(generous);
+    let free_room = move || return Some(generous);
+    let deadline = Deadline::after(Duration::from_secs(120));
     let started: Instant = Instant::now();
-    let collection: FolderCollection = collect_build_folders(
-        FolderCollectionRequest {
-            base: &base,
-            trees: &trees,
-            age_bar_seconds: DAY_SECONDS,
-            environment: &environment,
-            now,
-            drive_total_bytes: fixture_drive_size(),
-            free_room: &mut free_room,
-            dry_run: false,
-            deadline: &Deadline::after(Duration::from_secs(120)),
-        },
-        &mut log,
-    );
+    let fast = start_build_folders(FolderCollectionRequest {
+        base: &base,
+        trees: &trees,
+        age_bar_seconds: DAY_SECONDS,
+        environment: &environment,
+        now,
+        drive_total_bytes: fixture_drive_size(),
+        free_room: Box::new(free_room),
+        dry_run: false,
+        deadline: &deadline,
+        deleter: None,
+    });
     let elapsed: Duration = started.elapsed();
     eprintln!("measured {count} fixture folders judged and set aside in {elapsed:?}");
     assert!(
         elapsed < Duration::from_secs(60),
         "judging and setting aside {count} folders took {elapsed:?}"
     );
+    let finished = fast.job.expect("the background job").finish();
+    let collection: FolderCollection = finished.collection;
     assert_eq!(collection.judged, count, "{}", collection.judged);
     assert_eq!(collection.removed_for_age, count);
-    assert!(log.len() >= count, "{}", log.len());
+    assert!(finished.log.len() >= count, "{}", finished.log.len());
 }

@@ -35,11 +35,13 @@ use super::verdicts::{
     FolderKeepReason,
     RemovalReason,
 };
-/// The guard environment and process scan.
+/// The guard environment.
 use crate::lean_guard::GuardEnvironment;
+/// The process scan.
 use crate::lean_proc_scan::ScanReport;
-/// The deadline and paths.
+/// The deadline.
 use crate::lean_identity::Deadline;
+/// The path types.
 use std::path::{
     Path,
     PathBuf,
@@ -83,9 +85,15 @@ pub enum ClaimAttempt {
         claim: Option<ClaimedFolder>,
     },
     /// It stayed for this reason.
-    Kept(FolderKeepReason),
+    Kept {
+        /// Why it stayed.
+        reason: FolderKeepReason,
+    },
     /// It was skipped for this refusal text.
-    Skipped(String),
+    Skipped {
+        /// The refusal text.
+        why: String,
+    },
     /// The deadline stopped the pass here.
     Cut,
 }
@@ -103,10 +111,12 @@ fn keep(
     cause: FolderKeepCause,
     why: String,
 ) -> ClaimAttempt {
-    return ClaimAttempt::Kept(FolderKeepReason {
-        cause,
-        why,
-    });
+    return ClaimAttempt::Kept {
+        reason: FolderKeepReason {
+            cause,
+            why,
+        },
+    };
 }
 
 /// What:
@@ -122,13 +132,13 @@ fn keep(
 pub fn claim_candidate(request: ClaimCandidateRequest<'_>) -> ClaimAttempt {
     let held = match lock_folder_profiles(request.profiles, &request.environment.lock_table) {
         Ok(found) => found,
-        Err(LockRefusal::Busy(file)) => {
+        Err(LockRefusal::Busy { file }) => {
             return keep(
                 FolderKeepCause::BuildLockHeld,
                 format!("busy: a build holds {}", file.display()),
             );
         }
-        Err(LockRefusal::Waiting(file)) => {
+        Err(LockRefusal::Waiting { file }) => {
             return keep(
                 FolderKeepCause::BuildLockHeld,
                 format!("a build is queued behind {}", file.display()),
@@ -143,16 +153,7 @@ pub fn claim_candidate(request: ClaimCandidateRequest<'_>) -> ClaimAttempt {
                 format!("{} cannot be locked here: {reason}", file.display()),
             );
         }
-        Err(LockRefusal::NoLockFile(profile)) => {
-            return keep(
-                FolderKeepCause::NoLockFile,
-                format!(
-                    "{}: {}",
-                    profile.display(),
-                    crate::lean_guard::NO_LOCK_FILE
-                ),
-            );
-        }
+
     };
     if request.deadline.passed() {
         return ClaimAttempt::Cut;
@@ -231,6 +232,8 @@ pub fn claim_candidate(request: ClaimCandidateRequest<'_>) -> ClaimAttempt {
             reason,
             claim: Some(claim),
         },
-        Err(error) => ClaimAttempt::Skipped(error),
+        Err(error) => ClaimAttempt::Skipped {
+            why: error,
+        },
     };
 }

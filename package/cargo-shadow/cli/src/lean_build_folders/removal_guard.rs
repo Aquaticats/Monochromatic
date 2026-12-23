@@ -47,9 +47,15 @@ use std::path::{
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum LockRefusal {
     /// A build holds one of the lock files.
-    Busy(PathBuf),
+    Busy {
+        /// The lock file.
+        file: PathBuf,
+    },
     /// A build is queued behind one of the lock files.
-    Waiting(PathBuf),
+    Waiting {
+        /// The lock file.
+        file: PathBuf,
+    },
     /// The file system refused a lock.
     Unlockable {
         /// The lock file.
@@ -57,8 +63,6 @@ pub enum LockRefusal {
         /// The system reason.
         reason: String,
     },
-    /// A profile directory holds none of Cargo's lock files.
-    NoLockFile(PathBuf),
 }
 
 /// What:
@@ -67,11 +71,14 @@ pub enum LockRefusal {
 /// Why:
 /// A held lock means a build is running and a queued waiter means one is about to start;
 /// both keep the folder.
-/// A profile directory with no lock file keeps the folder because no lock can show it quiescent.
+/// A profile directory with no lock file has no build lock to take:
+/// a build that is going on always holds one,
+/// so that directory is left out of the locks this claim holds and the folder is judged by its age,
+/// free room and readable process evidence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function lockFolderProfiles(profiles: string[], lockTable: string): HeldLocks[] | LockRefusal { const held = []; for (const profile of profiles) { const answer = lockProfileDirectory(profile, lockTable); if (!('held' in answer)) return answer; held.push(answer.held); } return held; }
+/// export function lockFolderProfiles(profiles: string[], lockTable: string): HeldLocks[] | LockRefusal { const held = []; for (const profile of profiles) { const answer = lockProfileDirectory(profile, lockTable); if ('noLockFile' in answer) continue; if (!('held' in answer)) return answer; held.push(answer.held); } return held; }
 /// ```
 pub fn lock_folder_profiles(
     profiles: &[PathBuf],
@@ -81,8 +88,8 @@ pub fn lock_folder_profiles(
     for profile in profiles {
         match lock_profile_directory(profile, lock_table) {
             LockOutcome::Held(found) => held.push(found),
-            LockOutcome::Busy(file) => return Err(LockRefusal::Busy(file)),
-            LockOutcome::Waiting(file) => return Err(LockRefusal::Waiting(file)),
+            LockOutcome::Busy(file) => return Err(LockRefusal::Busy { file }),
+            LockOutcome::Waiting(file) => return Err(LockRefusal::Waiting { file }),
             LockOutcome::Unlockable {
                 file,
                 reason,
@@ -92,9 +99,8 @@ pub fn lock_folder_profiles(
                     reason,
                 });
             }
-            LockOutcome::NoLockFile => {
-                return Err(LockRefusal::NoLockFile(profile.clone()));
-            }
+            LockOutcome::NoLockFile => {}
+
         }
     }
     return Ok(held);

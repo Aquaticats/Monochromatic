@@ -116,16 +116,15 @@ pub(crate) fn run_mechanism(
     }
     return match mechanism {
         Mechanism::Trees => match context.base {
-            Some(found) => {
-                let mut log: Vec<String> = Vec::new();
-                folder_report(
-                    found,
-                    context.options,
-                    &context.deadline,
-                    context.environment,
-                    &mut log,
-                )
-            }
+            Some(found) => folder_report(
+                found,
+                context.options,
+                &context.deadline,
+                context.environment,
+                context.background,
+                crate::lean_clock::pass_now(),
+                None,
+            ),
             None => MechanismReport {
                 lines: vec![String::from(
                     "build folders: no build.build-dir with {workspace-path-hash} in the Cargo configuration, so there is no host build base",

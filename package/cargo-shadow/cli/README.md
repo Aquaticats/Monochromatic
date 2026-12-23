@@ -2906,16 +2906,14 @@ Six mechanisms
   It is the first step of `lean run`.
   The owner decided on 2026-12-23
   (`doc/decision/owner-answers-of-2026-12-23-on-the-full-home-drive.md`,
-  "The cleanup of build folders has to be stronger")
-  that a build folder goes whole once it was not built for a day,
+  "The cleanup of build folders has to be stronger") that a build folder goes whole once it was not built for a day,
   whatever is known about its workspace,
   and that while free room on the drive is below 344 GiB
   (`FREE_SPACE_BOUND_BYTES` in `src/lean_policy.rs`,
   measured from the 343.5 GiB lost within one pass on 2026-12-22,
   between 07:17 and 10:22,
   in `journalctl --user --unit=cargo-shadow-lean.service`,
-  and rounded up)
-  the least-recently-built folder goes next until room is restored.
+  and rounded up) the least-recently-built folder goes next until room is restored.
   On a drive smaller than four times that bound (1,376 GiB) the bound is a quarter of the drive's size.
   A folder of either host layout is judged:
   `<base>/<xx>/<key>` and `<base>/toolchain/<name>/<xx>/<key>`.
@@ -2947,7 +2945,10 @@ Six mechanisms
   Cargo's profile build lock taken without waiting (or a waiter queued on it in `/proc/locks`,
   `src/lean_lock_probe.rs`) is the evidence a build is going on,
   and a readable process running from or using the folder is the other.
-  A profile directory with no lock file is kept because no lock can show it quiescent.
+  A profile directory with no lock file has no build lock to take:
+  a build that is going on always holds one,
+  so the directory is left out of the held locks and an old folder with such a profile is removed by its age rather than kept forever
+  (`src/lean_build_folders/removal_guard.rs`).
 
   Removing a folder does not stop a running program whose file is removed:
   the kernel keeps an open or mapped file until its last user is gone,
@@ -2993,8 +2994,7 @@ Six mechanisms
   a fresh build touches each unit's extensionless fingerprint hash file (`src/compiler/fingerprint/mod.rs:2025-2029`).
   `.rustc_info.json` is read on every build that reaches Cargo's rustc cache
   (`src/context/mod.rs:456-481`,
-  `src/util/rustc.rs:215-238`)
-  and written only when its contents are dirty,
+  `src/util/rustc.rs:215-238`) and written only when its contents are dirty,
   and the lock files are opened without a write (`src/compiler/layout.rs:178-201`,
   `src/util/flock.rs:248-251`),
   so opening a lock changes no time.
@@ -3016,24 +3016,59 @@ Six mechanisms
   the free room before and after,
   and the bytes counted from the step's own deletions.
 
-  The step empties its trash directory first,
-  lists the trees of the base,
+  The step lists the trees of the base,
   reads their ages,
   sorts them oldest first,
   runs one `/proc` scan for the pass,
-  and then removes old folders in age order.
-  For each qualifying folder it takes all profile locks without waiting,
+  and sets aside every folder older than a day in age order.
+  Setting a folder aside is quick:
+  it takes all profile locks without waiting (skipping a profile directory with no lock file),
   checks readable process evidence against the folder,
   reads its age again under the locks,
   and renames the whole folder into `<base>/.cargo-shadow-trash` on the same file system
   (`claim_into_trash` in `src/lean_removal/`).
-  The locks are released after the rename,
-  and several workers (up to `WORKER_LIMIT`,
-  measured with eight) delete the claimed folders,
+  The locks are released after the rename.
+  The slow deletion runs in a background job while Podman and the other steps of the run go on;
+  the step returns an early line saying what was set aside,
+  and the final counts are printed when the run joins that job at the end.
+  The job finishes claims an earlier run left in the trash first,
+  then deletes this pass's old claims in the order they were set aside with several workers
+  (up to `WORKER_LIMIT`,
+  measured with eight),
+  measured on 10,000 fixture folders in a debug test build on 2026-12-23:
+  judgement and set-aside took 6.97 s (the bound is under a minute),
   rechecking the recorded device and inode before each removal.
+  The room bound is applied only as deletions actually finish:
+  after the old claims are done,
+  while free room is still below the bound the job takes the oldest remaining young folder next,
+  sets it aside,
+  removes it,
+  and reads the room again before taking another;
+  a folder a lock or readable process keeps is skipped and the next oldest is tried.
   A killed run leaves claimed folders in that trash directory,
-  and the next run deletes them first under the identity in each claim's name;
+  and the next run finishes them first under the identity in each claim's name;
   an entry whose name records no judgement is left and named.
+  A run that reaches its deadline stops starting new deletions:
+  a deletion already started is allowed to finish,
+  the claims not started stay in the trash,
+  are reported as set aside and left for the next run,
+  and are not counted as removed.
+
+  A folder containing a directory this user owns and may not write
+  (Go's module cache mode `0555` and this package's own scratch fixtures are examples) has this user's read,
+  write and search bits added to that directory before its contents are removed,
+  and the mode change is named in the log.
+  A directory or file owned by another user
+  (a container's subordinate user ids are the example)
+  cannot be removed by this account and is left with its mode unchanged:
+  the folder is then partly removed,
+  its other removable parts are gone,
+  the remaining parts and their reason are named,
+  and the other folders continue.
+  A folder that cannot be removed whole stays in the trash with its judged name,
+  is retried once on a later run,
+  and each such retry prints a line naming what stayed and why,
+  so it neither stops other removals nor is retried silently without end.
   A dry run reads ages and takes the same profile locks and process scan for its verdict,
   removes nothing,
   claims nothing,
@@ -3421,7 +3456,7 @@ the run ended at 60.1 s and the cut line was printed.
 ### What a dry run says, and what it cannot
 
 `lean run --dry-run` removes nothing,
-or empties any trash folder and finishes no earlier run's deletion.
+empties no trash folder and finishes no earlier run's deletion.
 Most mechanisms take no build lock and scan no process in a dry run,
 so `would remove` is an upper bound:
 a real pass takes the locks and scans `/proc` and may keep an entry this list names.
@@ -3659,8 +3694,14 @@ Podman,
 run records,
 toolchains,
 then the older-compiler sweep and the size caps.
-The whole-folder step comes first because the owner's rule of 2026-12-23 makes it the fastest way to free a full drive,
-and Podman follows it for the same reason (issue 7254).
+The whole-folder step comes first because the owner's rule of 2026-12-23 makes it the fastest way to free a full drive.
+Its fast phase sets folders aside in the trash and returns,
+starting the background deletion job,
+so Podman follows immediately and does not wait until the last folder is removed;
+the other short mechanisms run while that job continues,
+and the run joins the job and prints its final counts before the closing space lines.
+A folder deletion already started finishes past the deadline,
+and claims not started stay in the trash for the next run without being counted removed.
 The pin read the toolchain pass uses happens only when it is reached,
 so no long pass or pin preparation keeps Podman from running.
 Measured in the first run (2026-11-07T23:52:28-05:00 to 2026-11-08T01:24:39-05:00):

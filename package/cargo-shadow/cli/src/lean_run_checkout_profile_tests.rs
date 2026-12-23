@@ -61,6 +61,7 @@ fn units_in(
         deadline: ANSWER_WITHIN,
         start: checkout.to_path_buf(),
     };
+    let background = crate::lean_build_folders::BackgroundRemovals::new();
     let context = RunContext {
         options: &options,
         deadline,
@@ -70,6 +71,7 @@ fn units_in(
         base: Some(&checkout.join("base")),
         rustup_home: checkout,
         progress: &progress,
+        background: &background,
     };
     return run_mechanism(Mechanism::Units, &context);
 }

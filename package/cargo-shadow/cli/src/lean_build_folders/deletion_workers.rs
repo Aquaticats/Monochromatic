@@ -1,51 +1,45 @@
 //! What:
-//! Deletion of claimed folders by several worker threads,
-//! and the first action of a later pass:
-//! emptying the trash directory of every claim a stopped pass left,
-//! also with several workers.
+//! Deletion of claimed folders in the order they were set aside,
+//! by several workers,
+//! and the stop at the run's deadline that leaves unstarted claims in the trash for the next run.
 //! Why:
 //! The claim into the trash is fast and takes the locks;
-//! deleting a claimed tree is the slow part and runs after the locks are released.
-//! A killed run leaves whole claimed folders in the trash,
-//! and the next run finishes them under the identity recorded in each claim's name.
+//! deleting a claimed tree is the slow part and runs in a background job after the locks are released,
+//! while the other steps of the run go on.
+//! A run that reaches its deadline stops starting new deletions:
+//! the claims it did not start stay in the trash,
+//! are not counted as removed,
+//! and the next run finishes them first.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export function deleteClaims(claims: ClaimedFolder[]): [number, ClaimDeletion][]
-//! export function emptyTrashInParallel(trash: string, deadline: Deadline): TrashSweep
+//! export type ClaimDeleter = (path: string, identity: ClaimIdentity) => Deleted
+//! export function deleteOrdered(items: OrderedItem[], deleter: ClaimDeleter, deadline: Deadline): DeletionResult[]
 //! ```
-
-/// The claims and their deletion results.
-use super::removal_guard::ClaimedFolder;
-/// The identity a trash entry's name records.
-use crate::lean_removal::judged_identity_of_trash_name;
-/// The identity type the worker compares.
+/// Imports the identity a trash entry's name records and the identity of a claim.
 use crate::lean_removal::ClaimIdentity;
-/// The deletion that checks the identity and counts disk blocks.
+/// Imports the deletion,
+/// its byte count and its refusals.
 use crate::lean_removal::{
+    Deleted,
     Refusal,
     allocated_bytes_of,
     delete_claimed,
 };
-/// What a deletion did.
-use crate::lean_removal::Deleted;
-/// The sweep report type.
-use crate::lean_removal::TrashSweep;
-/// The run's deadline.
+/// Imports the run's deadline.
 use crate::lean_identity::Deadline;
-/// The file system listing and path types.
-use std::{
-    fs,
-    path::{
-        Path,
-        PathBuf,
-    },
-    sync::{
-        Mutex,
-        atomic::{
-            AtomicUsize,
-            Ordering,
-        },
+/// Imports the path types.
+use std::path::{
+    Path,
+    PathBuf,
+};
+/// Imports the shared counter and result lock for the worker threads.
+use std::sync::{
+    Arc,
+    Mutex,
+    atomic::{
+        AtomicUsize,
+        Ordering,
     },
 };
 
@@ -55,6 +49,66 @@ use std::{
 /// The brief asks for several workers.
 /// The measured 10,000-folder run used eight workers and finished its judgment and set-aside under a minute.
 const WORKER_LIMIT: usize = 8;
+
+/// What:
+/// The deletion a worker runs for one claimed path.
+/// Why:
+/// It is a seam tests use to pause or fail one folder,
+/// and production uses the identity-checked walk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export type ClaimDeleter = (path: string, identity: ClaimIdentity) => Deleted
+/// ```
+pub type ClaimDeleter = Arc<dyn Fn(&Path, ClaimIdentity) -> Result<Deleted, Refusal> + Send + Sync>;
+
+/// What:
+/// `pub fn default_claim_deleter() -> ClaimDeleter` is the identity-checked deletion of one claimed folder.
+/// Why:
+/// Every production worker uses the one removal primitive.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const defaultClaimDeleter = (): ClaimDeleter => (path, identity) => deleteClaimed(path, identity, allocatedBytesOf)
+/// ```
+pub fn default_claim_deleter() -> ClaimDeleter {
+    return Arc::new(|path, identity| {
+        return delete_claimed(path, identity, allocated_bytes_of);
+    });
+}
+
+/// One path in the ordered deletion queue and the identity judged for it.
+#[derive(Clone, Debug)]
+pub struct OrderedItem {
+    /// Where the claimed entry is now.
+    pub path: PathBuf,
+    /// The identity recorded at the claim.
+    pub identity: ClaimIdentity,
+}
+
+/// What deleting one ordered item did.
+#[derive(Clone, Debug)]
+pub enum DeletionResult {
+    /// The whole claim was deleted.
+    Removed {
+        /// What was deleted.
+        deleted: Deleted,
+    },
+    /// Part of the claim was deleted and part stayed.
+    PartlyRemoved {
+        /// What was deleted and what stayed.
+        deleted: Deleted,
+    },
+    /// Another owner had removed the claimed entry.
+    Gone,
+    /// The deletion was refused and nothing more was learned.
+    Refused {
+        /// The refusal text.
+        reason: String,
+    },
+    /// The deadline passed before this worker started the deletion.
+    NotStarted,
+}
 
 /// What:
 /// `fn worker_count(items: usize) -> usize` is how many deletion workers this batch gets.
@@ -80,7 +134,7 @@ fn worker_count(items: usize) -> usize {
 /// `fn in_parallel<T, F>(count: usize, work: F) -> Vec<(usize, T)>` runs `work` for every index on several threads,
 /// and answers each `(index, result)` in index order.
 /// Why:
-/// One worker pool serves both deleting this pass's claims and finishing an earlier pass's claims.
+/// One worker pool serves deletion of the claims of this pass and of claims left in the trash by an earlier pass.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -125,145 +179,46 @@ where
     return ordered;
 }
 
-/// What the deletion of one claimed folder did.
-#[derive(Debug)]
-pub enum ClaimDeletion {
-    /// The whole claim was deleted.
-    Removed(
-        /// What was deleted.
-        Deleted,
-    ),
-    /// Part of the claim stayed.
-    PartlyRemoved(
-        /// What was deleted and what stayed.
-        Deleted,
-    ),
-    /// Another owner had already removed the claimed entry.
-    Gone,
-    /// A refusal not covered above.
-    Refused(
-        /// The refusal text.
-        String,
-    ),
-}
-
 /// What:
-/// `pub fn delete_claims(claims: &[ClaimedFolder]) -> Vec<(usize, ClaimDeletion)>` deletes claimed folders with several workers.
+/// `pub fn delete_ordered(items: &[OrderedItem], deleter: &ClaimDeleter, deadline: &Deadline) -> Vec<DeletionResult>`
+/// starts deleting in the order the items were set aside,
+/// with several workers,
+/// and does not start an item after the deadline passed.
 /// Why:
-/// The work is independent per claim and the identity check is inside each deletion.
+/// Room is counted only once a deletion has run,
+/// so the coordinator starts older claims before younger ones and reads the room anew after each deletion.
+/// An item whose deletion did not start answers `NotStarted` and stays in the trash for the next run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export const deleteClaims = (claims: ClaimedFolder[]) => inParallel(claims.length, (i) => { try { return { removed: deleteClaimed(claims[i].claimed, claims[i].identity, allocatedBytesOf) }; } catch (e) { ... } })
+/// export function deleteOrdered(items, deleter, deadline) { const results = new Array(items.length); const next = new AtomicUsize(0); await Promise.all(Array.from({length: workerCount(items.length)}, async () => { for (;;) { const i = next.fetchAdd(1); if (i >= items.length) break; results[i] = deadline.passed() ? notStarted : deleter(items[i].path, items[i].identity); } })); return results; }
 /// ```
-pub fn delete_claims(claims: &[ClaimedFolder]) -> Vec<(usize, ClaimDeletion)> {
-    return in_parallel(claims.len(), |index| {
-        return delete_one(&claims[index]);
-    });
-}
-
-/// What:
-/// `fn delete_one(claim: &ClaimedFolder) -> ClaimDeletion` deletes one claim after its identity check.
-/// Why:
-/// Every deletion goes through the one primitive that rechecks the identity and never follows a link.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const deleteOne = (claim: ClaimedFolder): ClaimDeletion => { try { return { removed: deleteClaimed(claim.claimed, claim.identity, allocatedBytesOf) }; } catch (e) { if (e.kind === 'gone') return { gone: true }; if (e.kind === 'partly-removed') return { partlyRemoved: e.deleted }; return { refused: String(e) }; } }
-/// ```
-fn delete_one(claim: &ClaimedFolder) -> ClaimDeletion {
-    return match delete_claimed(&claim.claimed, claim.identity, allocated_bytes_of) {
-        Ok(deleted) => ClaimDeletion::Removed(deleted),
-        Err(Refusal::Gone(_)) => ClaimDeletion::Gone,
-        Err(Refusal::PartlyRemoved {
-            deleted,
-            ..
-        }) => ClaimDeletion::PartlyRemoved(deleted),
-        Err(refusal) => ClaimDeletion::Refused(refusal.to_string()),
-    };
-}
-
-/// What a trash entry's deletion worker produces.
-enum TrashJobResult {
-    /// The claim was deleted.
-    Removed(Deleted),
-    /// Part of the claim stayed.
-    PartlyRemoved(Deleted),
-    /// It was gone already.
-    Gone,
-    /// It could not be deleted.
-    Refused(String),
-    /// The deadline passed before this job started.
-    Cut,
-}
-
-/// What:
-/// `pub fn empty_trash_in_parallel(trash: &Path, deadline: &Deadline) -> TrashSweep` finishes an earlier run's claims with several workers.
-/// Why:
-/// A stopped pass leaves whole folders in the trash,
-/// and the next pass deletes them first under the identity each name records.
-/// An entry whose name records no judgement is left and named.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function emptyTrashInParallel(trash: string, deadline: Deadline): TrashSweep { const entries = readdirSorted(trash); ... inParallel(jobs.length, (i) => deadline.passed() ? { cut: true } : deleteCheck(entry)); ... }
-/// ```
-pub fn empty_trash_in_parallel(
-    trash: &Path,
+pub fn delete_ordered(
+    items: &[OrderedItem],
+    deleter: &ClaimDeleter,
     deadline: &Deadline,
-) -> TrashSweep {
-    let mut sweep: TrashSweep = TrashSweep::default();
-    let Ok(entries) = fs::read_dir(trash) else {
-        return sweep;
-    };
-    let mut paths: Vec<PathBuf> = Vec::new();
-    for entry in entries.flatten() {
-        paths.push(entry.path());
-    }
-    paths.sort();
-    let mut jobs: Vec<(usize, PathBuf, ClaimIdentity)> = Vec::new();
-    for (order, path) in paths.iter().enumerate() {
-        match judged_identity_of_trash_name(path) {
-            Some(identity) => jobs.push((order, path.clone(), identity)),
-            None => sweep.left.push(path.display().to_string()),
-        }
-    }
-    let results: Vec<(usize, TrashJobResult)> = in_parallel(jobs.len(), |index| {
+) -> Vec<DeletionResult> {
+    let completed: Vec<(usize, DeletionResult)> = in_parallel(items.len(), |index| {
         if deadline.passed() {
-            return TrashJobResult::Cut;
+            return DeletionResult::NotStarted;
         }
-        return match delete_claimed(&jobs[index].1, jobs[index].2, allocated_bytes_of) {
-            Ok(deleted) => TrashJobResult::Removed(deleted),
-            Err(Refusal::Gone(_)) => TrashJobResult::Gone,
+        let item: &OrderedItem = &items[index];
+        return match deleter(&item.path, item.identity) {
+            Ok(deleted) => DeletionResult::Removed { deleted },
+            Err(Refusal::Gone(_)) => DeletionResult::Gone,
             Err(Refusal::PartlyRemoved {
                 deleted,
                 ..
-            }) => TrashJobResult::PartlyRemoved(deleted),
-            Err(refusal) => TrashJobResult::Refused(refusal.to_string()),
+            }) => DeletionResult::PartlyRemoved { deleted },
+            Err(refusal) => DeletionResult::Refused {
+                reason: refusal.to_string(),
+            },
         };
     });
-    for (index, result) in results {
-        let path: &Path = &jobs[index].1;
-        match result {
-            TrashJobResult::Removed(deleted) => {
-                sweep.deleted.push(path.display().to_string());
-                sweep.bytes += deleted.bytes;
-                sweep.modes_added.extend(deleted.modes_added);
-            }
-            TrashJobResult::PartlyRemoved(deleted) => {
-                let reason: String = Refusal::PartlyRemoved {
-                    path: path.to_path_buf(),
-                    deleted: deleted.clone(),
-                }
-                .to_string();
-                sweep.bytes += deleted.bytes;
-                sweep.modes_added.extend(deleted.modes_added);
-                sweep.failures.push(reason);
-            }
-            TrashJobResult::Gone => {}
-            TrashJobResult::Refused(reason) => sweep.failures.push(reason),
-            TrashJobResult::Cut => sweep.cut = true,
-        }
+    let mut results: Vec<DeletionResult> = Vec::with_capacity(items.len());
+    results.resize(items.len(), DeletionResult::NotStarted);
+    for (index, result) in completed {
+        results[index] = result;
     }
-    return sweep;
+    return results;
 }

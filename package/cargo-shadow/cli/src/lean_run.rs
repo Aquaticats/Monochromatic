@@ -276,6 +276,8 @@ pub fn run_lean(options: &RunOptions) -> i32 {
     // ```ts
     // const steps = new RealMechanismSteps(order, options, environment, checkouts, base, cargoHome, rustupHome, fallbackSettings)
     // ```
+    let background: crate::lean_build_folders::BackgroundRemovals =
+        crate::lean_build_folders::BackgroundRemovals::new();
     let mut steps: RealMechanismSteps = RealMechanismSteps {
         order: &order,
         options,
@@ -284,6 +286,7 @@ pub fn run_lean(options: &RunOptions) -> i32 {
         base: base.as_deref(),
         rustup_home: &rustup_home,
         fallback_settings: &fallback_settings,
+        background: &background,
     };
     // What: `run_mechanisms` walks `order` with the pin read and the step behind `steps`.
     // Why: it is the one walk that applies the order, reads pins lazily and records where a long pass stopped.
@@ -301,6 +304,12 @@ pub fn run_lean(options: &RunOptions) -> i32 {
         &mut summary,
         &mut steps,
     );
+    for result in background.finish() {
+        say(
+            &mut summary,
+            crate::lean_run_folders::collection_lines(&result.collection, false),
+        );
+    }
     say(&mut summary, space_lines(&measured));
     if deadline.passed() {
         say(&mut summary, vec![deadline_note(options, state.as_deref())]);
@@ -377,6 +386,8 @@ struct RealMechanismSteps<'a> {
     rustup_home: &'a Path,
     /// The rustup settings file the pin read falls back to.
     fallback_settings: &'a Path,
+    /// The background removal jobs this run joins at its end.
+    background: &'a crate::lean_build_folders::BackgroundRemovals,
 }
 
 /// The real steps a run hands its walk.
@@ -437,6 +448,7 @@ impl MechanismSteps for RealMechanismSteps<'_> {
             base: self.base,
             rustup_home: self.rustup_home,
             progress,
+            background: self.background,
         };
         return run_mechanism(mechanism, &context);
     }

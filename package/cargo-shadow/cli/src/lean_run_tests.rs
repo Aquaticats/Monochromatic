@@ -656,6 +656,7 @@ fn the_units_pass_continues_after_the_recorded_profile_directory() {
     let environment: GuardEnvironment = GuardEnvironment::real();
     let pinned: Pins = Pins::from_names(&HashSet::new());
     let checkouts: Vec<PathBuf> = Vec::new();
+    let background = crate::lean_build_folders::BackgroundRemovals::new();
     let run_with = |after: Option<PathBuf>, deadline: Duration| -> MechanismReport {
         let mut progress: Progress = Progress::default();
         progress.set(LongPass::Units, after);
@@ -668,6 +669,7 @@ fn the_units_pass_continues_after_the_recorded_profile_directory() {
             base: Some(&base),
             rustup_home: root.path(),
             progress: &progress,
+            background: &background,
         };
         return run_mechanism(Mechanism::Units, &context);
     };

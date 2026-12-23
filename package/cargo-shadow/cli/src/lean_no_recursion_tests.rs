@@ -11,7 +11,7 @@
 //! and ban that design aggressively."
 //!
 //! The guard reads every lean source wherever it sits.
-//! The tool's code was split into the folders `lean_idle_trees`,
+//! The tool's code was split into the folders `lean_build_folders`,
 //! `lean_podman_cleanup`,
 //! `lean_removal` and `lean_run`,
 //! and a guard that listed `src` itself stopped reading the 18 files below them:
@@ -77,7 +77,7 @@ const FORBIDDEN: [(&str, &str); 5] = [
 
 /// What:
 /// `LEAN_PREFIX` is the start of the name that makes a folder or a file lean code:
-/// `lean_idle_trees` and `lean_policy.rs` carry it.
+/// `lean_build_folders` and `lean_policy.rs` carry it.
 /// Why:
 /// The guard reads the lean tool and not the whole crate,
 /// so it needs the one property that says which files are the tool's.

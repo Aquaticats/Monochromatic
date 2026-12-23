@@ -1092,8 +1092,7 @@ controls (host runs through the shadow;
 - What:
   the first step of `cargo-shadow lean run`
   (`src/lean_build_folders.rs`,
-  `src/lean_run_folders.rs`)
-  removes a whole host Cargo build folder once it was not built for a day,
+  `src/lean_run_folders.rs`) removes a whole host Cargo build folder once it was not built for a day,
   whatever is known about its workspace,
   and while free room on the drive is below the bound removes the least-recently-built folder next until room is restored.
   The owner decided this on 2026-12-23
@@ -1140,8 +1139,7 @@ controls (host runs through the shadow;
   (`src/compiler/fingerprint/mod.rs:2025-2029`);
   `.rustc_info.json` is read on every build that reaches the rustc cache
   (`src/context/mod.rs:456-481`,
-  `src/util/rustc.rs:215-238`)
-  and written only when dirty;
+  `src/util/rustc.rs:215-238`) and written only when dirty;
   lock files are opened without a write (`src/compiler/layout.rs:178-201`,
   `src/util/flock.rs:248-251`).
   Taking the newest fixed time including status-change and read times errs toward keeping a folder in use;
@@ -1159,9 +1157,11 @@ controls (host runs through the shadow;
   or a command line naming a path inside it (`src/lean_proc_scan.rs`).
   A process whose `/proc` entries cannot be read is evidence of nothing and keeps nothing;
   the scan names it as uncertainty in the proof line.
-  Cargo's non-blocking profile lock (or a queued waiter seen in `/proc/locks`)
-  is the evidence a build is going on;
-  a profile directory with no lock file keeps the folder because no lock can show it quiescent.
+  Cargo's non-blocking profile lock (or a queued waiter seen in `/proc/locks`) is the evidence a build is going on;
+  a profile directory with no lock file has no build lock to take,
+  since a build that is going on always holds one,
+  so an old folder with such a profile is judged by age,
+  room and readable process evidence and does not stay forever.
 - Free-space accounting:
   ZFS returns freed blocks when its transaction group commits,
   so a step that only re-read `statvfs` would keep removing folders after each removal.
@@ -1173,21 +1173,40 @@ controls (host runs through the shadow;
   free room before and after,
   and bytes counted from the step's own deletions.
 - Removal and safety:
-  the step empties its trash directory first with several workers,
-  lists the trees,
+  the step lists the trees,
   reads ages,
   sorts oldest first,
   runs one `/proc` scan for the pass,
-  removes old folders in age order,
-  then removes the oldest young folder while free room is below the bound.
-  Each qualifying folder's profile locks are taken without waiting,
-  readable process evidence is checked,
-  its age is reread under the locks,
-  and the folder is renamed whole into `<base>/.cargo-shadow-trash` on the same file system while the locks are held
-  (`claim_into_trash`).
-  Locks are released after the rename;
-  up to `WORKER_LIMIT` workers delete the claimed folders with identity checks before each removal,
-  and a killed run leaves claims the next run empties first.
+  and sets aside every folder older than a day in age order by taking profile locks without waiting,
+  checking readable process evidence,
+  rereading its age under the locks,
+  and renaming it whole into `<base>/.cargo-shadow-trash` on the same file system (`claim_into_trash`).
+  Setting aside is quick and comes first;
+  the slow deletion runs in a background job while Podman and the other steps go on.
+  The job first finishes claims an earlier run left in the trash,
+  then deletes this pass's old claims in set-aside order with up to `WORKER_LIMIT` workers,
+  each deletion checking the recorded identity.
+  Room exists only as deletions actually finish:
+  after old claims are done,
+  while room is below the bound the job sets aside and removes the oldest remaining young folder,
+  reads the room again,
+  and stops once room is restored;
+  a folder kept by a lock or readable process is skipped and the next oldest tried.
+  A run that reaches its deadline stops starting new deletions:
+  a started deletion finishes,
+  unstarted claims stay in the trash as set aside and left for the next run,
+  and are not counted removed.
+  A killed run leaves claims the next run finishes first under the identity in each name.
+  A directory this user owns without write permission
+  (Go's module cache and this package's scratch fixtures are examples) gets this user's read,
+  write and search bits before removal and the mode change is logged.
+  A directory or file of another user (container subordinate ids) refuses removal and stays with its mode unchanged:
+  the folder becomes partly removed,
+  its removable parts are gone,
+  the reason is named,
+  other folders continue,
+  and each later run retries the trash claim once and logs what stayed and why,
+  so the retry is not silent.
   Removing a folder does not stop a running program whose file is removed:
   the kernel keeps an open or mapped inode until its last user is gone,
   while path lookup and later exec fail with `ENOENT`,
@@ -1210,7 +1229,7 @@ controls (host runs through the shadow;
   every old host folder once not built for a day,
   and the least-recently-built folders while the drive is below the free-room bound;
   measured on fixtures of 10,000 folders,
-  judgment and set-aside finished in 5.07 s under eight workers.
+  judgment and set-aside finished in less than a minute (about 7 s in a debug test build).
   A folder removed by age costs a rebuild when its workspace is next built,
   which is the owner's accepted trade for bound drive space.
 - Costs:

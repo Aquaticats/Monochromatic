@@ -43,18 +43,19 @@ pub fn free_room_bound(total_bytes: u64) -> u64 {
 }
 
 /// What:
-/// `pub struct RoomBudget<'a>` is the free-room answer this step decides from.
+/// `pub struct RoomBudget` is the free-room answer this step decides from.
 /// Why:
 /// It keeps the first free-room reading and the disk blocks this step has deleted,
 /// and it asks the injected free-room reader again before each decision.
 /// The larger of the observed number and the first number plus this step's own deletions is used,
 /// so a late ZFS answer cannot cause extra removals while a number freed elsewhere is still seen.
+/// The reader is owned so the removal job can run in the background while the other steps of the run go on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type RoomBudget = { totalBytes: number; boundBytes: number; baseline: number | undefined; credited: number; reading: () => number | undefined }
 /// ```
-pub struct RoomBudget<'a> {
+pub struct RoomBudget {
     /// The size of the drive whose free room is read.
     pub total_bytes: u64,
     /// The bound computed from `total_bytes`.
@@ -65,13 +66,13 @@ pub struct RoomBudget<'a> {
     /// The disk blocks this step has deleted since it started.
     credited_bytes: u64,
     /// The injected or real free-room answer.
-    reading: &'a mut dyn FnMut() -> Option<u64>,
+    reading: Box<dyn FnMut() -> Option<u64> + Send>,
 }
 
 /// What one room budget reads and records.
-impl<'a> RoomBudget<'a> {
+impl RoomBudget {
     /// What:
-    /// `pub fn start(total_bytes: u64, reading: &'a mut dyn FnMut() -> Option<u64>) -> RoomBudget<'a>`
+    /// `pub fn start(total_bytes: u64, reading: Box<dyn FnMut() -> Option<u64> + Send>) -> RoomBudget`
     /// makes a budget with its first reading.
     /// Why:
     /// The bound comes from the drive size and the first reading is the baseline the step's own deletions add to.
@@ -82,8 +83,8 @@ impl<'a> RoomBudget<'a> {
     /// ```
     pub fn start(
         total_bytes: u64,
-        reading: &'a mut dyn FnMut() -> Option<u64>,
-    ) -> RoomBudget<'a> {
+        mut reading: Box<dyn FnMut() -> Option<u64> + Send>,
+    ) -> RoomBudget {
         let baseline_free: Option<u64> = reading();
         return RoomBudget {
             total_bytes,

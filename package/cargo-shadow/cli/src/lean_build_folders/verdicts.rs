@@ -9,8 +9,8 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! type RemovalReason = 'older-than-a-day' | 'room-below-bound'
-//! type FolderKeepCause = 'within-a-day' | 'build-lock-held' | 'no-lock-file' | 'running-program' | 'unreadable' | 'gone-before-judged' | 'other'
-//! type FolderVerdict = { removed: { reason: RemovalReason; bytes: number } } | { partlyRemoved: { reason: RemovalReason; bytes: number; remaining: string } } | { keep: FolderKeepReason } | { skip: string }
+//! type FolderKeepCause = 'within-a-day' | 'build-lock-held' | 'running-program' | 'unreadable' | 'gone-before-judged' | 'other'
+//! type FolderVerdict = { removed: { reason: RemovalReason; bytes: number } } | { partlyRemoved: { reason: RemovalReason; bytes: number; remaining: string } } | { keep: FolderKeepReason } | { skip: string } | { leftInTrash: { reason: RemovalReason; why: string } }
 //! type FolderCollection = { outcomes: FolderOutcome[]; judged: number; given: number; ... }
 //! ```
 
@@ -52,9 +52,6 @@ pub enum FolderKeepCause {
     WithinADay,
     /// A Cargo build lock was held or a build was queued behind it.
     BuildLockHeld,
-    /// A profile directory has none of Cargo's lock files,
-    /// so nothing shows it quiescent.
-    NoLockFile,
     /// A readable process uses something inside it.
     RunningProgram,
     /// Its timestamps or a profile directory could not be read.
@@ -66,10 +63,9 @@ pub enum FolderKeepCause {
 }
 
 /// Every keep cause in the order a report counts them.
-pub const FOLDER_KEEP_CAUSES: [FolderKeepCause; 7] = [
+pub const FOLDER_KEEP_CAUSES: [FolderKeepCause; 6] = [
     FolderKeepCause::WithinADay,
     FolderKeepCause::BuildLockHeld,
-    FolderKeepCause::NoLockFile,
     FolderKeepCause::RunningProgram,
     FolderKeepCause::Unreadable,
     FolderKeepCause::GoneBeforeJudged,
@@ -91,7 +87,6 @@ impl FolderKeepCause {
         return match self {
             FolderKeepCause::WithinADay => "built within a day while there is room",
             FolderKeepCause::BuildLockHeld => "held by a build lock or a queued build",
-            FolderKeepCause::NoLockFile => "a profile directory has no Cargo lock file",
             FolderKeepCause::RunningProgram => "a readable process uses it",
             FolderKeepCause::Unreadable => "its timestamps or a profile directory could not be read",
             FolderKeepCause::GoneBeforeJudged => "it was gone before it was judged",
@@ -140,6 +135,15 @@ pub enum FolderVerdict {
         /// The sentence.
         String,
     ),
+    /// Set aside in the trash and left there because the deadline stopped the removal.
+    /// It is not counted as removed;
+    /// the next run finishes the claim first.
+    LeftInTrash {
+        /// Why it was set aside.
+        reason: RemovalReason,
+        /// The sentence naming that the removal did not run yet.
+        why: String,
+    },
 }
 
 /// One folder and its verdict.
@@ -161,6 +165,10 @@ pub struct FolderCollection {
     pub judged: usize,
     /// Folders given.
     pub given: usize,
+    /// Folders set aside into the trash by this pass's fast phase.
+    pub set_aside: usize,
+    /// Set-aside folders left in the trash at the deadline for the next run to finish.
+    pub left_for_next_run: usize,
     /// Folders removed for age.
     pub removed_for_age: usize,
     /// Folders removed for room.
@@ -191,6 +199,60 @@ pub struct FolderCollection {
     pub counted_removed_bytes: u64,
     /// Whether the deadline stopped the pass before it finished its list.
     pub cut: bool,
+}
+
+/// What:
+/// `pub fn count_collection(collection: &mut FolderCollection)` fills every count from its outcomes.
+/// Why:
+/// The dry run,
+/// the early deadline path and the background job all report the same counts from the same outcomes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function countCollection(collection: FolderCollection): void { collection.judged = collection.outcomes.length; ... }
+/// ```
+pub fn count_collection(collection: &mut FolderCollection) {
+    collection.judged = collection.outcomes.len();
+    collection.kept = 0;
+    collection.skipped = 0;
+    collection.partly = 0;
+    collection.partly_bytes = 0;
+    collection.removed_for_age = 0;
+    collection.removed_for_room = 0;
+    collection.bytes_for_age = 0;
+    collection.bytes_for_room = 0;
+    collection.left_for_next_run = 0;
+    for outcome in &collection.outcomes {
+        match &outcome.verdict {
+            FolderVerdict::Removed {
+                reason,
+                bytes,
+            } => match reason {
+                RemovalReason::OlderThanADay => {
+                    collection.removed_for_age += 1;
+                    collection.bytes_for_age += *bytes;
+                }
+                RemovalReason::RoomBelowBound => {
+                    collection.removed_for_room += 1;
+                    collection.bytes_for_room += *bytes;
+                }
+            },
+            FolderVerdict::PartlyRemoved {
+                bytes,
+                ..
+            } => {
+                collection.partly += 1;
+                collection.partly_bytes += *bytes;
+            }
+            FolderVerdict::Keep(FolderKeepReason {
+                ..
+            }) => collection.kept += 1,
+            FolderVerdict::Skip(_) => collection.skipped += 1,
+            FolderVerdict::LeftInTrash {
+                ..
+            } => collection.left_for_next_run += 1,
+        }
+    }
 }
 
 /// What:

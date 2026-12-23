@@ -21,6 +21,8 @@ use crate::lean_guard::GuardEnvironment;
 use crate::lean_identity::Deadline;
 /// Imports where the last run stopped in each long pass.
 use crate::lean_progress::Progress;
+/// Imports the background removal jobs a run joins at its end.
+use crate::lean_build_folders::BackgroundRemovals;
 /// Imports the toolchain names the checkouts pin,
 /// and the pin files that could not be read.
 use crate::lean_rustup_toolchains::Pins;
@@ -86,4 +88,6 @@ pub(crate) struct RunContext<'a> {
     pub(crate) rustup_home: &'a Path,
     /// Where the last run stopped in each long pass.
     pub(crate) progress: &'a Progress,
+    /// The background removal jobs this run joins at its end.
+    pub(crate) background: &'a BackgroundRemovals,
 }

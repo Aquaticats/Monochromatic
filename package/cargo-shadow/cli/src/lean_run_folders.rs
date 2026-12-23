@@ -1,13 +1,16 @@
 //! What:
 //! What the first step of `cargo-shadow lean run` reports:
-//! the whole-folder removal by last build and by free room.
+//! the fast set-aside phase,
+//! the background removal job,
+//! and the final collection lines.
 //! Why:
-//! The step is one mechanism of the run and its summary is written apart from the run's order,
-//! so a control of the step does not start the other mechanisms.
+//! The step sets folders aside quickly and returns so Podman and the other steps run while deletion goes on;
+//! its final counts are printed when the run joins the job.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export function folderReport(base: string, dryRun: boolean, deadline: Deadline, env: GuardEnvironment): MechanismReport
+//! export function folderReport(base: string, options: RunOptions, deadline: Deadline, env: GuardEnvironment, background: BackgroundRemovals): MechanismReport
+//! export function collectionLines(collection: FolderCollection, dryRun: boolean): string[]
 //! ```
 
 /// The listing of the base and its non-tree directories.
@@ -16,14 +19,16 @@ use crate::lean_build_trees::{
     NotRead,
     list_trees_with_the_folders_not_listed,
 };
-/// The folder step.
+/// The whole-folder step.
 use crate::lean_build_folders::{
+    BackgroundRemovals,
+    FolderClaimDeleter,
     FolderCollection,
     FolderCollectionRequest,
     FolderOutcome,
     FolderVerdict,
-    collect_build_folders,
     counted_by_cause,
+    start_build_folders,
 };
 /// The guard environment.
 use crate::lean_guard::GuardEnvironment;
@@ -68,15 +73,16 @@ fn free_text(bytes: Option<u64>) -> String {
 }
 
 /// What:
-/// `fn folder_note(outcome: &FolderOutcome) -> Option<String>` is one line for a kept,
-/// skipped or partly removed folder worth naming.
+/// `fn folder_note(outcome: &FolderOutcome) -> Option<String>` is one line for a skipped,
+/// partly removed or left folder worth naming.
 /// Why:
 /// The summary counts folders,
-/// and a skip or partial removal names its reason in the log lines below it.
+/// and a skip,
+/// partial removal or left claim names its reason in the notes below it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const folderNote = (outcome: FolderOutcome): string | undefined => 'skip' in outcome.verdict ? `  skipped ${outcome.folder}: ${outcome.verdict.skip}` : 'partlyRemoved' in outcome.verdict ? `  partly removed ${outcome.folder}: ${outcome.verdict.partlyRemoved.remaining}` : undefined
+/// const folderNote = (outcome: FolderOutcome): string | undefined => ...
 /// ```
 fn folder_note(outcome: &FolderOutcome) -> Option<String> {
     return match &outcome.verdict {
@@ -90,6 +96,14 @@ fn folder_note(outcome: &FolderOutcome) -> Option<String> {
         } => Some(format!(
             "  partly removed {}: {remaining}",
             outcome.folder.display()
+        )),
+        FolderVerdict::LeftInTrash {
+            reason,
+            why,
+        } => Some(format!(
+            "  set aside {} ({}) and left in the trash for the next run: {why}",
+            outcome.folder.display(),
+            reason.words()
         )),
         FolderVerdict::Removed { .. } | FolderVerdict::Keep(_) => None,
     };
@@ -139,52 +153,20 @@ fn listing_note(
 }
 
 /// What:
-/// `pub(crate) fn folder_report(base: &Path, options: &RunOptions, deadline: &Deadline, environment: &GuardEnvironment) -> MechanismReport`
-/// lists the host build base,
-/// runs the whole-folder step,
-/// and builds the summary lines.
+/// `pub(crate) fn collection_lines(collection: &FolderCollection, dry_run: bool) -> Vec<String>` builds the final report lines of one collection.
 /// Why:
-/// It is the mechanism's production entry and the one place the real free-space reader and clock meet the step.
+/// A dry run prints them at once,
+/// and a real run prints them when it joins the background job.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function folderReport(base: string, options: RunOptions, deadline: Deadline, env: GuardEnvironment): MechanismReport { const listing = listTreesWithTheFoldersNotListed(base, deadline); if (listing === undefined) return { lines: ['build folders: the deadline passed while listing the host build base, so no folder was judged'], resumeAfter: undefined }; const total = totalBytes(base) ?? 0; const collection = collectBuildFolders({ base, trees: listing.trees, ageBarSeconds: FOLDER_AGE_BAR_SECONDS, environment: env, now: passNow(), driveTotalBytes: total, freeRoom: () => freeBytes(base), dryRun: options.dryRun, deadline }, log); ... }
+/// export function collectionLines(collection: FolderCollection, dryRun: boolean): string[] { ... }
 /// ```
-pub(crate) fn folder_report(
-    base: &Path,
-    options: &RunOptions,
-    deadline: &Deadline,
-    environment: &GuardEnvironment,
-    log: &mut Vec<String>,
-) -> MechanismReport {
-    let listing = match list_trees_with_the_folders_not_listed(base, deadline) {
-        Some(found) => found,
-        None => {
-            return MechanismReport {
-                lines: vec![String::from(
-                    "build folders: the deadline passed while listing the host build base, so no folder was judged",
-                )],
-                resume_after: None,
-            };
-        }
-    };
-    let drive_total: u64 = total_bytes(base).unwrap_or(0);
-    let mut free_reader = move || return free_bytes(base);
-    let collection: FolderCollection = collect_build_folders(
-        FolderCollectionRequest {
-            base,
-            trees: &listing.trees,
-            age_bar_seconds: FOLDER_AGE_BAR_SECONDS,
-            environment,
-            now: crate::lean_clock::pass_now(),
-            drive_total_bytes: drive_total,
-            free_room: &mut free_reader,
-            dry_run: options.dry_run,
-            deadline,
-        },
-        log,
-    );
-    let verb: &str = if options.dry_run {
+pub(crate) fn collection_lines(
+    collection: &FolderCollection,
+    dry_run: bool,
+) -> Vec<String> {
+    let verb: &str = if dry_run {
         "would remove"
     } else {
         "removed"
@@ -192,7 +174,7 @@ pub(crate) fn folder_report(
     let removed: usize = collection.removed_for_age + collection.removed_for_room;
     let bytes: u64 = collection.bytes_for_age + collection.bytes_for_room;
     let mut lines: Vec<String> = vec![format!(
-        "build folders: {} of {} judged; {verb} {removed} ({} by disk blocks): {} older than a day and {} for room; partly removed {} ({}); kept {}; skipped {}",
+        "build folders: {} of {} judged; {verb} {removed} ({} by disk blocks): {} older than a day and {} for room; partly removed {} ({}); kept {}; skipped {}; {} set aside left in the trash for the next run",
         collection.judged,
         collection.given,
         gib(bytes),
@@ -201,7 +183,8 @@ pub(crate) fn folder_report(
         collection.partly,
         gib(collection.partly_bytes),
         collection.kept,
-        collection.skipped
+        collection.skipped,
+        collection.left_for_next_run
     )];
     let bound_gib: u64 = FREE_SPACE_BOUND_BYTES / GIB;
     let threshold_gib: u64 =
@@ -216,7 +199,7 @@ pub(crate) fn folder_report(
         free_text(collection.free_after),
         gib(collection.counted_removed_bytes)
     ));
-    if options.dry_run {
+    if dry_run {
         lines.push(String::from(
             "  a dry run walks no folder's contents, so it counts no disk bytes and lists every folder it would remove while free room stays below the bound",
         ));
@@ -237,11 +220,6 @@ pub(crate) fn folder_report(
     if !kept_parts.is_empty() {
         lines.push(format!("  kept by reason: {}", kept_parts.join("; ")));
     }
-    listing_note(
-        &mut lines,
-        &listing.folders_not_listed,
-        &listing.directories_left_alone,
-    );
     let notes: Vec<String> = collection
         .outcomes
         .iter()
@@ -250,10 +228,88 @@ pub(crate) fn folder_report(
     lines.extend(notes.into_iter().take(FOLDER_EXAMPLES));
     if collection.cut {
         lines.push(format!(
-            "  the deadline passed after {} of {} build folders; what was not reached waits for the next run",
-            collection.judged, collection.given
+            "  the deadline passed; {} set-aside folder(s) stay in the trash for the next run and folders not reached wait for it",
+            collection.left_for_next_run
         ));
     }
+    return lines;
+}
+
+/// What:
+/// `pub(crate) fn folder_report(base, options, deadline, environment, background) -> MechanismReport`
+/// lists the host build base,
+/// runs the fast phase,
+/// registers its background job,
+/// and builds the early summary lines.
+/// Why:
+/// It is the mechanism's production entry and the one place the real free-space reader and clock meet the step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function folderReport(base, options, deadline, env, background): MechanismReport { ... }
+/// ```
+pub(crate) fn folder_report(
+    base: &Path,
+    options: &RunOptions,
+    deadline: &Deadline,
+    environment: &GuardEnvironment,
+    background: &BackgroundRemovals,
+    now: i64,
+    deleter: Option<FolderClaimDeleter>,
+) -> MechanismReport {
+    let listing = match list_trees_with_the_folders_not_listed(base, deadline) {
+        Some(found) => found,
+        None => {
+            return MechanismReport {
+                lines: vec![String::from(
+                    "build folders: the deadline passed while listing the host build base, so no folder was judged",
+                )],
+                resume_after: None,
+            };
+        }
+    };
+    let drive_total: u64 = total_bytes(base).unwrap_or(0);
+    let base_for_room: std::path::PathBuf = base.to_path_buf();
+    let free_reader: Box<dyn FnMut() -> Option<u64> + Send> = Box::new(move || {
+        return free_bytes(&base_for_room);
+    });
+    let started = start_build_folders(FolderCollectionRequest {
+        base,
+        trees: &listing.trees,
+        age_bar_seconds: FOLDER_AGE_BAR_SECONDS,
+        environment,
+        now,
+        drive_total_bytes: drive_total,
+        free_room: free_reader,
+        dry_run: options.dry_run,
+        deadline,
+        deleter,
+    });
+    let mut lines: Vec<String> = if options.dry_run {
+        collection_lines(&started.early, true)
+    } else if started.early.cut && started.job.is_none() {
+        vec![format!(
+            "build folders: the deadline passed after {} of {} surveyed; {} set-aside folder(s) stay in the trash for the next run",
+            started.early.judged,
+            started.early.given,
+            started.early.left_for_next_run
+        )]
+    } else {
+        if let Some(job) = started.job {
+            background.add(job);
+        }
+        vec![format!(
+            "build folders set aside: {} of {} surveyed; {} folder(s) older than a day set aside in the trash; their removal runs in the background so the other steps go on",
+            started.early.judged,
+            started.early.given,
+            started.early.set_aside
+        )]
+    };
+    listing_note(
+        &mut lines,
+        &listing.folders_not_listed,
+        &listing.directories_left_alone,
+    );
     return MechanismReport {
         lines,
         resume_after: None,
