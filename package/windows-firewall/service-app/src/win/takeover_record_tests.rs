@@ -1,10 +1,43 @@
 //! Windows tests for putting an untrusted takeover record aside.
 
+/// What:
+///     `describe_untrusted_record_put_aside` lists the names an untrusted record and folder
+///     would be put aside as, and `put_untrusted_record_aside` renames them that way.
+/// Why:
+///     The control first asks what would be put aside, checks nothing moved,
+///     then puts them aside and checks the `.untrusted` names exist.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { describeUntrustedRecordPutAside, putUntrustedRecordAside } from './takeover_record.ts';
+/// ```
 use crate::win::takeover_record::{
     describe_untrusted_record_put_aside,
     put_untrusted_record_aside,
 };
+/// What:
+///     `PathBuf` is the standard library's owned file-system path; its sibling `Path`
+///     is a borrowed view.
+/// Why:
+///     The control builds the test root, folder and record paths as owned `PathBuf` values
+///     and lends them as `&Path` to the two helpers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a string path is enough in Node.
+/// ```
 use std::path::PathBuf;
+/// What:
+///     `SystemTime` is a clock instant and `UNIX_EPOCH` is the zero instant of that clock;
+///     their sibling `Instant` is a monotonic clock for measuring elapsed time.
+/// Why:
+///     `SystemTime::now().duration_since(UNIX_EPOCH)` gives the nanosecond stamp
+///     that makes this test's folder name unique.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `Date.now()` and `process.pid`.
+/// ```
 use std::time::{
     SystemTime,
     UNIX_EPOCH,

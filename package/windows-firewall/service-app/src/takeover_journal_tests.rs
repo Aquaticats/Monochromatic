@@ -262,17 +262,17 @@ fn unfinished_phases_are_recognised() {
 /// A cut around the record and marker changes leaves the take-over either finishable or finished.
 #[test]
 fn plan_unfinished_follows_the_record_and_marker_cuts() {
-    // What:
-    //     `plan_unfinished_for_phase` says whether a plan is unfinished given a phase and the
-    //     layout marker; `InstallMarker` names that marker: missing, `TakingOver`, final or other.
-    // Why:
-    //     The control walks every phase and marker pair and checks the unfinished answer.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // import { planUnfinishedForPhase } from './takeover_journal.ts';
-    // import { InstallMarker } from 'wfwc_rule_core';
-    // ```
+    /// What:
+    ///     `plan_unfinished_for_phase` says whether a plan is unfinished given a phase and the
+    ///     layout marker; `InstallMarker` names that marker: missing, `TakingOver`, final or other.
+    /// Why:
+    ///     The control walks every phase and marker pair and checks the unfinished answer.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// import { planUnfinishedForPhase } from './takeover_journal.ts';
+    /// import { InstallMarker } from 'wfwc_rule_core';
+    /// ```
     use crate::takeover_journal::plan_unfinished_for_phase;
     use wfwc_rule_core::InstallMarker;
     for phase in [
