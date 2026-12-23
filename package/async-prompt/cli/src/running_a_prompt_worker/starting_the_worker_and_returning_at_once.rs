@@ -857,6 +857,18 @@ fn spawn_the_worker(
         command
             .arg("--prompt-owner-pid")
             .arg(prompt_owner_pid.to_string());
+        // `if let Some(appeared_at) = &settings.prompt_appeared_at` adds the optional prompt appearance time.
+        // Why:
+        // The worker's late paint draws the same clock and duration as the prompt's first draw.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (settings.promptAppearedAt !== undefined) command.args(['--prompt-appeared-at', settings.promptAppearedAt]);
+        // ```
+        if let Some(appeared_at) = &settings.prompt_appeared_at {
+            // `command.arg("--prompt-appeared-at").arg(appeared_at)` passes the epoch seconds text.
+            command.arg("--prompt-appeared-at").arg(appeared_at);
+        }
     }
     // What:
     // `.current_dir(&working_folder)` makes the child start in the prompt's folder.

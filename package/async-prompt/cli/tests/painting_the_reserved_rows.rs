@@ -128,24 +128,27 @@ fn quote_path(path: &Path) -> String {
 
 /// What:
 /// Builds the sourced command that starts a painted worker in the interactive shell.
+/// `extra_options` is borrowed command-line text appended after the fixed options (sibling:
+/// owned `String`).
 /// Why:
 /// The shell must keep the liveness pipe open and give the worker the painting values.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function startCommand(script: string, binary: string, outputFile: string, width: number, rows: number): string
+/// function startCommand(script: string, binary: string, outputFile: string, width: number, rows: number, extraOptions: string): string
 /// ```
 fn start_command(
     scratch: &PaintedPromptScratch,
     output_file: &Path,
     window_width: usize,
     reserved_rows: usize,
+    extra_options: &str,
 ) -> String {
     // `binary` is the built async-prompt program Cargo made for tests.
     let binary: &str = env!("CARGO_BIN_EXE_async-prompt");
     // `format!` builds the `source` line with positional values and options for `start`.
     let command: String = format!(
-        ". {} {} {} --shell bash --window-width {window_width} --reserved-rows {reserved_rows} --exit-status 0 --background-jobs 0",
+        ". {} {} {} --shell bash --window-width {window_width} --reserved-rows {reserved_rows} --exit-status 0 --background-jobs 0{extra_options}",
         quote_path(scratch.start_script()),
         quote_path(Path::new(binary)),
         quote_path(output_file),
@@ -205,7 +208,7 @@ fn a_late_result_is_painted_on_the_reserved_row_and_restores_the_cursor() {
         Duration::from_secs(5),
     );
     let start_output: PathBuf = scratch.path().join("start-output");
-    let command: String = start_command(&scratch, &start_output, 40, 1);
+    let command: String = start_command(&scratch, &start_output, 40, 1, "");
     bash.send_line(&command);
     // Wait for the worker's paint sequence to start arriving, then let it finish.
     bash.wait_for_bytes(
@@ -288,7 +291,7 @@ fn an_early_result_waits_for_the_next_prompt_to_be_drawn() {
     // `start_output` is the file the fixture script writes the results folder path into.
     let start_output: PathBuf = scratch.path().join("start-output");
     // `start` builds the sourced command that starts one painted worker.
-    let start: String = start_command(&scratch, &start_output, 40, 1);
+    let start: String = start_command(&scratch, &start_output, 40, 1, "");
     // The command prints a previous output line, starts the worker, then sleeps before bash draws the next prompt;
     // the sleep is the planted delay that makes an early paint happen during command execution.
     let command: String = format!(
@@ -331,6 +334,176 @@ fn an_early_result_waits_for_the_next_prompt_to_be_drawn() {
     let _output: Vec<u8> = bash.finish();
 }
 
+/// The worker paints the clock and duration at the prompt appearance time the shell noted.
+#[test]
+fn a_late_paint_uses_the_prompt_appearance_time_from_start() {
+    // `scratch` owns this test's disposable folders.
+    let mut scratch: PaintedPromptScratch = PaintedPromptScratch::new("paint-prompt-appeared-at");
+    // An empty `TZ` is UTC, so the expected clock text does not depend on the machine's zone.
+    scratch.set_variable("TZ", "");
+    // `work` is the folder the shell runs in and whose slow marker switches the slow segment on.
+    let work: PathBuf = scratch.dir("work");
+    scratch.write_file(&work.join("slow-marker"), "");
+    // The stand-in prints the one slow result text when the worker asks for it.
+    scratch.write_stand_in("slow-tool", "printf 'LATE-RESULT'");
+    scratch.write_configuration(
+        r#"{
+  "lines": [
+    {"start": ["clock", "duration", "slow"], "end": []},
+    {"start": ["shell"], "end": []}
+  ],
+  "segments": {
+    "slow": {
+      "when-folder-has": ["slow-marker"],
+      "run": ["slow-tool"]
+    }
+  }
+}"#,
+    );
+    // `bash` is the real interactive shell with a controlling terminal.
+    let mut bash = scratch.start_bash(&work, 80);
+    bash.wait_for_bytes(
+        "initial prompt",
+        PROMPT_TEXT.as_bytes(),
+        Duration::from_secs(5),
+    );
+    // `start_output` receives the results folder path `start` prints.
+    let start_output: PathBuf = scratch.path().join("start-output");
+    // What:
+    // The options fix both moments: the command started two seconds before the prompt appeared.
+    // Why:
+    // The painted row must show `22:13:20` and `2s` from those supplied times alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = startCommand(scratch, startOutput, 80, 1, ' --command-started-at 1699999998.5 --prompt-appeared-at 1700000000.5');
+    // ```
+    let command: String = start_command(
+        &scratch,
+        &start_output,
+        80,
+        1,
+        " --command-started-at 1699999998.5 --prompt-appeared-at 1700000000.5",
+    );
+    bash.send_line(&command);
+    bash.wait_for_bytes(
+        "paint sequence with the supplied clock",
+        b"\x1b7\x1b[1A",
+        Duration::from_secs(5),
+    );
+    bash.collect_for(Duration::from_millis(200));
+    // `paints` are the worker's paint sequences seen on the terminal.
+    let paints = paint_sequences(bash.collected());
+    assert!(
+        !paints.is_empty(),
+        "the worker wrote no paint sequence; collected: {}",
+        String::from_utf8_lossy(bash.collected())
+    );
+    // `painted_row` is the one reserved row the worker painted.
+    let painted_row: &String = &paints[0].rows[0];
+    assert!(
+        painted_row.contains("LATE-RESULT"),
+        "the painted row must hold the slow result, got {painted_row:?}"
+    );
+    assert!(
+        painted_row.contains("22:13:20"),
+        "the painted clock must use the supplied appearance time, got {painted_row:?}"
+    );
+    assert!(
+        painted_row.contains("2s"),
+        "the painted duration must count from the supplied appearance time, got {painted_row:?}"
+    );
+    let _output: Vec<u8> = bash.finish();
+}
+
+/// A late result paints even when `/proc/<pid>/wchan` is unreadable or reports zero.
+#[test]
+fn a_late_result_is_painted_when_wchan_is_unreadable_or_zero() {
+    // What:
+    // The test seam makes the worker read a forced wait channel instead of `/proc/<pid>/wchan`.
+    // Why:
+    // The real file is readable on this kernel, so a deterministic test stands in for another kernel or a sandbox.
+    const FORCED_WAIT_CHANNEL_VARIABLE: &str = "ASYNC_PROMPT_TEST_WCHAN_READING";
+    // `UNREADABLE_WAIT_CHANNEL_READING` stands in for a failed `/proc/<pid>/wchan` read.
+    const UNREADABLE_WAIT_CHANNEL_READING: &str = "unreadable";
+    // `ZERO_WAIT_CHANNEL_READING` stands in for a sandbox or kernel that reports `0`.
+    const ZERO_WAIT_CHANNEL_READING: &str = "0";
+    // Both readings make the bash wait unable to confirm readline's `do_select` symbol.
+    let readings: [&str; 2] = [UNREADABLE_WAIT_CHANNEL_READING, ZERO_WAIT_CHANNEL_READING];
+    for reading in readings {
+        // `scratch` owns this case's disposable folders.
+        let mut scratch: PaintedPromptScratch =
+            PaintedPromptScratch::new(&format!("paint-wchan-{reading}"));
+        // `reading` forces the worker's wait-channel read for this case.
+        scratch.set_variable(FORCED_WAIT_CHANNEL_VARIABLE, reading);
+        // `work` is the folder the fixture shell and worker run in.
+        let work: PathBuf = scratch.dir("work");
+        // The marker file switches the slow segment on in the fixture folder.
+        scratch.write_file(&work.join("slow-marker"), "");
+        // The stand-in answers after the next prompt is drawn so the result is late.
+        scratch.write_stand_in("slow-tool", "sleep 0.4\nprintf 'LATE-RESULT'");
+        // The configuration draws the slow segment above the shell row.
+        scratch.write_configuration(
+            r#"{
+  "lines": [
+    {"start": ["slow"], "end": []},
+    {"start": ["shell"], "end": []}
+  ],
+  "segments": {
+    "slow": {
+      "when-folder-has": ["slow-marker"],
+      "run": ["slow-tool"]
+    }
+  }
+}"#,
+        );
+        // `bash` is a real interactive bash on a pseudo-terminal.
+        let mut bash = scratch.start_bash(&work, 40);
+        bash.wait_for_bytes(
+            "initial prompt",
+            PROMPT_TEXT.as_bytes(),
+            Duration::from_secs(5),
+        );
+        // `start_output` is the file the fixture script writes the results folder path into.
+        let start_output: PathBuf = scratch.path().join("start-output");
+        // `start` builds the sourced command that starts one painted worker.
+        let start: String = start_command(&scratch, &start_output, 40, 1, "");
+        // `before_command` records where the terminal bytes of this command begin.
+        let before_command: usize = bash.collected().len();
+        bash.send_line(&start);
+        // Wait for the prompt after `start` before looking for the late paint.
+        let prompt_end: usize = bash.wait_for_bytes_after(
+            "prompt before late paint",
+            before_command,
+            PROMPT_TEXT.as_bytes(),
+            Duration::from_secs(5),
+        );
+        // What:
+        // `_paint_end` waits for the late result's paint sequence after that prompt.
+        // Why:
+        // Without a fallback the bash wait never sees `do_select` and the result is lost for the whole prompt.
+        let _paint_end: usize = bash.wait_for_bytes_after(
+            "late paint with an unavailable wait channel",
+            prompt_end,
+            b"\x1b7",
+            Duration::from_secs(5),
+        );
+        bash.collect_for(Duration::from_millis(200));
+        // `paints` are the worker's paint sequences on the terminal.
+        let paints = paint_sequences(bash.collected());
+        assert!(
+            !paints.is_empty(),
+            "the worker wrote no paint sequence for wait channel {reading}"
+        );
+        assert!(
+            paints[0].rows[0].contains("LATE-RESULT"),
+            "the late result must be painted for wait channel {reading}, got {:?}",
+            paints[0].rows[0]
+        );
+        let _output: Vec<u8> = bash.finish();
+    }
+}
+
 /// A layout needing more rows than reserved inserts those rows and the state records the larger need.
 #[test]
 fn a_layout_needing_more_rows_inserts_rows_and_records_the_larger_need() {
@@ -360,7 +533,7 @@ fn a_layout_needing_more_rows_inserts_rows_and_records_the_larger_need() {
         Duration::from_secs(5),
     );
     let start_output: PathBuf = scratch.path().join("start-output");
-    let command: String = start_command(&scratch, &start_output, 40, 0);
+    let command: String = start_command(&scratch, &start_output, 40, 0, "");
     bash.send_line(&command);
     bash.wait_for_bytes(
         "insert paint sequence",
@@ -439,7 +612,7 @@ fn nothing_is_painted_after_the_liveness_pipe_closes() {
         Duration::from_secs(5),
     );
     let start_output: PathBuf = scratch.path().join("start-output");
-    let command: String = start_command(&scratch, &start_output, 40, 1);
+    let command: String = start_command(&scratch, &start_output, 40, 1, "");
     bash.send_line(&command);
     wait_until("slow stand-in started", Duration::from_secs(5), || {
         return slow_started.exists();

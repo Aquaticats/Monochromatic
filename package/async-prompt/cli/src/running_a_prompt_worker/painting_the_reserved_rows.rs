@@ -13,7 +13,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // painting_the_reserved_rows.ts
-//! type PaintingSettings = { shell: PromptShell; windowWidth: number; reservedRows: number; exitStatus: number; commandStartedAt?: string; backgroundJobs: number };
+//! type PaintingSettings = { shell: PromptShell; windowWidth: number; reservedRows: number; exitStatus: number; commandStartedAt?: string; promptAppearedAt?: string; backgroundJobs: number };
 //! class ReservedRowsPainter { paint(...): void }
 //! function paintBytes(rowsAbovePrompt: string[], reservedRows: number): Uint8Array;
 //! ```
@@ -104,7 +104,7 @@ use crate::reading_what_is_known_at_once::the_machine_the_prompt_runs_on::Machin
 
 /// Import the shared render step.
 /// What:
-/// `render_from_files` draws every row and records a larger row need.
+/// `render_from_files` draws every row and records the rows the prompt needed.
 /// Why:
 /// The worker paints the rows above the prompt from what `render` would draw at that moment.
 ///
@@ -297,6 +297,49 @@ const POWERSHELL_PROCESS_NAME: &str = "pwsh";
 const BASH_LINE_EDITOR_WCHAN: &str = "do_select";
 
 /// What:
+/// How long the bash wait keeps looking for `do_select` before falling back to the terminal mode check.
+/// `Duration` is a span of time (siblings:
+/// `u64` milliseconds,
+/// `u128` nanoseconds).
+/// Why:
+/// A kernel or sandbox may make `/proc/<pid>/wchan` unreadable,
+/// report `0`,
+/// or name another select symbol;
+/// the brief requires a late result not to be lost for the whole prompt on such a system,
+/// so this short grace lets a normal prompt redraw reach readline's select wait and then falls back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const BASH_WAIT_CHANNEL_FALLBACK_AFTER = 500;
+/// ```
+const BASH_WAIT_CHANNEL_FALLBACK_AFTER: std::time::Duration =
+    std::time::Duration::from_millis(500);
+
+/// What:
+/// The environment variable a test sets to force the wait-channel reading instead of `/proc/<pid>/wchan`.
+/// `&str` is used for the same reason as `BASH_PROCESS_NAME`.
+/// Why:
+/// This is a stand-in for a kernel or sandbox whose wait channel is unreadable or reports another symbol.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FORCED_WAIT_CHANNEL_VARIABLE = 'ASYNC_PROMPT_TEST_WCHAN_READING';
+/// ```
+const FORCED_WAIT_CHANNEL_VARIABLE: &str = "ASYNC_PROMPT_TEST_WCHAN_READING";
+
+/// What:
+/// The forced wait-channel value that stands in for an unreadable `/proc/<pid>/wchan`.
+/// `&str` is used for the same reason as `BASH_PROCESS_NAME`.
+/// Why:
+/// A read failure yields no channel, which the bash wait must treat as unavailable rather than waiting out the prompt.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const UNREADABLE_WAIT_CHANNEL_READING = 'unreadable';
+/// ```
+const UNREADABLE_WAIT_CHANNEL_READING: &str = "unreadable";
+
+/// What:
 /// The most parent processes `find_ancestor_with_command_name` looks through.
 /// `usize` is what a range count uses (siblings:
 /// `u32`,
@@ -327,6 +370,7 @@ const MAX_ANCESTOR_STEPS: usize = 64;
 ///   reservedRows: number;
 ///   exitStatus: number;
 ///   commandStartedAt?: string;
+///   promptAppearedAt?: string;
 ///   backgroundJobs: number;
 ///   promptOwnerPid?: number;
 /// };
@@ -345,6 +389,10 @@ pub struct PaintingSettings {
     /// in Unix epoch seconds,
     /// or `None` when no command ran.
     pub command_started_at: Option<String>,
+    /// When the prompt appeared,
+    /// in Unix epoch seconds,
+    /// or `None` when the shell did not note it.
+    pub prompt_appeared_at: Option<String>,
     /// How many background jobs the shell held when the prompt appeared.
     pub background_jobs: usize,
     /// The process number of the shell whose prompt the worker waits to see drawn,
@@ -777,7 +825,12 @@ impl ReservedRowsPainter {
         // `match` returns on a render failure so a failed paint never ends the worker.
         // Why:
         // The painted rows above the prompt are exactly what `render` would draw,
-        // including a larger row need recorded by the shared render.
+        // padded to the rows this prompt reserved, not to a count another draw later shrank.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const answer = renderFromFiles(..., this.reservedRows + 1);
+        // ```
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -793,8 +846,12 @@ impl ReservedRowsPainter {
             self.settings.window_width,
             self.settings.exit_status,
             self.settings.command_started_at.as_deref(),
+            // `.as_deref()` borrows the optional prompt appearance time text for this draw.
+            self.settings.prompt_appeared_at.as_deref(),
             Some(results_folder),
             self.settings.background_jobs,
+            // `self.reserved_rows + 1` is the prompt row plus the rows reserved above it.
+            Some(self.reserved_rows.saturating_add(1)),
         ) {
             // `Ok(answer)` carries the drawn rows and needed count to paint.
             Ok(answer) => answer,
@@ -972,6 +1029,8 @@ impl ReservedRowsPainter {
                 // ```ts
                 // while (true) { ... }
                 // ```
+                // `unconfirmed_wait_since` remembers when the terminal became non-canonical without `do_select` being seen.
+                let mut unconfirmed_wait_since: Option<std::time::Instant> = None;
                 loop {
                     // `if self.liveness_ended()` returns false when the prompt's liveness pipe already ended.
                     if self.liveness_ended() {
@@ -994,6 +1053,26 @@ impl ReservedRowsPainter {
                     {
                         self.prompt_is_drawn = true;
                         return true;
+                    }
+                    if terminal_waiting {
+                        // What:
+                        // `if unconfirmed_wait_since.is_none()` records the first moment the wait channel could not confirm `do_select`.
+                        // Why:
+                        // A normal prompt redraw reaches `do_select` almost at once;
+                        // an unreadable,
+                        // zero or differently named channel must fall back instead of waiting out the prompt.
+                        if unconfirmed_wait_since.is_none() {
+                            unconfirmed_wait_since = Some(std::time::Instant::now());
+                        }
+                        // `if unconfirmed_wait_since.is_some_and(...)` returns the terminal mode fallback after the grace.
+                        if unconfirmed_wait_since.is_some_and(|since| {
+                            return since.elapsed() >= BASH_WAIT_CHANNEL_FALLBACK_AFTER;
+                        }) {
+                            return self.wait_for_non_canonical_mode();
+                        }
+                    } else {
+                        // `unconfirmed_wait_since = None` resets the grace when the terminal is canonical again.
+                        unconfirmed_wait_since = None;
                     }
                     // `std::thread::sleep(PROMPT_WAIT_POLL_INTERVAL)` pauses between looks.
                     std::thread::sleep(PROMPT_WAIT_POLL_INTERVAL);
@@ -1216,6 +1295,20 @@ pub fn find_ancestor_with_command_name(
 /// ```
 #[cfg(target_os = "linux")]
 fn process_wait_channel(pid: i32) -> Option<String> {
+    // What:
+    // `if let Ok(forced) = std::env::var(FORCED_WAIT_CHANNEL_VARIABLE)` lets a test supply the reading.
+    // Why:
+    // A deterministic test needs to simulate an unreadable or differently reported wait channel on this kernel.
+    if let Ok(forced) = std::env::var(FORCED_WAIT_CHANNEL_VARIABLE) {
+        // `forced.trim()` ignores surrounding whitespace as reading the file does.
+        let trimmed: &str = forced.trim();
+        // `if trimmed == UNREADABLE_WAIT_CHANNEL_READING` stands in for a failed read.
+        if trimmed == UNREADABLE_WAIT_CHANNEL_READING {
+            return None;
+        }
+        // `return Some(trimmed.to_string())` gives the forced reading as owned text.
+        return Some(trimmed.to_string());
+    }
     // What:
     // `std::fs::read_to_string(format!("/proc/{pid}/wchan"))` reads the blocking symbol;
     // `.ok()` gives `None` on failure and `.map(...)` trims and owns it.

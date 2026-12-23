@@ -19,6 +19,8 @@
 # finished command, or empty when none ran.
 # `__async_prompt_prompt_started_at` is the command start time stored for the
 # current prompt's redraws, or empty when this prompt followed no command.
+# `__async_prompt_prompt_appeared_at` is the time this prompt appeared, noted
+# once before its first render so every redraw shows the same clock and duration.
 # A start file can be loaded again in the same shell,
 # so each variable, hook entry and trap is added only once.
 
@@ -28,6 +30,7 @@
 (( ${+__async_prompt_results_folder} )) || typeset -g __async_prompt_results_folder=
 (( ${+__async_prompt_command_started_at} )) || typeset -g __async_prompt_command_started_at=
 (( ${+__async_prompt_prompt_started_at} )) || typeset -g __async_prompt_prompt_started_at=
+(( ${+__async_prompt_prompt_appeared_at} )) || typeset -g __async_prompt_prompt_appeared_at=
 (( ${+__async_prompt_binary} )) || typeset -g __async_prompt_binary=
 (( ${+__async_prompt_exit_status} )) || typeset -g __async_prompt_exit_status=0
 (( ${+__async_prompt_background_jobs} )) || typeset -g __async_prompt_background_jobs=0
@@ -71,6 +74,9 @@ __async_prompt_render_rows() {
   if [[ -n $__async_prompt_prompt_started_at ]]; then
     render_args+=(--command-started-at "$__async_prompt_prompt_started_at")
   fi
+  if [[ -n $__async_prompt_prompt_appeared_at ]]; then
+    render_args+=(--prompt-appeared-at "$__async_prompt_prompt_appeared_at")
+  fi
   if [[ -n $__async_prompt_results_folder ]]; then
     render_args+=(--results-folder "$__async_prompt_results_folder")
   fi
@@ -113,6 +119,7 @@ __async_prompt_prompt() {
   # that the next command still sees.
   local last_status=$?
   emulate -L zsh
+  __async_prompt_prompt_appeared_at=$EPOCHREALTIME
   local started_at=${__async_prompt_command_started_at-}
   __async_prompt_command_started_at=
   __async_prompt_end_worker
@@ -180,6 +187,9 @@ __async_prompt_prompt() {
   if [[ -n $started_at ]]; then
     start_args+=(--command-started-at "$started_at")
   fi
+  if [[ -n $__async_prompt_prompt_appeared_at ]]; then
+    start_args+=(--prompt-appeared-at "$__async_prompt_prompt_appeared_at")
+  fi
   local folder start_code=0
   folder=$("$binary" "${start_args[@]}" {liveness_fd}>&-) || start_code=$?
   exec {reader}>&-
@@ -225,6 +235,10 @@ __async_prompt_winch() {
 # person already had.
 __async_prompt_load() {
   emulate -L zsh
+  # `emulate -L zsh` turns on `local_traps`, which resets a trap set inside a
+  # function when the function returns. Turning it off for this function keeps
+  # `TRAPWINCH` defined after the load function returns.
+  setopt no_local_traps
   typeset -ga precmd_functions preexec_functions
   if (( ${precmd_functions[(Ie)__async_prompt_prompt]} == 0 )); then
     precmd_functions+=(__async_prompt_prompt)

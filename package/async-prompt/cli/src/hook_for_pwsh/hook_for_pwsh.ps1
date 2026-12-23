@@ -78,7 +78,8 @@ function __async_prompt_jobs {
 }
 
 # Formats the current moment as Unix epoch seconds with milliseconds.
-# `async-prompt render` and `start` accept that text as `--command-started-at`.
+# `async-prompt render` and `start` accept that text as `--command-started-at`
+# and as `--prompt-appeared-at`.
 function __async_prompt_now_seconds {
   $milliseconds = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
   $seconds = [long][math]::Floor($milliseconds / 1000)
@@ -235,6 +236,7 @@ function __async_prompt_start_worker(
   [int]$reserved,
   [int]$status,
   $started_at,
+  $appeared_at,
   [int]$jobs
 ) {
   $runtime = $env:XDG_RUNTIME_DIR
@@ -296,6 +298,9 @@ function __async_prompt_start_worker(
   )
   if ($null -ne $started_at -and "$started_at" -ne '') {
     $start_arguments += @('--command-started-at', [string]$started_at)
+  }
+  if ($null -ne $appeared_at -and "$appeared_at" -ne '') {
+    $start_arguments += @('--prompt-appeared-at', [string]$appeared_at)
   }
   $stderr_path = [System.IO.Path]::Combine(
     $runtime,
@@ -378,6 +383,7 @@ function prompt {
       $binary = $binary_info.Source
       $width = __async_prompt_width
       $jobs = __async_prompt_jobs
+      $appeared_at = __async_prompt_now_seconds
       $render_arguments = @(
         'render',
         '--shell',
@@ -391,6 +397,9 @@ function prompt {
       )
       if ($null -ne $started_at -and "$started_at" -ne '') {
         $render_arguments += @('--command-started-at', [string]$started_at)
+      }
+      if ($null -ne $appeared_at -and "$appeared_at" -ne '') {
+        $render_arguments += @('--prompt-appeared-at', [string]$appeared_at)
       }
       $rendered_lines = @(& $binary @render_arguments 2>$null)
       $render_code = $LASTEXITCODE
@@ -410,8 +419,9 @@ function prompt {
       $global:__async_prompt_render_width = $width
       $global:__async_prompt_render_status = $status
       $global:__async_prompt_render_started_at = $started_at
+      $global:__async_prompt_render_appeared_at = $appeared_at
       $global:__async_prompt_render_jobs = $jobs
-      if (-not (__async_prompt_start_worker $binary $width $reserved $status $started_at $jobs)) {
+      if (-not (__async_prompt_start_worker $binary $width $reserved $status $started_at $appeared_at $jobs)) {
         $global:__async_prompt_used_plain = $true
         __async_prompt_set_extra_rows 0
         return (__async_prompt_plain_prompt)
@@ -442,6 +452,9 @@ function prompt {
     )
     if ($null -ne $global:__async_prompt_render_started_at -and "$($global:__async_prompt_render_started_at)" -ne '') {
       $render_arguments += @('--command-started-at', [string]$global:__async_prompt_render_started_at)
+    }
+    if ($null -ne $global:__async_prompt_render_appeared_at -and "$($global:__async_prompt_render_appeared_at)" -ne '') {
+      $render_arguments += @('--prompt-appeared-at', [string]$global:__async_prompt_render_appeared_at)
     }
     if ($null -ne $global:__async_prompt_results_folder -and "$($global:__async_prompt_results_folder)" -ne '') {
       $render_arguments += @('--results-folder', [string]$global:__async_prompt_results_folder)
@@ -633,6 +646,7 @@ if ($IsLinux) {
     [int]$reserved,
     [int]$status,
     $started_at,
+    $appeared_at,
     [int]$jobs
   ) {
     $psi = New-Object System.Diagnostics.ProcessStartInfo
@@ -662,6 +676,10 @@ if ($IsLinux) {
     if ($null -ne $started_at -and "$started_at" -ne '') {
       $psi.ArgumentList.Add('--command-started-at')
       $psi.ArgumentList.Add([string]$started_at)
+    }
+    if ($null -ne $appeared_at -and "$appeared_at" -ne '') {
+      $psi.ArgumentList.Add('--prompt-appeared-at')
+      $psi.ArgumentList.Add([string]$appeared_at)
     }
     $process = New-Object System.Diagnostics.Process
     $process.StartInfo = $psi
@@ -762,6 +780,7 @@ if ($IsLinux) {
         $binary = $binary_info.Source
         $width = __async_prompt_width
         $jobs = __async_prompt_jobs
+        $appeared_at = __async_prompt_now_seconds
         $render_arguments = @(
           'render',
           '--shell',
@@ -775,6 +794,9 @@ if ($IsLinux) {
         )
         if ($null -ne $started_at -and "$started_at" -ne '') {
           $render_arguments += @('--command-started-at', [string]$started_at)
+        }
+        if ($null -ne $appeared_at -and "$appeared_at" -ne '') {
+          $render_arguments += @('--prompt-appeared-at', [string]$appeared_at)
         }
         $rendered_lines = @(& $binary @render_arguments 2>$null)
         $render_code = $LASTEXITCODE
@@ -791,8 +813,9 @@ if ($IsLinux) {
         $global:__async_prompt_render_width = $width
         $global:__async_prompt_render_status = $status
         $global:__async_prompt_render_started_at = $started_at
+        $global:__async_prompt_render_appeared_at = $appeared_at
         $global:__async_prompt_render_jobs = $jobs
-        if (-not (__async_prompt_start_worker_on_windows $binary $width $reserved $status $started_at $jobs)) {
+        if (-not (__async_prompt_start_worker_on_windows $binary $width $reserved $status $started_at $appeared_at $jobs)) {
           $global:__async_prompt_used_plain = $true
           __async_prompt_set_extra_rows 0
           return (__async_prompt_plain_prompt)
@@ -823,6 +846,9 @@ if ($IsLinux) {
       )
       if ($null -ne $global:__async_prompt_render_started_at -and "$($global:__async_prompt_render_started_at)" -ne '') {
         $render_arguments += @('--command-started-at', [string]$global:__async_prompt_render_started_at)
+      }
+      if ($null -ne $global:__async_prompt_render_appeared_at -and "$($global:__async_prompt_render_appeared_at)" -ne '') {
+        $render_arguments += @('--prompt-appeared-at', [string]$global:__async_prompt_render_appeared_at)
       }
       if ($null -ne $global:__async_prompt_results_folder -and "$($global:__async_prompt_results_folder)" -ne '') {
         $render_arguments += @('--results-folder', [string]$global:__async_prompt_results_folder)

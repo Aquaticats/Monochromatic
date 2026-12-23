@@ -1,8 +1,11 @@
 //! What:
-//! Lays out and encodes one prompt's rows from known values, fresh results and kept last values.
+//! Lays out and encodes one prompt's rows from known values,
+//! fresh results and kept last values.
 //! Why:
 //! The `async-prompt render` command and its tests share this one pure step:
-//! it chooses each segment's text, styles it, lets the layout fit it to the window without cutting it,
+//! it chooses each segment's text,
+//! styles it,
+//! lets the layout fit it to the window without cutting it,
 //! and encodes the result for the shell that will print it.
 //!
 //! In TS you'd write (pseudocode):
@@ -41,7 +44,8 @@ use crate::laying_out_the_lines::laying_out_the_prompt::lay_out_lines;
 /// `LineOfTheConfiguration` names a line's start and end segment names,
 /// and `SegmentForLayout` holds one segment's text.
 /// Why:
-/// The layout takes these shapes, so the render builds them from the prepared configuration.
+/// The layout takes these shapes,
+/// so the render builds them from the prepared configuration.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -82,7 +86,8 @@ use crate::rendering_the_prompt::starships_look_of_each_segment::{
 
 /// Import the stored-value text builder.
 /// What:
-/// `text_from_stored_value` styles one slow segment's fresh result or kept last value, dimming the old one.
+/// `text_from_stored_value` styles one slow segment's fresh result or kept last value,
+/// dimming the old one.
 /// Why:
 /// Render uses it for results from the folder and last values from the state file.
 ///
@@ -94,7 +99,8 @@ use crate::rendering_the_prompt::starships_look_of_each_segment::text_from_store
 
 /// Import the request and answer types.
 /// What:
-/// `PromptRenderInput` holds every input of a render, and `PromptRenderAnswer` holds the rows and needed count.
+/// `PromptRenderInput` holds every input of a render,
+/// and `PromptRenderAnswer` holds the rows and needed count.
 /// Why:
 /// The public entry point takes and returns these records.
 ///
@@ -108,11 +114,16 @@ use crate::rendering_the_prompt::what_render_is_given_and_gives::{
 };
 
 /// What:
-/// Chooses the styled text of one configured segment name, if it has any.
-/// `name` is the borrowed configured name; `input` is the borrowed request.
+/// Chooses the styled text of one configured segment name,
+/// if it has any.
+/// `name` is the borrowed configured name;
+/// `input` is the borrowed request.
 /// `Option<String>` is the styled text or nothing when the segment is absent.
 /// Why:
-/// Known values come first; a slow segment shows a fresh result if present and otherwise its kept last value dimmed.
+/// Known values come first;
+/// a slow segment shows a fresh result when the results folder holds one,
+/// even empty,
+/// and otherwise its kept last value dimmed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -121,10 +132,7 @@ use crate::rendering_the_prompt::what_render_is_given_and_gives::{
 ///   if (known.kind === 'text') return known.text;
 ///   if (known.kind === 'absent') return undefined;
 ///   const fresh = input.results.get(name);
-///   if (fresh !== undefined) {
-///     const text = textFromStoredValue(name, fresh, false);
-///     if (text !== undefined) return text;
-///   }
+///   if (fresh !== undefined) return textFromStoredValue(name, fresh, false);
 ///   const last = input.lastValues.get(name);
 ///   return last === undefined ? undefined : textFromStoredValue(name, last, true);
 /// }
@@ -177,27 +185,27 @@ fn segment_text_for(
             // What:
             // `input.results.get(name)` borrows the fresh result text when the folder has one.
             // Why:
-            // A fresh result replaces any kept last value.
+            // A fresh result replaces any kept last value, and an empty fresh result shows nothing
+            // instead of falling back to the dimmed old value.
             //
             // In TS you'd write (pseudocode):
             // ```ts
             // const fresh = input.results.get(name);
+            // if (fresh !== undefined) return textFromStoredValue(name, fresh, false);
             // ```
             if let Some(result_text) = input.results.get(name) {
                 // What:
-                // `text_from_stored_value(name, result_text, false)` styles the fresh result without dimming.
+                // `text_from_stored_value(name, result_text, false)` styles the fresh result without dimming,
+                // giving `None` when the text is empty.
                 // Why:
-                // A fresh value shows in the segment's own Starship style.
+                // A fresh value shows in the segment's own Starship style,
+                // and an empty one ends the search without looking at a kept value.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // const freshText = textFromStoredValue(name, fresh, false);
-                // if (freshText !== undefined) return freshText;
+                // return textFromStoredValue(name, fresh, false);
                 // ```
-                if let Some(styled) = text_from_stored_value(name, result_text, false) {
-                    // `Some(styled)` returns the fresh result's styled text.
-                    return Some(styled);
-                }
+                return text_from_stored_value(name, result_text, false);
             }
             // What:
             // `input.last_values.get(name)` borrows the kept last value when no fresh result rendered.
@@ -356,16 +364,22 @@ pub fn render_the_prompt(input: &PromptRenderInput) -> PromptRenderAnswer {
         }
     }
     // What:
-    // `lay_out_lines(&lines, &segments, input.window_width, None)` lays out all lines;
-    // its answer holds styled rows and the needed row count.
+    // `lay_out_lines(&lines, &segments, input.window_width, input.reserved_rows)` lays out all lines;
+    // its answer holds styled rows and the needed row count, padded to the reserved rows when one is remembered.
     // Why:
-    // The layout fits segments to the window and never cuts a row or drops a segment.
+    // The layout fits segments to the window and never cuts a row or drops a segment,
+    // and blank rows above the content make bash and PowerShell reserve the remembered count.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const laidOut = layOutLines(lines, segments, input.windowWidth);
+    // const laidOut = layOutLines(lines, segments, input.windowWidth, input.reservedRows);
     // ```
-    let laid_out = lay_out_lines(&lines, &segments, input.window_width, None);
+    let laid_out = lay_out_lines(
+        &lines,
+        &segments,
+        input.window_width,
+        input.reserved_rows,
+    );
     // What:
     // `Vec::new()` starts the owned list of encoded rows.
     // Why:

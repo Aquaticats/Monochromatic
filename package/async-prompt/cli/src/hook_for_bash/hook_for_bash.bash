@@ -50,6 +50,10 @@ __async_prompt_prompt() {
   # `$?` is the last command's status that `render` and `start` receive and
   # that the next command still sees.
   local status=$?
+  # Note the prompt appearance time once; `render` and `start` give every draw
+  # of this prompt the same clock and duration. Some locales use a comma.
+  local appeared_at=${EPOCHREALTIME-}
+  appeared_at=${appeared_at/,/.}
   # Build the start time `PS0` noted, or leave it empty when no command ran.
   local started_at=
   if [[ -n ${__async_prompt_start_seconds-} && -n ${__async_prompt_start_microseconds-} ]]; then
@@ -83,6 +87,9 @@ __async_prompt_prompt() {
   local -a render_args=(render --shell bash --window-width "$width" --exit-status "$status" --background-jobs "$jobs")
   if [[ -n $started_at ]]; then
     render_args+=(--command-started-at "$started_at")
+  fi
+  if [[ -n $appeared_at ]]; then
+    render_args+=(--prompt-appeared-at "$appeared_at")
   fi
   local rendered
   if ! rendered=$("$binary" "${render_args[@]}"); then
@@ -127,6 +134,9 @@ __async_prompt_prompt() {
   local -a start_args=(start --liveness-fd="$reader" --shell bash --window-width "$width" --reserved-rows "$reserved" --exit-status "$status" --background-jobs "$jobs")
   if [[ -n $started_at ]]; then
     start_args+=(--command-started-at "$started_at")
+  fi
+  if [[ -n $appeared_at ]]; then
+    start_args+=(--prompt-appeared-at "$appeared_at")
   fi
   local start_code=0
   "$binary" "${start_args[@]}" {__async_prompt_liveness_fd}>&- > /dev/null || start_code=$?

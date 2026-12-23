@@ -215,6 +215,7 @@ pub enum Command {
 ///   reservedRows?: number;
 ///   exitStatus: number;
 ///   commandStartedAt?: string;
+///   promptAppearedAt?: string;
 ///   backgroundJobs: number;
 /// };
 /// ```
@@ -284,6 +285,21 @@ pub struct PaintingOptions {
         help = "When the last command started, in Unix epoch seconds (fractional allowed)"
     )]
     pub command_started_at: Option<String>,
+    /// What:
+    /// When the prompt appeared,
+    /// in Unix epoch seconds,
+    /// with an optional decimal fraction.
+    /// `Option<String>` is owned command-line text (siblings:
+    /// `Option<i64>`,
+    /// parsed later).
+    /// Why:
+    /// The clock and duration segments draw from this one moment on every draw of the prompt.
+    #[arg(
+        long = "prompt-appeared-at",
+        value_name = "unix-seconds",
+        help = "When the prompt appeared, in Unix epoch seconds (fractional allowed)"
+    )]
+    pub prompt_appeared_at: Option<String>,
     /// What:
     /// How many background jobs the shell held when the prompt appeared.
     /// `usize` is the unsigned count type the jobs segment uses (siblings:
@@ -445,6 +461,7 @@ pub struct StartArguments {
 ///   windowWidth: number;
 ///   exitStatus: number;
 ///   commandStartedAt?: string;
+///   promptAppearedAt?: string;
 ///   resultsFolder?: string;
 ///   backgroundJobs: number;
 /// };
@@ -509,6 +526,23 @@ pub struct RenderArguments {
         help = "When the last command started, in Unix epoch seconds (fractional allowed)"
     )]
     pub command_started_at: Option<String>,
+    /// What:
+    /// When the prompt appeared,
+    /// in Unix epoch seconds,
+    /// with an optional decimal fraction.
+    /// `Option<String>` is owned command-line text (siblings:
+    /// `Option<i64>`,
+    /// parsed later);
+    /// it is parsed after clap reads it so the error names the epoch seconds expected.
+    /// Why:
+    /// The shell notes this moment once,
+    /// and every draw of that prompt shows the same clock and duration.
+    #[arg(
+        long = "prompt-appeared-at",
+        value_name = "unix-seconds",
+        help = "When the prompt appeared, in Unix epoch seconds (fractional allowed)"
+    )]
+    pub prompt_appeared_at: Option<String>,
     /// What:
     /// The results folder of this prompt,
     /// when `start` made one.
