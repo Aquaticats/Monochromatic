@@ -567,6 +567,9 @@ mod processors_fence_proof;
 mod processors_fast_verify;
 /// Local proof that a hidden-line layer's edit keeps its extraction.
 mod processors_hidden_proof;
+/// Authored line-doc coordinates,
+///  margins and layout facts.
+mod processors_line_doc;
 /// Local proof that a line-doc run's edit keeps its extraction.
 mod processors_line_doc_proof;
 /// Exact physical-line copying shared by processor adapters.
