@@ -40,3 +40,12 @@ fn create_named_pipe_owned(name: PCWSTR) -> HANDLE {
         )
     };
 }
+
+/// A missing service pipe is reported as not running within half a second.
+#[test]
+fn missing_pipe_is_not_running_fast() {
+    let started = std::time::Instant::now();
+    let result = crate::client_connect::connect_named_pipe(r"\\.\pipe\wfwc-not-running-test");
+    assert!(matches!(result, Err(ClientError::NotRunning)));
+    assert!(started.elapsed() < std::time::Duration::from_millis(500));
+}
