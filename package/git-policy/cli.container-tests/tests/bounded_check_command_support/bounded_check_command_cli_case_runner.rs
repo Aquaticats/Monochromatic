@@ -247,6 +247,11 @@ pub fn run_case(case: &Value) -> Value {
     for value in &mut git_values {
         normalize_value(value, &units, &replacements);
     }
+    let mut systemctl_values: Vec<Value> =
+        read_json_lines(stand_in_directory.join("systemctl.jsonl").as_path());
+    for value in &mut systemctl_values {
+        normalize_value(value, &units, &replacements);
+    }
     let answers: Value = if results_directory {
         let mut entries = serde_json::Map::new();
         let mut status_value: Value = Value::Null;
@@ -297,6 +302,7 @@ pub fn run_case(case: &Value) -> Value {
     object.insert(String::from("starts"), actual_starts);
     object.insert(String::from("pantsCalls"), Value::Array(pants_values));
     object.insert(String::from("gitCalls"), Value::Array(git_values));
+    object.insert(String::from("systemctlCalls"), Value::Array(systemctl_values));
     object.insert(String::from("answers"), answers);
     object.insert(String::from("scratchEntries"), scratch_entries);
     return Value::Object(object);

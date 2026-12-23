@@ -24,7 +24,19 @@ use git_policy_cli_container_tests::remote_verdict_gate::{
     remote_gate_main,
 };
 use git_policy_cli_container_tests::remote_verdict_production_machine::SystemMachineOperations;
+use git_policy_cli_container_tests::guest_options_backend::{
+    GuestBackend,
+    guest_backend_of,
+    kind_of,
+};
+use git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts;
+use git_policy_cli_container_tests::remote_verdict_machine_operations::RemoteGateMachineOperations;
 use git_policy_cli_container_tests::remote_verdict_script_constants::RENTED_GATE_CHECKS_LOG;
+use git_policy_cli_container_tests::rented_options_machine_image::{
+    gate_machine_create_words,
+    gate_machine_kernel_line_of,
+};
+use git_policy_cli_container_tests::rented_options_guest_backend_kind::GuestBackendKind as SizingKind;
 use git_policy_cli_container_tests::rented_commit_source::{
     RentedCommitSource,
     RentedFetchedCommit,
@@ -311,4 +323,340 @@ git-policy rented machine: nothing of the prefix 'zh-' is left standing on the l
     assert_eq!(destroy_calls[1]["args"][1], "destroy");
     assert_eq!(destroy_calls[2]["args"][5], "zh-r2");
     assert_eq!(destroy_calls[3]["program"], "mvm");
+
+    // What: `args_of` copies one recorded call's argument array into owned strings.
+    // Why: the cases below compare exact `mvm` and `node` words.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const argsOf = (call) => call.args;
+    // ```
+    let args_of = |entry: &Value| -> Vec<String> {
+        return entry["args"]
+            .as_array()
+            .expect("recorded args list")
+            .iter()
+            .map(|word| return word.as_str().expect("recorded argument").to_owned())
+            .collect();
+    };
+
+    // OVHcloud direct operations: the exact guest image and kernel read words.
+    // `ovh_backend` is the production backend record the two calls drive.
+    let ovh_backend: GuestBackend = guest_backend_of(kind_of("ovh").expect("known OVH backend"));
+    // `ovh_chosen` names the machine and its temporary log folder.
+    let ovh_chosen = |log_dir: &PathBuf| -> GuestFacts {
+        return GuestFacts {
+            name: String::from("zh-r1"),
+            log_dir: log_dir.to_string_lossy().into_owned(),
+        };
+    };
+    let create_paths: CasePaths = CasePaths::new(
+        "ovh-create-guest-image",
+        &object_value(vec![(
+            "answers",
+            object_value(vec![
+                ("mvm", Value::Array(vec![stdout_answer(0, "")])),
+                ("node", Value::Array(vec![status_answer(0)])),
+            ]),
+        )]),
+    );
+    standin_env::activate_standins(&create_paths);
+    let (create_machine, create_captured) = machine_with_outputs(&create_paths);
+    let create_words: Vec<String> = gate_machine_create_words(SizingKind::Ovh);
+    let made: bool = create_machine
+        .make_the_machine_when_none_is_listed(
+            &ovh_chosen(&create_paths.logs),
+            &ovh_backend,
+            create_words.as_slice(),
+        )
+        .expect("OVH create returns");
+    assert!(made);
+    let (_, create_report) = create_captured.text();
+    assert_eq!(create_report, "git-policy rented machine: making 'zh-r1' on the ovh backend\n");
+    let create_calls = read_calls(&create_paths);
+    assert_eq!(create_calls.len(), 2);
+    assert_eq!(args_of(&create_calls[0]), vec!["--backend", "ovh", "list", "--prefix", "zh-"]);
+    assert_eq!(create_calls[1]["program"], "node");
+    let ovh_node_args: Vec<String> = args_of(&create_calls[1]);
+    let guest_image_at: usize = ovh_node_args
+        .iter()
+        .position(|word| return word == "--guest-image")
+        .expect("OVH create names its guest image");
+    assert_eq!(ovh_node_args.get(guest_image_at.saturating_add(1)).map(String::as_str), Some("Ubuntu 26.04"));
+    assert!(!ovh_node_args.iter().any(|word| return word == "--image"));
+
+    let kernel_paths: CasePaths = CasePaths::new(
+        "ovh-kernel-release",
+        &object_value(vec![(
+            "answers",
+            object_value(vec![(
+                "mvm",
+                Value::Array(vec![stdout_answer(0, "7.0.0-28-generic\n")]),
+            )]),
+        )]),
+    );
+    standin_env::activate_standins(&kernel_paths);
+    let (kernel_machine, _kernel_captured) = machine_with_outputs(&kernel_paths);
+    let release: String = kernel_machine
+        .read_the_machines_kernel_release(&ovh_chosen(&kernel_paths.logs), &ovh_backend)
+        .expect("kernel read returns");
+    assert_eq!(release, "7.0.0-28-generic");
+    assert_eq!(
+        gate_machine_kernel_line_of(release.as_str()),
+        "git-policy rented gate: the machine boots kernel 7.0.0-28-generic, which is the kernel its containers run on and the one the gate's controls ask"
+    );
+    let kernel_calls = read_calls(&kernel_paths);
+    assert_eq!(kernel_calls.len(), 1);
+    assert_eq!(kernel_calls[0]["program"], "mvm");
+    assert_eq!(
+        args_of(&kernel_calls[0]),
+        vec![
+            "--backend",
+            "ovh",
+            "exec",
+            "zh-r1",
+            "--",
+            "uname",
+            "--kernel-release",
+        ]
+    );
+
+    // OVHcloud unreadable listing: one exact list call and the provider's 500 line in the refusal.
+    let unreadable_paths: CasePaths = CasePaths::new(
+        "orchestrator-ovh-unreadable",
+        &object_value(vec![(
+            "answers",
+            object_value(vec![
+                (
+                    "mvm",
+                    Value::Array(vec![object_value(vec![
+                        ("status", Value::from(1)),
+                        ("stderr", Value::String(String::from("mvm: provider said 500\n"))),
+                    ])]),
+                ),
+                ("node", Value::Array(Vec::new())),
+            ]),
+        )]),
+    );
+    standin_env::activate_standins(&unreadable_paths);
+    let (unreadable_machine, unreadable_captured) = machine_with_outputs(&unreadable_paths);
+    let unreadable_root: PathBuf = unreadable_paths.root.path().join("worktree");
+    fs::create_dir_all(unreadable_root.as_path()).expect("unreadable worktree root is made");
+    let unreadable_call = RemoteGateCall {
+        argv: vec![
+            String::from("--prefix"),
+            String::from("zh-"),
+            String::from("--backend"),
+            String::from("ovh"),
+            String::from("gate"),
+            String::from("zh-r1"),
+        ],
+        root: unreadable_root,
+        log_dir: unreadable_paths.logs.clone(),
+        commit_source: Some(RentedCommitSource::Push {
+            reason: String::from("fixture commit source"),
+        }),
+        environment: RemoteGateEnvironment {
+            backend_env: None,
+            ovh_flavor_env: None,
+            provider_records_directory: unreadable_paths.root.path().join("provider-records"),
+        },
+    };
+    let mut unreadable_console: RecordingConsole = RecordingConsole::default();
+    let unreadable_error = remote_gate_main(&unreadable_machine, &unreadable_call, &mut unreadable_console)
+        .expect_err("unreadable listing refuses the gate");
+    assert_eq!(unreadable_error.name(), "RentedMachineError");
+    assert!(unreadable_error.message().contains("mvm: provider said 500"), "{}", unreadable_error.message());
+    assert!(unreadable_error.message().contains("could not read whether 'zh-r1' stands"), "{}", unreadable_error.message());
+    let (_, unreadable_report) = unreadable_captured.text();
+    assert_eq!(unreadable_report, "");
+    let unreadable_calls = read_calls(&unreadable_paths);
+    assert_eq!(unreadable_calls.len(), 1);
+    assert_eq!(unreadable_calls[0]["program"], "mvm");
+    assert_eq!(
+        args_of(&unreadable_calls[0]),
+        vec!["--backend", "ovh", "list", "--prefix", "zh-"]
+    );
+
+    // Beam gate call whose create recipe fails: list arguments, size words and no OVH image.
+    let beam_paths: CasePaths = CasePaths::new(
+        "orchestrator-beam-create-fails",
+        &object_value(vec![(
+            "answers",
+            object_value(vec![
+                ("mvm", Value::Array(vec![stdout_answer(0, "")])),
+                ("node", Value::Array(vec![status_answer(1)])),
+            ]),
+        )]),
+    );
+    standin_env::activate_standins(&beam_paths);
+    let (beam_machine, beam_captured) = machine_with_outputs(&beam_paths);
+    let beam_root: PathBuf = beam_paths.root.path().join("worktree");
+    fs::create_dir_all(beam_root.as_path()).expect("beam worktree root is made");
+    let beam_call = RemoteGateCall {
+        argv: vec![
+            String::from("--prefix"),
+            String::from("zb-"),
+            String::from("--backend"),
+            String::from("beam"),
+            String::from("gate"),
+            String::from("zb-r1"),
+        ],
+        root: beam_root,
+        log_dir: beam_paths.logs.clone(),
+        commit_source: Some(RentedCommitSource::Push {
+            reason: String::from("fixture commit source"),
+        }),
+        environment: RemoteGateEnvironment {
+            backend_env: None,
+            ovh_flavor_env: None,
+            provider_records_directory: beam_paths.root.path().join("provider-records"),
+        },
+    };
+    let mut beam_console: RecordingConsole = RecordingConsole::default();
+    let beam_error = remote_gate_main(&beam_machine, &beam_call, &mut beam_console)
+        .expect_err("beam create failure refuses the gate");
+    assert!(beam_error.message().contains("the guest recipe's create step exited 1"), "{}", beam_error.message());
+    let (_, beam_report) = beam_captured.text();
+    assert_eq!(beam_report, "git-policy rented machine: making 'zb-r1' on the beam backend\n");
+    let beam_calls = read_calls(&beam_paths);
+    assert_eq!(beam_calls.len(), 2);
+    assert_eq!(beam_calls[0]["program"], "mvm");
+    assert_eq!(args_of(&beam_calls[0]), vec!["--backend", "beam", "list", "--prefix", "zb-"]);
+    assert_eq!(beam_calls[1]["program"], "node");
+    let beam_node_args: Vec<String> = args_of(&beam_calls[1]);
+    for pair in [["--vcpus", "4"], ["--memory", "16"]] {
+        let at: usize = beam_node_args
+            .iter()
+            .position(|word| return word == pair[0])
+            .expect("beam size word");
+        assert_eq!(beam_node_args.get(at.saturating_add(1)).map(String::as_str), Some(pair[1]));
+    }
+    assert!(!beam_node_args.iter().any(|word| return word == "--guest-image"));
+    assert!(!beam_node_args.iter().any(|word| return word == "--image"));
+
+    // Libvirt gate and checks calls whose create recipe fails: exact list and create arguments.
+    for (prefix, argv, expected_name) in [
+        (
+            "orchestrator-libvirt-gate-create-fails",
+            vec!["--prefix", "zb-", "--backend", "libvirt", "zb-r1"],
+            "zb-r1",
+        ),
+        (
+            "orchestrator-libvirt-checks-create-fails",
+            vec!["--prefix", "zh-", "--backend", "libvirt", "checks", "zh-r1"],
+            "zh-r1",
+        ),
+    ] {
+        let paths: CasePaths = CasePaths::new(
+            prefix,
+            &object_value(vec![(
+                "answers",
+                object_value(vec![
+                    ("mvm", Value::Array(vec![stdout_answer(0, "")])),
+                    ("node", Value::Array(vec![status_answer(1)])),
+                ]),
+            )]),
+        );
+        standin_env::activate_standins(&paths);
+        let (machine, captured) = machine_with_outputs(&paths);
+        let call_root: PathBuf = paths.root.path().join("worktree");
+        fs::create_dir_all(call_root.as_path()).expect("libvirt worktree root is made");
+        let argv_owned: Vec<String> = argv.iter().map(|word| return (*word).to_owned()).collect();
+        let call = RemoteGateCall {
+            argv: argv_owned,
+            root: call_root,
+            log_dir: paths.logs.clone(),
+            commit_source: Some(RentedCommitSource::Push {
+                reason: String::from("fixture commit source"),
+            }),
+            environment: RemoteGateEnvironment {
+                backend_env: None,
+                ovh_flavor_env: None,
+                provider_records_directory: paths.root.path().join("provider-records"),
+            },
+        };
+        let mut console: RecordingConsole = RecordingConsole::default();
+        let error = remote_gate_main(&machine, &call, &mut console)
+            .expect_err("libvirt create failure refuses the call");
+        assert!(error.message().contains("the guest recipe's create step exited 1"), "{}", error.message());
+        let (_, report) = captured.text();
+        assert_eq!(
+            report,
+            format!("git-policy rented machine: making '{expected_name}' on the libvirt backend\n")
+        );
+        let calls = read_calls(&paths);
+        assert_eq!(calls.len(), 2);
+        assert_eq!(calls[0]["program"], "mvm");
+        let expected_prefix: &str = if expected_name == "zb-r1" { "zb-" } else { "zh-" };
+        assert_eq!(
+            args_of(&calls[0]),
+            vec!["--backend", "libvirt", "list", "--prefix", expected_prefix]
+        );
+        assert_eq!(calls[1]["program"], "node");
+        let node_args: Vec<String> = args_of(&calls[1]);
+        let backend_at: usize = node_args
+            .iter()
+            .position(|word| return word == "--backend")
+            .expect("recipe names its backend");
+        assert_eq!(node_args.get(backend_at.saturating_add(1)).map(String::as_str), Some("libvirt"));
+        for pair in [["--vcpus", "8"], ["--memory", "16"]] {
+            let at: usize = node_args
+                .iter()
+                .position(|word| return word == pair[0])
+                .expect("libvirt size word");
+            assert_eq!(node_args.get(at.saturating_add(1)).map(String::as_str), Some(pair[1]));
+        }
+        assert!(!node_args.iter().any(|word| return word == "--guest-image"));
+    }
+
+    // Destroy with the two-letter prefix word accepted on a destroy call: it reaches the list.
+    let prefix_paths: CasePaths = CasePaths::new(
+        "orchestrator-destroy-two-letter-prefix",
+        &object_value(vec![(
+            "answers",
+            object_value(vec![
+                (
+                    "mvm",
+                    Value::Array(vec![stdout_answer(0, ""), stdout_answer(0, "")]),
+                ),
+                ("node", Value::Array(Vec::new())),
+            ]),
+        )]),
+    );
+    standin_env::activate_standins(&prefix_paths);
+    let (prefix_machine, prefix_captured) = machine_with_outputs(&prefix_paths);
+    let prefix_call = RemoteGateCall {
+        argv: vec![
+            String::from("--backend"),
+            String::from("libvirt"),
+            String::from("--prefix"),
+            String::from("zb"),
+            String::from("destroy"),
+            String::from("zb-r1"),
+        ],
+        root: prefix_paths.root.path().join("worktree"),
+        log_dir: prefix_paths.logs.clone(),
+        commit_source: None,
+        environment: RemoteGateEnvironment {
+            backend_env: None,
+            ovh_flavor_env: None,
+            provider_records_directory: prefix_paths.root.path().join("provider-records"),
+        },
+    };
+    let mut prefix_console: RecordingConsole = RecordingConsole::default();
+    let prefix_status: i32 = remote_gate_main(&prefix_machine, &prefix_call, &mut prefix_console)
+        .expect("destroy with a two-letter prefix returns");
+    assert_eq!(prefix_status, 0);
+    let (_, prefix_report) = prefix_captured.text();
+    assert_eq!(
+        prefix_report,
+        "git-policy rented machine: nothing of the prefix 'zb-' is left standing on the libvirt backend: 0 ended, and the listing read again named none\n"
+    );
+    let prefix_calls = read_calls(&prefix_paths);
+    assert_eq!(prefix_calls.len(), 2);
+    for call in &prefix_calls {
+        assert_eq!(call["program"], "mvm");
+        assert_eq!(args_of(call), vec!["--backend", "libvirt", "list", "--prefix", "zb-"]);
+    }
 }
