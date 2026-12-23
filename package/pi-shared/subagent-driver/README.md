@@ -44,7 +44,9 @@ and the recording passes `--branch=none`,
 so the run works in the checkout itself;
 the run's feed and summary are in the run folder it names.
 The `rg` command reads `endReason`,
-`turns` and `lastAssistantText` from the run's `summary.json`.
+`turns` and `lastAssistantText` from the run's `summary.json`:
+`idle` means that Pi finished by itself with an answer,
+and the last field is that answer.
 
 **Known issue**:
 `start-pi-run-in-a-worktree` prints `the scratch folder ... held no keep/, so it was removed: nothing was removed` for an empty scratch folder
