@@ -172,8 +172,10 @@ fn link_to_a_whole_drive_is_not_followed() {
 #[cfg(windows)]
 #[test]
 fn junction_into_the_folder_of_windows_is_not_followed() {
-    let root: PathBuf = scratch_folder("junction-windows");
-    let store: PathBuf = scratch_folder("junction-store");
+    // `mklink` takes a `/` in a path for the start of an option, and the real path has none.
+    let real = |folder: PathBuf| return canonical_real(folder.as_path()).expect("folder is there");
+    let root: PathBuf = real(scratch_folder("junction-windows"));
+    let store: PathBuf = real(scratch_folder("junction-store"));
     write_file(root.join("app.exe").as_path(), "app");
     write_file(store.join("tool.exe").as_path(), "tool");
     let system: PathBuf =
