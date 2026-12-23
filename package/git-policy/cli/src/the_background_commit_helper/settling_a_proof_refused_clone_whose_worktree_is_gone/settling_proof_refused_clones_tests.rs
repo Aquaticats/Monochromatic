@@ -65,7 +65,7 @@ impl ScriptedSettlingPool {
     }
 
     fn position(&self, call: &str) -> Option<usize> {
-        return self.calls().iter().position(|one| one == call);
+        return self.calls().iter().position(|one| return one == call);
     }
 }
 
@@ -354,7 +354,9 @@ fn a_proof_that_cannot_be_given_is_said_once_where_a_person_sees_it() {
         "the sentence names the recorded GUID: {reason}"
     );
     assert!(
-        pool.calls().iter().all(|call| !call.starts_with("destroy-")),
+        pool.calls()
+            .iter()
+            .all(|call| return !call.starts_with("destroy-")),
         "nothing is destroyed: {:?}",
         pool.calls()
     );
@@ -453,7 +455,9 @@ fn an_inherited_snapshot_refuses_before_any_destroy() {
         "{reason}"
     );
     assert!(
-        pool.calls().iter().all(|call| !call.starts_with("destroy-")),
+        pool.calls()
+            .iter()
+            .all(|call| return !call.starts_with("destroy-")),
         "no snapshot and no clone is destroyed: {:?}",
         pool.calls()
     );

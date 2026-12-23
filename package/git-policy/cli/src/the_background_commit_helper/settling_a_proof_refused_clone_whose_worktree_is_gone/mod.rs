@@ -13,8 +13,7 @@
 //!  The proof is the add's own:
 //!  the clone's tree is compared with the fill proof before anything is destroyed,
 //!  and the clone's own snapshots are destroyed before its head.
-//!  A snapshot whose creation transaction group is at or below the clone's
-//!  belongs to the history the clone inherited,
+//!  A snapshot whose creation transaction group is at or below the clone's belongs to the history the clone inherited,
 //!  so it cannot be shown to hold nothing the clone did not,
 //!  and the settle refuses.
 //!  A refusal is written as a notice in the common Git directory,

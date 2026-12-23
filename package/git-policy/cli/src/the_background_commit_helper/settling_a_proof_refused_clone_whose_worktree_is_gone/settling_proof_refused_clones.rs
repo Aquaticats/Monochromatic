@@ -137,10 +137,7 @@ fn settle_the_proved_clone(
         pool.destroy_snapshots(record.pool.as_str(), names.as_slice())?;
         destroyed_snapshots = names.len();
     }
-    let after = match pool.clone_at_name(record.clone_dataset.as_str()) {
-        Ok(found) => found,
-        Err(said) => return Err(said),
-    };
+    let after = pool.clone_at_name(record.clone_dataset.as_str())?;
     match after {
         Some(live) if live.guid == clone_guid && live.createtxg == clone_createtxg => {}
         _other => {
@@ -196,7 +193,10 @@ fn settle_under_the_claim(
             return leave_in_settling(common_dir, slot, &record, &said);
         }
     };
-    let baseline: Option<String> = marker.and_then(|found| found.tree);
+    let baseline: Option<String> = match marker {
+        Some(found) => found.tree,
+        None => None,
+    };
     let clone_createtxg: u64 = match record.clone_createtxg {
         Some(txg) => txg,
         None => {
@@ -230,7 +230,7 @@ fn settle_under_the_claim(
             );
         }
     };
-    let Some(live) = live else {
+    let Some(live_found) = live else {
         pool.destroy_origin_snapshot(&record)?;
         remove_the_settled_records(common_dir, home, slot)?;
         if let Some(slot_path) = record.slot_path() {
@@ -241,9 +241,9 @@ fn settle_under_the_claim(
             snapshots: 0,
         });
     };
-    if live.guid != clone_guid
-        || live.createtxg != clone_createtxg
-        || live.origin != record.origin_snapshot
+    if live_found.guid != clone_guid
+        || live_found.createtxg != clone_createtxg
+        || live_found.origin != record.origin_snapshot
     {
         return leave_in_settling(
             common_dir,
@@ -252,9 +252,9 @@ fn settle_under_the_claim(
             format!(
                 "the name `{}` answers GUID {} at transaction group {} from snapshot `{}`, and the binding records GUID {} at transaction group {} from snapshot `{}`",
                 record.clone_dataset,
-                live.guid.file_name(),
-                live.createtxg,
-                live.origin,
+                live_found.guid.file_name(),
+                live_found.createtxg,
+                live_found.origin,
                 clone_guid.file_name(),
                 clone_createtxg,
                 record.origin_snapshot
