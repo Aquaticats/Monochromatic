@@ -450,6 +450,11 @@ pub(crate) struct Control {
     /// loadsRequested: SharedU64;
     /// ```
     pub(crate) loads_requested: AtomicU64,
+    /// Whether the latest attempt to open the output again was refused,
+    /// so nothing can sound whatever the play wish says.
+    pub(crate) output_refused: AtomicBool,
+    /// How many times the output stayed away long enough for the app to be told.
+    pub(crate) output_failures: AtomicU64,
 }
 
 /// What:
@@ -606,6 +611,8 @@ impl Control {
             // loadsRequested: makeSharedU64(0),
             // ```
             loads_requested: AtomicU64::new(0),
+            output_refused: AtomicBool::new(false),
+            output_failures: AtomicU64::new(0),
         };
     }
 
@@ -718,6 +725,10 @@ pub(crate) enum Command {
         /// ```
         f32,
     ),
+    /// Playing was asked for.
+    /// The wish itself is already written;
+    /// this wakes an output that would not open.
+    Play,
     /// What:
     ///      `SetNormalizationGain(f32)`.
     ///  A tuple variant wrapping one `f32` gain,
@@ -1172,6 +1183,14 @@ impl Engine {
         // Atomics.store(this.control.playing, 0, 1); // 1 = true
         // ```
         self.control.playing.store(true, Ordering::Release);
+        // What:     `let _ = self.tx.send(Command::Play);` queues the word for the worker and drops the answer.
+        // Why:      An output that would not open is tried at once; a worker that is gone plays nothing anyway.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.tx.send({ kind: "play" });
+        // ```
+        let _ = self.tx.send(Command::Play);
     }
 
     /// What:
@@ -1422,7 +1441,8 @@ impl Engine {
         //           !self.control.ended.load(Ordering::Acquire)`. Two atomic
         //           `.load(Ordering::Acquire)` reads combined with `&&` (boolean AND). The
         //           `!` before the second is boolean NOT: "playing AND not ended". The third asks
-        //           that a track is loaded (rate 0 means none). Tail expression, so it is the return value.
+        //           that a track is loaded (rate 0 means none), the fourth that the output has not been
+        //           refused. Tail expression, so it is the return value.
         // Why:      A track that played to its end is "not playing" even though the play
         //           gate may still be set, so we AND in `!ended`.
         //
@@ -1434,7 +1454,8 @@ impl Engine {
         // ```
         return self.control.playing.load(Ordering::Acquire)
             && !self.control.ended.load(Ordering::Acquire)
-            && self.control.rate.load(Ordering::Acquire) != 0;
+            && self.control.rate.load(Ordering::Acquire) != 0
+            && !self.control.output_refused.load(Ordering::Acquire);
     }
 
     /// What:
@@ -1484,6 +1505,12 @@ impl Engine {
         // return Atomics.load(this.control.failedLoad, 0);
         // ```
         return self.control.failed_load.load(Ordering::Acquire);
+    }
+
+    /// How many times so far the output stayed away long enough for the app to be told.
+    /// Kotlin compares it with the count it saw last.
+    pub fn output_failures(&self) -> u64 {
+        return self.control.output_failures.load(Ordering::Acquire);
     }
 
     /// What:

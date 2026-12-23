@@ -84,9 +84,23 @@ use crate::engine_worker_gain_order::{
 use super::{
     AudioOutput,
     WorkerState,
+    ask_for_output,
     fail_load,
+    new_ring,
     reconfigure_output,
 };
+
+/// What:
+///     `use std::time::Instant;`.
+///     A point on a clock that never goes back.
+/// Why:
+///     An attempt to open the output is dated.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const now = performance.now();
+/// ```
+use std::time::Instant;
 
 /// What:
 ///      `use symphonia::core::formats::probe::Hint;`.
@@ -212,6 +226,9 @@ impl<O: AudioOutput> LoadOutput for NativeLoadOutput<'_, O> {
         // this.state.stream = null;
         // ```
         self.state.stream = None;
+        self.state.lost = None;
+        self.state.ring_home = None;
+        self.control.output_refused.store(false, Ordering::Release);
         // What:     `self.state.prod = None;` drops the old ring producer.
         // Why:      The old ring has no consumer once the old stream closed.
         //
@@ -488,7 +505,19 @@ impl<O: AudioOutput> LoadOutput for NativeLoadOutput<'_, O> {
         // try { reconfigureOutput(this.state, this.control, spec.rate, spec.channels); }
         // catch { return Err; }
         // ```
-        if reconfigure_output(self.state, self.control, spec.rate, spec.channels).is_err() {
+        // What:     `if self.state.recovery.is_some()` asks whether an output is already being opened again.
+        //           Then the ring is made and the same attempt is used, and the load succeeds either way.
+        // Why:      An output that went away is no fault of this file, so the track is kept and tried
+        //           again instead of being reported as unplayable.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (state.recovery) { newRing(); askForOutput(); return; }
+        // ```
+        if self.state.recovery.is_some() {
+            new_ring(self.state, spec.rate, spec.channels);
+            ask_for_output(self.state, self.control, Instant::now());
+        } else if reconfigure_output(self.state, self.control, spec.rate, spec.channels).is_err() {
             return Err(());
         }
         // What:     `return Ok(());` reports that the new output started.

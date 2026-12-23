@@ -108,6 +108,32 @@ use std::sync::mpsc::{
 use std::sync::Arc;
 
 /// What:
+///     `use std::sync::Mutex;`.
+///     A lock that lets one thread at a time use the value inside.
+/// Why:
+///     The ring's read end is sent home through it when a stream closes,
+///     never on the audio thread's block path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // nothing to import: one thread
+/// ```
+use std::sync::Mutex;
+
+/// What:
+///     `use std::sync::atomic::AtomicBool;`.
+///     A true-or-false value several threads may read and write without a lock.
+/// Why:
+///     Each output gets one of its own,
+///     raised when the device takes the output away.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Flag = { value: boolean };
+/// ```
+use std::sync::atomic::AtomicBool;
+
+/// What:
 ///      `use std::thread;`.
 ///  The standard-library threading module,
 ///  which provides `thread::sleep` (pause the current thread).
@@ -140,6 +166,18 @@ use std::thread;
 /// // TS uses a plain number of milliseconds instead of a Duration type
 /// ```
 use std::time::Duration;
+
+/// What:
+///     `use std::time::Instant;`.
+///     A point on a clock that never goes back.
+/// Why:
+///     The loop tells the output's recovery what time it is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const now = performance.now();
+/// ```
+use std::time::Instant;
 
 /// What:
 ///      `use ringbuf::traits::{Producer, Split};`.
@@ -337,6 +375,62 @@ mod engine_worker_render_block;
 /// import { renderBlock } from "./engine_worker_render_block";
 /// ```
 use engine_worker_render_block::render_block;
+
+/// What:
+///     `#[path = "..."] mod engine_worker_ring_handover;` attaches a sibling file as a child module.
+/// Why:
+///     The ring's read end outlives the output that reads it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as ringHandover from "./engine_worker_ring_handover";
+/// ```
+#[path = "engine_worker_ring_handover.rs"]
+mod engine_worker_ring_handover;
+
+/// What:
+///     `use engine_worker_ring_handover::{LentRing, RingHome};`.
+/// Why:
+///     The worker keeps the home and lends the read end to each output.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LentRing, RingHome } from "./engine_worker_ring_handover";
+/// ```
+use engine_worker_ring_handover::{
+    LentRing,
+    RingHome,
+};
+
+/// What:
+///     `#[path = "..."] mod engine_worker_lost_output;` attaches a sibling file as a child module.
+/// Why:
+///     When and how often to open a lost output again is one matter of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as lostOutput from "./engine_worker_lost_output";
+/// ```
+#[path = "engine_worker_lost_output.rs"]
+mod engine_worker_lost_output;
+
+/// What:
+///     `use engine_worker_lost_output::{...};`.
+///     The record of a stretch without an output and the three functions that act on it.
+/// Why:
+///     The loop,
+///     a seek and a load call them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Recovery, askForOutput, noteLost, tendOutput } from "./engine_worker_lost_output";
+/// ```
+use engine_worker_lost_output::{
+    Recovery,
+    ask_for_output,
+    note_lost,
+    tend_output,
+};
 
 /// What:
 ///      The AAudio implementation of the output,
@@ -577,6 +671,14 @@ struct WorkerState<O: AudioOutput> {
     /// loadsHandled: number;
     /// ```
     loads_handled: u64,
+    /// The place the current ring's read end comes home to;
+    /// nothing while no ring exists.
+    ring_home: Option<RingHome>,
+    /// The flag the open output raises when the device takes it away.
+    lost: Option<Arc<AtomicBool>>,
+    /// The stretch without an output that is running,
+    /// if one is.
+    recovery: Option<Recovery>,
 }
 
 /// What:
@@ -626,6 +728,9 @@ impl<O: AudioOutput> WorkerState<O> {
             pending: Vec::new(),
             pending_pos: 0,
             loads_handled: 0,
+            ring_home: None,
+            lost: None,
+            recovery: None,
         };
     }
 }
@@ -759,6 +864,14 @@ pub(crate) fn worker_run<O: AudioOutput>(
                 // ```ts
                 // if (cmd.kind === "quit") return;
                 // ```
+                // What:     `Ok(Command::Play) => ask_for_output(...)` handles the word that playing was asked for.
+                // Why:      An output that would not open is tried at once when a person presses play.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (cmd.kind === "play") askForOutput(state, control, performance.now());
+                // ```
+                Ok(Command::Play) => ask_for_output(&mut state, &control, Instant::now()),
                 Ok(Command::Quit) => return,
                 // What:     `Err(TryRecvError::Empty) => break`. Match the failure case
                 //           `Err(...)` whose inner error is `TryRecvError::Empty` (the
@@ -785,6 +898,15 @@ pub(crate) fn worker_run<O: AudioOutput>(
                 Err(TryRecvError::Disconnected) => return,
             }
         }
+        // What:     `tend_output(...)` notices a disconnected output and opens it again when that is due.
+        //           `Instant::now()` reads the clock.
+        // Why:      The device's own thread may not close its stream; this thread does.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // tendOutput(state, control, performance.now());
+        // ```
+        tend_output(&mut state, &control, Instant::now());
         // What:     `let did_work = if state.source.is_some() { pump(&mut state, &control) } else { false };`.
         //           An `if`/`else` used as an EXPRESSION (its value is assigned to
         //           `did_work`). `state.source.is_some()` returns `true` when the `Option`
@@ -859,6 +981,14 @@ fn handle_load<O: AudioOutput>(
     // state.loadsHandled += 1;
     // ```
     state.loads_handled += 1;
+    // What:     `note_lost(state, Instant::now());` looks at the open output's flag.
+    // Why:      A loss not yet noticed would be forgotten when the load closes the old output.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // noteLost(state, performance.now());
+    // ```
+    note_lost(state, Instant::now());
     // What:     `let mut output = NativeLoadOutput { state, control, file: Some(file) };` builds the
     //           load-output implementation that wraps this worker's state and the opened file.
     // Why:      The shared load order drives the worker's real decoder and AAudio steps through it.
@@ -1063,20 +1193,29 @@ fn handle_seek<O: AudioOutput>(
     // Atomics.store(control.framesPlayed, 0, 0);
     // ```
     control.frames_played.store(0, Ordering::Release);
-    // What:     `if let Err(error) = reconfigure_output(state, control, rate, channels) { ... }`.
-    //           Rebuild the ring + AAudio stream at the post-seek format; on failure log
-    //           the cause and clear the source so the worker stops decoding into no output.
-    // Why:      The failed rebuild already dropped the old output and left `state.prod` None;
-    //           keeping the source would decode and discard samples silently.
+    // What:     `new_ring(state, rate, channels);` closes the old output and makes an empty ring.
+    // Why:      Samples decoded before the seek must not be heard.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (!tryReconfigureOutput(state, control, rate, channels)) { state.source = null; }
+    // newRing(state, rate, channels);
     // ```
-    if let Err(error) = reconfigure_output(state, control, rate, channels) {
-        tracing::warn!(cause = %error, "output rebuild failed after seek");
-        state.source = None;
+    new_ring(state, rate, channels);
+    let now = Instant::now();
+    // What:     `if state.recovery.is_none()` starts a stretch of trying due at once
+    //           (`Duration::ZERO` is a length of no time) unless one is running already.
+    // Why:      The seek's output is opened by the same attempt as a lost one, so one that will not open
+    //           keeps the track and its position and is tried again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // state.recovery ??= Recovery.startingAt(now, 0);
+    // askForOutput(state, control, now);
+    // ```
+    if state.recovery.is_none() {
+        state.recovery = Some(Recovery::starting_at(now, Duration::ZERO));
     }
+    ask_for_output(state, control, now);
 }
 
 /// What:
@@ -1105,6 +1244,37 @@ fn reconfigure_output<O: AudioOutput>(
     rate: u32,
     channels: u16,
 ) -> Result<(), PlayerError> {
+    new_ring(state, rate, channels);
+    // What:     `open_output(...)` answers success or failure; `if let Err(error)` runs on failure only,
+    //           and `return Err(error)` passes it on.
+    // Why:      A load whose output will not open at all leaves no ring behind.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { openOutput(); } catch (error) { state.prod = undefined; throw error; }
+    // ```
+    if let Err(error) = open_output(state, control, rate, channels) {
+        state.prod = None;
+        state.ring_home = None;
+        return Err(error);
+    }
+    return Ok(());
+}
+
+/// What:
+///     `fn new_ring(...)` closes the open output and replaces the sample ring with an empty one.
+/// Why:
+///     A load and a seek must not play samples decoded before them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function newRing(state: WorkerState, rate: number, channels: number): void
+/// ```
+fn new_ring<O: AudioOutput>(
+    state: &mut WorkerState<O>,
+    rate: u32,
+    channels: u16,
+) {
     // What:     `state.stream = None;`. Drop the previous AAudio stream by assigning the
     //           empty `Option`. Dropping the stream closes it and stops its callback.
     // Why:      Stop the old track's output before opening the new stream, freeing the old
@@ -1123,18 +1293,7 @@ fn reconfigure_output<O: AudioOutput>(
     // state.prod = null;
     // ```
     state.prod = None;
-    // What:     `let mut callback_gain = control.norm.callback_for_output(rate, channels);` builds the new
-    //           callback's own gain state from the level the old callback last published, the target the
-    //           worker stored and whether the track has been heard.
-    // Why:      A new load stored its starting gain in both slots and cleared heard, while a seek leaves a
-    //           movement or an unseen start in progress, so a rebuilt output either resumes at the heard
-    //           level or snaps to a gain that arrived before the track's first sample.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let callbackGain = control.norm.callbackForOutput(rate, channels);
-    // ```
-    let mut callback_gain = control.norm.callback_for_output(rate, channels);
+    state.lost = None;
     // What:     `let capacity = ((rate as usize) * (channels as usize)).max(MIN_RING);`.
     //           `rate as usize` and `channels as usize` CAST the `u32`/`u16` to `usize`
     //           (pointer-wide) so the multiply produces a `usize` length. `.max(MIN_RING)`
@@ -1157,18 +1316,69 @@ fn reconfigure_output<O: AudioOutput>(
     // const ring = new RingBuffer<number>(capacity);
     // ```
     let ring = HeapRb::<f32>::new(capacity);
-    // What:     `let (prod, mut cons) = ring.split();`. `ring.split()` CONSUMES the ring and
+    // What:     `let (prod, cons) = ring.split();`. `ring.split()` CONSUMES the ring and
     //           returns its two halves, TUPLE-DESTRUCTURED into `prod` (the `HeapProd<f32>`
-    //           write end) and `cons` (the `HeapCons<f32>` read end). `mut cons` because the
-    //           callback will mutate it (popping advances its read cursor).
+    //           write end) and `cons` (the `HeapCons<f32>` read end).
     // Why:      `prod` stays with the worker to push samples; `cons` is moved into the
-    //           callback below to pop them.
+    //           home that lends it to each output.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const { prod, cons } = ring.split();
     // ```
-    let (prod, mut cons) = ring.split();
+    let (prod, cons) = ring.split();
+    // What:     `Arc::new(Mutex::new(Some(cons)))` puts the read end into a shared, locked slot.
+    //           `state.prod = Some(prod)` keeps the write end.
+    // Why:      An output borrows the read end from there and gives it back when it closes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // state.ringHome = { consumer: cons }; state.prod = prod;
+    // ```
+    state.ring_home = Some(Arc::new(Mutex::new(Some(cons))));
+    state.prod = Some(prod);
+}
+
+/// What:
+///     `fn open_output(...) -> Result<(), PlayerError>` opens an output reading the ring that exists,
+///     and succeeds with nothing or fails with the player's error.
+/// Why:
+///     A lost output is opened again around the same ring,
+///     so it goes on with the next sample.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function openOutput(state: WorkerState, control: Control, rate: number, channels: number): void
+/// ```
+fn open_output<O: AudioOutput>(
+    state: &mut WorkerState<O>,
+    control: &Arc<Control>,
+    rate: u32,
+    channels: u16,
+) -> Result<(), PlayerError> {
+    // What:     `.and_then(LentRing::borrow)` takes the read end out of its home when there is one.
+    //           `let Some(mut ring) = ... else { return Err(...) };` leaves with an error otherwise.
+    // Why:      An output without samples to read is not opened.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ring = state.ringHome && LentRing.borrow(state.ringHome); if (!ring) throw new PlayerError();
+    // ```
+    let Some(mut ring) = state.ring_home.as_ref().and_then(LentRing::borrow) else {
+        return Err(PlayerError::Audio("no sample ring".to_owned()));
+    };
+    // What:     `let mut callback_gain = control.norm.callback_for_output(rate, channels);` builds the new
+    //           callback's own gain state from the level the old callback last published, the target the
+    //           worker stored and whether the track has been heard.
+    // Why:      A new load stored its starting gain in both slots and cleared heard, while a seek leaves a
+    //           movement or an unseen start in progress, so a rebuilt output either resumes at the heard
+    //           level or snaps to a gain that arrived before the track's first sample.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let callbackGain = control.norm.callbackForOutput(rate, channels);
+    // ```
+    let mut callback_gain = control.norm.callback_for_output(rate, channels);
     // What:     `let callback_control = Arc::clone(control);`. `Arc::clone(control)` makes
     //           ANOTHER refcounted handle to the SAME shared `Control` block (bumps the
     //           atomic reference count; does not copy the block). `control` is already a
@@ -1199,20 +1409,28 @@ fn reconfigure_output<O: AudioOutput>(
     // const streamLoad = state.loadsHandled;
     // ```
     let stream_load = state.loads_handled;
-    // What:     `let stream = state.output.open(rate, channels, move |out: &mut [f32]| { ... })?;`.
-    //           `move |out| { ... }` is a closure (an arrow function) that takes ownership of `cons`,
+    // What:     `Arc::new(AtomicBool::new(false))` is a fresh shared flag.
+    // Why:      A late report from an older output cannot mark this one as lost.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const flag = { value: false };
+    // ```
+    let flag = Arc::new(AtomicBool::new(false));
+    // What:     `let stream = state.output.open(rate, channels, flag, move |out: &mut [f32]| { ... })?;`.
+    //           `move |out| { ... }` is a closure (an arrow function) that takes ownership of `ring`,
     //           `callback_control` and `callback_gain`; `out: &mut [f32]` is the lent block to fill,
-    //           `&mut cons` lends a value to be changed, and the trailing `?` returns the error from this
+    //           `ring.consumer.as_mut()` lends the read end to be changed, and the trailing `?` returns the error from this
     //           function when the output does not open.
     // Why:      The output calls it on its audio thread for every block; on the phone that is AAudio.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const stream = state.output.open(rate, channels, (out) => {
-    //   renderBlock(cons, out, callbackControl, callbackChannels, callbackGain);
+    // const stream = state.output.open(rate, channels, flag, (out) => {
+    //   renderBlock(ring.consumer, out, callbackControl, callbackChannels, callbackGain);
     // });
     // ```
-    let stream = state.output.open(rate, channels, move |out: &mut [f32]| {
+    let stream = state.output.open(rate, channels, Arc::clone(&flag), move |out: &mut [f32]| {
         // What:     `render_block(&mut cons, out, &callback_control, callback_channels, &mut callback_gain);`
         //           lends each captured value and the block to the function that fills it.
         // Why:      All that sounds is decided in one place the host tests run.
@@ -1234,37 +1452,20 @@ fn reconfigure_output<O: AudioOutput>(
             out.fill(0.0);
             return;
         }
-        render_block(&mut cons, out, &callback_control, callback_channels, &mut callback_gain);
+        // What:     `if let Some(cons) = ring.consumer.as_mut()` runs the body when the read end is there,
+        //           which it is for as long as this function lives.
+        // Why:      The record gives the read end home only when the function is destroyed.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (ring.consumer) renderBlock(ring.consumer, ...);
+        // ```
+        if let Some(cons) = ring.consumer.as_mut() {
+            render_block(cons, out, &callback_control, callback_channels, &mut callback_gain);
+        }
     })?;
-    // What:     `state.stream = Some(stream);`. Store the started stream in the field,
-    //           wrapped in `Some`. Moving it in keeps it alive (and playing) while this
-    //           track plays.
-    // Why:      Dropping the stream would close it; the worker state must own it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // state.stream = stream;
-    // ```
     state.stream = Some(stream);
-    // What:     `state.prod = Some(prod);`. Store the ring WRITE end only after the stream
-    //           opened and started; a failed builder, open, or start returns above and
-    //           leaves `state.prod` as `None` (no producer with no consumer).
-    // Why:      The pump only pushes samples once a live callback owns the read end.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // state.prod = prod;
-    // ```
-    state.prod = Some(prod);
-    // What:     `Ok(())`. Construct the success variant of `Result`, wrapping the empty
-    //           unit value `()` (Rust's "nothing meaningful", like `void`). No trailing
-    //           `;`, so this is the function's TAIL EXPRESSION and its return value.
-    // Why:      Signal "output rebuilt successfully" with no payload.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return; // success
-    // ```
+    state.lost = Some(flag);
     return Ok(());
 }
 

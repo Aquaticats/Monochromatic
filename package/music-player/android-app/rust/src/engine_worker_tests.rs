@@ -211,21 +211,6 @@ fn a_seek_plays_from_the_new_place_and_publishes_it() {
     assert_eq!(block(&speaker), vec![OTHER_VALUE; 4]);
 }
 
-// An output that cannot be opened again after a seek takes the track with it, so nothing decodes into nowhere.
-#[test]
-fn an_output_that_cannot_reopen_after_a_seek_drops_the_track() {
-    let (mut state, speaker, control) = idle_worker();
-    control.playing.store(true, Ordering::Release);
-    handle_load(&mut state, &control, wav_track(&[HALF; 8]), 1.0);
-    speaker.refuse_openings();
-
-    handle_seek(&mut state, &control, 0.0);
-
-    assert!(state.source.is_none());
-    assert!(state.stream.is_none());
-    assert!(speaker.pull(4).is_none());
-}
-
 // A load whose output does not open is reported by its number, with no track facts left behind.
 #[test]
 fn a_load_whose_output_cannot_open_is_reported_as_failed() {

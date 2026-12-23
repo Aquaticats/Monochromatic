@@ -19,6 +19,22 @@
 use crate::error::PlayerError;
 
 /// What:
+///     `use std::sync::Arc;` and `use std::sync::atomic::AtomicBool;`,
+///     written as one path each.
+///     A shared pointer to a true-or-false value several threads may read and write without a lock.
+/// Why:
+///     The output raises it when the device takes the output away.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Flag = { value: boolean };
+/// ```
+use std::sync::{
+    Arc,
+    atomic::AtomicBool,
+};
+
+/// What:
 ///      `pub(crate) trait AudioOutput { ... }` declares an interface,
 ///      visible inside this crate.
 ///      `type Stream;` is a type each implementation chooses:
@@ -51,6 +67,7 @@ pub(crate) trait AudioOutput {
         &mut self,
         rate: u32,
         channels: u16,
+        lost: Arc<AtomicBool>,
         render: Render,
     ) -> Result<Self::Stream, PlayerError>
     where

@@ -104,6 +104,32 @@ fn a_track_is_played_paused_sought_and_ended_through_the_engine() {
 }
 
 #[test]
+fn a_disconnected_output_is_opened_again_and_a_refused_one_at_the_next_play() {
+    let speaker = FakeSpeaker::default();
+    let mut engine = Engine::spawn_with_output(speaker.clone()).expect("the worker thread starts");
+    let track = wav_track(&[FIRST; 64]);
+    engine.load(track.as_raw_fd(), false, 1.0).expect("the load is queued");
+    wait_for("the first output", || return (speaker.opened().len() == 1).then_some(()));
+    speaker.disconnect();
+    wait_for("the second output", || return (speaker.opened().len() == 2).then_some(()));
+    speaker.refuse_openings();
+    speaker.disconnect();
+    wait_for("the refused opening", || {
+        engine.play();
+        let refused = !engine.is_playing();
+        engine.pause();
+        return refused.then_some(());
+    });
+    speaker.accept_openings();
+    engine.play();
+    wait_for("the third output", || return (speaker.opened().len() == 3).then_some(()));
+    assert_eq!(next_sound(&speaker, |_| return true), 0.5);
+    assert!(engine.is_playing());
+    assert_eq!(engine.failed_load(), 0);
+    assert_eq!(engine.output_failures(), 0);
+}
+
+#[test]
 fn a_pause_given_while_a_load_is_still_waiting_is_not_overwritten_by_it() {
     let speaker = FakeSpeaker::default();
     let mut engine = Engine::spawn_with_output(speaker.clone()).expect("the worker thread starts");
