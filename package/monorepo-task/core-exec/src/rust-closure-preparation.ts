@@ -1,5 +1,5 @@
 /**
- Prepares the five Rust package folders whose closure check needs more than the Ubuntu packages the repository's table
+ Prepares the Rust package folders whose closure check needs more than the Ubuntu packages the repository's table
  names, and leaves every other folder alone with a sentence saying so.
 
  - `package/ide/app`: writes the placeholder runtime and crate-license artifacts its `build.rs` embeds for `cargo check`
@@ -7,7 +7,6 @@
  - `package/terminal/app`: checks the locked Zig is on `PATH`, fetches the package's Cargo dependencies, then runs the
    package's Ghostty offline-input fetch task. The fetch reads `cargo metadata --locked --offline`, which fails with
    status 101 on an empty Cargo cache, so the fetch runs after `cargo fetch --locked`.
- - `package/windows-firewall/*`: adds the package's Rust target from its prerequisite manifest to the locked toolchain.
 
  The behavior of a folder is chosen from its `monochromatic-lint.prerequisites.jsonc`, not from a list of package names.
 
@@ -27,10 +26,7 @@ import {
   type PreparationCommandRunner,
 } from './rust-closure-preparation-command.ts';
 import { prepareIdeRuntimeArtifacts, } from './rust-closure-preparation-ide-runtime.ts';
-import {
-  prepareGhosttyOfflineInputs,
-  prepareRustTarget,
-} from './rust-closure-preparation-packages.ts';
+import { prepareGhosttyOfflineInputs, } from './rust-closure-preparation-packages.ts';
 import {
   readPreparationNeeds,
   type PreparationNeeds,
@@ -345,15 +341,6 @@ export async function prepareRustClosurePackages({
         packageFolder,
         repoRoot,
         pathValue,
-        run,
-      },),);
-    }
-    if (needs.rustTarget !== undefined) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- one folder finishes before the next starts, keeping the log ordered
-      actions.push(await prepareRustTarget({
-        folder,
-        target: needs.rustTarget,
-        repoRoot,
         run,
       },),);
     }

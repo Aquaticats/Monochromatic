@@ -72,9 +72,6 @@ type Fixture = {
 const FIXTURE_FOLDERS = [
   'package/ide/app',
   'package/terminal/app',
-  'package/windows-firewall/cli',
-  'package/windows-firewall/core-rust',
-  'package/windows-firewall/windows-service',
   'package/file-manager/app',
 ] as const;
 
@@ -467,52 +464,10 @@ await describe({
         expect(prepared.lines[0],).toContain('package/terminal/app');
       },
     },),
-    ...(['package/windows-firewall/cli', 'package/windows-firewall/core-rust', 'package/windows-firewall/windows-service'] as const)
-      .map(function windowFolderCase(folder,) {
-        return it({
-          name: `adds the Rust target ${folder} names to the lock's toolchain`,
-          fn: async function preparesRustTarget() {
-            await using directory = await usingTempDirectory({ prefix: 'rust-closure-windows-', },);
-            /**
-             Fixture checkout.
-             */
-            const fixture = await buildFixture(directory.path,);
-            /**
-             Target named by the package's own prerequisite manifest.
-             */
-            const needs = await readPreparationNeeds(join(repositoryRoot, folder,),);
-            if (needs.rustTarget === undefined) throw new Error(`${folder} names no rust-target`,);
-            /**
-             Recorded commands.
-             */
-            const commands: PreparationCommand[] = [];
-            /**
-             Prepared result.
-             */
-            const prepared = await prepareOne({
-              fixture,
-              folder,
-              run: recordingRunner({ commands, zigVersion: repositoryPins.zigVersion, },),
-            },);
-            expect(prepared.status,).toBe(0,);
-            expect(commands,).toHaveLength(1,);
-            expect(commands[0]?.file,).toBe('rustup',);
-            expect(commands[0]?.args,).toEqual([
-              'target',
-              'add',
-              needs.rustTarget,
-              '--toolchain',
-              repositoryPins.rustToolchain,
-            ],);
-            expect(commands[0]?.cwd,).toBe(fixture.root,);
-            expect(prepared.lines[0],).toContain(folder);
-          },
-        },);
-      },),
   ],
 },);
 
-//endregion Each of the five folders
+//endregion Each folder with a preparation
 
 //region Folders with nothing to prepare and failing commands
 
@@ -606,41 +561,6 @@ await describe({
         expect(prepared.errors[0],).toContain(otherVersion);
         expect(prepared.errors[0],).toContain(repositoryPins.zigVersion);
         expect(prepared.lines,).toEqual([],);
-      },
-    },),
-    it({
-      name: 'refuses a Rust target the lock does not list and runs no command',
-      fn: async function refusesUnlistedTarget() {
-        await using directory = await usingTempDirectory({ prefix: 'rust-closure-target-', },);
-        /**
-         Fixture checkout.
-         */
-        const fixture = await buildFixture(directory.path,);
-        /**
-         A target triple absent from this repository's lock, used as the boundary input.
-         */
-        const unlistedTarget = 'riscv64gc-unknown-linux-gnu';
-        await writeFile(
-          join(fixture.root, 'package/windows-firewall/cli/monochromatic-lint.prerequisites.jsonc',),
-          `${JSON.stringify({ 'rust-target': unlistedTarget, },)}\n`,
-          'utf8',
-        );
-        /**
-         Recorded commands.
-         */
-        const commands: PreparationCommand[] = [];
-        /**
-         Failure outcome of the program entry.
-         */
-        const prepared = await prepareOne({
-          fixture,
-          folder: 'package/windows-firewall/cli',
-          run: recordingRunner({ commands, zigVersion: repositoryPins.zigVersion, },),
-        },);
-        expect(prepared.status,).toBe(1,);
-        expect(commands,).toEqual([],);
-        expect(prepared.errors[0],).toContain(unlistedTarget);
-        expect(prepared.errors[0],).toContain('rustTargets');
       },
     },),
     it({

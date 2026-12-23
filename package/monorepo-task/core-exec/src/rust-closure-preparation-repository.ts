@@ -36,10 +36,6 @@ export type PreparationNeeds = {
    Whether `libghostty-vt-sys` reads the offline Ghostty source and Zig packages.
    */
   readonly ghosttyOfflineInputs: boolean;
-  /**
-   The Rust target the package's closure check compiles for, when it names one.
-   */
-  readonly rustTarget?: string;
 };
 
 /**
@@ -271,20 +267,9 @@ export async function readPreparationNeeds(packageFolder: string,): Promise<Prep
   if (!isRecord(parsed,)) {
     throw new Error(`The prerequisite manifest ${manifestPath} must be a JSONC object.`,);
   }
-  /**
-   The raw `rust-target` value, when the manifest names one.
-   */
-  const rustTargetValue = parsed['rust-target'];
-  if ((rustTargetValue !== undefined) && ((typeof rustTargetValue) !== 'string')) {
-    throw new Error(`The prerequisite manifest ${manifestPath} must name a string in rust-target.`,);
-  }
-  if (rustTargetValue === '') {
-    throw new Error(`The prerequisite manifest ${manifestPath} must not name an empty rust-target.`,);
-  }
   return {
     ideRuntimeArtifacts: parsed['ide-runtime-artifacts'] === true,
     ghosttyOfflineInputs: parsed['libghostty-offline-inputs'] === true,
-    ...(rustTargetValue === undefined ? {} : { rustTarget: rustTargetValue, }),
   };
 }
 
@@ -305,14 +290,6 @@ export type RepositoryPins = {
    Version the lock records for Zig.
    */
   readonly zigVersion: string;
-  /**
-   The dated nightly toolchain the lock installs.
-   */
-  readonly rustToolchain: string;
-  /**
-   Every Rust target the lock's row asks rustup to install.
-   */
-  readonly rustTargets: readonly string[];
 };
 
 /**
@@ -402,90 +379,13 @@ export async function readRepositoryPins({
   if (!isRecord(zigRow,)) {
     throw new Error(`${lockPath} must hold a tools.zig row, which pins the Zig the terminal build runs.`,);
   }
-  /**
-   The lock's Rust row.
-   */
-  const rustRow = tools.rust;
-  if (!isRecord(rustRow,)) {
-    throw new Error(`${lockPath} must hold a tools.rust row, which names the toolchain the target is added to.`,);
-  }
-  /**
-   The rust row's options.
-   */
-  const { options, } = rustRow;
-  if (!isRecord(options,)) {
-    throw new Error(`${lockPath} tools.rust must hold an options object naming its Rust targets.`,);
-  }
-  /**
-   The raw Rust target list.
-   */
-  const { rustTargets: targetsValue, } = options;
-  if (!Array.isArray(targetsValue,)) {
-    throw new Error(`${lockPath} tools.rust.options.rustTargets must be a list.`,);
-  }
-  /**
-   Every validated target triple the lock installs.
-   */
-  const rustTargets: string[] = [];
-  for (const entry of targetsValue) {
-    if (((typeof entry) !== 'string') || (entry === '')) {
-      throw new Error(`${lockPath} tools.rust.options.rustTargets must hold non-empty strings.`,);
-    }
-    rustTargets.push(entry,);
-  }
   return {
     zigVersion: requiredString({
       record: zigRow,
       key: 'version',
       context: `${lockPath} tools.zig`,
     },),
-    rustToolchain: requiredString({
-      record: rustRow,
-      key: 'version',
-      context: `${lockPath} tools.rust`,
-    },),
-    rustTargets,
   };
-}
-
-/**
- Refuses a package's Rust target that the lock does not install, before reaching rustup.
-
- @param pins - The lock's repository pins
-
- @param folder - The package folder asking for the target
-
- @param target - The Rust target triple the package names
-
- @throws When the target is missing from the lock's `rustTargets`
-
- @example
- ```ts
- requireRustTargetInLock({ pins, folder: 'package/windows-firewall/cli', target, });
- ```
- */
-export function requireRustTargetInLock({
-  pins,
-  folder,
-  target,
-}: {
-  readonly pins: RepositoryPins;
-  readonly folder: string;
-  readonly target: string;
-}): void {
-  /**
-   The Rust targets the lock lists.
-   */
-  const { rustTargets, } = pins;
-  if (!rustTargets.includes(target,)) {
-    /**
-     Comma-separated target list for the refusal message.
-     */
-    const listedTargets = rustTargets.join(', ',);
-    throw new Error(
-      `${folder} asks for the Rust target ${target}, which chromapm.lock.json does not list under tools.rust.options.rustTargets (${listedTargets},).`,
-    );
-  }
 }
 
 //endregion Lock pins

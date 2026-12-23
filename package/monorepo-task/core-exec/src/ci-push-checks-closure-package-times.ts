@@ -1,10 +1,9 @@
 /**
  The measured closure check time of each Rust package folder, used to estimate how long a matrix shard takes.
 
- The times come from the `closure-rust` job of GitHub Actions run 51386600701 on 2026-12-23. Five packages had no
+ The times come from the `closure-rust` job of GitHub Actions run 51386600701 on 2026-12-23. Two packages had no
  preparation on GitHub's machine in that run and ended at once; their times come from a rented machine of the same size
- (4 processors, 16 GiB) on the same day: `package/ide/app`, `package/terminal/app` and the three packages of
- `package/windows-firewall`. The time of `package/music-player/desktop-app` ended with findings, which does not shorten
+ (4 processors, 16 GiB) on the same day: `package/ide/app` and `package/terminal/app`. The time of `package/music-player/desktop-app` ended with findings, which does not shorten
  the check.
 
  @module
@@ -69,9 +68,6 @@ export const CLOSURE_MEASURED_PACKAGE_MILLISECONDS_BY_FOLDER: Readonly<Record<st
   'package/starting-and-watching-programs/core-rust': 29_000,
   'package/terminal/app': 293_000,
   'package/wg/cli-quicker-exempt': 1_000,
-  'package/windows-firewall/cli': 52_000,
-  'package/windows-firewall/core-rust': 46_000,
-  'package/windows-firewall/windows-service': 51_000,
   'package/xml-edit/core-rust': 24_000,
   'package/zfs/request-to-openzfs-kernel-device': 40_000,
 };

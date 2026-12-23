@@ -1,6 +1,5 @@
 /**
- The two package preparations that run external tools: the terminal's Ghostty offline inputs with the locked Zig on
- PATH, and a Windows-only package's Rust target.
+ The package preparation that runs external tools: the terminal's Ghostty offline inputs with the locked Zig on PATH.
 
  @module
  */
@@ -13,10 +12,7 @@ import {
   requirePreparationCommand,
   type PreparationCommandRunner,
 } from './rust-closure-preparation-command.ts';
-import {
-  readRepositoryPins,
-  requireRustTargetInLock,
-} from './rust-closure-preparation-repository.ts';
+import { readRepositoryPins, } from './rust-closure-preparation-repository.ts';
 
 //region Where a missing Zig is installed from
 
@@ -27,7 +23,7 @@ const INSTALL_ZIG_HINT = 'On a GitHub runner run ./.github/actions/repo-tools-se
 
 //endregion Where a missing Zig is installed from
 
-//region Preparing the terminal and Windows packages
+//region Preparing the terminal package
 
 /**
  Checks the locked Zig is on `PATH` and fetches the terminal's offline Ghostty inputs.
@@ -68,7 +64,7 @@ export async function prepareGhosttyOfflineInputs({
   readonly run: PreparationCommandRunner;
 },): Promise<string> {
   /**
-   The lock's Zig version and Rust row.
+   The lock's Zig version.
    */
   const pins = await readRepositoryPins({ repoRoot, },);
   /**
@@ -140,62 +136,4 @@ export async function prepareGhosttyOfflineInputs({
   return `found Zig ${zigVersion} on PATH and fetched the Ghostty offline inputs`;
 }
 
-/**
- Adds one Rust target from a package's prerequisite manifest to the lock's toolchain.
-
- @param folder - Package folder relative to the repository root
-
- @param target - Rust target triple from the package manifest
-
- @param repoRoot - Repository root
-
- @param run - Command runner
-
- @returns A sentence naming the installed target and toolchain
-
- @throws When the lock does not list the target or `rustup target add` fails
-
- @example
- ```ts
- await prepareRustTarget({ folder: 'package/windows-firewall/cli', target, repoRoot, run, });
- ```
- */
-export async function prepareRustTarget({
-  folder,
-  target,
-  repoRoot,
-  run,
-}: {
-  readonly folder: string;
-  readonly target: string;
-  readonly repoRoot: string;
-  readonly run: PreparationCommandRunner;
-},): Promise<string> {
-  /**
-   The lock's Zig version and Rust row.
-   */
-  const pins = await readRepositoryPins({ repoRoot, },);
-  requireRustTargetInLock({
-    pins,
-    folder,
-    target,
-  },);
-  await requirePreparationCommand({
-    folder,
-    run,
-    command: {
-      file: 'rustup',
-      args: [
-        'target',
-        'add',
-        target,
-        '--toolchain',
-        pins.rustToolchain,
-      ],
-      cwd: repoRoot,
-    },
-  },);
-  return `installed Rust target ${target} for toolchain ${pins.rustToolchain}`;
-}
-
-//endregion Preparing the terminal and Windows packages
+//endregion Preparing the terminal package

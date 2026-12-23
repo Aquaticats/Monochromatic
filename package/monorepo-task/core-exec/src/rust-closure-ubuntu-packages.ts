@@ -15,8 +15,6 @@
  - `package/ide/app` needs the embedded runtime and license artifacts at `target/debug/runtime/manifest.json` and
    `target/crate-licenses.json`.
  - `package/terminal/app` needs `zig` on `PATH` and the fetched Ghostty inputs under `target/ghostty-offline`.
- - `package/windows-firewall/cli`, `package/windows-firewall/core-rust` and
-   `package/windows-firewall/windows-service` need the `x86_64-pc-windows-gnu` Rust target installed.
  - `package/browser-selector/desktop-app`, `package/ide/app`, `package/music-player/desktop-app` and
    `package/terminal/app` build `skia-bindings` with its `binary-cache` feature, whose build script downloads prebuilt
    Skia binaries with `curl`, so the check needs `curl` and network access.
@@ -69,15 +67,6 @@ export const RUST_CLOSURE_UBUNTU_PACKAGES: Readonly<Record<string, readonly stri
     'libfontconfig-dev',
     'libfreetype-dev',
     'libudev-dev',
-  ],
-  'package/windows-firewall/cli': [
-    'gcc-mingw-w64-x86-64',
-  ],
-  'package/windows-firewall/core-rust': [
-    'gcc-mingw-w64-x86-64',
-  ],
-  'package/windows-firewall/windows-service': [
-    'gcc-mingw-w64-x86-64',
   ],
 };
 
