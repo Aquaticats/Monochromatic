@@ -138,19 +138,23 @@ fn launch_cli_fixture_cases_match() {
                 .map(|word| return word.as_str().expect("argument is text"))
                 .collect();
             assert!(
-                words.iter().any(|word| *word == format!("--unit={unit}")),
+                words
+                    .iter()
+                    .any(|word| return *word == format!("--unit={unit}")),
                 "{name}: --unit names the printed unit"
             );
             assert!(
                 words
                     .iter()
-                    .any(|word| *word == format!("--setenv=GIT_POLICY_NATIVE_IMAGE_TAG={unit}")),
+                    .any(|word| return *word
+                        == format!("--setenv=GIT_POLICY_NATIVE_IMAGE_TAG={unit}")),
                 "{name}: the image tag names the printed unit"
             );
             assert!(
                 words
                     .iter()
-                    .any(|word| *word == format!("--property=StandardOutput=truncate:{log}")),
+                    .any(|word| return *word
+                        == format!("--property=StandardOutput=truncate:{log}")),
                 "{name}: standard output truncates the printed log"
             );
         }
