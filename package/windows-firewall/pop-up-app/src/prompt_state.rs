@@ -7,7 +7,7 @@
 //! Why:
 //!     This pure logic runs under Linux tests without a window,
 //!     while the Windows layer only paints it and turns hardware clicks into calls here.
-//!
+//! 
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! class PromptState { ... }
@@ -23,7 +23,7 @@
 /// Why:
 ///     The state machine's whole job is to pick these values,
 /// so it names them directly.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { Answer, Decision, DurationOption, Scope, AnsweredBy } from './answer';
@@ -42,13 +42,14 @@ use crate::answer::{
 /// the parsed JSON input.
 /// Why:
 ///     Scope choices and the answer's port or address come from the question.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { Question, Connection } from './question';
 /// ```
 use crate::question::{
     Connection,
+    Protocol,
     Question,
 };
 
@@ -57,31 +58,19 @@ use crate::question::{
 ///     `crate::input_source::ClickSource` says whether Windows called a click HARDWARE or something else.
 /// Why:
 ///     Only a hardware click may count as the person's answer.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { ClickSource } from './input_source';
 /// ```
 use crate::input_source::ClickSource;
 
-/// Import the waiting-count text helper so the state owns every displayed string.
-/// What:
-///     `crate::display_text::waiting_text` turns the waiting number into "2 more" or an empty string.
-/// Why:
-///     The window layer only copies strings this state returns into Slint properties.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { waitingText } from './display_text';
-/// ```
-use crate::display_text::waiting_text;
-
 /// What:
 ///     `const COUNTDOWN_SECONDS: u32` is the length of the Block countdown fixed by the owner at thirty seconds.
 /// Why:
 ///     The button starts as "Block (30)" and the countdown answers when it reaches zero,
 ///     so the starting number and the tick count share one constant.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const COUNTDOWN_SECONDS = 30;
@@ -93,7 +82,7 @@ pub const COUNTDOWN_SECONDS: u32 = 30;
 /// Why:
 ///     The list shows them by label and the answer's `Scope` is derived from the
 ///     selected choice plus the question's port or address.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type ScopeChoice = 'program' | 'program-port' | 'program-address';
@@ -123,7 +112,7 @@ pub enum ScopeChoice {
 /// Why:
 ///     Opening either list stops the countdown for good,
 ///     and clicking the same choice again closes it.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type ListKind = 'scope' | 'time';
@@ -150,7 +139,7 @@ pub enum ListKind {
 /// Why:
 ///     All transitions happen in methods here so Linux tests can prove the countdown,
 ///     closing and click rules without painting a window.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type PromptState = { question: Question; scope: ScopeChoice; duration: DurationOption; secondsLeft: number; countdownStopped: boolean; openList: ListKind | null };
@@ -186,7 +175,7 @@ pub struct PromptState {
 ///     `impl PromptState` contains the whole pop-up state machine.
 /// Why:
 ///     Keeping every transition here lets tests assert answers directly.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// class PromptState { ... }
@@ -244,25 +233,24 @@ impl PromptState {
     }
 
     /// What:
-    ///     `fn available_scopes(&self) -> &'static [ScopeChoice]` returns the scope choices the question allows,
-    ///     in list order.
+    ///     `fn available_scopes(&self) -> &'static [ScopeChoice]` returns the three scope choices in list order.
     /// Why:
-    ///     A visitor has no remote address,
-    ///     so the address choice is omitted for incoming questions.
+    ///     Every refused outgoing connection has a port and an address,
+    ///     so all three narrow choices are always offered.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// function availableScopes(): ScopeChoice[]
     /// ```
     pub fn available_scopes(&self) -> &'static [ScopeChoice] {
-        // What: Ask the shared helper for the scopes of this connection.
+        // What: Return the fixed three-choice list.
         // Why: Tests and the window use the same available list.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return scopesFor(this.question.connection);
+        // return ['program', 'program-port', 'program-address'];
         // ```
-        return scopes_for(&self.question.connection);
+        return &OUTGOING;
     }
 
     /// What:
@@ -347,24 +335,25 @@ impl PromptState {
     }
 
     /// What:
-    ///     `fn scope_label(&self) -> &'static str` returns the words shown on the
-    ///     scope choice button for the selected scope.
+    ///     `fn scope_label(&self) -> String` returns the words shown on the
+    ///     scope choice button for the selected scope,
+    ///     naming the concrete port or address.
     /// Why:
-    ///     The owner fixed all three wordings.
+    ///     The person cannot choose between two unnamed narrower rules.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// function scopeLabel(): string
     /// ```
-    pub fn scope_label(&self) -> &'static str {
-        // What: Map the selected scope to its fixed label.
+    pub fn scope_label(&self) -> String {
+        // What: Build the label from the selected scope and the question connection.
         // Why: The window shows the choice button from this text.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return scopeLabelOf(this.scope);
+        // return scopeChoiceLabel(this.scope, this.question.connection);
         // ```
-        return scope_label_of(self.scope);
+        return scope_choice_label(self.scope, &self.question.connection);
     }
 
     /// What:
@@ -390,15 +379,32 @@ impl PromptState {
 
     /// What:
     ///     `fn block_label(&self) -> String` builds the words on the Block button,
-    ///     including the countdown number.
+    ///     including the countdown number only while the countdown runs.
     /// Why:
-    ///     The owner requires the label to read "Block (30)" and count down.
+    ///     The owner requires "Block (30)" while counting and plain "Block" once a choice stopped it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// function blockLabel(): string
     /// ```
     pub fn block_label(&self) -> String {
+        // What: Check whether a choice stopped the countdown.
+        // Why: A stopped countdown shows only "Block" rather than a frozen number.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.countdownStopped) return 'Block';
+        // ```
+        if self.countdown_stopped {
+            // What: Return the plain Block label.
+            // Why: The timer is no longer running, so a number would mislead.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return 'Block';
+            // ```
+            return "Block".to_string();
+        }
         // What: Read the remaining seconds through the state accessor.
         // Why: Every tick updates the visible Block button through this string.
         //
@@ -415,26 +421,6 @@ impl PromptState {
         // return `Block (${remaining})`;
         // ```
         return format!("Block ({remaining})");
-    }
-
-    /// What:
-    ///     `fn waiting_label(&self) -> String` returns the "2 more" note for the question's waiting count.
-    /// Why:
-    ///     The right side of the action row shows how many programs wait behind.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// function waitingLabel(): string
-    /// ```
-    pub fn waiting_label(&self) -> String {
-        // What: Delegate the count-to-words rule to the text helper.
-        // Why: Zero hides the note while any count adds "more".
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return waitingText(this.question.waiting);
-        // ```
-        return waiting_text(self.question.waiting);
     }
 
     /// What:
@@ -826,12 +812,12 @@ impl PromptState {
 }
 
 /// What:
-///     `const OUTGOING` lists the three scope choices an outgoing connection allows,
+///     `const OUTGOING` lists the three scope choices a question allows,
 ///     in display order.
 /// Why:
-///     Outgoing questions carry both a port and a remote address,
-///     so the scope list can offer all three choices.
-///
+///     Every refused outgoing attempt has a port and a remote address,
+///     so the scope list always offers all three choices.
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const outgoing = ['program', 'program-port', 'program-address'];
@@ -843,115 +829,97 @@ const OUTGOING: [ScopeChoice; 3] = [
 ];
 
 /// What:
-///     `const INCOMING` lists the two scope choices an incoming connection allows,
-///     in display order.
+///     `fn scope_choice_label(scope: ScopeChoice, connection: &Connection) -> String`
+///     turns one scope choice into the words a list row or button shows,
+///     naming the concrete port or address.
 /// Why:
-///     A visitor has no remote address the question can name,
-///     so no address choice is offered.
-///
+///     The list window and the button need the same words,
+///     and the person needs to know which port or address a choice covers.
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const incoming = ['program', 'program-port'];
+/// function scopeChoiceLabel(scope: ScopeChoice, connection: Connection): string
 /// ```
-const INCOMING: [ScopeChoice; 2] = [ScopeChoice::Program, ScopeChoice::ProgramPort];
-
-/// What:
-///     `fn scopes_for(connection: &Connection) -> &'static [ScopeChoice]` lists the
-///     scope choices a connection allows in display order.
-/// Why:
-///     Both the state and tests need the same list,
-///     including the visitor case without an address choice.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function scopesFor(connection: Connection): ScopeChoice[]
-/// ```
-fn scopes_for(connection: &Connection) -> &'static [ScopeChoice] {
-    // What: Pick the list that fits the connection direction.
-    // Why: The scope menu must not offer a choice the answer cannot express.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return connection.direction === 'outgoing' ? outgoing : incoming;
-    // ```
-    match connection {
-        // What: An outgoing connection gets the three-choice list.
-        // Why: Both narrower choices are available.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // case 'outgoing': return outgoing;
-        // ```
-        Connection::Outgoing {
-            ..
-        } => return &OUTGOING,
-        // What: An incoming connection gets the two-choice list.
-        // Why: There is no address to narrow to.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // case 'incoming': return incoming;
-        // ```
-        Connection::Incoming {
-            ..
-        } => return &INCOMING,
-    }
-}
-
-/// What:
-///     `fn scope_choice_label(scope: ScopeChoice) -> &'static str` turns one scope
-///     choice into the words a list row or button shows.
-/// Why:
-///     The list window builds its rows from the available choices,
-///     so the label mapping must be reachable from the window layer too.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function scopeChoiceLabel(scope: ScopeChoice): string
-/// ```
-pub fn scope_choice_label(scope: ScopeChoice) -> &'static str {
-    // What: Delegate to the private label mapping.
-    // Why: One match owns all three fixed phrases.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return scopeLabelOf(scope);
-    // ```
-    return scope_label_of(scope);
-}
-
-/// What:
-///     `fn scope_label_of(scope: ScopeChoice) -> &'static str` turns a scope choice
-///     into the exact words on its list row and button.
-/// Why:
-///     The owner fixed the three phrases,
-///     and every screen must show them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function scopeLabelOf(scope: ScopeChoice): string
-/// ```
-fn scope_label_of(scope: ScopeChoice) -> &'static str {
-    // What: Map each scope choice to its owner-fixed words.
-    // Why: The scope button and list rows share this one mapping.
+pub fn scope_choice_label(
+    scope: ScopeChoice,
+    connection: &Connection,
+) -> String {
+    // What: Choose the wording for the chosen scope.
+    // Why: Each scope names the field it narrows to.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // switch (scope) { ... }
     // ```
-    let text = match scope {
-        ScopeChoice::Program => "this program",
-        ScopeChoice::ProgramPort => "this program to this port",
-        ScopeChoice::ProgramAddress => "this program to this address",
-    };
-    // What: Return the matched static label.
-    // Why: The caller copies it into the shown button or row.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return text;
-    // ```
-    return text;
+    match scope {
+        // What: The program scope covers the whole program.
+        // Why: It needs no port or address words.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // case 'program': return 'this program';
+        // ```
+        ScopeChoice::Program => return "this program".to_string(),
+        // What: The port scope names the port and, for UDP, the protocol.
+        // Why: The person can tell the rule apart and UDP is worth saying.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // case 'program-port': return connection.protocol === 'udp' ? `this program, only UDP port ${connection.port}` : `this program, only port ${connection.port}`;
+        // ```
+        ScopeChoice::ProgramPort => {
+            // What: Read the port number into the label.
+            // Why: The port identifies the narrowed rule.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const port = connection.port;
+            // ```
+            let port = connection.port;
+            // What: Add UDP where the protocol changes the rule.
+            // Why: TCP needs no protocol words in the window.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (connection.protocol === 'udp') return `this program, only UDP port ${port}`;
+            // ```
+            if connection.protocol == Protocol::Udp {
+                // What: Return the UDP port wording.
+                // Why: The person sees which protocol the port rule uses.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // return `this program, only UDP port ${port}`;
+                // ```
+                return format!("this program, only UDP port {port}");
+            }
+            // What: Return the plain TCP port wording.
+            // Why: TCP is the common case and needs no extra words.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return `this program, only port ${port}`;
+            // ```
+            return format!("this program, only port {port}");
+        }
+        // What: The address scope names the remote address.
+        // Why: The person can tell which address the answer covers.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // case 'program-address': return `this program, only ${connection.address}`;
+        // ```
+        ScopeChoice::ProgramAddress => {
+            // What: Return the address wording with the address text.
+            // Why: The address identifies the narrowed rule.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return `this program, only ${connection.address}`;
+            // ```
+            return format!("this program, only {}", connection.address);
+        }
+    }
 }
 
 /// What:
@@ -960,7 +928,7 @@ fn scope_label_of(scope: ScopeChoice) -> &'static str {
 /// Why:
 ///     Both choice buttons use the same open-and-close rule,
 ///     so it lives in one small function.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function toggleList(current: ListKind | undefined, wanted: ListKind): ListKind | undefined
@@ -1000,7 +968,7 @@ fn toggle_list(
 ///     `fn author_for(source: ClickSource) -> AnsweredBy` turns the click source into the answer's author mark.
 /// Why:
 ///     The hardware-only person rule is the security core of the pop-up.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function authorFor(source: ClickSource): AnsweredBy
@@ -1037,9 +1005,10 @@ fn author_for(source: ClickSource) -> AnsweredBy {
 ///     `fn scope_value(scope: ScopeChoice, connection: &Connection) -> Scope` turns
 ///     the menu choice plus the question into the answer's concrete scope.
 /// Why:
-///     The service needs the exact port or address,
+///     The service needs the exact port,
+///     protocol or address,
 ///     not the menu row.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function scopeValue(scope: ScopeChoice, connection: Connection): Scope
@@ -1048,117 +1017,60 @@ fn scope_value(
     scope: ScopeChoice,
     connection: &Connection,
 ) -> Scope {
-    // What: Match the menu choice and the connection together.
-    // Why: The port or address is copied from the connection the service sent.
+    // What: Match the menu choice against the question connection.
+    // Why: The port, protocol or address is copied from the connection the service sent.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // switch (scope) { ... }
     // ```
-    match (scope, connection) {
+    match scope {
         // What: The program choice covers the whole program.
         // Why: It is the default and needs no extra detail.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // case ['program', _]: return { kind: 'program' };
+        // case 'program': return { kind: 'program' };
         // ```
-        (ScopeChoice::Program, _) => return Scope::Program,
-        // What: The port choice copies the outgoing port into the scope.
-        // Why: The answer's rule is limited to the port that was refused.
+        ScopeChoice::Program => return Scope::Program,
+        // What: The port choice copies the question's port and protocol into the scope.
+        // Why: A port rule needs both values to be meaningful.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // case ['program-port', { port }]: return { kind: 'program-port', port };
+        // case 'program-port': return { kind: 'program-port', port: connection.port, protocol: connection.protocol };
         // ```
-        (
-            ScopeChoice::ProgramPort,
-            Connection::Outgoing {
-                port,
-                ..
-            },
-        ) => {
-            // What: Build the port scope with the question's port.
-            // Why: The service narrows the rule to that port.
+        ScopeChoice::ProgramPort => {
+            // What: Build the port scope with the question's port and protocol.
+            // Why: The service narrows the rule to that port and transport.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // return { kind: 'program-port', port };
+            // return { kind: 'program-port', port: connection.port, protocol: connection.protocol };
             // ```
             return Scope::ProgramPort {
-                port: *port,
+                port: connection.port,
+                protocol: connection.protocol,
             };
         }
-        // What: The port choice on a visitor copies the local port.
-        // Why: Incoming questions also name the port the visitor tried.
+        // What: The address choice copies the remote address.
+        // Why: The answer's rule is limited to that address.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // case ['program-port', { port }]: return { kind: 'program-port', port };
+        // case 'program-address': return { kind: 'program-address', address: connection.address };
         // ```
-        (
-            ScopeChoice::ProgramPort,
-            Connection::Incoming {
-                port,
-            },
-        ) => {
-            // What: Build the port scope with the local port.
-            // Why: An allow or block for visitors covers that one port.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return { kind: 'program-port', port };
-            // ```
-            return Scope::ProgramPort {
-                port: *port,
-            };
-        }
-        // What: The address choice copies the outgoing remote address.
-        // Why: The question offered this choice only because it carried an address.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // case ['program-address', { address }]: return { kind: 'program-address', address };
-        // ```
-        (
-            ScopeChoice::ProgramAddress,
-            Connection::Outgoing {
-                address,
-                ..
-            },
-        ) => {
+        ScopeChoice::ProgramAddress => {
             // What: Build the address scope with an owned copy of the address.
             // Why: The answer outlives the borrow of the question.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // return { kind: 'program-address', address };
+            // return { kind: 'program-address', address: connection.address };
             // ```
             return Scope::ProgramAddress {
-                address: address.clone(),
+                address: connection.address.clone(),
             };
-        }
-        // What: Abort on the impossible address choice for an incoming visitor.
-        // Why: The scope menu never offers this pair, so reaching it is a bug.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // throw new Error('address scope is only offered for outgoing connections');
-        // ```
-        (
-            ScopeChoice::ProgramAddress,
-            Connection::Incoming {
-                ..
-            },
-        ) => {
-            // What: Panic with the invariant violation message.
-            // Why: Silently producing a wrong scope would apply a wrong rule.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // throw new Error('address scope is only offered for outgoing connections');
-            // ```
-            unreachable!("address scope is only offered for outgoing connections");
         }
     }
 }
@@ -1167,7 +1079,7 @@ fn scope_value(
 ///     `mod tests;` pulls in the sidecar tests for the state machine.
 /// Why:
 ///     The repository keeps unit tests in `*_tests.rs` records beside the code.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // import './prompt_state.test';

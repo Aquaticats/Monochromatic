@@ -7,7 +7,7 @@
 //! Why:
 //!     This logic runs without a window on Linux,
 //!     so the rules the owner fixed must be proven here.
-//!
+//! 
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! describe('prompt state', () => { ... });
@@ -20,7 +20,7 @@
 /// list kinds and the countdown constant from this crate.
 /// Why:
 ///     Tests drive every transition through the public methods.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { ListKind, PromptState, ScopeChoice, COUNTDOWN_SECONDS } from './prompt_state';
@@ -36,15 +36,17 @@ use crate::prompt_state::{
 /// What:
 ///     `crate::question` holds `Question` and `Connection`.
 /// Why:
-///     Each test starts from a realistic question for an outgoing or incoming case.
-///
+///     Each test starts from a realistic outgoing question.
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { Connection, Question } from './question';
 /// ```
 use crate::question::{
     Connection,
+    Protocol,
     Question,
+    parse_line,
 };
 
 /// Import the answer types compared in results.
@@ -56,7 +58,7 @@ use crate::question::{
 /// Why:
 ///     Tests assert exact answer values after clicks,
 /// ticks and closing.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { Answer, AnsweredBy, Decision, DurationOption, Scope } from './answer';
@@ -74,7 +76,7 @@ use crate::answer::{
 ///     `crate::input_source::ClickSource` distinguishes hardware clicks from others.
 /// Why:
 ///     The hardware-only person rule is central to these tests.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { ClickSource } from './input_source';
@@ -82,59 +84,31 @@ use crate::answer::{
 use crate::input_source::ClickSource;
 
 /// What:
-///     `fn outgoing_question` builds a fixed outgoing question with waiting two.
+///     `fn outgoing_question` builds a fixed outgoing TCP question.
 /// Why:
 ///     Most tests share one realistic outgoing fixture.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function outgoingQuestion(): Question
 /// ```
 fn outgoing_question() -> Question {
-    // What: Return a question with a signer and an address.
-    // Why: Outgoing questions offer all three scopes and both sentences.
+    // What: Return a question with a signer, protocol, port and address.
+    // Why: Every outgoing question offers all three scopes.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return { name: 'cargo.exe', path: 'C:\\cargo.exe', signer: 'Rust', connection: { direction: 'outgoing', port: 443, address: 'example.test' }, waiting: 2 };
+    // return { name: 'cargo.exe', path: 'C:\\cargo.exe', signer: 'Rust', connection: { protocol: 'tcp', port: 443, address: 'example.test' } };
     // ```
     return Question {
         name: "cargo.exe".to_string(),
         path: "C:\\cargo.exe".to_string(),
         signer: Some("Rust".to_string()),
-        connection: Connection::Outgoing {
+        connection: Connection {
+            protocol: Protocol::Tcp,
             port: 443,
             address: "example.test".to_string(),
         },
-        waiting: 2,
-    };
-}
-
-/// What:
-///     `fn incoming_question` builds a fixed visitor question on port 25565.
-/// Why:
-///     Visitor questions omit the address scope and waiting note.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function incomingQuestion(): Question
-/// ```
-fn incoming_question() -> Question {
-    // What: Return a visitor question with no signer and no waiting programs.
-    // Why: Incoming checks the port sentence, port scope and blank signer.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return { name: 'javaw.exe', path: 'C:\\javaw.exe', signer: null, connection: { direction: 'incoming', port: 25565 }, waiting: 0 };
-    // ```
-    return Question {
-        name: "javaw.exe".to_string(),
-        path: "C:\\javaw.exe".to_string(),
-        signer: None,
-        connection: Connection::Incoming {
-            port: 25565,
-        },
-        waiting: 0,
     };
 }
 
@@ -142,7 +116,7 @@ fn incoming_question() -> Question {
 ///     Checks the owner's starting choices and countdown value.
 /// Why:
 ///     The first shown labels and "Block (30)" come from this initial state.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('defaults', () => { ... });
@@ -164,36 +138,7 @@ fn defaults_are_this_program_until_restart_and_thirty_seconds() {
     assert_eq!(state.scope_label(), "this program");
     assert_eq!(state.duration_label(), "until the PC restarts");
     assert_eq!(state.block_label(), "Block (30)");
-    assert_eq!(state.waiting_label(), "2 more");
     assert_eq!(state.available_scopes().len(), 3);
-}
-
-/// What:
-///     Checks the visitor's two scope choices,
-///     blank waiting note and zero views.
-/// Why:
-///     A visitor cannot choose an address and nobody may wait behind it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// test('incoming defaults', () => { ... });
-/// ```
-#[test]
-fn incoming_question_offers_two_scopes_and_no_waiting_note() {
-    // What: Create a state from the visitor fixture.
-    // Why: Read the available scope list and waiting note from it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const state = new PromptState(incomingQuestion());
-    // ```
-    let state = PromptState::new(incoming_question());
-    assert_eq!(
-        state.available_scopes(),
-        &[ScopeChoice::Program, ScopeChoice::ProgramPort]
-    );
-    assert_eq!(state.waiting_label(), "");
-    assert!(!state.open_list().is_some());
 }
 
 /// What:
@@ -201,7 +146,7 @@ fn incoming_question_offers_two_scopes_and_no_waiting_note() {
 ///     and scope and the countdown author mark.
 /// Why:
 ///     This is the owner's "at its end the answer is block for the time shown".
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('countdown answer', () => { ... });
@@ -275,7 +220,7 @@ fn countdown_answers_block_after_thirty_ticks() {
 ///     countdown answer Block with that chosen time.
 /// Why:
 ///     "for the time shown" means the chosen lifetime at the end.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('countdown uses chosen time', () => { ... });
@@ -341,7 +286,8 @@ fn countdown_uses_the_chosen_time_and_scope() {
             decision: Decision::Block,
             duration: DurationOption::Minutes5,
             scope: Scope::ProgramPort {
-                port: 443
+                port: 443,
+                protocol: Protocol::Tcp,
             },
             answered_by: AnsweredBy::Countdown,
         })
@@ -353,7 +299,7 @@ fn countdown_uses_the_chosen_time_and_scope() {
 /// Why:
 ///     The owner requires the stop to last for good,
 ///     even after closing the list.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('opening choice stops countdown', () => { ... });
@@ -422,7 +368,7 @@ fn opening_a_choice_stops_the_countdown_for_good() {
 ///     Checks toggling the same list closed and switching from one list to the other.
 /// Why:
 ///     Opening one of two choices must work predictably under the non-activating window condition.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('list toggling', () => { ... });
@@ -453,7 +399,7 @@ fn opening_the_same_choice_closes_and_the_other_switches() {
 /// Why:
 ///     The lists report row numbers,
 ///     so mapping rows to labels and answers is what makes both lists work.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('picking list rows', () => { ... });
@@ -470,7 +416,7 @@ fn picking_rows_selects_scope_and_duration() {
     let mut state = PromptState::new(outgoing_question());
     state.pick_scope(2);
     assert_eq!(state.scope_choice(), ScopeChoice::ProgramAddress);
-    assert_eq!(state.scope_label(), "this program to this address");
+    assert_eq!(state.scope_label(), "this program, only example.test");
     // What: Pick the twelve-hour lifetime as the sixth row.
     // Why: The time list order maps rows directly to DurationOption::ALL.
     //
@@ -514,60 +460,10 @@ fn picking_rows_selects_scope_and_duration() {
 }
 
 /// What:
-///     Checks the visitor's port scope answer carries the local port.
-/// Why:
-///     An incoming allow on this port must name the port the visitor reached.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// test('incoming port scope', () => { ... });
-/// ```
-#[test]
-fn incoming_port_scope_carries_the_local_port() {
-    // What: Pick the port scope on the visitor question and click Block.
-    // Why: The answer must narrow to port 25565.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const state = new PromptState(incomingQuestion()); state.pickScope(1);
-    // ```
-    let mut state = PromptState::new(incoming_question());
-    state.pick_scope(1);
-    assert_eq!(state.scope_label(), "this program to this port");
-    // What: Build the hardware Block answer and compare it.
-    // Why: Both the port and the person mark must be correct.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // expect(state.block('hardware')).toEqual({ decision: 'block', duration: 'until-restart', scope: { kind: 'program-port', port: 25565 }, answered_by: 'person' });
-    // ```
-    assert_eq!(
-        state.block(ClickSource::Hardware),
-        Answer {
-            decision: Decision::Block,
-            duration: DurationOption::UntilRestart,
-            scope: Scope::ProgramPort {
-                port: 25565
-            },
-            answered_by: AnsweredBy::Person,
-        }
-    );
-    // What: Try picking the address row that the visitor list does not have.
-    // Why: An out-of-range pick must be ignored.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // state.pickScope(2); expect(state.scopeChoice()).toBe('program-port');
-    // ```
-    state.pick_scope(2);
-    assert_eq!(state.scope_choice(), ScopeChoice::ProgramPort);
-}
-
-/// What:
 ///     Checks that a hardware click is a person and any other click is marked as needing permission on both buttons.
 /// Why:
 ///     This is the security rule the attacker test also checks on Windows.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('click source rule', () => { ... });
@@ -620,7 +516,7 @@ fn hardware_clicks_are_people_and_other_clicks_need_permission() {
 ///     Checks that closing the window answers Block as the countdown's end.
 /// Why:
 ///     The owner requires closing to count as the countdown's end at once.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('closing answers block', () => { ... });
@@ -659,7 +555,7 @@ fn closing_answers_block_as_the_countdown_end() {
 ///     Checks that each tick updates the Block label's number.
 /// Why:
 ///     The visible countdown is what tells the person time is running.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('block label counts down', () => { ... });
@@ -684,4 +580,128 @@ fn block_label_counts_down_each_tick() {
     assert!(state.tick().is_none());
     assert_eq!(state.seconds_left(), 29);
     assert_eq!(state.block_label(), "Block (29)");
+}
+
+/// What:
+///     Checks that the scope button names the concrete port or address.
+/// Why:
+///     The person must be able to tell two narrowed choices apart before choosing.
+/// 
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('scope labels name port and address', () => { ... });
+/// ```
+#[test]
+fn scope_label_names_the_port_and_address() {
+    // What: Pick the port scope and read the button label.
+    // Why: The label must say which port the answer covers.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const state = new PromptState(outgoingQuestion()); state.pickScope(1);
+    // ```
+    let mut state = PromptState::new(outgoing_question());
+    state.pick_scope(1);
+    assert_eq!(state.scope_label(), "this program, only port 443");
+    // What: Pick the address scope and read its button label.
+    // Why: The label must say which address the answer covers.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // state.pickScope(2); expect(state.scopeLabel()).toBe('this program, only example.test');
+    // ```
+    state.pick_scope(2);
+    assert_eq!(state.scope_label(), "this program, only example.test");
+}
+
+/// What:
+///     Checks that a stopped countdown removes the frozen number from Block.
+/// Why:
+///     A stopped countdown is only "Block";
+///     keeping "Block (29)" looks like it still runs.
+/// 
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('stopped countdown label is only Block', () => { ... });
+/// ```
+#[test]
+fn stopped_countdown_label_is_only_block() {
+    // What: Tick once and then open a choice list.
+    // Why: Opening a choice stops the countdown permanently.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const state = new PromptState(outgoingQuestion()); state.tick(); state.openScopeList();
+    // ```
+    let mut state = PromptState::new(outgoing_question());
+    assert!(state.tick().is_none());
+    assert_eq!(state.block_label(), "Block (29)");
+    state.open_scope_list();
+    assert_eq!(state.block_label(), "Block");
+}
+
+/// What:
+///     Checks that UDP is named in the sentence and port scope label while TCP stays plain.
+/// Why:
+///     The protocol belongs in the response only where saying it helps.
+/// 
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('udp is named in port choice', () => { ... });
+/// ```
+#[test]
+fn udp_is_named_in_the_port_choice_but_tcp_is_not() {
+    // What: Parse a UDP question and pick the port scope.
+    // Why: The UDP port rule needs the protocol shown to the person.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const q = parseLine(udpJson); const state = new PromptState(q); state.pickScope(1);
+    // ```
+    let udp_line = r#"{"name":"dns.exe","path":"C:\\dns.exe","connection":{"protocol":"udp","port":5353,"address":"2001:db8::1"}}"#;
+    let udp = parse_line(udp_line).expect("udp question parses");
+    let mut state = PromptState::new(udp);
+    state.pick_scope(1);
+    assert_eq!(state.scope_label(), "this program, only UDP port 5353");
+    // What: Parse a TCP question and pick the port scope.
+    // Why: TCP needs no protocol words in the window.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const q = parseLine(tcpJson); const state = new PromptState(q); state.pickScope(1);
+    // ```
+    let tcp_line = r#"{"name":"web.exe","path":"C:\\web.exe","connection":{"protocol":"tcp","port":443,"address":"20.42.65.92"}}"#;
+    let tcp = parse_line(tcp_line).expect("tcp question parses");
+    let mut tcp_state = PromptState::new(tcp);
+    tcp_state.pick_scope(1);
+    assert_eq!(tcp_state.scope_label(), "this program, only port 443");
+}
+
+/// What:
+///     Checks that a UDP port answer carries UDP and keeps the address and port.
+/// Why:
+///     A firewall rule for one port needs the protocol it applies to.
+/// 
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('udp port answer', () => { ... });
+/// ```
+#[test]
+fn udp_port_scope_keeps_udp_protocol() {
+    // What: Build a UDP question and pick its port scope.
+    // Why: The resulting answer must carry protocol udp.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const q = parseLine(udpJson); const state = new PromptState(q); state.pickScope(1);
+    // ```
+    let udp_line = r#"{"name":"dns.exe","path":"C:\\dns.exe","connection":{"protocol":"udp","port":5353,"address":"2001:db8::1"}}"#;
+    let udp = parse_line(udp_line).expect("udp question parses");
+    let mut state = PromptState::new(udp);
+    state.pick_scope(1);
+    let answer = state.allow(ClickSource::Hardware);
+    assert_eq!(
+        crate::answer::to_json(&answer),
+        r#"{"decision":"allow","duration":"until-restart","scope":{"kind":"program-port","port":5353,"protocol":"udp"},"answered_by":"person"}"#
+    );
 }

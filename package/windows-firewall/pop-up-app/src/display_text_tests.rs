@@ -3,7 +3,7 @@
 //! Why:
 //!     Hostile file names must not add lines,
 //!     reorder text or grow the layout.
-//!
+//! 
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! describe('display text', () => { ... });
@@ -12,39 +12,39 @@
 /// Import the text helpers under test.
 /// What:
 ///     `crate::display_text` holds cleaning,
-/// the message and signer sentences and the waiting note from this crate.
+/// the path display helper and the message and signer sentences from this crate.
 /// Why:
 ///     Tests call each helper directly with hostile input.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { clean_display_text, message_sentence, signer_sentence, waiting_text } from './display_text';
+/// import { clean_display_text, display_path, message_sentence, signer_sentence } from './display_text';
 /// ```
 use crate::display_text::{
     clean_display_text,
+    display_path,
     message_sentence,
     signer_sentence,
-    waiting_text,
 };
 
-/// Import the connection types used by the sentence tests.
+/// Import the question parser used by the sentence tests.
 /// What:
-///     `crate::question::Connection` expresses outgoing and incoming questions.
+///     `crate::question::parse_line` turns a question JSON line into typed values.
 /// Why:
-///     The message sentence depends on the connection direction and port.
-///
+///     Sentence tests use complete question lines so protocol and address stay in one place.
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Connection } from './question';
+/// import { parse_line } from './question';
 /// ```
-use crate::question::Connection;
+use crate::question::parse_line;
 
 /// What:
 ///     Checks that line breaks,
 ///     tabs and control characters become collapsed spaces.
 /// Why:
 ///     A file name with newlines must not fake a second visual line.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('line breaks and controls become spaces', () => { ... });
@@ -66,7 +66,7 @@ fn line_breaks_and_controls_collapse_to_spaces() {
 ///     Checks that leading and trailing whitespace is removed and repeated spaces collapse.
 /// Why:
 ///     The layout must not shift because of padding characters in a name.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('whitespace trimmed and collapsed', () => { ... });
@@ -90,7 +90,7 @@ fn surrounding_and_repeated_whitespace_is_trimmed() {
 ///     zero-width joiners and byte-order marks disappear without leaving gaps.
 /// Why:
 ///     These invisible characters could reorder the path or hide text.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('direction marks removed', () => { ... });
@@ -112,7 +112,7 @@ fn invisible_direction_and_format_marks_are_removed() {
 ///     Checks that line and paragraph separators also become spaces.
 /// Why:
 ///     Unicode separators render as line breaks in some fonts.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('unicode separators become spaces', () => { ... });
@@ -133,7 +133,7 @@ fn unicode_line_and_paragraph_separators_become_spaces() {
 ///     Checks that multi-byte characters survive cleaning whole.
 /// Why:
 ///     A byte-wise cleaning pass would split `é` and produce broken UTF-8.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('multi-byte characters survive', () => { ... });
@@ -158,7 +158,7 @@ fn multi_byte_characters_are_kept_whole() {
 /// Why:
 ///     Cleaning must stay a linear pass;
 ///     the fixed path area and elision handle the visual fit without cutting valid path text here.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('very long text', () => { ... });
@@ -191,54 +191,11 @@ fn very_long_text_is_cleaned_linearly_and_kept_whole() {
 }
 
 /// What:
-///     Checks both fixed message sentences,
-///     including the visitor's port number.
-/// Why:
-///     The owner fixed these words and the interaction design depends on them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// test('message sentences', () => { ... });
-/// ```
-#[test]
-fn message_sentences_match_the_owner_words() {
-    // What: Build one outgoing and one incoming connection.
-    // Why: Both branches of the sentence helper need exact wording checks.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const outgoing = { direction: 'outgoing', port: 443, address: 'example.test' };
-    // ```
-    let outgoing = Connection::Outgoing {
-        port: 443,
-        address: "example.test".to_string(),
-    };
-    assert_eq!(
-        message_sentence(&outgoing),
-        "was stopped from using the internet."
-    );
-    // What: Build a visitor connection on port 25565.
-    // Why: The number must appear in the sentence exactly as given.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const incoming = { direction: 'incoming', port: 25565 };
-    // ```
-    let incoming = Connection::Incoming {
-        port: 25565,
-    };
-    assert_eq!(
-        message_sentence(&incoming),
-        "turned away a visitor on port 25565."
-    );
-}
-
-/// What:
 ///     Checks the signed and unsigned signature lines,
 ///     including cleaning of the signer text and the blank-signer fallback.
 /// Why:
 ///     Both owner wordings and hostile signer text matter for layout safety.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('signer sentences', () => { ... });
@@ -272,25 +229,102 @@ fn signer_sentences_cover_signed_unsigned_and_hostile() {
 }
 
 /// What:
-///     Checks the waiting note for zero,
-///     one and several waiting programs.
+///     Checks the sentence names the address and port,
+///     and UDP when it is UDP.
 /// Why:
-///     Zero hides the note and any positive count reads "N more".
-///
+///     The person must see what was refused before choosing a narrower scope.
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// test('waiting note', () => { ... });
+/// test('sentence names address and port', () => { ... });
 /// ```
 #[test]
-fn waiting_note_hides_zero_and_counts_others() {
-    // What: Compare the three cases the owner described.
-    // Why: The right side of the action row depends on these exact strings.
+fn sentence_names_address_and_port_for_tcp_and_udp() {
+    // What: Parse a TCP question and build its sentence.
+    // Why: TCP stays plain with address and port only.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(waitingText(0)).toBe(''); expect(waitingText(2)).toBe('2 more');
+    // const q = parseLine(tcpJson); expect(messageSentence(q.connection)).toBe('was stopped from reaching 20.42.65.92, port 443.');
     // ```
-    assert_eq!(waiting_text(0), "");
-    assert_eq!(waiting_text(1), "1 more");
-    assert_eq!(waiting_text(2), "2 more");
+    let tcp_line = r#"{"name":"web.exe","path":"C:\\web.exe","connection":{"protocol":"tcp","port":443,"address":"20.42.65.92"}}"#;
+    let tcp = parse_line(tcp_line).expect("tcp question parses");
+    assert_eq!(
+        message_sentence(&tcp.connection),
+        "was stopped from reaching 20.42.65.92, port 443."
+    );
+    // What: Parse a UDP question and build its sentence.
+    // Why: UDP is named because the protocol changes the rule.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const q = parseLine(udpJson); expect(messageSentence(q.connection)).toBe('was stopped from reaching 2001:db8::1, port 5353 (UDP).');
+    // ```
+    let udp_line = r#"{"name":"dns.exe","path":"C:\\dns.exe","connection":{"protocol":"udp","port":5353,"address":"2001:db8::1"}}"#;
+    let udp = parse_line(udp_line).expect("udp question parses");
+    assert_eq!(
+        message_sentence(&udp.connection),
+        "was stopped from reaching 2001:db8::1, port 5353 (UDP)."
+    );
+}
+
+/// What:
+///     Checks that a long IPv6 address appears whole in the sentence.
+/// Why:
+///     The window layout must not cut the address the person is deciding about.
+/// 
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('long ipv6 appears whole', () => { ... });
+/// ```
+#[test]
+fn long_ipv6_address_appears_whole_in_the_sentence() {
+    // What: Parse a question with the longest common IPv6 text.
+    // Why: The full address must reach the display string.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const q = parseLine(ipv6Json); expect(messageSentence(q.connection)).toContain(address);
+    // ```
+    let address = "2001:0db8:85a3:0000:0000:8a2e:0370:7334";
+    let line = format!(
+        r#"{{"name":"web.exe","path":"C:\\web.exe","connection":{{"protocol":"tcp","port":443,"address":"{address}"}}}}"#
+    );
+    let question = parse_line(&line).expect("ipv6 question parses");
+    assert!(message_sentence(&question.connection).contains(address));
+}
+
+/// What:
+///     Checks that a long path keeps its drive,
+///     first folders and its file name.
+/// Why:
+///     The end of a long path names the program and must not be cut off.
+/// 
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('long path shortened in middle', () => { ... });
+/// ```
+#[test]
+fn long_path_is_shortened_in_the_middle_keeping_both_ends() {
+    // What: Build a path much longer than four displayed lines.
+    // Why: The shortened result must keep the start and the last folder and file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const shown = displayPath(longPath);
+    // ```
+    let long_path = r"C:\Users\Tester\AppData\Local\Microsoft\Windows\INetCache\VeryLongFolderNameOne\VeryLongFolderNameTwo\VeryLongFolderNameThree\Programs\ExampleVendor\binary.exe";
+    let shown = display_path(long_path);
+    assert!(shown.chars().count() < long_path.chars().count());
+    assert!(shown.starts_with(r"C:\Users"));
+    assert!(shown.ends_with(r"ExampleVendor\binary.exe"));
+    assert!(shown.contains("..."));
+    // What: Cleaning still removes hostile control characters from the path.
+    // Why: Shortening must not reopen a layout injection through a long path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(displayPath('C:\\a\nb')).toBe('C:\\a b');
+    // ```
+    assert_eq!(display_path("C:\\a\nb"), "C:\\a b");
 }

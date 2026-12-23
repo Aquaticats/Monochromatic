@@ -9,34 +9,39 @@
 //!     the layout must stay exactly one heading,
 //!     one sentence,
 //!     one path area and one signer line.
-//!
+//! 
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! function cleanDisplayText(input: string): string;
+//! function displayPath(input: string): string;
 //! function messageSentence(connection: Connection): string;
 //! function signerSentence(signer: string | null): string;
-//! function waitingText(waiting: number): string;
 //! ```
 
-/// Import the connection shape so the message sentence matches its direction.
+/// Import the connection shape and protocol so the sentence names them.
 /// What:
-///     `crate::question::Connection` is the typed outgoing/incoming value from the question module in this same crate.
+///     `crate::question::Connection` is the typed outgoing value,
+///     and `Protocol` tells TCP from UDP.
 /// Why:
-///     The sentence depends on the connection's direction and port,
-/// so it must see the parsed connection rather than a loose string.
-///
+///     The sentence depends on the connection's address,
+/// port and protocol,
+///     so it must see the parsed connection rather than a loose string.
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Connection } from './question';
+/// import { Connection, Protocol } from './question';
 /// ```
-use crate::question::Connection;
+use crate::question::{
+    Connection,
+    Protocol,
+};
 
 /// What:
 ///     `enum Cleaned` says what one input character becomes on screen.
 /// Why:
 ///     Control and direction characters are handled differently from ordinary characters,
 ///     and a tiny enum keeps that decision in one match.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type Cleaned = { kind: 'keep'; value: string } | { kind: 'space' } | { kind: 'drop' };
@@ -93,7 +98,7 @@ enum Cleaned {
 ///     `fn classify(character: char) -> Cleaned` decides the display fate of one character.
 /// Why:
 ///     Separating the decision from the accumulation loop makes the character ranges reviewable in one place.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function classify(c: string): Cleaned
@@ -152,7 +157,7 @@ fn classify(character: char) -> Cleaned {
 /// Why:
 ///     These characters are invisible in source but change text order or hide content,
 ///     so cleaning strips them without a trace.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function isDirectionOrFormatMark(c: string): boolean
@@ -209,7 +214,7 @@ fn is_direction_or_format_mark(character: char) -> bool {
 ///     Names and paths come from strangers' files;
 ///     this keeps their visible text
 ///     while guaranteeing one line's worth of layout for every input.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function cleanDisplayText(input: string): string
@@ -340,60 +345,300 @@ pub fn clean_display_text(input: &str) -> String {
 }
 
 /// What:
+///     `const PATH_DISPLAY_MAX_CHARS` bounds how many characters of a path are shown.
+/// Why:
+///     Four lines of twelve-pixel text fit comfortably below this count,
+///     so the end of a shortened path stays visible.
+/// 
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PATH_DISPLAY_MAX_CHARS = 140;
+/// ```
+const PATH_DISPLAY_MAX_CHARS: usize = 140;
+
+/// What:
+///     `const PATH_HEAD_TARGET_CHARS` is the preferred length of the kept beginning.
+/// Why:
+///     Keeping the drive and first folders identifies the path,
+///     while leaving the rest for the last folder and file name.
+/// 
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PATH_HEAD_TARGET_CHARS = 44;
+/// ```
+const PATH_HEAD_TARGET_CHARS: usize = 44;
+
+/// What:
+///     `const PATH_MIDDLE_MARKER` marks where path text was left out.
+/// Why:
+///     The three dots show the middle was shortened without using a glyph fonts may miss.
+/// 
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PATH_MIDDLE_MARKER = '...';
+/// ```
+const PATH_MIDDLE_MARKER: &str = "...";
+
+/// What:
+///     `fn is_path_separator(character: char) -> bool` recognises both Windows and slash separators.
+/// Why:
+///     Shortening cuts at a folder boundary so no folder name is split in half.
+/// 
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isPathSeparator(c: string): boolean
+/// ```
+fn is_path_separator(character: char) -> bool {
+    // What: Treat backslash and slash as separators.
+    // Why: Paths from Windows and from tests can use either.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return c === '\\' || c === '/';
+    // ```
+    return matches!(character, '\\' | '/');
+}
+
+/// What:
+///     `fn display_path(input: &str) -> String` cleans a path and shortens an overlong one
+///     in its middle while keeping its beginning and its file name.
+/// Why:
+///     The path area has a fixed four-line height;
+///     a path longer than that would lose its end,
+///     which is the part that names the program.
+/// 
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function displayPath(input: string): string
+/// ```
+pub fn display_path(input: &str) -> String {
+    // What: Clean the path first so invisible marks do not inflate its length.
+    // Why: Cleaning and shortening must stay one step before display.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cleaned = cleanDisplayText(input);
+    // ```
+    let cleaned = clean_display_text(input);
+    // What: Collect the cleaned path into characters for safe slicing.
+    // Why: Slicing by bytes could split a multi-byte folder or file name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const chars = [...cleaned];
+    // ```
+    let chars: Vec<char> = cleaned.chars().collect();
+    // What: Return short paths whole.
+    // Why: Only paths too long for the fixed area need shortening.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (chars.length <= PATH_DISPLAY_MAX_CHARS) return cleaned;
+    // ```
+    if chars.len() <= PATH_DISPLAY_MAX_CHARS {
+        // What: Return the cleaned text unchanged.
+        // Why: Most paths fit without any marker.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return cleaned;
+        // ```
+        return cleaned;
+    }
+    // What: Choose where the kept beginning ends, preferring a folder boundary.
+    // Why: The drive and first folders identify the program.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let headEnd = chars.slice(0, PATH_HEAD_TARGET_CHARS + 1).findLastIndex(isPathSeparator);
+    // ```
+    let mut head_end = match chars
+        .iter()
+        .take(PATH_HEAD_TARGET_CHARS + 1)
+        .rposition(|character| return is_path_separator(*character))
+    {
+        // What: Use the last folder boundary inside the target length.
+        // Why: The kept beginning then ends at a complete folder name.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // Some(index) if index > 0 => index
+        // ```
+        Some(index) if index > 0 => index,
+        // What: Fall back to the target length when no boundary exists.
+        // Why: The result still keeps a readable beginning.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // _ => PATH_HEAD_TARGET_CHARS.min(chars.length)
+        // ```
+        _ => PATH_HEAD_TARGET_CHARS.min(chars.len()),
+    };
+    // What: Keep at least the first folder when the target only reached the drive root.
+    // Why: The drive and first folders must both stay visible.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (headEnd <= 3) headEnd = nextSeparatorWithin(chars, headEnd, 80);
+    // ```
+    if head_end <= 3 {
+        // What: Find the next separator after the root.
+        // Why: It ends the first folder name.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const next = chars.findIndex((c, i) => i > headEnd && isPathSeparator(c));
+        // ```
+        let next = chars
+            .iter()
+            .enumerate()
+            .skip(head_end + 1)
+            .find(|(_, character)| return is_path_separator(**character))
+            .map(|(index, _)| return index);
+        // What: Accept the next boundary when it leaves room for the tail.
+        // Why: An enormous first folder still must not crowd out the file name.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (next !== undefined && next <= 80) headEnd = next;
+        // ```
+        if let Some(index) = next {
+            // What: Check the boundary fits the allowed head size.
+            // Why: Beyond it the tail would lose the last folder or file name.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (index <= 80) headEnd = index;
+            // ```
+            if index <= 80 {
+                // What: Use the first folder boundary.
+                // Why: The first folder stays visible.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // headEnd = index;
+                // ```
+                head_end = index;
+            }
+        }
+    }
+    // What: Compute the room left for the tail after the head and marker.
+    // Why: The shortened path must stay under the character limit.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const tailBudget = PATH_DISPLAY_MAX_CHARS - headEnd - PATH_MIDDLE_MARKER.length;
+    // ```
+    let marker_len = PATH_MIDDLE_MARKER.chars().count();
+    // What: Keep at least twenty characters for the tail.
+    // Why: The last folder and file name need room.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const tailBudget = Math.max(20, PATH_DISPLAY_MAX_CHARS - headEnd - markerLen);
+    // ```
+    let tail_budget = PATH_DISPLAY_MAX_CHARS
+        .saturating_sub(head_end + marker_len)
+        .max(20);
+    // What: Find the earliest allowed start of the tail.
+    // Why: The tail must not overlap the head.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const tailMinStart = chars.length - tailBudget;
+    // ```
+    let tail_min_start = chars.len().saturating_sub(tail_budget);
+    // What: Prefer starting the tail at a folder separator.
+    // Why: The last folder and file name then stay whole.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const tailStart = findSeparatorAtOrAfter(chars, tailMinStart) ?? tailMinStart;
+    // ```
+    let tail_start = chars
+        .iter()
+        .enumerate()
+        .skip(tail_min_start)
+        .find(|(_, character)| return is_path_separator(**character))
+        .map(|(index, _)| return index)
+        .unwrap_or(tail_min_start);
+    // What: Build the kept beginning.
+    // Why: The drive and first folders stay as cleaned text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const head = chars.slice(0, headEnd).join('');
+    // ```
+    let head: String = chars.iter().take(head_end).collect();
+    // What: Build the kept ending from the chosen boundary.
+    // Why: The last folder and file name stay whole.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const tail = chars.slice(tailStart).join('');
+    // ```
+    let tail: String = chars.iter().skip(tail_start).collect();
+    // What: Join the two ends with the middle marker.
+    // Why: The shown path stays within the area while naming both ends.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `${head}${PATH_MIDDLE_MARKER}${tail}`;
+    // ```
+    return format!("{head}{PATH_MIDDLE_MARKER}{tail}");
+}
+
+/// What:
 ///     `fn message_sentence(connection: &Connection) -> String` builds the one sentence under the program name.
 /// Why:
-///     The wording is fixed by the owner and depends on whether traffic was going out or a visitor came in.
-///
+///     The person must see the address and port that was refused,
+///     and UDP where naming it helps.
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function messageSentence(connection: Connection): string
 /// ```
 pub fn message_sentence(connection: &Connection) -> String {
-    // What: Choose the sentence by connection direction.
-    // Why: Outgoing and incoming refusals say different things.
+    // What: Clean the address for display before inserting it.
+    // Why: The address is shown in the sentence and must not inject lines.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // switch (connection.direction) { ... }
+    // const address = cleanDisplayText(connection.address);
     // ```
-    match connection {
-        // What: Outgoing traffic gets the fixed internet sentence.
-        // Why: The owner named these exact words.
+    let address = clean_display_text(&connection.address);
+    // What: Read the port number for the sentence.
+    // Why: The person chooses between this program and this port.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const port = connection.port;
+    // ```
+    let port = connection.port;
+    // What: Choose the wording by protocol.
+    // Why: TCP needs no protocol words; UDP is named where it helps.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (connection.protocol === 'udp') return `was stopped from reaching ${address}, port ${port} (UDP).`;
+    // ```
+    match connection.protocol {
+        // What: Name UDP in the sentence after the port.
+        // Why: UDP changes the firewall rule and is worth saying.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return 'was stopped from using the internet.';
+        // return `was stopped from reaching ${address}, port ${port} (UDP).`;
         // ```
-        Connection::Outgoing {
-            ..
-        } => return "was stopped from using the internet.".to_string(),
-        // What: A visitor gets the port sentence with the number inserted.
-        // Why: A visitor refusal names the port the person was turned away from.
+        Protocol::Udp => return format!("was stopped from reaching {address}, port {port} (UDP)."),
+        // What: Keep TCP plain, naming only the address and port.
+        // Why: Saying TCP adds no needed detail for the usual case.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return `turned away a visitor on port ${port}.`;
+        // return `was stopped from reaching ${address}, port ${port}.`;
         // ```
-        Connection::Incoming {
-            port,
-        } => {
-            // What: Format the exact visitor sentence with its port number.
-            // Why: The owner fixed the words and the period.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const sentence = `turned away a visitor on port ${port}.`;
-            // ```
-            let sentence = format!("turned away a visitor on port {port}.");
-            // What: Return the formatted sentence.
-            // Why: The window shows this line below the heading.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return sentence;
-            // ```
-            return sentence;
-        }
+        Protocol::Tcp => return format!("was stopped from reaching {address}, port {port}."),
     }
 }
 
@@ -405,7 +650,7 @@ pub fn message_sentence(connection: &Connection) -> String {
 ///     The owner fixed both wordings,
 ///     and the signer text itself is stranger data
 ///     that needs the same cleaning as a name.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function signerSentence(signer: string | null): string
@@ -455,49 +700,10 @@ pub fn signer_sentence(signer: Option<&str>) -> String {
 }
 
 /// What:
-///     `fn waiting_text(waiting: u32) -> String` makes the small "2 more" note on the right of the buttons,
-///     or an empty string when nobody waits.
-/// Why:
-///     The owner asked for the waiting count beside the buttons and no words
-///     when the count is zero.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function waitingText(waiting: number): string
-/// ```
-pub fn waiting_text(waiting: u32) -> String {
-    // What: Treat zero waiting programs as no note at all.
-    // Why: An empty label keeps the right side blank as designed.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (waiting === 0) return '';
-    // ```
-    if waiting == 0 {
-        // What: Return an empty displayed string.
-        // Why: No count should appear when nothing waits behind this question.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return '';
-        // ```
-        return String::new();
-    }
-    // What: Format the count with the word "more".
-    // Why: The owner's example is "2 more".
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return `${waiting} more`;
-    // ```
-    return format!("{waiting} more");
-}
-
-/// What:
 ///     `mod tests;` pulls in the sidecar tests for text cleaning and sentences.
 /// Why:
 ///     The repository keeps unit tests in `*_tests.rs` records beside the code.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // import './display_text.test';

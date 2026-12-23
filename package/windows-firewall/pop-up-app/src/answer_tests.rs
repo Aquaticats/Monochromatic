@@ -30,6 +30,18 @@ use crate::answer::{
     to_json,
 };
 
+/// Import the protocol type used in port scopes.
+/// What:
+///     `crate::question::Protocol` names TCP or UDP.
+/// Why:
+///     The port-scope tests build answers with a concrete protocol.
+/// 
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Protocol } from './question';
+/// ```
+use crate::question::Protocol;
+
 /// What:
 ///     Checks the time list order,
 ///     default position and display labels.
@@ -154,7 +166,10 @@ fn block_answer_json_carries_port_and_countdown() {
     let answer = Answer {
         decision: Decision::Block,
         duration: DurationOption::Minutes5,
-        scope: Scope::ProgramPort { port: 25565 },
+        scope: Scope::ProgramPort {
+            port: 25565,
+            protocol: Protocol::Tcp,
+        },
         answered_by: AnsweredBy::Countdown,
     };
     // What: Serialize and compare the exact JSON.
@@ -166,7 +181,7 @@ fn block_answer_json_carries_port_and_countdown() {
     // ```
     assert_eq!(
         to_json(&answer),
-        r#"{"decision":"block","duration":"5-minutes","scope":{"kind":"program-port","port":25565},"answered_by":"countdown"}"#
+        r#"{"decision":"block","duration":"5-minutes","scope":{"kind":"program-port","port":25565,"protocol":"tcp"},"answered_by":"countdown"}"#
     );
 }
 
@@ -293,4 +308,27 @@ fn answer_round_trips_through_json() {
     // ```
     let parsed: Answer = serde_json::from_str(&text).expect("a printed answer parses");
     assert_eq!(parsed, answer);
+}
+
+/// What:
+///     Checks that a port scope answer carries the protocol alongside the port.
+/// Why:
+///     The service needs the protocol to create the port rule.
+/// 
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('port scope carries protocol', () => { ... });
+/// ```
+#[test]
+fn port_scope_answer_carries_the_protocol() {
+    // What: Parse the protocol answer JSON and print it again.
+    // Why: Parsing and printing must preserve the protocol field.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answer = JSON.parse(text); expect(toJson(answer)).toBe(text);
+    // ```
+    let text = r#"{"decision":"block","duration":"1-hour","scope":{"kind":"program-port","port":443,"protocol":"tcp"},"answered_by":"person"}"#;
+    let answer: Answer = serde_json::from_str(text).expect("an answer parses");
+    assert_eq!(to_json(&answer), text);
 }

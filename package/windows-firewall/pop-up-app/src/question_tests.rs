@@ -2,7 +2,7 @@
 //!     Tests for parsing and validating the question JSON line.
 //! Why:
 //!     The pop-up must accept the service's exact shape and print no answer for malformed input.
-//!
+//! 
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! describe('question', () => { ... });
@@ -14,13 +14,14 @@
 /// `Connection` and `parse_line` from this crate's question module.
 /// Why:
 ///     Tests construct expected values and parse fixture lines with them.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { Question, Connection, parse_line } from './question';
 /// ```
 use crate::question::{
     Connection,
+    Protocol,
     Question,
     parse_line,
 };
@@ -29,19 +30,19 @@ use crate::question::{
 ///     `const OUTGOING_LINE` is one complete outgoing question line used by tests.
 /// Why:
 ///     It names every field exactly as the service sends it.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const outgoingLine = '{"name":"cargo.exe",...}';
 /// ```
-const OUTGOING_LINE: &str = r#"{"name":"cargo.exe","path":"C:\\Users\\user\\.cargo\\bin\\cargo.exe","signer":"Rust Foundation","connection":{"direction":"outgoing","port":443,"address":"static.rust-lang.org"},"waiting":2}"#;
+const OUTGOING_LINE: &str = r#"{"name":"cargo.exe","path":"C:\\Users\\user\\.cargo\\bin\\cargo.exe","signer":"Rust Foundation","connection":{"protocol":"tcp","port":443,"address":"static.rust-lang.org"}}"#;
 
 /// What:
 ///     `const INCOMING_LINE` is one complete visitor question line used by tests.
 /// Why:
 ///     It has no signer and no address,
 ///     exercising both Optional/default paths.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const incomingLine = '{"name":"javaw.exe",...}';
@@ -49,11 +50,12 @@ const OUTGOING_LINE: &str = r#"{"name":"cargo.exe","path":"C:\\Users\\user\\.car
 const INCOMING_LINE: &str = r#"{"name":"javaw.exe","path":"C:\\Program Files\\Java\\bin\\javaw.exe","connection":{"direction":"incoming","port":25565}}"#;
 
 /// What:
-///     Checks that an outgoing line parses with signer,
-///     address and waiting count.
+///     Checks that a question line parses with signer,
+///     protocol,
+///     address and port.
 /// Why:
 ///     This is the main shape the service sends for a refused internet attempt.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('outgoing line parses', () => { ... });
@@ -80,46 +82,10 @@ fn outgoing_line_parses_every_field() {
     assert_eq!(question.signer.as_deref(), Some("Rust Foundation"));
     assert_eq!(
         question.connection,
-        Connection::Outgoing {
+        Connection {
+            protocol: Protocol::Tcp,
             port: 443,
             address: "static.rust-lang.org".to_string(),
-        }
-    );
-    assert_eq!(question.waiting, 2);
-}
-
-/// What:
-///     Checks that an incoming line without signer or waiting parses with defaults.
-/// Why:
-///     Missing optional fields must not reject a visitor question.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// test('incoming line defaults', () => { ... });
-/// ```
-#[test]
-fn incoming_line_defaults_signer_and_waiting() {
-    // What: Parse the visitor fixture line.
-    // Why: The tests inspect the defaulted optional fields.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const question = parseLine(incomingLine);
-    // ```
-    let question = parse_line(INCOMING_LINE).expect("incoming line should parse");
-    // What: Check the optional signer is absent and the waiting count is zero.
-    // Why: Both defaults affect the visible signer line and waiting note.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // expect(question.signer).toBeUndefined();
-    // ```
-    assert_eq!(question.signer, None);
-    assert_eq!(question.waiting, 0);
-    assert_eq!(
-        question.connection,
-        Connection::Incoming {
-            port: 25565
         }
     );
 }
@@ -128,7 +94,7 @@ fn incoming_line_defaults_signer_and_waiting() {
 ///     Checks that a null signer parses as no signer.
 /// Why:
 ///     JSON services often send an explicit null instead of omitting the field.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('null signer', () => { ... });
@@ -142,7 +108,7 @@ fn null_signer_parses_as_none() {
     // ```ts
     // const line = '{"name":"a.exe","path":"C:\\\\a.exe","signer":null,...}';
     // ```
-    let line = r#"{"name":"a.exe","path":"C:\\a.exe","signer":null,"connection":{"direction":"outgoing","port":80,"address":"1.2.3.4"},"waiting":0}"#;
+    let line = r#"{"name":"a.exe","path":"C:\\a.exe","signer":null,"connection":{"protocol":"tcp","port":80,"address":"1.2.3.4"}}"#;
     // What: Parse the line and inspect the signer field.
     // Why: The window uses the absent signer to show "Not signed.".
     //
@@ -158,7 +124,7 @@ fn null_signer_parses_as_none() {
 ///     Checks that a question round-trips through its JSON form unchanged.
 /// Why:
 ///     Tests and future tools rely on the field names staying stable.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('round trip', () => { ... });
@@ -203,7 +169,7 @@ fn question_round_trips_through_json() {
 ///     Checks that empty and malformed lines are refused without a question.
 /// Why:
 ///     The run must exit with the no-answer status instead of opening a window.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('malformed lines refused', () => { ... });
@@ -229,7 +195,7 @@ fn empty_and_malformed_lines_are_refused() {
 ///     port zero and blank outgoing addresses.
 /// Why:
 ///     These values cannot produce a meaningful window or firewall rule.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('semantic validation', () => { ... });
@@ -243,10 +209,10 @@ fn invalid_field_values_are_refused() {
     // ```ts
     // expect(parseLine(emptyName)).toThrow(); ...
     // ```
-    let empty_name = r#"{"name":"","path":"C:\\a.exe","connection":{"direction":"outgoing","port":80,"address":"1.2.3.4"},"waiting":0}"#;
-    let empty_path = r#"{"name":"a.exe","path":"","connection":{"direction":"outgoing","port":80,"address":"1.2.3.4"},"waiting":0}"#;
-    let zero_port = r#"{"name":"a.exe","path":"C:\\a.exe","connection":{"direction":"outgoing","port":0,"address":"1.2.3.4"},"waiting":0}"#;
-    let blank_address = r#"{"name":"a.exe","path":"C:\\a.exe","connection":{"direction":"outgoing","port":80,"address":""},"waiting":0}"#;
+    let empty_name = r#"{"name":"","path":"C:\\a.exe","connection":{"protocol":"tcp","port":80,"address":"1.2.3.4"}}"#;
+    let empty_path = r#"{"name":"a.exe","path":"","connection":{"protocol":"tcp","port":80,"address":"1.2.3.4"}}"#;
+    let zero_port = r#"{"name":"a.exe","path":"C:\\a.exe","connection":{"protocol":"tcp","port":0,"address":"1.2.3.4"}}"#;
+    let blank_address = r#"{"name":"a.exe","path":"C:\\a.exe","connection":{"protocol":"tcp","port":80,"address":""}}"#;
     assert!(parse_line(empty_name).is_err());
     assert!(parse_line(empty_path).is_err());
     assert!(parse_line(zero_port).is_err());
@@ -257,7 +223,7 @@ fn invalid_field_values_are_refused() {
 ///     Checks that an outgoing line with a trailing newline is accepted.
 /// Why:
 ///     Standard input lines end with a line ending that is not part of JSON.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('newline trimmed', () => { ... });
@@ -281,4 +247,72 @@ fn trailing_line_ending_is_ignored() {
     // ```
     let question = parse_line(&line).expect("line with line ending should parse");
     assert_eq!(question.name, "cargo.exe");
+}
+
+/// What:
+///     Checks that the question carries the connection protocol tcp or udp.
+/// Why:
+///     A rule narrowed to a port needs the protocol it applies to.
+/// 
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('question carries protocol', () => { ... });
+/// ```
+#[test]
+fn question_carries_the_connection_protocol() {
+    // What: Parse a final-form question with protocol tcp.
+    // Why: The protocol must survive parsing and serialize back under its name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const q = parseLine(tcpJson); const text = JSON.stringify(q);
+    // ```
+    let line = r#"{"name":"cargo.exe","path":"C:\\cargo.exe","connection":{"protocol":"tcp","port":443,"address":"20.42.65.92"}}"#;
+    let question = parse_line(line).expect("tcp question parses");
+    let text = serde_json::to_string(&question).expect("a question serializes");
+    assert!(text.contains(r#""protocol":"tcp""#));
+}
+
+/// What:
+///     Checks that the incoming visitor form is refused.
+/// Why:
+///     The pop-up asks only about outgoing attempts;
+///     visitors belong to the list and wfwc open.
+/// 
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('incoming form refused', () => { ... });
+/// ```
+#[test]
+fn incoming_visitor_question_is_refused() {
+    // What: Feed the old visitor question form to the parser.
+    // Why: No window should open for a stranger's incoming attempt.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(() => parseLine(incomingLine)).toThrow();
+    // ```
+    assert!(parse_line(INCOMING_LINE).is_err());
+}
+
+/// What:
+///     Checks that the removed waiting field is refused.
+/// Why:
+///     One question at a time means no program waits behind this one.
+/// 
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('waiting field refused', () => { ... });
+/// ```
+#[test]
+fn waiting_field_is_refused() {
+    // What: Feed a question that still carries a waiting count.
+    // Why: The removed field must not slip into the new protocol unnoticed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(() => parseLine(lineWithWaiting)).toThrow();
+    // ```
+    let line = r#"{"name":"a.exe","path":"C:\\a.exe","connection":{"direction":"outgoing","protocol":"tcp","port":443,"address":"1.2.3.4"},"waiting":2}"#;
+    assert!(parse_line(line).is_err());
 }

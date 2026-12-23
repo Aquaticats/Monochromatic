@@ -4,7 +4,7 @@
 //! Why:
 //!     The markup only paints properties;
 //!     this module owns the cleaning and wording choices that feed them.
-//!
+//! 
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! function publishInitial(shared: Shared): void;
@@ -16,16 +16,18 @@
 /// Import the clean text helpers.
 /// What:
 ///     `crate::display_text` holds `clean_display_text`,
+/// `display_path`,
 /// `message_sentence` and `signer_sentence`.
 /// Why:
-///     Stranger names and paths are cleaned here before they reach Slint.
-///
+///     Stranger names and paths are cleaned and long paths shortened here before they reach Slint.
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { clean_display_text, message_sentence, signer_sentence } from './display_text';
+/// import { clean_display_text, display_path, message_sentence, signer_sentence } from './display_text';
 /// ```
 use crate::display_text::{
     clean_display_text,
+    display_path,
     message_sentence,
     signer_sentence,
 };
@@ -35,7 +37,7 @@ use crate::display_text::{
 ///     `crate::app::shared::Shared` holds the weak window handle and the prompt state.
 /// Why:
 ///     Publishers upgrade the weak handle and read the state through it.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { Shared } from './shared';
@@ -49,9 +51,8 @@ use crate::app::shared::Shared;
 ///     The first painted frame must already carry the cleaned heading,
 ///     sentence,
 ///     path,
-///     signature line,
-///     labels and waiting note.
-///
+///     signature line and labels.
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function publishInitial(shared: Shared): void
@@ -63,7 +64,7 @@ pub(crate) fn publish_initial(shared: &Shared) {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const texts = { name: ..., message: ..., path: ..., signer: ..., scope: ..., time: ..., block: ..., waiting: ... };
+    // const texts = { name: ..., message: ..., path: ..., signer: ..., scope: ..., time: ..., block: ... };
     // ```
     let texts = {
         // What: Hold the state borrow for this block only.
@@ -87,17 +88,16 @@ pub(crate) fn publish_initial(shared: &Shared) {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return [clean(name), message(connection), clean(path), signer(signer), scopeLabel, timeLabel, blockLabel, waitingLabel];
+        // return [clean(name), message(connection), displayPath(path), signer(signer), scopeLabel, timeLabel, blockLabel];
         // ```
         (
             clean_display_text(&question.name),
             message_sentence(&question.connection),
-            clean_display_text(&question.path),
+            display_path(&question.path),
             signer_sentence(question.signer.as_deref()),
-            state.scope_label().to_string(),
+            state.scope_label(),
             state.duration_label().to_string(),
             state.block_label(),
-            state.waiting_label(),
         )
     };
     // What: Upgrade the weak window handle and return when the window is gone.
@@ -135,7 +135,7 @@ pub(crate) fn publish_initial(shared: &Shared) {
     // ```
     ui.set_program_name(texts.0.into());
     // What: Set the fixed sentence under the heading.
-    // Why: The sentence depends only on the connection direction and port.
+    // Why: The sentence names the connection address, port and protocol.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -182,21 +182,13 @@ pub(crate) fn publish_initial(shared: &Shared) {
     // ui.blockLabel = texts[6];
     // ```
     ui.set_block_label(texts.6.into());
-    // What: Set the waiting note on the right of the action row.
-    // Why: Zero becomes an empty string and positive counts read "N more".
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // ui.waitingLabel = texts[7];
-    // ```
-    ui.set_waiting_label(texts.7.into());
 }
 
 /// What:
 ///     `fn publish_prompt(shared: &Shared)` updates the choice labels and the Block label after a scope or time pick.
 /// Why:
 ///     Picking a list row changes the button words and the eventual answer.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function publishPrompt(shared: Shared): void
@@ -226,7 +218,7 @@ pub(crate) fn publish_prompt(shared: &Shared) {
         // return [state.scopeLabel(), state.durationLabel(), state.blockLabel()];
         // ```
         (
-            state.scope_label().to_string(),
+            state.scope_label(),
             state.duration_label().to_string(),
             state.block_label(),
         )
@@ -272,7 +264,7 @@ pub(crate) fn publish_prompt(shared: &Shared) {
 ///     `fn publish_block(shared: &Shared)` updates only the Block button's label.
 /// Why:
 ///     The one-second countdown tick should touch just the number that changes.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function publishBlock(shared: Shared): void
@@ -344,7 +336,7 @@ pub(crate) fn publish_block(shared: &Shared) {
 /// Why:
 ///     The pop-up follows Windows' light or dark setting both at start-up and
 ///     when the setting changes while the window is open.
-///
+/// 
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function publishTheme(shared: Shared): void
