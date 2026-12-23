@@ -74,8 +74,6 @@ Still open:
   `fix/git-policy-cli-compare-an-interrupted-add-with-a-fresh-copy` works on both
   ([plan](../planning/cli-git-what-to-keep-when-a-zfs-add-stops-before-the-pointer-exchange.md)).
   Its guest arms have to run before it merges.
-- [Issue 7249](https://github.com/Aquaticats/Monochromatic/issues/7249) in `mvm`:
-  `fix/mvm-cli-prove-the-libvirt-daemon-by-the-sockets-peer`.
 - [Issue 7197](https://github.com/Aquaticats/Monochromatic/issues/7197) closes when the commit service has backed up a linked worktree with a new LFS file.
 
 The next guest run of the checkout boot check should be one whole run,
