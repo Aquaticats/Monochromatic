@@ -100,4 +100,26 @@ fn a_track_is_played_paused_sought_and_ended_through_the_engine() {
     let nothing = std::fs::File::open("/dev/null").expect("an empty file");
     engine.load(nothing.as_raw_fd(), true, 1.0).expect("the load is queued");
     wait_for("the failed load", || return (engine.failed_load() == 2).then_some(()));
+    assert!(!engine.is_playing());
+}
+
+#[test]
+fn a_pause_given_while_a_load_is_still_waiting_is_not_overwritten_by_it() {
+    let speaker = FakeSpeaker::default();
+    let mut engine = Engine::spawn_with_output(speaker.clone()).expect("the worker thread starts");
+    let first = wav_track(&[FIRST; 64]);
+    let second = wav_track(&[SECOND; 64]);
+    speaker.hold_openings();
+    engine.load(first.as_raw_fd(), false, 1.0).expect("the load is queued");
+    wait_for("the worker inside the first opening", || return speaker.is_opening().then_some(()));
+    // The worker is busy, so it reaches the second load only after the pause.
+    engine.load(second.as_raw_fd(), true, 1.0).expect("the load is queued");
+    engine.pause();
+    speaker.release_openings();
+    wait_for("both loads", || return (speaker.opened().len() == 2 && !speaker.is_opening()).then_some(()));
+    // The quit of the engine is behind the loads in the queue; a look at the block is enough here.
+    let block = wait_for("an open output", || return speaker.pull(4));
+    assert_eq!(block, vec![0.0; 4]);
+    assert!(!engine.is_playing());
+    assert!(!engine.play_when_ready());
 }

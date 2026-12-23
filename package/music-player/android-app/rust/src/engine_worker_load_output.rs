@@ -107,14 +107,13 @@ use symphonia::core::formats::probe::Hint;
 ///  The real worker's load-output implementation,
 ///  holding exclusive access to the worker state and shared access to the control block for one load.
 ///  `file` is the file descriptor duplicate handed over by Kotlin until the decoder-open step consumes it;
-///  `play` is the play gate the new track starts with.
 /// Why:
 ///       `perform_load` drives the gain order through this value while the worker's state stays borrowed safely.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// class NativeLoadOutput {
-///   constructor(state: WorkerState, control: Control, file: File, play: boolean) {}
+///   constructor(state: WorkerState, control: Control, file: File) {}
 ///   closeOldOutput(): void { ... }
 ///   storeStartingGain(gain: number): void { ... }
 ///   ...
@@ -130,8 +129,6 @@ pub(super) struct NativeLoadOutput<'worker, O: AudioOutput> {
     /// The open file waiting for the decoder-open step,
     /// or `None` after that step took it.
     pub(super) file: Option<std::fs::File>,
-    /// Whether playback should start when the new output is built.
-    pub(super) play: bool,
 }
 
 /// What:
@@ -474,15 +471,6 @@ impl<O: AudioOutput> LoadOutput for NativeLoadOutput<'_, O> {
         // Atomics.store(this.control.ended, 0, 0);
         // ```
         self.control.ended.store(false, Ordering::Release);
-        // Set the play gate before the stream opens, so the new stream's first callback reads the new state.
-        // What:     `self.control.playing.store(self.play, Ordering::Release);` writes the load's play intent.
-        // Why:      A load paused must not briefly sound at the previous track's state.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // Atomics.store(this.control.playing, 0, self.play);
-        // ```
-        self.control.playing.store(self.play, Ordering::Release);
         // What:     `self.state.source = Some(source);` moves the new decoder into the worker state.
         // Why:      The pump decodes from this source once the output starts.
         //

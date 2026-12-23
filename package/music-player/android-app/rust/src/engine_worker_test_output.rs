@@ -75,6 +75,11 @@ struct Shared {
     opened: Mutex<Vec<(u32, u16)>>,
     /// Whether the next openings fail.
     refuse: AtomicBool,
+    /// Whether an opening waits until the test lets it go,
+    /// so a test can say what happens while the worker is busy.
+    hold: AtomicBool,
+    /// Whether an opening is waiting now.
+    waiting: AtomicBool,
 }
 
 /// What:
@@ -107,6 +112,22 @@ impl FakeSpeaker {
     /// as a device that is gone does.
     pub(crate) fn refuse_openings(&self) {
         self.shared.refuse.store(true, Ordering::Release);
+    }
+
+    /// Makes every later opening wait until [`FakeSpeaker::release_openings`],
+    /// as a slow device does.
+    pub(crate) fn hold_openings(&self) {
+        self.shared.hold.store(true, Ordering::Release);
+    }
+
+    /// Lets the waiting opening go on.
+    pub(crate) fn release_openings(&self) {
+        self.shared.hold.store(false, Ordering::Release);
+    }
+
+    /// Whether the worker is inside an opening that waits.
+    pub(crate) fn is_opening(&self) -> bool {
+        return self.shared.waiting.load(Ordering::Acquire);
     }
 
     /// The rate and channel count of each output opened so far.
@@ -158,6 +179,11 @@ impl AudioOutput for FakeSpeaker {
     where
         Fill: FnMut(&mut [f32]) + Send + 'static,
     {
+        self.shared.waiting.store(self.shared.hold.load(Ordering::Acquire), Ordering::Release);
+        while self.shared.hold.load(Ordering::Acquire) {
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+        self.shared.waiting.store(false, Ordering::Release);
         if self.shared.refuse.load(Ordering::Acquire) {
             return Err(PlayerError::Audio("the output is gone".to_owned()));
         }

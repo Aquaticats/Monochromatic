@@ -704,11 +704,11 @@ pub(crate) fn worker_run<O: AudioOutput>(
             // const res = rx.tryRecv(); // { ok: true, value } | { ok: false, error }
             // ```
             match rx.try_recv() {
-                // What:     `Ok(Command::Load(file, play, starting_gain)) => handle_load(...)`.
+                // What:     `Ok(Command::Load(file, starting_gain)) => handle_load(...)`.
                 //           One match arm. `Ok(...)` is the success case of `Result`;
-                //           inside it `Command::Load(file, play, starting_gain)` matches the `Load`
+                //           inside it `Command::Load(file, starting_gain)` matches the `Load`
                 //           variant of the `Command` enum and binds its three payloads:
-                //           `file` (a `std::fs::File`, moved out), `play` (a `bool`), and
+                //           `file` (a `std::fs::File`, moved out) and
                 //           `starting_gain` (an `f32`).
                 //           The arm calls `handle_load`, passing `&mut state` (an
                 //           EXCLUSIVE borrow: lending `state` mutably) and `&control` (a
@@ -721,11 +721,9 @@ pub(crate) fn worker_run<O: AudioOutput>(
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // if (cmd.kind === "load") handleLoad(state, control, cmd.file, cmd.play, cmd.startingGain);
+                // if (cmd.kind === "load") handleLoad(state, control, cmd.file, cmd.startingGain);
                 // ```
-                Ok(Command::Load(file, play, starting_gain)) => {
-                    handle_load(&mut state, &control, file, play, starting_gain)
-                }
+                Ok(Command::Load(file, starting_gain)) => handle_load(&mut state, &control, file, starting_gain),
                 // What:     `Ok(Command::SetNormalizationGain(gain)) => apply_late_gain(control.as_ref(), gain)`.
                 //           Matches the gain variant inside `Ok`, binds the `f32` gain, and applies it on the
                 //           worker thread so it stays ordered behind the load it belongs to. `as_ref()` borrows
@@ -825,16 +823,15 @@ pub(crate) fn worker_run<O: AudioOutput>(
 }
 
 /// What:
-///      `fn handle_load(state: &mut WorkerState, control: &Arc<Control>, file: std::fs::File, play: bool, starting_gain: f32)`.
+///      `fn handle_load(state: &mut WorkerState, control: &Arc<Control>, file: std::fs::File, starting_gain: f32)`.
 ///           A private function (no `pub`).
 ///  `state: &mut WorkerState` is an EXCLUSIVE borrow (we mutate the worker state).
 ///  `control: &Arc<Control>` is a SHARED read-only borrow of the refcounted control handle.
 ///  `file: std::fs::File` is taken BY VALUE (the worker now owns the open file).
-///  `play: bool` says whether to start playing once loaded.
 ///  `starting_gain: f32` is the gain the new track begins at.
 /// Why:
 ///       Count this load and hand its file,
-///      play intent and starting gain to the shared load order,
+///      and starting gain to the shared load order,
 ///  which closes the old output,
 ///  stores the starting gain,
 ///  opens the new decoder and starts its output.
@@ -843,16 +840,15 @@ pub(crate) fn worker_run<O: AudioOutput>(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function handleLoad(state: WorkerState, control: Control, file: File, play: boolean, startingGain: number): void {
+/// function handleLoad(state: WorkerState, control: Control, file: File, startingGain: number): void {
 ///   state.loadsHandled += 1;
-///   performLoad(new NativeLoadOutput(state, control, file, play), startingGain);
+///   performLoad(new NativeLoadOutput(state, control, file), startingGain);
 /// }
 /// ```
 fn handle_load<O: AudioOutput>(
     state: &mut WorkerState<O>,
     control: &Arc<Control>,
     file: std::fs::File,
-    play: bool,
     starting_gain: f32,
 ) {
     // What:     `state.loads_handled += 1;`. Count this load before any failure below.
@@ -863,19 +859,18 @@ fn handle_load<O: AudioOutput>(
     // state.loadsHandled += 1;
     // ```
     state.loads_handled += 1;
-    // What:     `let mut output = NativeLoadOutput { state, control, file: Some(file), play };` builds the
+    // What:     `let mut output = NativeLoadOutput { state, control, file: Some(file) };` builds the
     //           load-output implementation that wraps this worker's state and the opened file.
     // Why:      The shared load order drives the worker's real decoder and AAudio steps through it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const output = new NativeLoadOutput(state, control, file, play);
+    // const output = new NativeLoadOutput(state, control, file);
     // ```
     let mut output = NativeLoadOutput {
         state,
         control,
         file: Some(file),
-        play,
     };
     // What:     `perform_load(&mut output, starting_gain);` runs the shared load order: close the old output,
     //           store the starting gain, prepare the new decoder, and start its output.
@@ -1196,6 +1191,14 @@ fn reconfigure_output<O: AudioOutput>(
     // const callbackChannels = channels;
     // ```
     let callback_channels = channels as usize;
+    // What:     `let stream_load = state.loads_handled;` copies the number of the load this output is for.
+    // Why:      The callback compares it with the number of loads asked for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const streamLoad = state.loadsHandled;
+    // ```
+    let stream_load = state.loads_handled;
     // What:     `let stream = state.output.open(rate, channels, move |out: &mut [f32]| { ... })?;`.
     //           `move |out| { ... }` is a closure (an arrow function) that takes ownership of `cons`,
     //           `callback_control` and `callback_gain`; `out: &mut [f32]` is the lent block to fill,
@@ -1218,6 +1221,19 @@ fn reconfigure_output<O: AudioOutput>(
         // ```ts
         // renderBlock(cons, out, callbackControl, callbackChannels, callbackGain);
         // ```
+        // What:     `out.fill(0.0); return;` writes silence over the block and leaves the closure,
+        //           when a later load than this output's has been asked for.
+        // Why:      The play wish now belongs to that later track.
+        //           One atomic read: the audio thread neither locks nor allocates.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (Atomics.load(callbackControl.loadsRequested, 0) > streamLoad) return out.fill(0);
+        // ```
+        if callback_control.loads_requested.load(Ordering::Acquire) > stream_load {
+            out.fill(0.0);
+            return;
+        }
         render_block(&mut cons, out, &callback_control, callback_channels, &mut callback_gain);
     })?;
     // What:     `state.stream = Some(stream);`. Store the started stream in the field,

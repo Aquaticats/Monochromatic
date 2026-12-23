@@ -709,20 +709,22 @@ class RustEngine(context: Context) : AudioEngine {
             // ```
             .build()
 
-    // What:     `private var resumeOnFocusGain: Boolean = false` declares a private reassignable
-    //           boolean, initial `false`.
-    // Why:      Set when a transient focus loss paused mid-play, so a later focus GAIN resumes; a
-    //           permanent loss or a user pause clears it.
+    // What:     `private val transport: TransportWish = TransportWish(...)` builds the one place that takes a play
+    //           or a pause. Each `{ ... }` is a small function handed in; `name = value` names the argument.
+    // Why:      A pause from the audio focus or from pulled headphones has to reach a load still opening as well
+    //           as the native engine.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // private resumeOnFocusGain = false;
+    // private readonly transport = new TransportWish(() => this.pendingLoad, ...);
     // ```
-    /**
-     * Defines resume on focus gain value for this music-player component; the TypeScript-oriented notes above
-     * explain its source and use.
-     */
-    private var resumeOnFocusGain: Boolean = false
+    /** Where every play and pause goes; see [TransportWish]. */
+    private val transport: TransportWish = TransportWish(
+        opening = { pendingLoad },
+        engineWishesToPlay = { NativeBridge.nativeEnginePlayWhenReady(handle) },
+        enginePlay = { NativeBridge.nativeEnginePlay(handle) },
+        enginePause = { NativeBridge.nativeEnginePause(handle) },
+    )
 
     // What:     `private var userVolume: Float = 1.0f` declares the volume the user chose, initial full volume.
     // Why:      A duck lowers the volume the engine plays at but must not forget the user's choice, so `setVolume`
@@ -792,23 +794,14 @@ class RustEngine(context: Context) : AudioEngine {
             // if (intent?.action === AudioManager.ACTION_AUDIO_BECOMING_NOISY) { ... }
             // ```
             if (intent?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
-                // What:     `resumeOnFocusGain = false` clears the resume flag.
-                // Why:      A deliberate unplug-pause should NOT auto-resume on a later focus gain.
+                // What:     `transport.pauseForGood()` pauses the load still opening and the engine.
+                // Why:      Audio must not come from the phone speaker, and a later focus gain must not resume it.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // this.resumeOnFocusGain = false;
+                // this.transport.pauseForGood();
                 // ```
-                resumeOnFocusGain = false
-                // What:     `NativeBridge.nativeEnginePause(handle)` calls the native pause via the JNI
-                //           bridge, passing the opaque `handle`.
-                // Why:      Pause playback so audio does not blast from the phone speaker.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // NativeBridge.nativeEnginePause(this.handle);
-                // ```
-                NativeBridge.nativeEnginePause(handle)
+                transport.pauseForGood()
             }
         }
     }
@@ -905,6 +898,7 @@ class RustEngine(context: Context) : AudioEngine {
      */
     override fun load(uri: String, play: Boolean, savedSessionGain: Float?) {
         Log.i(LOG_TAG, "RustEngine.load ${uri.substringAfterLast('/')} play=$play")
+        transport.personSpoke()
         unloaded = false
         /** Number of this load; a later load makes every answer to this one stale. */
         val generation: Int = ++loadGeneration
@@ -1086,7 +1080,7 @@ class RustEngine(context: Context) : AudioEngine {
         pendingLoad = null
         if (outcome !is DescriptorOutcome.Opened) {
             Log.w(LOG_TAG, "could not open a descriptor for ${load.uri}: $outcome")
-            NativeBridge.nativeEnginePause(handle)
+            transport.pauseForGood()
             onLoadFailed?.invoke(
                 load.uri,
                 if (outcome == DescriptorOutcome.TimedOut) LoadFailure.TIMED_OUT else LoadFailure.UNREADABLE,
@@ -1297,6 +1291,7 @@ class RustEngine(context: Context) : AudioEngine {
      * call shape and effects.
      */
     override fun play() {
+        transport.personSpoke()
         /** The load still opening its file, whose start state this call changes. */
         val load: PendingLoad? = pendingLoad
         if (load != null) {
@@ -1335,15 +1330,14 @@ class RustEngine(context: Context) : AudioEngine {
      * call shape and effects.
      */
     override fun pause() {
-        pendingLoad?.play = false
-        // What:     `NativeBridge.nativeEnginePause(handle)` calls the native pause via JNI.
-        // Why:      Pause native playback.
+        // What:     `transport.pauseForGood()` pauses the load still opening and the native engine.
+        // Why:      A pause from a person or the player also ends any wish to resume after an interruption.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // NativeBridge.nativeEnginePause(this.handle);
+        // this.transport.pauseForGood();
         // ```
-        NativeBridge.nativeEnginePause(handle)
+        transport.pauseForGood()
     }
 
     // What:     `override fun seekTo(positionSec: Double) { ... }` implements `AudioEngine.seekTo`, taking
@@ -1515,6 +1509,7 @@ class RustEngine(context: Context) : AudioEngine {
     /** Pauses the native engine, zeroes position and duration until the next load, and cancels a pending load. */
     override fun unload() {
         Log.i(LOG_TAG, "RustEngine.unload")
+        transport.personSpoke()
         loadGeneration += 1
         pendingLoad = null
         unloaded = true
@@ -1561,14 +1556,7 @@ class RustEngine(context: Context) : AudioEngine {
         resolveScope.cancel()
         // Stop an in-flight descriptor open and its watchdog, so neither outlives the engine.
         descriptorOpener.close()
-        // What:     `resumeOnFocusGain = false` clears the resume flag.
-        // Why:      No resume should happen during/after teardown.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.resumeOnFocusGain = false;
-        // ```
-        resumeOnFocusGain = false
+        transport.personSpoke()
         // What:     `audioManager.abandonAudioFocusRequest(focusRequest)` gives up the audio focus the
         //           engine held.
         // Why:      Release focus back to the system on teardown.
@@ -1684,27 +1672,18 @@ class RustEngine(context: Context) : AudioEngine {
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // case AudioManager.AUDIOFOCUS_LOSS: { this.resumeOnFocusGain = false;
-            // NativeBridge.nativeEnginePause(this.handle); this.audioManager.abandonAudioFocusRequest(focusRequest);
-            // break; }
+            // case AudioManager.AUDIOFOCUS_LOSS: { this.transport.pauseForGood();
+            // this.audioManager.abandonAudioFocusRequest(focusRequest); break; }
             // ```
             AudioManager.AUDIOFOCUS_LOSS -> {
-                // What:     `resumeOnFocusGain = false` clears the resume flag.
-                // Why:      A permanent loss should not auto-resume later.
+                // What:     `transport.pauseForGood()` pauses and drops any wish to resume.
+                // Why:      Another app plays now, and a later gain must not start this one again.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // this.resumeOnFocusGain = false;
+                // this.transport.pauseForGood();
                 // ```
-                resumeOnFocusGain = false
-                // What:     `NativeBridge.nativeEnginePause(handle)` pauses native playback via JNI.
-                // Why:      Stop playing on the permanent loss.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // NativeBridge.nativeEnginePause(this.handle);
-                // ```
-                NativeBridge.nativeEnginePause(handle)
+                transport.pauseForGood()
                 // What:     `ducked = false` and `applyVolume()` put the user volume back.
                 // Why:      Focus is given up for good, so no gain event will end a duck that was in progress.
                 //
@@ -1754,35 +1733,24 @@ class RustEngine(context: Context) : AudioEngine {
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT: { this.resumeOnFocusGain =
-            // NativeBridge.nativeEngineIsPlaying(this.handle); NativeBridge.nativeEnginePause(this.handle); break; }
+            // case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT: { this.transport.pauseForAWhile(); break; }
             // ```
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
-                // What:     `resumeOnFocusGain = NativeBridge.nativeEngineIsPlaying(handle)` records whether we
-                //           are currently playing (so we know whether to resume on a later gain).
-                // Why:      Only resume after a transient loss if we were actually playing when it hit.
+                // What:     `transport.pauseForAWhile()` notes whether playing was wanted, then pauses.
+                // Why:      The end of the interruption resumes only what it interrupted.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // this.resumeOnFocusGain = NativeBridge.nativeEngineIsPlaying(this.handle);
+                // this.transport.pauseForAWhile();
                 // ```
-                resumeOnFocusGain = NativeBridge.nativeEngineIsPlaying(handle)
-                // What:     `NativeBridge.nativeEnginePause(handle)` pauses native playback via JNI.
-                // Why:      Pause for the duration of the transient interruption.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // NativeBridge.nativeEnginePause(this.handle);
-                // ```
-                NativeBridge.nativeEnginePause(handle)
+                transport.pauseForAWhile()
             }
             // What:     `AudioManager.AUDIOFOCUS_GAIN -> { ... }` is the arm for (re)gaining focus.
             // Why:      The interruption ended; resume only if a transient loss had paused us.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // case AudioManager.AUDIOFOCUS_GAIN: { if (this.resumeOnFocusGain) { this.resumeOnFocusGain = false;
-            // NativeBridge.nativeEnginePlay(this.handle); } break; }
+            // case AudioManager.AUDIOFOCUS_GAIN: { ...; this.transport.resumeAfterInterruption(); break; }
             // ```
             AudioManager.AUDIOFOCUS_GAIN -> {
                 // What:     `ducked = false` and `applyVolume()` put the user volume back.
@@ -1794,31 +1762,15 @@ class RustEngine(context: Context) : AudioEngine {
                 // ```
                 ducked = false
                 applyVolume()
-                // What:     `if (resumeOnFocusGain) { ... }` resumes only when the resume flag is set.
-                // Why:      Do not auto-start playback the user never had going.
+                // What:     `transport.resumeAfterInterruption()` starts again only if the interruption paused
+                //           wanted playing and nobody spoke since.
+                // Why:      Do not auto-start playback a person paused or never had going.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // if (this.resumeOnFocusGain) { ... }
+                // this.transport.resumeAfterInterruption();
                 // ```
-                if (resumeOnFocusGain) {
-                    // What:     `resumeOnFocusGain = false` clears the flag now that we are resuming.
-                    // Why:      One-shot: do not resume again on a later gain.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // this.resumeOnFocusGain = false;
-                    // ```
-                    resumeOnFocusGain = false
-                    // What:     `NativeBridge.nativeEnginePlay(handle)` resumes native playback via JNI.
-                    // Why:      Continue the track that the transient loss paused.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // NativeBridge.nativeEnginePlay(this.handle);
-                    // ```
-                    NativeBridge.nativeEnginePlay(handle)
-                }
+                transport.resumeAfterInterruption()
             }
         }
     }

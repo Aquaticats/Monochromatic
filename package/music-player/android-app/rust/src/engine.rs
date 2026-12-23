@@ -438,6 +438,18 @@ pub(crate) struct Control {
     /// failedLoad: SharedU64; // 0 = none failed
     /// ```
     pub(crate) failed_load: AtomicU64,
+    /// What:
+    ///     `loads_requested: AtomicU64` counts the loads the engine's caller has asked for,
+    ///     written before the load is queued for the worker.
+    /// Why:
+    ///     An output built for an earlier load stays silent once a later one is asked for,
+    ///     so the play or pause given with the later load cannot make the earlier track sound.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// loadsRequested: SharedU64;
+    /// ```
+    pub(crate) loads_requested: AtomicU64,
 }
 
 /// What:
@@ -586,6 +598,14 @@ impl Control {
             // failedLoad: makeSharedU64(0),
             // ```
             failed_load: AtomicU64::new(0),
+            // What:     Another atomic counter starting at 0.
+            // Why:      Nothing has been asked for yet.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // loadsRequested: makeSharedU64(0),
+            // ```
+            loads_requested: AtomicU64::new(0),
         };
     }
 
@@ -640,19 +660,21 @@ impl Control {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type Command =
-///   | { kind: "load"; file: FileHandle; play: boolean; startingGain: number }
+///   | { kind: "load"; file: FileHandle; startingGain: number }
 ///   | { kind: "setGain"; gain: number }
 ///   | { kind: "seek"; positionSec: number }
 ///   | { kind: "quit" };
 /// ```
 pub(crate) enum Command {
     /// What:
-    ///      `Load(std::fs::File, bool, f32)`.
-    ///  A tuple variant carrying THREE inner values:
+    ///      `Load(std::fs::File, f32)`.
+    ///  A tuple variant carrying TWO inner values:
     ///           a `std::fs::File` (an OWNED open file handle,
     ///  here backed by a duplicate of the `content://` fd Kotlin passed),
-    ///  a `bool` (whether to start playing immediately),
     ///  and an `f32` starting gain.
+    ///  Whether to play is not carried:
+    ///      `Engine` writes that itself,
+    ///      in the order its caller speaks.
     ///  `std::fs::File` owns its fd and closes it on drop.
     ///  The gain is `f32` (not `f64`) because the audio engine and Kotlin's `Float` both use 32-bit floats.
     /// Why:
@@ -663,7 +685,7 @@ pub(crate) enum Command {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// { kind: "load"; file: FileHandle; play: boolean; startingGain: number }
+    /// { kind: "load"; file: FileHandle; startingGain: number }
     /// ```
     Load(
         /// What:
@@ -685,19 +707,6 @@ pub(crate) enum Command {
         std::fs::File,
         /// What:
         ///      Second field `.1` of the `Load` variant:
-        ///  a `bool` flag,
-        ///  `true` to start playing immediately and `false` to load paused.
-        /// Why:
-        ///       Lets a single `Load` command both open the file and set the initial transport state,
-        ///  with no second round-trip down the channel.
-        ///
-        /// In TS you'd write (pseudocode):
-        /// ```ts
-        /// // the `play: boolean` payload of { kind: "load" }
-        /// ```
-        bool,
-        /// What:
-        ///      Third field `.2` of the `Load` variant:
         ///  an `f32` starting gain (32-bit float;
         ///      sibling `f64` would need needless precision for a normalization gain).
         /// Why:
@@ -1080,8 +1089,21 @@ impl Engine {
         // this.playIntent = play;
         // ```
         self.play_intent = play;
-        // What:     `self.tx.send(Command::Load(file, play, starting_gain)) .map_err(PlayerError::engine_worker_gone)?;`.
-        //           `Command::Load(file, play, starting_gain)` is a WRAPPER CONSTRUCTOR building the `Load`
+        // What:     `.fetch_add(1, Ordering::Release)` adds one to the shared counter as one step.
+        //           `.store(play, Ordering::Release)` then writes whether to play.
+        // Why:      The count goes first, so the old output is silent before the new wish reaches it.
+        //           The wish is written here and never by the worker, so a `play` or `pause`
+        //           given while the worker is still opening the file is not overwritten.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // Atomics.add(this.control.loadsRequested, 0, 1);
+        // Atomics.store(this.control.playing, 0, play);
+        // ```
+        self.control.loads_requested.fetch_add(1, Ordering::Release);
+        self.control.playing.store(play, Ordering::Release);
+        // What:     `self.tx.send(Command::Load(file, starting_gain)) .map_err(PlayerError::engine_worker_gone)?;`.
+        //           `Command::Load(file, starting_gain)` is a WRAPPER CONSTRUCTOR building the `Load`
         //           variant (it MOVES the owned `file` into the message). `self.tx.send(...)`
         //           returns a `Result` that errs only if the worker is gone. `.map_err(...)`
         //           takes the named function `PlayerError::engine_worker_gone` (it ignores the
@@ -1094,13 +1116,13 @@ impl Engine {
         // In TS you'd write (pseudocode):
         // ```ts
         // try {
-        //   this.tx.send({ kind: "load", file, play, startingGain: starting_gain });
+        //   this.tx.send({ kind: "load", file, startingGain: starting_gain });
         // } catch {
         //   throw new PlayerError.Unsupported("engine worker gone");
         // }
         // ```
         self.tx
-            .send(Command::Load(file, play, starting_gain))
+            .send(Command::Load(file, starting_gain))
             .map_err(PlayerError::engine_worker_gone)?;
         // What:     `Ok(())`. `Ok(...)` wraps the success channel of `Result`, and `()` is
         //           the unit value ("nothing"). No trailing `;`, so this is the tail
@@ -1399,8 +1421,8 @@ impl Engine {
         // What:     `self.control.playing.load(Ordering::Acquire) &&
         //           !self.control.ended.load(Ordering::Acquire)`. Two atomic
         //           `.load(Ordering::Acquire)` reads combined with `&&` (boolean AND). The
-        //           `!` before the second is boolean NOT: "playing AND not ended". Tail
-        //           expression, so it is the return value.
+        //           `!` before the second is boolean NOT: "playing AND not ended". The third asks
+        //           that a track is loaded (rate 0 means none). Tail expression, so it is the return value.
         // Why:      A track that played to its end is "not playing" even though the play
         //           gate may still be set, so we AND in `!ended`.
         //
@@ -1411,7 +1433,8 @@ impl Engine {
         // );
         // ```
         return self.control.playing.load(Ordering::Acquire)
-            && !self.control.ended.load(Ordering::Acquire);
+            && !self.control.ended.load(Ordering::Acquire)
+            && self.control.rate.load(Ordering::Acquire) != 0;
     }
 
     /// What:

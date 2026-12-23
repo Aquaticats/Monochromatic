@@ -1,0 +1,76 @@
+package dev.monochromatic.musicplayer
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The last word on playing or pausing reaches the load still opening as well as the engine. */
+class TransportWishTest {
+    private var opening: PendingLoad? = null
+    private var enginePlaying: Boolean = false
+    private val wish = TransportWish(
+        opening = { opening },
+        engineWishesToPlay = { enginePlaying },
+        enginePlay = { enginePlaying = true },
+        enginePause = { enginePlaying = false },
+    )
+
+    private fun openingLoad(): PendingLoad {
+        val load = PendingLoad(generation = 1, uri = "a", play = true)
+        opening = load
+        return load
+    }
+
+    @Test
+    fun pulledHeadphonesPauseALoadStillOpening() {
+        val load: PendingLoad = openingLoad()
+        wish.pauseForGood()
+        assertFalse(load.play)
+        wish.resumeAfterInterruption()
+        assertFalse(load.play)
+    }
+
+    @Test
+    fun aCallThatEndsBeforeTheFileArrivesLeavesTheLoadPlaying() {
+        val load: PendingLoad = openingLoad()
+        wish.pauseForAWhile()
+        assertFalse(load.play)
+        wish.resumeAfterInterruption()
+        assertTrue(load.play)
+    }
+
+    @Test
+    fun aSecondInterruptionKeepsWhatTheFirstNoted() {
+        enginePlaying = true
+        wish.pauseForAWhile()
+        wish.pauseForAWhile()
+        wish.resumeAfterInterruption()
+        assertEquals(true, enginePlaying)
+    }
+
+    @Test
+    fun aPauseGivenDuringAnInterruptionIsNotUndoneByItsEnd() {
+        enginePlaying = true
+        wish.pauseForAWhile()
+        wish.pauseForGood()
+        wish.resumeAfterInterruption()
+        assertFalse(enginePlaying)
+    }
+
+    @Test
+    fun aPersonsNewRequestDropsTheInterruptedWish() {
+        enginePlaying = true
+        wish.pauseForAWhile()
+        wish.personSpoke()
+        wish.resumeAfterInterruption()
+        assertFalse(enginePlaying)
+    }
+
+    @Test
+    fun anInterruptionOfAPausedPlayerResumesNothing() {
+        wish.pauseForAWhile()
+        wish.resumeAfterInterruption()
+        assertFalse(enginePlaying)
+    }
+}
