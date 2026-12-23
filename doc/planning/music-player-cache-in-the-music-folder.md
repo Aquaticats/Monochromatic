@@ -36,6 +36,9 @@ which stays for libraries that cannot be written.
   "Warn when user opens a dir that's read-only and its implications.
   In the warning,
   link to our gh's appropriate doc page or something."
+  And:
+  "For example,
+  I believe Android media store is read-only?"
 
 Earlier words that still hold:
 "nothing ever should block showing the tracks.",
@@ -152,7 +155,7 @@ It says what is kept where,
 who can read it,
 what is lost when the folder cannot be written,
 and how to change that on each system.
-The page has to stand on `main` before a build that links to it is given to anyone.
+The page has to be in the release its app links to.
 
 Taken by the session,
 open to the owner's veto:
@@ -163,9 +166,20 @@ open to the owner's veto:
   it appears again.
 - Settings keeps one line about it for as long as it is true,
   with the same link.
-- Android without a chosen folder gets no warning,
-  because nobody opened a folder there;
-  Settings and the page say what choosing one brings.
+- Android's media library counts as a folder that cannot be written,
+  and warns the same way:
+  when somebody lets the app use it,
+  and once for people who already do.
+  It is not read-only in every sense:
+  [Android's guide](https://developer.android.com/training/data-storage/shared/media)
+  lets an app add media files of its own,
+  and change those of others with the user's consent.
+  But it has no folder that is the library,
+  so there is no place for the cache beside the music.
+  The way out there is a button that chooses the music folder.
+- The link names the release the app was built as (`music-player-v<version>`),
+  as the release notes do,
+  so the page fits the app somebody has.
 
 How it looks is shown to the owner in pictures from the running apps before it is settled.
 
