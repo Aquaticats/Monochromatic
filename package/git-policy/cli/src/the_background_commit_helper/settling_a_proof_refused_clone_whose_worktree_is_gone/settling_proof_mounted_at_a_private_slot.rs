@@ -83,8 +83,7 @@ const PRIVATE_SETTLE_SLOT_PREFIX: &str = "cli-git-settle-";
 pub const SETTLE_STOP_VARIABLE: &str = "CLI_GIT_TEST_ONLY_SETTLE_STOP_AT";
 
 /// What:
-///     `libc::raise(libc::SIGKILL)` makes this process send itself the signal that ends it
-///     at once,
+///     `libc::raise(libc::SIGKILL)` makes this process send itself the signal that ends it at once,
 ///     with no cleanup code run.
 ///     `unsafe` marks a call into C that the compiler cannot check.
 ///     `.as_deref()` views the owned `Option<String>` as `Option<&str>`,

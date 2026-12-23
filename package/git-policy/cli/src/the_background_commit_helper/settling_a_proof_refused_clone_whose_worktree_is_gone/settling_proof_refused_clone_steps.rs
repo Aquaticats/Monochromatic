@@ -56,7 +56,7 @@ use std::path::Path;
 ///   | { kind: 'refused'; slot; reason };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub enum SettledCloneEnd {
+pub(crate) enum SettledCloneEnd {
     /// The clone,
     /// its own snapshots,
     /// the origin snapshot and the records are gone.
@@ -148,7 +148,7 @@ fn listed_settling_slots(home: &Path) -> Result<Vec<String>, String> {
 ///
 /// # Errors
 /// The clone record folder cannot be listed.
-pub fn proof_refused_slots_whose_worktree_is_gone(
+pub(crate) fn proof_refused_slots_whose_worktree_is_gone(
     common_dir: &Path,
 ) -> Result<Vec<String>, String> {
     let home = home_folder(common_dir);

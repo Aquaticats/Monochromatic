@@ -1,11 +1,26 @@
 //! What:
-//!     The live arms where the commit service dies while it proves a gone worktree's clone
-//!     at the private slot.
+//!     The live arms where the commit service dies while it proves a gone worktree's clone at the private slot.
 //! Why:
 //!     A dead service leaves the clone's slot property naming the private slot,
 //!     and these arms show what the next pass and the next `git worktree add` do with that.
 
-/// Import the helper that starts a child the test run owns.
+/// Import the starter of a test in a process of its own.
+/// What:
+///     `started` runs one test of this test program in a new process;
+///     `ChildTest` names that test and what the process is given.
+/// Why:
+///     Only a process of its own can be killed while the test goes on,
+///     and this is the one place the repository starts a test program from itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ChildTest, started } from './child-test-process';
+/// ```
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::{
+    ChildTest,
+    started,
+};
+/// Import the helper that starts a command the test run owns.
 /// What:
 ///     `spawn_owned` starts a `Command` and ties the child's life to the test run.
 /// Why:
@@ -52,6 +67,19 @@ use git_policy_cli::the_background_commit_helper::settling_a_proof_refused_clone
 /// // Built in: `child.signalCode`.
 /// ```
 use std::os::unix::process::ExitStatusExt as _;
+/// Import the text type of the operating system.
+/// What:
+///     `OsStr` is borrowed text as the operating system holds it,
+///     which need not be UTF-8.
+///     Its sibling is the always-UTF-8 `str`.
+/// Why:
+///     A child's environment is given in this type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a string.
+/// ```
+use std::ffi::OsStr;
 /// Import the type of a file path.
 /// What:
 ///     `PathBuf` is an owned path,
@@ -171,17 +199,27 @@ fn let_the_service_die(
 ) -> (ProofRefusedGoneClone, PathBuf) {
     fixture.clear_the_slot(name);
     let gone: ProofRefusedGoneClone = prepare_a_proof_refused_gone_clone(fixture, name, false);
-    // `.expect(...)` takes the value out of a `Result` and ends the test with this text on an error.
-    let program: PathBuf = std::env::current_exe().expect("the test program names itself");
-    let mut command: Command = Command::new(program);
-    command
-        .args([test, "--exact", "--nocapture"])
-        .env(CHILD_VARIABLE, fixture.common())
-        .env(SETTLE_STOP_VARIABLE, point)
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    // `&mut` lends the command so that starting it may change it.
-    let child: Child = spawn_owned(&mut command).expect("the dying service starts");
+    // `.as_os_str()` views a path as the text type of the operating system, without copying it.
+    let common: PathBuf = fixture.common();
+    // What:     `ChildTest { ..., ..ChildTest::default() }` fills the named fields
+    //           and takes every other one from the default.
+    // Why:      The child gets the repository to settle and the point to die at.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const child = started({ ...childTestDefaults, exactTest: test, environment });
+    // ```
+    let child: Child = started(ChildTest {
+        exact_test: test,
+        environment: &[
+            (CHILD_VARIABLE, common.as_os_str()),
+            // `OsStr::new` views ordinary text as the operating system's text type.
+            (SETTLE_STOP_VARIABLE, OsStr::new(point)),
+        ],
+        standard_output: Stdio::piped(),
+        standard_error: Stdio::piped(),
+        ..ChildTest::default()
+    });
     fixture.serve_the_real_handler_until_end(&child);
     let output: Output = output_of_the_started_child(child);
     assert_eq!(
@@ -208,8 +246,8 @@ fn let_the_service_die(
         point == "mounted",
         "whether the clone is mounted at the private slot after dying at {point}"
     );
-    // A pair is written as its two values in parentheses; no `;` makes it the answer.
-    (gone, folder)
+    // A pair is written as its two values in parentheses.
+    return (gone, folder);
 }
 
 /// What:

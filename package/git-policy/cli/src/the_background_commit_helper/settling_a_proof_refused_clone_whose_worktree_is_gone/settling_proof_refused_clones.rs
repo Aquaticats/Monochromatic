@@ -30,14 +30,12 @@ use super::settling_clone_pool::{
     TheSettleProofRequest,
 };
 use super::settling_proof_refused_clone_steps::{
+    SettledCloneEnd,
     leave_in_settling,
     own_snapshot_names,
+    proof_refused_slots_whose_worktree_is_gone,
     remove_the_settled_records,
     the_worktree_is_gone,
-};
-pub use super::settling_proof_refused_clone_steps::{
-    SettledCloneEnd,
-    proof_refused_slots_whose_worktree_is_gone,
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
@@ -287,7 +285,7 @@ fn settle_under_the_claim(
 ///
 /// # Errors
 /// The clone record folder cannot be listed or one slot's claim cannot be taken or released.
-pub fn settle_proof_refused_clones_with_the_worktree_gone(
+pub(crate) fn settle_proof_refused_clones_with_the_worktree_gone(
     common_dir: &Path,
     pool: &dyn SettlingClonePool,
 ) -> Result<Vec<SettledCloneEnd>, String> {

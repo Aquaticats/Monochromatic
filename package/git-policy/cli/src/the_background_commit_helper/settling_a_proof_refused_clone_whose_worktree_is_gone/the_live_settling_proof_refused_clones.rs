@@ -12,11 +12,11 @@
 //! const lines = settleTheLiveProofRefusedClones(commonDir);
 //! ```
 
-use super::settling_proof_refused_clones::{
+use super::settling_proof_refused_clone_steps::{
     SettledCloneEnd,
     proof_refused_slots_whose_worktree_is_gone,
-    settle_proof_refused_clones_with_the_worktree_gone,
 };
+use super::settling_proof_refused_clones::settle_proof_refused_clones_with_the_worktree_gone;
 use super::the_live_settling_clone_pool::TheLiveSettlingClonePool;
 use std::path::Path;
 

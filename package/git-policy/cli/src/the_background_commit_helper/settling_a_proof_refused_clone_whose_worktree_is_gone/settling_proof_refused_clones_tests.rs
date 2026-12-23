@@ -21,11 +21,11 @@ use super::settling_clone_pool::{
     TheSettleProofRequest,
 };
 use super::settling_proof_refused_clone_words::the_words_name_the_recorded_guid;
-use super::settling_proof_refused_clones::{
+use super::settling_proof_refused_clone_steps::{
     SettledCloneEnd,
     proof_refused_slots_whose_worktree_is_gone,
-    settle_proof_refused_clones_with_the_worktree_gone,
 };
+use super::settling_proof_refused_clones::settle_proof_refused_clones_with_the_worktree_gone;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::{
     fill_tree_name,
     publish_fill_tree,
