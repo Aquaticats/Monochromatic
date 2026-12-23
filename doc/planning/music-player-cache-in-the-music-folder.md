@@ -1,0 +1,128 @@
+# The music player keeps its cache in the music folder
+
+Status:
+asked for by the owner on 2026-12-23,
+being designed,
+nothing built.
+Where it applies,
+it replaces
+[the peak cache's privacy design](music-player-peak-cache-privacy-design.md),
+which stays for libraries that cannot be written.
+
+## What the owner decided on 2026-12-23
+
+- "New plan:
+  If music library dir is not read only,
+  store cache and whatever cleartext at root of music library dir;
+  fallback to the complex cache privacy dance if music library dir is read only."
+- On several devices writing to one folder,
+  asked with "one file per device,
+  all are read":
+  "One file per device,
+  all are read - but "all" sounds like doing more work than necessary?"
+- On what may stand there readable,
+  asked with only facts about the files,
+  or the last track and position too:
+  "The listening state too".
+- On opening a folder inside a library that has a cache:
+  "Use the cache of the dir above,
+  also this applies to Android.
+  Think!"
+
+Earlier words that still hold:
+"nothing ever should block showing the tracks.",
+"On a normal launch it should not even have to show the "loading your library" screen.",
+and "It should never enumerate all files (or files of a kind) one by one during normal (non-big-lib switch,
+change) operation."
+
+## Why it is sound
+
+The privacy design's goal was that the cache must not reveal what music somebody has.
+Beside the music it reveals nothing:
+whoever holds the folder sees the files.
+It also needs no keystore,
+no locks and no unlocking,
+so the list and the levels are there as soon as one file is read.
+
+"Nothing is written next to the music" in the privacy design was a conclusion of that design,
+not the owner's words.
+
+## What was measured
+
+- The owner's Pixel 6 holds a persisted grant for the chosen folder with reading and writing (mode 0x3).
+- The app never releases an earlier grant (no `releasePersistableUriPermission` in the package),
+  so after Music and then Music/Artist were chosen,
+  the app can still reach Music.
+- On the owner's computer the folder lies in `~/Plain`,
+  which a service syncs both ways with a storage of the owner's after every change.
+  So every write there starts a sync,
+  and what is written is uploaded.
+
+## What follows from the decisions
+
+Taken by the session,
+each open to the owner's veto:
+
+- One hidden folder at the root of the library holds everything the app writes.
+- Each installation makes a random number once and writes only files that carry it:
+  one with facts about the files,
+  one with the listening state.
+- A launch reads the device's own two files and nothing else before the library is shown.
+  Afterwards the app looks at the names,
+  sizes and times of the other devices' files,
+  and reads one only if it changed since it was last taken over.
+  What it brings goes into the device's own file,
+  so nothing is read twice.
+- Only levels and lengths are taken over from another device,
+  and only for a file that is here with the same size and time,
+  or the same content.
+  What is in the library is decided by the library.
+- The facts are the path below the root,
+  size,
+  time,
+  length,
+  level and content ID.
+- A file that is gone is taken out of the facts after a complete look at the folder,
+  so the cache does not go on naming deleted music.
+- The device's own listening state is used at a launch;
+  a device that has none yet takes the newest of the others.
+- Facts are written in batches when measuring pauses or ends.
+  The listening state is written when playback pauses or stops,
+  when the track changes,
+  and when the app leaves the front.
+  The position by the second stays a bare number in the app's own folder,
+  because each write into the music folder starts a sync.
+- Whether a library can be written is found out by writing,
+  not by its flags.
+  If a write fails later,
+  the app goes on with what it holds and falls back.
+- A folder inside a library with a cache uses that cache.
+  Desktop looks upward from the opened folder.
+  Android compares the opened folder with the folders it still holds a grant for,
+  and uses the nearest one above that has a cache.
+  A cache found further down,
+  in a folder that was once opened on its own,
+  is taken over once and left where it is.
+- Without one folder that is the library,
+  as on Android with the whole media library and no chosen folder,
+  the private cache stays.
+- Levels in today's encrypted cache are carried over the first time a library can be written.
+  The encrypted cache is not deleted.
+
+## What has to be tried before it is built
+
+- Android,
+  through a folder grant:
+  whether a hidden folder can be made,
+  how a file is replaced without a moment in which it is missing or half written,
+  how long reading a file of some megabytes takes at a cold start,
+  whether the media index leaves the hidden folder alone,
+  and whether the app's own writes wake its own watcher and start a rescan.
+- The file format:
+  what a launch with a few thousand,
+  a hundred thousand and a million tracks costs in time and memory,
+  what a small change writes,
+  what survives a write cut short,
+  and which library of the catalog does it with the least code of our own.
+- Sync programs:
+  what they do with a file that is replaced while they read it.
