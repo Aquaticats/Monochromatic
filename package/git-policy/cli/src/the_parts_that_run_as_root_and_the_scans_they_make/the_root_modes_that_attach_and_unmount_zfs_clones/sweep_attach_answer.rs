@@ -4,13 +4,14 @@
 //!  the answer of a mount that already stood at its slot,
 //!  the failure receipt of a rollback,
 //!  the retained mount that could not be taken down,
-//!  and the refusal that files nothing.
+//!  and the refusal that files no receipt except a slot-entries refusal's.
 //! Why:
 //!  A done mount files the mount identity a caller confirms,
 //!  a mount the rollback took down files the failed step,
 //!  a mount that could not be taken down is retained with both paths rather
 //!  than "nothing happened",
-//!  and a refusal files no receipt but an unavailable key's
+//!  and a refusal files no receipt except an unavailable key's or a slot folder holding other contents',
+//!  which files a `refused` receipt naming the `slot-entries` step so a waiting command stops nudging
 //!  (`doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
 //!  "Receipts for refusals").
 //!  It is its own file so a reader of the attach's answer need not read the unmount's or the first attach's
@@ -22,6 +23,7 @@
 //! ```
 
 use super::sweep_clone_check::VerifiedClone;
+use super::sweep_refused_clone_answers::refuse_a_request_with_a_receipt;
 use super::sweep_one_clone_answers::{
     answer_the_standing_mount,
     receipt_of,
@@ -33,7 +35,10 @@ use super::sweep_turn_context_and_outcome::{
     SweepContext,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_attach_step_answers::AttachStepOutcome;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_attach_step_answers::{
+    AttachStepOutcome,
+    SLOT_ENTRIES_STEP,
+};
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::{
     CloneMountReceipt,
     MountIntent,
@@ -143,6 +148,15 @@ pub(crate) fn answer_the_attach(
                 Some(word) => format!("{said} The call answered {word}."),
                 None => said,
             };
+            if step == SLOT_ENTRIES_STEP {
+                return refuse_a_request_with_a_receipt(
+                    context,
+                    verified,
+                    request,
+                    step.as_str(),
+                    with_errno,
+                );
+            }
             CloneOutcome::Refused {
                 name: verified.dataset_name.clone(),
                 slot: Some(verified.slot.clone()),

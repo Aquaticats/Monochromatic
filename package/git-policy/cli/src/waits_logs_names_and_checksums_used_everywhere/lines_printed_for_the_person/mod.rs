@@ -4,6 +4,8 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `how_many_paths_a_message_names.rs`:
+//!   how many paths one message names before it says how many more there are.
 //! - `the_queue_and_its_thread.rs`:
 //!   the queue a line waits in and the thread that writes it:
 //!   the value both ends of one queue share,
@@ -59,6 +61,9 @@
 //! ```ts
 //! // lines_printed_for_the_person/index.ts: one `export * from './file'` per module below.
 //! ```
+/// How many paths one message names before it says how many more there are.
+pub mod how_many_paths_a_message_names;
+
 /// Line-oriented debug and warning diagnostics on standard error:
 /// the door that chooses a level and asks for its line to be written.
 pub mod debug_and_warning_lines_on_standard_error;

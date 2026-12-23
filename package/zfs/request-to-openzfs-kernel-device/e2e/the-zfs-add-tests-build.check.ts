@@ -2,8 +2,9 @@
 //
 // What:
 //  drives the recipe's `zfs-add-build` step with a stand-in `podman`, `rustc` and `cargo-nextest`,
-//  then drives `zfs-add-arm`, `zfs-add-arm-account`, `zfs-add-boot-before` and `zfs-add-power-before` through the
-//  stand-in `mvm`, on two guest names with the same build folder, and reads every command the recipe asked for.
+//  then drives `zfs-add-arm`, `zfs-add-arm-account`, `zfs-add-boot-before`, `zfs-add-power-before` and
+//  `zfs-sweep-arm` through the stand-in `mvm`, on two guest names with the same build folder, and reads every command
+//  the recipe asked for; it also drives `zfs-sweep-pool` and reads the pool layout it makes.
 // Why stand-ins:
 //  the build image, the compiler and the VM provider are expensive or unavailable here; the recipe's own commands,
 //  pushes and guest shell lines are what this holds, and no claim about real `podman`, `rustc` or `mvm` rests on the
@@ -436,6 +437,57 @@ hold({
       .includes('CLI_GIT_ZFS_ADD_CUT_POWER=1',)
     && !powerRun.calls.join('\n',)
       .includes('cargo build',),
+},);
+
+const sweepPoolRun = await runPrebuiltArm({
+  step: 'zfs-sweep-pool',
+  machineName: 'guest-one',
+},);
+hold({
+  claim: `zfs-sweep-pool makes the plain sweep pool and an empty sweep checkout (said: ${sweepPoolRun.said})`,
+  holds: (sweepPoolRun.said === '')
+    && sweepPoolRun.calls.join('\n',)
+      .includes('zpool create -f -O mountpoint=none git-policy-cli-store /home/zfs-step-8-sweep-fixture/pool.img',)
+    && sweepPoolRun.calls.join('\n',)
+      .includes('mkdir --parents /root/sweep-checkout',),
+},);
+
+const sweepArmRun = await runPrebuiltArm({
+  step: 'zfs-sweep-arm',
+  machineName: 'guest-two',
+},);
+const sweepExecCalls = sweepArmRun.calls.join('\n',);
+hold({
+  claim: `zfs-sweep-arm installs the prebuilt archive and runs every sweep test without a compiler (said: ${sweepArmRun.said})`,
+  holds: (sweepArmRun.said === '')
+    && sweepExecCalls.includes(`cd ${ZFS_ADD_TESTS_GUEST_FOLDER}/${ZFS_ADD_TESTS_WORKSPACE_NAME}`,)
+    && sweepExecCalls.includes(`${prebuiltRunner} --test-threads 1 --no-fail-fast --status-level pass --filterset "test(zfs_sweep_guest::)"`,)
+    && sweepExecCalls.includes('CLI_GIT_ZFS_SWEEP_GUEST=guest-two',)
+    && sweepExecCalls.includes('CLI_GIT_ZFS_SWEEP_POOL=git-policy-cli-store',)
+    && sweepExecCalls.includes('CLI_GIT_ZFS_SWEEP_SBIN=/opt/openzfs-2.4.4/sbin',)
+    && sweepExecCalls.includes('CLI_GIT_ZFS_SWEEP_CHECKOUT=/root/sweep-checkout',)
+    && sweepExecCalls.includes('a_slot_folder_holding_files_is_refused_and_left_uncovered',)
+    && sweepExecCalls.includes('SWEEP slot-files refused slot=notes recorded=false mounted=false entry=person-notes.txt',)
+    && sweepExecCalls.includes('sha256sum --check --strict -',)
+    && !sweepExecCalls.includes('cargo build')
+    && !sweepExecCalls.includes('cargo nextest run')
+    && !sweepExecCalls.includes('rustc')
+    && !sweepExecCalls.includes('/root/.cargo/bin'),
+},);
+const sweepNoBuildRun = await runTheGuestRecipe({
+  scenario: {
+    name: 'zfs-sweep-arm without a build folder',
+    backend: 'libvirt',
+    machineName: 'guest-sweep-no-build',
+    controls: {},
+  },
+  step: 'zfs-sweep-arm',
+  standInPrograms: STAND_IN_PROGRAMS,
+},);
+hold({
+  claim: 'zfs-sweep-arm refuses a run that names no build folder before any guest call',
+  holds: sweepNoBuildRun.said.includes('--add-tests-build-dir',)
+    && sweepNoBuildRun.calls.length === 0,
 },);
 
 //endregion The prebuilt arms on two machines through the stand-in mvm

@@ -10,8 +10,7 @@
 ///  with variants from `Relaxed` through `Acquire`/`Release` to `SeqCst`.
 /// Why:
 ///       Publishing the new track's sample rate,
-///      channels and length to Kotlin and the realtime callback uses
-///           `Release`,
+///      channels and length to Kotlin and the realtime callback uses `Release`,
 ///      and the normalization-gain slot uses `Relaxed`.
 ///
 /// In TS you'd write (pseudocode):
@@ -27,8 +26,7 @@ use std::sync::atomic::Ordering;
 ///      and its `Source` trait.
 /// Why:
 ///       `prepare_new_source` opens a decoder and reads its spec,
-///      and `start_new_output` stores the decoder
-///           behind the trait.
+///      and `start_new_output` stores the decoder behind the trait.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

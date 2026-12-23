@@ -28,6 +28,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
     run_direct,
     run_wrapped,
+    without_the_zfs_route_section,
 };
 use git_policy_cli::the_doctor_report_of_your_setup::checking_that_your_setup_works::doctor_filesystem_the_lines_it_prints::SECTION_MARKER;
 use git_policy_cli::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::{
@@ -287,17 +288,19 @@ fn the_rollback_restores_the_ordinary_directory() {
     remove(&fixture);
 }
 
-/// The standard error from the first line of the filesystem section on.
+/// The standard error from the first line of the filesystem section on,
+/// up to the ZFS route section whose live machine facts another command changes.
 fn from_filesystem_section(text: &str) -> String {
     let start: usize = text
         .find(SECTION_MARKER)
         .expect("the filesystem section is on standard error");
-    return String::from(&text[start..]);
+    return without_the_zfs_route_section(&text[start..]);
 }
 
-/// The doctor ends its standard error with the filesystem section for the checkout's own filesystem,
+/// The doctor reports the filesystem section for the checkout's own filesystem after its fsmonitor line,
 /// keeps its exit status,
-/// and the section names the command that applies.
+/// and the section names the command that applies;
+/// the live ZFS route section that follows is left out of the comparison because another command changes its machine facts.
 #[test]
 fn the_doctor_ends_with_the_filesystem_section_and_keeps_its_status() {
     let fixture: Fixture = fixture("subvolume-doctor");

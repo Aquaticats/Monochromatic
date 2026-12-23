@@ -162,6 +162,32 @@ fn the_check_reads_nothing_without_a_folder_and_removes_an_answered_entry() {
     );
 }
 
+/// A refused receipt naming a slot holding foreign entries answers its request,
+/// so the unanswered entry and its repeated nudges stop until a new request is made.
+#[test]
+fn a_refused_slot_entries_receipt_retires_the_waiting_entry() {
+    let (requests, receipts, _root): (UnansweredRequests, ReceiptsFolder, PathBuf) =
+        folders("check-refused-slot-entries");
+    let _entry: EntryName = requests
+        .record_the_request(&waiting())
+        .expect("the control plants the entry the receipt answers");
+    let refused: CloneMountReceipt = CloneMountReceipt {
+        outcome: ReceiptOutcome::Refused,
+        failed_step: Some(String::from("slot-entries")),
+        said: Some(String::from("the slot folder holds a person's file")),
+        ..answered_receipt()
+    };
+    receipts
+        .publish(&refused)
+        .expect("the control files the refusal");
+    assert!(requests.stands(), "the planted entry stands");
+    check_at(&requests, &receipts);
+    assert!(
+        !requests.stands(),
+        "a refused receipt answers this request until a new nonce asks again"
+    );
+}
+
 /// An entry no receipt answers is left where it stands,
 /// because the trigger it is must survive a command that could not answer it.
 #[test]

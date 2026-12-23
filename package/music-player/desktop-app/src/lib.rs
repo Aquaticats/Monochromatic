@@ -1106,6 +1106,13 @@ pub mod theme_roles;
 pub mod controller_measures;
 
 /// What:
+/// `pub mod controller_visible_track_lookup;` the controller's visible-row and startable-track cache lookups.
+/// Why:
+/// the audio thread never waits for the cache actor,
+/// and a newer visible-row request replaces one that was not answered yet.
+pub mod controller_visible_track_lookup;
+
+/// What:
 ///      `pub mod scan_indicator;` the library scan progress indicator model (`src/scan_indicator.rs`).
 /// Why:
 ///       The indicator's text and visibility follow the scan state,

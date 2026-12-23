@@ -68,7 +68,12 @@ impl Fixture {
     fn read(&self) -> Result<PathBuf, GitPointerRefusal> {
         let folder: std::fs::File =
             std::fs::File::open(self.slot.as_path()).expect("the slot opens");
-        return read_the_slot_git_pointer(&folder, self.checkout.as_path(), "one");
+        return read_the_slot_git_pointer(
+            &folder,
+            self.slot.as_path(),
+            self.registration().as_path(),
+            "one",
+        );
     }
 }
 
@@ -92,6 +97,22 @@ fn a_pointer_that_names_the_registration_is_accepted() {
         .with_pointer(text.as_bytes())
         .read()
         .expect("the pointer is this checkout's registration");
+    assert_eq!(read, wanted);
+}
+
+/// A relative pointer Git writes under `--relative-paths` and `worktree.useRelativePaths`
+/// names the same registration when resolved against the slot folder it stands in.
+#[test]
+fn a_relative_pointer_naming_the_registration_is_accepted() {
+    let fixture: Fixture = Fixture::new("relative-accepted");
+    let wanted: PathBuf = fixture.registration();
+    // The bytes Git writes for a worktree at `.claude/worktrees/one` under `--relative-paths`:
+    // `../../../.git/worktrees/one`, measured 2026-12-23 with Git 2.56.1 in a throwaway repository.
+    let text: String = String::from("gitdir: ../../../.git/worktrees/one\n");
+    let read: PathBuf = fixture
+        .with_pointer(text.as_bytes())
+        .read()
+        .expect("a relative pointer is resolved against the slot folder");
     assert_eq!(read, wanted);
 }
 
@@ -168,7 +189,7 @@ fn a_file_that_is_no_pointer_is_refused() {
             "no-prefix",
             String::from("/fixture/checkout/.git/worktrees/one\n"),
         ),
-        ("relative", String::from("gitdir: .git/worktrees/one\n")),
+        ("relative-other", String::from("gitdir: .git/worktrees/one\n")),
         (
             "no-newline",
             String::from("gitdir: /fixture/checkout/.git/worktrees/one"),
@@ -180,25 +201,48 @@ fn a_file_that_is_no_pointer_is_refused() {
             .read()
             .expect_err("this is no pointer");
         assert!(
-            matches!(refusal, GitPointerRefusal::NotAPointer { .. }),
+            matches!(
+                refusal,
+                GitPointerRefusal::NotAPointer { .. }
+                    | GitPointerRefusal::AnotherRegistration { .. }
+            ),
             "{name}: {refusal:?}"
         );
     }
 }
 
-/// A path with a `..` component is refused rather than resolved.
+/// A path with a `..` component that leaves the slot for another registration is refused by name.
 #[test]
-fn a_pointer_with_a_parent_component_is_refused() {
+fn a_pointer_with_a_parent_component_naming_another_registration_is_refused() {
     let fixture: Fixture = Fixture::new("escape");
     let text: String = format!("gitdir: {}/../../../etc\n", fixture.checkout.display());
     let refusal: GitPointerRefusal = fixture
         .with_pointer(text.as_bytes())
         .read()
-        .expect_err("a parent component is not resolved");
+        .expect_err("another registration is not resolved into this slot");
     assert!(
-        matches!(refusal, GitPointerRefusal::NotAPointer { .. }),
+        matches!(refusal, GitPointerRefusal::AnotherRegistration { .. }),
         "{refusal:?}"
     );
+}
+
+/// A pointer naming a path with a control character is reported with that name encoded.
+#[test]
+fn a_pointer_naming_an_escaped_path_is_refused_with_the_name_encoded() {
+    let fixture: Fixture = Fixture::new("escaped-path");
+    let text: String = String::from("gitdir: /elsewhere/\u{1b}[31mred\n");
+    let refusal: GitPointerRefusal = fixture
+        .with_pointer(text.as_bytes())
+        .read()
+        .expect_err("another registration is refused");
+    assert!(
+        matches!(refusal, GitPointerRefusal::AnotherRegistration { .. }),
+        "{refusal:?}"
+    );
+    let said: String = refusal.message();
+    assert!(said.contains("\\033[31mred"), "{said}");
+    assert!(!said.contains('\u{1b}'), "the report holds no raw escape: {said:?}");
+    assert!(!said.contains('\n'), "the report holds no raw line end: {said:?}");
 }
 
 /// A pointer naming another checkout or another slot is another registration.
@@ -238,11 +282,10 @@ fn a_pointer_longer_than_the_bound_is_refused() {
     );
 }
 
-/// The read resolves nothing:
-/// the path it answers is the text the file held,
-/// which the caller compares.
+/// The read answers the registration path the pointer names,
+/// resolved lexically against the slot folder without touching the filesystem.
 #[test]
-fn the_read_answers_the_text_and_resolves_nothing() {
+fn the_read_answers_the_resolved_registration_without_touching_the_filesystem() {
     let fixture: Fixture = Fixture::new("text");
     let wanted: PathBuf = fixture.registration();
     let text: String = format!("gitdir: {}\n", wanted.display());

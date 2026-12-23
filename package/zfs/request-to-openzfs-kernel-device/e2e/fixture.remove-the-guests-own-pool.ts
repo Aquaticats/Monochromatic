@@ -25,6 +25,14 @@ export const batchPool = {
   root: '/home/zfs-step-16-batch-fixture',
 } as const;
 
+/**
+ The root sweep's guest test pool.
+ */
+export const sweepPool = {
+  pool: 'git-policy-cli-store',
+  root: '/home/zfs-step-8-sweep-fixture',
+} as const;
+
 //endregion Each recipe owns one file device in its own directory
 
 //region Commands run under the fixture's guest hostname check
@@ -41,7 +49,7 @@ export const batchPool = {
  removeGuestPool(batchPool);
  ```
  */
-export function removeGuestPool(fixture: typeof addPool | typeof batchPool,): readonly string[] {
+export function removeGuestPool(fixture: typeof addPool | typeof batchPool | typeof sweepPool,): readonly string[] {
   /**
    Use the device and the pool from the same recipe.
    */

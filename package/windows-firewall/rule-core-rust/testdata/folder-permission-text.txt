@@ -1,0 +1,37 @@
+# Words a person reads when wfwc checks who may change a folder
+
+=== Reading a folder's owner and rights
+cannot read the owner and ACL of C:\ProgramData\wfwc: Windows error 5
+cannot read the account identifier of an entry on C:\ProgramData\wfwc: bad sid
+cannot read the access entries of C:\ProgramData\wfwc: Windows error 87
+C:\ProgramData\wfwc has no DACL
+cannot inspect C:\ProgramData\wfwc: access denied
+
+=== Running the service from its program folder
+the program has no folder
+refusing to run from C:\Program Files\wfwc: it is a link or junction
+refusing to run from C:\Program Files: an ordinary account can replace or re-permission a folder above it
+refusing to run from C:\Program Files\wfwc: its owner can change its rights; move wfwc-svc.exe to a folder only administrators own
+refusing to run from C:\Program Files\wfwc: ordinary accounts can write or change it; move wfwc-svc.exe to a folder only administrators can write
+
+=== The service data folder and state file
+the data folder C:\ProgramData\wfwc is a link or junction; remove it so the service can create its own folder
+the data folder C:\ProgramData\wfwc is a link or junction; remove it before the service can trust it
+the data folder C:\ProgramData\wfwc is not a folder; run install to repair it
+the data folder C:\ProgramData\wfwc has the wrong owner or inherits permissions; run install to repair it
+the data folder C:\ProgramData\wfwc must be readable and writable only by the system account and administrators; run install to repair it
+the state file C:\ProgramData\wfwc\service-state.json is a link or junction; remove it before the service can trust it
+the state file C:\ProgramData\wfwc\service-state.json must be readable and writable only by the system account and administrators
+cannot create the data folder C:\ProgramData\wfwc: access denied
+cannot create C:\ProgramData\wfwc: access denied
+cannot list C:\ProgramData\wfwc: access denied
+cannot move the data path link aside: access denied
+cannot build the data folder ACL: bad sddl
+cannot set the data ACL on C:\ProgramData\wfwc: Windows error 5
+the built ACL has no DACL
+cannot parse the Administrators SID: bad sid
+cannot repair the data folder C:\ProgramData\wfwc: Windows error 5
+
+=== The install folder check
+the install folder is not there
+cannot read the folder permissions: access denied

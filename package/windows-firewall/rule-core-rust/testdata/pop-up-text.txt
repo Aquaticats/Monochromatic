@@ -1,0 +1,61 @@
+# Pop-up window text, accepted by the owner and measured in the design G recording
+
+=== Allow button
+Allow
+
+=== Block button while counting
+Block (30)
+Block (1)
+
+=== Block button after a choice stopped the countdown
+Block
+
+=== Time choices
+30 seconds
+5 minutes
+15 minutes
+30 minutes
+1 hour
+12 hours
+until the PC restarts
+forever
+
+=== Scope choices
+this program
+this program, only port 443
+this program, only UDP port 5353
+this program, only 20.42.65.92
+
+=== Message sentences
+was stopped from reaching 20.42.65.92, port 443.
+was stopped from reaching 2001:db8::1, port 5353 (UDP).
+
+=== Signer sentences
+Not signed.
+Signed by Lenovo. Your answer also covers its updates.
+
+=== Shortened path middle
+...
+
+=== Question and program diagnostics
+question is empty
+invalid question JSON: missing field `name`
+name is empty
+path is empty
+connection port or address is invalid
+cannot read standard input: bad pipe
+the pop-up window only runs on Windows
+cannot start the Slint backend: no display
+cannot create the pop-up: no component
+cannot show the pop-up: hidden
+the event loop failed: stopped
+the window closed without an answer
+the pop-up window did not appear
+cannot stop the event loop: no loop
+cannot show the choice list
+cannot show the choice list: no list
+cannot hide the choice list: no list
+cannot create the choice list: no component
+cannot style the choice list
+cannot write the answer: bad value
+wfwc-popup: cannot stop the event loop: no loop

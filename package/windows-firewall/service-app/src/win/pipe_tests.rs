@@ -1,0 +1,387 @@
+//! Controls for the pipe first-instance rule and silent-client limits.
+
+/// What:
+///     `super::*` brings the pipe server and first-instance helpers of `pipe.rs`
+///     into this test file,
+///     private names included.
+/// Why:
+///     The controls start the test pipe server through them and check the first-instance
+///     rule and connection limits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as pipe from './pipe.ts';
+/// ```
+use super::*;
+/// What:
+///     `create_pipe_instance` creates one local named-pipe instance with an SDDL permission
+///     list and an optional first-instance flag.
+/// Why:
+///     The control creates the same pipe name twice with the flag set and checks the second
+///     creation is refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { createPipeInstance } from './pipe_connection.ts';
+/// ```
+use crate::win::pipe_connection::create_pipe_instance;
+/// What:
+///     `client_connection_key` names the client user key used for connection limits,
+///     read from the server-side pipe handle.
+/// Why:
+///     The controls check that an anonymous client is still keyed by its process owner.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { clientConnectionKey } from './pipe_user_key.ts';
+/// ```
+use crate::win::pipe_user_key::client_connection_key;
+/// What:
+///     `OpenOptions` builds a file open with explicit flags such as read and write.
+/// Why:
+///     The silent-client control opens the read pipe directly as a file to connect
+///     forty clients that send a request and never read the answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `fs.openSync(path, 'r+')`.
+/// ```
+use std::fs::OpenOptions;
+/// What:
+///     `Instant` is a monotonic clock used to measure elapsed time,
+///     imported as `PipeInstant`;
+///     its sibling `SystemTime` is a wall clock.
+/// Why:
+///     The silent-client controls measure how long the honest client waits with `Instant::now()`
+///     and `elapsed` without the test name clashing with any `Instant` in this file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `performance.now()`.
+/// ```
+use std::time::Instant as PipeInstant;
+/// What:
+///     `ClientMessage` is one framed message,
+///     `PROTOCOL_VERSION` its version number,
+///     `READ_PIPE_NAME` the read pipe's name,
+///     `Request` the request value,
+///     `encode_client_message` turns a message into its body bytes,
+///     and `write_frame` writes one length-prefixed frame to a stream.
+/// Why:
+///     The controls open `READ_PIPE_NAME` as a client,
+///     send one `ClientMessage`
+///     with `Request::ReadState` encoded by `encode_client_message` through `write_frame`,
+///     and call the honest read request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ClientMessage, PROTOCOL_VERSION, READ_PIPE_NAME, Request, encodeClientMessage,
+///   writeFrame } from 'wfwc-service-messages';
+/// ```
+use wfwc_service_messages::{
+    ClientMessage,
+    PROTOCOL_VERSION,
+    READ_PIPE_NAME,
+    Request,
+    encode_client_message,
+    write_frame,
+};
+/// What:
+///     `windows::Win32::Foundation::{ CloseHandle, HANDLE }` release test pipe handles.
+/// Why:
+///     The test server instances are closed after each check.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Native Win32 handle helpers.
+/// ```
+use windows::Win32::Foundation::CloseHandle;
+
+/// The second creation with the first-instance flag is refused.
+#[test]
+fn first_pipe_instance_flag_refuses_second_instance() {
+    let name: &str = r"\\.\pipe\wfwc-review-first-instance-test";
+    let first = create_pipe_instance(name, READ_CHANNEL_SDDL, true);
+    assert!(first.is_ok());
+    let second = create_pipe_instance(name, READ_CHANNEL_SDDL, true);
+    assert!(second.is_err());
+    // SAFETY: the first handle was created by this test and is closed once.
+    unsafe {
+        if let Ok(handle) = first {
+            let _ = CloseHandle(handle);
+        }
+    }
+}
+
+/// A client at the anonymous level is still keyed by its process owner with a small cap.
+#[test]
+fn anonymous_level_client_gets_process_owner_key() {
+    let name: &str = r"\\.\pipe\wfwc-review-anonymous-key-test";
+    let key: Option<String> = connect_and_read_key(
+        name,
+        windows::Win32::Storage::FileSystem::SECURITY_ANONYMOUS,
+    );
+    let found: String = key.expect("anonymous client must still have a process owner key");
+    assert!(found.starts_with("untrusted:"), "got {found}");
+}
+
+/// A plain client opening with dynamic tracking is also keyed by its process owner.
+#[test]
+fn plain_dynamic_tracking_client_gets_process_owner_key() {
+    let name: &str = r"\\.\pipe\wfwc-review-dynamic-key-test";
+    let key: Option<String> = connect_and_read_key(
+        name,
+        windows::Win32::Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES(0),
+    );
+    let found: String = key.expect("dynamic tracking client must still have a process owner key");
+    assert!(found.starts_with("untrusted:"), "got {found}");
+}
+
+/// A client asking for identification only still shares the key of the same user at impersonation level.
+#[test]
+fn same_user_with_identification_level_shares_the_key() {
+    let impersonation_name: &str = r"\\.\pipe\wfwc-review-level-key-test";
+    let first: Option<String> = connect_and_read_key(
+        impersonation_name,
+        windows::Win32::Storage::FileSystem::SECURITY_IMPERSONATION,
+    );
+    let second: Option<String> = connect_and_read_key(
+        impersonation_name,
+        windows::Win32::Storage::FileSystem::SECURITY_IMPERSONATION,
+    );
+    let identification: Option<String> = connect_and_read_key(
+        impersonation_name,
+        windows::Win32::Storage::FileSystem::SECURITY_IDENTIFICATION,
+    );
+    assert!(first.is_some());
+    assert_eq!(first, second);
+    assert_eq!(first, identification);
+}
+
+/// Opens one client with the given impersonation level flags and returns the server's user key.
+fn connect_and_read_key(
+    name: &str,
+    security_flags: windows::Win32::Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES,
+) -> Option<String> {
+    let wide: Vec<u16> = name.encode_utf16().chain(std::iter::once(0)).collect();
+    let server = create_pipe_instance(name, READ_CHANNEL_SDDL, true);
+    assert!(server.is_ok());
+    let Ok(server_handle) = server else {
+        return None;
+    };
+    let flags = windows::Win32::Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES(
+        security_flags.0 | windows::Win32::Storage::FileSystem::SECURITY_SQOS_PRESENT.0,
+    );
+    let client_thread = std::thread::spawn(move || {
+        // SAFETY: opens the test pipe with the requested impersonation level.
+        let client = unsafe {
+            windows::Win32::Storage::FileSystem::CreateFileW(
+                windows::core::PCWSTR(wide.as_ptr()),
+                windows::Win32::Storage::FileSystem::FILE_READ_DATA.0
+                    | windows::Win32::Storage::FileSystem::FILE_WRITE_DATA.0,
+                windows::Win32::Storage::FileSystem::FILE_SHARE_NONE,
+                None,
+                windows::Win32::Storage::FileSystem::OPEN_EXISTING,
+                flags,
+                None,
+            )
+        };
+        assert!(client.is_ok());
+        std::thread::sleep(std::time::Duration::from_millis(400));
+        // SAFETY: closes this test's client handle once.
+        if let Ok(handle) = client {
+            unsafe {
+                let _ = CloseHandle(handle);
+            }
+        }
+    });
+    // SAFETY: connects one waiting server instance to the test client.
+    let connected = unsafe { windows::Win32::System::Pipes::ConnectNamedPipe(server_handle, None) };
+    assert!(connected.is_ok());
+    let key: Option<String> = Some(client_connection_key(server_handle));
+    let _ = client_thread.join();
+    // SAFETY: the server instance was created by this test and is closed once.
+    unsafe {
+        let _ = CloseHandle(server_handle);
+    }
+    return key;
+}
+
+/// Forty clients that never read do not stop another client from reading state.
+#[test]
+fn forty_silent_clients_do_not_lock_others_out() {
+    let (sender, _receiver) = std::sync::mpsc::channel::<crate::win::runtime::RuntimeEvent>();
+    start_pipe_server(READ_PIPE_NAME, false, sender);
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    let message = ClientMessage {
+        version: PROTOCOL_VERSION,
+        request: Request::ReadState,
+    };
+    let body: Vec<u8> = encode_client_message(&message).expect("encode read state");
+    let mut opened: Vec<std::fs::File> = Vec::new();
+    for _ in 0..40 {
+        if let Ok(mut file) = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(READ_PIPE_NAME)
+        {
+            let _ = write_frame(&mut file, body.as_slice());
+            opened.push(file);
+        }
+    }
+    assert!(!opened.is_empty());
+    let started: PipeInstant = PipeInstant::now();
+    let reply = wfwc_service_messages::client::call_read(Request::ReadState);
+    assert!(
+        reply.is_ok() || started.elapsed() < std::time::Duration::from_secs(12),
+        "another client must get an answer or the silent clients must time out"
+    );
+    drop(opened);
+}
+
+/// The read channel grants only data,
+/// attributes,
+/// synchronize and control,
+/// never append data.
+#[test]
+fn read_channel_sddl_grants_no_append_data() {
+    assert!(READ_CHANNEL_SDDL.contains("0x00120183"));
+    assert!(!READ_CHANNEL_SDDL.contains("GRGW"));
+    assert!(!READ_CHANNEL_SDDL.contains("GA;;;AU"));
+}
+
+/// How long an honest client may wait while others hold as many connections as they can.
+const HONEST_CLIENT_LIMIT: std::time::Duration = std::time::Duration::from_secs(1);
+
+/// Forty dynamic-tracking and forty anonymous-level held connections leave an honest client answered within a second.
+#[test]
+fn hidden_identity_flood_leaves_room_for_honest_client() {
+    let pipe_name: &'static str = r"\\.\pipe\wfwc-review-limits-fairness-test";
+    let (sender, receiver) = std::sync::mpsc::channel::<crate::win::runtime::RuntimeEvent>();
+    start_pipe_server(pipe_name, false, sender);
+    let _runtime = std::thread::spawn(move || {
+        for event in receiver {
+            if let crate::win::runtime::RuntimeEvent::Pipe {
+                job,
+            } = event
+            {
+                let _ = job.reply.send(crate::win::pipe::JobReply::Final {
+                    reply: wfwc_service_messages::Reply::Refused {
+                        reason: "test stub".to_string(),
+                    },
+                });
+            }
+        }
+    });
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    let mut held: Vec<HANDLE> = Vec::new();
+    let plain: u32 = 0;
+    let anonymous: u32 = windows::Win32::Storage::FileSystem::SECURITY_SQOS_PRESENT.0
+        | windows::Win32::Storage::FileSystem::SECURITY_ANONYMOUS.0;
+    for flags in [plain, anonymous] {
+        for _ in 0..40 {
+            if let Some(handle) = open_connection_holding(pipe_name, flags) {
+                held.push(handle);
+            }
+        }
+    }
+    let started: PipeInstant = PipeInstant::now();
+    let reply = honest_call_on_pipe(pipe_name);
+    let elapsed = started.elapsed();
+    for handle in held {
+        // SAFETY: each held handle was opened by this test and is closed once.
+        unsafe {
+            let _ = CloseHandle(handle);
+        }
+    }
+    assert!(reply.is_ok(), "honest client must be served: {reply:?}");
+    assert!(
+        elapsed < HONEST_CLIENT_LIMIT,
+        "honest client waited {elapsed:?}"
+    );
+}
+
+/// Opens one ordinary identified client on one pipe and sends one read-state request.
+fn honest_call_on_pipe(name: &str) -> Result<wfwc_service_messages::Reply, String> {
+    /// What:
+    ///     `FromRawHandle` is the Windows trait that turns a raw Win32 handle into an owned
+    ///     `std::fs::File`,
+    ///     which closes the handle when dropped.
+    /// Why:
+    ///     `honest_call_on_pipe` wraps the handle `CreateFileW` returned so the file
+    ///     can be written and closed by the standard library.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // Built in: `fs.createReadStream` or a raw handle wrapper from `node:fs`.
+    /// ```
+    use std::os::windows::io::FromRawHandle;
+    let wide: Vec<u16> = name.encode_utf16().chain(std::iter::once(0)).collect();
+    let flags = windows::Win32::Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES(
+        windows::Win32::Storage::FileSystem::SECURITY_SQOS_PRESENT.0
+            | windows::Win32::Storage::FileSystem::SECURITY_IDENTIFICATION.0,
+    );
+    let started: PipeInstant = PipeInstant::now();
+    // The real client waits as well while the service makes the next instance of the pipe.
+    let handle = loop {
+        // SAFETY: the wide name and flags are valid; the handle is owned by the File below.
+        let opened = unsafe {
+            windows::Win32::Storage::FileSystem::CreateFileW(
+                windows::core::PCWSTR(wide.as_ptr()),
+                windows::Win32::Storage::FileSystem::FILE_READ_DATA.0
+                    | windows::Win32::Storage::FileSystem::FILE_WRITE_DATA.0,
+                windows::Win32::Storage::FileSystem::FILE_SHARE_NONE,
+                None,
+                windows::Win32::Storage::FileSystem::OPEN_EXISTING,
+                flags,
+                None,
+            )
+        };
+        match opened {
+            Ok(handle) => break handle,
+            Err(error)
+                if error.code() == windows::Win32::Foundation::ERROR_PIPE_BUSY.to_hresult()
+                    && started.elapsed() < HONEST_CLIENT_LIMIT =>
+            {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            Err(error) => return Err(format!("open honest client: {error}")),
+        }
+    };
+    // SAFETY: the handle came from CreateFileW and is owned once by this File.
+    let mut file = unsafe { std::fs::File::from_raw_handle(handle.0) };
+    let message = ClientMessage {
+        version: PROTOCOL_VERSION,
+        request: Request::ReadState,
+    };
+    let body: Vec<u8> =
+        encode_client_message(&message).map_err(|error| return error.to_string())?;
+    write_frame(&mut file, body.as_slice()).map_err(|error| return error.to_string())?;
+    let reply_body =
+        wfwc_service_messages::read_frame(&mut file).map_err(|error| return error.to_string())?;
+    let server = wfwc_service_messages::decode_server_message(reply_body.as_slice())
+        .map_err(|error| return error.to_string())?;
+    return Ok(server.reply);
+}
+
+/// Opens one held connection with chosen security flags or returns None.
+fn open_connection_holding(
+    name: &str,
+    flags: u32,
+) -> Option<HANDLE> {
+    let wide: Vec<u16> = name.encode_utf16().chain(std::iter::once(0)).collect();
+    // SAFETY: the wide name and flags are valid and the returned handle is closed by the caller.
+    let opened = unsafe {
+        windows::Win32::Storage::FileSystem::CreateFileW(
+            windows::core::PCWSTR(wide.as_ptr()),
+            windows::Win32::Storage::FileSystem::FILE_READ_DATA.0
+                | windows::Win32::Storage::FileSystem::FILE_WRITE_DATA.0,
+            windows::Win32::Storage::FileSystem::FILE_SHARE_NONE,
+            None,
+            windows::Win32::Storage::FileSystem::OPEN_EXISTING,
+            windows::Win32::Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES(flags),
+            None,
+        )
+    };
+    return opened.ok();
+}
