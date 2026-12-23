@@ -53,8 +53,19 @@ pub fn normalize_git_not_a_repository_sentence(text: &str) -> String {
     return lines_folded.replace(MOUNT_POINT_JOINED_FORM, PARENT_DIRECTORIES_FORM);
 }
 
+/// What:
+///  The inline test module for the Git not-a-repository sentence normalizer.
+/// Why:
+///  The test proves both recorded spellings become the root-folder sentence while an unrelated refusal stays unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// describe('normalizeGitNotARepositorySentence', () => { ... });
+/// ```
 #[cfg(test)]
 mod tests {
+    /// Import every item of the parent module,
+    /// so the test calls the normalizer and compares its spelling constants directly.
     use super::*;
 
     /// What:

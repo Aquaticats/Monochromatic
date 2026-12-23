@@ -216,10 +216,16 @@ impl ProfileRule {
 #[derive(Clone, Debug, PartialEq)]
 pub enum ParsedJson {
     /// The text parsed as a JSON value.
-    Read(GateProfileJson),
+    Read(
+        /// The ordered JSON value the text parsed into.
+        GateProfileJson,
+    ),
     /// The text did not parse,
     /// with what the parser said.
-    Unread(String),
+    Unread(
+        /// The parser's own message saying why the text is not JSON.
+        String,
+    ),
 }
 
 /// What podman reports about the seccomp filter it applies.
