@@ -469,9 +469,11 @@ impl ServiceCore {
 }
 
 /// What:
-///     `mod tests` declares the sidecar test module for this file.
+///     `mod tests` declares the sidecar test file `refusals_tests.rs` beside `refusals.rs`,
+///     where the refusal and stopped-list controls live.
 /// Why:
-///     It keeps the refusal and stopped-list controls in a separate file.
+///     The refusal and stopped-list checks run on Linux against plain values without Windows,
+///     and repository rule `rust/tests-in-sidecars` keeps each file's tests in a sidecar.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
