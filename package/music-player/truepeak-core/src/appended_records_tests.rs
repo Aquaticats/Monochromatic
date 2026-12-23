@@ -271,10 +271,10 @@ fn roundtrip_writes_reads_and_appends_both_record_kinds_through_one_open_file() 
     assert_eq!(stats.records, 2);
     assert!(verify_read_back(&file, &records[..2]).is_ok());
     append_records(&file, &[records[2].clone()]).expect("append state");
-    let (all, stats) = read_all(&file);
+    let (all, all_stats) = read_all(&file);
     assert_eq!(all, records.to_vec());
-    assert_eq!(stats.records, 3);
-    assert!(stats.bytes_hashed > 0);
+    assert_eq!(all_stats.records, 3);
+    assert!(all_stats.bytes_hashed > 0);
 }
 
 #[test]
@@ -311,16 +311,16 @@ fn shorter_foreign_and_old_starts_are_unrecognized() {
     }
     let mut bad_magic = header;
     bad_magic[0] ^= 0x01;
-    let file = rewrite_bytes(&path, &bad_magic);
+    let bad_file = rewrite_bytes(&path, &bad_magic);
     assert_eq!(
-        read_records(&file, |_| {}).expect("read bad magic"),
+        read_records(&bad_file, |_| {}).expect("read bad magic"),
         ReadOutcome::Unrecognized
     );
     let mut old = encode_header().to_vec();
     old[8..12].copy_from_slice(&0_u32.to_le_bytes());
-    let file = rewrite_bytes(&path, &old);
+    let old_file = rewrite_bytes(&path, &old);
     assert_eq!(
-        read_records(&file, |_| {}).expect("read old version"),
+        read_records(&old_file, |_| {}).expect("read old version"),
         ReadOutcome::Unrecognized
     );
 }
@@ -352,7 +352,7 @@ fn every_byte_cut_keeps_earlier_records_and_accepts_more_appended_after_it() {
             }
         }
         assert_eq!(delivered, expected, "read at cut {cut}");
-        append_records(&file, &[extra.clone()]).expect("append after cut");
+        append_records(&file, std::slice::from_ref(&extra)).expect("append after cut");
         let (after, _) = read_all(&file);
         expected.push(extra.clone());
         assert_eq!(after, expected, "append at cut {cut}");
@@ -386,7 +386,7 @@ fn every_bit_flip_after_the_start_loses_only_its_record_and_appended_records_sur
             .map(|(_, record)| return record.clone())
             .collect();
         assert_eq!(delivered, expected, "flip at offset {offset}");
-        append_records(&file, &[extra.clone()]).expect("append after flip");
+        append_records(&file, std::slice::from_ref(&extra)).expect("append after flip");
         let (after, _) = read_all(&file);
         let mut with_extra = expected;
         with_extra.push(extra.clone());
@@ -401,16 +401,16 @@ fn a_bit_flip_in_the_header_is_reported_without_losing_the_record_boundary() {
     let (bytes, _) = encoded_file(&[Record::Fact(bare_fact(b"a", 1))]);
     let mut magic_flip = bytes.clone();
     magic_flip[0] ^= 0x01;
-    let file = rewrite_bytes(&path, &magic_flip);
+    let magic_file = rewrite_bytes(&path, &magic_flip);
     assert_eq!(
-        read_records(&file, |_| {}).expect("read magic flip"),
+        read_records(&magic_file, |_| {}).expect("read magic flip"),
         ReadOutcome::Unrecognized
     );
     let mut newer_flip = bytes.clone();
     newer_flip[8] ^= 0x02;
-    let file = rewrite_bytes(&path, &newer_flip);
+    let newer_file = rewrite_bytes(&path, &newer_flip);
     assert_eq!(
-        read_records(&file, |_| {}).expect("read newer flip"),
+        read_records(&newer_file, |_| {}).expect("read newer flip"),
         ReadOutcome::NewerVersion {
             found: 3,
         }
@@ -494,7 +494,7 @@ fn verify_read_back_refuses_a_valid_but_different_record() {
     let file = open_rw(&path);
     let one = Record::Fact(bare_fact(b"one", 1));
     let two = Record::Fact(bare_fact(b"two", 2));
-    write_new_file(&file, &[one.clone()]).expect("write one");
+    write_new_file(&file, std::slice::from_ref(&one)).expect("write one");
     let error = verify_read_back(&file, &[two]).expect_err("different record must fail");
     assert_eq!(error.kind(), io::ErrorKind::InvalidData);
     assert!(verify_read_back(&file, &[one]).is_ok());
@@ -507,7 +507,7 @@ fn verify_read_back_refuses_a_short_file_against_a_longer_expectation() {
     let file = open_rw(&path);
     let one = Record::Fact(bare_fact(b"one", 1));
     let two = Record::Fact(bare_fact(b"two", 2));
-    write_new_file(&file, &[one.clone()]).expect("write one");
+    write_new_file(&file, std::slice::from_ref(&one)).expect("write one");
     let error = verify_read_back(&file, &[one, two]).expect_err("short file must fail");
     assert_eq!(error.kind(), io::ErrorKind::InvalidData);
 }
@@ -517,7 +517,7 @@ fn overlong_record_is_refused_before_it_is_written() {
     let dir = ScratchDir::new("too-long");
     let path = dir.path().join("data");
     let file = open_rw(&path);
-    let long_path = vec![b'x'; super::encoding::MAX_RECORD_PAYLOAD_BYTES + 1];
+    let long_path = vec![b'x'; super::encoding::MAX_RECORD_PAYLOAD_BYTES];
     let error = write_new_file(&file, &[Record::Fact(bare_fact(&long_path, 1))])
         .expect_err("overlong record must fail");
     assert_eq!(error.kind(), io::ErrorKind::InvalidInput);
@@ -556,10 +556,10 @@ fn many_records_stream_with_bounded_memory_and_one_linear_read() {
         file.write_all(&frame).expect("write frame");
     }
     file.sync_all().expect("sync many");
-    let file = File::open(&path).expect("reopen many");
+    let reopened = File::open(&path).expect("reopen many");
     let mut seen: u64 = 0;
     let mut last_len: usize = 0;
-    let outcome = read_records(&file, |record| {
+    let outcome = read_records(&reopened, |record| {
         match record {
             Record::Fact(fact) => {
                 last_len = fact.path.len();
@@ -588,15 +588,15 @@ fn writing_and_reading_work_through_a_descriptor_whose_name_is_gone() {
     fs::remove_file(&path).expect("unlink scratch file");
     let fact = Record::Fact(full_fact(b"unlinked/\xFF.flac", 1));
     let state = Record::ListeningState(state(b"unlinked-state", 2));
-    write_new_file(&file, &[fact.clone()]).expect("write through unlinked descriptor");
-    append_records(&file, &[state.clone()]).expect("append through unlinked descriptor");
+    write_new_file(&file, std::slice::from_ref(&fact)).expect("write through unlinked descriptor");
+    append_records(&file, std::slice::from_ref(&state)).expect("append through unlinked descriptor");
     let (records, stats) = read_all(&file);
     assert_eq!(records, vec![fact, state]);
     assert_eq!(stats.records, 2);
     write_new_file(&file, &[]).expect("rewrite empty through unlinked descriptor");
-    let (empty, stats) = read_all(&file);
+    let (empty, rewrite_stats) = read_all(&file);
     assert!(empty.is_empty());
-    assert_eq!(stats.records, 0);
+    assert_eq!(rewrite_stats.records, 0);
 }
 
 #[cfg(unix)]
@@ -613,7 +613,7 @@ fn non_utf8_filesystem_path_stays_byte_exact() {
     let path = dir.path().join("data");
     let file = open_rw(&path);
     let record = Record::Fact(bare_fact(&path_bytes, 1));
-    write_new_file(&file, &[record.clone()]).expect("write non-utf8");
+    write_new_file(&file, std::slice::from_ref(&record)).expect("write non-utf8");
     let (records, _) = read_all(&file);
     assert_eq!(records, vec![record]);
 }

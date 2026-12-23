@@ -214,7 +214,7 @@ pub fn cache_identity_for_facts(decoder_stack_description: &str) -> CacheIdentit
     // ```
     let normalized = decoder_stack_description
         .strip_prefix("desktop:")
-        .or_else(|| decoder_stack_description.strip_prefix("android:"))
+        .or_else(|| return decoder_stack_description.strip_prefix("android:"))
         .unwrap_or(decoder_stack_description);
     // What:     `default_policy().cache_identity(stack_id(normalized))`. Tail -> return.
     // Why:      Build the full shared identity from the platform-free decoder description.
