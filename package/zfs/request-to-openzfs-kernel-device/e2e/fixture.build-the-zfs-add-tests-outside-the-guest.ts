@@ -414,6 +414,9 @@ export function zfsAddTestsGuestInstallLines({
     `chmod --recursive a+rX ${guestFolder}`,
     `printf '%s  %s\\n' '${digest}' ${guestFolder}/${ZFS_ADD_TESTS_ARCHIVE_NAME} | sha256sum --check --strict -`,
     `printf '%s\\n' '${digest}' > ${guestFolder}/${ZFS_ADD_TESTS_DIGEST_NAME}`,
+    // The power-cut arms cut the guest's power seconds after this install and after the build of the ZFS modules.
+    // Without this the kernel's modules are still in memory only, and the next boot finds an spl.ko it cannot load.
+    'sync',
   ];
 }
 
