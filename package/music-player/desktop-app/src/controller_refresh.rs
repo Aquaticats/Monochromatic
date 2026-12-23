@@ -135,8 +135,7 @@ use crate::measure::spawn_queue_measurement;
 /// folder's own listing metadata while it walks.
 /// Why:
 /// a full rescan reuses the size and time the walk already read for every track,
-/// so the cache actor compares them
-/// with its catalog instead of statting each track again.
+/// so the cache actor compares them with its catalog instead of statting each track again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -200,8 +199,7 @@ use crate::walk_order::locate;
 /// to the cache actor.
 /// Why:
 /// the rescan walk already read every file's size and time;
-/// forwarding them lets the actor compare its catalog
-/// without a stat per track.
+/// forwarding them lets the actor compare its catalog without a stat per track.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -641,7 +639,7 @@ impl Controller {
         // this.peaks.removeListings(removed);
         // ```
         let removed: Vec<PathBuf> = {
-            let fresh_set: HashSet<&Path> = fresh.iter().map(|path| return path.as_path()).collect();
+            let fresh_set: HashSet<&Path> = fresh.iter().map(PathBuf::as_path).collect();
             let mut gone: Vec<PathBuf> = Vec::new();
             for path in self.queue.tracks() {
                 if !fresh_set.contains(path.as_path()) {
