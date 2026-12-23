@@ -11146,7 +11146,7 @@ and the same account runs the work.
 # Run from the repository top level. Every step gives the round's own two letters with --prefix, and the
 # machine's name begins those two letters and the hyphen after them. The sample name and the sample prefix word
 # are refused on purpose, so a pasted example reaches no provider. Beam takes four vCPUs and Google Cloud
-# and the virtual provider take eight, each with sixteen gibibytes; OVHcloud takes its catalogue flavor.
+# and the virtual provider take eight, with sixteen and thirty-two gibibytes; OVHcloud takes its catalogue flavor.
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample sample-r1
 # Add --keep-machine when the next call will use the machine at once;
 # without it the call destroys the machine at its end.
@@ -11209,16 +11209,15 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   and the destroy command it prints is the virtual one,
   which ends a machine on whichever provider holds it.
   A call asks for the size its work needs,
-  eight vCPUs and sixteen gibibytes on OVHcloud,
-  libvirt,
-  Google Cloud and the virtual provider,
+  eight vCPUs and sixteen gibibytes on OVHcloud and libvirt,
+  eight vCPUs and thirty-two gibibytes on Google Cloud and the virtual provider,
   and four vCPUs and sixteen gibibytes on Beam:
   OVHcloud through the catalogue flavor `c3-16-flex`,
   which `--flavor <size>` may replace
   (`launcher exec -- mvm --backend ovh sizes` prints the catalogue's words with their hourly prices),
   and Beam,
   Google Cloud,
-  the virtual provider and libvirt through `mvm create --vcpus <count> --memory 16`.
+  the virtual provider and libvirt through `mvm create --vcpus <count> --memory <gibibytes>`.
   Beam asks four because its account limits concurrent vCPUs;
   Google Cloud asks eight because its `CPUS_ALL_REGIONS` quota allows 32 processors at once,
   where Beam's allows 30 (read on 2026-12-23);

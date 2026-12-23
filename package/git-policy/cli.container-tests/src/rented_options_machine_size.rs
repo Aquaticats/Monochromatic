@@ -4,6 +4,7 @@
 //!  The gate needs eight vCPUs and sixteen GiB on OVHcloud,
 //!  libvirt,
 //!  Google Cloud and the virtual provider,
+//!  with thirty-two GiB on the last two,
 //!  four vCPUs and sixteen GiB on Beam,
 //!  and only OVHcloud accepts a catalogue flavor.
 //!
@@ -66,7 +67,7 @@ pub const RENTED_GATE_BEAM_VCPUS: u32 = 4;
 /// ```
 pub const RENTED_GATE_GCLOUD_VCPUS: u32 = 8;
 /// What:
-///  `RENTED_GATE_MEMORY_GIB` is sixteen GiB requested for every machine.
+///  `RENTED_GATE_MEMORY_GIB` is sixteen GiB requested for a machine of every backend but Google Cloud.
 /// Why:
 ///  The highest gate memory measured in use was 8,952 MiB.
 ///
@@ -75,6 +76,18 @@ pub const RENTED_GATE_GCLOUD_VCPUS: u32 = 8;
 /// export const RENTED_GATE_MEMORY_GIB = 16;
 /// ```
 pub const RENTED_GATE_MEMORY_GIB: u32 = 16;
+/// What:
+///  `RENTED_GATE_GCLOUD_MEMORY_GIB` is thirty-two GiB for Google Cloud and the virtual provider.
+/// Why:
+///  A gate that builds with eight processors ran out of sixteen GiB:
+///  on 2026-12-23 the machine had 15,813 MiB in use when the kernel ended a build script with signal 9.
+///  Thirty-two is what Google's own machines with eight vCPUs bring.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const RENTED_GATE_GCLOUD_MEMORY_GIB = 32;
+/// ```
+pub const RENTED_GATE_GCLOUD_MEMORY_GIB: u32 = 32;
 
 /// What:
 ///  `gate_machine_vcpus_of` returns the vCPU floor for a backend kind.
@@ -101,6 +114,31 @@ pub fn gate_machine_vcpus_of(backend: GuestBackendKind) -> u32 {
 }
 
 /// What:
+///  `gate_machine_memory_gib_of` returns the memory floor in GiB for a backend kind.
+/// Why:
+///  Google Cloud and the virtual provider ask thirty-two,
+///  because their eight processors build at once;
+///  the others ask sixteen.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function gateMachineMemoryGibOf({ backend }) {
+///   if (backend.kind === 'gcloud' || backend.kind === 'local-beam-gcloud') return RENTED_GATE_GCLOUD_MEMORY_GIB;
+///   return RENTED_GATE_MEMORY_GIB;
+/// }
+/// ```
+pub fn gate_machine_memory_gib_of(backend: GuestBackendKind) -> u32 {
+    return match backend {
+        GuestBackendKind::Gcloud | GuestBackendKind::LocalBeamGcloud => {
+            RENTED_GATE_GCLOUD_MEMORY_GIB
+        }
+        GuestBackendKind::Beam | GuestBackendKind::Libvirt | GuestBackendKind::Ovh => {
+            RENTED_GATE_MEMORY_GIB
+        }
+    };
+}
+
+/// What:
 ///  `gate_machine_size_words` returns the size flags the guest recipe forwards to `mvm create`.
 /// Why:
 ///  OVHcloud takes its size through the environment,
@@ -111,7 +149,7 @@ pub fn gate_machine_vcpus_of(backend: GuestBackendKind) -> u32 {
 /// ```ts
 /// export function gateMachineSizeWords({ backend }) {
 ///   if (backend.kind === 'ovh') return [];
-///   return ['--vcpus', String(gateMachineVcpusOf({ backend })), '--memory', String(RENTED_GATE_MEMORY_GIB)];
+///   return ['--vcpus', String(gateMachineVcpusOf({ backend })), '--memory', String(gateMachineMemoryGibOf({ backend }))];
 /// }
 /// ```
 pub fn gate_machine_size_words(backend: GuestBackendKind) -> Vec<String> {
@@ -123,7 +161,7 @@ pub fn gate_machine_size_words(backend: GuestBackendKind) -> Vec<String> {
                 "--vcpus".to_string(),
                 vcpus.to_string(),
                 "--memory".to_string(),
-                RENTED_GATE_MEMORY_GIB.to_string(),
+                gate_machine_memory_gib_of(backend).to_string(),
             ]
         }
     };
@@ -214,7 +252,7 @@ pub enum GateFlavorVerdict {
 /// ```ts
 /// export function gateFlavorVerdict({ backend, flavor }) {
 ///   if (flavor === undefined || backend.kind === 'ovh') return { kind: 'allowed' };
-///   return { kind: 'refused', problem: `--flavor names a size in a provider's catalogue, and backend '${backend.kind}' has no catalogue of named sizes: drop --flavor, so this gate asks for ${gateMachineVcpusOf({ backend })} vCPUs and ${RENTED_GATE_MEMORY_GIB} GiB of memory, the size its work needs; to see what a create would ask for, type: launcher exec -- mvm --backend ${backend.kind} sizes --vcpus ${gateMachineVcpusOf({ backend })} --memory ${RENTED_GATE_MEMORY_GIB}` };
+///   return { kind: 'refused', problem: `--flavor names a size in a provider's catalogue, and backend '${backend.kind}' has no catalogue of named sizes: drop --flavor, so this gate asks for ${gateMachineVcpusOf({ backend })} vCPUs and ${gateMachineMemoryGibOf({ backend })} GiB of memory, the size its work needs; to see what a create would ask for, type: launcher exec -- mvm --backend ${backend.kind} sizes --vcpus ${gateMachineVcpusOf({ backend })} --memory ${gateMachineMemoryGibOf({ backend })}` };
 /// }
 /// ```
 pub fn gate_flavor_verdict(
@@ -225,10 +263,11 @@ pub fn gate_flavor_verdict(
         return GateFlavorVerdict::Allowed;
     }
     let vcpus: u32 = gate_machine_vcpus_of(backend);
+    let memory_gib: u32 = gate_machine_memory_gib_of(backend);
     let kind: &str = backend.as_str();
     return GateFlavorVerdict::Refused {
         problem: format!(
-            "--flavor names a size in a provider's catalogue, and backend '{kind}' has no catalogue of named sizes: drop --flavor, so this gate asks for {vcpus} vCPUs and {RENTED_GATE_MEMORY_GIB} GiB of memory, the size its work needs; to see what a create would ask for, type: launcher exec -- mvm --backend {kind} sizes --vcpus {vcpus} --memory {RENTED_GATE_MEMORY_GIB}"
+            "--flavor names a size in a provider's catalogue, and backend '{kind}' has no catalogue of named sizes: drop --flavor, so this gate asks for {vcpus} vCPUs and {memory_gib} GiB of memory, the size its work needs; to see what a create would ask for, type: launcher exec -- mvm --backend {kind} sizes --vcpus {vcpus} --memory {memory_gib}"
         ),
     };
 }
@@ -242,7 +281,7 @@ pub fn gate_flavor_verdict(
 /// ```ts
 /// export function gateMachineSizeLineOf({ backend, ovhFlavor }) {
 ///   if (backend.kind === 'ovh') return ovhFlavor;
-///   return `${gateMachineVcpusOf({ backend })} vCPUs and ${RENTED_GATE_MEMORY_GIB} GiB`;
+///   return `${gateMachineVcpusOf({ backend })} vCPUs and ${gateMachineMemoryGibOf({ backend })} GiB`;
 /// }
 /// ```
 pub fn gate_machine_size_line_of(
@@ -253,5 +292,6 @@ pub fn gate_machine_size_line_of(
         return ovh_flavor.to_string();
     }
     let vcpus: u32 = gate_machine_vcpus_of(backend);
-    return format!("{vcpus} vCPUs and {RENTED_GATE_MEMORY_GIB} GiB");
+    let memory_gib: u32 = gate_machine_memory_gib_of(backend);
+    return format!("{vcpus} vCPUs and {memory_gib} GiB");
 }

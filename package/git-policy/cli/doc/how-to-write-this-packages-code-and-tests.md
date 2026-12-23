@@ -1903,12 +1903,12 @@ keeps them under `/opt/btrfs-modules/<a release from uname -r>` and loads them w
 when Beam changes its kernel the next preparation builds that release's folder,
 and a release with no source or digest stops the preparation nonzero naming the release and source,
 never leaving a plain directory.
-Every action that makes a machine asks for 8 vCPUs and 16 GiB on libvirt,
-OVHcloud,
-Google Cloud and the virtual provider and 4 vCPUs and 16 GiB on Beam,
+Every action that makes a machine asks for 8 vCPUs and 16 GiB on libvirt and OVHcloud,
+8 vCPUs and 32 GiB on Google Cloud and the virtual provider and 4 vCPUs and 16 GiB on Beam,
 as the gate does
 (`gate_machine_size_words` in `package/git-policy/cli.container-tests/src/rented_options_machine_size.rs`),
-because a whole-library run had 8,952 MiB in use at its highest
+because a whole-library run had 8,952 MiB in use at its highest,
+a gate that built with eight processors ran out of 16 GiB on 2026-12-23,
 and Beam's smallest machine has 8 GiB.
 Eight vCPUs built one driver's tests in 267 to 311 seconds,
 where two took 910 to 1,111.
