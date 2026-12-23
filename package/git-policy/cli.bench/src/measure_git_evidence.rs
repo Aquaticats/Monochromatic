@@ -45,6 +45,18 @@ use serde::ser::{
     SerializeMap,
     Serializer,
 };
+/// What:
+///  `Serialize` is serde's trait:
+///  a type that implements it describes itself as JSON.
+///  Its sibling `Deserialize` rebuilds a value from JSON text.
+/// Why:
+///  the evidence document writes itself through `Serialize`,
+///  because its keys are inserted in a computed order the derive macro would not keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface Serialize { serialize(serializer: Serializer): void }
+/// ```
 use serde::Serialize;
 /// What:
 ///  `Path` and `PathBuf` name the scratch root and each wrapped repository.
@@ -110,7 +122,12 @@ pub struct Evidence {
 /// ```ts
 /// Object.fromEntries(entries)
 /// ```
-struct CommitTimingMap<'a>(&'a [(String, Vec<JsonValue>)]);
+struct CommitTimingMap<'a>(
+    /// The scenario name and its timing records,
+    /// in the order the scenarios ran,
+    /// which becomes the member order of `commitTiming`.
+    &'a [(String, Vec<JsonValue>)],
+);
 
 /// What:
 ///  `impl Serialize for CommitTimingMap` writes a JSON object with the entries' order.

@@ -64,27 +64,44 @@ pub enum MeasureGitError {
     ///  A message the benchmark itself constructs.
     /// Why:
     ///  The reference errors keep their exact `Error` name and message.
-    Message(String),
+    Message(
+        /// The sentence the benchmark itself built,
+        /// kept as one owned string.
+        String,
+    ),
     /// What:
     ///  A command that could not start or exited nonzero when its caller did not allow failure.
     /// Why:
     ///  The reference runner classifies these as `NativeVerificationError`.
-    CommandFailure(String),
+    CommandFailure(
+        /// The message of a command that could not start or exited nonzero when its caller did not allow failure.
+        String,
+    ),
     /// What:
     ///  An operating-system error with its own message.
     /// Why:
     ///  File and directory failures propagate without losing their original kind.
-    Io(std::io::Error),
+    Io(
+        /// The operating-system failure with its own message and error kind kept whole.
+        std::io::Error,
+    ),
     /// What:
     ///  An unanswerable sample set from the statistics module.
     /// Why:
     ///  A report with an empty side rejects through the shared statistics failure.
-    SampleSet(SampleSetError),
+    SampleSet(
+        /// The statistics refusal a report got when a sample set could not answer a statistic.
+        SampleSetError,
+    ),
     /// What:
     ///  A JSON parse or write failure.
     /// Why:
     ///  Evidence and output documents report malformed input as a typed failure.
-    Json(serde_json::Error),
+    Json(
+        /// The JSON parser or writer failure,
+        /// keeping serde's own message and location.
+        serde_json::Error,
+    ),
 }
 
 /// What:
