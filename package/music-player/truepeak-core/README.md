@@ -273,8 +273,9 @@ and removals into the sorted parts once,
 and publishes one snapshot for the whole batch.
 At the bound a non-startable batch stops adding when the table is full instead of evicting other non-startable entries,
 while a startable key in a batch still replaces a non-startable entry.
-A release-build fill of 1,000,000 keys hashed from distinct track paths in 1,024-key slices took 1,245 ms on 2026-12-22
-(`gains_of_tracks_held_in_memory::tests::measure_filling_a_million_keys_in_slices_of_1024`, run with `cargo nextest run --release --all-features --run-ignored only`).
+A release-build fill of one million keys hashed from distinct track paths in slices of 1024 keys took 1245 ms on 2026-12-22
+(`gains_of_tracks_held_in_memory::tests::measure_filling_a_million_keys_in_slices_of_1024`,
+run with `cargo nextest run --release --all-features --run-ignored only`).
 `GainsOfTracksReader` handles read a gain on any thread without a lock or a message to the actor,
 returning the gain or not known;
 not known is the absence of a key,
