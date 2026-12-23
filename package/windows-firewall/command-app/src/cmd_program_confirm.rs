@@ -41,8 +41,9 @@ use crate::deletion_facts::{
     programs_with_own_decision,
 };
 /// What:
-///     `crate::environment::{ ConfirmedChange, Environment, ReadAnswer }` are the change request,
-///     the machine boundary and the service's three-way reply.
+///     `crate::environment::{ ConfirmedChange, Environment, FolderProgram, ReadAnswer }` are the change request,
+///     the machine boundary,
+///     one program found in a folder and the service's three-way reply.
 /// Why:
 ///     Both confirmations ask the service for stored answers and send one confirmed change as data.
 ///
@@ -53,7 +54,25 @@ use crate::deletion_facts::{
 use crate::environment::{
     ConfirmedChange,
     Environment,
+    FolderProgram,
     ReadAnswer,
+};
+/// What:
+///     `crate::other_rules::{ FolderBlockingSummary, folder_blocking_summary }`
+///     find the rules that keep a folder's programs off the internet,
+///     and `crate::whole_program_blocks::whole_program_blocks_for_allow` splits a program's blocking rules.
+/// Why:
+///     Allowing a program deletes whole-program block rules,
+///     and allowing a folder counts programs such rules keep off the internet.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FolderBlockingSummary, folderBlockingSummary } from './other_rules.ts';
+/// import { wholeProgramBlocksForAllow } from './whole_program_blocks.ts';
+/// ```
+use crate::other_rules::{
+    FolderBlockingSummary,
+    folder_blocking_summary,
 };
 /// What:
 ///     `crate::output::{ confirm_screen, show_screen }` print a screen and ask its yes-or-leave question.
@@ -70,9 +89,30 @@ use crate::output::{
     show_screen,
 };
 /// What:
+///     `crate::rule_shapes::is_windows_builtin_other` says whether Windows shipped a rule.
+/// Why:
+///     The allow question says an update of Windows may bring that rule back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isWindowsBuiltinOther } from './rule_shapes.ts';
+/// ```
+use crate::rule_shapes::is_windows_builtin_other;
+/// What:
+///     `crate::whole_program_blocks::whole_program_blocks_for_allow` splits an allow's blocking rules.
+/// Why:
+///     Policy rules refuse the change and other rules are deleted with the allow.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { wholeProgramBlocksForAllow } from './whole_program_blocks.ts';
+/// ```
+use crate::whole_program_blocks::whole_program_blocks_for_allow;
+/// What:
 ///     `wfwc_rule_core::screen::{ BlockedFolder, FolderAllowRequest, FolderBlockRequest, ProgramChange,
 ///     Screen, already_holds_screen, change_failed_screen, folder_allow_confirmation_screen,
-///     folder_block_confirmation_screen, program_change_confirmation_screen, service_not_answering_screen }`
+///     folder_block_confirmation_screen, program_change_confirmation_screen, service_not_answering_screen,
+///     with_what_the_folder_is }`
 ///     are the confirmation data and every screen these changes can print.
 /// Why:
 ///     The confirmation wording and the blocked-folder note come from the shared screen module,
@@ -80,20 +120,24 @@ use crate::output::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { BlockedFolder, FolderAllowRequest, FolderBlockRequest, ProgramChange, Screen, alreadyHoldsScreen, changeFailedScreen, folderAllowConfirmationScreen, folderBlockConfirmationScreen, programChangeConfirmationScreen, serviceNotAnsweringScreen } from 'wfwc_rule_core';
+/// import { BlockedFolder, FolderAllowRequest, FolderBlockRequest, ProgramChange, Screen, alreadyHoldsScreen, changeFailedScreen, folderAllowConfirmationScreen, folderBlockConfirmationScreen, programChangeConfirmationScreen, serviceNotAnsweringScreen, withWhatTheFolderIs } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::screen::{
     BlockedFolder,
+    BlockingRule,
     FolderAllowRequest,
     FolderBlockRequest,
     ProgramChange,
     Screen,
+    WhatAFolderIs,
     already_holds_screen,
     change_failed_screen,
     folder_allow_confirmation_screen,
     folder_block_confirmation_screen,
+    program_blocked_by_policy_screen,
     program_change_confirmation_screen,
     service_not_answering_screen,
+    with_what_the_folder_is,
 };
 /// What:
 ///     `wfwc_rule_core::{ Action, Expiry, ProgramMatch, Rule, Target, WindowsPath }` are the allow or block
@@ -130,6 +174,7 @@ use wfwc_rule_core::{
 use wfwc_service_messages::{
     AnswerView,
     AnswersView,
+    OtherRule,
     SeenTarget,
 };
 
@@ -302,8 +347,15 @@ pub(crate) fn confirm_program_change(
             return 1;
         }
     };
+    let (managed_names, removable): (Vec<String>, Vec<OtherRule>) =
+        whole_program_blocks_for_allow(env, action, &program);
+    if !managed_names.is_empty() {
+        let screen: Screen = program_blocked_by_policy_screen(&program, managed_names.as_slice());
+        show_screen(env, &screen);
+        return 1;
+    }
     // `.as_slice()` borrows the list of answers without copying it.
-    if answer_already_holds(answers.answers.as_slice(), action, &target) {
+    if removable.is_empty() && answer_already_holds(answers.answers.as_slice(), action, &target) {
         let value: wfwc_rule_core::screen::AnswerAlreadyHolds =
             wfwc_rule_core::screen::AnswerAlreadyHolds {
                 action,
@@ -318,10 +370,19 @@ pub(crate) fn confirm_program_change(
     } else {
         None
     };
+    // `Vec::new()` starts the owned screen list of blocking rules to delete.
+    let mut blocking_rules: Vec<BlockingRule> = Vec::new();
+    for rule in &removable {
+        blocking_rules.push(BlockingRule {
+            name: rule.name.clone(),
+            came_with_windows: is_windows_builtin_other(rule),
+        });
+    }
     let change: ProgramChange = ProgramChange {
         action,
         program: program.clone(),
         blocked_folder,
+        blocking_rules,
     };
     let screen: Screen = program_change_confirmation_screen(&change);
     if !confirm_screen(env, &screen, yes) {
@@ -333,11 +394,22 @@ pub(crate) fn confirm_program_change(
         path: program.path.clone(),
         signer: program.signer.clone(),
     };
-    let confirmed: ConfirmedChange = ConfirmedChange::PutAnswer {
-        seen,
-        // `.clone()` duplicates the rule so the change owns one copy while `rule` stays here
-        // for the optional undo record passed below.
-        answer: rule.clone(),
+    // What: `confirmed` sends the allow answer alone,
+    // or together with every blocking rule it deletes when there are such rules.
+    // Why: One yes must store the answer and remove every named rule as one change.
+    let confirmed: ConfirmedChange = if removable.is_empty() {
+        ConfirmedChange::PutAnswer {
+            seen,
+            // `.clone()` duplicates the rule so the change owns one copy while `rule` stays here
+            // for the optional undo record passed below.
+            answer: rule.clone(),
+        }
+    } else {
+        ConfirmedChange::PutAnswerOverRules {
+            seen,
+            answer: rule.clone(),
+            blocking_rules: removable,
+        }
     };
     let kind: ChangeKind = ChangeKind::Program {
         action,
@@ -363,17 +435,18 @@ pub(crate) fn confirm_folder_change(
     path: WindowsPath,
     yes: bool,
 ) -> i32 {
-    let count_result: Result<usize, String> = env.folder_program_count(&path);
-    // What:     `Result<usize, String>` is either `Ok(count)` or `Err(message)`;
-    //           this `match` reads the count or prints why the folder could not be counted.
-    // Why:      A folder that cannot be counted must not be confirmed as if it held no programs.
+    let programs_result: Result<Vec<FolderProgram>, String> = env.folder_programs(&path);
+    // What:     `Result<Vec<FolderProgram>, String>` is either `Ok(programs)` or `Err(message)`;
+    //           this `match` reads the programs or prints why the folder could not be listed.
+    // Why:      A folder that cannot be listed must not be confirmed as if it held no programs,
+    //           and the allow question needs the programs that are there now.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let programCount: number;
-    // try { programCount = env.folderProgramCount(path); } catch (message) { showScreen(env, changeFailedScreen(message)); return 1; }
+    // let programs: FolderProgram[];
+    // try { programs = env.folderPrograms(path); } catch (message) { showScreen(env, changeFailedScreen(message)); return 1; }
     // ```
-    let program_count: usize = match count_result {
+    let programs: Vec<FolderProgram> = match programs_result {
         Ok(value) => value,
         Err(message) => {
             let screen: Screen = change_failed_screen(message.as_str());
@@ -381,6 +454,7 @@ pub(crate) fn confirm_folder_change(
             return 1;
         }
     };
+    let program_count: usize = programs.len();
     let answers_answer: ReadAnswer<AnswersView> = env.service_answers();
     let answers: AnswersView = match answers_answer {
         ReadAnswer::Value(value) => value,
@@ -395,14 +469,36 @@ pub(crate) fn confirm_folder_change(
             return 1;
         }
     };
-    let own: usize = programs_with_own_decision(answers.answers.as_slice(), &path);
+    let folder: WhatAFolderIs = env.what_a_folder_is(&path);
+    // Windows names programs by their real path,
+    // so a decision about one behind a link lies in the folder the link leads to.
+    let mut own: usize = programs_with_own_decision(answers.answers.as_slice(), &path);
+    if let Some(real_folder) = &folder.leads_to {
+        own = own.saturating_add(programs_with_own_decision(
+            answers.answers.as_slice(),
+            real_folder,
+        ));
+    }
     // The allow and block confirmations take different request shapes,
     // so the screen is built in the branch matching the action.
     let screen: Screen = if action == Action::Allow {
+        // What: `summary` counts programs in the folder that whole-program rules keep off
+        // and collects up to three rules with their Windows origin and one example program path.
+        // Why: Allowing the folder deletes none of those rules,
+        // so the question says how many stay blocked and how to go on for one.
+        let summary: FolderBlockingSummary = match env.all_other_rules() {
+            Ok(rules) => folder_blocking_summary(rules.as_slice(), programs.as_slice()),
+            Err(_) => FolderBlockingSummary::default(),
+        };
         let request: FolderAllowRequest = FolderAllowRequest {
             path: path.clone(),
             program_count,
             programs_with_own_decision: own,
+            programs_blocked_by_other_rules: summary.programs,
+            blocking_rules: summary.rules,
+            more_blocking_rules: summary.more_rules,
+            all_blocking_rules_came_with_windows: summary.all_came_with_windows,
+            blocked_program_path: summary.example_program,
         };
         folder_allow_confirmation_screen(&request)
     } else {
@@ -413,7 +509,8 @@ pub(crate) fn confirm_folder_change(
         };
         folder_block_confirmation_screen(&request)
     };
-    if !confirm_screen(env, &screen, yes) {
+    let question: Screen = with_what_the_folder_is(screen, action, &folder);
+    if !confirm_screen(env, &question, yes) {
         return 1;
     }
     let id: String = env.new_rule_id();

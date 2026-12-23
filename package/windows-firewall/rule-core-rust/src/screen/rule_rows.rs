@@ -59,10 +59,11 @@ use crate::screen::layout::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { maxIndexDigits, numberedPrefix, programFileName, sanitizedPath } from './rows.ts';
+/// import { numberedPrefix, programPlaceText, sanitizedPath } from './rows.ts';
 /// ```
 use crate::screen::rows::{
     numbered_prefix,
+    program_place_text,
     sanitized_path,
 };
 /// What:
@@ -369,7 +370,7 @@ pub(crate) fn rule_rows_from(
             Target::Program {
                 path,
                 ..
-            } => Some(sanitized_path(path)),
+            } => Some(program_place_text(path)),
             _ => None,
         };
         let mut product_signer: Option<String> = None;
@@ -385,6 +386,7 @@ pub(crate) fn rule_rows_from(
                     file_name.as_str(),
                     entry.product_name.as_deref(),
                 );
+                // `Vec::new()` starts the list of product and signer notes empty.
                 let mut product_parts: Vec<String> = Vec::new();
                 if let Some(note) = &product {
                     product_parts.push(note.clone());

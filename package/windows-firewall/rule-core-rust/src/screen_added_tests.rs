@@ -109,6 +109,11 @@ fn added_folder_screens_match_the_file() {
         path: path(r"C:\Users\user\.rustup"),
         program_count: 31,
         programs_with_own_decision: 0,
+        programs_blocked_by_other_rules: 0,
+        blocking_rules: Vec::new(),
+        all_blocking_rules_came_with_windows: false,
+        more_blocking_rules: 0,
+        blocked_program_path: None,
     };
     assert_screen_matches_section(
         &folder_allow_confirmation_screen(&rustup_allow),
@@ -134,6 +139,7 @@ fn added_lookup_and_program_screens_match_the_file() {
         changed_at_unix_seconds: NOW - 20,
         change: UndoneChange::ProgramAllowed {
             path: path(acrobat_path),
+            restored_rule_names: Vec::new(),
         },
         after: UndoAfter::EarlierDecision {
             action: Action::Block,
@@ -150,6 +156,7 @@ fn added_lookup_and_program_screens_match_the_file() {
         action: Action::Block,
         program: program_match(sharex_path, Some("ShareX"), None, 0, false),
         blocked_folder: None,
+        blocking_rules: Vec::new(),
     };
     let block_screen: Screen = program_change_confirmation_screen(&block_change);
     assert_fragment_lines(&block_screen, "Block a program", 2);
@@ -330,6 +337,11 @@ fn folder_confirmations_count_programs_with_own_decisions() {
         path: path(r"C:\Apps"),
         program_count: 3,
         programs_with_own_decision: 1,
+        programs_blocked_by_other_rules: 0,
+        blocking_rules: Vec::new(),
+        all_blocking_rules_came_with_windows: false,
+        more_blocking_rules: 0,
+        blocked_program_path: None,
     };
     let allow_words: String = rendered_block(&folder_allow_confirmation_screen(&allow))
         .split_whitespace()
@@ -343,6 +355,11 @@ fn folder_confirmations_count_programs_with_own_decisions() {
         path: path(r"C:\Apps"),
         program_count: 1,
         programs_with_own_decision: 1,
+        programs_blocked_by_other_rules: 0,
+        blocking_rules: Vec::new(),
+        all_blocking_rules_came_with_windows: false,
+        more_blocking_rules: 0,
+        blocked_program_path: None,
     };
     assert!(rendered_block(&folder_allow_confirmation_screen(&all_allow))
         .split_whitespace()

@@ -294,7 +294,12 @@ pub fn setup_holds_screen(holds: &SetupHolds) -> Screen {
     if holds.programs_present {
         lines.push(Line::plain(&format!("  The programs are in {folder}.")));
     } else {
-        lines.push(Line::plain(&format!("  The programs are not in {folder}.")));
+        // They are missing,
+        // or a taking over that another build began has put the ones of that build there.
+        lines.push(Line::plain(&format!(
+            "  The programs of this build are not in {folder}."
+        )));
+        lines.push(Line::plain("  Start this wfwc again to put them there."));
     }
     if holds.service_installed && holds.service_running {
         lines.push(Line::plain(

@@ -127,6 +127,7 @@ use wfwc_rule_core::screen::WaitingProgram;
 /// import { SetupHolds, SetupStep, TakeoverFailureReport } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::screen::{
+    OlderTakeover,
     SetupHolds,
     SetupStep,
     TakeoverFailureReport,
@@ -261,6 +262,7 @@ pub enum ChangeAnswer {
 /// ```ts
 /// type ConfirmedChange =
 ///   | { kind: 'put_answer'; seen: SeenTarget; answer: Rule }
+///   | { kind: 'put_answer_over_rules'; seen: SeenTarget; answer: Rule; blocking_rules: OtherRule[] }
 ///   | { kind: 'delete_answer'; seen: Rule }
 ///   | { kind: 'change_answer'; seen: Rule; replacement: Rule }
 ///   | { kind: 'open_port'; seen: SeenTarget; answer: Rule; blocking_rule: OtherRule | null }
@@ -278,6 +280,16 @@ pub enum ConfirmedChange {
         seen: SeenTarget,
         /// The answer to store.
         answer: Rule,
+    },
+    /// Put a program answer and delete every named blocking rule as one change.
+    PutAnswerOverRules {
+        /// The program fact the person saw before choosing.
+        seen: SeenTarget,
+        /// The answer to store.
+        answer: Rule,
+        /// Every blocking rule the confirmation named,
+        /// with all its properties.
+        blocking_rules: Vec<OtherRule>,
     },
     /// Delete one stored answer.
     DeleteAnswer {
@@ -422,6 +434,14 @@ pub enum SetupOutcome {
         /// What is true after setup ran.
         SetupHolds,
     ),
+    /// Setup ran,
+    /// including a take-over whose plan was learned after it finished.
+    TakeoverDone {
+        /// What is true after setup ran.
+        holds: SetupHolds,
+        /// The real plan the raised part read when the offer knew no numbers.
+        plan: OlderTakeover,
+    },
     /// Windows' permission window was answered No.
     PermissionDenied,
     /// A step failed before setup could report holds.
@@ -482,6 +502,26 @@ pub struct ProgramDescription {
 }
 
 /// What:
+///     `FolderProgram` is one program file found under a folder:
+///     the path as found and the real path links resolve to.
+/// Why:
+///     Windows rules name a program by its real path,
+///     while a folder decision and its screens name the path as found.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FolderProgram = { path: WindowsPath; realPath: WindowsPath };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct FolderProgram {
+    /// The path as found under the folder.
+    pub path: WindowsPath,
+    /// The real path links resolve to,
+    /// which Windows firewall rules name.
+    pub real_path: WindowsPath,
+}
+
+/// What:
 ///     `Environment` is everything a command needs from the machine:
 ///     the terminal,
 ///     saved per-person files,
@@ -532,12 +572,23 @@ pub trait Environment {
         &mut self,
         path: &WindowsPath,
     ) -> ProgramDescription;
-    /// Counts the `.exe` programs under one folder,
-    /// saying it is still searching when the walk takes long.
-    fn folder_program_count(
+    /// Resolves the links of one program path to the real path Windows firewall rules name,
+    /// falling back to the same path when it cannot be resolved.
+    fn program_real_path(
         &mut self,
         path: &WindowsPath,
-    ) -> Result<usize, String>;
+    ) -> WindowsPath;
+    /// Lists the `.exe` programs under one folder with their real paths,
+    /// saying it is still searching when the walk takes long.
+    fn folder_programs(
+        &mut self,
+        path: &WindowsPath,
+    ) -> Result<Vec<FolderProgram>, String>;
+    /// Finds out whether a folder is a link and whether Windows itself is in it.
+    fn what_a_folder_is(
+        &mut self,
+        path: &WindowsPath,
+    ) -> wfwc_rule_core::screen::WhatAFolderIs;
     /// Reads what waits for visitors on one local port and protocol,
     /// or with no answer when the service reply did not arrive.
     fn waiting_program(

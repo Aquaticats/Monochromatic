@@ -57,6 +57,16 @@ pub mod change_reply;
 /// ```
 pub mod changes;
 /// What:
+///     `mod changes_answer_over_rules` declares allowing a program over blocking rules as one change.
+/// Why:
+///     That combined change lives in a sibling file under the repository line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as changes_answer_over_rules from './changes_answer_over_rules.ts';
+/// ```
+mod changes_answer_over_rules;
+/// What:
 ///     `mod changes_answers` declares the answer-change undo record and plan methods.
 /// Why:
 ///     These methods live beside the changing module under the repository line limit.

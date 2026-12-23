@@ -105,3 +105,19 @@ fn ports_and_profiles_parse_from_the_value() {
     assert!(!rule.firewall_rule.networks.public);
     assert!(!rule.unknown_restriction);
 }
+
+/// A policy rule matches its COM copy when the shared fields agree and ignores the program path's case.
+#[test]
+fn same_policy_rule_matches_com_copy() {
+    let data: &str = r"v2.33|Action=Block|Active=TRUE|Dir=Out|App=C:\trial-allow\win2.exe|Name=policy-block-gpo|";
+    let registry: crate::firewall_rule::FirewallRule =
+        blocking_rule_from_registry_data("policy-block-gpo", data, true).firewall_rule;
+    let mut com: crate::firewall_rule::FirewallRule = registry.clone();
+    com.application_name = r"c:\TRIAL-ALLOW\win2.exe".to_string();
+    assert!(same_policy_rule(&registry, &com));
+    com.action = wfwc_rule_core::Action::Allow;
+    assert!(!same_policy_rule(&registry, &com));
+    let mut other: crate::firewall_rule::FirewallRule = registry.clone();
+    other.remote_ports = "80".to_string();
+    assert!(!same_policy_rule(&registry, &other));
+}

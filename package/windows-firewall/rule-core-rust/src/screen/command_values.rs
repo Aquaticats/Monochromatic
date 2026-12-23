@@ -156,6 +156,9 @@ pub struct OlderTakeover {
     pub half_done: bool,
     /// Whether the older version is being put back after a take-over was cut off.
     pub rolling_back: bool,
+    /// Whether the plan could not be read and its numbers are unknown.
+    #[serde(default)]
+    pub plan_unknown: bool,
     /// Why the plan was refused;
     /// empty when it is trusted.
     pub problems: Vec<String>,

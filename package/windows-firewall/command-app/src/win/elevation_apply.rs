@@ -72,6 +72,17 @@ pub(crate) fn confirmed_changes(
                 answer: answer.clone(),
             });
         }
+        ConfirmedChange::PutAnswerOverRules {
+            seen,
+            answer,
+            blocking_rules,
+        } => {
+            changed.push(Request::PutAnswerOverRules {
+                seen: seen.clone(),
+                answer: answer.clone(),
+                blocking_rules: blocking_rules.clone(),
+            });
+        }
         ConfirmedChange::DeleteAnswer {
             seen,
         } => {

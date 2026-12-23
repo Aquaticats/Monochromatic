@@ -640,6 +640,8 @@ fn first_run_wfwc_offers_setup_and_after_yes_shows_the_list() {
         firewall_off: false,
         firewall_kept_off_by_policy: false,
         install_entry_present: true,
+
+        marker_taking_over: false,
     });
     env.setup_outcome = SetupOutcome::Done(wfwc_rule_core::screen::SetupHolds {
         folder: WindowsPath::new(r"C:\Program Files\wfwc"),
@@ -684,6 +686,8 @@ fn first_run_with_a_command_goes_on_after_setup() {
         firewall_off: false,
         firewall_kept_off_by_policy: false,
         install_entry_present: true,
+
+        marker_taking_over: false,
     });
     env.setup_outcome = SetupOutcome::Done(wfwc_rule_core::screen::SetupHolds {
         folder: WindowsPath::new(r"C:\Program Files\wfwc"),
@@ -734,6 +738,8 @@ fn first_run_with_a_block_opens_one_permission_window() {
         firewall_off: false,
         firewall_kept_off_by_policy: false,
         install_entry_present: true,
+
+        marker_taking_over: false,
     });
     env.setup_outcome = SetupOutcome::Done(wfwc_rule_core::screen::SetupHolds {
         folder: WindowsPath::new(r"C:\Program Files\wfwc"),
@@ -785,6 +791,8 @@ fn first_run_declining_the_block_closes_the_raised_part() {
         firewall_off: false,
         firewall_kept_off_by_policy: false,
         install_entry_present: true,
+
+        marker_taking_over: false,
     });
     env.setup_outcome = SetupOutcome::Done(wfwc_rule_core::screen::SetupHolds {
         folder: WindowsPath::new(r"C:\Program Files\wfwc"),
@@ -822,6 +830,8 @@ fn first_run_declined_says_nothing_changed_and_will_offer_again() {
         firewall_off: false,
         firewall_kept_off_by_policy: false,
         install_entry_present: true,
+
+        marker_taking_over: false,
     });
     let (code, output) = run_words(&mut env, &[]);
     assert_eq!(code, 1);
@@ -847,6 +857,8 @@ fn first_run_nonterminal_says_yes_sets_it_up() {
         firewall_off: false,
         firewall_kept_off_by_policy: false,
         install_entry_present: true,
+
+        marker_taking_over: false,
     });
     let (code, output) = run_words(&mut env, &[]);
     assert_eq!(code, 1);
@@ -862,6 +874,7 @@ fn older_version_offers_takeover_and_changes_nothing() {
         older_version: true,
         recording: true,
         on_path: true,
+        marker_taking_over: false,
         ..crate::setup_plan::SetupState::default()
     });
     env.takeover_plan = Ok(crate::takeover_plan::TakeoverPlan {
@@ -906,6 +919,8 @@ fn recording_off_says_so_first_and_only_bare_wfwc_offers_after_its_list() {
         firewall_off: false,
         firewall_kept_off_by_policy: false,
         install_entry_present: true,
+
+        marker_taking_over: false,
     });
     let (code, output) = run_words(&mut rules, &["rules"]);
     assert_eq!(code, 0);
@@ -955,6 +970,8 @@ fn firewall_off_is_a_step_and_can_be_declined_with_the_rest_done() {
         firewall_off: true,
         firewall_kept_off_by_policy: false,
         install_entry_present: true,
+
+        marker_taking_over: false,
     });
     env.setup_outcome = SetupOutcome::Done(wfwc_rule_core::screen::SetupHolds {
         folder: WindowsPath::new(r"C:\Program Files\wfwc"),
@@ -992,6 +1009,8 @@ fn firewall_only_as_one_question_switches_it_on_after_yes() {
         firewall_off: true,
         firewall_kept_off_by_policy: false,
         install_entry_present: true,
+
+        marker_taking_over: false,
     });
     env.setup_outcome = SetupOutcome::Done(wfwc_rule_core::screen::SetupHolds {
         folder: WindowsPath::new(r"C:\Program Files\wfwc"),
@@ -1030,6 +1049,8 @@ fn firewall_off_by_policy_is_not_offered() {
         firewall_off: true,
         firewall_kept_off_by_policy: true,
         install_entry_present: true,
+
+        marker_taking_over: false,
     });
     let (code, output) = run_words(&mut env, &[]);
     assert_eq!(code, 0);
@@ -1050,6 +1071,8 @@ fn setup_plan_only_contains_wrong_items_and_every_fix_order() {
         firewall_off: false,
         firewall_kept_off_by_policy: false,
         install_entry_present: true,
+
+        marker_taking_over: false,
     };
     assert!(
         crate::setup_plan::plan_setup(&none_wrong, &folder)
@@ -1058,12 +1081,14 @@ fn setup_plan_only_contains_wrong_items_and_every_fix_order() {
     );
     let only_recording = crate::setup_plan::SetupState {
         recording: false,
+        marker_taking_over: false,
         ..none_wrong.clone()
     };
     let plan = crate::setup_plan::plan_setup(&only_recording, &folder);
     assert_eq!(plan.steps, vec![SetupStep::SwitchOnRecording]);
     let older = crate::setup_plan::SetupState {
         older_version: true,
+        marker_taking_over: false,
         ..none_wrong
     };
     assert!(crate::setup_plan::older_version_installed(&older));
@@ -1148,6 +1173,8 @@ fn setup_yes_never_switches_the_firewall_on_by_itself() {
         firewall_off: true,
         firewall_kept_off_by_policy: false,
         install_entry_present: true,
+
+        marker_taking_over: false,
     });
     env.setup_outcome = SetupOutcome::Done(wfwc_rule_core::screen::SetupHolds {
         folder: WindowsPath::new(r"C:\Program Files\wfwc"),
@@ -1189,6 +1216,8 @@ fn firewall_step_is_listed_and_performed_after_yes() {
         firewall_off: true,
         firewall_kept_off_by_policy: false,
         install_entry_present: true,
+
+        marker_taking_over: false,
     });
     env.setup_outcome = SetupOutcome::Done(wfwc_rule_core::screen::SetupHolds {
         folder: WindowsPath::new(r"C:\Program Files\wfwc"),
@@ -1223,6 +1252,8 @@ fn failed_setup_lists_what_is_done_and_next_but_never_says_nothing_changed() {
         firewall_off: false,
         firewall_kept_off_by_policy: false,
         install_entry_present: true,
+
+        marker_taking_over: false,
     });
     env.setup_outcome = SetupOutcome::Failed(
         "Step 2 (install the background service) did not work: cannot create the service.\nDone: put the programs in C:\\Program Files\\wfwc\nNot done: install the background service; start the background service\nNext: run wfwc again to retry; steps already done are skipped."
@@ -1260,6 +1291,8 @@ fn newer_wfwc_plan_replaces_programs_and_keeps_answers() {
         firewall_off: false,
         firewall_kept_off_by_policy: false,
         install_entry_present: true,
+
+        marker_taking_over: false,
     };
     let plan = crate::setup_plan::plan_setup(&state, &folder);
     assert_eq!(
@@ -1607,6 +1640,8 @@ fn mend_for_stopped_service_offers_and_reports_only_the_start() {
         firewall_off: false,
         firewall_kept_off_by_policy: false,
         install_entry_present: true,
+
+        marker_taking_over: false,
     });
     let (code, output) = run_words(&mut env, &[]);
     assert_eq!(code, 0, "output: {output}");
@@ -1653,6 +1688,8 @@ fn mend_for_stopped_service_with_recording_off_reports_both_steps() {
         firewall_off: false,
         firewall_kept_off_by_policy: false,
         install_entry_present: true,
+
+        marker_taking_over: false,
     });
     let (code, output) = run_words(&mut env, &[]);
     assert_eq!(code, 0, "output: {output}");
@@ -1694,6 +1731,8 @@ fn mend_after_switching_firewall_on_reports_only_the_firewall() {
         firewall_off: true,
         firewall_kept_off_by_policy: false,
         install_entry_present: true,
+
+        marker_taking_over: false,
     });
     let (code, output) = run_words(&mut env, &[]);
     assert_eq!(code, 0, "output: {output}");
@@ -1738,6 +1777,8 @@ fn firewall_off_for_all_three_networks_names_all_three() {
         firewall_off: true,
         firewall_kept_off_by_policy: false,
         install_entry_present: true,
+
+        marker_taking_over: false,
     });
     let (code, output) = run_words(&mut env, &[]);
     assert_eq!(code, 1, "output: {output}");
@@ -1767,6 +1808,8 @@ fn firewall_off_for_another_profile_warns_about_later_networks() {
         firewall_off: true,
         firewall_kept_off_by_policy: false,
         install_entry_present: true,
+
+        marker_taking_over: false,
     });
     let (code, output) = run_words(&mut env, &[]);
     assert_eq!(code, 1, "output: {output}");

@@ -123,7 +123,7 @@ pub fn takeover_failed_screen(_detail: &str) -> Screen {
 /// ```
 pub fn takeover_put_back_screen(elevated: bool) -> Screen {
     let mut lines: Vec<Line> = Vec::from([
-        warning_line("  A take-over was cut off and the older version is still being put back."),
+        warning_line("  Putting the older version back did not finish."),
         Line::plain("  Finishing puts it back as it was."),
     ]);
     if !elevated {

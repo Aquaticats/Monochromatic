@@ -67,6 +67,8 @@ fn report() -> TakeoverFailureReport {
         reason: None,
         going_back_failed: false,
         older: OlderVersionState::RunningAgain,
+
+        going_back_reason: None,
     };
 }
 
@@ -169,6 +171,7 @@ fn every_ending_name_maps_to_its_console_result() {
             Some(TakeoverEnding::Done),
             Some(&last),
             None,
+            None,
             older,
             false,
             None
@@ -179,6 +182,7 @@ fn every_ending_name_maps_to_its_console_result() {
         takeover_step_result(
             Some(TakeoverEnding::Declined),
             Some(&last),
+            None,
             None,
             older,
             false,
@@ -191,6 +195,7 @@ fn every_ending_name_maps_to_its_console_result() {
             Some(TakeoverEnding::PlanChanged),
             Some(&last),
             None,
+            None,
             older,
             false,
             None
@@ -202,23 +207,6 @@ fn every_ending_name_maps_to_its_console_result() {
             Some(TakeoverEnding::RolledBack),
             Some(&last),
             None,
-            older,
-            false,
-            None
-        ),
-        Err(TakeoverStepFailure::Failed {
-            report: TakeoverFailureReport {
-                detail: wfwc_rule_core::screen::takeover_rolled_back_detail(),
-                reason: None,
-                going_back_failed: false,
-                older,
-            },
-        })
-    );
-    assert_eq!(
-        takeover_step_result(
-            Some(TakeoverEnding::Failed),
-            Some(&last),
             None,
             older,
             false,
@@ -230,6 +218,28 @@ fn every_ending_name_maps_to_its_console_result() {
                 reason: None,
                 going_back_failed: false,
                 older,
+                going_back_reason: None,
+            },
+        })
+    );
+    assert_eq!(
+        takeover_step_result(
+            Some(TakeoverEnding::Failed),
+            Some(&last),
+            None,
+            None,
+            older,
+            false,
+            None
+        ),
+        Err(TakeoverStepFailure::Failed {
+            report: TakeoverFailureReport {
+                detail: "moving your rules".to_string(),
+                reason: None,
+                going_back_failed: false,
+                older,
+
+                going_back_reason: None,
             },
         })
     );
@@ -237,6 +247,7 @@ fn every_ending_name_maps_to_its_console_result() {
         takeover_step_result(
             Some(TakeoverEnding::RollbackFailed),
             Some(&last),
+            None,
             None,
             older,
             false,
@@ -248,6 +259,8 @@ fn every_ending_name_maps_to_its_console_result() {
                 reason: None,
                 going_back_failed: true,
                 older,
+
+                going_back_reason: None,
             },
         })
     );
@@ -258,7 +271,7 @@ fn every_ending_name_maps_to_its_console_result() {
 fn no_ending_line_is_an_unknown_ending() {
     let older: OlderVersionState = OlderVersionState::CouldNotCheck;
     assert_eq!(
-        takeover_step_result(None, None, None, older, false, None),
+        takeover_step_result(None, None, None, None, older, false, None),
         Err(TakeoverStepFailure::UnknownEnding {
             older,
         })
@@ -308,6 +321,7 @@ fn putting_back_rolled_back_matches_the_before_state() {
             Some(TakeoverEnding::RolledBack),
             Some(&last),
             None,
+            None,
             OlderVersionState::RunningAgain,
             true,
             Some(true)
@@ -318,6 +332,7 @@ fn putting_back_rolled_back_matches_the_before_state() {
         takeover_step_result(
             Some(TakeoverEnding::RolledBack),
             Some(&last),
+            None,
             None,
             OlderVersionState::NotRunning,
             true,
@@ -338,6 +353,7 @@ fn putting_back_rolled_back_matches_the_before_state() {
                 Some(TakeoverEnding::RolledBack),
                 Some(&last),
                 None,
+                None,
                 older,
                 true,
                 Some(old_was_running)
@@ -352,6 +368,7 @@ fn putting_back_rolled_back_matches_the_before_state() {
         takeover_step_result(
             Some(TakeoverEnding::RolledBack),
             Some(&last),
+            None,
             None,
             OlderVersionState::RunningAgain,
             true,
@@ -374,6 +391,7 @@ fn putting_back_done_ending_is_a_failure() {
     let result = takeover_step_result(
         Some(TakeoverEnding::Done),
         Some(&last),
+        None,
         None,
         OlderVersionState::RunningAgain,
         true,
@@ -413,4 +431,36 @@ fn put_back_failure_keeps_its_looked_up_state_and_before_state() {
             old_was_running: true,
         }
     );
+}
+
+/// A forward attempt that puts the older version back says what failed and why.
+#[test]
+fn rolled_back_forward_ending_shows_the_failed_step_and_reason() {
+    let last: TakeoverProgressLine = TakeoverProgressLine {
+        what: "files_kept".to_string(),
+        count: 7,
+        of: 8,
+    };
+    let reason = wfwc_rule_core::TakeoverFailureReason::Other {
+        message: "both watches exist".to_string(),
+    };
+    let result = takeover_step_result(
+        Some(TakeoverEnding::RolledBack),
+        Some(&last),
+        Some(reason.clone()),
+        None,
+        OlderVersionState::RunningAgain,
+        false,
+        Some(true),
+    );
+    match result {
+        Err(TakeoverStepFailure::Failed {
+            report,
+        }) => {
+            assert_eq!(report.detail, "setting the older wfwc's files aside");
+            assert_eq!(report.reason, Some(reason));
+            assert!(!report.going_back_failed);
+        }
+        other => panic!("expected failure, got {other:?}"),
+    }
 }

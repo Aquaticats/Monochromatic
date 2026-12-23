@@ -189,6 +189,7 @@ fn undo_names_restored_decision_or_windows_default() {
         (
             UndoneChange::ProgramAllowed {
                 path: path(ace),
+                restored_rule_names: Vec::new(),
             },
             UndoAfter::EarlierDecision {
                 action: Action::Allow,
@@ -530,6 +531,7 @@ fn undo_after_allow_says_stopped_or_still_allowed_by_windows() {
             changed_at_unix_seconds: NOW - 9,
             change: UndoneChange::ProgramAllowed {
                 path: path(ace),
+                restored_rule_names: Vec::new(),
             },
             after,
         };

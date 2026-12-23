@@ -94,6 +94,11 @@ use crate::win::runtime_files::signer_with_cache;
 /// function productNameFor(path: string): string | null { try { return productName(path); } catch { return null; } }
 /// ```
 fn product_name_for(path: &str) -> Option<String> {
+    // What: `is_windows_itself(&WindowsPath::new(path))` checks the one classifier for `System`.
+    // Why: Windows itself has no file whose product name Windows could read.
+    if wfwc_rule_core::is_windows_itself(&WindowsPath::new(path)) {
+        return None;
+    }
     return product_name(Path::new(path)).ok().flatten();
 }
 
@@ -239,6 +244,11 @@ fn enrich_program_match(
     core: &mut ServiceCore,
     mut program: ProgramMatch,
 ) -> ProgramMatch {
+    // What: `is_windows_itself(&program.path)` checks the one classifier for `System`.
+    // Why: Windows itself has no file to stat or sign, so it keeps its empty signer.
+    if wfwc_rule_core::is_windows_itself(&program.path) {
+        return program;
+    }
     if program.signer.is_none()
         && std::fs::metadata(program.path.as_str()).is_ok()
         && let Ok(signature) = signer_with_cache(core, &program.path)

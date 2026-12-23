@@ -166,7 +166,10 @@ pub fn handle_pipe_job(
     if job.channel == ChannelKind::Change
         && matches!(
             job.request,
-            Request::PutAnswer { .. } | Request::OpenPort { .. } | Request::OpenPortOverRule { .. }
+            Request::PutAnswer { .. }
+                | Request::PutAnswerOverRules { .. }
+                | Request::OpenPort { .. }
+                | Request::OpenPortOverRule { .. }
         )
     {
         spawn_change_observation(runtime, job);
@@ -203,6 +206,10 @@ fn spawn_change_observation(
 ) {
     let seen = match &job.request {
         Request::PutAnswer {
+            seen,
+            ..
+        }
+        | Request::PutAnswerOverRules {
             seen,
             ..
         }
