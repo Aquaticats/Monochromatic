@@ -90,25 +90,6 @@ use crate::screen::rows::{
 use crate::screen::text::display_width;
 
 /// What:
-///     `setup_older_version_screen` says an older wfwc is installed and nothing changed.
-/// Why:
-///     Taking over the older version is not part of this build,
-///     so setup recognizes it and leaves it alone.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function setupOlderVersionScreen(): Screen
-/// ```
-pub fn setup_older_version_screen() -> Screen {
-    let lines: Vec<Line> = Vec::from([
-        Line::plain("  An older wfwc is installed on this PC."),
-        Line::plain("  It goes on working, and nothing was changed."),
-        Line::plain("  Taking over its folders and programs comes in a later version."),
-    ]);
-    return Screen::new(lines, None);
-}
-
-/// What:
 ///     `setup_step_label` writes one setup step as the plan lists it.
 /// Why:
 ///     Each step's words match what setup will actually do,
@@ -145,7 +126,9 @@ pub fn setup_step_label(step: &SetupStep) -> String {
             return "make the word wfwc work in every terminal".to_string();
         }
         SetupStep::SwitchOnFirewall => return "switch on Windows Firewall".to_string(),
-        SetupStep::TakeOverOlder => {
+        SetupStep::TakeOverOlder {
+            ..
+        } => {
             return "take over the folders and programs of the older wfwc".to_string();
         }
         SetupStep::RegisterInstalledApp => {
@@ -371,10 +354,27 @@ pub fn setup_nonterminal_screen(has_firewall_step: bool) -> Screen {
         Line::plain("  wfwc --yes sets up what is missing."),
     ]);
     if has_firewall_step {
-        lines.push(Line::plain(
-            "  --yes does not switch Windows Firewall on. Run wfwc in a terminal to switch it on.",
-        ));
+        for line in firewall_needs_a_terminal_screen().lines {
+            lines.push(line);
+        }
     }
+    return Screen::new(lines, None);
+}
+
+/// What:
+///     `firewall_needs_a_terminal_screen` says that `--yes` leaves Windows Firewall as it is.
+/// Why:
+///     Only a person who was asked may switch it on,
+///     and a script has to be told that this one step is left over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function firewallNeedsATerminalScreen(): Screen
+/// ```
+pub fn firewall_needs_a_terminal_screen() -> Screen {
+    let lines: Vec<Line> = Vec::from([Line::plain(
+        "  --yes does not switch Windows Firewall on. Run wfwc in a terminal to switch it on.",
+    )]);
     return Screen::new(lines, None);
 }
 /// What:

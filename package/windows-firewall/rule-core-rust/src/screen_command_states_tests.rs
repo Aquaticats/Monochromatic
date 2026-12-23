@@ -94,15 +94,10 @@ fn command_input_screens_match_the_file() {
     assert_screen_matches_section(&empty_word_screen(), "An empty word was typed");
 }
 
-/// The setup older-version,
-/// ready,
+/// The setup ready,
 /// plan and outcome screens match the file.
 #[test]
 fn setup_screens_match_the_file() {
-    assert_screen_matches_section(
-        &setup_older_version_screen(),
-        "An older version of wfwc is installed",
-    );
     let empty_plan: SetupPlan = SetupPlan {
         steps: Vec::new(),
     };

@@ -117,6 +117,48 @@ mod setup_screens;
 ///     Plain `wfwc` and typing a missing name share the stopped and lookup wording.
 mod stopped;
 /// What:
+///     `screen::takeover_alerts` maps raw planner messages to plain problem kinds.
+/// Why:
+///     Every takeover screen needs plain alerts without internal service words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_alerts from './takeover_alerts.ts';
+/// ```
+mod takeover_alerts;
+/// What:
+///     `screen::takeover_offer` builds the offer screen and its measured duration phrase.
+/// Why:
+///     The one-question offer lives in its own file under the line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_offer from './takeover_offer.ts';
+/// ```
+mod takeover_offer;
+/// What:
+///     `screen::takeover_outcomes` builds the other takeover outcome screens and doctor words.
+/// Why:
+///     Decline,
+///     non-terminal,
+///     not-built and failure wording live in one sibling file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_outcomes from './takeover_outcomes.ts';
+/// ```
+mod takeover_outcomes;
+/// What:
+///     `screen::takeover_refusals` builds the refusal and unreadable screens.
+/// Why:
+///     Refused plans and unreadable parts share plain wording and advice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_refusals from './takeover_refusals.ts';
+/// ```
+mod takeover_refusals;
+/// What:
 ///     `screen::text` turns counts,
 ///     times and external names into safe spoken text.
 /// Why:
@@ -213,9 +255,11 @@ pub use command_states::{
 /// export { OwnDurationChange, SetupHolds, SetupPlan, SetupStep } from './command_values.ts';
 /// ```
 pub use command_values::{
+    Alert,
     DoctorCheck,
     DoctorReport,
     DoctorResult,
+    OlderTakeover,
     OwnDurationChange,
     SetupHolds,
     SetupPlan,
@@ -383,13 +427,13 @@ pub use rules::{
 pub use setup_screens::{
     blank_line_screen,
     firewall_kept_off_screen,
+    firewall_needs_a_terminal_screen,
     setup_declined_again_screen,
     setup_failed_screen,
     setup_holds_screen,
     setup_needs_administrator_screen,
     setup_nonterminal_screen,
     setup_offer_screen,
-    setup_older_version_screen,
     setup_plan_screen,
     setup_step_label,
     switch_firewall_confirmation_screen,
@@ -412,6 +456,62 @@ pub use stopped::{
     stopped_empty_screen,
     stopped_list_screen,
     unknown_command_screen,
+};
+/// What:
+///     The older-version takeover screen builders re-exported here.
+/// Why:
+///     Callers import every screen builder from the one `screen` module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { takeoverOfferScreen, takeoverRefusalScreen, ... } from './takeover_offer.ts';
+/// ```
+pub use takeover_alerts::classify_takeover_alerts;
+/// What:
+///     The offer and duration builders re-exported from their sibling file.
+/// Why:
+///     Callers import the offer screen from the one screen module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { takeoverDurationPhrase, takeoverOfferScreen } from './takeover_offer.ts';
+/// ```
+pub use takeover_offer::{
+    takeover_duration_phrase,
+    takeover_offer_screen,
+};
+/// What:
+///     The outcome and doctor-word builders re-exported from their sibling file.
+/// Why:
+///     Callers import every takeover outcome from the one screen module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { takeoverDeclinedScreen, takeoverNotBuiltScreen, ... } from './takeover_outcomes.ts';
+/// ```
+pub use takeover_outcomes::{
+    takeover_declined_screen,
+    takeover_doctor_unreadable_reason,
+    takeover_failed_screen,
+    takeover_half_done_doctor_detail,
+    takeover_half_done_doctor_reason,
+    takeover_no_older_screen,
+    takeover_nonterminal_screen,
+    takeover_not_built_message,
+    takeover_not_built_screen,
+};
+/// What:
+///     The refusal and unreadable builders re-exported from their sibling file.
+/// Why:
+///     Callers import refusal wording from the one screen module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { takeoverRefusalScreen, takeoverUnreadableScreen } from './takeover_refusals.ts';
+/// ```
+pub use takeover_refusals::{
+    takeover_refusal_screen,
+    takeover_unreadable_screen,
 };
 /// What:
 ///     The spoken-text helpers re-exported for tests and screens.
@@ -662,6 +762,11 @@ mod question_tests;
 #[cfg(test)]
 #[path = "screen_row_width_tests.rs"]
 mod row_width_tests;
+/// Taking over an older wfwc screen controls,
+/// compiled only for a test run.
+#[cfg(test)]
+#[path = "screen_takeover_tests.rs"]
+mod takeover_tests;
 /// Own-first rules list controls,
 /// compiled only for a test run.
 #[cfg(test)]

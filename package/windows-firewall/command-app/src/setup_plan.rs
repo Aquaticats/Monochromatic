@@ -128,6 +128,51 @@ pub fn older_version_installed(state: &SetupState) -> bool {
 }
 
 /// What:
+///     `plan_takeover_setup` plans taking the older version's place first,
+///     then the setup repairs still wrong beside it.
+/// Why:
+///     The offer screen lists those steps and the confirmed plan carries the numbers the person saw.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function planTakeoverSetup(state: SetupState, folder: WindowsPath, seen: OlderTakeover): SetupPlan {
+///   const steps = [{ kind: 'take_over_older', plan: seen }];
+///   if (state.firewall_off && !state.firewall_kept_off_by_policy) steps.push({ kind: 'switch_on_firewall' });
+///   if (!state.recording) steps.push({ kind: 'switch_on_recording' });
+///   if (!state.on_path) steps.push({ kind: 'put_on_path', folder });
+///   if (!state.install_entry_present) steps.push({ kind: 'register_installed_app' });
+///   return { steps };
+/// }
+/// ```
+pub fn plan_takeover_setup(
+    state: &SetupState,
+    folder: &wfwc_rule_core::WindowsPath,
+    seen: wfwc_rule_core::screen::OlderTakeover,
+) -> SetupPlan {
+    // `Vec::new()` starts the plan with the takeover step and adds only other wrong items.
+    let mut steps: Vec<SetupStep> = Vec::from([SetupStep::TakeOverOlder {
+        plan: seen,
+    }]);
+    if state.firewall_off && !state.firewall_kept_off_by_policy {
+        steps.push(SetupStep::SwitchOnFirewall);
+    }
+    if !state.recording {
+        steps.push(SetupStep::SwitchOnRecording);
+    }
+    if !state.on_path {
+        steps.push(SetupStep::PutOnPath {
+            folder: folder.clone(),
+        });
+    }
+    if !state.install_entry_present {
+        steps.push(SetupStep::RegisterInstalledApp);
+    }
+    return SetupPlan {
+        steps,
+    };
+}
+
+/// What:
 ///     `plan_setup` turns the observed setup state into the ordered steps still needed.
 /// Why:
 ///     Setup lists and runs only the repairs that are wrong.

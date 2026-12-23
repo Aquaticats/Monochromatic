@@ -352,8 +352,16 @@ pub fn validate_elevated_action(
                     | SetupStep::StartService
                     | SetupStep::SwitchOnRecording
                     | SetupStep::SwitchOnFirewall
-                    | SetupStep::TakeOverOlder
                     | SetupStep::RegisterInstalledApp => {}
+                    SetupStep::TakeOverOlder {
+                        plan,
+                    } => {
+                        if !plan.trusted || !plan.older || !plan.problems.is_empty() {
+                            return Some(
+                                "taking over names a plan that was not trusted".to_string(),
+                            );
+                        }
+                    }
                 }
             }
             return None;

@@ -206,9 +206,9 @@ pub fn perform_setup_steps(steps: &[ScreenSetupStep]) -> Result<ScreenSetupHolds
                 }
                 return Ok(());
             })(),
-            ScreenSetupStep::TakeOverOlder => {
-                Err("taking over an older wfwc is not built yet".to_string())
-            }
+            ScreenSetupStep::TakeOverOlder {
+                ..
+            } => Err(wfwc_rule_core::screen::takeover_not_built_message()),
         };
         if let Err(message) = result {
             return Err(failure(index, step, message.as_str(), done.as_slice()));

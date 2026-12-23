@@ -110,6 +110,11 @@ pub mod setup_steps;
 ///     Setup decisions stay in `setup` while Windows calls live here.
 pub mod setup_system;
 /// What:
+///     `pub mod takeover_plan_command` declares reading the service program's takeover plan.
+/// Why:
+///     The offer reads the plan through one child process before changing anything.
+pub mod takeover_plan_command;
+/// What:
 ///     `pub mod uninstall` declares the Windows removal work.
 /// Why:
 ///     The command asks and this file stops the service and removes every item.

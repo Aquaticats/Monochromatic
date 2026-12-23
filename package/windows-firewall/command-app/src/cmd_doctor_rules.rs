@@ -228,6 +228,7 @@ pub(super) fn check_allowed_blocked(env: &mut dyn Environment) -> DoctorCheck {
 /// Why:
 ///     This file keeps its documentation beside the code.
 pub(super) fn check_older(
+    env: &mut dyn Environment,
     state: &Option<SetupState>,
     inspect_error: &Option<String>,
 ) -> DoctorCheck {
@@ -239,13 +240,27 @@ pub(super) fn check_older(
                 .unwrap_or("setup state could not be read"),
         );
     };
-    if current.older_version {
-        return fine(
+    if !current.older_version {
+        return fine("Older wfwc", "no older wfwc was found");
+    }
+    // `let Ok(plan) = ... else` reads the plan or returns the plain unreadable answer.
+    let Ok(plan) = env.takeover_plan() else {
+        return unknown(
             "Older wfwc",
-            "an older wfwc is also installed; this is normal and harmless",
+            wfwc_rule_core::screen::takeover_doctor_unreadable_reason().as_str(),
+        );
+    };
+    if plan.trusted && plan.older && plan.unfinished {
+        return trouble(
+            "Older wfwc",
+            wfwc_rule_core::screen::takeover_half_done_doctor_reason().as_str(),
+            Vec::from([wfwc_rule_core::screen::takeover_half_done_doctor_detail()]),
         );
     }
-    return fine("Older wfwc", "no older wfwc was found");
+    return fine(
+        "Older wfwc",
+        "an older wfwc is also installed; this is normal and harmless",
+    );
 }
 
 /// What:

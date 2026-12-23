@@ -116,6 +116,10 @@ pub struct TakeoverPlan {
     pub put_aside: Vec<String>,
     /// Whether an older wfwc installation was found at all.
     pub older: bool,
+    /// Whether a recorded take-over was begun and has not finished,
+    /// so confirming the plan goes on with it.
+    #[serde(default)]
+    pub unfinished: bool,
     /// How many folder rules the older watch list holds.
     pub folders: usize,
     /// How many folder rules become new folder answers.
@@ -223,3 +227,16 @@ pub fn no_older_plan() -> TakeoverPlan {
         ..TakeoverPlan::default()
     };
 }
+
+/// What:
+///     `mod tests` declares the sidecar report controls.
+/// Why:
+///     The plan JSON fields and defaults are pure and tested on Linux.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `takeover_report_tests.rs` beside `takeover_report.rs`.
+/// ```
+#[cfg(test)]
+#[path = "takeover_report_tests.rs"]
+mod tests;

@@ -360,6 +360,7 @@ pub fn plan_takeover(
         unreadable: Vec::new(),
         put_aside: Vec::new(),
         older: true,
+        unfinished: false,
         folders: watches.watches.len(),
         folder_answers,
         folders_kept: kept_folders.len(),

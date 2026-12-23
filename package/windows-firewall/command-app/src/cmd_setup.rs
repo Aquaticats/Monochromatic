@@ -49,13 +49,13 @@ use wfwc_rule_core::WindowsPath;
 ///     This file keeps its documentation beside the code.
 use wfwc_rule_core::screen::{
     Screen,
+    firewall_needs_a_terminal_screen,
     setup_declined_again_screen,
     setup_failed_screen,
     setup_holds_screen,
     setup_needs_administrator_screen,
     setup_nonterminal_screen,
     setup_offer_screen,
-    setup_older_version_screen,
     switch_firewall_confirmation_screen,
 };
 /// What:
@@ -132,14 +132,62 @@ pub fn has_other_missing(state: &SetupState) -> bool {
 }
 
 /// What:
-///     `show_older_version` shows the older-version screen and changes nothing.
+///     `has_firewall_step` says whether switching on Windows Firewall is among the steps.
 /// Why:
-///     Taking over an older version is piece 7,
-///     so this build recognizes it and stops.
-pub fn show_older_version(env: &mut dyn Environment) -> i32 {
-    let screen: Screen = setup_older_version_screen();
-    show_screen(env, &screen);
-    return 1;
+///     That one step is never done without its own question,
+///     so setting up and taking over both look for it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hasFirewallStep(steps: SetupStep[]): boolean
+/// ```
+pub(crate) fn has_firewall_step(steps: &[SetupStep]) -> bool {
+    return steps
+        .iter()
+        .any(|step| return matches!(step, SetupStep::SwitchOnFirewall));
+}
+
+/// What:
+///     `steps_without_firewall` copies the steps without switching on Windows Firewall.
+/// Why:
+///     Without a terminal nobody can be asked about the firewall,
+///     so `--yes` leaves it as it is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function stepsWithoutFirewall(steps: SetupStep[]): SetupStep[]
+/// ```
+pub(crate) fn steps_without_firewall(steps: &[SetupStep]) -> Vec<SetupStep> {
+    let mut kept: Vec<SetupStep> = steps.to_vec();
+    kept.retain(|step| return !matches!(step, SetupStep::SwitchOnFirewall));
+    return kept;
+}
+
+/// What:
+///     `steps_after_firewall_question` asks about switching on Windows Firewall and drops that step after a no.
+/// Why:
+///     Switching the firewall on reaches further than anything else setup does,
+///     so a yes to the list of steps is not yet a yes to it.
+///     When it is the only step,
+///     the first question was already about nothing else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function stepsAfterFirewallQuestion(env: Environment, steps: SetupStep[]): SetupStep[]
+/// ```
+pub(crate) fn steps_after_firewall_question(
+    env: &mut dyn Environment,
+    steps: &[SetupStep],
+) -> Vec<SetupStep> {
+    if !has_firewall_step(steps) || steps.len() == 1 {
+        return steps.to_vec();
+    }
+    let firewall_screen: Screen = switch_firewall_confirmation_screen();
+    let meaning = ask_question(env, &firewall_screen);
+    if meaning == wfwc_rule_core::screen::AnswerMeaning::Confirm {
+        return steps.to_vec();
+    }
+    return steps_without_firewall(steps);
 }
 
 /// What:
@@ -156,32 +204,29 @@ pub fn offer_setup(
     yes: bool,
 ) -> SetupOffer {
     if older_version_installed(state) {
-        let code: i32 = show_older_version(env);
-        return SetupOffer::Exit {
-            code,
-        };
+        return crate::cmd_takeover::offer_takeover(env, state, yes);
     }
     let folder: WindowsPath = env.install_folder();
     let plan: SetupPlan = plan_setup(state, &folder);
     if plan.steps.is_empty() {
         return SetupOffer::Continue;
     }
-    let has_firewall: bool = plan
-        .steps
-        .iter()
-        .any(|step| return matches!(step, SetupStep::SwitchOnFirewall));
+    let has_firewall: bool = has_firewall_step(plan.steps.as_slice());
     if !env.is_terminal() {
         let offer: Screen = setup_offer_screen(reason, &plan);
         show_screen(env, &offer);
-        let note: Screen = setup_nonterminal_screen(has_firewall);
-        show_screen(env, &note);
         if !yes {
+            let note: Screen = setup_nonterminal_screen(has_firewall);
+            show_screen(env, &note);
             return SetupOffer::Exit {
                 code: 1,
             };
         }
-        let mut steps: Vec<SetupStep> = plan.steps.clone();
-        steps.retain(|step| return !matches!(step, SetupStep::SwitchOnFirewall));
+        if has_firewall {
+            let note: Screen = firewall_needs_a_terminal_screen();
+            show_screen(env, &note);
+        }
+        let steps: Vec<SetupStep> = steps_without_firewall(plan.steps.as_slice());
         return perform_and_report(env, steps.as_slice());
     }
     let offer: Screen = setup_offer_screen(reason, &plan);
@@ -192,15 +237,7 @@ pub fn offer_setup(
             code: 1,
         };
     }
-    let mut steps: Vec<SetupStep> = plan.steps.clone();
-    let only_firewall: bool = has_firewall && steps.len() == 1;
-    if has_firewall && !only_firewall {
-        let firewall_screen: Screen = switch_firewall_confirmation_screen();
-        let meaning = ask_question(env, &firewall_screen);
-        if meaning != wfwc_rule_core::screen::AnswerMeaning::Confirm {
-            steps.retain(|step| return !matches!(step, SetupStep::SwitchOnFirewall));
-        }
-    }
+    let steps: Vec<SetupStep> = steps_after_firewall_question(env, plan.steps.as_slice());
     if !env.is_elevated() {
         let screen: Screen = setup_needs_administrator_screen();
         show_screen(env, &screen);
@@ -212,10 +249,35 @@ pub fn offer_setup(
 ///     `perform_and_report` runs the confirmed steps and shows what holds.
 /// Why:
 ///     Failed or partial setup stops with code 1 and shows Windows' message or what does not hold.
-fn perform_and_report(
+pub(crate) fn perform_and_report(
     env: &mut dyn Environment,
     steps: &[SetupStep],
 ) -> SetupOffer {
+    // `Vec::new()` is not needed; a loop records whether one confirmed step is the takeover.
+    let mut has_takeover: bool = false;
+    for step in steps {
+        if matches!(step, SetupStep::TakeOverOlder { .. }) {
+            has_takeover = true;
+        }
+    }
+    if has_takeover {
+        // What:
+        //     The confirmed takeover step is not carried out by this build yet.
+        // Why:
+        //     Carrying it out is the next piece,
+        //     so this branch replaces the whole perform call and states that nothing changed.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // showScreen(env, takeoverNotBuiltScreen());
+        // return { kind: 'exit', code: 1 };
+        // ```
+        let screen: Screen = wfwc_rule_core::screen::takeover_not_built_screen();
+        show_screen(env, &screen);
+        return SetupOffer::Exit {
+            code: 1,
+        };
+    }
     let performed: SetupOutcome = env.perform_setup(steps);
     let holds: SetupHolds = match performed {
         SetupOutcome::Done(value) => value,

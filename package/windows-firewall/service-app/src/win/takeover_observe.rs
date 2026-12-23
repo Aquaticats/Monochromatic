@@ -410,8 +410,53 @@ pub(crate) fn prepare_takeover(
     program_folder_override: Option<&Path>,
 ) -> Result<TakeoverPreparation, String> {
     let found = crate::win::older_service_check::detect_older_installation(current_exe)?;
-    if found.is_none() {
+    // What:
+    //     `let Some(older) = found else { ... }` unwraps the found older pieces or returns no older.
+    // Why:
+    //     The refusal below needs the pieces and the absent case ends the plan as before.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (found === null) return { kind: 'no_older' };
+    // const older = found;
+    // ```
+    let Some(older) = found else {
         return Ok(TakeoverPreparation::NoOlder);
+    };
+    // What:
+    //     `other_service_problem(&older)` asks whether the wfwc service runs another program.
+    // Why:
+    //     Takeover must refuse another program's service instead of replacing that program.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const another = otherServiceProblem(older);
+    // ```
+    let another_program: Option<String> = crate::older_installation::other_service_problem(&older);
+    // What:
+    //     `if let Some(problem)` runs when the service points at another executable.
+    // Why:
+    //     The plan then carries that one problem and no counts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (another !== undefined) {
+    //   return { kind: 'refused', plan: refusedPlan([another]) };
+    // }
+    // ```
+    if let Some(problem) = another_program {
+        // What:
+        //     `Box::new(refused_plan(vec![problem]))` boxes the refused report.
+        // Why:
+        //     The preparation value stays small because its ready variant is the large one.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { kind: 'refused', plan: refusedPlan([problem]) };
+        // ```
+        return Ok(TakeoverPreparation::Refused {
+            plan: Box::new(refused_plan(vec![problem])),
+        });
     }
     let data: PathBuf = data_folder();
     let watches_path: PathBuf = data.join(OLD_WATCHES_FILE);

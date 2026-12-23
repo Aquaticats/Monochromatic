@@ -401,6 +401,29 @@ pub(crate) fn number_choice_question(count: usize) -> Question {
 }
 
 /// What:
+///     `takeover_question` asks once whether to take the older version's place or go on with it.
+/// Why:
+///     The older-version offer uses the same yes or Enter answers with words that say what is asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeoverQuestion(halfDone: boolean): Question
+/// ```
+pub(crate) fn takeover_question(half_done: bool) -> Question {
+    let prompt: &str = if half_done {
+        "  Type y to go on now, or press Enter for no: "
+    } else {
+        "  Type y to take its place now, or press Enter for no: "
+    };
+    let answers: Vec<AnswerOption> = Vec::from([
+        answer_option("y", AnswerMeaning::Confirm),
+        answer_option("", AnswerMeaning::Leave),
+    ]);
+    // `Question::new` wraps the prompt line and answers into one question value.
+    return Question::new(prompt_line(prompt), answers);
+}
+
+/// What:
 ///     `port_question` asks for a new port number or Enter to leave.
 /// Why:
 ///     Changing a rule's port takes any port number in the Windows range.

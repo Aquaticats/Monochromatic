@@ -274,6 +274,24 @@ pub fn inspect_setup() -> Result<SetupState, String> {
         || folder.join("wfwc-svc.exe").exists()
         || folder.join("wfwc-popup.exe").exists();
     let older: bool = !marker_ok && (any_file || probe.installed);
+    let on_path_older: bool = setup_registry::read_machine_path()
+        .map(|(value, _)| return path_has_folder(value.as_str()))
+        .unwrap_or(false);
+    let older_firewall =
+        wfwc_windows_access::firewall_policy_state().map_err(|error| return error.to_string())?;
+    let mut older_firewall_off: bool = false;
+    for (active, enabled) in [
+        (older_firewall.active_domain, older_firewall.domain_enabled),
+        (
+            older_firewall.active_private,
+            older_firewall.private_enabled,
+        ),
+        (older_firewall.active_public, older_firewall.public_enabled),
+    ] {
+        if active && !enabled {
+            older_firewall_off = true;
+        }
+    }
     if older {
         return Ok(SetupState {
             older_version: true,
@@ -281,10 +299,10 @@ pub fn inspect_setup() -> Result<SetupState, String> {
             service_installed: false,
             service_running: false,
             recording: false,
-            on_path: false,
-            firewall_off: false,
-            firewall_kept_off_by_policy: false,
-            install_entry_present: true,
+            on_path: on_path_older,
+            firewall_off: older_firewall_off,
+            firewall_kept_off_by_policy: older_firewall.local_rules_overruled,
+            install_entry_present: crate::win::installed_apps::install_entry_is_current(),
         });
     }
     let programs_ok: bool = marker_ok && programs_present();

@@ -636,16 +636,30 @@ fn first_run_nonterminal_says_yes_sets_it_up() {
 }
 
 #[test]
-fn older_version_stops_setup_and_changes_nothing() {
-    let mut env = FakeEnvironment::new();
+fn older_version_offers_takeover_and_changes_nothing() {
+    let mut env = FakeEnvironment::new().with_input("");
     env.setup_state = Ok(crate::setup_plan::SetupState {
         older_version: true,
+        recording: true,
+        on_path: true,
         ..crate::setup_plan::SetupState::default()
+    });
+    env.takeover_plan = Ok(crate::takeover_plan::TakeoverPlan {
+        trusted: true,
+        older: true,
+        folders: 49,
+        folder_answers: 46,
+        single_programs: 6,
+        programs: 1856,
+        old_rules: 2009,
+        rules_kept: 153,
+        ..crate::takeover_plan::TakeoverPlan::default()
     });
     let (code, output) = run_words(&mut env, &[]);
     assert_eq!(code, 1);
-    assert!(output.contains("An older wfwc is installed on this PC."));
-    assert!(output.contains("It goes on working, and nothing was changed."));
+    assert!(output.contains("An older version of wfwc is on this PC."));
+    assert!(output.contains("46 folders and 6 programs"));
+    assert!(output.contains("The older wfwc goes on working."));
     assert!(env.setup_steps_seen.is_empty());
 }
 

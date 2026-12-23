@@ -90,6 +90,16 @@
 //!   command states the recording does not show.
 //! - `screen/setup_screens.rs`:
 //!   the setup plan and what holds at the end.
+//! - `screen/takeover_offer.rs`:
+//!   the one-question offer to take an older wfwc's place.
+//! - `screen/takeover_alerts.rs`:
+//!   plain problem kinds from raw planner messages.
+//! - `screen/takeover_refusals.rs`:
+//!   refused plans and unreadable parts in plain words.
+//! - `screen/takeover_outcomes.rs`:
+//!   decline,
+//!   non-terminal,
+//!   not-built and doctor words.
 //! - `screen/duration_confirmation.rs`:
 //!   the question before changing how long one answer lasts.
 //! - `screen/answer_deletion.rs`:

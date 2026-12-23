@@ -331,7 +331,7 @@ pub fn run_doctor(env: &mut dyn Environment) -> i32 {
         check_rules(env),
         check_folders(env),
         check_allowed_blocked(env),
-        check_older(&state, &inspect_error),
+        check_older(env, &state, &inspect_error),
         check_installed_apps(env, uninstall_pending),
     ];
     for check in &mut checks {
@@ -357,6 +357,7 @@ pub fn run_doctor(env: &mut dyn Environment) -> i32 {
             "What Windows stops" => Some("wfwc"),
             "The word wfwc" => Some("wfwc"),
             "Folders you decided on" => Some("wfwc rules"),
+            "Older wfwc" => Some("wfwc"),
             "Allowed programs still blocked" => None,
             "Installed apps" => Some("wfwc"),
             _ => None,
