@@ -38,16 +38,15 @@ use crate::takeover_service_settings::{
 /// ```
 use crate::win::eventlog::register_source;
 /// What:
-///     `SERVICE_NAME, open_manager, open_service, windows_error` open the wfwc service for configuration changes.
+///     `open_manager, open_service, windows_error` open the wfwc service for configuration changes.
 /// Why:
 ///     Fresh install passes its handle while takeover and rollback open the installed service.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { SERVICE_NAME, open_manager, open_service, windows_error } from 'crate::win::service';
+/// import { open_manager, open_service, windows_error } from 'crate::win::service';
 /// ```
 use crate::win::service::{
-    SERVICE_NAME,
     open_manager,
     open_service,
     windows_error,
@@ -74,8 +73,8 @@ use windows::Win32::System::Services::{
     SERVICE_CONFIG_FAILURE_ACTIONS,
     SERVICE_CONFIG_FAILURE_ACTIONS_FLAG,
     SERVICE_ERROR,
-    SERVICE_FAILURE_ACTIONSW,
     SERVICE_FAILURE_ACTIONS_FLAG,
+    SERVICE_FAILURE_ACTIONSW,
     SERVICE_START_TYPE,
 };
 /// What:
@@ -208,7 +207,10 @@ pub(crate) fn apply_service_configuration(
             SERVICE_CONFIG_FAILURE_ACTIONS,
             Some((&raw const failure).cast()),
         ) {
-            return Err(windows_error("ChangeServiceConfig2W(failure actions)", &error));
+            return Err(windows_error(
+                "ChangeServiceConfig2W(failure actions)",
+                &error,
+            ));
         }
         if let Err(error) = ChangeServiceConfig2W(
             service,
@@ -278,7 +280,8 @@ pub(crate) fn configure_installed_new_service(
     start_type: u32,
 ) -> Result<(), String> {
     let (manager, service) = open_service_for_configuration()?;
-    let result: Result<(), String> = apply_new_service_configuration(service, binary_path, start_type);
+    let result: Result<(), String> =
+        apply_new_service_configuration(service, binary_path, start_type);
     // SAFETY: the service and manager handles opened above are closed once each.
     unsafe {
         let _ = CloseServiceHandle(service);

@@ -20,6 +20,20 @@
 use std::path::PathBuf;
 
 /// What:
+///     `SERVICE_NAME, open_manager, windows_error` open the wfwc service and format SCM errors.
+/// Why:
+///     One service name and manager helper serve every command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SERVICE_NAME, open_manager, windows_error } from 'crate::win::service';
+/// ```
+use crate::win::service::{
+    SERVICE_NAME,
+    open_manager,
+    windows_error,
+};
+/// What:
 ///     `CloseHandle, HANDLE` close the opened service process handle.
 /// Why:
 ///     The process handle is released after its image path is read.
@@ -80,20 +94,6 @@ use windows::core::{
     PCWSTR,
     PWSTR,
 };
-/// What:
-///     `SERVICE_NAME, open_manager, windows_error` open the wfwc service and format SCM errors.
-/// Why:
-///     One service name and manager helper serve every command.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { SERVICE_NAME, open_manager, windows_error } from 'crate::win::service';
-/// ```
-use crate::win::service::{
-    SERVICE_NAME,
-    open_manager,
-    windows_error,
-};
 
 /// What:
 ///     `running_service_program` returns the image path of the running wfwc service process.
@@ -147,11 +147,12 @@ pub(crate) fn running_service_program() -> Result<Option<PathBuf>, String> {
         return Ok(None);
     }
     // SAFETY: the process id came from the service status and the handle is closed below.
-    let process: HANDLE =
-        match unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, status.dwProcessId) } {
-            Ok(handle) => handle,
-            Err(error) => return Err(windows_error("OpenProcess", &error)),
-        };
+    let process: HANDLE = match unsafe {
+        OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, status.dwProcessId)
+    } {
+        Ok(handle) => handle,
+        Err(error) => return Err(windows_error("OpenProcess", &error)),
+    };
     let mut buffer: Vec<u16> = vec![0u16; 32_768];
     let mut size: u32 = buffer.len() as u32;
     // SAFETY: the process handle is valid and the buffer lives through the call.

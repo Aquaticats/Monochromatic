@@ -78,6 +78,15 @@ use crate::win::acl::is_elevated;
 /// import { confirm_and_apply, plan_command, rollback_command } from 'crate::win::takeover_entry';
 /// ```
 use crate::win::takeover_apply::TakeoverOutcome;
+/// What:
+///     `confirm_and_apply, plan_command, rollback_command` run the entry point commands.
+/// Why:
+///     The command line hands options and callbacks to these functions.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { confirm_and_apply, plan_command, rollback_command } from 'crate::win::takeover_entry';
+/// ```
 use crate::win::takeover_entry::{
     confirm_and_apply,
     plan_command,
@@ -109,6 +118,15 @@ struct ProgressReporter {
     json: bool,
 }
 
+/// What:
+///     `ProgressReporter` methods write progress and outcome lines for one mode.
+/// Why:
+///     Integrations read JSON lines while people keep human lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ProgressReporter { emit(what, count, of); outcome(what, human, count, of); }
+/// ```
 impl ProgressReporter {
     /// What:
     ///     `emit` writes one progress value in the chosen mode.
@@ -119,7 +137,12 @@ impl ProgressReporter {
     /// ```ts
     /// emit(what: string, count: number, of: number): void
     /// ```
-    fn emit(&self, what: &'static str, count: usize, of: usize) {
+    fn emit(
+        &self,
+        what: &'static str,
+        count: usize,
+        of: usize,
+    ) {
         if self.json {
             println!("{{\"what\":\"{what}\",\"count\":{count},\"of\":{of}}}");
         } else {
@@ -136,7 +159,13 @@ impl ProgressReporter {
     /// ```ts
     /// outcome(what: string, human: string, count: number, of: number): void
     /// ```
-    fn outcome(&self, what: &str, human: &str, count: usize, of: usize) {
+    fn outcome(
+        &self,
+        what: &str,
+        human: &str,
+        count: usize,
+        of: usize,
+    ) {
         if self.json {
             println!("{{\"what\":\"{what}\",\"count\":{count},\"of\":{of}}}");
         } else {

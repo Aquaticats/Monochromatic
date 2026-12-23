@@ -27,7 +27,8 @@ use std::path::{
 /// What:
 ///     `TakeoverJournal, parse_journal` read the journal values from trusted JSON text.
 /// Why:
-///     The record is parsed only after its owner, rights and links are trusted.
+///     The record is parsed only after its owner,
+///     rights and links are trusted.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -40,13 +41,37 @@ use crate::takeover_journal::{
 /// What:
 ///     `check_takeover_record_trust` decides whether the record and folder may be trusted.
 /// Why:
-///     The same owner, rights and link rules protect watches and the takeover record.
+///     The same owner,
+///     rights and link rules protect watches and the takeover record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { check_takeover_record_trust } from 'crate::takeover_trust';
 /// ```
 use crate::takeover_trust::check_takeover_record_trust;
+/// What:
+///     `is_reparse_point, repair_data_folder_at` move an untrusted data folder aside and repair its rights.
+/// Why:
+///     Without an older version a made-up record and its folder must not block setup.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { is_reparse_point, repair_data_folder_at } from 'crate::win::acl_data_folder';
+/// ```
+use crate::win::acl_data_folder::{
+    is_reparse_point,
+    repair_data_folder_at,
+};
+/// What:
+///     `detect_older_installation` says whether an older wfwc installation exists.
+/// Why:
+///     An untrusted record is refused with an older version and put aside without one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { detect_older_installation } from 'crate::win::older_service_check';
+/// ```
+use crate::win::older_service_check::detect_older_installation;
 /// What:
 ///     `inspect_takeover_record_trust, read_trusted_record` inspect the record without following links and read it safely.
 /// Why:
@@ -159,6 +184,129 @@ fn record_program_folder_allowed(folder: &str) -> Result<(), String> {
 }
 
 /// What:
+///     `UntrustedRecordAction` says whether an untrusted record was refused or put aside.
+/// Why:
+///     With an older version setup stops with its reason;
+///     without one setup goes on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type UntrustedRecordAction = { kind: 'refused'; problems: string[] } | { kind: 'put_aside'; names: string[] };
+/// ```
+pub(crate) enum UntrustedRecordAction {
+    /// An older version exists so the untrusted record is refused.
+    Refused {
+        /// Why the record failed trust and what the person can do.
+        problems: Vec<String>,
+    },
+    /// No older version exists so the record and folder were put aside.
+    PutAside {
+        /// The new names of the items moved aside.
+        names: Vec<String>,
+    },
+}
+
+/// What:
+///     `unique_sibling` builds a non-existing sibling path with the `.untrusted` suffix.
+/// Why:
+///     Putting an item aside must never overwrite an earlier kept item.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function uniqueSibling(path: string): string
+/// ```
+fn unique_sibling(path: &Path) -> Result<(PathBuf, String), String> {
+    let parent: &Path = path.parent().unwrap_or_else(|| return Path::new("."));
+    let base: String = path
+        .file_name()
+        .map(|name| return name.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let mut target_name: String = format!("{base}.untrusted");
+    let mut counter: u32 = 1;
+    while parent.join(target_name.as_str()).exists() {
+        target_name = format!("{base}.untrusted-{counter}");
+        counter = counter.saturating_add(1);
+    }
+    return Ok((parent.join(target_name.as_str()), target_name));
+}
+
+/// What:
+///     `put_untrusted_record_aside` renames the untrusted record or folder aside and leaves a clean folder.
+/// Why:
+///     An ordinary user's made-up record must not stop wfwc setup on a PC without an older version.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function putUntrustedRecordAside(dataFolder: string, recordPath: string): string[]
+/// ```
+pub(crate) fn put_untrusted_record_aside(
+    data_folder: &Path,
+    record_path: &Path,
+) -> Result<Vec<String>, String> {
+    let mut names: Vec<String> = Vec::new();
+    if is_reparse_point(data_folder)? {
+        let (target, name) = unique_sibling(data_folder)?;
+        std::fs::rename(data_folder, target.as_path())
+            .map_err(|error| return format!("cannot move the data folder link aside: {error}"))?;
+        names.push(name);
+        repair_data_folder_at(data_folder, record_path)?;
+        return Ok(names);
+    }
+    if !data_folder.exists() {
+        if std::fs::symlink_metadata(record_path).is_ok() {
+            let (target, name) = unique_sibling(record_path)?;
+            std::fs::rename(record_path, target.as_path()).map_err(|error| {
+                return format!("cannot move the takeover record aside: {error}");
+            })?;
+            names.push(name);
+        }
+        return Ok(names);
+    }
+    let report = repair_data_folder_at(data_folder, record_path)?;
+    if report.repaired {
+        names.extend(report.renamed);
+        return Ok(names);
+    }
+    if std::fs::symlink_metadata(record_path).is_ok() {
+        let (target, name) = unique_sibling(record_path)?;
+        std::fs::rename(record_path, target.as_path())
+            .map_err(|error| return format!("cannot move the takeover record aside: {error}"))?;
+        names.push(name);
+    }
+    return Ok(names);
+}
+
+/// What:
+///     `resolve_untrusted_record` refuses with an older version and puts the item aside without one.
+/// Why:
+///     The same rule protects every takeover command and the setup path behind it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function resolveUntrustedRecord(currentExe: string, dataFolder: string, recordPath: string, problems: string[]): UntrustedRecordAction
+/// ```
+pub(crate) fn resolve_untrusted_record(
+    current_exe: &Path,
+    data_folder: &Path,
+    record_path: &Path,
+    mut problems: Vec<String>,
+) -> Result<UntrustedRecordAction, String> {
+    if detect_older_installation(current_exe)?.is_some() {
+        problems.push(format!(
+            "remove the untrusted takeover record and data folder {} by hand, or ask an administrator to, then try again",
+            data_folder.display()
+        ));
+        return Ok(UntrustedRecordAction::Refused {
+            problems,
+        });
+    }
+    let names: Vec<String> = put_untrusted_record_aside(data_folder, record_path)?;
+    return Ok(UntrustedRecordAction::PutAside {
+        names,
+    });
+}
+
+/// What:
 ///     `load_takeover_record` checks trust first,
 ///     then reads and validates the record's folder names.
 /// Why:
@@ -184,7 +332,9 @@ pub(crate) fn load_takeover_record(
     }
     let metadata = match std::fs::symlink_metadata(record_path) {
         Ok(metadata) => metadata,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(JournalLoad::Absent),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            return Ok(JournalLoad::Absent);
+        }
         Err(error) => {
             return Err(format!(
                 "cannot inspect the takeover record {}: {error}",
@@ -199,8 +349,7 @@ pub(crate) fn load_takeover_record(
     }
     let text: String = read_trusted_record(record_path)?;
     let journal: TakeoverJournal = parse_journal(text.as_str())?;
-    let actual_data: WindowsPath =
-        WindowsPath::new(data_folder.to_string_lossy().as_ref());
+    let actual_data: WindowsPath = WindowsPath::new(data_folder.to_string_lossy().as_ref());
     let recorded_data: WindowsPath = WindowsPath::new(journal.data_folder.as_str());
     if actual_data != recorded_data {
         return Err(format!(
@@ -214,3 +363,16 @@ pub(crate) fn load_takeover_record(
         journal: Box::new(journal),
     });
 }
+
+/// What:
+///     `mod tests` declares the Windows-only tests for putting records aside.
+/// Why:
+///     Moving an untrusted record and folder aside is a Windows file and ACL operation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `takeover_record_tests.rs` beside `takeover_record.rs`.
+/// ```
+#[cfg(test)]
+#[path = "takeover_record_tests.rs"]
+mod tests;

@@ -92,7 +92,7 @@ pub struct AnswerReport {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type TakeoverPlan = {
-///   trusted: boolean; problems: string[]; unreadable: string[]; older: boolean;
+///   trusted: boolean; problems: string[]; unreadable: string[]; put_aside: string[]; older: boolean;
 ///   folders: number; folder_answers: number; folders_kept: number;
 ///   single_programs: number; programs: number; answers: number;
 ///   old_rules: number; new_rules: number; rules_to_remove: number; rules_kept: number;
@@ -111,6 +111,9 @@ pub struct TakeoverPlan {
     /// What an ordinary user could not read while planning;
     /// empty when every needed file and rule was read.
     pub unreadable: Vec<String>,
+    /// Names of untrusted record or folder items put aside when no older version exists.
+    #[serde(default)]
+    pub put_aside: Vec<String>,
     /// Whether an older wfwc installation was found at all.
     pub older: bool,
     /// How many folder rules the older watch list holds.

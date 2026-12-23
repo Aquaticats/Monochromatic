@@ -75,6 +75,19 @@ use windows::core::{
 };
 
 /// What:
+///     `SERVICE_START_AUTO, new_service_configuration` build the shared service setup.
+/// Why:
+///     Fresh install and takeover write one configuration from the same builder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SERVICE_START_AUTO, new_service_configuration } from 'crate::takeover_service_settings';
+/// ```
+use crate::takeover_service_settings::{
+    SERVICE_START_AUTO,
+    new_service_configuration,
+};
+/// What:
 ///     `crate::win::acl::{ check_program_folder_safe, is_elevated }` enforce the folder and administrator rules.
 /// Why:
 ///     Installing checks the program folder and every command needs raised administrator rights.
@@ -99,34 +112,6 @@ use crate::win::acl::{
 /// ```
 use crate::win::eventlog::unregister_source;
 /// What:
-///     `SERVICE_START_AUTO, new_service_configuration` build the shared service setup.
-/// Why:
-///     Fresh install and takeover write one configuration from the same builder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { SERVICE_START_AUTO, new_service_configuration } from 'crate::takeover_service_settings';
-/// ```
-use crate::takeover_service_settings::{
-    SERVICE_START_AUTO,
-    new_service_configuration,
-};
-/// What:
-///     `apply_new_service_configuration, multi_string_utf16` write the shared setup to the created service.
-/// Why:
-///     Display name,
-///     failure policy,
-///     dependencies and event source match takeover.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { apply_new_service_configuration, multi_string_utf16 } from './service_configuration';
-/// ```
-use crate::win::service_configuration::{
-    apply_new_service_configuration,
-    multi_string_utf16,
-};
-/// What:
 ///     `crate::win::service::{ DELETE_SERVICE_RIGHT, DISPLAY_NAME, FAILURE_RESTART_DELAY_MILLIS, SERVICE_NAME, open_manager, open_service, quoted_binary_path, windows_error }`
 ///     are the shared service names and manager helpers.
 /// Why:
@@ -143,6 +128,21 @@ use crate::win::service::{
     open_service,
     quoted_binary_path,
     windows_error,
+};
+/// What:
+///     `apply_new_service_configuration, multi_string_utf16` write the shared setup to the created service.
+/// Why:
+///     Display name,
+///     failure policy,
+///     dependencies and event source match takeover.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { apply_new_service_configuration, multi_string_utf16 } from './service_configuration';
+/// ```
+use crate::win::service_configuration::{
+    apply_new_service_configuration,
+    multi_string_utf16,
 };
 /// What:
 ///     `crate::win::service_wait::{ status_service, wait_for_running }` implement start waiting and status.
@@ -304,7 +304,8 @@ pub(crate) fn stop_service() -> Result<(), String> {
 /// What:
 ///     `stop_service_quiet` asks the service to stop and waits without writing a line.
 /// Why:
-///     Takeover progress mode writes only JSON values, so takeover stop stays silent.
+///     Takeover progress mode writes only JSON values,
+///     so takeover stop stays silent.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

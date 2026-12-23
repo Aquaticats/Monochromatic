@@ -83,18 +83,6 @@ use crate::takeover_service_settings::ServiceConfiguration;
 /// ```
 use crate::win::acl::is_elevated;
 /// What:
-///     `read_service_configuration` query,
-///     configure,
-///     stop and start the wfwc service during takeover.
-/// Why:
-///     Takeover controls the same service name while replacing its programs and settings.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { read_service_configuration } from 'crate::win::service_configuration';
-/// ```
-use crate::win::service_configuration::read_service_configuration;
-/// What:
 ///     `SERVICE_NAME, open_manager, open_service, windows_error` open the wfwc service manager and service handle.
 /// Why:
 ///     Takeover stops,
@@ -120,6 +108,18 @@ use crate::win::service::{
 /// import { stop_service_quiet } from 'crate::win::service_commands';
 /// ```
 use crate::win::service_commands::stop_service_quiet;
+/// What:
+///     `read_service_configuration` query,
+///     configure,
+///     stop and start the wfwc service during takeover.
+/// Why:
+///     Takeover controls the same service name while replacing its programs and settings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { read_service_configuration } from 'crate::win::service_configuration';
+/// ```
+use crate::win::service_configuration::read_service_configuration;
 /// What:
 ///     `wait_for_running` wait until the service reports running.
 /// Why:

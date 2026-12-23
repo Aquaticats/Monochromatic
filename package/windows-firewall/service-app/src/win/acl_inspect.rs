@@ -440,9 +440,7 @@ pub(super) fn inspect_dacl(path: &Path) -> Result<DaclReport, String> {
                 {
                     report.program_foreign_writer = true;
                 }
-                if (ace_flags & INHERIT_ONLY_ACE_FLAG) == 0
-                    && (mask & ANCESTOR_REPLACE_MASK) != 0
-                {
+                if (ace_flags & INHERIT_ONLY_ACE_FLAG) == 0 && (mask & ANCESTOR_REPLACE_MASK) != 0 {
                     report.ancestor_foreign_replacer = true;
                 }
             }

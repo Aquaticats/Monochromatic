@@ -193,12 +193,8 @@ pub(super) const WRITE_MASK: u32 = 0x0000_0002
 /// ```ts
 /// const REPLACE_MASK = 0x40 | 0x00010000 | 0x00040000 | 0x00080000 | 0x10000000 | 0x40000000;
 /// ```
-pub(super) const REPLACE_MASK: u32 = 0x0000_0040
-    | 0x0001_0000
-    | 0x0004_0000
-    | 0x0008_0000
-    | 0x1000_0000
-    | 0x4000_0000;
+pub(super) const REPLACE_MASK: u32 =
+    0x0000_0040 | 0x0001_0000 | 0x0004_0000 | 0x0008_0000 | 0x1000_0000 | 0x4000_0000;
 /// What:
 ///     `ANCESTOR_REPLACE_MASK` is every right that lets an account rename,
 ///     delete or re-permission a folder above the program,
@@ -338,10 +334,7 @@ pub fn check_program_folder_safe(exe: &Path) -> Result<(), String> {
             ));
         }
         let report: DaclReport = inspect_dacl(path.as_path())?;
-        if !report.owner_trusted
-            || report.foreign_unknown_ace
-            || report.ancestor_foreign_replacer
-        {
+        if !report.owner_trusted || report.foreign_unknown_ace || report.ancestor_foreign_replacer {
             return Err(format!(
                 "refusing to run from {}: an ordinary account can replace or re-permission a folder above it",
                 path.display()
@@ -362,9 +355,7 @@ pub fn check_program_folder_safe(exe: &Path) -> Result<(), String> {
                 path.display()
             ));
         }
-        if report.program_foreign_writer
-            || report.foreign_unknown_ace
-            || report.allowed_count == 0
+        if report.program_foreign_writer || report.foreign_unknown_ace || report.allowed_count == 0
         {
             return Err(format!(
                 "refusing to run from {}: ordinary accounts can write or change it; move wfwc-svc.exe to a folder only administrators can write",

@@ -111,6 +111,15 @@ use crate::takeover_report::{
     TakeoverPlan,
     refused_plan,
 };
+///     `ServiceConfiguration` holds the installed service settings takeover reads before changing them.
+/// Why:
+///     Rollback restores every old service setting from the journal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ServiceConfiguration } from 'crate::takeover_service_settings';
+/// ```
+use crate::takeover_service_settings::ServiceConfiguration;
 /// What:
 ///     `check_watch_file_trust` check the older watch file and data folder owner and rights.
 /// Why:
@@ -155,15 +164,6 @@ use crate::win::takeover_check::{
     inspect_watches_trust,
     read_trusted_watches,
 };
-///     `ServiceConfiguration` holds the installed service settings takeover reads before changing them.
-/// Why:
-///     Rollback restores every old service setting from the journal.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { ServiceConfiguration } from 'crate::takeover_service_settings';
-/// ```
-use crate::takeover_service_settings::ServiceConfiguration;
 /// What:
 ///     `configured_service, program_folder_for, service_is_running` query,
 ///     configure,

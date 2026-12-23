@@ -10,16 +10,6 @@
 //! ```
 
 /// What:
-///     `InstalledServiceConfig` holds the service program path and dependency names.
-/// Why:
-///     Older installation detection reads those two values from the fallback source.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { InstalledServiceConfig } from 'crate::win::older_service_check';
-/// ```
-use crate::win::older_service_check::InstalledServiceConfig;
-/// What:
 ///     `ServiceConfiguration, ServiceFailureActionsSetting` hold the plain service settings.
 /// Why:
 ///     Ordinary-user planning fills the service settings from registry values it may read.
@@ -32,6 +22,16 @@ use crate::takeover_service_settings::{
     ServiceConfiguration,
     ServiceFailureActionsSetting,
 };
+/// What:
+///     `InstalledServiceConfig` holds the service program path and dependency names.
+/// Why:
+///     Older installation detection reads those two values from the fallback source.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { InstalledServiceConfig } from 'crate::win::older_service_check';
+/// ```
+use crate::win::older_service_check::InstalledServiceConfig;
 /// What:
 ///     `HKEY, HKEY_LOCAL_MACHINE, KEY_READ, REG_DWORD, REG_EXPAND_SZ, REG_MULTI_SZ, REG_SZ, RegCloseKey, RegOpenKeyExW, RegQueryValueExW`
 ///     read the service key values.
@@ -89,6 +89,15 @@ const SERVICE_KEY_PATH: &str = r"SYSTEM\CurrentControlSet\Services\wfwc";
 /// const ERROR_SUCCESS = 0; const ERROR_FILE_NOT_FOUND = 2;
 /// ```
 const ERROR_SUCCESS: u32 = 0;
+/// What:
+///     `ERROR_FILE_NOT_FOUND` is the registry status when the service key is absent.
+/// Why:
+///     A missing service key means no service is installed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ERROR_FILE_NOT_FOUND = 2;
+/// ```
 const ERROR_FILE_NOT_FOUND: u32 = 2;
 
 /// What:
@@ -104,12 +113,23 @@ fn open_service_key() -> Result<Option<HKEY>, String> {
     let path: HSTRING = HSTRING::from(SERVICE_KEY_PATH);
     let mut key: HKEY = HKEY::default();
     // SAFETY: the key path outlives the call and the key is closed by the caller.
-    let status = unsafe { RegOpenKeyExW(HKEY_LOCAL_MACHINE, PCWSTR(path.as_ptr()), None, KEY_READ, &mut key) };
+    let status = unsafe {
+        RegOpenKeyExW(
+            HKEY_LOCAL_MACHINE,
+            PCWSTR(path.as_ptr()),
+            None,
+            KEY_READ,
+            &mut key,
+        )
+    };
     if status.0 == ERROR_FILE_NOT_FOUND {
         return Ok(None);
     }
     if status.0 != ERROR_SUCCESS {
-        return Err(format!("cannot open the wfwc service registry key: Windows error {}", status.0));
+        return Err(format!(
+            "cannot open the wfwc service registry key: Windows error {}",
+            status.0
+        ));
     }
     return Ok(Some(key));
 }
@@ -117,7 +137,8 @@ fn open_service_key() -> Result<Option<HKEY>, String> {
 /// What:
 ///     `read_value_bytes` reads one registry value's raw bytes.
 /// Why:
-///     One helper reads string, multi-string and DWORD values for the fallback settings.
+///     One helper reads string,
+///     multi-string and DWORD values for the fallback settings.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -131,19 +152,43 @@ fn read_value_bytes(
     let mut raw_kind: REG_VALUE_TYPE = REG_VALUE_TYPE(0);
     let mut size: u32 = 0;
     // SAFETY: the value name outlives the call and null receives the needed size.
-    let first = unsafe { RegQueryValueExW(key, PCWSTR(wide.as_ptr()), None, Some(&raw mut raw_kind), None, Some(&raw mut size)) };
+    let first = unsafe {
+        RegQueryValueExW(
+            key,
+            PCWSTR(wide.as_ptr()),
+            None,
+            Some(&raw mut raw_kind),
+            None,
+            Some(&raw mut size),
+        )
+    };
     if first.0 == ERROR_FILE_NOT_FOUND {
         return Ok(None);
     }
     if first.0 != ERROR_SUCCESS {
-        return Err(format!("cannot size the service value {name}: Windows error {}", first.0));
+        return Err(format!(
+            "cannot size the service value {name}: Windows error {}",
+            first.0
+        ));
     }
     let kind: u32 = raw_kind.0;
     let mut bytes: Vec<u8> = vec![0u8; size as usize];
     // SAFETY: the buffer has the exact size Windows reported and the name outlives the call.
-    let read = unsafe { RegQueryValueExW(key, PCWSTR(wide.as_ptr()), None, Some(&raw mut raw_kind), Some(bytes.as_mut_ptr()), Some(&raw mut size)) };
+    let read = unsafe {
+        RegQueryValueExW(
+            key,
+            PCWSTR(wide.as_ptr()),
+            None,
+            Some(&raw mut raw_kind),
+            Some(bytes.as_mut_ptr()),
+            Some(&raw mut size),
+        )
+    };
     if read.0 != ERROR_SUCCESS {
-        return Err(format!("cannot read the service value {name}: Windows error {}", read.0));
+        return Err(format!(
+            "cannot read the service value {name}: Windows error {}",
+            read.0
+        ));
     }
     bytes.truncate(size as usize);
     return Ok(Some((kind, bytes)));
@@ -201,13 +246,17 @@ fn decode_multi(bytes: &[u8]) -> Vec<String> {
 /// What:
 ///     `decode_dword` reads one REG_DWORD value with its default if missing.
 /// Why:
-///     Service type, start and error control are DWORD values.
+///     Service type,
+///     start and error control are DWORD values.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function decodeDword(bytes: Uint8Array, fallback: number): number
 /// ```
-fn decode_dword(bytes: &[u8], fallback: u32) -> u32 {
+fn decode_dword(
+    bytes: &[u8],
+    fallback: u32,
+) -> u32 {
     if bytes.len() < 4 {
         return fallback;
     }
@@ -217,7 +266,8 @@ fn decode_dword(bytes: &[u8], fallback: u32) -> u32 {
 /// What:
 ///     `service_configuration` reads the service settings registry fallback for ordinary-user planning.
 /// Why:
-///     The plan counts need no failure policy, and only takeover running elevated stores the real one.
+///     The plan counts need no failure policy,
+///     and only takeover running elevated stores the real one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -229,12 +279,16 @@ pub(crate) fn service_configuration() -> Result<Option<ServiceConfiguration>, St
         None => return Ok(None),
     };
     let binary = match read_value_bytes(key, "ImagePath")? {
-        Some((kind, bytes)) if kind == REG_SZ.0 || kind == REG_EXPAND_SZ.0 => decode_text(bytes.as_slice()),
+        Some((kind, bytes)) if kind == REG_SZ.0 || kind == REG_EXPAND_SZ.0 => {
+            decode_text(bytes.as_slice())
+        }
         Some(_) => String::new(),
         None => String::new(),
     };
     let display = match read_value_bytes(key, "DisplayName")? {
-        Some((kind, bytes)) if kind == REG_SZ.0 || kind == REG_EXPAND_SZ.0 => decode_text(bytes.as_slice()),
+        Some((kind, bytes)) if kind == REG_SZ.0 || kind == REG_EXPAND_SZ.0 => {
+            decode_text(bytes.as_slice())
+        }
         Some(_) => String::new(),
         None => String::new(),
     };
@@ -242,7 +296,11 @@ pub(crate) fn service_configuration() -> Result<Option<ServiceConfiguration>, St
         Some((kind, bytes)) if kind == REG_MULTI_SZ.0 => decode_multi(bytes.as_slice()),
         Some((kind, bytes)) if kind == REG_SZ.0 || kind == REG_EXPAND_SZ.0 => {
             let one: String = decode_text(bytes.as_slice());
-            if one.is_empty() { Vec::new() } else { vec![one] }
+            if one.is_empty() {
+                Vec::new()
+            } else {
+                vec![one]
+            }
         }
         _ => Vec::new(),
     };

@@ -21,10 +21,20 @@ administrators or TrustedInstaller,
 its DACL is protected,
 and only those accounts may touch it;
 links and junctions are refused.
+Above the program folder only inherit-only entries and reading accounts are harmless;
+`FILE_DELETE_CHILD`,
+delete,
+write-DAC,
+write-owner and generic-all on an ancestor still refuse.
+Inside the program folder unknown read-only accounts are harmless,
+while writing,
+replacing,
+deleting children and inherited writing entries still refuse.
 Install repairs a wrong folder,
 takes it back with the protected owner and rights,
 renames every old entry inside it untouched (not deleting it) and says which names were kept;
-a trusted folder is left alone at every later install.
+a link at the data folder path is moved aside with `.untrusted` appended and a fresh folder is made.
+A trusted folder is left alone at every later install.
 
 ## What it does by itself
 
@@ -125,7 +135,14 @@ Install refuses an older wfwc installation before changing anything
 when the older watch list exists,
 when the installed wfwc service runs another program,
 or when it runs the same program without the base filtering engine and event log dependencies.
+
 The service configuration is read into a buffer aligned for `QueryServiceConfigW`.
+Fresh install and takeover write one shared configuration:
+display name `wfwc directory firewall`,
+dependencies `BFE` and `EventLog`,
+one `RESTART` failure action after `5000` milliseconds with reset period `86400` seconds,
+non-crash failure actions enabled,
+and the `wfwc` event log source registered.
 Windows restarts it after a failure,
 and start reports progress until the runtime is up;
 it reconciles every five minutes and sleeps until a real deadline or event
@@ -133,15 +150,26 @@ so an idle service stays below a third of a percent of one core.
 
 ## Taking over an older installation
 
-`wfwc-svc.exe` runs the takeover from an administrator command prompt:
+`wfwc-svc.exe` runs the takeover from an administrator command prompt;
+`takeover-plan` also runs as an ordinary user:
 
 ```powershell
 # package/windows-firewall/service-app/README.md
 wfwc-svc.exe takeover-plan
-wfwc-svc.exe takeover
-wfwc-svc.exe takeover-rollback
+wfwc-svc.exe takeover --yes --progress json
+wfwc-svc.exe takeover-rollback --yes --progress json
 ```
 
+The takeover record `%ProgramData%\wfwc\takeover-state.json` is checked for owner,
+rights and links before it is read by `takeover-plan`,
+`takeover` and `takeover-rollback`,
+also when no older version exists.
+A trusted record must name the installed service folder or `%ProgramFiles%\wfwc`.
+An untrusted record is refused with its reasons when an older version exists,
+and the message tells the person to remove the untrusted record and data folder by hand or ask an administrator,
+then try again.
+Without an older version the untrusted record and folder are put aside like `repair_data_folder` does with old entries,
+and setup goes on.
 `takeover-plan` prints JSON counts and kept reasons without changing anything.
 It refuses an older watch list or data folder that is a link or junction,
 not a regular file or directory,
@@ -150,12 +178,23 @@ inheriting its folder's permissions,
 writable or re-permissionable by an ordinary account,
 or granting no account access,
 with `trusted: false` and one problem for each fault.
+When an ordinary user cannot open the service,
+planning falls back to the readable service registry key;
+anything else unreadable is named in `unreadable` instead of failing.
+Untrusted record items moved aside without an older version are named in `put_aside`.
 The watch list is opened without following links and checked again after opening,
 and it must be valid version 1 JSON with readable watch and manual metadata.
 
 `takeover` prints the same numbers first,
 asks for `y`,
-and records `takeover-state.json` before every step.
+or takes `--yes` for a non-interactive run.
+`--progress json` writes one JSON object per line with `what`,
+`count` and `of`,
+including phases such as `{"what":"prepared","count":1,"of":8}` and rule progress such as
+`{"what":"added","count":100,"of":1906}`;
+without it the human lines stay as before.
+After confirmation the plan is measured once more and counts of folders,
+programs or kept rules that changed stop before anything is written or changed.
 The phases are `prepared`,
 `staged`,
 `stopped`,
@@ -163,14 +202,20 @@ The phases are `prepared`,
 `binaries_swapped`,
 `service_configured`,
 `files_kept` and `done`.
-A killed takeover resumes from the recorded phase on the next `takeover`;
-a caught failure records `rolling_back` and restores the older version.
+The service start type is set to manual before the old service stops,
+new service settings keep it manual until the end,
+and only then is automatic start written and the new service started.
+A kill or restart at any phase resumes from the recorded phase on the next `takeover`;
+a manually started service is stopped and rules are applied again before continuing.
+The end checks the running service program path and file fingerprint against the staged new program before writing `done`.
+A caught failure records `rolling_back` and restores the older version.
 New rules exist before covered old rules are removed,
 and an old rule is removed only when its fields match a new answer.
 Rule progress prints values such as `adding 0 of N rules`,
 `added 100 of N rules`,
 `removing 0 of N rules`,
 `removed 100 of N rules` and the final counts.
+`--pause-at-phase <phase>` exists only in a build with Cargo feature `test-hooks` and is absent from normal builds.
 
 Each older folder becomes one answer with the same action when the watch is enabled,
 recursive,
@@ -214,10 +259,28 @@ and the journal is `takeover-state.json`.
 puts back the old rules before removing the new ones,
 restores the old data files,
 programs,
-rights and service dependencies,
+rights,
+service display name,
+start type,
+failure actions and flag,
+dependencies,
+binary path and event source state,
 moves the new program files aside as `.new-wfwc` instead of deleting them,
 and restarts the older service when it was running.
 A killed rollback resumes on the next `takeover-rollback` or `takeover`.
+
+`wfwc` integrates through the same command line:
+
+- Install the new service with `wfwc-svc.exe install` after an ordinary-user `takeover-plan` shows no older installation;
+  an untrusted record and folder without an older version are put aside first.
+- When `takeover-plan` returns `older: true` and `trusted: true`,
+  confirm and run `wfwc-svc.exe takeover --yes --progress json`,
+  reading one JSON object per line with `what`,
+  `count` and `of` until `{"what":"done","count":1,"of":1}`.
+- Roll back with `wfwc-svc.exe takeover-rollback --yes --progress json`,
+  ending with `{"what":"rolled_back","count":1,"of":1}`.
+- A plan command example is
+  `{"trusted":true,"problems":[],"unreadable":[],"put_aside":[],"older":true,"folders":49,"folder_answers":46,"folders_kept":3,"single_programs":6,"programs":1856,"answers":52,"old_rules":2009,"new_rules":1906,"rules_to_remove":1856,"rules_kept":153,...}`.
 
 The pure decision modules compile and run their branch tests on Linux:
 

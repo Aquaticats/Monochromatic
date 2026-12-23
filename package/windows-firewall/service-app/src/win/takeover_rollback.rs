@@ -55,6 +55,19 @@ use crate::takeover_journal::{
     write_journal,
 };
 /// What:
+///     `restore_service_configuration` writes the old service settings back.
+/// Why:
+///     Rollback restores display name,
+///     start type,
+///     failure policy,
+///     its flag and dependencies exactly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { restore_service_configuration } from 'crate::win::service_configuration';
+/// ```
+use crate::win::service_configuration::restore_service_configuration;
+/// What:
 ///     `apply_old_data_acl` apply the program-folder and data-folder ACLs for takeover and rollback.
 /// Why:
 ///     New files are admin-only and rollback restores the older data folder rights.
@@ -89,19 +102,6 @@ use crate::win::takeover_files_windows::{
 /// import { rollback_takeover_rules } from 'crate::win::takeover_rules';
 /// ```
 use crate::win::takeover_rules::rollback_takeover_rules;
-/// What:
-///     `restore_service_configuration` writes the old service settings back.
-/// Why:
-///     Rollback restores display name,
-///     start type,
-///     failure policy,
-///     its flag and dependencies exactly.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { restore_service_configuration } from 'crate::win::service_configuration';
-/// ```
-use crate::win::service_configuration::restore_service_configuration;
 /// What:
 ///     `service_is_running, start_service_quiet, stop_old_service` query,
 ///     start and stop the wfwc service during takeover.

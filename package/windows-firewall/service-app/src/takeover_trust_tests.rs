@@ -2,6 +2,7 @@
 
 use crate::takeover_trust::{
     WatchFileTrust,
+    check_takeover_record_trust,
     check_watch_file_trust,
 };
 
@@ -154,5 +155,28 @@ fn refuses_missing_allow_entries() {
         check_watch_file_trust(&folder)
             .iter()
             .any(|line| return line.contains("data folder grants no"))
+    );
+}
+
+#[test]
+fn record_refusal_names_the_record_and_folder() {
+    let mut bad = trusted();
+    bad.file_owner_trusted = false;
+    bad.folder_foreign_writer = true;
+    let problems = check_takeover_record_trust(&bad);
+    assert!(
+        problems
+            .iter()
+            .any(|line| return line.contains("takeover record is owned"))
+    );
+    assert!(
+        problems
+            .iter()
+            .any(|line| return line.contains("ordinary account can write the data folder"))
+    );
+    assert!(
+        !problems
+            .iter()
+            .any(|line| return line.contains("watch list"))
     );
 }

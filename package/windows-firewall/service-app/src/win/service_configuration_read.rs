@@ -10,6 +10,16 @@
 //! ```
 
 /// What:
+///     `service_config_buffer_words` sizes an aligned version 0 query buffer.
+/// Why:
+///     Service configuration structures hold pointers and need pointer alignment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { service_config_buffer_words } from 'crate::older_installation';
+/// ```
+use crate::older_installation::service_config_buffer_words;
+/// What:
 ///     `ServiceActionSetting, ServiceConfiguration, ServiceFailureActionsSetting` hold the plain service setup.
 /// Why:
 ///     Reading builds the same service configuration values the journal stores and rollback restores.
@@ -23,16 +33,6 @@ use crate::takeover_service_settings::{
     ServiceConfiguration,
     ServiceFailureActionsSetting,
 };
-/// What:
-///     `service_config_buffer_words` sizes an aligned version 0 query buffer.
-/// Why:
-///     Service configuration structures hold pointers and need pointer alignment.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { service_config_buffer_words } from 'crate::older_installation';
-/// ```
-use crate::older_installation::service_config_buffer_words;
 /// What:
 ///     `SERVICE_NAME, open_manager, windows_error` open the wfwc service and format SCM errors.
 /// Why:
@@ -67,6 +67,8 @@ use windows::Win32::System::Services::{
     SC_MANAGER_CONNECT,
     SERVICE_CONFIG_FAILURE_ACTIONS,
     SERVICE_CONFIG_FAILURE_ACTIONS_FLAG,
+    SERVICE_FAILURE_ACTIONS_FLAG,
+    SERVICE_FAILURE_ACTIONSW,
     SERVICE_QUERY_CONFIG,
 };
 /// What:
@@ -184,10 +186,20 @@ pub(crate) fn multi_string_utf16(items: &[String]) -> Vec<u16> {
 fn read_failure_actions(service: SC_HANDLE) -> Result<ServiceFailureActionsSetting, String> {
     let mut needed: u32 = 0;
     // SAFETY: the service handle is valid and null receives the required size.
-    let sized = unsafe { QueryServiceConfig2W(service, SERVICE_CONFIG_FAILURE_ACTIONS, None, &raw mut needed) };
+    let sized = unsafe {
+        QueryServiceConfig2W(
+            service,
+            SERVICE_CONFIG_FAILURE_ACTIONS,
+            None,
+            &raw mut needed,
+        )
+    };
     if sized.is_err() && needed == 0 {
         let error = windows::core::Error::from_thread();
-        return Err(windows_error("QueryServiceConfig2W(failure actions)", &error));
+        return Err(windows_error(
+            "QueryServiceConfig2W(failure actions)",
+            &error,
+        ));
     }
     let words: usize = service_config_buffer_words(needed);
     let mut buffer: Vec<usize> = vec![0usize; words];
@@ -199,9 +211,19 @@ fn read_failure_actions(service: SC_HANDLE) -> Result<ServiceFailureActionsSetti
         )
     };
     // SAFETY: the service handle is valid and the buffer is at least the requested size.
-    let queried = unsafe { QueryServiceConfig2W(service, SERVICE_CONFIG_FAILURE_ACTIONS, Some(bytes), &raw mut needed) };
+    let queried = unsafe {
+        QueryServiceConfig2W(
+            service,
+            SERVICE_CONFIG_FAILURE_ACTIONS,
+            Some(bytes),
+            &raw mut needed,
+        )
+    };
     if let Err(error) = queried {
-        return Err(windows_error("QueryServiceConfig2W(failure actions)", &error));
+        return Err(windows_error(
+            "QueryServiceConfig2W(failure actions)",
+            &error,
+        ));
     }
     let config: *const SERVICE_FAILURE_ACTIONSW = buffer.as_ptr().cast();
     // SAFETY: Windows filled the structure and pointers inside the live buffer.
@@ -229,8 +251,16 @@ fn read_failure_actions(service: SC_HANDLE) -> Result<ServiceFailureActionsSetti
     let command_text: String = pointer_text(command);
     return Ok(ServiceFailureActionsSetting {
         reset_period,
-        reboot_message: if reboot_text.is_empty() { None } else { Some(reboot_text) },
-        command: if command_text.is_empty() { None } else { Some(command_text) },
+        reboot_message: if reboot_text.is_empty() {
+            None
+        } else {
+            Some(reboot_text)
+        },
+        command: if command_text.is_empty() {
+            None
+        } else {
+            Some(command_text)
+        },
         actions,
     });
 }
@@ -255,7 +285,14 @@ fn read_failure_flag(service: SC_HANDLE) -> Result<bool, String> {
         )
     };
     // SAFETY: the service handle is valid and the buffer has the flag size.
-    let queried = unsafe { QueryServiceConfig2W(service, SERVICE_CONFIG_FAILURE_ACTIONS_FLAG, Some(bytes), &raw mut needed) };
+    let queried = unsafe {
+        QueryServiceConfig2W(
+            service,
+            SERVICE_CONFIG_FAILURE_ACTIONS_FLAG,
+            Some(bytes),
+            &raw mut needed,
+        )
+    };
     if let Err(error) = queried {
         return Err(windows_error("QueryServiceConfig2W(failure flag)", &error));
     }
@@ -284,7 +321,8 @@ fn read_open_service_configuration(service: SC_HANDLE) -> Result<ServiceConfigur
     let mut buffer: Vec<usize> = vec![0usize; words];
     let config: *mut QUERY_SERVICE_CONFIGW = buffer.as_mut_ptr().cast();
     let start: usize = buffer.as_ptr() as usize;
-    let end: usize = start.saturating_add(buffer.len().saturating_mul(std::mem::size_of::<usize>()));
+    let end: usize =
+        start.saturating_add(buffer.len().saturating_mul(std::mem::size_of::<usize>()));
     // SAFETY: the aligned buffer holds at least the requested size.
     let queried = unsafe { QueryServiceConfigW(service, Some(config), needed, &raw mut needed) };
     if let Err(error) = queried {

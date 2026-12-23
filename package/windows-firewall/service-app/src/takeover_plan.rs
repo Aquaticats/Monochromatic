@@ -358,6 +358,7 @@ pub fn plan_takeover(
         trusted: true,
         problems: Vec::new(),
         unreadable: Vec::new(),
+        put_aside: Vec::new(),
         older: true,
         folders: watches.watches.len(),
         folder_answers,

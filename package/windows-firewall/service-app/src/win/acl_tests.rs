@@ -141,11 +141,9 @@ impl AclString {
 const WINDOWS_ROOT_OWNER_SID: &str =
     "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464";
 /// The exact Windows 11 root folder owner and DACL text seen on an ordinary PC.
-const WINDOWS_ROOT_SDDL: &str =
-    "D:PAI(A;;LC;;;AU)(A;OICIIO;SDGXGWGR;;;AU)(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;BU)(A;;0x1000a1;;;S-1-15-3-65536-1888954469-739942743-1668119174-2468466756-4239452838-1296943325-355587736-700089176)";
+const WINDOWS_ROOT_SDDL: &str = "D:PAI(A;;LC;;;AU)(A;OICIIO;SDGXGWGR;;;AU)(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;BU)(A;;0x1000a1;;;S-1-15-3-65536-1888954469-739942743-1668119174-2468466756-4239452838-1296943325-355587736-700089176)";
 /// The program-folder DACL ordinary users may read and execute.
-const PROGRAM_SAFE_SDDL: &str =
-    "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;GRGX;;;BU)";
+const PROGRAM_SAFE_SDDL: &str = "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;GRGX;;;BU)";
 
 /// Creates one executable under one ancestor folder with the given SDDL and owner.
 fn program_under_ancestor(
@@ -192,9 +190,7 @@ fn ancestor_replacement_rights_are_refused() {
         ("delete-child", "0x40"),
         ("generic-all", "0x10000000"),
     ] {
-        let sddl = format!(
-            "D:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;{right};;;BU)"
-        );
+        let sddl = format!("D:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;{right};;;BU)");
         let (root, exe) = program_under_ancestor(name, sddl.as_str(), "S-1-5-32-544");
         let result = check_program_folder_safe(exe.as_path());
         assert!(result.is_err(), "{name} on an ancestor must be refused");

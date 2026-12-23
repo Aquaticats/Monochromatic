@@ -81,6 +81,16 @@ use serde::{
 /// ```
 use crate::data::ServiceData;
 /// What:
+///     `FileFingerprint` is the fingerprint of the staged new service program.
+/// Why:
+///     The end of takeover checks that the active program is the staged one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FileFingerprint } from 'crate::takeover_fingerprint';
+/// ```
+use crate::takeover_fingerprint::FileFingerprint;
+/// What:
 ///     `TakeoverPlan` hold the report numbers and kept-reason types the plan prints.
 /// Why:
 ///     The person confirms the same values that apply later writes.
@@ -102,16 +112,6 @@ use crate::takeover_report::TakeoverPlan;
 /// import { ServiceConfiguration } from 'crate::takeover_service_settings';
 /// ```
 use crate::takeover_service_settings::ServiceConfiguration;
-/// What:
-///     `FileFingerprint` is the fingerprint of the staged new service program.
-/// Why:
-///     The end of takeover checks that the active program is the staged one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { FileFingerprint } from 'crate::takeover_fingerprint';
-/// ```
-use crate::takeover_fingerprint::FileFingerprint;
 /// What:
 ///     `StoredFirewallRule` store a firewall rule as plain JSON fields in the journal.
 /// Why:

@@ -1,5 +1,6 @@
 //! What:
-//!     The `takeover-plan`, `takeover` and `takeover-rollback` entry points.
+//!     The `takeover-plan`,
+//!     `takeover` and `takeover-rollback` entry points.
 //! Why:
 //!     They confirm a current plan,
 //!     resume a killed step and roll back through the same journal helpers.
@@ -46,16 +47,6 @@ use crate::data::ServiceData;
 /// ```
 use crate::takeover_files::TAKEOVER_JOURNAL_FILE;
 /// What:
-///     `FileFingerprint` holds the initial prepared fingerprint value.
-/// Why:
-///     The Prepared phase records the staged service program fingerprint.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { FileFingerprint } from 'crate::takeover_fingerprint';
-/// ```
-use crate::takeover_fingerprint::FileFingerprint;
-/// What:
 ///     `JOURNAL_VERSION, TakeoverJournal, TakeoverPhase, write_journal` carry the takeover journal version,
 ///     phases and file helpers.
 /// Why:
@@ -80,10 +71,7 @@ use crate::takeover_journal::{
 /// ```ts
 /// import { old_removed_rules, state_from_computation } from 'crate::takeover_prepared';
 /// ```
-use crate::takeover_prepared::{
-    old_removed_rules,
-    state_from_computation,
-};
+use crate::takeover_prepared::state_from_computation;
 /// What:
 ///     `TakeoverPlan, no_older_plan, refused_record_plan, unreadable_plan` hold the report values the commands print.
 /// Why:
@@ -120,6 +108,19 @@ use crate::takeover_stored_rule::StoredFirewallRule;
 /// ```
 use crate::win::acl::data_folder;
 /// What:
+///     `TakeoverOutcome, run_with_rollback` run the resumable step and return its result.
+/// Why:
+///     The commands share one resumable implementation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TakeoverOutcome, run_with_rollback } from './takeover_apply';
+/// ```
+use crate::win::takeover_apply::{
+    TakeoverOutcome,
+    run_with_rollback,
+};
+/// What:
 ///     `TakeoverPreparation, prepare_takeover` observe the older installation,
 ///     folders,
 ///     programs and firewall rules.
@@ -135,17 +136,19 @@ use crate::win::takeover_observe::{
     prepare_takeover,
 };
 /// What:
-///     `JournalLoad, load_takeover_record` load and validate the trusted takeover record.
+///     `JournalLoad, load_takeover_record, UntrustedRecordAction, resolve_untrusted_record` load the trusted record and handle untrusted items.
 /// Why:
 ///     An ordinary user can create a made-up record and only trusted records may drive takeover.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { JournalLoad, load_takeover_record } from 'crate::win::takeover_record';
+/// import { JournalLoad, UntrustedRecordAction, load_takeover_record, resolve_untrusted_record } from 'crate::win::takeover_record';
 /// ```
 use crate::win::takeover_record::{
     JournalLoad,
+    UntrustedRecordAction,
     load_takeover_record,
+    resolve_untrusted_record,
 };
 /// What:
 ///     `rollback_journal` restores the older version from the journal.
@@ -157,19 +160,6 @@ use crate::win::takeover_record::{
 /// import { rollback_journal } from 'crate::win::takeover_rollback';
 /// ```
 use crate::win::takeover_rollback::rollback_journal;
-/// What:
-///     `TakeoverOutcome, run_with_rollback` run the resumable step and return its result.
-/// Why:
-///     The commands share one resumable implementation.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { TakeoverOutcome, run_with_rollback } from './takeover_apply';
-/// ```
-use crate::win::takeover_apply::{
-    TakeoverOutcome,
-    run_with_rollback,
-};
 
 /// What:
 ///     `plan_command` returns the dry-run plan without changing anything.
@@ -189,7 +179,23 @@ pub(crate) fn plan_command(
     match load_takeover_record(data.as_path(), journal_path.as_path())? {
         JournalLoad::Refused {
             problems,
-        } => return Ok(refused_record_plan(problems)),
+        } => match resolve_untrusted_record(
+            current_exe,
+            data.as_path(),
+            journal_path.as_path(),
+            problems,
+        )? {
+            UntrustedRecordAction::Refused {
+                problems: refused_problems,
+            } => return Ok(refused_record_plan(refused_problems)),
+            UntrustedRecordAction::PutAside {
+                names,
+            } => {
+                let mut plan: TakeoverPlan = no_older_plan();
+                plan.put_aside = names;
+                return Ok(plan);
+            }
+        },
         JournalLoad::Trusted {
             journal,
         } => match journal.phase {
@@ -246,12 +252,24 @@ pub(crate) fn confirm_and_apply(
     match load_takeover_record(data.as_path(), journal_path.as_path())? {
         JournalLoad::Refused {
             problems,
-        } => {
-            return Err(format!(
-                "the takeover record was not trusted: {}",
-                problems.join("; ")
-            ));
-        }
+        } => match resolve_untrusted_record(
+            current_exe,
+            data.as_path(),
+            journal_path.as_path(),
+            problems,
+        )? {
+            UntrustedRecordAction::Refused {
+                problems: refused_problems,
+            } => {
+                return Err(format!(
+                    "the takeover record was not trusted: {}",
+                    refused_problems.join("; ")
+                ));
+            }
+            UntrustedRecordAction::PutAside {
+                ..
+            } => {}
+        },
         JournalLoad::Trusted {
             journal: loaded,
         } => {
@@ -308,10 +326,14 @@ pub(crate) fn confirm_and_apply(
         TakeoverPreparation::Ready {
             ready,
         } => ready,
-        TakeoverPreparation::NoOlder | TakeoverPreparation::Refused {
+        TakeoverPreparation::NoOlder
+        | TakeoverPreparation::Refused {
             ..
         } => {
-            return Err("the older installation changed after confirmation; nothing was changed".to_string());
+            return Err(
+                "the older installation changed after confirmation; nothing was changed"
+                    .to_string(),
+            );
         }
     };
     let fresh_plan: TakeoverPlan = fresh_ready.computation.plan.clone();
@@ -321,8 +343,12 @@ pub(crate) fn confirm_and_apply(
     {
         return Err(format!(
             "the takeover plan changed after confirmation (folders {} to {}, programs {} to {}, kept rules {} to {}); nothing was changed",
-            confirmed_plan.folders, fresh_plan.folders, confirmed_plan.programs, fresh_plan.programs,
-            confirmed_plan.rules_kept, fresh_plan.rules_kept
+            confirmed_plan.folders,
+            fresh_plan.folders,
+            confirmed_plan.programs,
+            fresh_plan.programs,
+            confirmed_plan.rules_kept,
+            fresh_plan.rules_kept
         ));
     }
     let final_plan: TakeoverPlan = fresh_plan;
@@ -375,22 +401,41 @@ pub(crate) fn rollback_command(
 ) -> Result<TakeoverOutcome, String> {
     let data: PathBuf = data_folder();
     let journal_path: PathBuf = data.join(TAKEOVER_JOURNAL_FILE);
-    let mut journal: TakeoverJournal = match load_takeover_record(data.as_path(), journal_path.as_path())? {
-        JournalLoad::Absent => {
-            return Err("no takeover record was found to roll back".to_string());
-        }
-        JournalLoad::Refused {
-            problems,
-        } => {
-            return Err(format!(
-                "the takeover record was not trusted: {}",
-                problems.join("; ")
-            ));
-        }
-        JournalLoad::Trusted {
-            journal,
-        } => *journal,
-    };
+    let current_exe: PathBuf = std::env::current_exe()
+        .map_err(|error| return format!("cannot find the program path: {error}"))?;
+    let mut journal: TakeoverJournal =
+        match load_takeover_record(data.as_path(), journal_path.as_path())? {
+            JournalLoad::Absent => {
+                return Err("no takeover record was found to roll back".to_string());
+            }
+            JournalLoad::Refused {
+                problems,
+            } => {
+                match resolve_untrusted_record(
+                    current_exe.as_path(),
+                    data.as_path(),
+                    journal_path.as_path(),
+                    problems,
+                )? {
+                    UntrustedRecordAction::Refused {
+                        problems: refused_problems,
+                    } => {
+                        return Err(format!(
+                            "the takeover record was not trusted: {}",
+                            refused_problems.join("; ")
+                        ));
+                    }
+                    UntrustedRecordAction::PutAside {
+                        ..
+                    } => {
+                        return Err("no takeover record was found to roll back".to_string());
+                    }
+                }
+            }
+            JournalLoad::Trusted {
+                journal,
+            } => *journal,
+        };
     if journal.phase == TakeoverPhase::RolledBack {
         return Err("the takeover was already rolled back".to_string());
     }
