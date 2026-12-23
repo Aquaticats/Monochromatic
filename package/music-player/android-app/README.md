@@ -403,9 +403,44 @@ and leaves the ledger file untouched.
 A gain lookup before the library views register waits for unlock on `Dispatchers.IO` and then reads the cache,
 so a measured track starts at its saved level while its file opens.
 
-`SavedSessionResumeLockedTest`,
+## Starting gain of a track
+
+A start reads its gain from memory and never waits for the cache.
+The sources rank in this order and the start log line names the one that supplied it:
+`table` from the shared gain table,
+then `saved-session` from the gain the saved session sealed with the restored track's address,
+then `cache-while-opening` from a lookup that answered while the file opened,
+and `none` when none knew a gain, which starts at the ceiling `CEILING`,
+0.891 (-1 dBTP).
+
+`RustEngine.load` reads the table once and starts the lookup while the descriptor opens.
+`RustEngine.finishLoad` reads the table once more just before the native load when that first read found nothing,
+without a lock and without waiting,
+so a table filled during the open still supplies the starting gain with `source=table`.
+A table hit asks the cache nothing further.
+
+A resume by media key and the launch restore start from the gain the saved session keeps with the track's address.
+`SessionStore.save` seals the URI, the display path, and the known gain in the one encrypted selection record,
+so nothing about the track stands in plain text;
+the gain is the optional third line of that payload,
+written as raw bits and present only when the gain is known,
+never for a track that played at the ceiling because it was unmeasured.
+`SessionStore.read` and `openSelection*` open the gain with the address,
+so it is there as soon as the address is opened,
+and a session saved by an older version without a gain still opens.
+A saved gain can be out of date when the file was replaced while the app was not running,
+so a start from the saved session still asks the cache as a start without a gain does;
+a different answer is applied as a late gain through the engine's command queue like any other,
+and an agreeing answer moves nothing.
+A locked cache keeps the sealed selection and its gain, and the gain is restored when the cache unlocks.
+
+`StartingGainTest`,
+`SessionStoreSelectedGainTest`,
+`PlayerControllerResumeTest`,
 `LibraryLoadSessionTest`,
 `LockedCacheLoadTest`,
+`SavedSessionResumeTest`,
+`SavedSessionResumeLockedTest`,
 `BrainPlayerEmptyResumptionTest`,
 `MediaButtonForegroundTest`,
 `MusicPlayerApplicationCacheStartTest`,
@@ -1153,6 +1188,10 @@ Each case writes its own line under the `SavedSessionResume` log tag.
 selects it in the queue when the library holds it,
 and leaves it loaded when the scan has not reached it yet,
 which `finishBuilt` then adopts as the playing track.
+The saved selection also carries the gain the track is known to have,
+sealed with its address,
+so that load starts at `source=saved-session` without waiting for the cache
+(see [Starting gain of a track](#starting-gain-of-a-track)).
 Play after the resume starts it through the same rule as the deck's Play button
 (`resumesLoadedTrack`),
 so the saved second is kept.

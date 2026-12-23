@@ -700,6 +700,7 @@ class SavedSessionResume(
                         uri = resumption.uri,
                         positionSecs = resumption.positionSecs,
                         displayPath = session.selectedDisplay,
+                        savedGain = session.selectedGain,
                     )
                 }
             }

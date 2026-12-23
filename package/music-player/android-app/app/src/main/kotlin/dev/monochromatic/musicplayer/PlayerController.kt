@@ -761,10 +761,36 @@ class PlayerController(private val engine: AudioEngine) {
         // selectedDisplay: this.currentDisplayPath(),
         // ```
         selectedDisplay = currentDisplayPath(),
+        // What:     `selectedGain = currentSelectedGain()` asks the engine for the known gain of the current track.
+        // Why:      The saved session keeps that gain sealed with the track's address; null for an unmeasured track
+        //           keeps its ceiling start from being saved as a measurement.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // selectedGain: this.currentSelectedGain(),
+        // ```
+        selectedGain = currentSelectedGain(),
         positionSecs = engine.positionSec(),
         volume = uiState.volume,
         playbackMode = queue.playbackMode(),
     )
+
+    // What:     `private fun currentSelectedGain(): Float?` returns the gain the engine knows for the current
+    //           track, or null when no gain is known or no track is current; `?.let { ... }` runs the block only for
+    //           a non-null URI. `Float?` is nullable 32-bit floating point, the sibling of `Double`; gains match the
+    //           native `f32` attenuation path.
+    // Why:      The saved session stores the selected track's known gain and never a guessed ceiling start.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private currentSelectedGain(): number | null {
+    //   const uri = this.currentUri();
+    //   return uri === null ? null : this.engine.knownGain(uri);
+    // }
+    // ```
+    /** Gain the engine knows for the current track, or null when none is known. */
+    private fun currentSelectedGain(): Float? =
+        currentUri()?.let { uri -> engine.knownGain(uri) }
 
     // What:     `private fun currentDisplayPath(): String?` returns the display path the library shows for the
     //           current track, or null when no track is current; `?.let { ... }` runs the block only for a non-null
@@ -857,7 +883,12 @@ class PlayerController(private val engine: AudioEngine) {
         val savedIndex: Int = session.selected?.let { uris.indexOf(it) } ?: -1
         if (savedIndex >= 0) {
             queue.playIndex(savedIndex)
-            loadTrack(index = savedIndex, play = false, origin = LoadOrigin.FORWARD)
+            loadTrack(
+                index = savedIndex,
+                play = false,
+                origin = LoadOrigin.FORWARD,
+                savedGain = session.selectedGain,
+            )
             if (session.positionSecs > 0.0) {
                 engine.seekTo(session.positionSecs)
             }
@@ -1167,7 +1198,12 @@ class PlayerController(private val engine: AudioEngine) {
         // return true;
         // ```
         queue.playIndex(index)
-        loadTrack(index = index, play = false, origin = LoadOrigin.FORWARD)
+        loadTrack(
+            index = index,
+            play = false,
+            origin = LoadOrigin.FORWARD,
+            savedGain = session.selectedGain,
+        )
         if (session.positionSecs > 0.0) {
             engine.seekTo(session.positionSecs)
         }
@@ -1188,11 +1224,12 @@ class PlayerController(private val engine: AudioEngine) {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // resumeTrack(uri: string, positionSecs: number, displayPath: string | null = null): void {
+    // resumeTrack(uri: string, positionSecs: number, displayPath: string | null = null,
+    //   savedGain: number | null = null): void {
     //   const index = this.uris.indexOf(uri);
     //   if (index >= 0) this.queue.playIndex(index);
     //   const shownPath = displayPath ?? uri.split("/").at(-1)!;
-    //   this.loadTrackUri(uri, false, "tap", false, index >= 0 ? null : shownPath);
+    //   this.loadTrackUri(uri, false, "tap", false, index >= 0 ? null : shownPath, savedGain);
     //   if (positionSecs > 0) this.engine.seekTo(positionSecs);
     //   this.refresh(true);
     // }
@@ -1205,8 +1242,14 @@ class PlayerController(private val engine: AudioEngine) {
      * @param uri content URI of the saved track
      * @param positionSecs saved second to resume at
      * @param displayPath name the last save recorded for the track, used while the library does not list it
+     * @param savedGain gain the saved session sealed with the track's address, or null when it saved none
      */
-    fun resumeTrack(uri: String, positionSecs: Double, displayPath: String? = null) {
+    fun resumeTrack(
+        uri: String,
+        positionSecs: Double,
+        displayPath: String? = null,
+        savedGain: Float? = null,
+    ) {
         noteRequest()
         // What:     `val index: Int = uris.indexOf(uri)` is the track's load-order position in the library, or -1 when
         //           the library does not hold that URI (a scan still running, or a file the device no longer lists).
@@ -1260,6 +1303,7 @@ class PlayerController(private val engine: AudioEngine) {
             play = false,
             origin = LoadOrigin.TAP,
             displayPath = if (index >= 0) null else shownPath,
+            savedGain = savedGain,
         )
         // What:     `if (positionSecs > 0.0) { engine.seekTo(positionSecs) }` asks the engine for the saved second only
         //           when it is past the start; `>` compares two `Double` values.
@@ -2258,40 +2302,53 @@ class PlayerController(private val engine: AudioEngine) {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // private loadTrack(index, play, origin, continuesWalk = false): void {
+    // private loadTrack(index, play, origin, continuesWalk = false, savedGain = null): void {
     //   if (!continuesWalk) this.walk.reset();
     //   this.loadedUri = this.uris[index]; this.latestOrigin = origin; this.latestPlays = play;
-    //   this.engine.load(this.uris[index], play); this.onTrackLoaded?.(this.uris[index]);
+    //   this.engine.load(this.uris[index], play, savedGain); this.onTrackLoaded?.(this.uris[index]);
     // }
     // ```
     /** Loads the track at [index], remembering how the load started; a walk's own next load keeps its walk. */
-    private fun loadTrack(index: Int, play: Boolean, origin: LoadOrigin, continuesWalk: Boolean = false) {
+    private fun loadTrack(
+        index: Int,
+        play: Boolean,
+        origin: LoadOrigin,
+        continuesWalk: Boolean = false,
+        savedGain: Float? = null,
+    ) {
         // What:     `loadTrackUri(uri = uris[index], ...)` delegates to the URI load below with the library's URI for
-        //           `index`.
+        //           `index` and the saved session's gain when the saved track is being restored.
         // Why:      Every caller that names a load-order index keeps working, and the one load that starts from a URI
         //           the library may not hold yet (a resume) shares the same bookkeeping.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.loadTrackUri(this.uris[index], play, origin, continuesWalk);
+        // this.loadTrackUri(this.uris[index], play, origin, continuesWalk, savedGain);
         // ```
-        loadTrackUri(uri = uris[index], play = play, origin = origin, continuesWalk = continuesWalk)
+        loadTrackUri(
+            uri = uris[index],
+            play = play,
+            origin = origin,
+            continuesWalk = continuesWalk,
+            savedGain = savedGain,
+        )
     }
 
-    // What:     `private fun loadTrackUri(uri: String, play: Boolean, origin: LoadOrigin, continuesWalk: Boolean =
-    //           false, displayPath: String? = null)` records the track being loaded by its URI and hands it to the
-    //           engine; `displayPath` is the name to show while the library does not list that URI, or null.
-    // Why:      One place records the URI in flight, the origin, the play intent and the name, so a failure that
-    //           arrives later is answered the same way whether the track came from the library or from the saved
-    //           session, and an ordinary load clears a name a previous resume left behind.
+    // What:     `private fun loadTrackUri(uri, play, origin, continuesWalk = false, displayPath = null, savedGain =
+    //           null)` records the track being loaded by its URI and hands it to the engine; `displayPath` is the name
+    //           to show while the library does not list that URI, or null, and `savedGain` is the gain the saved
+    //           session sealed with a restored track's address, or null for an ordinary load.
+    // Why:      One place records the URI in flight, the origin, the play intent, the name, and the saved gain, so a
+    //           failure that arrives later is answered the same way whether the track came from the library or from
+    //           the saved session, and an ordinary load clears a name a previous resume left behind.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // loadTrackUri(uri, play, origin, continuesWalk = false, displayPath = null): void {
+    // loadTrackUri(uri, play, origin, continuesWalk = false, displayPath = null, savedGain = null): void {
     //   if (!continuesWalk) this.walk.reset();
     //   this.loadedUri = uri; this.detachedDisplayPath = displayPath;
     //   this.latestOrigin = origin; this.latestPlays = play;
-    //   this.engine.load(uri, play); this.onTrackLoaded?.(uri);
+    //   this.engine.load(uri, play, savedGain); this.onTrackLoaded?.(uri);
     // }
     // ```
     /** Loads [uri] paused or playing, remembering how the load started and the name to show until the scan lists it. */
@@ -2301,6 +2358,7 @@ class PlayerController(private val engine: AudioEngine) {
         origin: LoadOrigin,
         continuesWalk: Boolean = false,
         displayPath: String? = null,
+        savedGain: Float? = null,
     ) {
         if (!continuesWalk) {
             unplayableWalk.reset()
@@ -2317,7 +2375,7 @@ class PlayerController(private val engine: AudioEngine) {
         detachedDisplayPath = displayPath
         latestLoadOrigin = origin
         latestLoadPlays = play
-        engine.load(uri, play = play)
+        engine.load(uri, play = play, savedSessionGain = savedGain)
         onTrackLoaded?.invoke(uri)
     }
 

@@ -54,13 +54,13 @@ package dev.monochromatic.musicplayer
  * its contract.
  */
 interface AudioEngine {
-    // What:     `fun load(uri: String, play: Boolean)` declares a method named `load`. `fun` is
-    //           Kotlin's keyword for "function/method". It takes two parameters: `uri` of type
-    //           `String` and `play` of type `Boolean`. The parameter syntax is `name: Type` (the type
-    //           comes AFTER a colon, the reverse of nothing-special but worth flagging). There is no
-    //           `: ReturnType` after the parentheses, which in Kotlin means the return type is `Unit`
-    //           (Kotlin's "returns nothing meaningful", the equivalent of `void`). No body here because
-    //           this is an interface; each engine fills it in.
+    // What:     `fun load(uri: String, play: Boolean, savedSessionGain: Float? = null)` declares a method named `load`.
+    //           `fun` is Kotlin's keyword for "function/method". Its parameters are `uri` of type `String`,
+    //           `play` of type `Boolean`, and `savedSessionGain` of nullable 32-bit floating type `Float?` with the
+    //           default `null`. The parameter syntax is `name: Type` (the type comes AFTER a colon). There is no
+    //           `: ReturnType` after the parentheses, which in Kotlin means the return type is `Unit` (Kotlin's
+    //           "returns nothing meaningful", the equivalent of `void`). No body here because this is an interface;
+    //           each engine fills it in.
     //           Type siblings worth naming:
     //             - `String` is Kotlin's immutable text type (UTF-16 under the hood). There is no
     //               separate "borrowed string" type like Rust's `&str`; a Kotlin `String` is always a
@@ -69,21 +69,43 @@ interface AudioEngine {
     //             - `Boolean` is the true/false type. Siblings you might wonder about, `Int` used as a
     //               0/1 flag, are deliberately avoided; a real `Boolean` documents the intent ("play or
     //               not") and cannot hold any other value.
-    // Why:      We need this so a caller can hand the engine a track location (`uri`) and say whether to
-    //           start playing immediately (`play = true`) or just load it paused (`play = false`). It
-    //           is the entry point that puts a track into the engine.
+    //             - `Float?` is a nullable 32-bit floating-point number; its sibling `Double` is 64-bit. The native
+    //               engine carries attenuation gains as 32-bit `f32`, so `Float` matches it, and null means the
+    //               caller has no saved-session gain (every ordinary load).
+    // Why:      We need this so a caller can hand the engine a track location (`uri`), say whether to
+    //           start playing immediately (`play = true`) or just load it paused (`play = false`), and for a
+    //           saved-session resume pass the gain sealed with the track's address so the track starts at it
+    //           without waiting for the cache. It is the entry point that puts a track into the engine.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // // uri: absolute filesystem path or content:// URI the engine can resolve.
     // // play: true = start immediately, false = load paused.
-    // load(uri: string, play: boolean): void;
+    // // savedSessionGain: gain from the saved session, or null for an ordinary load.
+    // load(uri: string, play: boolean, savedSessionGain: number | null = null): void;
     // ```
     /**
      * Defines load behavior for this music-player component; the TypeScript-oriented notes above explain its
      * call shape and effects.
      */
-    fun load(uri: String, play: Boolean)
+    fun load(uri: String, play: Boolean, savedSessionGain: Float? = null)
+
+    // What:     `fun knownGain(uri: String): Float? = null` declares a read-only method returning the gain the engine
+    //           knows for [uri], or null when it knows none.
+    // Why:      The saved session stores the selected track's known gain; an engine that knows none (the default, and
+    //           test doubles without gain support) answers null so nothing is saved as a guess.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // knownGain(uri: string): number | null { return null; }
+    // ```
+    /**
+     * Returns the gain the engine knows for [uri] when it is the loaded or opening track, or null when it knows
+     * none.
+     *
+     * @param uri track address whose known gain is asked for
+     */
+    fun knownGain(uri: String): Float? = null
 
     // What:     `fun play()` declares a method named `play` that takes no parameters and (no `:` after
     //           the parens) returns `Unit` (Kotlin's "nothing meaningful", i.e. `void`). No body,
@@ -376,6 +398,8 @@ internal class PendingLoad(
     var play: Boolean,
     /** Position to seek to once loaded, or null to start at the beginning. */
     var seekSec: Double? = null,
+    /** Gain sealed with the track's address in the saved session for a resume, or null for an ordinary load. */
+    val savedGain: Float? = null,
     /** Gain read from the shared table for this track, or null on a table miss. */
     val tableGain: Float? = null,
     /** Gain resolved while the file opened, or null while no answer has arrived. */
