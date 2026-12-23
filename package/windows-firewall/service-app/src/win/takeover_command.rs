@@ -158,7 +158,8 @@ use crate::win::takeover_rules::print_rule_progress;
 /// ```
 use wfwc_rule_core::{
     TakeoverEnding,
-    format_takeover_ending_line_with_state,
+    TakeoverFailureReason,
+    format_takeover_ending_line_with_details,
 };
 
 /// What:
@@ -258,10 +259,34 @@ impl ProgressReporter {
         ending: TakeoverEnding,
         old_service_was_running: Option<bool>,
     ) {
+        self.ending_with_details(ending, old_service_was_running, None);
+    }
+
+    /// What:
+    ///     `ending_with_details` writes one ending line with old-service state and a failure reason.
+    /// Why:
+    ///     The console reads the structured reason from the line instead of guessing from error text.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// endingWithDetails(ending: TakeoverEnding, oldServiceWasRunning: boolean | undefined, reason: TakeoverFailureReason | undefined): void {
+    ///   if (this.json) console.log(formatTakeoverEndingLineWithDetails(ending, oldServiceWasRunning, reason));
+    /// }
+    /// ```
+    fn ending_with_details(
+        &self,
+        ending: TakeoverEnding,
+        old_service_was_running: Option<bool>,
+        reason: Option<&TakeoverFailureReason>,
+    ) {
         if self.json {
             println!(
                 "{}",
-                format_takeover_ending_line_with_state(ending, old_service_was_running)
+                format_takeover_ending_line_with_details(
+                    ending,
+                    old_service_was_running,
+                    reason.cloned()
+                )
             );
         }
     }
@@ -504,7 +529,7 @@ pub(crate) fn takeover_apply_command(arguments: &[String]) -> Result<(), String>
     let decided: TakeoverOutcome = match outcome {
         Ok(value) => value,
         Err(failure) => {
-            reporter.ending(failure.ending);
+            reporter.ending_with_details(failure.ending, None, Some(&failure.reason));
             return Err(failure.message);
         }
     };
@@ -570,7 +595,7 @@ pub(crate) fn takeover_rollback_command(arguments: &[String]) -> Result<(), Stri
     let decided: TakeoverOutcome = match outcome {
         Ok(value) => value,
         Err(failure) => {
-            reporter.ending(failure.ending);
+            reporter.ending_with_details(failure.ending, None, Some(&failure.reason));
             return Err(failure.message);
         }
     };

@@ -57,6 +57,7 @@ use wfwc_rule_core::screen::{
 /// ```
 use wfwc_rule_core::{
     TakeoverEnding,
+    TakeoverFailureReason,
     TakeoverProgressLine,
 };
 
@@ -196,6 +197,7 @@ pub enum SetupRunFailure {
 pub fn takeover_step_result(
     ending: Option<TakeoverEnding>,
     last: Option<&TakeoverProgressLine>,
+    reason: Option<TakeoverFailureReason>,
     older: OlderVersionState,
     putting_back: bool,
     old_service_was_running: Option<bool>,
@@ -208,6 +210,7 @@ pub fn takeover_step_result(
                 return Err(TakeoverStepFailure::Failed {
                     report: TakeoverFailureReport {
                         detail: takeover_failure_phrase(last),
+                        reason,
                         going_back_failed: false,
                         older,
                     },
@@ -238,6 +241,7 @@ pub fn takeover_step_result(
             Err(TakeoverStepFailure::Failed {
                 report: TakeoverFailureReport {
                     detail: takeover_rolled_back_detail(),
+                    reason,
                     going_back_failed: false,
                     older,
                 },
@@ -247,6 +251,7 @@ pub fn takeover_step_result(
         Some(TakeoverEnding::Failed) => Err(TakeoverStepFailure::Failed {
             report: TakeoverFailureReport {
                 detail: takeover_failure_phrase(last),
+                reason,
                 going_back_failed: false,
                 older,
             },
@@ -254,6 +259,7 @@ pub fn takeover_step_result(
         Some(TakeoverEnding::RollbackFailed) => Err(TakeoverStepFailure::Failed {
             report: TakeoverFailureReport {
                 detail: takeover_failure_phrase(last),
+                reason,
                 going_back_failed: true,
                 older,
             },

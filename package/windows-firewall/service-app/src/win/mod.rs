@@ -208,6 +208,11 @@ mod popup_token;
 /// ```
 mod registry_start_failure;
 /// What:
+///     `mod restart_manager` declares the Windows restart manager file holder lookup.
+/// Why:
+///     An open-file failure names the program Windows says holds the file.
+pub(crate) mod restart_manager;
+/// What:
 ///     `pub mod runtime` declares the runtime event loop.
 /// Why:
 ///     The service and console entry both start it.

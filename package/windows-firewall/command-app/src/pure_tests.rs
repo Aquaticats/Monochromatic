@@ -568,6 +568,7 @@ fn elevated_takeover_needs_its_plan_and_checked_service_resources() {
         takeover: Some(TakeoverResult::Failed {
             report: TakeoverFailureReport {
                 detail: "moving your rules".to_string(),
+                reason: None,
                 going_back_failed: false,
                 older: wfwc_rule_core::screen::OlderVersionState::RunningAgain,
             },

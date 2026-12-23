@@ -650,6 +650,7 @@ fn failed_takeover_screens_name_what_failed_and_the_legacy_state() {
         (
             TakeoverFailureReport {
                 detail: "moving your rules".to_string(),
+                reason: None,
                 going_back_failed: false,
                 older: OlderVersionState::RunningAgain,
             },
@@ -659,6 +660,7 @@ fn failed_takeover_screens_name_what_failed_and_the_legacy_state() {
         (
             TakeoverFailureReport {
                 detail: "starting the new background service".to_string(),
+                reason: None,
                 going_back_failed: false,
                 older: OlderVersionState::NotRunning,
             },
@@ -668,6 +670,7 @@ fn failed_takeover_screens_name_what_failed_and_the_legacy_state() {
         (
             TakeoverFailureReport {
                 detail: "moving your rules".to_string(),
+                reason: None,
                 going_back_failed: true,
                 older: OlderVersionState::NotRunning,
             },
@@ -752,6 +755,7 @@ fn confirmed_takeover_runs_first_before_the_other_setup_steps() {
     env.setup_outcome = SetupOutcome::TakeoverFailed {
         report: TakeoverFailureReport {
             detail: "moving your rules".to_string(),
+            reason: None,
             going_back_failed: false,
             older: OlderVersionState::RunningAgain,
         },

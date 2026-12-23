@@ -553,6 +553,16 @@ pub mod takeover_shutdown;
 /// ```
 pub mod takeover_start_wait;
 /// What:
+///     `pub mod takeover_step_error` declares the step failure value with its structured reason.
+/// Why:
+///     The console shows why a step failed and names the file or service it is about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_step_error from './takeover_step_error.ts';
+/// ```
+pub mod takeover_step_error;
+/// What:
 ///     `pub mod takeover_stored_rule` declares the journal's serializable firewall rule.
 /// Why:
 ///     Rollback restores removed older rules exactly from the journal.

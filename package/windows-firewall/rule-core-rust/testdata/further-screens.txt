@@ -865,6 +865,13 @@
   Type wfwc to see what was stopped today.
   Type wfwc doctor to check everything works.
 
+=== Taking the older version's place, failed and an open file is named
+  Taking over the older wfwc failed.
+  What failed: putting the new programs in place
+  Why: C:\Program Files\wfwc\wfwc.exe is open in Notepad. Close Notepad, then try again.
+  The older version is running again.
+  Type C:\wfwc-new\wfwc.exe to try again.
+
 === Taking the older version's place, failed and older running again
   Taking over the older wfwc failed.
   What failed: moving your rules

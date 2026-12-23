@@ -60,6 +60,16 @@ use crate::takeover_shutdown::{
     phase_after_failure,
 };
 /// What:
+///     `TakeoverStepError` carries the step message and its structured reason.
+/// Why:
+///     The failure handler sends the reason in the ending line and checks shutdown on the message.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TakeoverStepError } from '../takeover_step_error.ts';
+/// ```
+use crate::takeover_step_error::TakeoverStepError;
+/// What:
 ///     `rollback_journal` restores the older version from the journal.
 /// Why:
 ///     Every not-shutdown failure enters rollback through this one call.
@@ -80,6 +90,16 @@ use crate::win::takeover_rollback::rollback_journal;
 /// import { windowsIsShuttingDown } from './takeover_shutdown_windows.ts';
 /// ```
 use crate::win::takeover_shutdown_windows::windows_is_shutting_down;
+/// What:
+///     `TakeoverFailureReason` is the reason kind rule-core turns into plain words.
+/// Why:
+///     Shutdown failure carries its own reason so the screen says Windows was shutting down.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TakeoverFailureReason } from 'wfwc_rule_core';
+/// ```
+use wfwc_rule_core::TakeoverFailureReason;
 
 /// What:
 ///     `handle_forward_failure` decides between keeping the saved step and rolling back,
@@ -99,19 +119,25 @@ use crate::win::takeover_shutdown_windows::windows_is_shutting_down;
 pub(crate) fn handle_forward_failure(
     journal: &mut TakeoverJournal,
     journal_path: &Path,
-    error: String,
+    error: TakeoverStepError,
     progress: &mut dyn FnMut(&'static str, usize, usize),
 ) -> TakeoverFailure {
+    // `error_text` is the readable message the shutdown check reads.
+    let error_text: String = error.message;
+    // `reason` is the structured why the screen prints under `Why:`.
+    let reason: TakeoverFailureReason = error.reason;
     // `failure_response` combines Windows' shutdown metric with error 1115 in the failure text.
-    let response: FailureResponse = failure_response(windows_is_shutting_down(), error.as_str());
+    let response: FailureResponse =
+        failure_response(windows_is_shutting_down(), error_text.as_str());
     // `phase_after_failure` keeps the saved phase for shutdown and returns `rolling_back` otherwise.
     journal.phase = phase_after_failure(journal.phase, response);
     if response == FailureResponse::StopAtStep {
         // `TakeoverFailure::failed` reports the saved step without writing the journal or rolling back.
         return TakeoverFailure::failed(format!(
-            "Windows is shutting down, so taking over stopped at its saved step {} and nothing was put back: {error}",
+            "Windows is shutting down, so taking over stopped at its saved step {} and nothing was put back: {error_text}",
             journal.phase.name()
-        ));
+        ))
+        .with_reason(TakeoverFailureReason::Shutdown);
     }
     // `write_journal` records `rolling_back` before the first rollback change.
     let journal_write = write_journal(journal_path, journal);
@@ -123,10 +149,12 @@ pub(crate) fn handle_forward_failure(
     // `match` builds the ending that says whether rollback restored the older version.
     return match rollback_result {
         Ok(()) => TakeoverFailure::failed(format!(
-            "takeover failed: {error}; the older version was restored"
-        )),
+            "takeover failed: {error_text}; the older version was restored"
+        ))
+        .with_reason(reason),
         Err(rollback_error) => TakeoverFailure::rollback_failed(format!(
-            "takeover failed: {error}; rollback also failed: {rollback_error}"
-        )),
+            "takeover failed: {error_text}; rollback also failed: {rollback_error}"
+        ))
+        .with_reason(reason),
     };
 }

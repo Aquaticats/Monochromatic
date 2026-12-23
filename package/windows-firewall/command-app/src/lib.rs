@@ -291,6 +291,16 @@ pub mod takeover_plan;
 ///     What the console writes while taking over is pure and tested on Linux.
 pub mod takeover_progress_view;
 /// What:
+///     `pub mod takeover_run_tracking` declares remembering the forward step that failed.
+/// Why:
+///     Rollback lines must not replace the step named on the failure screen.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_run_tracking from './takeover_run_tracking.ts';
+/// ```
+pub mod takeover_run_tracking;
+/// What:
 ///     `mod uninstall_plan` declares the pure decisions of removing wfwc.
 /// Why:
 ///     Which answers last and which Windows rules go are tested on Linux.

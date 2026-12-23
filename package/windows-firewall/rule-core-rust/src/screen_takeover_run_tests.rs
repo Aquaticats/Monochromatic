@@ -287,6 +287,7 @@ fn the_end_screen_names_what_is_kept_left_alone_and_what_to_type() {
 fn failed_screens_say_what_failed_and_how_the_older_version_stands() {
     let running: TakeoverFailureReport = TakeoverFailureReport {
         detail: takeover_failure_phrase(Some(&line("added", 1200, 1906))),
+        reason: None,
         going_back_failed: false,
         older: OlderVersionState::RunningAgain,
     };
@@ -296,6 +297,7 @@ fn failed_screens_say_what_failed_and_how_the_older_version_stands() {
     );
     let stopped: TakeoverFailureReport = TakeoverFailureReport {
         detail: takeover_failure_phrase(Some(&line("files_kept", 7, 8))),
+        reason: None,
         going_back_failed: false,
         older: OlderVersionState::NotRunning,
     };
@@ -305,6 +307,7 @@ fn failed_screens_say_what_failed_and_how_the_older_version_stands() {
     );
     let failed_back: TakeoverFailureReport = TakeoverFailureReport {
         detail: takeover_failure_phrase(Some(&line("added", 1200, 1906))),
+        reason: None,
         going_back_failed: true,
         older: OlderVersionState::NotRunning,
     };
@@ -314,6 +317,7 @@ fn failed_screens_say_what_failed_and_how_the_older_version_stands() {
     );
     let other_program: TakeoverFailureReport = TakeoverFailureReport {
         detail: takeover_failure_phrase(Some(&line("added", 1200, 1906))),
+        reason: None,
         going_back_failed: false,
         older: OlderVersionState::AnotherProgram,
     };
@@ -323,6 +327,7 @@ fn failed_screens_say_what_failed_and_how_the_older_version_stands() {
     );
     let unchecked: TakeoverFailureReport = TakeoverFailureReport {
         detail: takeover_failure_phrase(Some(&line("added", 1200, 1906))),
+        reason: None,
         going_back_failed: false,
         older: OlderVersionState::CouldNotCheck,
     };
@@ -332,6 +337,7 @@ fn failed_screens_say_what_failed_and_how_the_older_version_stands() {
     );
     let unsafe_child: TakeoverFailureReport = TakeoverFailureReport {
         detail: takeover_safely_phrase(),
+        reason: None,
         going_back_failed: false,
         older: OlderVersionState::RunningAgain,
     };
@@ -346,6 +352,7 @@ fn failed_screens_say_what_failed_and_how_the_older_version_stands() {
 fn failure_and_doctor_lines_quote_a_program_path_with_spaces() {
     let report: TakeoverFailureReport = TakeoverFailureReport {
         detail: takeover_failure_phrase(Some(&line("added", 1200, 1906))),
+        reason: None,
         going_back_failed: false,
         older: OlderVersionState::RunningAgain,
     };
@@ -357,6 +364,26 @@ fn failure_and_doctor_lines_quote_a_program_path_with_spaces() {
     );
     let doctor: String = takeover_untouched_doctor_detail(spaced);
     assert_eq!(doctor, r#"Run "C:\wfwc new\wfwc.exe" to take its place."#);
+}
+
+/// A failed step names its reason below what failed.
+#[test]
+fn a_failure_screen_prints_the_structured_reason_below_what_failed() {
+    let report: TakeoverFailureReport = TakeoverFailureReport {
+        detail: "putting the new programs in place".to_string(),
+        reason: Some(
+            crate::takeover_failure_reason::TakeoverFailureReason::FileInUse {
+                path: r"C:\Program Files\wfwc\wfwc.exe".to_string(),
+                programs: vec!["Notepad".to_string()],
+            },
+        ),
+        going_back_failed: false,
+        older: OlderVersionState::RunningAgain,
+    };
+    assert_screen_matches_section(
+        &takeover_run_failed_screen(&report, PROGRAM),
+        "Taking the older version's place, failed and an open file is named",
+    );
 }
 
 /// A changed plan,

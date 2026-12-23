@@ -283,6 +283,16 @@ pub mod store;
 /// ```
 pub mod takeover_ending;
 /// What:
+///     `pub mod takeover_failure_reason` declares the structured why of a failed step and its sentence.
+/// Why:
+///     The service sends it and the failure screen prints it as plain words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_failure_reason from './takeover_failure_reason.ts';
+/// ```
+pub mod takeover_failure_reason;
+/// What:
 ///     `mod takeover_progress` declares the JSON progress line reader and progress state.
 /// Why:
 ///     Reading each line and knowing rollback words is pure and tested on Linux.
@@ -504,6 +514,16 @@ pub use store::{
     read_rules_file,
     write_rules_file,
 };
+pub use takeover_ending::{
+    TAKEOVER_ENDING_WHAT,
+    TakeoverEnding,
+    TakeoverEndingDetails,
+    format_takeover_ending_line,
+    format_takeover_ending_line_with_details,
+    format_takeover_ending_line_with_state,
+    parse_takeover_ending_details,
+    parse_takeover_ending_line,
+};
 /// What:
 ///     The take-over ending value,
 ///     its line formatter and its line reader exported at the crate root.
@@ -514,15 +534,16 @@ pub use store::{
 /// ```ts
 /// export { TakeoverEnding, TakeoverEndingDetails, TAKEOVER_ENDING_WHAT, formatTakeoverEndingLine, formatTakeoverEndingLineWithState, parseTakeoverEndingDetails, parseTakeoverEndingLine } from './takeover_ending.ts';
 /// ```
-pub use takeover_ending::{
-    TAKEOVER_ENDING_WHAT,
-    TakeoverEnding,
-    TakeoverEndingDetails,
-    format_takeover_ending_line,
-    format_takeover_ending_line_with_state,
-    parse_takeover_ending_details,
-    parse_takeover_ending_line,
-};
+/// What:
+///     `TakeoverFailureReason` is the structured why of a failed take-over step.
+/// Why:
+///     The service sends it in the ending line and the failure screen writes its plain sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { TakeoverFailureReason } from './takeover_failure_reason.ts';
+/// ```
+pub use takeover_failure_reason::TakeoverFailureReason;
 /// What:
 ///     `TakeoverProgressLine` is one parsed JSON progress line,
 ///     `TakeoverProgressState` tracks the running take-over,

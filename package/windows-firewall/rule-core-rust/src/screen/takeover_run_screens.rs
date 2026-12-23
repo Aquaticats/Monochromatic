@@ -550,6 +550,11 @@ pub fn takeover_run_failed_screen(
         Line::plain("  Taking over the older wfwc failed."),
         Line::plain(&format!("  What failed: {detail}")),
     ]);
+    if let Some(reason) = &report.reason {
+        // `sanitize_external` keeps the reason sentence on its own screen lines.
+        let why: String = sanitize_external(reason.person_text().as_str());
+        lines.push(Line::plain(&format!("  Why: {why}")));
+    }
     if report.going_back_failed {
         lines.push(Line::plain("  Putting the older version back failed too."));
     }
