@@ -344,10 +344,10 @@ pub(super) fn select_template(
         );
         return;
     };
-    let leaving_page = match read_screen().route {
-        Route::Licenses | Route::TextSize | Route::Memory => true,
-        _ => false,
-    };
+    let leaving_page = matches!(
+        read_screen().route,
+        Route::Licenses | Route::TextSize | Route::Memory
+    );
     if leaving_page {
         leave_page_for_route_switch(window);
         write_screen().route = Route::Settings;
