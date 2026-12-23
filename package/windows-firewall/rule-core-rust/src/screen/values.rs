@@ -654,7 +654,8 @@ impl AudienceChoice {
 ///   | { kind: 'folder_allowed'; path: WindowsPath }
 ///   | { kind: 'folder_blocked'; path: WindowsPath }
 ///   | { kind: 'port_opened'; port: number; restored_rule_name?: string }
-///   | { kind: 'rule_deleted'; rule: RuleChoice };
+///   | { kind: 'rule_deleted'; name?: string; rule: RuleChoice }
+///   | { kind: 'rule_changed'; name?: string; rule: RuleChoice };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum UndoneChange {
@@ -688,11 +689,19 @@ pub enum UndoneChange {
     },
     /// The last change deleted one existing firewall rule.
     RuleDeleted {
+        /// The rule's name in Windows,
+        /// or `None` for one of the person's own answers.
+        #[serde(default)]
+        name: Option<String>,
         /// The rule that comes back when the deletion is undone.
         rule: RuleChoice,
     },
     /// The last change changed one existing firewall rule.
     RuleChanged {
+        /// The rule's name in Windows,
+        /// or `None` for one of the person's own answers.
+        #[serde(default)]
+        name: Option<String>,
         /// The rule as it was before the change.
         rule: RuleChoice,
     },

@@ -52,6 +52,7 @@ use crate::screen::text::{
 /// Why:
 ///     Undo renders every earlier change kind.
 use crate::screen::values::{
+    RuleChoice,
     UndoConfirmation,
     UndoneChange,
 };
@@ -63,6 +64,34 @@ use crate::screen::values::{
 fn indented_line(text: &str) -> Line {
     let full: String = format!("  {text}");
     return Line::plain(&full);
+}
+
+/// What:
+///     `rule_undo_subject` names the rule by its Windows name when known and always its port when it has one.
+/// Why:
+///     The person must know which rule an undo takes back or restores.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function ruleUndoSubject(rule: RuleChoice, name: string | undefined): string
+/// ```
+fn rule_undo_subject(
+    rule: &RuleChoice,
+    name: Option<&String>,
+) -> String {
+    let description: String = rule_choice_description(rule);
+    let port: Option<u16> = rule.local_port.or(rule.remote_port);
+    let port_text: String = match port {
+        Some(value) => format!(" on port {value}"),
+        None => String::new(),
+    };
+    match name {
+        Some(text) => {
+            let safe_name: String = sanitize_external(text);
+            return format!("the rule \"{safe_name}\", which {description}{port_text}");
+        }
+        None => return format!("a rule that {description}{port_text}"),
+    }
 }
 
 /// What:
@@ -139,19 +168,21 @@ pub fn undo_confirmation_screen(
             }
         }
         UndoneChange::RuleDeleted {
+            name,
             rule,
         } => {
-            let description: String = rule_choice_description(rule);
+            let subject: String = rule_undo_subject(rule, name.as_ref());
             lines.push(indented_line(&format!(
-                "{ago} you deleted a rule that {description}. It comes back."
+                "{ago} you deleted {subject}. It comes back."
             )));
         }
         UndoneChange::RuleChanged {
+            name,
             rule,
         } => {
-            let description: String = rule_choice_description(rule);
+            let subject: String = rule_undo_subject(rule, name.as_ref());
             lines.push(indented_line(&format!(
-                "{ago} you changed a rule that {description}. It goes back to what it did before."
+                "{ago} you changed {subject}. It goes back to what it did before."
             )));
         }
     }

@@ -239,6 +239,7 @@ fn confirm_answer_change(
         replacement: replacement.clone(),
     };
     let undo: UndoneChange = UndoneChange::RuleChanged {
+        name: None,
         rule: rule_choice_from_rule(seen),
     };
     return perform_confirmed_change(
@@ -340,6 +341,7 @@ pub fn run_own_rule(
                 seen: rule.clone(),
             };
             let undo: UndoneChange = UndoneChange::RuleDeleted {
+                name: None,
                 rule: rule_choice_from_rule(rule),
             };
             return perform_confirmed_change(

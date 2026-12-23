@@ -148,6 +148,7 @@ pub(crate) fn change_duration(
         replacement: replacement.clone(),
     };
     let undo: UndoneChange = UndoneChange::RuleChanged {
+        name: None,
         rule: rule_choice_from_rule(rule),
     };
     return perform_confirmed_change(

@@ -170,14 +170,6 @@ pub fn run_undo(
         return 1;
     };
     let now: i64 = env.now_unix_seconds();
-    if record.undo_confirmed {
-        if !env.is_elevated() && !env.raised_change_ready() {
-            let permission: Screen = permission_window_screen();
-            show_screen(env, &permission);
-        }
-        let answer: ChangeAnswer = env.perform_change(&ConfirmedChange::Undo);
-        return show_undo_answer(env, answer);
-    }
     let elapsed: i64 = now.saturating_sub(record.made_at_unix_seconds);
     if elapsed > UNDO_WINDOW_SECONDS {
         let screen: Screen = undo_too_late_screen();
@@ -192,19 +184,10 @@ pub fn run_undo(
     if !confirm_screen(env, &screen, yes) {
         return 1;
     }
-    let mut pending: SavedLastChange = record.clone();
-    pending.undo_confirmed = true;
-    pending.resume = ConfirmedChange::Undo;
-    env.save_last_change(&pending);
     if !env.is_elevated() && !env.raised_change_ready() {
         let permission: Screen = permission_window_screen();
         show_screen(env, &permission);
     }
     let answer: ChangeAnswer = env.perform_change(&ConfirmedChange::Undo);
-    if matches!(answer, ChangeAnswer::PermissionDenied) {
-        let mut reset: SavedLastChange = record;
-        reset.undo_confirmed = false;
-        env.save_last_change(&reset);
-    }
     return show_undo_answer(env, answer);
 }

@@ -159,19 +159,16 @@ pub enum ChangeKind {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function saveChange(env: Environment, change: ConfirmedChange, undo: UndoneChange): void
+/// function saveChange(env: Environment, undo: UndoneChange): void
 /// ```
 pub fn save_change(
     env: &mut dyn Environment,
-    change: &ConfirmedChange,
     undo: &UndoneChange,
 ) {
     let now: i64 = env.now_unix_seconds();
     let record: SavedLastChange = SavedLastChange {
         made_at_unix_seconds: now,
         undo: undo.clone(),
-        resume: change.clone(),
-        undo_confirmed: false,
     };
     env.save_last_change(&record);
 }
@@ -338,7 +335,7 @@ pub fn perform_confirmed_change(
     }
     let answer: ChangeAnswer = env.perform_change(change);
     if matches!(answer, ChangeAnswer::Changed { .. }) {
-        save_change(env, change, undo);
+        save_change(env, undo);
     }
     return show_change_answer(env, &answer, &kind, rule);
 }

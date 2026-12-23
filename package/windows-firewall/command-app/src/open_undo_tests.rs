@@ -5,9 +5,6 @@ use wfwc_rule_core::screen::UndoneChange;
 use wfwc_rule_core::screen::UndoneChange as ScreenUndoneChange;
 use wfwc_rule_core::{
     Action,
-    Expiry,
-    Rule,
-    Target,
     WindowsPath,
 };
 
@@ -22,25 +19,11 @@ use crate::fake_environment_tests::{
 use crate::saved::SavedLastChange;
 
 fn last_allow_change(path: &str) -> SavedLastChange {
-    let rule = Rule::new(
-        "id1",
-        Action::Allow,
-        Target::Program {
-            path: WindowsPath::new(path),
-            signer: None,
-            limit: None,
-        },
-        Expiry::Forever,
-    );
     return SavedLastChange {
         made_at_unix_seconds: 1_000_000,
         undo: ScreenUndoneChange::ProgramAllowed {
             path: WindowsPath::new(path),
         },
-        resume: crate::environment::ConfirmedChange::DeleteAnswer {
-            seen: rule,
-        },
-        undo_confirmed: false,
     };
 }
 
@@ -204,6 +187,22 @@ fn undo_within_a_minute_confirms_then_takes_back() {
 }
 
 #[test]
+fn undo_after_a_missing_answer_asks_again_and_changes_nothing_on_enter() {
+    let mut env = FakeEnvironment::new().with_input("");
+    env.now = 1_000_020;
+    env.last_change = Some(SavedLastChange {
+        made_at_unix_seconds: 1_000_000,
+        undo: UndoneChange::ProgramAllowed {
+            path: WindowsPath::new(r"C:\Games\cargo.exe"),
+        },
+    });
+    let (code, output) = run_words(&mut env, &["undo"]);
+    assert_eq!(code, 1);
+    assert!(output.contains("Type y to do it"), "output: {output}");
+    assert_eq!(env.change_calls, 0, "no change is sent without a fresh yes");
+}
+
+#[test]
 fn undo_enter_alone_or_non_terminal_without_yes_changes_nothing() {
     let path = r"C:\Games\cargo.exe";
     let mut enter_env = FakeEnvironment::new().with_input("");
@@ -300,8 +299,6 @@ fn undo_port_restores_rule_name_line() {
             port: 25565,
             restored_rule_name: Some("Java".to_string()),
         },
-        resume: crate::environment::ConfirmedChange::Undo,
-        undo_confirmed: false,
     });
     let (code, output) = run_words(&mut env, &["undo"]);
     assert_eq!(code, 0);

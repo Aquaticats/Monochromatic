@@ -88,12 +88,9 @@ fn person_state_round_trips_and_ignores_bad_or_other_version_files() {
         last_change: Some(SavedLastChange {
             made_at_unix_seconds: 1_000_000,
             undo: wfwc_rule_core::screen::UndoneChange::RuleDeleted {
+                name: None,
                 rule: other,
             },
-            resume: ConfirmedChange::DeleteAnswer {
-                seen: rule,
-            },
-            undo_confirmed: false,
         }),
     };
     let text = encode_person_state(&state).expect("state encodes");

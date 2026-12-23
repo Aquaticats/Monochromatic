@@ -86,6 +86,8 @@ pub struct FakeEnvironment {
     pub permission_windows: usize,
     /// Whether a raised setup part is waiting for the next confirmed change.
     pub setup_session_open: bool,
+    /// How many times a command asked the environment to perform a change.
+    pub change_calls: usize,
 }
 
 impl FakeEnvironment {
@@ -170,6 +172,7 @@ impl FakeEnvironment {
             new_ids: 0,
             permission_windows: 0,
             setup_session_open: false,
+            change_calls: 0,
         };
     }
 
@@ -418,6 +421,7 @@ impl Environment for FakeEnvironment {
         &mut self,
         _change: &ConfirmedChange,
     ) -> ChangeAnswer {
+        self.change_calls += 1;
         if !self.elevated && !self.setup_session_open {
             self.permission_windows += 1;
         }

@@ -184,6 +184,7 @@ fn confirm_other_change(
         replacement: Box::new(replacement),
     };
     let undo: UndoneChange = UndoneChange::RuleChanged {
+        name: Some(name.to_string()),
         rule: old,
     };
     return perform_confirmed_change(env, &change, ChangeKind::RuleChange, &undo, None);
@@ -291,6 +292,7 @@ fn change_other_audience(
 /// ```
 fn delete_other_rule(
     env: &mut dyn Environment,
+    name: &str,
     other: &OtherRule,
     choice: RuleChoice,
     home: bool,
@@ -308,6 +310,7 @@ fn delete_other_rule(
         seen: other.clone(),
     };
     let undo: UndoneChange = UndoneChange::RuleDeleted {
+        name: Some(name.to_string()),
         rule: choice,
     };
     return perform_confirmed_change(env, &change, ChangeKind::RuleDelete, &undo, None);
@@ -336,7 +339,7 @@ pub fn run_other_rule(
     match action {
         AnswerMeaning::Delete => {
             let home: bool = home_still_reaches(group, other, choice);
-            return delete_other_rule(env, other, choice.clone(), home, yes);
+            return delete_other_rule(env, name, other, choice.clone(), home, yes);
         }
         AnswerMeaning::Change => {
             let change: OtherRuleChange = OtherRuleChange {

@@ -15,16 +15,6 @@
 //! ```
 
 /// What:
-///     `crate::environment::ConfirmedChange` is the structured change the raised part receives.
-/// Why:
-///     A change interrupted by a permission window resumes the same structured value.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { ConfirmedChange } from './environment.ts';
-/// ```
-use crate::environment::ConfirmedChange;
-/// What:
 ///     `serde::{ Deserialize, Serialize }` turn the saved values into JSON and build them back.
 /// Why:
 ///     The per-person state lives in one JSON file under the user's profile.
@@ -125,10 +115,7 @@ pub struct SavedRulesList {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type SavedLastChange = {
-///   made_at_unix_seconds: number; undo: UndoneChange; resume: SavedResume;
-///   undo_confirm: boolean;
-/// };
+/// type SavedLastChange = { made_at_unix_seconds: number; undo: UndoneChange };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct SavedLastChange {
@@ -137,10 +124,6 @@ pub struct SavedLastChange {
     pub made_at_unix_seconds: i64,
     /// The undo confirmation the screens need.
     pub undo: UndoneChange,
-    /// The exact structured change to resume when the raised part was not reached.
-    pub resume: ConfirmedChange,
-    /// Whether the person confirmed an `undo` request whose outcome was not yet shown.
-    pub undo_confirmed: bool,
 }
 
 /// What:

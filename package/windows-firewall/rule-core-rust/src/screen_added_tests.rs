@@ -173,13 +173,16 @@ fn undo_confirmation_of_a_changed_rule_names_it() {
     let undo: UndoConfirmation = UndoConfirmation {
         changed_at_unix_seconds: NOW - 10,
         change: UndoneChange::RuleChanged {
+            name: Some("File sharing".to_string()),
             rule: file_sharing_public(),
         },
     };
     let screen: Screen = undo_confirmation_screen(&undo, NOW);
     let rendered: String = rendered_block(&screen);
-    assert!(rendered.contains("you changed a rule that"));
+    assert!(rendered.contains("you changed the rule \"File sharing\""));
     assert!(rendered.contains("public network"));
+    assert!(rendered.contains("port 445"), "output: {rendered}");
+    assert!(rendered.contains("\"File sharing\""), "output: {rendered}");
     assert!(rendered.contains("Type y"));
 }
 
