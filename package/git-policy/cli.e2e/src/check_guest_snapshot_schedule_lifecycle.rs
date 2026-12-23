@@ -58,7 +58,30 @@ use git_policy_cli_container_tests::guest_execution_host_command::recipe;
 /// import { GuestDriverError } from './mvm-guest-error.ts';
 /// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunner;
+/// Import the chosen guest name and log folder record.
+/// What:
+///     `GuestChosen` holds the guest's name and its log folder.
+/// Why:
+///     The destroy step,
+///     the reporter methods and the step set take one to name the guest and find its logs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestChosen } from './mvm-guest-guest-facts.ts';
+/// ```
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
+/// Import the typed refusal the steps and reporter keep.
+/// What:
+///     `GuestScriptRefusal` keeps the original error class,
+///     `GuestDriverError` or a plain `Error`,
+///     beside the exact sentence a person reads.
+/// Why:
+///     The destroy step answers one and the reporter keeps a failed write as one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new GuestDriverError('mvm recipe destroy exited 1; see guest-destroy.log');
+/// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 /// Import the lifecycle label and the step functions.
 /// What:
@@ -72,15 +95,80 @@ use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 /// ```ts
 /// // steps are the driver's own create, prepare, buildAndRunTheArm and destroy functions.
 /// ```
+/// Import the fixed driver label.
+/// What:
+///     `LIFECYCLE_LABEL` is the label every line of this driver carries.
+/// Why:
+///     The reporter prefix the keep and failure lines with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LIFECYCLE_LABEL = 'git-policy snapshot-schedule guest';
+/// ```
 use crate::check_guest_snapshot_schedule_constants::LIFECYCLE_LABEL;
+/// Import the borrowed run context.
+/// What:
+///     `CheckGuestSnapshotScheduleRunContext` carries the backend,
+///     package root and host environment.
+/// Why:
+///     The destroy step reads the backend from it and the step set holds one for its run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // backend, packageRoot and the host environment are module-level.
+/// ```
 use crate::check_guest_snapshot_schedule_context::CheckGuestSnapshotScheduleRunContext;
+/// Import the driver's create step.
+/// What:
+///     `run_check_guest_snapshot_schedule_create_step` reads the machine listing and runs the recipe's create step.
+/// Why:
+///     The `all` step's step set runs creation through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runCheckGuestSnapshotScheduleCreateStep } from './check-guest-snapshot-schedule-create-step.ts';
+/// ```
 use crate::check_guest_snapshot_schedule_create_step::run_check_guest_snapshot_schedule_create_step;
+/// Import the guest-facts conversion.
+/// What:
+///     `facts_of_chosen(chosen)` copies the guest name and log folder into `GuestFacts`.
+/// Why:
+///     The destroy step hands one to the recipe.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const facts = { name: chosen.name, logDir: chosen.logDir };
+/// ```
 use crate::check_guest_snapshot_schedule_environment::facts_of_chosen;
+/// Import the driver's prepare,
+/// build and arm steps.
+/// What:
+///     `run_check_guest_snapshot_schedule_prepare_step`,
+///     `run_check_guest_snapshot_schedule_build_step` and `run_check_guest_snapshot_schedule_arm_step` run those three
+///     parts inside the guest.
+/// Why:
+///     The `all` step's step set runs preparation through the first and both remaining steps through `work`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runCheckGuestSnapshotScheduleArmStep, runCheckGuestSnapshotScheduleBuildStep, runCheckGuestSnapshotSchedulePrepareStep } from './check-guest-snapshot-schedule-guest-steps.ts';
+/// ```
 use crate::check_guest_snapshot_schedule_guest_steps::{
     run_check_guest_snapshot_schedule_arm_step,
     run_check_guest_snapshot_schedule_build_step,
     run_check_guest_snapshot_schedule_prepare_step,
 };
+/// Import the shared stdout writer.
+/// What:
+///     `CheckGuestSnapshotScheduleStdout` wraps one `Write` sink so the arm step and lifecycle reporter share one
+///     ordered output stream.
+/// Why:
+///     The destroy step writes its keep line through it and the reporter holds one for the kept line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.stdout.write(`kept ${chosen.name}\n`);
+/// ```
 use crate::check_guest_snapshot_schedule_stdout::CheckGuestSnapshotScheduleStdout;
 /// Import the standard `Write` trait bound.
 /// What:
@@ -196,6 +284,18 @@ pub struct CheckGuestSnapshotScheduleReporter<
     pub error: Option<GuestScriptRefusal>,
 }
 
+/// What:
+///     `impl GuestRunReporter for CheckGuestSnapshotScheduleReporter` prints the shared whole-run lifecycle's three
+///     lines:
+///     the kept line through the stdout writer,
+///     and the no-guest-destroyed and destruction-also-failed lines through stderr.
+/// Why:
+///     The `all` step hands this reporter to `run_whole_guest_run` and checks its kept error afterwards.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// console.log(`${label}: --keep-guest kept '${chosen.name}' to inspect and destroy`); console.error(...);
+/// ```
 impl<'stdout, 'writer, 'error, Writer: Write, ErrorWriter: Write> GuestRunReporter
     for CheckGuestSnapshotScheduleReporter<'stdout, 'writer, 'error, Writer, ErrorWriter>
 {
@@ -348,6 +448,18 @@ struct CheckGuestSnapshotScheduleLifecycle<
     stdout: &'stdout CheckGuestSnapshotScheduleStdout<'writer, Writer>,
 }
 
+/// What:
+///     `impl GuestRunStepSet for CheckGuestSnapshotScheduleLifecycle` supplies the four steps the `all` lifecycle calls:
+///     create and prepare through the driver's steps,
+///     `work` running the build and arm steps,
+///     and destroy through the driver's destroy step.
+/// Why:
+///     `run_whole_guest_run` runs those four in order and destroys the guest after a refused step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const steps = { create, prepare, work, destroy };
+/// ```
 impl<'runner, 'context, 'stdout, 'writer, Runner: ProgramRunner, Writer: Write>
     GuestRunStepSet
     for CheckGuestSnapshotScheduleLifecycle<

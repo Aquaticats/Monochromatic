@@ -72,6 +72,18 @@ use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunne
 /// import { GuestDriverError } from './mvm-guest-error.ts';
 /// ```
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
+/// Import the typed refusal every step answers with.
+/// What:
+///     `GuestScriptRefusal` keeps the original error class,
+///     `GuestDriverError` or a plain `Error`,
+///     beside the exact sentence a person reads.
+/// Why:
+///     The create step reports an unreadable listing or a taken name as one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new GuestDriverError(`a guest named ${chosen.name} is already listed; name another with --name`);
+/// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 
 /// Import the borrowed run context,
@@ -89,6 +101,17 @@ use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 /// // module-level backend and chosen values are used here.
 /// ```
 use crate::check_guest_snapshot_schedule_context::CheckGuestSnapshotScheduleRunContext;
+/// Import the environment helpers the create step calls.
+/// What:
+///     `facts_of_chosen` converts the chosen guest to `GuestFacts` for the recipe,
+///     and `CheckGuestSnapshotScheduleHostRunner` adapts the guest runner to the listing reader's trait.
+/// Why:
+///     The create step reads the machine listing through the adapter and runs the recipe with the facts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const facts = { name: chosen.name, logDir: chosen.logDir };
+/// ```
 use crate::check_guest_snapshot_schedule_environment::{
     CheckGuestSnapshotScheduleHostRunner,
     facts_of_chosen,
