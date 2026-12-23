@@ -29,12 +29,18 @@ import {
 } from '../size-request.ts';
 import type { CreatedMachine, } from '../types.ts';
 import {
+  GCLOUD_BOOT_DISK_SIZE_GB,
   GCLOUD_MACHINE_TYPE_ENV,
   gcloudImageArchitectureOf,
   gcloudMachineTypeOverride,
   gcloudNetworkRoute,
   validateGcloudName,
 } from './config.ts';
+import {
+  gcloudBootImageOf,
+  lookUpGcloudStoredImages,
+} from './dev-tools-image-choice.ts';
+import { startGcloudDevToolsImageBake, } from './stored-image-bake-start.ts';
 import { gcloudLabelsOf, } from './create-arguments.ts';
 import { readyLine, } from '../../ready-line.ts';
 import { runGcloudCreateAttempts, } from './create-attempts.ts';
@@ -174,6 +180,22 @@ export async function gcloudCreate({
    */
   const route = gcloudNetworkRoute();
   /**
+   Time this create reads stored images and ages them at.
+   */
+  const nowMs = Date.now();
+  /**
+   Stored-image listing started before the plan so its one listing call runs
+   beside the plan's machine-type listing, or absent when the caller named an
+   image.
+   */
+  const storedListingPromise = ((image === undefined) || (image === '') || (image === 'ubuntu'))
+    ? lookUpGcloudStoredImages({
+      nowMs,
+      project,
+      rl,
+    },)
+    : Promise.resolve(undefined);
+  /**
    The host's public key, read after ensuring its keypair exists and before any
    machine is made.
    */
@@ -200,6 +222,31 @@ export async function gcloudCreate({
    */
   const fullName = `${VM_PREFIX}${name}`;
   /**
+   Stored-image listing this create read beside its plan, when it read one.
+   */
+  const storedListing = await storedListingPromise;
+  /**
+   Which image this create boots and whether a bake starts beside it.
+   */
+  const imageChoice = gcloudBootImageOf({
+    architecture: plan.options[0]?.attempt
+      .architecture ?? 'X86_64',
+    bootDiskGb: GCLOUD_BOOT_DISK_SIZE_GB,
+    ...((image === undefined) ? {} : { image, }),
+    ...((storedListing === undefined) ? {} : { listing: storedListing, }),
+    nowMs,
+    project,
+  },);
+  for (const note of imageChoice.notes) {
+    rl.info(note,);
+  }
+  if (imageChoice.startBake) {
+    await startGcloudDevToolsImageBake({
+      rl,
+      zone: zones[0] ?? '',
+    },);
+  }
+  /**
    Labels carried by the instance and its boot disk.
    */
   const labels = gcloudLabelsOf(name,);
@@ -217,7 +264,12 @@ export async function gcloudCreate({
   const made = await runGcloudCreateAttempts({
     fullName,
     iapNatGate,
-    ...((image === undefined) ? {} : { image, }),
+    ...((imageChoice.bootImage === undefined)
+      ? ((image === undefined) ? {} : { image, })
+      : {
+        image: imageChoice.bootImage,
+        ...((imageChoice.imageProject === undefined) ? {} : { imageProject: imageChoice.imageProject, }),
+      }),
     labels,
     name,
     plan,
@@ -228,6 +280,12 @@ export async function gcloudCreate({
     rl,
     zones,
   },);
+  if ((made.fellBackFromStoredImage === true) && (!imageChoice.startBake)) {
+    await startGcloudDevToolsImageBake({
+      rl,
+      zone: zones[0] ?? '',
+    },);
+  }
   if (made.made === undefined) {
     return { sizeLine: '', };
   }

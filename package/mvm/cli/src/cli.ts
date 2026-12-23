@@ -282,6 +282,20 @@ async function dispatch(): Promise<void> {
     }
     await backend.removeNetwork({ name: args.name, },);
   }
+  else if (args.cmd === 'removeImage') {
+    if (backend.removeImage === undefined) {
+      throw new Error(
+        `the ${kind} backend stores no image of its own, so there is nothing to remove; a stored dev-tools image lives on a cloud backend whose leftovers line names it`,
+      );
+    }
+    await backend.removeImage({ name: args.name, },);
+  }
+  else if (args.cmd === 'bakeStoredImage') {
+    if (backend.bakeStoredImage === undefined) {
+      throw new Error(`the ${kind} backend stores no dev-tools image of its own, so there is nothing to bake`,);
+    }
+    await backend.bakeStoredImage();
+  }
   else if (args.cmd
     === 'update')
     await backend.update();

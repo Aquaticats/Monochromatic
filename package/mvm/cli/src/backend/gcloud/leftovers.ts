@@ -5,11 +5,14 @@
  @module
  */
 
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
 import { VM_PREFIX, } from '../../config.ts';
 import {
   iapNatPairLeftover,
   machineFolderLeftover,
   runCommitTemplateLeftover,
+  storedImageLeftover,
 } from '../../leftover-removal.ts';
 import { cloudLeftoverNames, } from '../cloud-machine-folder.ts';
 import type { Leftover, } from '../types.ts';
@@ -25,6 +28,18 @@ import {
 import { resolveGcloudProject, } from './runner.ts';
 import type { GcloudMachine, } from './types.ts';
 import { resolveGcloudZones, } from './zones.ts';
+import { storedImageAgeWords, } from '../stored-cloud-images/index.ts';
+import { readGcloudStoredImagesAt, } from './stored-image-store.ts';
+
+/**
+ Logger root for mvm after removing the package log shim.
+
+ @example
+ ```ts
+ const rl = tagged({ tag: someFunction.name, l, });
+ ```
+ */
+const l = tagged({ tag: 'mvm', },);
 
 //region Helpers
 
@@ -69,6 +84,13 @@ export async function gcloudLeftovers(): Promise<readonly Leftover[]> {
    The project the commands run in.
    */
   const project = await resolveGcloudProject();
+  /**
+   Logger the expired image sweep reports through.
+   */
+  const rl = tagged({
+    tag: gcloudLeftovers.name,
+    l,
+  },);
   /**
    Ordered zones searched for machines.
    */
@@ -123,6 +145,18 @@ export async function gcloudLeftovers(): Promise<readonly Leftover[]> {
         name: router.name,
       },);
     },);
+  /**
+   Time this listing ages stored images at.
+   */
+  const nowMs = Date.now();
+  /**
+   Stored dev-tools images left fresh after the expired sweep.
+   */
+  const storedImages = await readGcloudStoredImagesAt({
+    nowMs,
+    project,
+    rl,
+  },);
   return [
     ...folders.map(function folderEntry(name,) {
       return machineFolderLeftover({
@@ -131,6 +165,16 @@ export async function gcloudLeftovers(): Promise<readonly Leftover[]> {
       },);
     },),
     ...templates,
+    ...storedImages.fresh.map(function storedImageEntry(image,) {
+      return storedImageLeftover({
+        backend: 'gcloud',
+        display: `stored dev-tools image ${image.name} (digest ${image.digest}, ${storedImageAgeWords({
+          image,
+          nowMs,
+        },)})`,
+        name: image.name,
+      },);
+    },),
     ...networks,
   ];
 }

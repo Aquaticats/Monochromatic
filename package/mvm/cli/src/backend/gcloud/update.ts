@@ -24,6 +24,7 @@ import {
   gcloudPriceListInfoOf,
 } from './price-rows.ts';
 import { listGcloudMachines, } from './machine-presence.ts';
+import { readGcloudStoredImagesAt, } from './stored-image-store.ts';
 import { isRecord, } from './record-fields.ts';
 import { parseGcloudJson, } from './records.ts';
 import {
@@ -136,6 +137,26 @@ export async function gcloudUpdate(): Promise<void> {
   rl.info(
     `current image for ${GCLOUD_DEFAULT_IMAGE_FAMILY} in ${GCLOUD_DEFAULT_IMAGE_PROJECT}: ${imageName}`,
   );
+  /**
+   Time this update ages stored dev-tools images at.
+   */
+  const nowMs = Date.now();
+  try {
+    /**
+     Stored images after the expired ones the listing meets were removed.
+     */
+    const stored = await readGcloudStoredImagesAt({
+      nowMs,
+      project,
+      rl,
+    },);
+    rl.info(
+      `stored dev-tools images: ${String(stored.fresh.length,)} fresh, ${String(stored.removed.length,)} expired removed${(stored.failures.length === 0) ? '' : `, ${String(stored.failures.length,)} expired could not be removed`}`,
+    );
+  }
+  catch (error: unknown) {
+    rl.info(`the stored dev-tools images could not be listed, so no expired image was removed: ${caughtValueText(error,)}`,);
+  }
   /**
    Google Cloud's own price list read at this update's choice.
    */

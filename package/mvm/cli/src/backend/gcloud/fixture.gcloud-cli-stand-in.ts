@@ -67,6 +67,18 @@ type StandInInstance = {
   readonly machineType?: string;
   readonly labels?: Readonly<Record<string, string>>;
   readonly disks?: readonly string[];
+  readonly image?: string;
+};
+
+/**
+ One image record as the stand-in's world holds it.
+ */
+type StandInImage = {
+  readonly name: string;
+  readonly labels?: Readonly<Record<string, string>>;
+  readonly diskSizeGb?: number | string;
+  readonly architecture?: string;
+  readonly status?: string;
 };
 
 /**
@@ -131,6 +143,16 @@ type StandInWorld = {
   readonly instances?: readonly StandInInstance[];
   readonly rawInstances?: readonly unknown[];
   readonly disks?: readonly StandInDisk[];
+  readonly images?: readonly StandInImage[];
+  readonly imagesFails?: string;
+  readonly imageCreateFails?: string;
+  readonly imageDeleteFails?: string;
+  readonly refuseImages?: readonly string[];
+  readonly stopFails?: string;
+  readonly deleteFailsTimes?: number;
+  readonly sshCommandFails?: string;
+  readonly sshCommandDelayContains?: string;
+  readonly sshCommandDelayMs?: number;
   readonly machineTypes?: readonly StandInMachineType[];
   readonly zones?: readonly StandInZone[];
   readonly routers?: readonly StandInRouter[];
@@ -1056,7 +1078,7 @@ async function deleteInstance({
    Zone the delete names, or empty text when none was named.
    */
   const zone = (zoneWord === undefined) ? '' : zoneWord.slice('--zone='.length,);
-  if (world.deleteFails !== undefined) {
+  if ((world.deleteFails !== undefined) && (world.deleteFailsTimes === undefined)) {
     fail(`(gcloud.compute.instances.delete) Could not fetch resource: - ${world.deleteFails}`,);
     return;
   }
@@ -1075,6 +1097,14 @@ async function deleteInstance({
       kind: 'compute#operation',
       status: 'DONE',
     },);
+    return;
+  }
+  if ((world.deleteFailsTimes ?? 0) > 0) {
+    await writeWorld({
+      ...world,
+      deleteFailsTimes: (world.deleteFailsTimes ?? 0) - 1,
+    },);
+    fail(`(gcloud.compute.instances.delete) Could not fetch resource: - ${world.deleteFails ?? 'delete refused'}`,);
     return;
   }
   await writeWorld({
@@ -1208,6 +1238,24 @@ async function createInstance({
     name: 'provisioning-model',
   },) || 'STANDARD';
   /**
+   Image the instance boots, from `--image=` or the family's plain name.
+   */
+  const namedImage = flagValue({
+    argv,
+    name: 'image',
+  },);
+  /**
+   Image family the instance boots, from `--image-family=`.
+   */
+  const imageFamily = flagValue({
+    argv,
+    name: 'image-family',
+  },);
+  /**
+   Image the instance boots, the named image first and the family second.
+   */
+  const image = (namedImage !== '') ? namedImage : ((imageFamily !== '') ? imageFamily : '');
+  /**
    Machine type named outright or built from custom flags.
    */
   const namedType = flagValue({
@@ -1251,6 +1299,7 @@ async function createInstance({
    */
   const newInstance: {
     disks: string[];
+    image?: string;
     machineType: string;
     name: string;
     status: string;
@@ -1258,6 +1307,7 @@ async function createInstance({
     labels?: Record<string, string>;
   } = {
     disks: [],
+    ...((image === '') ? {} : { image, }),
     machineType,
     name,
     status: (world.createErrorState === true) ? 'ERROR' : 'RUNNING',
@@ -1326,6 +1376,10 @@ async function createInstance({
     fail(`(gcloud.compute.instances.create) Could not fetch resource: - The disk resource ${attachedDiskName} is already attached to another instance`,);
     return;
   }
+  if ((world.refuseImages ?? []).includes(namedImage,)) {
+    fail(`(gcloud.compute.instances.create) Could not fetch resource: - The resource 'projects/${project}/global/images/${namedImage}' was not found`,);
+    return;
+  }
   if (world.createFails !== undefined) {
     if (world.createLeavesInstanceOnFailure === true) {
       await writeWorld({
@@ -1382,6 +1436,36 @@ async function createInstance({
     status: newInstance.status,
     zone: `${API_BASE}/${project}/zones/${zone}`,
   },);
+}
+
+/**
+ Answers `gcloud compute images list`.
+
+ @param project - project the command runs in
+
+ @param world - the scenario's world
+ */
+function listImages({
+  project,
+  world,
+}: {
+  readonly project: string;
+  readonly world: StandInWorld;
+},): void {
+  if (world.imagesFails !== undefined) {
+    fail(world.imagesFails,);
+    return;
+  }
+  answerJson((world.images ?? []).map(function oneImage(image,) {
+    return {
+      architecture: image.architecture ?? 'X86_64',
+      diskSizeGb: String(image.diskSizeGb ?? 50,),
+      labels: image.labels ?? {},
+      name: image.name,
+      selfLink: `${API_BASE}/${project}/global/images/${image.name}`,
+      status: image.status ?? 'READY',
+    };
+  },),);
 }
 
 /**
@@ -1683,6 +1767,157 @@ function quotaDescribe({
 }
 
 /**
+ Answers `gcloud compute instances stop <name> --zone=<zone>`.
+
+ @param argv - this invocation's words
+
+ @param world - the scenario's world
+ */
+async function stopInstance({
+  argv,
+  world,
+}: {
+  readonly argv: readonly string[];
+  readonly world: StandInWorld;
+},): Promise<void> {
+  if (world.stopFails !== undefined) {
+    fail(`(gcloud.compute.instances.stop) Could not fetch resource: - ${world.stopFails}`,);
+    return;
+  }
+  /**
+   Where `stop` stands among the words.
+   */
+  const at = argv.indexOf('stop',);
+  /**
+   Machine name after `stop`.
+   */
+  const name = argv[at + 1] ?? '';
+  /**
+   Zone named after `--zone=`.
+   */
+  const zone = flagValue({
+    argv,
+    name: 'zone',
+  },);
+  /**
+   The instance the world holds under that name and zone.
+   */
+  const target = (world.instances ?? []).find(function sameInstance(instance,) {
+    return (instance.name === name) && ((zone === '') || (instance.zone === zone));
+  },);
+  if (target === undefined) {
+    fail(`The resource was not found: ${name} in ${zone}`,);
+    return;
+  }
+  await writeWorld({
+    ...world,
+    instances: (world.instances ?? []).map(function stopped(instance,) {
+      if ((instance.name !== name) || (instance.zone !== target.zone))
+        return instance;
+      return {
+        ...instance,
+        status: 'TERMINATED',
+      };
+    },),
+  },);
+  answerJson({
+    kind: 'compute#operation',
+    status: 'DONE',
+  },);
+}
+
+/**
+ Answers `gcloud compute images create`.
+
+ @param argv - this invocation's words
+
+ @param world - the scenario's world
+ */
+async function createImage({
+  argv,
+  world,
+}: {
+  readonly argv: readonly string[];
+  readonly world: StandInWorld;
+},): Promise<void> {
+  /**
+   Where `create` stands among the words.
+   */
+  const at = argv.indexOf('create',);
+  /**
+   Image name after `create`.
+   */
+  const name = argv[at + 1] ?? '';
+  if (world.imageCreateFails !== undefined) {
+    fail(`(gcloud.compute.images.create) Could not fetch resource: - ${world.imageCreateFails}`,);
+    return;
+  }
+  /**
+   Labels the image carries.
+   */
+  const labels = labelsFromArgs(argv,);
+  await writeWorld({
+    ...world,
+    images: [
+      ...(world.images ?? []),
+      {
+        ...((Object.keys(labels,)
+          .length === 0) ? {} : { labels, }),
+        name,
+      },
+    ],
+  },);
+  answerJson({
+    kind: 'compute#operation',
+    status: 'DONE',
+  },);
+}
+
+/**
+ Answers `gcloud compute images delete <name>`.
+
+ @param argv - this invocation's words
+
+ @param world - the scenario's world
+ */
+async function deleteImage({
+  argv,
+  world,
+}: {
+  readonly argv: readonly string[];
+  readonly world: StandInWorld;
+},): Promise<void> {
+  /**
+   Where `delete` stands among the words.
+   */
+  const at = argv.indexOf('delete',);
+  /**
+   Image name after `delete`.
+   */
+  const name = argv[at + 1] ?? '';
+  if (world.imageDeleteFails !== undefined) {
+    fail(`(gcloud.compute.images.delete) Could not fetch resource: - ${world.imageDeleteFails}`,);
+    return;
+  }
+  if ((world.images ?? []).every(function other(image,) {
+    return image.name !== name;
+  },)) {
+    fail(`The resource was not found: ${name}`,);
+    return;
+  }
+  await writeWorld({
+    ...world,
+    images: (world.images ?? []).filter(function keepsOther(image,) {
+      return image.name !== name;
+    },),
+  },);
+  answerJson({
+    kind: 'compute#operation',
+    status: 'DONE',
+  },);
+}
+
+/**
  Answers `gcloud compute images describe-from-family`.
 
  @param world - the scenario's world
@@ -1710,6 +1945,27 @@ async function computeSsh({
   readonly argv: readonly string[];
   readonly world: StandInWorld;
 },): Promise<void> {
+  /**
+   Command text this invocation carries, empty when none was given.
+   */
+  const commandWord = argv.find(function isCommand(arg,) {
+    return arg.startsWith('--command=',);
+  },);
+  /**
+   Guest command line, empty when the call carries none.
+   */
+  const command = (commandWord === undefined) ? '' : commandWord.slice('--command='.length,);
+  if (((world.sshCommandDelayMs ?? 0) > 0)
+    && command.includes(world.sshCommandDelayContains ?? '',)) {
+    await delay(world.sshCommandDelayMs ?? 0,);
+  }
+  if ((world.sshCommandFails !== undefined)
+    && command.includes(world.sshCommandFails,)) {
+    process.stderr
+      .write(`${world.sshCommandFails} failed in the stand-in guest\n`,);
+    process.exitCode = 1;
+    return;
+  }
   if ((world.sshDelayMs ?? 0) > 0)
     await delay(world.sshDelayMs,);
   if ((world.sshTransientFailures ?? 0) > 0) {
@@ -1861,6 +2117,14 @@ else if ((argv[0] === 'compute')
 }
 else if ((argv[0] === 'compute')
   && (argv[1] === 'instances')
+  && (argv[2] === 'stop')) {
+  await stopInstance({
+    argv,
+    world,
+  },);
+}
+else if ((argv[0] === 'compute')
+  && (argv[1] === 'instances')
   && (argv[2] === 'create')) {
   await createInstance({
     argv,
@@ -1911,6 +2175,30 @@ else if ((argv[0] === 'quotas')
   && (argv[1] === 'info')
   && (argv[2] === 'describe')) {
   quotaDescribe({
+    argv,
+    world,
+  },);
+}
+else if ((argv[0] === 'compute')
+  && (argv[1] === 'images')
+  && (argv[2] === 'list')) {
+  listImages({
+    project,
+    world,
+  },);
+}
+else if ((argv[0] === 'compute')
+  && (argv[1] === 'images')
+  && (argv[2] === 'create')) {
+  await createImage({
+    argv,
+    world,
+  },);
+}
+else if ((argv[0] === 'compute')
+  && (argv[1] === 'images')
+  && (argv[2] === 'delete')) {
+  await deleteImage({
     argv,
     world,
   },);
