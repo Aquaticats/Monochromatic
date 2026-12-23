@@ -25,7 +25,7 @@
 //!  `settle_fixture`,
 //!  `this_test_binary`,
 //!  `forbid_core_dumps`,
-//!  and the removal of a whole tree in `fixture_support_shared_by_both_test_targets.rs`,
+//!  and the removal of a whole tree in `fixture_tree_removal_one_descriptor_at_a_time.rs`,
 //!  `spawn_owned`,
 //!  `own_group` and `end_owned_groups` in `test_process_owner.rs`,
 //!  `SharedSink` and `ActionSink` in `fixture_notice_sinks.rs`,
