@@ -2,7 +2,8 @@
 
 /// What:
 ///     `use super::*;` pulls every name of `registry_bytes.rs` into this test module,
-///     including the functions `dword_from_bytes` and `wide_text_from_bytes` and any private helper.
+///     the functions `dword_from_bytes` and `wide_text_from_bytes`
+///     and any private helper.
 /// Why:
 ///     The controls below decode raw registry value bytes through both readers.
 ///

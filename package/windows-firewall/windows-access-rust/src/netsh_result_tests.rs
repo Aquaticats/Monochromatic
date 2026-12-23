@@ -2,7 +2,8 @@
 
 /// What:
 ///     `use super::*;` pulls every name of `netsh_result.rs` into this test module,
-///     including the function `netsh_delete_result` and the type `AccessError` and any private helper.
+///     the function `netsh_delete_result` and the type `AccessError`
+///     and any private helper.
 /// Why:
 ///     The controls below hand finished netsh runs to the result function and read the error it builds.
 ///
