@@ -34,6 +34,7 @@ const asRoot = [
   'an_add_ended_at_mount_intent_is_settled_by_the_next_wrapper_command',
   'an_add_ended_at_mount_is_settled_by_the_next_wrapper_command',
   'an_add_ended_at_proof_is_settled_by_the_next_wrapper_command',
+  'the_service_settles_a_proof_refused_gone_clone_and_keeps_a_changed_one',
   'an_add_ended_at_leave_outs_is_settled_by_the_next_wrapper_command',
   'an_add_ended_at_index_is_settled_by_the_next_wrapper_command',
   'an_add_ended_at_restore_is_settled_by_the_next_wrapper_command',
