@@ -73,12 +73,16 @@ use windows::Win32::System::Services::{
     OpenServiceW,
     RegisterServiceCtrlHandlerExW,
     SC_HANDLE,
+    SERVICE_ACCEPT_POWEREVENT,
     SERVICE_ACCEPT_PRESHUTDOWN,
     SERVICE_ACCEPT_SHUTDOWN,
     SERVICE_ACCEPT_STOP,
+    SERVICE_ACCEPT_TIMECHANGE,
+    SERVICE_CONTROL_POWEREVENT,
     SERVICE_CONTROL_PRESHUTDOWN,
     SERVICE_CONTROL_SHUTDOWN,
     SERVICE_CONTROL_STOP,
+    SERVICE_CONTROL_TIMECHANGE,
     SERVICE_RUNNING,
     SERVICE_START_PENDING,
     SERVICE_STATUS,
@@ -233,6 +237,23 @@ fn send_stop_event() {
         && let Some(sender) = guard.as_ref()
     {
         let _ = sender.send(RuntimeEvent::Stop);
+    }
+}
+
+/// What:
+///     `send_wake_event` asks the runtime to check timers and answer expiries at once.
+/// Why:
+///     A power resume or clock change must not leave an ended answer until the next long wait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sendWakeEvent(): void
+/// ```
+fn send_wake_event() {
+    if let Ok(guard) = STOP_SENDER.lock()
+        && let Some(sender) = guard.as_ref()
+    {
+        let _ = sender.send(RuntimeEvent::Wake);
     }
 }
 
@@ -396,7 +417,11 @@ fn report_status(
     checkpoint: u32,
 ) {
     let controls: u32 = if state == SERVICE_RUNNING {
-        SERVICE_ACCEPT_STOP | SERVICE_ACCEPT_SHUTDOWN | SERVICE_ACCEPT_PRESHUTDOWN
+        SERVICE_ACCEPT_STOP
+            | SERVICE_ACCEPT_SHUTDOWN
+            | SERVICE_ACCEPT_PRESHUTDOWN
+            | SERVICE_ACCEPT_POWEREVENT
+            | SERVICE_ACCEPT_TIMECHANGE
     } else {
         0
     };
@@ -434,6 +459,9 @@ unsafe extern "system" fn service_control_handler(
         || control == SERVICE_CONTROL_PRESHUTDOWN
     {
         send_stop_event();
+    }
+    if control == SERVICE_CONTROL_POWEREVENT || control == SERVICE_CONTROL_TIMECHANGE {
+        send_wake_event();
     }
     return ERROR_SUCCESS.0;
 }

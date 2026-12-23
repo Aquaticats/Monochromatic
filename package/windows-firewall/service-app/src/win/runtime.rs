@@ -219,6 +219,7 @@ impl Runtime {
         event: RuntimeEvent,
     ) -> bool {
         match event {
+            RuntimeEvent::Wake => {}
             RuntimeEvent::Stop => {
                 crate::win::pipe::signal_stop();
                 return true;

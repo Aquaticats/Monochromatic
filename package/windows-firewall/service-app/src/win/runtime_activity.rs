@@ -448,15 +448,24 @@ impl Runtime {
                 .saturating_add(crate::win::runtime::RECONCILE_INTERVAL_SECONDS)
         };
         let mut next_expiry: Option<i64> = None;
+        let mut has_ending_answer: bool = false;
         for rule in &self.core.data.rules {
-            if let wfwc_rule_core::Expiry::At {
-                unix_seconds,
-            } = rule.expiry
-            {
-                next_expiry = Some(match next_expiry {
-                    Some(old) => old.min(unix_seconds),
-                    None => unix_seconds,
-                });
+            match rule.expiry {
+                wfwc_rule_core::Expiry::At {
+                    unix_seconds,
+                } => {
+                    has_ending_answer = true;
+                    next_expiry = Some(match next_expiry {
+                        Some(old) => old.min(unix_seconds),
+                        None => unix_seconds,
+                    });
+                }
+                wfwc_rule_core::Expiry::UntilRestart {
+                    ..
+                } => {
+                    has_ending_answer = true;
+                }
+                wfwc_rule_core::Expiry::Forever => {}
             }
         }
         let missing_rearm: bool = match &self.watcher {
@@ -473,6 +482,7 @@ impl Runtime {
             missing_rearm,
             scan_in_progress: self.scan_in_progress,
             seed_pending: !self.refusals_seeded,
+            has_ending_answer,
         };
     }
 }

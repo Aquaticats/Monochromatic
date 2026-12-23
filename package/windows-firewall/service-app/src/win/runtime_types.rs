@@ -93,6 +93,8 @@ pub enum RuntimeEvent {
     },
     /// The folder watcher reported lost or failed notices and every folder should be checked.
     FoldersRescan,
+    /// The service should look at its timers and answers now (power resume or clock change).
+    Wake,
     /// The service is stopping.
     Stop,
 }
