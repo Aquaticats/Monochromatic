@@ -75,6 +75,24 @@ use serde::{
 /// import type { WorkloadLedger } from './ledger-fixture.ts';
 /// ```
 use crate::concurrent_report_ledger::WorkloadLedger;
+/// What:
+///  These five types are the shared ledger records the observation reads compare against:
+///  `AttemptRecord` one finished attempt,
+///  `AuxiliaryRecord` one finished auxiliary command,
+///  `ProcessOutcome` a settled child's exit code,
+///  signal,
+///  streams and duration,
+///  and `ContentState` the ledger's own content state,
+///  imported as `LedgerContentState` because this module also names the invariant model's content state.
+///  Its sibling `WorkloadLedger` above is the mutable ledger that holds attempts and auxiliaries.
+/// Why:
+///  the read trait below answers these records,
+///  and `observation_content_state` below maps the ledger's content state onto the invariant model's one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { AttemptRecord, AuxiliaryRecord, ContentState, ProcessOutcome } from './ledger-fixture.ts';
+/// ```
 use crate::concurrent_report_ledger_model::{
     AttemptRecord,
     AuxiliaryRecord,
@@ -95,6 +113,18 @@ use crate::concurrent_report_ledger_model::{
 /// import type { ContentState } from './invariant-model-fixture.ts';
 /// ```
 use crate::commit_invariants_observation::ContentState as ObservationContentState;
+/// What:
+///  `content_of` computes a file's SHA-256 digest and presence as one content state,
+///  returning the ledger's own `ContentState`.
+///  Its sibling `observation_content_state` below maps that state onto the invariant model's content state.
+/// Why:
+///  `observation_content_of` below digests optional bytes through this one shared helper before converting the result,
+///  so observation computes digests exactly as the ledger does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// contentOf(bytes)
+/// ```
 use crate::concurrent_report_ledger::content_of;
 
 /// What:

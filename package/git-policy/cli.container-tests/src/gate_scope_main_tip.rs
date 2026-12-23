@@ -328,7 +328,11 @@ fn run_git(
 /// ```
 enum GateStart {
     /// The start queued the gate.
-    Started(StartedGate),
+    Started(
+        /// The record of the queued gate naming its unit,
+        /// log file and worktree.
+        StartedGate,
+    ),
     /// The start was refused and reported.
     Refused,
 }

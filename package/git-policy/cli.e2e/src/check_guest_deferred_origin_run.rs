@@ -55,6 +55,18 @@ use std::fs::{
     set_permissions,
     symlink_metadata,
 };
+/// Import the Unix extension trait that turns an integer into permission bits.
+/// What:
+///     `PermissionsExt` is the trait whose `from_mode` makes a `Permissions` value from an octal mode number;
+///     `Permissions` itself carries the mode only through this trait on Unix.
+/// Why:
+///     `make_snapshot_directory` calls `Permissions::from_mode(FOLDER_MODE)`,
+///     which does not compile unless this trait is in scope.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await chmod(context, 0o700);
+/// ```
 use std::os::unix::fs::PermissionsExt;
 
 /// Import the guest runner seam and the shared host command operations.
@@ -72,6 +84,20 @@ use git_policy_cli_container_tests::guest_execution_host_command::{
     host,
     recipe,
 };
+/// Import the injectable program boundary every command runs through.
+/// What:
+///     `ProgramRunner` is the trait a runner implements to run one step with both streams in its log,
+///     run a quiet step and run a host query;
+///     a production runner starts real `mvm`,
+///     and a stand-in records the commands instead.
+/// Why:
+///     `run_recipe_step` and `run_deferred_origin_arm` are generic in `Runner: ProgramRunner` so tests drive them against a
+///     recording stand-in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ProgramRunner } from './mvm-guest-step-command.ts';
+/// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunner;
 
 /// Import the shared guest facts and log folder records.
@@ -122,8 +148,46 @@ use git_policy_cli_container_tests::guest_options_bounds::{
 /// import type { GuestScriptRefusal } from './mvm-guest-error.ts';
 /// ```
 use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::ensure_guest_shared_folder;
+/// Import the chosen guest name and log folder record.
+/// What:
+///     `GuestChosen` holds the guest's name and the folder its logs go in,
+///     the two values every command and log path is built from.
+/// Why:
+///     Each function here takes one `GuestChosen` to name its guest and find its logs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestChosen } from './mvm-guest-guest-facts.ts';
+/// ```
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
+/// Import the typed refusal the guest helpers return.
+/// What:
+///     `GuestScriptRefusal` keeps the original error class,
+///     `GuestDriverError` or a plain `Error`,
+///     beside the exact sentence a person reads.
+/// Why:
+///     Every step here answers `Result<_, GuestScriptRefusal>`,
+///     so a refused host command,
+///     missing log or pull failure reaches the caller with its class and sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new GuestDriverError(`mvm exec exited ${status}; see ${log}`);
+/// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
+/// Import the record of which guests already had their shared folder prepared.
+/// What:
+///     `PreparedGuests` remembers each guest name whose shared folder was already asked for,
+///     so a later push skips preparing it again.
+/// Why:
+///     `run_deferred_origin_arm` receives a borrowed preparation state and hands it to the shared shared-folder
+///     operation,
+///     keeping one state for the run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const prepared = new Set<string>();
+/// ```
 use git_policy_cli_container_tests::guest_script_shared_folder::PreparedGuests;
 
 /// Import the pulled-log questions and Node path join.
@@ -144,6 +208,19 @@ use git_policy_cli_container_tests::guest_script_arm_log::{
     holds_line_starting_with,
     missing_markers,
 };
+/// Import the POSIX path joiner.
+/// What:
+///     `join_posix` joins path parts with `/` and collapses repeated slashes,
+///     the way Node's `path.join` does for host paths.
+/// Why:
+///     `run_deferred_origin_arm` builds the snapshot folder,
+///     the archive and the pulled log paths with it so they match what the TypeScript driver named.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// join(chosen.logDir, 'snapshot');
+/// ```
 use git_policy_cli_container_tests::guest_script_host_paths::join_posix;
 
 /// Import the shared wrapper snapshot copy.
@@ -175,6 +252,19 @@ use crate::check_guest_deferred_origin_environment::{
     DeferredOriginEnvironment,
     run_guest_script_with_provider,
 };
+/// Import the driver's script text and script bounds.
+/// What:
+///     `build_script` and `arm_script(hostname)` build the two guest scripts;
+///     `ARM_TIMEOUT_MS` and `CRATE_BUILD_TIMEOUT_MS` bound the arm and the guest's crate build;
+///     `EXPECTED_MARKERS` are the markers the pulled arm log must hold.
+/// Why:
+///     `run_deferred_origin_arm` runs the build script under its build bound and the arm script under its arm bound,
+///     and `verify_pulled_arm_log` checks the pulled log against those markers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ARM_TIMEOUT_MS, CRATE_BUILD_TIMEOUT_MS, EXPECTED_MARKERS, armScript, buildScript } from './check-guest-deferred-origin-script-text.ts';
+/// ```
 use crate::check_guest_deferred_origin_script_text::{
     ARM_TIMEOUT_MS,
     CRATE_BUILD_TIMEOUT_MS,

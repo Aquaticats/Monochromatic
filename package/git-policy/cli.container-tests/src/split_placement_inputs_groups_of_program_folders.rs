@@ -15,8 +15,20 @@
 //! // package/git-policy/cli/bin/the-crate-split-rounds-left-groups-of-program-folders.ts
 //! ```
 
-/// Import the parsed JSON tree and member guard.
+/// Import the parsed JSON tree.
 use crate::crate_loop_json_order::OrderedJson;
+/// Import the guard that reads one member of a JSON object.
+///
+/// What:
+///     `member_of` answers one named member of a parsed JSON object;
+///     its sibling indexing the tree would lose the object check.
+/// Why:
+///     the group map is read from the plan JSON's own members.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const groups = plan['groups'] as Record<string, unknown>;
+/// ```
 use crate::split_placement_inputs_data_shapes::member_of;
 
 //region Ordered map helpers

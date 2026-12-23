@@ -45,6 +45,10 @@ use std::collections::BTreeMap;
 /// Buffer.from(data); { name, holds, detail }
 /// ```
 use crate::commit_invariants_observation::ExpectationObservation;
+/// What:
+/// `CapturedBytes` is a captured byte column of one fixture input.
+/// Why:
+/// the fixture writes a case's captured file bytes into the scenario worktree.
 use crate::concurrent_report_ledger_model::CapturedBytes;
 
 /// Import the worker test support snapshot and invocation records.

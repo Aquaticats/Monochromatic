@@ -41,6 +41,15 @@ pub enum NextestResultKind {
     Pass,
 }
 
+/// What:
+///  `impl NextestResultKind` answers the nextest keyword word (`FAIL` or `PASS`) for one result kind.
+/// Why:
+///  `result_lines_of` takes the word to match from the kind rather than from a guessed string.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// kind === 'failed' ? 'FAIL' : 'PASS';
+/// ```
 impl NextestResultKind {
     /// What:
     ///  Return the word nextest prints for this result kind.

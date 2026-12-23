@@ -55,6 +55,19 @@ use std::io::Write;
 /// setTimeout(() => {}, 600000);
 /// ```
 use std::thread;
+/// Import the duration type of a held answer.
+///
+/// What:
+///     `Duration` is a length of time as whole seconds and nanoseconds,
+///     not a timestamp;
+///     its sibling `Instant` marks a moment.
+/// Why:
+///     both held answers sleep for `Duration::from_secs(600)` until the test's deadline stops the process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// setTimeout(() => {}, 600_000);
+/// ```
 use std::time::Duration;
 /// Import JSON values for reading the answer configuration.
 ///

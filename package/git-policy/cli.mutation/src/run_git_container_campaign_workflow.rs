@@ -20,6 +20,11 @@ use monochromatic_mutation_test_cli_cargo_mutants::mutation_plan_campaign_defini
 };
 /// Import the shared runner entry point and its error.
 use monochromatic_mutation_test_cli_cargo_mutants::campaign_runtime_runner::run_campaign;
+/// What:
+/// `CampaignRuntimeError` is the shared campaign runner's typed failure;
+/// its sibling `GitMutationCampaignError` holds preparation refusals instead.
+/// Why:
+/// the run error enum carries this type for runner failures.
 use monochromatic_mutation_test_cli_cargo_mutants::campaign_runtime_error::CampaignRuntimeError;
 /// Import the shared execution limits record.
 use git_policy_cli_container_tests::gate_proof::ExecutionLimits;
@@ -36,6 +41,11 @@ use crate::git_mutation_container_campaign::{
 use crate::git_mutation_pass_one::GitMutationSharedSelectTestsArguments;
 /// Import the campaign key parts and controls key builders.
 use crate::planted_evidence_key_parts::campaign_key_parts;
+/// What:
+/// `controls_key_of` builds the controls key bytes a campaign record names;
+/// its sibling `campaign_key_parts` builds the campaign key parts instead.
+/// Why:
+/// the workflow builds the controls key from its plan before it runs the campaign.
 use crate::planted_evidence_record::controls_key_of;
 /// Import the hooks implementation.
 use crate::run_git_container_campaign_hooks::GitContainerCampaignHooks;
@@ -89,9 +99,23 @@ pub struct GitContainerCampaignWorkflow {
 #[derive(Debug)]
 pub enum GitContainerCampaignRunError {
     /// Preparation or key-part refusal.
-    Preparation(GitMutationCampaignError),
+    Preparation(
+        /// What:
+        /// `GitMutationCampaignError` is this crate's typed refusal for campaign preparation and key parts;
+        /// its sibling `CampaignRuntimeError` holds runner failures instead.
+        /// Why:
+        /// a preparation refusal keeps its own error type so its name and sentence print unchanged.
+        GitMutationCampaignError,
+    ),
     /// Shared campaign runner failure.
-    Runner(CampaignRuntimeError),
+    Runner(
+        /// What:
+        /// `CampaignRuntimeError` is the shared campaign runner's typed failure;
+        /// its sibling `GitMutationCampaignError` holds preparation refusals instead.
+        /// Why:
+        /// a runner failure keeps its own error type so its name and sentence print unchanged.
+        CampaignRuntimeError,
+    ),
 }
 
 /// Methods that render the failure name and sentence.

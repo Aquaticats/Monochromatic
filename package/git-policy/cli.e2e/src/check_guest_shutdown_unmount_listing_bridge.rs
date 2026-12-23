@@ -50,6 +50,19 @@ use git_policy_cli_container_tests::guest_execution_program_runner::{
 /// ```
 use git_policy_cli_container_tests::guest_script_step_ending::GuestHostCommandRequest;
 
+/// Import the shared command outcome record.
+/// What:
+///     `CommandOutcome` holds the status,
+///     both streams,
+///     the timeout flag and any start problem of one command,
+///     the type the machine-listing module reads.
+/// Why:
+///     The bridge's `run_command` answers one of these so the listing module judges the host query's answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface CommandOutcome { status: number; stdout: string; stderr: string; timedOut: boolean; startProblem?: string }
+/// ```
 use git_policy_cli_container_tests::release_smoke_running_a_command::CommandOutcome;
 /// Import the shared remote-machine runner trait and its outcome record.
 /// What:
@@ -104,6 +117,19 @@ pub struct ProgramRunnerRemoteMachine<'runner, Runner: ProgramRunner> {
     pub runner: &'runner mut Runner,
 }
 
+/// What:
+///     `impl<Runner: ProgramRunner> RemoteMachineProgramRunner for ProgramRunnerRemoteMachine<'_, Runner>` gives the bridge
+///     its one method:
+///     `run_command` asks the borrowed runner one host query and copies the outcome into the listing
+///     module's `CommandOutcome`.
+/// Why:
+///     The shared machine-listing module can then run unchanged over the driver's one runner,
+///     and a failed start or timeout stays an answer rather than an unhandled refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ProgramRunnerRemoteMachine { runCommand(program, args, timeout) { ... } }
+/// ```
 impl<Runner: ProgramRunner> RemoteMachineProgramRunner for ProgramRunnerRemoteMachine<'_, Runner> {
     /// What:
     ///  Run one host query through the borrowed runner and answer the listing module's outcome record.

@@ -487,7 +487,10 @@ pub enum GateManifestError {
     /// ```ts
     /// { kind: 'serialize', error }
     /// ```
-    Serialize(serde_json::Error),
+    Serialize(
+        /// The JSON writer failure that kept the manifest from being rendered as text.
+        serde_json::Error,
+    ),
     /// What:
     ///  `Write` wraps a failed partial-file write.
     /// Why:
@@ -497,7 +500,10 @@ pub enum GateManifestError {
     /// ```ts
     /// { kind: 'write', error }
     /// ```
-    Write(GateManifestIoError),
+    Write(
+        /// The failed write of the temporary partial manifest file.
+        GateManifestIoError,
+    ),
     /// What:
     ///  `Rename` wraps a failed partial-to-manifest rename.
     /// Why:
@@ -507,7 +513,10 @@ pub enum GateManifestError {
     /// ```ts
     /// { kind: 'rename', error }
     /// ```
-    Rename(GateManifestIoError),
+    Rename(
+        /// The failed rename of the partial file onto the manifest path.
+        GateManifestIoError,
+    ),
 }
 
 /// What:

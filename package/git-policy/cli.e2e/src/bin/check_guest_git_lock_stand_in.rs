@@ -43,6 +43,19 @@ use std::fs::{
     set_permissions,
     write,
 };
+/// Import the two Unix file traits that set modes from numbers.
+///
+/// What:
+///     `OpenOptionsExt` sets a file's mode as it is opened,
+///     and `PermissionsExt` sets it after the file exists;
+///     their sibling the plain permissions type would take only the read-only flag.
+/// Why:
+///     the stand-in writes its state files owner-only the way the captures show.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFileSync(path, text, { mode: 0o600 });
+/// ```
 use std::os::unix::fs::{
     OpenOptionsExt,
     PermissionsExt,
@@ -102,6 +115,18 @@ use std::process::exit;
 /// JSON.parse(readFileSync(path, 'utf8')); JSON.stringify({ program, args });
 /// ```
 use serde::Serialize;
+/// Import the parsed JSON value the scripted answers are read into.
+///
+/// What:
+///     `Value` is a parsed JSON value of any shape;
+///     its sibling a typed struct would refuse an answers file with another shape.
+/// Why:
+///     the stand-in reads its scripted answers without one fixed schema.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.parse(readFileSync(answersPath, 'utf8'));
+/// ```
 use serde_json::Value;
 
 /// What:

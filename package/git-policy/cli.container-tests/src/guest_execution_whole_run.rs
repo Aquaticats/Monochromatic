@@ -13,22 +13,25 @@
 //! await runWholeGuestRun({ label, chosen, keepGuest, steps });
 //! ```
 
-// Import the chosen guest record, refusal type and existing step models.
-// Why: Every whole run names one guest and reports its refusal with the shared class.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { GuestFacts } from './mvm-guest-guest-facts.ts';
-// ```
+/// Import the chosen guest record,
+/// refusal type and existing step models.
+/// Why:
+/// Every whole run names one guest and reports its refusal with the shared class.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestFacts } from './mvm-guest-guest-facts.ts';
+/// ```
 use crate::guest_script_chosen_run::GuestChosen;
 
-// Import the guest driver refusal.
-// Why: A step refusal is returned unchanged after the guest is destroyed.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// throw caught;
-// ```
+/// Import the guest driver refusal.
+/// Why:
+/// A step refusal is returned unchanged after the guest is destroyed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw caught;
+/// ```
 use crate::guest_script_refusal::GuestScriptRefusal;
 
 /// What:
@@ -108,6 +111,7 @@ pub trait GuestRunReporter {
 /// ```
 pub struct TerminalGuestRunReporter;
 
+/// Prints the run's keep-guest and step lines to the terminal's standard output and error.
 impl GuestRunReporter for TerminalGuestRunReporter {
     /// Print the keep-guest line on standard output.
     ///
@@ -193,7 +197,11 @@ impl GuestRunReporter for TerminalGuestRunReporter {
 /// ```
 enum RunFailure {
     /// The stretch refused and kept what it threw.
-    Refused(GuestScriptRefusal),
+    Refused(
+        /// The refusal the stretch answered,
+        /// kept so the run can report it after the guest is gone.
+        GuestScriptRefusal,
+    ),
     /// The stretch ended without refusing.
     None,
 }

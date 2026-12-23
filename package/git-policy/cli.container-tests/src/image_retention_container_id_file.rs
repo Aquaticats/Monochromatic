@@ -173,6 +173,7 @@ pub enum ContainerIdWait {
     Deadline,
 }
 
+/// Reads the captured kind word of this wait outcome for a fixture comparison.
 impl ContainerIdWait {
     /// The captured kind word of this wait outcome.
     ///

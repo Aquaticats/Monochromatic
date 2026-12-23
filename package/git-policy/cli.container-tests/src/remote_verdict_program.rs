@@ -7,13 +7,19 @@
 //! each with a step line,
 //! ending zero only when every step passed.
 
+/// Import the borrowed and owned path siblings:
+/// `Path` reads the crate and scratch bases,
+/// while `PathBuf` owns the scratch folders the run makes.
 use std::path::{
     Path,
     PathBuf,
 };
 
+/// Import the console trait the program prints its stage lines through.
 use crate::remote_verdict_console::RemoteGateConsole;
+/// Import the gate's refusal type the program answers with.
 use crate::remote_verdict_error::RemoteVerdictError;
+/// Import the argument and identity builders the program passes to podman.
 use crate::remote_verdict_program_bounds::{
     clippy_toolchain_arguments,
     fixture_root_arguments,
@@ -21,10 +27,12 @@ use crate::remote_verdict_program_bounds::{
     gate_image_tag_of,
     gate_run_id_of,
 };
+/// Import the scratch root path and test image repository name the program uses.
 use crate::remote_verdict_script_constants::{
     GATE_SCRATCH_ROOT_PATH,
     NATIVE_TEST_IMAGE_REPOSITORY,
 };
+/// Import the program operations trait and its answer records that every step runs through.
 use crate::remote_verdict_program_operations::{
     BuiltImage,
     ClippyToolchain,
@@ -34,6 +42,8 @@ use crate::remote_verdict_program_operations::{
     RemoteGateProgramOperations,
     SyscallProfile,
 };
+/// Import the step deadline,
+/// the step report and the step runner that prints each stage line.
 use crate::remote_verdict_step::{
     RENTED_GATE_STEP_DEADLINE_MILLISECONDS,
     StepReport,

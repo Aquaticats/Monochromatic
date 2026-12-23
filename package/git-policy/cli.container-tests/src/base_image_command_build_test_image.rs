@@ -115,6 +115,22 @@ use crate::base_image_command::{
     ensure_test_base_writing,
     run_limit_arguments_for,
 };
+/// Import the shared container limit record.
+///
+/// What:
+///     `ContainerLimits` is the parsed bounds of one container:
+///     CPU,
+///     memory,
+///     process count and disk weight.
+///     Its sibling `ContainerLimitFlag` names one of those bounds when a flag is read.
+/// Why:
+///     `build_test_image` takes the parsed limits and passes them to the image build,
+///     so the image build runs under the same bounds as every other gate container.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ContainerLimits } from './container-limits.ts';
+/// ```
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::ContainerLimits;
 /// Import the clap argument reader and limit validation.
 ///

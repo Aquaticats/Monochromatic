@@ -68,9 +68,15 @@ pub struct FindingsReading {
 /// ```
 enum ParsedLinterLine {
     /// The line held one complete finding.
-    Found(LinterFinding),
+    Found(
+        /// The finding the line named.
+        LinterFinding,
+    ),
     /// The line could not be read as a finding.
-    Refused(&'static str),
+    Refused(
+        /// The sentence saying why the line names no finding.
+        &'static str,
+    ),
 }
 
 /// What:

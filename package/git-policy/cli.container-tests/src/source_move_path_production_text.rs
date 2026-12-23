@@ -34,7 +34,16 @@ pub fn is_a_test_file(path: &str) -> bool {
     return parents.contains(&"tests");
 }
 
-// Read one line at a position, or return the refusal the TypeScript throws.
+/// What:
+///  `line_of` reads one line at a position,
+///  and refuses with the sentence the TypeScript throws when the text holds no such line.
+/// Why:
+///  the text reader walks the lines it was handed and must report a missing line rather than drop it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (position >= lines.length) throw new SourceFolderMoveRefusalError(`a text the mover read holds no line ${position}`); return lines[position];
+/// ```
 fn line_of(
     lines: &[String],
     position: usize,

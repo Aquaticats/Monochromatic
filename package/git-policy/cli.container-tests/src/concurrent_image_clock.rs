@@ -59,6 +59,16 @@ pub struct SystemClock {
     started: Instant,
 }
 
+/// What:
+///  `impl SystemClock` builds the clock and answers its elapsed milliseconds;
+///  its sibling `Instant::elapsed` alone would make every caller hold the start time itself.
+/// Why:
+///  the CLI creates one clock and the runner reads its readings before and after an action.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const startedAt = performance.now(); performance.now() - startedAt;
+/// ```
 impl SystemClock {
     /// Start one monotonic clock at this instant.
     ///

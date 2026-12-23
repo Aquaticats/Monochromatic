@@ -84,7 +84,16 @@ pub(crate) enum AfterRule {
     WholeRewrite,
 }
 
-// Whether one previous byte blocks a match under the named rule.
+/// What:
+///  `blocked_before` says whether one previous byte blocks a match under the named rule,
+///  such as a name byte or a colon.
+/// Why:
+///  a match inside a longer name or after a colon is not the path the move renames.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// /(?<![A-Za-z0-9_])/.test(before);
+/// ```
 fn blocked_before(
     bytes: &[u8],
     at: usize,
@@ -104,7 +113,16 @@ fn blocked_before(
     };
 }
 
-// Whether one following byte blocks a match under the named rule.
+/// What:
+///  `blocked_after` says whether one following byte blocks a match under the named rule,
+///  such as a name byte or a star in a glob.
+/// Why:
+///  a match that continues into a longer name or glob is not the path the move renames.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// /(?![A-Za-z0-9_])/.test(after);
+/// ```
 fn blocked_after(
     bytes: &[u8],
     after: usize,
@@ -120,7 +138,16 @@ fn blocked_after(
     };
 }
 
-// Count double quotes before one byte position, as the quoted-literal check does.
+/// What:
+///  `inside_a_quoted_literal` says whether one byte offset stands inside a double-quoted literal,
+///  by counting the quotes before it.
+/// Why:
+///  the scan can skip a quoted path when the rule asks it to leave prose alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const quotes = bytes.slice(0, at).filter((b) => b === 0x22).length; quotes % 2 === 1;
+/// ```
 fn inside_a_quoted_literal(
     bytes: &[u8],
     at: usize,

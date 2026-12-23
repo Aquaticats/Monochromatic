@@ -88,6 +88,7 @@ pub struct VendorOptions {
     pub config_name: String,
 }
 
+/// Supplies the wrapper's own manifest and default folder names when a caller names none.
 impl Default for VendorOptions {
     /// What:
     ///  Supply the wrapper's own manifest and default folder names.

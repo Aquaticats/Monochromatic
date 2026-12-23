@@ -28,6 +28,7 @@ import {
   domainXml,
   linuxTemplateDefinition,
   update,
+  windowsDevToolsTemplateDefinition,
   windowsInstallTemplateDefinition,
   windowsVirtioBindTemplateDefinition,
   windowsVirtioVerifyTemplateDefinition,
@@ -85,6 +86,12 @@ const BAKE_DEFINITIONS = [
       },);
     },
     name: 'the Windows install bake',
+  },
+  {
+    build: function buildWindowsDevToolsTemplateDefinition() {
+      return windowsDevToolsTemplateDefinition({ diskPath: DISK_PATH, },);
+    },
+    name: 'the Windows dev tools layer bake',
   },
   {
     build: function buildWindowsVirtioBindTemplateDefinition() {

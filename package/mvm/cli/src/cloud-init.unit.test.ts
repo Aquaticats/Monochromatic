@@ -178,8 +178,13 @@ await describe({
               GUEST_AGENT_DROP_IN_PATH,
             );
             expect(userDataFor(UNCONFINED_GUEST,),).not.toContain('/usr/bin/env');
-            expect(dropInLinesFor(UNCONFINED_GUEST,),).toContain(
-              '- systemctl enable --now qemu-guest-agent',
+            expect(
+              dropInLinesFor(UNCONFINED_GUEST,).some(function enablesAgent(line,) {
+                return line.includes('systemctl enable --now qemu-guest-agent',);
+              },),
+            ).toBe(true,);
+            expect(userDataFor(UNCONFINED_GUEST,),).toContain(
+              'ConditionPathExists=/run/mvm-bake-ready',
             );
           },
         },),
@@ -218,6 +223,68 @@ await describe({
                 userData.indexOf('systemctl enable --now qemu-guest-agent',),
               );
             }
+          },
+        },),
+        it({
+          name: 'writes the recipe and machine-traces scripts, then runs cleanup before the agent starts',
+          fn: async () => {
+            /**
+             User-data a dev-tools bake writes, with both scripts.
+             */
+            const userData = templateUserData({
+              devTools: {
+                script: '#!/bin/sh\nset -eu\necho recipe\n',
+                scriptPath: '/root/mvm-dev-tools-recipe.sh',
+              },
+              guest: UNCONFINED_GUEST,
+              machineTraces: {
+                script: '#!/bin/sh\nset -eu\necho cleanup\n',
+                scriptPath: '/root/mvm-machine-traces-removal.sh',
+              },
+              name: TEMPLATE_HOSTNAME,
+            },);
+            expect(userData,).toContain('  - path: /root/mvm-dev-tools-recipe.sh',);
+            expect(userData,).toContain('  - path: /root/mvm-machine-traces-removal.sh',);
+            expect(userData,).toContain('echo recipe',);
+            expect(userData,).toContain('echo cleanup',);
+            /**
+             Position of the recipe run.
+             */
+            const recipeAt = userData.indexOf('/bin/sh /root/mvm-dev-tools-recipe.sh',);
+            /**
+             Position of the cleanup run.
+             */
+            const cleanupAt = userData.indexOf('/bin/sh /root/mvm-machine-traces-removal.sh',);
+            /**
+             Position of enabling the guest agent.
+             */
+            const agentAt = userData.indexOf('systemctl enable --now qemu-guest-agent',);
+            expect(recipeAt,).toBeGreaterThan(-1,);
+            expect(cleanupAt,).toBeGreaterThan(recipeAt,);
+            expect(agentAt,).toBeGreaterThan(cleanupAt,);
+          },
+        },),
+        it({
+          name: 'runs the machine-traces script before the agent even without a recipe',
+          fn: async () => {
+            /**
+             User-data a plain bake writes, with only the cleanup script.
+             */
+            const userData = templateUserData({
+              guest: UNCONFINED_GUEST,
+              machineTraces: {
+                script: '#!/bin/sh\nset -eu\necho cleanup\n',
+                scriptPath: '/root/mvm-machine-traces-removal.sh',
+              },
+              name: TEMPLATE_HOSTNAME,
+            },);
+            expect(userData,).toContain('/bin/sh /root/mvm-machine-traces-removal.sh',);
+            expect(userData.indexOf('/bin/sh /root/mvm-machine-traces-removal.sh',),).toBeLessThan(
+              userData.indexOf('systemctl enable --now qemu-guest-agent',),
+            );
+            expect(userData.indexOf('rm --force /etc/systemd/system/qemu-guest-agent.service.d/mvm-bake-gate.conf',),).toBeLessThan(
+              userData.indexOf('systemctl enable --now qemu-guest-agent',),
+            );
           },
         },),
       ],

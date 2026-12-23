@@ -37,7 +37,33 @@ use clap::Parser;
 /// import './sanoid-coverage-guest.ts';
 /// ```
 use git_policy_cli_e2e::check_guest_snapshot_schedule_environment::CheckGuestSnapshotScheduleEnvironment;
+/// Import the snapshot-schedule run entry.
+///
+/// What:
+///     `run_check_guest_snapshot_schedule` runs one coverage guest step from the command line words and environment;
+///     its sibling inlining the step would bloat this boundary.
+/// Why:
+///     the binary stays a thin boundary around the tested library module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runCheckGuestSnapshotSchedule } from './check-guest-snapshot-schedule-run.ts';
+/// ```
 use git_policy_cli_e2e::check_guest_snapshot_schedule_run::run_check_guest_snapshot_schedule;
+/// Import the runner a check home names for this driver's children.
+///
+/// What:
+///     `supervisor_runner_from_process_check_home` builds the runner that applies a named
+///     check home or inherits this process's environment;
+///     the sibling recording runners answer scripted outputs.
+/// Why:
+///     a real driver starts `mvm`,
+///     the recipe `node` and `tar`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { supervisorRunnerFromProcessCheckHome } from './guest-check-home.ts';
+/// ```
 use git_policy_cli_e2e::guest_check_home::supervisor_runner_from_process_check_home;
 /// Import the production supervisor-backed guest program runner.
 /// What:
@@ -53,24 +79,72 @@ use git_policy_cli_e2e::guest_check_home::supervisor_runner_from_process_check_h
 /// // every spawn uses PATH and process.env.
 /// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::SupervisorProgramRunner;
-/// Import standard I/O,
-/// path and exit code types.
+/// Import the operating system's own string type for argument words.
+///
 /// What:
-///     `stdout` and `stderr` carry the driver's printed lines,
-///     `Path`/`PathBuf` name the package folders,
-///     and `ExitCode` returns the process status while flushing streams;
-///     the sibling `process::exit` skips destructors and flushing.
+///     `OsString` is an owned string as the operating system gives it,
+///     not necessarily valid UTF-8;
+///     its sibling `String` would refuse a word that is not valid text.
 /// Why:
-///     The executable prints its lines and returns status zero or one.
+///     the binary reads raw argument words without trusting their encoding.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// process.stdout.write(...); process.stderr.write(...); process.exitCode = 1;
+/// process.argv;
 /// ```
 use std::ffi::OsString;
+/// Import the standard output and error handles.
+///
+/// What:
+///     `std::io` holds the standard output and error handles;
+///     its sibling `println!` would panic on a closed standard output.
+/// Why:
+///     the binary hands its own handles to the run so tests can capture them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.stdout;
+/// ```
 use std::io;
+/// Import the `Write` trait that gives the standard handles their writing methods.
+///
+/// What:
+///     `Write` is the trait with a byte sink's writing methods;
+///     its sibling `BufWriter` would buffer the output the run writes.
+/// Why:
+///     the run writes its lines to the handles this binary hands it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.stderr.write(line);
+/// ```
 use std::io::Write;
+/// Import the owned filesystem path type.
+///
+/// What:
+///     `PathBuf` is an owned,
+///     growable filesystem path and `Path` its borrowed sibling;
+///     its sibling a `String` would lose the platform's own path handling.
+/// Why:
+///     the binary holds the package folders it resolves as owned paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// ```
 use std::path::PathBuf;
+/// Import the exit status type the main function answers with.
+///
+/// What:
+///     `ExitCode` is the status a Rust `main` returns and flushes its streams before it;
+///     its sibling `process::exit` would end the process without flushing.
+/// Why:
+///     the executable prints its lines and returns status zero or one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.exitCode = 1;
+/// ```
 use std::process::ExitCode;
 
 /// What:

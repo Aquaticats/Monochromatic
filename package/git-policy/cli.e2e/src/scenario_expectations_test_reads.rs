@@ -78,6 +78,22 @@ use crate::concurrent_observations_repository_reads::{
 /// import type { AttemptRecord, AuxiliaryRecord, ProcessOutcome, WorkloadLedger } from './ledger-fixture.ts';
 /// ```
 use crate::concurrent_report_ledger::WorkloadLedger;
+/// What:
+///  These four types are the shared ledger records the read trait names:
+///  `AttemptRecord` one finished attempt,
+///  `AuxiliaryRecord` one finished auxiliary command,
+///  `CapturedBytes` a captured byte column,
+///  and `ProcessOutcome` a settled child's exit code,
+///  streams and duration.
+///  `WorkloadLedger` above is the mutable ledger they are added to.
+/// Why:
+///  the read trait implementation below must name every method's signature,
+///  even though the expectation control calls only four of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { AttemptRecord, AuxiliaryRecord, CapturedBytes, ProcessOutcome } from './ledger-fixture.ts';
+/// ```
 use crate::concurrent_report_ledger_model::{
     AttemptRecord,
     AuxiliaryRecord,
@@ -96,6 +112,17 @@ use crate::concurrent_report_ledger_model::{
 /// import type { Path } from 'node:path';
 /// ```
 use std::collections::BTreeMap;
+/// What:
+///  `Path` is a borrowed filesystem path slice.
+///  Its sibling `PathBuf` owns and grows a path,
+///  and `&str` is plain text with no path rules.
+/// Why:
+///  the trait implementation below names commands and directories as borrowed paths in its signatures.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Path = string; // TS has no separate path type
+/// ```
 use std::path::Path;
 
 /// What:

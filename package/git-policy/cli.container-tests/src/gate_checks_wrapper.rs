@@ -22,41 +22,182 @@ use std::pin::Pin;
 
 /// Import the caps and operation types.
 use crate::gate_checks_caps::ScopeCaps;
+/// Import the command layer trait.
+///
+/// What:
+///  `GateCommandLayer` is the one-method trait that runs a gate command (here systemd-run)
+///  and answers its streams and status;
+///  its sibling `TestBaseLayers` is the base image's command trait.
+/// Why:
+///  the checks start step runs through this trait,
+///  so a control can script its answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GateCommandLayer } from './gate-checks-command.ts';
+/// ```
 use crate::gate_checks_command::GateCommandLayer;
+/// Import the verification refusal type.
+///
+/// What:
+///  `NativeVerificationError` is one refusal with its recorded class name and sentence;
+///  its sibling `CargoMutantsToolingError` is the mutation engine's refusal class.
+/// Why:
+///  a gate check pair refusal is this type,
+///  and the wrapper error names its class.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class NativeVerificationError extends Error {}
+/// ```
 use crate::gate_checks_error::NativeVerificationError;
+/// Import the pair runner and its layer trait and options.
+///
+/// What:
+///     `GateCheckRunLayers` is the two-method layer the pair runner awaits,
+///     `GateChecksOptions` are the bounds and folders one pair run takes,
+///     and `run_gate_checks` is the tested pair runner;
+///     their siblings are the start-checks and test-base steps declared beside them.
+/// Why:
+///     the wrapper dispatch calls this pair runner for the check operation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runGateChecks } from './gate-checks-pair.ts';
+/// ```
 use crate::gate_checks_pair::{
     GateCheckRunLayers,
     GateChecksOptions,
     run_gate_checks,
 };
+/// Import the pass-one step and its types.
+///
+/// What:
+///     `PassOne` is the record of one pass-one run,
+///     `PassOneInput` is the command,
+///     selection and folder it takes,
+///     `TestSelectionArguments` is the trait that turns a filterset into selected-test words,
+///     and `pass_one_for` runs the step;
+///     their sibling is the selection trait's production adapter.
+/// Why:
+///     the wrapper dispatch runs the pass-one step for the operation that selects tests.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { passOneFor } from './gate-checks-pass-one.ts';
+/// ```
 use crate::gate_checks_pass_one::{
     PassOne,
     PassOneInput,
     TestSelectionArguments,
     pass_one_for,
 };
+/// Import the start-checks step and its types.
+///
+/// What:
+///     `StartChecksError` is the refusal or unexpected failure one start answers,
+///     `StartChecksInput` is one start's units,
+///     paths and caps,
+///     and `start_checks_beside_gate` is the tested start;
+///     their sibling `StartedChecks` is what a started run holds.
+/// Why:
+///     the wrapper dispatch starts the checks for the start operation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { startChecksBesideGate } from './gate-checks-start.ts';
+/// ```
 use crate::gate_checks_start::{
     StartChecksError,
     StartChecksInput,
     start_checks_beside_gate,
 };
+/// Import the two base image entry points.
+///
+/// What:
+///     `ensure_test_base` ensures the gate's base image and answers its resolved reference and local copy,
+///     and `ensure_end_to_end_base` does the same for the end-to-end base derived from it;
+///     their sibling is the scripted test base layer.
+/// Why:
+///     the wrapper dispatch calls the matching one for its base and base-end-to-end operations.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ensureEndToEndBase, ensureTestBase } from './gate-checks-test-base.ts';
+/// ```
 use crate::gate_checks_test_base::{
     ensure_end_to_end_base,
     ensure_test_base,
 };
+/// Import the download control step and its error type.
+///
+/// What:
+///     `DownloadControlError` is the verification,
+///     tooling or base error a control failure answers,
+///     and `run_download_control` runs the control that the gate base image downloads nothing;
+///     their sibling is the base image entry point above.
+/// Why:
+///     the wrapper dispatch runs the download control for that operation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runDownloadControl } from './gate-checks-test-base-download-control.ts';
+/// ```
 use crate::gate_checks_test_base_download_control::{
     DownloadControlError,
     run_download_control,
 };
+/// Import the resolved base image record and the base record.
+///
+/// What:
+///     `PulledCachyos` is the resolved CachyOS image and the ID of its local copy,
+///     and `TestBase` is the resolved base image record;
+///     their sibling is the derived end-to-end base record.
+/// Why:
+///     the wrapper dispatch passes one between the base ensure step and the answer it prints.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { PulledCachyos, TestBase } from './gate-checks-test-base-image.ts';
+/// ```
 use crate::gate_checks_test_base_image::{
     PulledCachyos,
     TestBase,
 };
+/// Import the test base layer trait,
+/// its error type and its locations.
+///
+/// What:
+///     `TestBaseLayers` is the trait that runs base image commands and creates build contexts,
+///     `TestBaseError` keeps a verification refusal apart from a filesystem error,
+///     and `TestBaseLocations` are the paths a layer is built from;
+///     their sibling is the scripted layer the controls hand in.
+/// Why:
+///     the wrapper dispatch takes a layer record that includes this trait,
+///     and the error enum holds its failure type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { TestBaseLayers } from './gate-checks-test-base-layers.ts';
+/// ```
 use crate::gate_checks_test_base_layers::{
     TestBaseError,
     TestBaseLayers,
     TestBaseLocations,
 };
+/// Import the two CLI readers that turn parsed flags into the limits and caps.
+///
+/// What:
+///     `ensure_limits_from_cli` reads the container limits from the parsed flags,
+///     and `start_caps_from_cli` reads the scope caps the started units run under;
+///     their sibling `CheckWrapperCli` holds the flags they read.
+/// Why:
+///     the wrapper dispatch hands both to the start-checks step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ensureLimitsFromCli, startCapsFromCli } from './gate-checks-wrapper-cli.ts';
+/// ```
 use crate::gate_checks_wrapper_cli::{
     ensure_limits_from_cli,
     start_caps_from_cli,
@@ -144,18 +285,18 @@ impl CheckWrapperLayers for UnboundLayers {}
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CheckWrapperError {
     /// A gate check pair refusal.
-    Pair(NativeVerificationError),
+    Pair(/** The refusal with its class name and sentence. */ NativeVerificationError),
     /// A checks start failure.
-    Start(StartChecksError),
+    Start(/** The start's refusal or unexpected failure with its own class name. */ StartChecksError),
     /// A pass-one tooling refusal.
     PassOne {
         /// The tooling refusal sentence.
         message: String,
     },
     /// A test base failure.
-    TestBase(TestBaseError),
+    TestBase(/** The base image refusal keeping a verification refusal apart from a filesystem error. */ TestBaseError),
     /// A download control failure.
-    Download(DownloadControlError),
+    Download(/** The control's verification tooling or base refusal. */ DownloadControlError),
     /// An assembled live gate refusal with its captured class name and sentence.
     Live {
         /// The TypeScript-style error class name.

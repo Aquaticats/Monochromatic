@@ -107,6 +107,17 @@ use git_policy_cli_container_tests::guest_execution_step_commands::{
 /// import type { GuestFacts } from './mvm-guest-guest-facts.ts';
 /// ```
 use git_policy_cli_container_tests::guest_script_backend_words::GuestScriptBackendWords;
+/// What:
+///  `GuestChosen` is the host-side identity of one guest run:
+///  the guest name it drives and the folder its host logs land in.
+///  Its sibling `GuestScriptBackendWords` above is the words record the detached helpers read.
+/// Why:
+///  the log readers and the detached start below name the guest and place their host logs through this record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestChosen } from '@monochromatic-dev/git-policy-cli-container-tests/guest-script-chosen-run';
+/// ```
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
 
 /// What:
@@ -146,8 +157,44 @@ use git_policy_cli_container_tests::guest_script_detached_start::start_detached_
 /// import { GuestDriverError } from './mvm-guest-error.ts';
 /// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
+/// What:
+///  `GuestNameCheck` says which of a detached script's two files carries the check that the guest name matches:
+///  `Launcher`,
+///  `Step` or `None`.
+///  Its sibling `detached_script_files` in the same module builds those two files.
+/// Why:
+///  the detached starts below pass the caller's choice of where the name check runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GuestNameCheck } from '@monochromatic-dev/git-policy-cli-container-tests/guest-script-script-text';
+/// ```
 use git_policy_cli_container_tests::guest_script_script_text::GuestNameCheck;
+/// What:
+///  `PreparedGuests` records the guests a process has already prepared its shared folder
+///  for,
+///  so the folder-making command runs once per guest name.
+///  Its sibling `GuestChosen` above names the guest that record is keyed by.
+/// Why:
+///  the detached start below hands the caller's record on,
+///  keeping that one command shared across the arms' pushes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { PreparedGuests } from '@monochromatic-dev/git-policy-cli-container-tests/guest-script-shared-folder';
+/// ```
 use git_policy_cli_container_tests::guest_script_shared_folder::PreparedGuests;
+/// What:
+///  `GuestHostCommandRequest` is one host query run without a log,
+///  `GuestQuietCommandRequest` is one step whose output is not read,
+///  and `GuestStepCommandRequest` is one logged step command with its log folder and name.
+/// Why:
+///  the detached start and its readers below take and hand out these request shapes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestHostCommandRequest, GuestQuietCommandRequest, GuestStepCommandRequest } from '@monochromatic-dev/git-policy-cli-container-tests/guest-script-step-ending';
+/// ```
 use git_policy_cli_container_tests::guest_script_step_ending::{
     GuestHostCommandRequest,
     GuestQuietCommandRequest,
@@ -235,6 +282,20 @@ pub fn readers_of_one_run(
     };
 }
 
+/// What:
+///  This `impl` block gives `Step22LogReaders` its three log operations on the host share:
+///  reading the last line of a detached script's log,
+///  pulling that log back,
+///  and discarding an earlier copy inside the guest.
+/// Why:
+///  a backend that makes the shared folder inside the guest keeps its logs there,
+///  so the completion loop needs a reader,
+///  a pull and a discard for that shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// { lastLine: hostLastLine, pull: hostPull, discard: hostDiscard }
+/// ```
 impl Step22LogReaders {
     /// What:
     ///  Read the last line of one detached script's log.

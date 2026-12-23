@@ -1,14 +1,28 @@
 # Review of the wfwc design round (deepseek)
 
-Read whole: `brief.md`, `design-a.md` (A1, A2, A3), `design-b.md` (B1, B2, B3),
-`design-c.md` (C1, C2, C3).
+Read whole:
+`brief.md`,
+`design-a.md` (A1,
+A2,
+A3),
+`design-b.md` (B1,
+B2,
+B3),
+`design-c.md` (C1,
+C2,
+C3).
 I checked the claims below against `package/windows-firewall` and the linked Microsoft sources.
 I read no other `review-*.md` file.
 
-Same-model note: none of the three files names the model that wrote it, and I cannot tell from the
-text which file, if any, shares my model.
+Same-model note:
+none of the three files names the model that wrote it,
+and I cannot tell from the
+text which file,
+if any,
+shares my model.
 I applied the same tests to all nine.
-Where C's source-first style is closest to my own habits, I checked C's source claims the hardest,
+Where C's source-first style is closest to my own habits,
+I checked C's source claims the hardest,
 and the ranking below does not reward source style on its own.
 
 ## Evidence checked before judging
@@ -18,45 +32,75 @@ and the ranking below does not reward source style on its own.
   Cargo workspace.";
   `file-enforcer.config.jsonc` line 88 inserts an empty `[workspace]` block with
   `"absentPath": ["workspace"]`;
-  each crate manifest says "Standalone crate: its own workspace root, so no ancestor Cargo.toml can
+  each crate manifest says "Standalone crate:
+  its own workspace root,
+  so no ancestor Cargo.toml can
   absorb it."
-- `package/windows-firewall/` holds three crates (`core-rust`, `cli`, `windows-service`), each with
-  `[workspace]`.
-  `cli/BUILD` says "This repository's host cannot link Windows programs, so `build` type-checks for
-  Windows and there is no `test` task: build and test on Windows".
+- `package/windows-firewall/` holds three crates (`core-rust`,
+  `cli`,
+  `windows-service`),
+  each with `[workspace]`.
+  `cli/BUILD` says "This repository's host cannot link Windows programs,
+  so `build` type-checks for
+  Windows and there is no `test` task:
+  build and test on Windows".
 - `core-rust/src/lib.rs` has `#[cfg(not(windows))] compile_error!` at crate root and documents the
   group tag plus "a random 12-hex-character id in the display name" and a JSON description blob.
   `identity.rs` has `Classification::{Foreign, Orphan, Managed}` and `META_VERSION = 1`.
   `journal.rs` has `Change { at, what, removed: Vec<Rule>, added: Vec<Rule>, folders: Option<Vec<Watch>> }`.
   `config.rs` has `CONFIG_VERSION = 1` and `Watch { id, root, label, directions, action, profiles,`
   `enabled, recursive, max_depth, exclude, ext }`.
-  `config_store.rs` stores `watches.json`, `changes.jsonl` and `policy-backup.json` under
+  `config_store.rs` stores `watches.json`,
+  `changes.jsonl` and `policy-backup.json` under
   `%ProgramData%`.
   `blocked.rs` line 214 has `format!("{:06x}", hash & 0x00ff_ffff)`.
 - `cli/src/elevate.rs` defines `SudoMode { Disabled, NewWindow, InputDisabled, Inline }`.
   In `NewWindow` it prints "the elevated run's output will appear there and not here";
   in `Disabled` it refuses with "sudo is disabled on this machine".
   The CLI itself depends on the `windows` crate there.
-- `core-rust/src/policy.rs` says "Default-deny outbound blocks `svchost.exe`, and with it DHCP,
-  DNS, and time sync."; `bootstrap_plan` and `readiness` add and require bootstrap service allow
+- `core-rust/src/policy.rs` says "Default-deny outbound blocks `svchost.exe`,
+  and with it DHCP,
+  DNS,
+  and time sync.";
+  `bootstrap_plan` and `readiness` add and require bootstrap service allow
   rules and at least one managed outbound allow rule before Block.
 - `cli/src/setup.rs` calls `audit::set_records_blocked(true)`;
   `cmd_blocked.rs` prints "Windows is not recording refused connections" when off.
-- `cli/src/output.rs` is a helper layer, but every `cmd_*.rs` calls `outln!` and builds its own
-  tables, so per-command formatting is real.
-- [INetFwRule][inetfwrule] properties include `ApplicationName`, `ServiceName`, `Protocol`,
-  `LocalPorts`, `RemotePorts`, `LocalAddresses`, `RemoteAddresses`, `IcmpTypesAndCodes`,
-  `Direction`, `Interfaces`, `InterfaceTypes`, `Enabled`, `Grouping`, `Profiles`,
-  `EdgeTraversal`, `Action`, with `EdgeTraversalOptions`, `LocalAppPackageId` and
-  `LocalUserAuthorizedList` on later interfaces.
+- `cli/src/output.rs` is a helper layer,
+  but every `cmd_*.rs` calls `outln!` and builds its own
+  tables,
+  so per-command formatting is real.
+- [INetFwRule][inetfwrule] properties include `ApplicationName`,
+  `ServiceName`,
+  `Protocol`,
+  `LocalPorts`,
+  `RemotePorts`,
+  `LocalAddresses`,
+  `RemoteAddresses`,
+  `IcmpTypesAndCodes`,
+  `Direction`,
+  `Interfaces`,
+  `InterfaceTypes`,
+  `Enabled`,
+  `Grouping`,
+  `Profiles`,
+  `EdgeTraversal`,
+  `Action`,
+  with `EdgeTraversalOptions`,
+  `LocalAppPackageId` and `LocalUserAuthorizedList` on later interfaces.
   There is no publisher or product condition.
-- [Session 0 isolation][s0]: "Starting with Windows Vista and above, user interfaces
-  generated by Windows services can't be seen";
+- [Session 0 isolation][s0]:
+  "Starting with Windows Vista and above,
+  user interfaces generated by Windows services can't be seen";
   a service needs a UI process in the user's session or `WTSSendMessage`.
-- [netsh advfirewall][netsh]: `blockoutbound` "Blocks outbound connections that don't match a
-  rule", so existing allow rules still match.
-- [Block priority][blockpriority]: "Block rules have priority over allow rules."
-- [Existing connections][established]: "The Windows firewall only blocks creating new sockets.
+- [netsh advfirewall][netsh]:
+  `blockoutbound` "Blocks outbound connections that don't match a
+  rule",
+  so existing allow rules still match.
+- [Block priority][blockpriority]:
+  "Block rules have priority over allow rules."
+- [Existing connections][established]:
+  "The Windows firewall only blocks creating new sockets.
   Any existing connection won't be touched".
 
 ## 1. Walkthrough as a person who has never used a terminal
@@ -64,51 +108,70 @@ and the ranking below does not reward source style on its own.
 ### A1
 
 - Typing only the program name shows `Your computer lets out only programs you have allowed.   Home`
-  `Wi-Fi "BELL137"`, then `Stopped in the last hour:` with two numbered items.
-  Nothing on this screen says the tool has not been set up, and the refusal list cannot exist
+  `Wi-Fi "BELL137"`,
+  then `Stopped in the last hour:` with two numbered items.
+  Nothing on this screen says the tool has not been set up,
+  and the refusal list cannot exist
   until Windows records refusals.
   The line is also false on a normal Windows PC whose default outbound action is allow.
 - A program cannot connect (`# wfwc why cargo`) reads cleanly until the choices:
   `1  Allow Cargo, and its updates        (recommended)` and `2  Allow only this copy of cargo.exe`.
-  A newcomer cannot know what "its updates" means for a file path, and choosing it changes more
+  A newcomer cannot know what "its updates" means for a file path,
+  and choosing it changes more
   than the file named on the line before.
 - A friend cannot reach a server (`# wfwc why 25565`) is the best inbound screen in the set:
-  `"Minecraft server" (java.exe) is waiting for visitors on port 25565.`, then
-  `Let in computers on my home network     (recommended)` and the honest
+  `"Minecraft server" (java.exe) is waiting for visitors on port 25565.`,
+  then `Let in computers on my home network     (recommended)` and the honest
   `Your router may also need to forward port 25565. wfwc cannot see or change the router.`
 - Undo (`# wfwc undo`) shows `Last change, 2 minutes ago:  stopped Adobe Acrobat.` and
   `Enter  undo it      h  see earlier changes      n  cancel`.
-  The mixed `Enter`, `h` and `n` keys after a screen that promised "numbered choices" will stall
+  The mixed `Enter`,
+  `h` and `n` keys after a screen that promised "numbered choices" will stall
   the person who was told to type a number.
 - Lockdown (`# wfwc lockdown`) says `From now on only allowed programs get out. You have allowed`
   `23.` and `These used the internet today and would be cut off: OneDrive, Zoom, Spotify`.
-  As a person who cannot see Windows' own rules, I cannot tell why the 23 I allowed differ from
-  the programs on the next line, or whether clicking 1 really restores them.
-- Owner yes needed: A1 asks for it for "numbered choices are line prompts, not a full-screen
-  interface" (`this needs a yes`), but not for the yes/no and letter prompts in d, g, h and i.
+  As a person who cannot see Windows' own rules,
+  I cannot tell why the 23 I allowed differ from
+  the programs on the next line,
+  or whether clicking 1 really restores them.
+- Owner yes needed:
+  A1 asks for it for "numbered choices are line prompts,
+  not a full-screen
+  interface" (`this needs a yes`),
+  but not for the yes/no and letter prompts in d,
+  g,
+  h and i.
 
 ### A2
 
 - Typing only the program name shows `3 programs are waiting for your answer.` and
   `1  Cargo             wants to reach the internet       since 23:00`.
-  On a first run there is no service, no audit recording and no refusal, so the person sees an
+  On a first run there is no service,
+  no audit recording and no refusal,
+  so the person sees an
   empty or wrong inbox and `Number, then y or n. Enter leaves them waiting (they stay stopped).`
   gives no way to start the tool.
 - A program cannot connect is answered by `> 1y` and `Cargo is allowed. Its updates are too.`
-  The person has to know that a bare number followed by `y` is a command, and "its updates" has no
+  The person has to know that a bare number followed by `y` is a command,
+  and "its updates" has no
   visible scope.
 - A friend cannot reach a server appears only after a refusal:
   `c) item 3 asks: y = home network, "y!" = anyone`.
   A person who does not know a terminal cannot discover that adding an exclamation mark means
-  everyone, and if the friend has not tried yet there is no item at all
+  everyone,
+  and if the friend has not tried yet there is no item at all
   (`Loses: diagnosis of inbound problems before anything was refused, ports, and fine control.`).
 - Undo shows `Take back "yes to Cargo" from 2 minutes ago?  Enter yes`.
-  Fine as a line, but the person who only ever answered numbers must now answer the English word
-  "yes", and no screen tells them a refusal can be re-answered.
+  Fine as a line,
+  but the person who only ever answered numbers must now answer the English word
+  "yes",
+  and no screen tells them a refusal can be re-answered.
 - Lockdown is `wfwc ask-about-everything` and its only line is
   `From now on new programs wait for your answer before reaching the internet.`
-  There is no list of what stops, no dangerous warning and no `unlock`.
-- Owner yes needed: A2 states `Question for the owner: notifications are a graphical element`
+  There is no list of what stops,
+  no dangerous warning and no `unlock`.
+- Owner yes needed:
+  A2 states `Question for the owner: notifications are a graphical element`
   `beside "commands only".`
   It also wants a per-user notification button to raise a UAC prompt while the service owns the
   model (`the notification's Yes button asks Windows for permission itself.`).
@@ -119,678 +182,1014 @@ and the ranking below does not reward source style on its own.
   `are not in it:  wfwc stopped`.
   A first-time user is told a list exists and is shown a command rather than a way to open or
   understand it.
-- A program cannot connect is not a screen: `# b) c) wfwc why cargo | why 25565   prints the`
+- A program cannot connect is not a screen:
+  `# b) c) wfwc why cargo | why 25565   prints the`
   `reason and the line to add`.
-  The person must open a text file, find a section, add a line and save, then answer
-  `Apply? Enter yes`.
-- A friend cannot reach a server has the same missing screen, and its list has only
-  `may be reached from home:`. A friend on another network or one address cannot be expressed, and
-  ports cannot be expressed at all.
-- Undo is clear as a sentence (`wfwc undo restores the previous list`), but a person who has
+  The person must open a text file,
+  find a section,
+  add a line and save,
+  then answer `Apply? Enter yes`.
+- A friend cannot reach a server has the same missing screen,
+  and its list has only
+  `may be reached from home:`.
+  A friend on another network or one address cannot be expressed,
+  and ports cannot be expressed at all.
+- Undo is clear as a sentence (`wfwc undo restores the previous list`),
+  but a person who has
   edited a file must understand that undo replaces the whole file rather than undoing one line.
 - Lockdown is `set "everything else: stopped"; save shows who gets cut off`.
-  That is a file edit with an invisible dangerous step, and no screen shows the confirmation or
+  That is a file edit with an invisible dangerous step,
+  and no screen shows the confirmation or
   the list of who gets cut off.
-- Owner yes needed: A3 relies on editing a text file and on `wfwc edit` opening it
-  (`one short text file they can read. wfwc edit opens it`), which is a second program and a
-  window, and A3 does not label that as a question for the owner.
+- Owner yes needed:
+  A3 relies on editing a text file and on `wfwc edit` opening it
+  (`one short text file they can read. wfwc edit opens it`),
+  which is a second program and a
+  window,
+  and A3 does not label that as a question for the owner.
 
 ### B1
 
-- Typing only the program name is shown as `> wfwc steam`, not bare `wfwc`; the first-run screen
+- Typing only the program name is shown as `> wfwc steam`,
+  not bare `wfwc`;
+  the first-run screen
   for the program's own name is missing.
-  The card itself is clear: `I read "steam" as a program name and found one:`,
-  `What Steam may do now`, `wfwc has not changed anything on this PC.`
+  The card itself is clear:
+  `I read "steam" as a program name and found one:`,
+  `What Steam may do now`,
+  `wfwc has not changed anything on this PC.`
   A newcomer still has to read the whole card to find the single next command.
 - A program cannot connect (`> wfwc discord`) gives the card and the plain next command:
-  `Let Discord reach the internet       wfwc discord allow`, with
-  `Windows also recorded 14 refused connections from Discord in the last hour,`.
+  `Let Discord reach the internet       wfwc discord allow`,
+  with `Windows also recorded 14 refused connections from Discord in the last hour,`.
   But the line to see refusals is `See the full refusal list            wfwc refused discord`,
   and the command surface only lists `wfwc refused [--since 6h] [--all]`.
   Copying the promised command is the step where the person is stuck.
 - A friend cannot reach a server (`> wfwc 6739`) explains the Sandbox trap in plain words:
   `The only rule about port 6739 is limited to the "Sandbox" account, so it does not apply to your`
-  `account and cannot be the answer for you.`, then
-  `Let your home network reach it       wfwc 6739 allow --from home`.
+  `account and cannot be the answer for you.`,
+  then `Let your home network reach it       wfwc 6739 allow --from home`.
   This is the clearest inbound explanation of the nine.
-- Undo is clear (`Take back the last change?`, `Made today at 19:04:  stop Steam reaching the`
-  `internet`, `Press Enter to put it back, or Ctrl+C to stop.`).
+- Undo is clear (`Take back the last change?`,
+  `Made today at 19:04:  stop Steam reaching the`
+  `internet`,
+  `Press Enter to put it back, or Ctrl+C to stop.`).
   `wfwc steam undo` appears as an alternative without saying whether it takes the last change about
   Steam or the last change overall.
 - Lockdown says `Windows' own services that the internet needs stay allowed, so your connection`
   `keeps working.` and `Windows' own rules and your folder rules stay exactly as they are.`
-  The person is asked to type `cut off`, then is told `Done. Only allowed programs can reach the`
+  The person is asked to type `cut off`,
+  then is told `Done. Only allowed programs can reach the`
   `internet now.`
-  The screen does not show the bootstrap allow rules the engine must add first, so "your
-  connection keeps working" is an unshown promise.
-- Owner yes needed: B1 uses an interactive card prompt (`Press Enter to do it, or Ctrl+C to`
-  `stop.`, `Type  cut off  and press Enter`) and asks only whether one command plus one alternative
-  is enough, not whether prompts are acceptable.
+  The screen does not show the bootstrap allow rules the engine must add first,
+  so "your connection keeps working" is an unshown promise.
+- Owner yes needed:
+  B1 uses an interactive card prompt (`Press Enter to do it, or Ctrl+C to`
+  `stop.`,
+  `Type  cut off  and press Enter`) and asks only whether one command plus one alternative
+  is enough,
+  not whether prompts are acceptable.
 
 ### B2
 
-- Typing only the program name is shown as `> wfwc steam`, not bare `wfwc`.
-  The card is plain (`Nothing is staged or changed.`), and offers two commands to type:
+- Typing only the program name is shown as `> wfwc steam`,
+  not bare `wfwc`.
+  The card is plain (`Nothing is staged or changed.`),
+  and offers two commands to type:
   `stop Steam reaching the internet        wfwc block steam`.
   The person must already know whether "stage" means anything.
 - A program cannot connect (`> wfwc why discord`) says `Discord cannot reach the internet.` and
-  `To change it, stage the opposite: wfwc allow discord`, then `Nothing is staged or changed`
+  `To change it, stage the opposite: wfwc allow discord`,
+  then `Nothing is staged or changed`
   `yet.`
-  The fix is not a next command that completes the job; it is a command that starts a second,
+  The fix is not a next command that completes the job;
+  it is a command that starts a second,
   unexplained staging step.
 - A friend cannot reach a server (`> wfwc why 6739`) explains the Sandbox account and offers
   `wfwc allow 6739 --in --from home`.
   The same file later shows `wfwc allow 6739 --from home` as the way "To let the whole home
-  network in", so the person cannot tell whether `--in` is required or optional.
-- Undo is the worst screen in B2: after applying, d says `Take it back with:  wfwc back 42`, and
-  e says `Take it back with:  wfwc back 41`, but the command surface says `wfwc back [<number>]`
+  network in",
+  so the person cannot tell whether `--in` is required or optional.
+- Undo is the worst screen in B2:
+  after applying,
+  d says `Take it back with:  wfwc back 42`,
+  and e says `Take it back with:  wfwc back 41`,
+  but the command surface says `wfwc back [<number>]`
   `stage taking back a decision`.
-  Typing the promised command does not take it back; the person must know to type `wfwc apply`
-  again, which only the later g screen shows (`The ledger keeps both steps: 43 takes back 42.`).
-- Lockdown (`> wfwc lockdown`) stages first; after `wfwc apply` it asks
+  Typing the promised command does not take it back;
+  the person must know to type `wfwc apply`
+  again,
+  which only the later g screen shows (`The ledger keeps both steps: 43 takes back 42.`).
+- Lockdown (`> wfwc lockdown`) stages first;
+  after `wfwc apply` it asks
   `Type  cut off  and press Enter to cut off everything not allowed:`.
-  A person who just answered `wfwc apply` is now asked to type two words, and the screen says
+  A person who just answered `wfwc apply` is now asked to type two words,
+  and the screen says
   `Windows' own services that the internet needs stay allowed, so your connection keeps working.`
   without showing the bootstrap rules the engine adds.
-- Owner yes needed: B2 leans on the stage-and-apply prompt for every change, and asks about that
-  in its own uncertainty (`The extra step is a real cost.`), but not about interactive prompts as
+- Owner yes needed:
+  B2 leans on the stage-and-apply prompt for every change,
+  and asks about that
+  in its own uncertainty (`The extra step is a real cost.`),
+  but not about interactive prompts as
   such.
 
 ### B3
 
-- Typing only the program name is shown as `> wfwc steam`, not bare `wfwc`.
-  The card is friendly (`Steam is not in your list yet.`, `Adding Steam to your list changes`
-  `nothing; it gives Steam a name and a choice:`), but it asks for two commands before anything
-  can change: `wfwc add steam`, then `wfwc steam offline`.
+- Typing only the program name is shown as `> wfwc steam`,
+  not bare `wfwc`.
+  The card is friendly (`Steam is not in your list yet.`,
+  `Adding Steam to your list changes`
+  `nothing; it gives Steam a name and a choice:`),
+  but it asks for two commands before anything
+  can change:
+  `wfwc add steam`,
+  then `wfwc steam offline`.
 - A program cannot connect (`> wfwc discord`) reads well and gives the vocabulary to remember:
-  `Go out to the internet       no   (you chose offline)`, `Why it cannot connect`,
+  `Go out to the internet       no   (you chose offline)`,
+  `Why it cannot connect`,
   `Change it:                  wfwc discord online`.
   The "why" mentions `Discord stays offline after updates, because your choice covers the whole`
   `Discord folder.` without saying whether the keeper service is running.
 - A friend cannot reach a server (`> wfwc 6739`) names the Sandbox rule and gives
   `To let your home network connect:    wfwc "Minecraft server" home`.
   The alternative line `To allow only your friend's address connect: wfwc "Minecraft server" home`
-  `--from 192.168.1.24` mixes "home" with one address, so a newcomer cannot tell which part opens
+  `--from 192.168.1.24` mixes "home" with one address,
+  so a newcomer cannot tell which part opens
   the network.
 - Undo (`> wfwc undo`) is the clearest of all nine:
-  `Change 12, today at 19:04:  Discord set to offline`, `Putting it back sets Discord to online,`
-  `as it was before.`, then `Discord is online again.`
+  `Change 12, today at 19:04:  Discord set to offline`,
+  `Putting it back sets Discord to online,`
+  `as it was before.`,
+  then `Discord is online again.`
 - Lockdown says `After this, an app can only reach the internet if you set it online.` and then
   `Windows' own services that the internet needs stay allowed, so your connection keeps working.`
   As a newcomer I would ask why Windows services are allowed when the previous line says only
   apps I set online can reach the internet.
   The screen does not answer that.
-- Owner yes needed: B3 leans on the console confirmation (`Press Enter to do it, or Ctrl+C to`
-  `stop.`, `Type  cut off  and press Enter`) and never asks whether that is acceptable.
+- Owner yes needed:
+  B3 leans on the console confirmation (`Press Enter to do it, or Ctrl+C to`
+  `stop.`,
+  `Type  cut off  and press Enter`) and never asks whether that is acceptable.
 
 ### C1
 
 - Typing only the program name (`$ wfwc`) gives the best first-run screen in the set:
   `Welcome. wfwc controls the Windows Firewall so you never open its built-in screens.`,
-  `One quick setup first (asks for administrator once):`, `wfwc setup`, then three concrete things
-  to try (`wfwc connect chrome`, `wfwc serve 8080`, `wfwc refusals`).
+  `One quick setup first (asks for administrator once):`,
+  `wfwc setup`,
+  then three concrete things
+  to try (`wfwc connect chrome`,
+  `wfwc serve 8080`,
+  `wfwc refusals`).
   A person who has never used a terminal knows what to type next.
 - A program cannot connect (`$ wfwc connect chrome`) diagnoses and offers the fix in one screen:
-  `Chrome cannot reach the internet.`, `Why: connections going out are blocked by default, and no`
-  `rule allows Chrome.`, then `Let Chrome reach the internet on all networks? [y/N] y`, then
-  `Done. Chrome can now connect out.`
-  The only stuck point is `Done`: the person cannot see a foreign block rule that may still win.
+  `Chrome cannot reach the internet.`,
+  `Why: connections going out are blocked by default, and no`
+  `rule allows Chrome.`,
+  then `Let Chrome reach the internet on all networks? [y/N] y`,
+  then `Done. Chrome can now connect out.`
+  The only stuck point is `Done`:
+  the person cannot see a foreign block rule that may still win.
 - A friend cannot reach a server (`$ wfwc serve 8080`) is equally direct:
-  `Port 8080 (TCP) is used by my-server.exe (C:\Servers\my-server.exe).`, then
-  `Let others on your home network reach my-server.exe on port 8080? [y/N] y`, and
-  `For one friend only: wfwc serve 8080 --from 192.0.2.50`.
-  The `[y/N]` convention is explained in the design's reading guide, not on the screen, so a
-  literal beginner may still try a word.
+  `Port 8080 (TCP) is used by my-server.exe (C:\Servers\my-server.exe).`,
+  then `Let others on your home network reach my-server.exe on port 8080? [y/N] y`,
+  and `For one friend only: wfwc serve 8080 --from 192.0.2.50`.
+  The `[y/N]` convention is explained in the design's reading guide,
+  not on the screen,
+  so a literal beginner may still try a word.
 - Undo (`$ wfwc undo`) reads:
   `Last change: let Chrome reach the internet (going out, all networks), 2 minutes ago.`,
-  `Take it back? [y/N] y`, `Done. Chrome is blocked going out again, as before.`
-  Clear, though "all networks" is firewall vocabulary in the first sentence.
+  `Take it back? [y/N] y`,
+  `Done. Chrome is blocked going out again, as before.`
+  Clear,
+  though "all networks" is firewall vocabulary in the first sentence.
 - Lockdown (`$ wfwc set lockdown`) warns in plain words:
-  `This blocks every connection going out that you have not explicitly allowed.`, `It can stop`
-  `Windows Update, antivirus, and programs you have not allowed yet.`, and
-  `Turn on lockdown? Type "lockdown" to confirm: lockdown`.
-  The person is told `Turn it off and put settings back: wfwc set lockdown off`, which is
-  reassuring, but the screen does not mention the core Windows services the engine will allow.
-- Owner yes needed: C1 uses typed `[y/N]` prompts and `--yes` to skip them; the brief's
-  commands-only line does not settle prompts, and C1 does not ask.
+  `This blocks every connection going out that you have not explicitly allowed.`,
+  `It can stop`
+  `Windows Update, antivirus, and programs you have not allowed yet.`,
+  and `Turn on lockdown? Type "lockdown" to confirm: lockdown`.
+  The person is told `Turn it off and put settings back: wfwc set lockdown off`,
+  which is reassuring,
+  but the screen does not mention the core Windows services the engine will allow.
+- Owner yes needed:
+  C1 uses typed `[y/N]` prompts and `--yes` to skip them;
+  the brief's commands-only line does not settle prompts,
+  and C1 does not ask.
 
 ### C2
 
-- Typing only the program name (`$ wfwc`) gives a grammar lesson, not a task:
-  `wfwc controls the Windows Firewall. One grammar: wfwc <verb> <thing>.`, then
-  `Setup first (asks for administrator once): wfwc setup` and a verb list with `<thing>`
+- Typing only the program name (`$ wfwc`) gives a grammar lesson,
+  not a task:
+  `wfwc controls the Windows Firewall. One grammar: wfwc <verb> <thing>.`,
+  then `Setup first (asks for administrator once): wfwc setup` and a verb list with `<thing>`
   placeholders.
   A person who does not know what a terminal is has to learn "verb" and "thing" before any task.
 - A program cannot connect needs two commands and one flag:
-  `$ wfwc why chrome`, then `To let it connect out: wfwc allow chrome --out`, then
-  `$ wfwc allow chrome --out` and `Allow chrome.exe going out on all networks.`, then
-  `Done. Take it back: wfwc undo`.
-  A newcomer must know that `--out` means internet, and the design says
+  `$ wfwc why chrome`,
+  then `To let it connect out: wfwc allow chrome --out`,
+  then `$ wfwc allow chrome --out` and `Allow chrome.exe going out on all networks.`,
+  then `Done. Take it back: wfwc undo`.
+  A newcomer must know that `--out` means internet,
+  and the design says
   `Every changing command takes --yes` while this command asks nothing.
 - A friend cannot reach a server is equally correct and equally vocabulary-first:
   `Port 8080 (TCP), used by my-server.exe (C:\Servers\my-server.exe).`,
-  `To open it on your home network: wfwc allow 8080 --in --home`, then `$ wfwc allow 8080 --in`
-  `--home`, `Allow my-server.exe coming in on port 8080, home network.`, and
-  `Done. For one friend: wfwc allow 8080 --in --from 192.0.2.50`.
+  `To open it on your home network: wfwc allow 8080 --in --home`,
+  then `$ wfwc allow 8080 --in`
+  `--home`,
+  `Allow my-server.exe coming in on port 8080, home network.`,
+  and `Done. For one friend: wfwc allow 8080 --in --from 192.0.2.50`.
   Two flags and two prepositions on one line.
-- Undo (`$ wfwc undo`) is clear: `Last change: allow chrome.exe going out, all networks, 2 minutes`
-  `ago.`, `Take it back? [y/N] y`, `Done. Chrome is blocked going out again, as before.`
-- Lockdown (`$ wfwc set lockdown on`) warns and confirms like C1, and says
-  `Done. Lockdown is on. Allow a program: wfwc allow <program> --out`.
-  At the success line it hands the person a placeholder rather than a real example, so the first
+- Undo (`$ wfwc undo`) is clear:
+  `Last change: allow chrome.exe going out, all networks, 2 minutes`
+  `ago.`,
+  `Take it back? [y/N] y`,
+  `Done. Chrome is blocked going out again, as before.`
+- Lockdown (`$ wfwc set lockdown on`) warns and confirms like C1,
+  and says `Done. Lockdown is on. Allow a program: wfwc allow <program> --out`.
+  At the success line it hands the person a placeholder rather than a real example,
+  so the first
   command after lockdown is harder than the first command on a fresh start.
-- Owner yes needed: C2 uses `[y/N]` and `--yes`, and does not ask whether interactive prompts are
+- Owner yes needed:
+  C2 uses `[y/N]` and `--yes`,
+  and does not ask whether interactive prompts are
   acceptable.
 
 ### C3
 
 - Typing only the program name (`$ wfwc`) on a fresh PC says
   `wfwc shows what the Windows Firewall refused, and lets you allow it in one step.`,
-  `Setup first (asks for administrator once): wfwc setup`, then
-  `After setup, this screen fills with what was refused, grouped by program.`
-  The screen is honest that the main feature is empty until setup, but it offers no task for the
+  `Setup first (asks for administrator once): wfwc setup`,
+  then `After setup, this screen fills with what was refused, grouped by program.`
+  The screen is honest that the main feature is empty until setup,
+  but it offers no task for the
   first minute after setup except waiting for a refusal.
 - A program cannot connect is the strongest "what was refused" screen:
-  `1  chrome.exe     going out to 142.250.185.78:443 (TCP)   12 times`, then
-  `Allow one: wfwc allow 1`, then `$ wfwc allow 1`,
-  `Allow chrome.exe going out (TCP), all networks, from refusal 1.`, and
-  `Done. Take it back: wfwc undo`.
+  `1  chrome.exe     going out to 142.250.185.78:443 (TCP)   12 times`,
+  then `Allow one: wfwc allow 1`,
+  then `$ wfwc allow 1`,
+  `Allow chrome.exe going out (TCP), all networks, from refusal 1.`,
+  and `Done. Take it back: wfwc undo`.
   The person sees the exact refused destination and never types a flag.
 - A friend cannot reach a server (`$ wfwc allow 1` from the feed) reads:
   `Allow my-server.exe coming in on port 8080 (TCP) from 192.0.2.50, home network.` and
   `Done. Your friend can now reach your server.`
-  The first screen needs the friend to have tried once; there is no `serve` verb for a friend who
+  The first screen needs the friend to have tried once;
+  there is no `serve` verb for a friend who
   has not tried yet (`wfwc why <thing>` and `wfwc cut <thing>` are the proactive paths).
-- Undo (`$ wfwc undo`) is clear: `Last change: allow chrome.exe going out (from refusal 1), 2`
-  `minutes ago.`, `Take it back? [y/N] y`, `Done. Chrome is blocked going out again, as before.`
+- Undo (`$ wfwc undo`) is clear:
+  `Last change: allow chrome.exe going out (from refusal 1), 2`
+  `minutes ago.`,
+  `Take it back? [y/N] y`,
+  `Done. Chrome is blocked going out again, as before.`
   "from refusal 1" is small print the person may not understand.
 - Lockdown (`$ wfwc set lockdown`) warns like C1 and then says
   `Done. Lockdown is on. New refusals appear on the home feed; allow them with wfwc allow <n>.`
-  A placeholder appears at the exact moment the person needs a real example, and the screen does
+  A placeholder appears at the exact moment the person needs a real example,
+  and the screen does
   not say what becomes of the windows rules they already had.
-- Owner yes needed: C3 uses `[y/N]` and `--yes`, and does not ask whether interactive prompts are
+- Owner yes needed:
+  C3 uses `[y/N]` and `--yes`,
+  and does not ask whether interactive prompts are
   acceptable.
 
 ## 2. Promises, missing scenarios and grammar
 
 ### A1
 
-**Promises Windows or the architecture cannot deliver**
+#### Promises Windows or the architecture cannot deliver
 
 - `An App is a name plus how to find its programs again (publisher and product from the file's`
   `version information, plus the folder pattern), which is what keeps k) true.`
-  Windows Firewall rules match `ApplicationName`, a file path; [INetFwRule][inetfwrule] has no
+  Windows Firewall rules match `ApplicationName`,
+  a file path;
+  [INetFwRule][inetfwrule] has no
   publisher or product property.
   Screen k (`Junie is allowed. It updated to version 4327.10 yesterday and is still allowed.`)
   and screen b (`Allow Cargo, and its updates`) need a background rewrite of rules when a path
-  changes, and A1's layers have no sweep or service step that does it.
+  changes,
+  and A1's layers have no sweep or service step that does it.
 - `Your computer lets out only programs you have allowed.`
   is false on default-allow Windows and still false on the owner's default-block PC because
   screen f admits `Windows and installed programs added 2,300 rules of their own.`
 - `From now on only allowed programs get out. You have allowed 23.` and
   `These used the internet today and would be cut off: OneDrive, Zoom, Spotify`.
-  `blockoutbound` only blocks connections that match no rule ([netsh][netsh]), so Windows' 2,300
-  allow rules still pass unless lockdown also removes them, which A1 never says.
+  `blockoutbound` only blocks connections that match no rule ([netsh][netsh]),
+  so Windows' 2,300
+  allow rules still pass unless lockdown also removes them,
+  which A1 never says.
   The two sentences also contradict each other about programs already using the internet.
 - `The change and its result appear in the same terminal afterwards.`
-  That is false when Windows sudo is set to `NewWindow`; `elevate.rs` prints "the elevated run's
+  That is false when Windows sudo is set to `NewWindow`;
+  `elevate.rs` prints "the elevated run's
   output will appear there and not here".
   A1 lists this as uncertain in its own hardest section
-  (`Whether a permission window from Windows sudo keeps output in the same terminal`), so the
-  screen should not promise it.
+  (`Whether a permission window from Windows sudo keeps output in the same terminal`),
+  so the screen should not promise it.
 
-**Missing or wrong scenarios against the brief**
+#### Missing or wrong scenarios against the brief
 
 - First run shows a refusal list and `Stopped in the last hour:` before any setup or audit
-  recording; `cmd_blocked.rs` reports "Windows is not recording refused connections" until
+  recording;
+  `cmd_blocked.rs` reports "Windows is not recording refused connections" until
   `setup.rs` or `blocked on` turns it on.
-- Lockdown checks none of the engine's prerequisites: `policy.rs` refuses Block until bootstrap
-  service allow rules exist and at least one managed outbound allow rule is present; A1's
-  `You have allowed 23` is a count A1 never says it reads, and the screen has no failure case.
+- Lockdown checks none of the engine's prerequisites:
+  `policy.rs` refuses Block until bootstrap
+  service allow rules exist and at least one managed outbound allow rule is present;
+  A1's `You have allowed 23` is a count A1 never says it reads,
+  and the screen has no failure case.
 - The command list hides full control:
-  `and wfwc more for backup, install, service, history, scripts` has no ports, logs, sync,
-  network type, firewall on/off, default in/out, rule enable/disable, or rule edit.
+  `and wfwc more for backup, install, service, history, scripts` has no ports,
+  logs,
+  sync,
+  network type,
+  firewall on/off,
+  default in/out,
+  rule enable/disable,
+  or rule edit.
   `Rules others made are read as permissions with a different origin; changing one is recorded`
   `and reversible.` is claimed in architecture but no command in the surface changes one.
 - Screen e offers `Allow one by number, or Enter:` over a row `3  Other computers           14`
   `times   pings from your router (normal)`.
-  There is no single thing to allow for that row, so the action is ambiguous.
-- Screen c offers only network-wide or anyone for inbound; per-address scope is not shown.
+  There is no single thing to allow for that row,
+  so the action is ambiguous.
+- Screen c offers only network-wide or anyone for inbound;
+  per-address scope is not shown.
 
-**Inconsistent command grammar**
+#### Inconsistent command grammar
 
-- Screen a mixes numbered items, letters (`a`, `b`, `c`, `u`) and `Enter`;
-  d uses `Enter  do it        n  cancel`; g uses `Enter  undo it      h  see earlier changes`
+- Screen a mixes numbered items,
+  letters (`a`,
+  `b`,
+  `c`,
+  `u`) and `Enter`;
+  d uses `Enter  do it        n  cancel`;
+  g uses `Enter  undo it      h  see earlier changes`
   `n  cancel`.
-  The design says screens end `with what can be done next as numbered choices.`, and that is not
+  The design says screens end `with what can be done next as numbered choices.`,
+  and that is not
   kept.
-- `wfwc stop "Acrobat"` uses a quoted plain name; `wfwc why cargo`, `wfwc why 25565`,
+- `wfwc stop "Acrobat"` uses a quoted plain name;
+  `wfwc why cargo`,
+  `wfwc why 25565`,
   `wfwc allow firefox` and `wfwc allow 70000` spread the target over verb-first and object-first
   shapes.
 
-**Owner yes**
+#### Owner yes
 
-- A1 asks only about numbered choices being line prompts, not about the letter prompts in d/g/h
+- A1 asks only about numbered choices being line prompts,
+  not about the letter prompts in d/g/h
   or the `Enter` key convention.
 
 ### A2
 
-**Promises Windows or the architecture cannot deliver**
+#### Promises Windows or the architecture cannot deliver
 
 - `the background service turns each refusal into one item per program, and a Windows`
   `notification says so as it happens.` and
   `the notification's Yes button asks Windows for permission itself.`
-  A Windows service runs in Session 0 and cannot show UI; [session 0][s0] says user
+  A Windows service runs in Session 0 and cannot show UI;
+  [session 0][s0] says user
   interfaces generated by services cannot be seen and a UI process must be created in the user's
   session.
-  A2 names no per-user helper, only "the service owns the model".
+  A2 names no per-user helper,
+  only "the service owns the model".
 - `From now on new programs wait for your answer before reaching the internet.`
-  Default block still lets every matching Windows allow rule pass ([netsh][netsh]), so programs
-  with Windows rules do not wait for an answer.
+  Default block still lets every matching Windows allow rule pass ([netsh][netsh]),
+  so programs with Windows rules do not wait for an answer.
 - `Cargo is allowed. Its updates are too.`
-  A path rule does not follow an update; A2 has no folder or sweep mechanism.
+  A path rule does not follow an update;
+  A2 has no folder or sweep mechanism.
 - `No administrator prompt per command, which is also a new attack surface to review.`
-  The screen does not say what ACL protects the pipe through which any user can answer; the
-  design calls this out as a risk but no screen shows the boundary.
+  The screen does not say what ACL protects the pipe through which any user can answer;
+  the design calls this out as a risk but no screen shows the boundary.
 
-**Missing or wrong scenarios against the brief**
+#### Missing or wrong scenarios against the brief
 
 - `Loses: diagnosis of inbound problems before anything was refused, ports, and fine control.`
-  That drops the brief's friend-without-refusal case, the full-control requirement and the
+  That drops the brief's friend-without-refusal case,
+  the full-control requirement and the
   domain of every Windows rule.
 - Screen f is only `You said yes to 23 programs and no to 1.    wfwc answers all`.
-  This repeats the brief's counted-without-names fault: no program is named and no single answer
+  This repeats the brief's counted-without-names fault:
+  no program is named and no single answer
   can be inspected or changed.
-- `# h) wfwc ask-about-everything` has no dangerous warning, no list of who loses access, and no
-  undo line; `stop-asking` is undefined.
-- There are no exact screens for j and most of i, and no command list entry for `why`, `rules`,
-  `setup`, `service`, `backup`, `logs`, `network`, `firewall`, `default`, `lockdown` or
-  `completions`.
-- The deliverable asks for architecture, crates, rendering and migration; A2 gives a paragraph
-  about the service owning the model and says nothing about the rule concept, renderer, tests,
+- `# h) wfwc ask-about-everything` has no dangerous warning,
+  no list of who loses access,
+  and no undo line;
+  `stop-asking` is undefined.
+- There are no exact screens for j and most of i,
+  and no command list entry for `why`,
+  `rules`,
+  `setup`,
+  `service`,
+  `backup`,
+  `logs`,
+  `network`,
+  `firewall`,
+  `default`,
+  `lockdown` or `completions`.
+- The deliverable asks for architecture,
+  crates,
+  rendering and migration;
+  A2 gives a paragraph
+  about the service owning the model and says nothing about the rule concept,
+  renderer,
+  tests,
   `watches.json` or upgrade.
 
-**Inconsistent command grammar**
+#### Inconsistent command grammar
 
-- Commands are `wfwc`, `stop`, `answers`, `undo`, `ask-about-everything`, `stop-asking`, but the
-  screens answer items with a single token `> 1y` and `"y!"`, which is neither a command nor a
+- Commands are `wfwc`,
+  `stop`,
+  `answers`,
+  `undo`,
+  `ask-about-everything`,
+  `stop-asking`,
+  but the screens answer items with a single token `> 1y` and `"y!"`,
+  which is neither a command nor a
   documented option.
 - `wfwc answers` and `wfwc answers all` appear on one line (`wfwc answers all`) without saying
   whether `all` is an argument or the description.
-- Item 3 uses `y = home network, "y!" = anyone`, so the meaning of one key depends on unseen
+- Item 3 uses `y = home network, "y!" = anyone`,
+  so the meaning of one key depends on unseen
   punctuation.
 
-**Owner yes**
+#### Owner yes
 
-- A2 asks the notification question explicitly; it does not ask for the Session 0 user-session
+- A2 asks the notification question explicitly;
+  it does not ask for the Session 0 user-session
   helper that would be needed to make the notification and its Yes button work.
 
 ### A3
 
-**Promises Windows or the architecture cannot deliver**
+#### Promises Windows or the architecture cannot deliver
 
 - `names, not paths, so updates stay covered`.
   Windows rules store paths in `ApplicationName` ([INetFwRule][inetfwrule]).
-  A file of names can only stay true if something rewrites rules after updates; A3's architecture
-  is `parse file, compile to Windows rules, diff, apply` with no sweep or service.
+  A file of names can only stay true if something rewrites rules after updates;
+  A3's architecture is `parse file, compile to Windows rules, diff, apply` with no sweep or service.
 - `everything else: stopped` and `save shows who gets cut off`.
-  Default block does not override Windows allow rules ([netsh][netsh]), and A3 says nothing about
+  Default block does not override Windows allow rules ([netsh][netsh]),
+  and A3 says nothing about
   the bootstrap service rules `policy.rs` adds before Block.
 - `wfwc edit opens it`
-  opens an editor, which is a window, and the file lives where administrator rights are needed for
-  the firewall change; A3 does not say who can edit it or how the save is elevated.
+  opens an editor,
+  which is a window,
+  and the file lives where administrator rights are needed for
+  the firewall change;
+  A3 does not say who can edit it or how the save is elevated.
 
-**Missing or wrong scenarios against the brief**
+#### Missing or wrong scenarios against the brief
 
-- The file has only `may use the internet:`, `may be reached from home:`, `must stay offline:`
+- The file has only `may use the internet:`,
+  `may be reached from home:`,
+  `must stay offline:`
   and `everything else: stopped`.
-  Ports, directions, public/work/home networks, services, addresses, default in, firewall on/off,
-  enabling or disabling a single rule, and all 2,457 Windows rules have no expression.
-- Only scenario a is a complete screen; b, c, d, e, f, g, h and j are one-line descriptions, and
-  k is a note.
-- `Loses: guidance for someone who has never edited a file` is acknowledged, but the audience in
-  the brief is exactly that person, and the deliverable asks for exact screens.
-- No architecture section beyond the model sentence, no crates, layers, renderer, fake backend,
-  tests, or migration of `watches.json` and existing rules.
+  Ports,
+  directions,
+  public/work/home networks,
+  services,
+  addresses,
+  default in,
+  firewall on/off,
+  enabling or disabling a single rule,
+  and all 2,457 Windows rules have no expression.
+- Only scenario a is a complete screen;
+  b,
+  c,
+  d,
+  e,
+  f,
+  g,
+  h and j are one-line descriptions,
+  and k is a note.
+- `Loses: guidance for someone who has never edited a file` is acknowledged,
+  but the audience in
+  the brief is exactly that person,
+  and the deliverable asks for exact screens.
+- No architecture section beyond the model sentence,
+  no crates,
+  layers,
+  renderer,
+  fake backend,
+  tests,
+  or migration of `watches.json` and existing rules.
 - `The smallest code of the three, trivially testable, and the file is the backup.` is true only
-  of the parser; the firewall, elevation, undo of Windows rules and absence of a service are not
+  of the parser;
+  the firewall,
+  elevation,
+  undo of Windows rules and absence of a service are not
   in that estimate.
 
-**Inconsistent command grammar**
+#### Inconsistent command grammar
 
-- The listed surface is `wfwc`, `edit`, `why`, `stopped`, `undo`.
+- The listed surface is `wfwc`,
+  `edit`,
+  `why`,
+  `stopped`,
+  `undo`.
   Screen d and e talk about adding a line and `wfwc stopped` producing "lines ready to paste",
-  but the only write path is `wfwc edit`; there is no `allow`, `block` or `show`.
-- Scenario f is answered by `wfwc edit`, which is the same command as changing the list, so a
-  question and a change share one verb with no separate read screen.
+  but the only write path is `wfwc edit`;
+  there is no `allow`,
+  `block` or `show`.
+- Scenario f is answered by `wfwc edit`,
+  which is the same command as changing the list,
+  so a question and a change share one verb with no separate read screen.
 
-**Owner yes**
+#### Owner yes
 
-- A3 needs a yes for editing a text file with an external editor, and never asks.
+- A3 needs a yes for editing a text file with an external editor,
+  and never asks.
 
 ### B1
 
-**Promises Windows or the architecture cannot deliver**
+#### Promises Windows or the architecture cannot deliver
 
 - `Windows' own services that the internet needs stay allowed, so your connection keeps working.`
-  `policy.rs` says "Default-deny outbound blocks `svchost.exe`, and with it DHCP, DNS, and time
-  sync." and `bootstrap_plan` adds service allow rules before Block.
-  B1's architecture has no bootstrap step, so the assurance rests on Windows rules alone, which
-  the engine's own comment says is not enough.
+  `policy.rs` says "Default-deny outbound blocks `svchost.exe`,
+  and with it DHCP,
+  DNS,
+  and time sync."
+  and `bootstrap_plan` adds service allow rules before Block.
+  B1's architecture has no bootstrap step,
+  so the assurance rests on Windows rules alone,
+  which the engine's own comment says is not enough.
 - `This is a new version folder. Your block covers it, because it applies to the whole Discord`
   `folder, including folders added by updates.` and screen f's `including programs added later`.
   `A folder entry is the same Entry with a folder target; the folder is expanded into per-program`
   `rules only when a plan is written to Windows.`
-  The promise holds only while `wfwc-svc` is installed and running, and no screen shows setup,
+  The promise holds only while `wfwc-svc` is installed and running,
+  and no screen shows setup,
   service status or what happens when it stops.
 - `This change needs Windows administrator approval.` and `wfwc asked Windows to run it as`
   `administrator, and Windows did not allow it.`
-  When sudo is disabled (`SudoMode::Disabled`), wfwc never asked; `elevate.rs` refuses with "sudo
+  When sudo is disabled (`SudoMode::Disabled`),
+  wfwc never asked;
+  `elevate.rs` refuses with "sudo
   is disabled on this machine".
-  B1's recovery text does help when no prompt appears, but the headline misdescribes the cause.
-- `What wfwc lets through  (5 entries, standing for 55 Windows rules)` is wrong twice: the list
-  contains `Discord                        refused` and `C:\Games\Some Game             refused,`
-  `including programs added later`, and 49 folder rules cover hundreds of programs, not 55 rules.
+  B1's recovery text does help when no prompt appears,
+  but the headline misdescribes the cause.
+- `What wfwc lets through  (5 entries, standing for 55 Windows rules)` is wrong twice:
+  the list contains `Discord                        refused` and `C:\Games\Some Game             refused,`
+  `including programs added later`,
+  and 49 folder rules cover hundreds of programs,
+  not 55 rules.
 
-**Missing or wrong scenarios against the brief**
+#### Missing or wrong scenarios against the brief
 
-- Scenario a is `> wfwc steam`, so bare `wfwc` is never shown even though the surface says it
+- Scenario a is `> wfwc steam`,
+  so bare `wfwc` is never shown even though the surface says it
   gives "the card for this PC".
-- Screens a, b and e show refusal counts before any setup exists; `setup.rs` is where recording is
+- Screens a,
+  b and e show refusal counts before any setup exists;
+  `setup.rs` is where recording is
   turned on and no screen mentions it.
 - `See the full refusal list            wfwc refused discord` contradicts the surface
-  `wfwc refused [--since 6h] [--all]`; the suggested command has no matching command syntax.
-- The surface has no `ports`, `logs`, `sync`, and `wfwc network [home|work|public]` only shows
-  "the network type of connected networks"; it cannot change it, which the brief's keep list
+  `wfwc refused [--since 6h] [--all]`;
+  the suggested command has no matching command syntax.
+- The surface has no `ports`,
+  `logs`,
+  `sync`,
+  and `wfwc network [home|work|public]` only shows
+  "the network type of connected networks";
+  it cannot change it,
+  which the brief's keep list
   requires.
-- `wfwc <thing> edit` says "change any field of the one rule the card names", but a card can name
-  several rules (folder, port, program with more than one rule), and Windows rule names are not
+- `wfwc <thing> edit` says "change any field of the one rule the card names",
+  but a card can name
+  several rules (folder,
+  port,
+  program with more than one rule),
+  and Windows rule names are not
   unique (`lib.rs` says `Name` is "explicitly permitted to be duplicated").
   Naming a foreign rule by its display name cannot safely pick one.
-- The surface hides full control behind `wfwc <thing> rules`; `Fields wfwc cannot safely change`
+- The surface hides full control behind `wfwc <thing> rules`;
+  `Fields wfwc cannot safely change`
   `(IPsec-authenticated rules, adapter-locked rules) appear read-only with the reason.` is honest
-  about limits but the brief asks for full control of every rule, and no screen shows how to
+  about limits but the brief asks for full control of every rule,
+  and no screen shows how to
   change an ordinary Windows rule or undo that change.
 
-**Inconsistent command grammar**
+#### Inconsistent command grammar
 
-- The surface says `wfwc <thing> allow` and `wfwc <thing> block`; screen d uses
+- The surface says `wfwc <thing> allow` and `wfwc <thing> block`;
+  screen d uses
   `wfwc block "C:\Program Files (x86)\Steam"` and screen k uses `wfwc block "C:\Users\..."`,
   while screen a uses `wfwc steam block`.
   Both orders appear with no statement that both are accepted.
-- Screen b ends with `wfwc refused discord` and screen f with `wfwc <name>`, neither matching
-  the listed grammar; `wfwc help` also appears without being in the surface.
+- Screen b ends with `wfwc refused discord` and screen f with `wfwc <name>`,
+  neither matching the listed grammar;
+  `wfwc help` also appears without being in the surface.
 - Screen i suggests `wfwc schema    a group of Windows rules` as a typo correction for `stema`;
-  no rule group named "schema" is established anywhere, so the suggestion is noise.
+  no rule group named "schema" is established anywhere,
+  so the suggestion is noise.
 
-**Owner yes**
+#### Owner yes
 
-- B1 asks about one-next-step versus a short menu, not about the interactive prompts themselves.
+- B1 asks about one-next-step versus a short menu,
+  not about the interactive prompts themselves.
 
 ### B2
 
-**Promises Windows or the architecture cannot deliver**
+#### Promises Windows or the architecture cannot deliver
 
 - `Nothing else changes. Two open connections end immediately.`
-  The Windows firewall "only blocks creating new sockets. Any existing connection won't be
-  touched" ([established][established]); nothing in B2 closes sockets.
+  The Windows firewall "only blocks creating new sockets.
+  Any existing connection won't be
+  touched" ([established][established]);
+  nothing in B2 closes sockets.
 - `Windows' own services that the internet needs stay allowed, so your connection keeps working.`
-  Same `policy.rs` bootstrap gap as B1: default-deny blocks svchost, DHCP, DNS and time sync until
-  wfwc adds service allow rules, and B2's architecture never names that plan.
-- `Take it back with:  wfwc back 42` appears right after `Applied as decision 42.`, while the
-  surface says `wfwc back [<number>]               stage taking back a decision`.
+  Same `policy.rs` bootstrap gap as B1:
+  default-deny blocks svchost,
+  DHCP,
+  DNS and time sync until
+  wfwc adds service allow rules,
+  and B2's architecture never names that plan.
+- `Take it back with:  wfwc back 42` appears right after `Applied as decision 42.`,
+  while the surface says `wfwc back [<number>]               stage taking back a decision`.
   The line promises a one-command take-back but only stages a proposal that still needs `apply`.
 - `decision 41 covers the whole Discord folder, so it covers every update folder added later.`
-  Only while the keeper service is running; no screen shows whether it is installed or running.
+  Only while the keeper service is running;
+  no screen shows whether it is installed or running.
 
-**Missing or wrong scenarios against the brief**
+#### Missing or wrong scenarios against the brief
 
-- Scenario a is `> wfwc steam`, so bare `wfwc` is not shown.
-- No setup screen or refusal-recording step; screens b, e and h show refusals and applied decisions
+- Scenario a is `> wfwc steam`,
+  so bare `wfwc` is not shown.
+- No setup screen or refusal-recording step;
+  screens b,
+  e and h show refusals and applied decisions
   as if the background service and audit already exist (`Only apply writes to Windows` still does
   not create either).
-- The surface has no `ports`, `logs`, `sync`, and `wfwc network [home|work|public]    show or`
+- The surface has no `ports`,
+  `logs`,
+  `sync`,
+  and `wfwc network [home|work|public]    show or`
   `stage connected network types` does not settle how home/work/public is changed.
 - Screen d's proposal (`Steam  C:\Program Files (x86)\Steam\steam.exe`) says
-  `Steam has 6 other programs in its folder; this proposal covers only Steam.`, but full control
-  of Windows rules is only suggested by `wfwc edit <thing> --set f=v ...`; the screen and surface
+  `Steam has 6 other programs in its folder; this proposal covers only Steam.`,
+  but full control
+  of Windows rules is only suggested by `wfwc edit <thing> --set f=v ...`;
+  the screen and surface
   never show a foreign rule edit and its undo.
 - `The one staged proposal lives in the person's %LocalAppData%\wfwc\staged.json, because staging`
   `needs no administrator rights; apply elevated reads that file by path and re-checks its base`
   `fingerprint against the live firewall before writing a single rule.`
-  A user-writable file now controls an elevated firewall write; the fingerprint check proves the
-  base matches, not that the proposal is the one the person read.
+  A user-writable file now controls an elevated firewall write;
+  the fingerprint check proves the
+  base matches,
+  not that the proposal is the one the person read.
   `A proposal written by one user is never visible to another.` does not protect against a
   same-user process changing the file between stage and apply.
 - `Windows recorded 106 refusals; 3 kinds repeated:` and `What is allowed right now: your`
-  `decisions  (6 entries)` start with counts, and the "allowed" list begins
-  `41 Discord may not reach the internet`, a refused entry.
+  `decisions  (6 entries)` start with counts,
+  and the "allowed" list begins
+  `41 Discord may not reach the internet`,
+  a refused entry.
 
-**Inconsistent command grammar**
+#### Inconsistent command grammar
 
 - `wfwc back 42` is described as "stage taking back a decision" in the surface and as
-  "Take it back with" in d and e; g correctly shows `wfwc back 42` followed by `wfwc apply`.
-- `wfwc allow 6739 --in --from home` is shown in c and e, then i suggests `wfwc allow 6739 --from`
+  "Take it back with" in d and e;
+  g correctly shows `wfwc back 42` followed by `wfwc apply`.
+- `wfwc allow 6739 --in --from home` is shown in c and e,
+  then i suggests `wfwc allow 6739 --from`
   `home` for the same intent with `--in` omitted.
 - `wfwc edit <thing> --set f=v ...` and `wfwc switch <thing> on | off` use internal field words
   and a separate verb where the rest of the surface uses plain outcomes.
 
-**Owner yes**
+#### Owner yes
 
-- B2 asks about the stage-and-apply step at the end (`The extra step is a real cost.`), but not
-  about the interactive confirmations in general.
+- B2 asks about the stage-and-apply step at the end (`The extra step is a real cost.`),
+  but not about the interactive confirmations in general.
 
 ### B3
 
-**Promises Windows or the architecture cannot deliver**
+#### Promises Windows or the architecture cannot deliver
 
 - `Windows' own services that the internet needs stay allowed, so your connection keeps working.`
-  Same `policy.rs` bootstrap gap: default-deny blocks svchost, DHCP, DNS and time sync unless
-  wfwc adds service allow rules first; B3's architecture does not mention them.
+  Same `policy.rs` bootstrap gap:
+  default-deny blocks svchost,
+  DHCP,
+  DNS and time sync unless
+  wfwc adds service allow rules first;
+  B3's architecture does not mention them.
 - `This is a new version folder. It is covered because "Discord" follows the whole Discord folder,`
   `including folders added by updates.`
-  Only while `wfwc-svc` runs; no screen shows setup or service status.
+  Only while `wfwc-svc` runs;
+  no screen shows setup or service status.
 - `A Windows rule that needs changing is adopted first, or edited in the background view with a`
   `warning that Windows owns it.` contradicts the surface line
   `wfwc background [<text>]             Windows' and other users' rules, read-only`.
-  One of the two is false, and the person cannot tell whether `background` can change anything.
+  One of the two is false,
+  and the person cannot tell whether `background` can change anything.
 - `The app's two choices compile to a small set of grants: offline makes a blocking grant for`
   `outgoing traffic, online makes an allowing grant for outgoing traffic, and the incoming choice`
   `makes allowing grants for the ports the app uses.`
-  Two choices cannot express per-network rules, direction split for inbound, an address list
-  without "home", ICMP, interface, edge or service-only rules; the screen d says
-  `Covers every network, and changes Steam only.`, so those fields are relegated to `advanced`
+  Two choices cannot express per-network rules,
+  direction split for inbound,
+  an address list
+  without "home",
+  ICMP,
+  interface,
+  edge or service-only rules;
+  the screen d says
+  `Covers every network, and changes Steam only.`,
+  so those fields are relegated to `advanced`
   with no screen showing that `advanced` can do them.
 - `wfwc asked Windows to run it as administrator, and Windows did not allow it.`
-  As in B1, that is false when sudo is disabled; `elevate.rs` refuses before any Windows prompt.
+  As in B1,
+  that is false when sudo is disabled;
+  `elevate.rs` refuses before any Windows prompt.
 
-**Missing or wrong scenarios against the brief**
+#### Missing or wrong scenarios against the brief
 
-- Scenario a is `> wfwc steam`, so bare `wfwc` is not shown.
-- No setup screen or refusal-recording step; a, b, e and h show refusals without it.
-- The surface has no `ports`, `logs`, `sync`, and `wfwc network [home|work|public]      connected`
-  `network types` only shows; it cannot set the network type.
+- Scenario a is `> wfwc steam`,
+  so bare `wfwc` is not shown.
+- No setup screen or refusal-recording step;
+  a,
+  b,
+  e and h show refusals without it.
+- The surface has no `ports`,
+  `logs`,
+  `sync`,
+  and `wfwc network [home|work|public]      connected`
+  `network types` only shows;
+  it cannot set the network type.
 - `Windows' own rules and other users' rules are ForeignGrants, read-only` leaves full control of
   foreign rules dependent on `wfwc adopt <rule> as <app>` or the contradictory background edit,
   and neither has a screen or an undo line.
 - Screen f is a table (`NAME                  GO OUT        OTHERS CONNECT IN`) with one line per
-  app; that is readable for apps, but it cannot list the 2,402 Windows rules and hides them
-  behind `wfwc background`, which has no screen for searching or adopting one.
+  app;
+  that is readable for apps,
+  but it cannot list the 2,402 Windows rules and hides them
+  behind `wfwc background`,
+  which has no screen for searching or adopting one.
 - `If an update moves Steam, wfwc shows it as needing attention.` (screen d) conflicts with the
-  folder-follows-updates promise in k; the design never says which apps get which treatment.
+  folder-follows-updates promise in k;
+  the design never says which apps get which treatment.
 
-**Inconsistent command grammar**
+#### Inconsistent command grammar
 
-- `wfwc <app> home` is a complete choice in c and e, while `wfwc "Minecraft server" home --from`
-  `192.168.1.24` is also called the friend-only form; "home" and one address are two different
+- `wfwc <app> home` is a complete choice in c and e,
+  while `wfwc "Minecraft server" home --from`
+  `192.168.1.24` is also called the friend-only form;
+  "home" and one address are two different
   scopes in one command.
-- `wfwc add <path or name> [choice]` says adding changes nothing yet, so an optional `[choice]`
-  would change nothing; the screen always uses `add` then a separate choice.
-- The verbs are `online | offline`, `nobody | home | anywhere` but there is also `--port` and
-  `--from`; `--from` belongs to a choice yet is accepted after `home`, and `advanced [--set f=v`
+- `wfwc add <path or name> [choice]` says adding changes nothing yet,
+  so an optional `[choice]`
+  would change nothing;
+  the screen always uses `add` then a separate choice.
+- The verbs are `online | offline`,
+  `nobody | home | anywhere` but there is also `--port` and
+  `--from`;
+  `--from` belongs to a choice yet is accepted after `home`,
+  and `advanced [--set f=v`
   `...]` uses field=value syntax for the power path only.
 
-**Owner yes**
+#### Owner yes
 
-- B3 asks about vocabulary at the end, not about the console confirmation prompts.
+- B3 asks about vocabulary at the end,
+  not about the console confirmation prompts.
 
 ### C1
 
-**Promises Windows or the architecture cannot deliver**
+#### Promises Windows or the architecture cannot deliver
 
 - `Done. Chrome can now connect out.`
-  Adding an allow rule does not override a foreign block rule; [block priority][blockpriority]
-  says block rules win. C1's screen b explains `no rule allows Chrome` but never checks for a
-  block rule before declaring success, and C1's shared `why` engine only addresses the
+  Adding an allow rule does not override a foreign block rule;
+  [block priority][blockpriority]
+  says block rules win.
+  C1's screen b explains `no rule allows Chrome` but never checks for a
+  block rule before declaring success,
+  and C1's shared `why` engine only addresses the
   sandbox-account trap in its fault-fix screen.
-- `Re-running with administrator (Windows sudo).` and `[Windows approval prompt appears]`, then
-  `Done. Chrome can now connect out.`
+- `Re-running with administrator (Windows sudo).` and `[Windows approval prompt appears]`,
+  then `Done. Chrome can now connect out.`
   `elevate.rs` refuses when `SudoMode::Disabled` and warns in `NewWindow` that the elevated
-  output "will appear there and not here"; C1 shows only the inline outcome.
+  output "will appear there and not here";
+  C1 shows only the inline outcome.
 - `With the background helper running, the rule moves to the new folder within seconds. Without`
   `it, Discord is uncovered until you run wfwc set sync now.`
-  This one is honest, including the unprotected gap; no other C1 screen checks whether the helper
+  This one is honest,
+  including the unprotected gap;
+  no other C1 screen checks whether the helper
   is installed.
 - `Allow one: wfwc refusals allow 1` uses row numbers with no stated stable key and no evidence
-  re-resolution, unlike C2's `allow a1` and C3's evidence type.
+  re-resolution,
+  unlike C2's `allow a1` and C3's evidence type.
   A refreshed list can make row 1 a different program between reading and typing.
 
-**Missing or wrong scenarios against the brief**
+#### Missing or wrong scenarios against the brief
 
-- No first-run screen for a PC whose outgoing default is allow; screen b assumes
-  `connections going out are blocked by default`, which is the owner's PC, not every Windows PC.
-  The brief's audience includes the owner's real PC, but the tool must not misdiagnose a default
+- No first-run screen for a PC whose outgoing default is allow;
+  screen b assumes
+  `connections going out are blocked by default`,
+  which is the owner's PC,
+  not every Windows PC.
+  The brief's audience includes the owner's real PC,
+  but the tool must not misdiagnose a default
   allow machine.
 - `2457 Windows rules on this PC. wfwc manages 49 folder rules covering 312 programs, and 6 other`
-  `rules. Windows' own rules are hidden.` is the opening of screen f; it repeats the count-first
-  habit the brief lists as a fault, then shows only `46 more` and `4 more`, so "what is allowed
+  `rules. Windows' own rules are hidden.` is the opening of screen f;
+  it repeats the count-first
+  habit the brief lists as a fault,
+  then shows only `46 more` and `4 more`,
+  so "what is allowed
   right now" is still not a full list on one screen.
 - Screen e's refused row `1  chrome.exe     going out to 142.250.185.78:443 (TCP)   12 times`
-  shows a raw destination address that a newcomer cannot use; naming `chrome.exe` and the count is
-  better than the brief's per-address hex rows, but acting on the row (`wfwc refusals allow 1`)
+  shows a raw destination address that a newcomer cannot use;
+  naming `chrome.exe` and the count is
+  better than the brief's per-address hex rows,
+  but acting on the row (`wfwc refusals allow 1`)
   needs none of the address.
-- `wfwc set <rule> port 8080` is the only field edit shown for a rule, and no screen shows
-  changing ICMP, interface, edge, secure or address fields, or undoing a Windows-owned rule.
+- `wfwc set <rule> port 8080` is the only field edit shown for a rule,
+  and no screen shows
+  changing ICMP,
+  interface,
+  edge,
+  secure or address fields,
+  or undoing a Windows-owned rule.
 
-**Inconsistent command grammar**
+#### Inconsistent command grammar
 
 - The surface says `wfwc set <setting> firewall, default, network type, lockdown, sync` but
-  screen h uses both `wfwc set lockdown` and `wfwc set lockdown off`; C2 uses `wfwc set lockdown`
-  `on`, so the on form is missing in C1's screens.
+  screen h uses both `wfwc set lockdown` and `wfwc set lockdown off`;
+  C2 uses `wfwc set lockdown`
+  `on`,
+  so the on form is missing in C1's screens.
 - `Full control of every rule is through set: wfwc set <rule> on, wfwc set <rule> off, wfwc set`
-  `<rule> remove, wfwc set <rule> port 8080` mixes state words (`on`, `off`, `remove`) with a field
-  word (`port`), so `set <rule> <state>` is not one grammar.
-- `Allow one: wfwc refusals allow 1` makes a subcommand under `refusals`, while C2 and C3 make
-  `allow` a top-level verb; the three C surfaces do not share their own grammar.
+  `<rule> remove, wfwc set <rule> port 8080` mixes state words (`on`,
+  `off`,
+  `remove`) with a field
+  word (`port`),
+  so `set <rule> <state>` is not one grammar.
+- `Allow one: wfwc refusals allow 1` makes a subcommand under `refusals`,
+  while C2 and C3 make
+  `allow` a top-level verb;
+  the three C surfaces do not share their own grammar.
 
-**Owner yes**
+#### Owner yes
 
 - C1 uses `[y/N]` and `--yes` and does not ask whether prompts are acceptable under commands only.
 
 ### C2
 
-**Promises Windows or the architecture cannot deliver**
+#### Promises Windows or the architecture cannot deliver
 
 - `Done. Take it back: wfwc undo` and `Done. For one friend: wfwc allow 8080 --in --from`
-  `192.0.2.50` follow the allow lines; if a foreign block rule exists, block priority wins
+  `192.0.2.50` follow the allow lines;
+  if a foreign block rule exists,
+  block priority wins
   ([blockpriority][blockpriority]).
   Screen b says `Default for going out is block; no rule allows Chrome.` and still ends in
-  `Done.` after adding an allow, without checking a competing block rule.
+  `Done.` after adding an allow,
+  without checking a competing block rule.
 - `Re-running with administrator (Windows sudo).` then `Done. Chrome can now connect out.`
-  As in C1, the `Disabled` and `NewWindow` modes from `elevate.rs` are absent; on a PC with sudo
-  disabled, the tool refuses before this screen.
+  As in C1,
+  the `Disabled` and `NewWindow` modes from `elevate.rs` are absent;
+  on a PC with sudo
+  disabled,
+  the tool refuses before this screen.
 - `Every changing command takes --yes and --dry-run; every command takes --json.`
   Yet screen b (`wfwc allow chrome --out`) and screen d (`wfwc block discord`) show an immediate
-  `Done.` with no question; if `--yes` exists to skip a confirmation, those screens should show
+  `Done.` with no question;
+  if `--yes` exists to skip a confirmation,
+  those screens should show
   the confirmation or pass `--yes`.
 - `wfwc allow <thing>       let a port, program or folder through (updates if present)` and
   `wfwc block <thing>       keep a port, program or folder off the network (updates if present)`
-  promise upserts, which the engine supports, but screen d's `Block Discord going out and coming`
+  promise upserts,
+  which the engine supports,
+  but screen d's `Block Discord going out and coming`
   `in, all networks.` blocks incoming too while the person asked only "stop this program using the
-  internet". That is a bigger effect than the command's plain meaning.
+  internet".
+  That is a bigger effect than the command's plain meaning.
 
-**Missing or wrong scenarios against the brief**
+#### Missing or wrong scenarios against the brief
 
-- No first-run screen for a default-allow PC; every diagnosis assumes default block.
+- No first-run screen for a default-allow PC;
+  every diagnosis assumes default block.
 - `2457 Windows rules. wfwc manages 49 folder rules covering 312 programs, and 6 others.`
   `Windows' own rules are hidden.` starts screen f with counts and hides most of the list behind
   `46 more` and `4 more`.
-- Screen e `Allow one: wfwc allow a1` works, but `a1` is an unexplained token a newcomer must copy
-  from a different line; there is no screen for `why a1`.
-- `wfwc set backup save|restore|reset` appears only in prose, not in the command surface block;
+- Screen e `Allow one: wfwc allow a1` works,
+  but `a1` is an unexplained token a newcomer must copy
+  from a different line;
+  there is no screen for `why a1`.
+- `wfwc set backup save|restore|reset` appears only in prose,
+  not in the command surface block;
   `wfwc list logs` and `wfwc set sync now` are in prose while `list` views do not show a logs
   example.
-- No screen shows an edit of a Windows-owned rule, duplicate rule names, a Store app, a shared
-  svchost service, or undo of a foreign-rule change.
+- No screen shows an edit of a Windows-owned rule,
+  duplicate rule names,
+  a Store app,
+  a shared svchost service,
+  or undo of a foreign-rule change.
 - `The refusal list replaces the current per-entry 6-hex code (blocked::code) with a short stable`
   `code per program group; allow <code> re-resolves that group's evidence at apply time.` is a
-  solid plan, but screen e shows `a1` without saying what happens if the refusal window moved.
+  solid plan,
+  but screen e shows `a1` without saying what happens if the refusal window moved.
 
-**Inconsistent command grammar**
+#### Inconsistent command grammar
 
 - The surface lists `wfwc set <thing> <state> firewall, default, network, lockdown, sync, a rule's`
-  `on/off/edit/remove`, then the prose adds `wfwc set backup save|restore|reset`; backup is not in
+  `on/off/edit/remove`,
+  then the prose adds `wfwc set backup save|restore|reset`;
+  backup is not in
   the surface list.
-- Screen b and d apply a change with no confirmation, while the prose says every changing command
-  takes `--yes`; screen h types `lockdown` to confirm without `--yes`.
-- `wfwc set <thing> <state>` serves posture (`firewall`, `default`, `network`), state (`lockdown`),
-  timing (`sync`), and rule fields; the same shape hides whether `<thing>` is a setting or a rule,
+- Screen b and d apply a change with no confirmation,
+  while the prose says every changing command
+  takes `--yes`;
+  screen h types `lockdown` to confirm without `--yes`.
+- `wfwc set <thing> <state>` serves posture (`firewall`,
+  `default`,
+  `network`),
+  state (`lockdown`),
+  timing (`sync`),
+  and rule fields;
+  the same shape hides whether `<thing>` is a setting or a rule,
   so a typo can resolve to the wrong kind.
 
-**Owner yes**
+#### Owner yes
 
 - C2 uses `[y/N]` and `--yes` and does not ask whether prompts are acceptable.
 
 ### C3
 
-**Promises Windows or the architecture cannot deliver**
+#### Promises Windows or the architecture cannot deliver
 
 - `Done. Your friend can now reach your server.` and `Done. chrome.exe can now connect out.`
-  Block rules win over allow rules ([blockpriority][blockpriority]); no C3 screen checks a foreign
+  Block rules win over allow rules ([blockpriority][blockpriority]);
+  no C3 screen checks a foreign
   block rule before the done line.
 - `Re-running with administrator (Windows sudo).` then `Done. chrome.exe can now connect out.`
   Same absent `Disabled` and `NewWindow` modes from `elevate.rs`.
 - `allow <n> re-resolves the entry's evidence at apply time, so a stale number cannot create a`
   `wrong rule.`
-  If `n` is a row number in a refreshed list, re-resolving by number can point at another
-  program; the architecture says `The feed replaces the current per-entry 6-hex code (blocked::code)`
-  `with a short stable code per program group`, while the command surface and screens use `1`, `2`,
+  If `n` is a row number in a refreshed list,
+  re-resolving by number can point at another
+  program;
+  the architecture says `The feed replaces the current per-entry 6-hex code (blocked::code)`
+  `with a short stable code per program group`,
+  while the command surface and screens use `1`,
+  `2`,
   `3` and `wfwc allow <n>`.
   A short stable code and a row number are different promises.
 - `Done. Lockdown is on. New refusals appear on the home feed; allow them with wfwc allow <n>.`
-  The engine's `policy.rs` bootstrap rules and readiness check are not shown; a PC with no app
-  allow rule would be refused before this success line, and the screen has no such branch.
+  The engine's `policy.rs` bootstrap rules and readiness check are not shown;
+  a PC with no app
+  allow rule would be refused before this success line,
+  and the screen has no such branch.
 
-**Missing or wrong scenarios against the brief**
+#### Missing or wrong scenarios against the brief
 
 - `After setup, this screen fills with what was refused, grouped by program.` The first home
-  screen has no proactive task, and a friend who has not tried yet produces no entry;
+  screen has no proactive task,
+  and a friend who has not tried yet produces no entry;
   `wfwc why <thing>` and `wfwc cut <thing>` are secondary and not on the first screen.
-- `wfwc --since 6h` is shown in screen e, while the surface describes `wfwc` as the home feed and
-  only mentions `--since` in a later sentence; bare `wfwc --since` is not in the surface block.
+- `wfwc --since 6h` is shown in screen e,
+  while the surface describes `wfwc` as the home feed and
+  only mentions `--since` in a later sentence;
+  bare `wfwc --since` is not in the surface block.
 - `2457 Windows rules. wfwc manages 49 folder rules covering 312 programs, and 6 others.` starts
-  screen f with counts and hides most entries behind `46 more`, `4 more`.
-- `Allow one: wfwc allow 1` appears on three different screens (b, c, e) with different contents;
-  there is no screen showing what happens when the friend arrives after the one-hour window, or
-  how to name a program with no refusal.
-- No screen covers a foreign block rule, a duplicate Windows rule name, a Store app, a shared
-  svchost service, or editing and undoing a Windows-owned rule.
-- `wfwc list ports|history|logs` is in the surface, but `ports` still needs a screen and none of
+  screen f with counts and hides most entries behind `46 more`,
+  `4 more`.
+- `Allow one: wfwc allow 1` appears on three different screens (b,
+  c,
+  e) with different contents;
+  there is no screen showing what happens when the friend arrives after the one-hour window,
+  or how to name a program with no refusal.
+- No screen covers a foreign block rule,
+  a duplicate Windows rule name,
+  a Store app,
+  a shared svchost service,
+  or editing and undoing a Windows-owned rule.
+- `wfwc list ports|history|logs` is in the surface,
+  but `ports` still needs a screen and none of
   the fault fixes show a ports screen taking the place of `wfwc ports` "dozens of closed rows";
   the shared fault-fix only shows `why 6739`.
 
-**Inconsistent command grammar**
+#### Inconsistent command grammar
 
-- The surface says `wfwc allow <n|thing>`, screen i teaches `wfwc allow 1, or name a thing: wfwc`
-  `allow chrome`, and the architecture says a "short stable code per program group"; three
-  descriptions of the same argument.
-- `wfwc set lockdown` (screen h) versus `wfwc set lockdown off` in the same screen; the on form
+- The surface says `wfwc allow <n|thing>`,
+  screen i teaches `wfwc allow 1, or name a thing: wfwc`
+  `allow chrome`,
+  and the architecture says a "short stable code per program group";
+  three descriptions of the same argument.
+- `wfwc set lockdown` (screen h) versus `wfwc set lockdown off` in the same screen;
+  the on form
   is absent while C2 uses `wfwc set lockdown on`.
-- `wfwc cut <thing>` is a separate verb for "stop this program", while `wfwc allow` is the positive
-  verb and `wfwc block` does not exist in C3; C2 and C1 use `block` or `cut`, so a person moving
+- `wfwc cut <thing>` is a separate verb for "stop this program",
+  while `wfwc allow` is the positive
+  verb and `wfwc block` does not exist in C3;
+  C2 and C1 use `block` or `cut`,
+  so a person moving
   between screens or remembering the surface has two words for the same effect.
 
-**Owner yes**
+#### Owner yes
 
 - C3 uses `[y/N]` and `--yes` and does not ask whether prompts are acceptable.
 
@@ -798,60 +1197,97 @@ and the ranking below does not reward source style on its own.
 
 ### A1
 
-A1 states the intent well: `struct Permission { subject: Subject, way: Way, from: Reach, networks:`
+A1 states the intent well:
+`struct Permission { subject: Subject, way: Way, from: Reach, networks:`
 `Networks, verdict: Verdict, origin: Origin }` and one renderer for `Screen`.
-But the shown struct cannot hold a service, a protocol, local and remote ports, local and remote
-addresses, interfaces, ICMP types, edge traversal or authenticated fields, and it has no `Extra`
-escape hatch; `enum Subject { App(AppId), Folder(PathBuf), File(PathBuf), Port(Port) }` has four
+But the shown struct cannot hold a service,
+a protocol,
+local and remote ports,
+local and remote
+addresses,
+interfaces,
+ICMP types,
+edge traversal or authenticated fields,
+and it has no `Extra`
+escape hatch;
+`enum Subject { App(AppId), Folder(PathBuf), File(PathBuf), Port(Port) }` has four
 kinds where `INetFwRule` has far more.
 `Rules others made are read as permissions with a different origin; changing one is recorded and`
 `reversible.` is therefore a claim the model cannot carry out.
-Verdict: a real single renderer intention, but only a partial one-rule model and no crate or
+Verdict:
+a real single renderer intention,
+but only a partial one-rule model and no crate or
 renderer test plan beyond `Each scenario is a test: fake adapters in, expected screen text out.`
 
 ### A2
 
-There is no rule concept: `The service owns the model: a queue of questions and a list of answers;`
+There is no rule concept:
+`The service owns the model: a queue of questions and a list of answers;`
 `the command only reads and answers over the pipe.`
-A question with `y` compiles to something unspecified; there is no `Entry`, `Claim`, `Rule` or
-`Grant`, no layers, no single renderer statement and no test plan.
-Verdict: not a one-rule architecture; only a UI state model.
+A question with `y` compiles to something unspecified;
+there is no `Entry`,
+`Claim`,
+`Rule` or `Grant`,
+no layers,
+no single renderer statement and no test plan.
+Verdict:
+not a one-rule architecture;
+only a UI state model.
 
 ### A3
 
-The stored model is a three-section text file, not a rule with direction, scope, networks and
-origin; `parse file, compile to Windows rules, diff, apply` has no rule value and no renderer
+The stored model is a three-section text file,
+not a rule with direction,
+scope,
+networks and origin;
+`parse file, compile to Windows rules, diff, apply` has no rule value and no renderer
 statement.
 `The smallest code of the three, trivially testable, and the file is the backup.` is an assertion
 without a renderer or model to test.
-Verdict: fails both halves of the question.
+Verdict:
+fails both halves of the question.
 
 ### B1
 
 `Everything is an Entry: a standing decision that a target may or may not exchange traffic with`
 `some peers, in some directions, on some networks, with the origin that made it and a plain`
-`display name.` This is a real one-rule concept, and `An entry carries an Extra map for fields the`
+`display name.` This is a real one-rule concept,
+and `An entry carries an Extra map for fields the`
 `card does not show, so full control is not lost while the card stays plain.` preserves every field.
 `render: the only code that turns a Card into terminal text or JSON` and `Neither formats output`
-`itself.` make the single printer credible, and `A test rejects banned shapes inside user text` is
+`itself.` make the single printer credible,
+and `A test rejects banned shapes inside user text` is
 concrete.
-Gaps: clap prints its own `--help` and parse errors unless its output is routed into the card
-renderer, and B1 does not say how; `wfwc <thing> edit` names “the one rule the card names” while a
+Gaps:
+clap prints its own `--help` and parse errors unless its output is routed into the card
+renderer,
+and B1 does not say how;
+`wfwc <thing> edit` names “the one rule the card names” while a
 card can name several and Windows rule names can repeat.
-Verdict: one concept and one printer mostly real, with two unclosed edges (clap output, duplicate
-rule names).
+Verdict:
+one concept and one printer mostly real,
+with two unclosed edges (clap output,
+duplicate rule names).
 
 ### B2
 
 `A Claim says: this target may or may not exchange traffic with these peers, in these directions,`
-`on these networks, with an owner and a friendly sentence.` plus `Change`, `Proposal` and
-`LedgerEntry`; `Every proposal, answer, list and warning is a Document; one renderer prints it.`
-This is a real one-rule model with time kept separate, and `Only apply writes to Windows` gives a
+`on these networks, with an owner and a friendly sentence.` plus `Change`,
+`Proposal` and `LedgerEntry`;
+`Every proposal, answer, list and warning is a Document; one renderer prints it.`
+This is a real one-rule model with time kept separate,
+and `Only apply writes to Windows` gives a
 single write seam.
-Gaps: clap output is again outside the Document; the staged file is read by the elevated process
-from a user-writable path; and `A person can read anything without administrator approval` is true
-only if the stage file is not trusted as authority, which its architecture partly assumes.
-Verdict: one concept and one printer real, with a security edge in the staging seam.
+Gaps:
+clap output is again outside the Document;
+the staged file is read by the elevated process
+from a user-writable path;
+and `A person can read anything without administrator approval` is true
+only if the stage file is not trusted as authority,
+which its architecture partly assumes.
+Verdict:
+one concept and one printer real,
+with a security edge in the staging seam.
 
 ### B3
 
@@ -860,215 +1296,369 @@ Verdict: one concept and one printer real, with a security edge in the staging s
 and `advanced edits are stored as extra grants on the same app, so there is still one rule model`
 `and one compiler.`
 But the presented model is two first-class choices plus `ForeignGrant`s that are
-`read-only`; `Grant` and `ForeignGrant` are two types unless `ForeignGrant` is a `Grant` with an
-origin, which is not shown, and `background` is called both read-only and editable.
+`read-only`;
+`Grant` and `ForeignGrant` are two types unless `ForeignGrant` is a `Grant` with an
+origin,
+which is not shown,
+and `background` is called both read-only and editable.
 `Every command returns one View, and one renderer prints it as text or JSON.` The printer is one
-place, even if `View` has four variants.
-Verdict: the renderer claim is real; the one-rule claim is stated more than shown, and the app
+place,
+even if `View` has four variants.
+Verdict:
+the renderer claim is real;
+the one-rule claim is stated more than shown,
+and the app
 choice layer is a second concept above `Grant`.
 
 ### C1, C2 and C3, shared
 
-The shared engine is the strongest answer here, and it is backed by current source:
-`One Rule with a Scope enum replaces the separate Watch.`; `rules.json : the unified rule list,`
-`including folder-scoped rules.`; and
-`Every command produces a typed view model (a Report enum: overview, verdict, refusal feed, rule`
-`list, rule detail, change receipt, error, help).`, `Commands never call println! or build tables.`,
+The shared engine is the strongest answer here,
+and it is backed by current source:
+`One Rule with a Scope enum replaces the separate Watch.`;
+`rules.json : the unified rule list,`
+`including folder-scoped rules.`;
+and `Every command produces a typed view model (a Report enum: overview, verdict, refusal feed, rule`
+`list, rule detail, change receipt, error, help).`,
+`Commands never call println! or build tables.`,
 `Golden-screen tests assert the exact text of each Report at 100 columns`.
-The layers name the existing `model`, `engine`, `backend`, `backend_com`, `backend_fake` split and
-keep the three-way classification and rule identity. That is a genuine one-rule concept and one
-printer, not a slogan.
-The gaps are specific: clap's own errors and help are not described as converted into `Report`
-even though `error` and `help` are enum variants; `The windows crate is also used by the thin OS`
+The layers name the existing `model`,
+`engine`,
+`backend`,
+`backend_com`,
+`backend_fake` split and
+keep the three-way classification and rule identity.
+That is a genuine one-rule concept and one
+printer,
+not a slogan.
+The gaps are specific:
+clap's own errors and help are not described as converted into `Report`
+even though `error` and `help` are enum variants;
+`The windows crate is also used by the thin OS`
 `probes and the service` (and `cli/src/elevate.rs` uses `windows` directly) means "where
-Windows-specific code lives" needs `elevate.rs` named; and C1's
-`C1 adds an intent layer in the CLI, above the shared engine` with
-`duplicates a little of the engine's judgment in the task layer` is a second judgement site, though
-not a second printer. C3 adds `a feed projection layer and an evidence type`, which is still one
+Windows-specific code lives" needs `elevate.rs` named;
+and C1's `C1 adds an intent layer in the CLI, above the shared engine` with
+`duplicates a little of the engine's judgment in the task layer` is a second judgement site,
+though not a second printer.
+C3 adds `a feed projection layer and an evidence type`,
+which is still one
 model plus a projection.
-Verdict: the shared C engine delivers one rule concept and one printer by construction, better
-than every other design; C1, C2 and C3 differ only in how much sits above that engine.
+Verdict:
+the shared C engine delivers one rule concept and one printer by construction,
+better than every other design;
+C1,
+C2 and C3 differ only in how much sits above that engine.
 
 ## 4. Ranking of all nine
 
 1.  **C1** ranks first.
-   C1 is the only design whose first screen tells a non-terminal person what the tool is, starts
-   setup in one command and gives three concrete things to try, and its `connect`, `serve` and
-   `cut` verbs fuse diagnosis with the fix in one `[y/N]` screen.
-   It carries the shared C engine, the single `Report` renderer, the real repo crates and the
+   C1 is the only design whose first screen tells a non-terminal person what the tool is,
+    starts setup in one command and gives three concrete things to try,
+    and its `connect`,
+    `serve` and `cut` verbs fuse diagnosis with the fix in one `[y/N]` screen.
+   It carries the shared C engine,
+    the single `Report` renderer,
+    the real repo crates and the
    migration of `watches.json`.
-   Its own cost is an intent layer that duplicates engine judgment, plus the `Done` and sudo-mode
+   Its own cost is an intent layer that duplicates engine judgment,
+    plus the `Done` and sudo-mode
    gaps listed in the C1 critique.
    It ranks over C2 because C2's first screen is `One grammar: wfwc <verb> <thing>.` and its
-   program case takes `wfwc why chrome` then `wfwc allow chrome --out`, two commands and a flag
+   program case takes `wfwc why chrome` then `wfwc allow chrome --out`,
+    two commands and a flag
    before a newcomer sees a result.
-2.  **C2** ranks second over C3 because C2's closed verb set `allow`, `block`, `why`, `list`, `undo`
-   is one grammar for every rule, including `allow <code>`, and its stable-code plan re-resolves
-   at apply time; C3's home is empty until setup and a refusal exists, and its architecture
+2.  **C2** ranks second over C3 because C2's closed verb set `allow`,
+    `block`,
+    `why`,
+    `list`,
+    `undo` is one grammar for every rule,
+    including `allow <code>`,
+    and its stable-code plan re-resolves
+   at apply time;
+    C3's home is empty until setup and a refusal exists,
+    and its architecture
    promises a short stable code while its screens use row numbers.
-3.  **C3** ranks third over B1 because C3 shares the buildable, repo-compliant C engine and one
-   printer, fixes the named faults with working screens, and handles the common "a program cannot
-   connect" path with direct evidence; B1 has the better per-subject card but its architecture
-   names a Cargo workspace the repo forbids, it shows no setup step before refusal counts, and its
-   command surface omits ports, logs, sync and a network setter.
+3.  **C3** ranks third over B1 because C3 shares the buildable,
+    repo-compliant C engine and one
+   printer,
+    fixes the named faults with working screens,
+    and handles the common "a program cannot
+   connect" path with direct evidence;
+    B1 has the better per-subject card but its architecture
+   names a Cargo workspace the repo forbids,
+    it shows no setup step before refusal counts,
+    and its command surface omits ports,
+    logs,
+    sync and a network setter.
 4.  **B1** ranks fourth over B3 because B1 keeps every Windows field through `Extra` and gives a
-   plain card for any subject, while B3 narrows the model to two app choices and pushes profiles,
-   addresses, ICMP and service rules into an `advanced` view that appears in no screen, and B3
-   contradicts itself on whether `background` rules are read-only.
+   plain card for any subject,
+    while B3 narrows the model to two app choices and pushes profiles,
+   addresses,
+    ICMP and service rules into an `advanced` view that appears in no screen,
+    and B3 contradicts itself on whether `background` rules are read-only.
 5.  **B3** ranks fifth over B2 because B3 gives a newcomer a stable mental model (`Go out to the`
-   `internet`, `Others connect in to it`) and an honest undo screen, while B2 puts a stage-and-apply
-   step in front of every change, prints `Take it back with: wfwc back 42` when `back` only
-   stages a proposal, and claims `Two open connections end immediately.` which Windows does not do.
-6.  **B2** ranks sixth over A1 because B2 has a complete rule model with `Extra` fields, a real
-   renderer, real stages, property tests and a migration plan, even though its single Cargo
-   workspace violates the repo; A1's `Permission` cannot hold a service or a remote address,
-   its command surface leaves full control to an unnamed `wfwc more`, and its lockdown screen
+   `internet`,
+    `Others connect in to it`) and an honest undo screen,
+    while B2 puts a stage-and-apply
+   step in front of every change,
+    prints `Take it back with: wfwc back 42` when `back` only
+   stages a proposal,
+    and claims `Two open connections end immediately.` which Windows does not do.
+6.  **B2** ranks sixth over A1 because B2 has a complete rule model with `Extra` fields,
+    a real renderer,
+    real stages,
+    property tests and a migration plan,
+    even though its single Cargo
+   workspace violates the repo;
+    A1's `Permission` cannot hold a service or a remote address,
+   its command surface leaves full control to an unnamed `wfwc more`,
+    and its lockdown screen
    contradicts its own rule count.
 7.  **A1** ranks seventh over A3 because A1 actually gives readable screens for all eleven
-   scenarios and a named `Permission` model with migration and fake-adapter tests, while A3 has
-   only a text file, cannot express ports, profiles, firewall state or individual rules, and
-   leaves most scenarios as one-line notes.
-8.  **A3** ranks eighth over A2 because A3 is a coherent, testable compile-and-diff model with a
+   scenarios and a named `Permission` model with migration and fake-adapter tests,
+    while A3 has
+   only a text file,
+    cannot express ports,
+    profiles,
+    firewall state or individual rules,
+    and leaves most scenarios as one-line notes.
+8.  **A3** ranks eighth over A2 because A3 is a coherent,
+    testable compile-and-diff model with a
    clear save preview (`Changes:  + Cargo may use the internet`) and an honest list of losses,
-   while A2 has no rule model, no renderer, no migration, no architecture, drops diagnosis,
-   ports and fine control, and its central notification relies on a Windows service showing UI
+   while A2 has no rule model,
+    no renderer,
+    no migration,
+    no architecture,
+    drops diagnosis,
+   ports and fine control,
+    and its central notification relies on a Windows service showing UI
    and raising a UAC prompt.
 9.  **A2** ranks last for those reasons.
 
 ## 5. Shortlist for the owner
 
-The three below differ in central idea: task verbs that diagnose and fix, one card for any named
-subject, and a home screen made of refusals. I left C2 out of the shortlist even though it ranks
-second, because its `wfwc <verb> <thing>` grammar is the same C engine and nearly the same surface
-as C1; showing both would repeat one idea in front of the owner.
+The three below differ in central idea:
+task verbs that diagnose and fix,
+one card for any named
+subject,
+and a home screen made of refusals.
+I left C2 out of the shortlist even though it ranks
+second,
+because its `wfwc <verb> <thing>` grammar is the same C engine and nearly the same surface
+as C1;
+showing both would repeat one idea in front of the owner.
 
 ### C1, task verbs, from `design-c.md`
 
-Keep its central idea: `connect`, `serve`, `cut`, `refusals` each own a whole job and fuse
+Keep its central idea:
+`connect`,
+`serve`,
+`cut`,
+`refusals` each own a whole job and fuse
 diagnosis with the fix.
 Changes it needs first:
 
 1.  Replace row-number `wfwc refusals allow 1` with C2's stable per-program-group code and
-   apply-time evidence re-resolution, so a refreshed list cannot point at another program.
-   Source: C2's `blocked::code` replacement and C3's `Evidence` type.
+   apply-time evidence re-resolution,
+    so a refreshed list cannot point at another program.
+   Source:
+    C2's `blocked::code` replacement and C3's `Evidence` type.
 2.  Make lockdown spelling symmetric as `wfwc set lockdown on` and `wfwc set lockdown off`
-   (C2's form), and list `backup` inside the surface block instead of only in prose.
-3.  Add the three real sudo outcomes from `cli/src/elevate.rs` to screen j: inline, new window
-   (where the result appears in the other window), and sudo disabled, and state what happens
+   (C2's form),
+    and list `backup` inside the surface block instead of only in prose.
+3.  Add the three real sudo outcomes from `cli/src/elevate.rs` to screen j:
+    inline,
+    new window (where the result appears in the other window),
+    and sudo disabled,
+    and state what happens
    when the person cancels the prompt.
-4.  Before `Done. Chrome can now connect out.`, check for a foreign block rule and say what
-   remains blocked, or offer the rule to change if the person names it; the same check belongs
+4.  Before `Done. Chrome can now connect out.`,
+    check for a foreign block rule and say what
+   remains blocked,
+    or offer the rule to change if the person names it;
+    the same check belongs
    in screen c.
 5.  Show the bootstrap service allow rules from `core-rust/src/policy.rs` in the lockdown screen,
    plus the existing `readiness` refusal for a PC with no managed app allow rule.
-6.  Warn before enabling refusal recording in `wfwc setup`, say what it changes, and expose an off
+6.  Warn before enabling refusal recording in `wfwc setup`,
+    say what it changes,
+    and expose an off
    switch in the surface.
 
 ### B1, one subject, one card, one next step, from `design-b.md`
 
-Keep its central idea: one name resolves to one card, the card states what may happen now and
+Keep its central idea:
+one name resolves to one card,
+the card states what may happen now and
 ends in a command the tool accepts.
 Changes it needs first:
 
 1.  Replace `single Cargo workspace at package/windows-firewall/Cargo.toml` with the repo's
    `each a standalone Cargo workspace as the repository requires` layout (C's shared crates
-   section), or label changing the no-workspace invariant as a question for the owner; keep a
-   `wfwc-windows` crate only if it still satisfies file-enforcer and `BUILD` targets.
+   section),
+    or label changing the no-workspace invariant as a question for the owner;
+    keep a `wfwc-windows` crate only if it still satisfies file-enforcer and `BUILD` targets.
 2.  Add the bare `wfwc` first-run card as scenario a and a setup step that installs the keeper and
-   turns on refusal recording, as C1's first screen does; show whether the keeper is running before
+   turns on refusal recording,
+    as C1's first screen does;
+    show whether the keeper is running before
    any `including programs added later` or refusal count.
-3.  Add the missing surface commands `ports`, `logs`, `sync`, and a `network home|work|public`
-   setter; add a filter to `wfwc refused` or change screen b to a command the surface lists; pick
-   one of `wfwc <thing> block` and `wfwc block <thing>` and update screens a, d and k.
-4.  Add the bootstrap service allow rules and readiness check to screen h, and remove
-   `Windows' own services that the internet needs stay allowed, so your connection keeps working.`
+3.  Add the missing surface commands `ports`,
+    `logs`,
+    `sync`,
+    and a `network home|work|public`
+   setter;
+    add a filter to `wfwc refused` or change screen b to a command the surface lists;
+    pick one of `wfwc <thing> block` and `wfwc block <thing>` and update screens a,
+    d and k.
+4.  Add the bootstrap service allow rules and readiness check to screen h,
+    and remove `Windows' own services that the internet needs stay allowed, so your connection keeps working.`
    until the screen shows those rules.
 5.  Give individual rules a handle that survives duplicate display names before promising
-   `wfwc <thing> edit`; the current `INetFwRules::Item` and `Remove` by name cannot do that.
+   `wfwc <thing> edit`;
+    the current `INetFwRules::Item` and `Remove` by name cannot do that.
 6.  Fix screen f's heading `What wfwc lets through` and its unsupported `standing for 55 Windows`
    `rules` count.
 
 ### C3, the refusal feed is home, from `design-c.md`
 
-Keep its central idea: the home screen is what Windows refused, grouped by program, and allowing
-an entry carries its evidence.
+Keep its central idea:
+the home screen is what Windows refused,
+grouped by program,
+and allowing an entry carries its evidence.
 Changes it needs first:
 
-1.  Resolve the number contradiction: use C2's short stable per-program-group code in
-   `allow <code>` and carry the `Evidence` record, or keep row numbers but bind them to the
-   window and show the refusal identity on re-resolve; update the surface, screens and
-   architecture to say one thing.
-2.  Add the proactive path to the first-run screen (`why`, `serve`, `cut` with example names, as
-   C1's welcome does), because `After setup, this screen fills with what was refused` leaves a
+1.  Resolve the number contradiction:
+    use C2's short stable per-program-group code in
+   `allow <code>` and carry the `Evidence` record,
+    or keep row numbers but bind them to the
+   window and show the refusal identity on re-resolve;
+    update the surface,
+    screens and architecture to say one thing.
+2.  Add the proactive path to the first-run screen (`why`,
+    `serve`,
+    `cut` with example names,
+    as C1's welcome does),
+    because `After setup, this screen fills with what was refused` leaves a
    new person with nothing to type until something fails.
-3.  Before `Done. Your friend can now reach your server.`, check for a foreign block rule and
-   name what still blocks it; the same for `Done. chrome.exe can now connect out.`
-4.  Show `policy.rs` bootstrap rules and the readiness refusal in screen h, and put `set lockdown`
+3.  Before `Done. Your friend can now reach your server.`,
+    check for a foreign block rule and
+   name what still blocks it;
+    the same for `Done. chrome.exe can now connect out.`
+4.  Show `policy.rs` bootstrap rules and the readiness refusal in screen h,
+    and put `set lockdown`
    `on` in the screen to match its `set lockdown off`.
-5.  Add the sudo-mode screen j from `cli/src/elevate.rs` (inline, new window, disabled).
+5.  Add the sudo-mode screen j from `cli/src/elevate.rs` (inline,
+    new window,
+    disabled).
 6.  Add `wfwc --since` and `wfwc set backup ...` to the surface block and give the ports view a
    screen that replaces the old `wfwc ports` closed-row list.
 
 ## 6. What all nine miss
 
 - **A collision-free handle for a foreign Windows rule.**
-  `INetFwRules::Item` and `Remove` address rules by `Name`, and `lib.rs` records that `Name` is
+  `INetFwRules::Item` and `Remove` address rules by `Name`,
+  and `lib.rs` records that `Name` is
   "explicitly permitted to be duplicated".
-  A1, B1, B2, B3, C1, C2 and C3 promise full control of every Windows rule, but none shows how to
-  name one of two Windows rules with the same display name; A2 and A3 give up that control.
+  A1,
+  B1,
+  B2,
+  B3,
+  C1,
+  C2 and C3 promise full control of every Windows rule,
+  but none shows how to
+  name one of two Windows rules with the same display name;
+  A2 and A3 give up that control.
   C's `path or id` and B1's "that name opens a rule card" only work for rules wfwc owns or for
   names that happen to be unique.
 - **The existing sudo modes in the not-administrator screen.**
   None shows the `NewWindow` outcome (output in another window) or the `Disabled` state that
   `elevate.rs` already handles.
-  A1, C1, C2 and C3 promise the result in the same terminal; B1 and B3 misstate a disabled sudo as
-  "wfwc asked Windows ... and Windows did not allow it"; B2 says nothing about either mode.
+  A1,
+  C1,
+  C2 and C3 promise the result in the same terminal;
+  B1 and B3 misstate a disabled sudo as
+  "wfwc asked Windows ... and Windows did not allow it";
+  B2 says nothing about either mode.
 - **The bootstrap allow rules and readiness refusal for lockdown.**
-  `policy.rs` says default-deny blocks DHCP, DNS and time sync and adds service allow rules first,
+  `policy.rs` says default-deny blocks DHCP,
+  DNS and time sync and adds service allow rules first,
   and `readiness` refuses lockdown when no managed app allow rule exists.
-  No lockdown screen shows those rules, the refusal branch or their place in undo.
+  No lockdown screen shows those rules,
+  the refusal branch or their place in undo.
 - **A worked screen for full control of unusual rule fields.**
-  The designs that promise full control repeat "all fields" in architecture (`Extra`, `edit` long
-  flags, `--set f=v`, `advanced`) but none shows a person editing and undoing ICMP types, interface types,
-  interfaces, edge traversal, secure flags, local addresses, remote ports or remote user lists
+  The designs that promise full control repeat "all fields" in architecture (`Extra`,
+  `edit` long flags,
+  `--set f=v`,
+  `advanced`) but none shows a person editing and undoing ICMP types,
+  interface types,
+  interfaces,
+  edge traversal,
+  secure flags,
+  local addresses,
+  remote ports or remote user lists
   from [INetFwRule][inetfwrule].
-  Without one, "full control of every rule" is unverified.
+  Without one,
+  "full control of every rule" is unverified.
 - **Store apps and services that share one executable.**
-  All screens use an `.exe` path, a folder or a port.
-  `INetFwRule3` has `LocalAppPackageId` for packaged apps, and several services run inside one
-  `svchost.exe`; none of the designs shows how the person chooses one of those, even though B3's
+  All screens use an `.exe` path,
+  a folder or a port.
+  `INetFwRule3` has `LocalAppPackageId` for packaged apps,
+  and several services run inside one
+  `svchost.exe`;
+  none of the designs shows how the person chooses one of those,
+  even though B3's
   own risk list names `svchost.exe`.
 - **An ambiguity screen for acting on a duplicated program name.**
-  C's fault fix shows four different `chrome.exe` rules in `wfwc rules chrome`, and B1 says it will
-  "Refuse to act on a guess that matched several different things", but no design shows `why`
-  `chrome` or `block chrome` when four programs answer to the name, and none shows how the person
+  C's fault fix shows four different `chrome.exe` rules in `wfwc rules chrome`,
+  and B1 says it will
+  "Refuse to act on a guess that matched several different things",
+  but no design shows `why`
+  `chrome` or `block chrome` when four programs answer to the name,
+  and none shows how the person
   picks one by path.
 - **A network-type and profile-change screen.**
-  Every lockdown and allow screen speaks of "all networks" or "home network" once, but none shows
-  what happens when the same PC joins a public Wi-Fi or a wired network, or why a rule limited to
+  Every lockdown and allow screen speaks of "all networks" or "home network" once,
+  but none shows
+  what happens when the same PC joins a public Wi-Fi or a wired network,
+  or why a rule limited to
   home stops in a cafe.
-  B1, B2 and B3 do not even expose a working setter for the network type in their command
+  B1,
+  B2 and B3 do not even expose a working setter for the network type in their command
   surface.
 - **A check for a competing Windows block rule before saying "Done".**
   Block rules take priority over allow rules ([blockpriority][blockpriority]).
-  The allow screens in A1, B1, B2, B3 and the C family say or imply success after adding an allow;
-  only B3 names the conflict, and only in its uncertainty list, not in a screen.
+  The allow screens in A1,
+  B1,
+  B2,
+  B3 and the C family say or imply success after adding an allow;
+  only B3 names the conflict,
+  and only in its uncertainty list,
+  not in a screen.
 - **The fate of connections already open.**
   Windows Firewall only blocks new sockets ([established][established]).
-  B2 says `Two open connections end immediately.`; the others imply immediate effect with `Done.`
-  or `is now offline`; none tells the person that an already connected program may keep talking
+  B2 says `Two open connections end immediately.`;
+  the others imply immediate effect with `Done.`
+  or `is now offline`;
+  none tells the person that an already connected program may keep talking
   until it is restarted.
 - **Consent and an off switch for refusal recording.**
-  C's setup turns recording on; B's and A's screens show refusal data without saying how it was
-  turned on; `cli/src/setup.rs` and `cmd_blocked.rs` show this is a separate Windows audit change.
+  C's setup turns recording on;
+  B's and A's screens show refusal data without saying how it was
+  turned on;
+  `cli/src/setup.rs` and `cmd_blocked.rs` show this is a separate Windows audit change.
   None warns what recording refused connections changes on the PC or gives its own undo.
 - **How clap's own help and parse errors reach the one renderer.**
-  The brief's gcloud faults are largely clap-shaped: huge internal trees, grammar notation,
+  The brief's gcloud faults are largely clap-shaped:
+  huge internal trees,
+  grammar notation,
   alphabetical help.
-  B1, B2 and C put clap in the CLI and one renderer over their own values, but none states that
-  clap's generated `--help` and parse errors are captured and printed by that renderer; C lists
-  `error` and `help` in its `Report` but does not show how clap is routed into it.
-  Unless that seam exists, clap remains a second printer and the gcloud faults survive.
+  B1,
+  B2 and C put clap in the CLI and one renderer over their own values,
+  but none states that
+  clap's generated `--help` and parse errors are captured and printed by that renderer;
+  C lists `error` and `help` in its `Report` but does not show how clap is routed into it.
+  Unless that seam exists,
+  clap remains a second printer and the gcloud faults survive.
 
 [inetfwrule]: https://learn.microsoft.com/en-us/windows/win32/api/netfw/nn-netfw-inetfwrule
 [s0]: https://learn.microsoft.com/archive/blogs/yvesdolc/do-you-still-use-the-messagebox-api-in-your-windows-service

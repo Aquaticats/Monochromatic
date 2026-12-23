@@ -5,6 +5,18 @@
 //! requires an unchanged mount table and next passing run,
 //! and exercises the raised-deadline build.
 
+/// What:
+///  `probe_script` wraps an arm's own shell lines in the shared header that exports `PATH`,
+///  the handler words,
+///  the record path and the two shell helper functions.
+///  Its sibling `record_line_assertion` copies the M1 controls' shared assertion lines into owned strings.
+/// Why:
+///  the kill matrix script below needs that same exported state as every other arm script.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { probeScript } from './check-guest-start-probe-scripts-base.ts';
+/// ```
 use crate::check_guest_start_probe_scripts_base::probe_script;
 
 /// The M3 kill matrix script captured from `kill-matrix-arm.ts`.

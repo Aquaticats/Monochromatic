@@ -7,8 +7,48 @@
 //! and then runs the boot-first script;
 //! the wait is injectable so tests do not sleep.
 
+/// What:
+///  `AdoptionGuestTarget` pairs one resolved backend record with the backend words the guest script helpers read.
+///  Its sibling `GuestBackend` is the backend record alone.
+/// Why:
+///  the reboot command and the boot-first script below both run against this one record,
+///  which carries the guest's `mvm` words and its backend.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { AdoptionGuestTarget } from './check-guest-adoption-backend.ts';
+/// ```
 use crate::check_guest_adoption_backend::AdoptionGuestTarget;
+/// What:
+///  `guest_script` runs one generated shell script inside the guest through `mvm exec`
+///  and answers the text of the log the guest wrote.
+///  Its sibling `detached_step` starts a script detached and waits for it to finish.
+/// Why:
+///  the boot-first script below runs only after the guest answers its reboot,
+///  so this module sends it synchronously and reads its log.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { guestScript } from './check-guest-adoption-detached.ts';
+/// ```
 use crate::check_guest_adoption_detached::guest_script;
+/// What:
+///  These constants are the boot-first arm's bounds and names:
+///  `ARM_TIMEOUT_MILLISECONDS` the bound the boot-first script may take,
+///  `REBOOT_POLLS` the number of readiness attempts,
+///  `REBOOT_POLL_TIMEOUT_MILLISECONDS` the bound one attempt may take,
+///  `REBOOT_POLL_PAUSE_MILLISECONDS` the pause between two attempts,
+///  `REBOOT_TIMEOUT_MILLISECONDS` the bound the reboot command may take,
+///  and `TIMINGS_BOOT_FIRST_LOG` the name of the guest log the script writes.
+///  Their sibling `TIMINGS_LOG` in the same module names the timing arm's log.
+/// Why:
+///  every loop and command below takes its limit and its log name from these declarations,
+///  so the arm waits the same way the captured TypeScript did.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ARM_TIMEOUT_MILLISECONDS, REBOOT_POLL_PAUSE_MILLISECONDS, REBOOT_POLL_TIMEOUT_MILLISECONDS, REBOOT_POLLS, REBOOT_TIMEOUT_MILLISECONDS, TIMINGS_BOOT_FIRST_LOG } from './check-guest-start-probe-fixture.ts';
+/// ```
 use crate::check_guest_start_probe_fixture::{
     ARM_TIMEOUT_MILLISECONDS,
     REBOOT_POLL_PAUSE_MILLISECONDS,
@@ -17,12 +57,100 @@ use crate::check_guest_start_probe_fixture::{
     REBOOT_TIMEOUT_MILLISECONDS,
     TIMINGS_BOOT_FIRST_LOG,
 };
+/// What:
+///  `timings_boot_first_script` builds the script that loads the ZFS modules and the pool,
+///  then runs the probe once right after the import and then in alternating probe
+///  and control rounds.
+///  Its sibling `timings_script` in the same module builds the warm,
+///  cold and namespace-scale timing script.
+/// Why:
+///  the rebooted guest runs exactly this script,
+///  and its measurement lines are what the arm publishes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { timingsBootFirstScript } from './check-guest-start-probe-scripts-timings.ts';
+/// ```
 use crate::check_guest_start_probe_scripts_timings::timings_boot_first_script;
+/// What:
+///  `ProgramRunner` is the injectable runner that starts one program with an argument array and answers how it ended.
+///  Its sibling in the same module is the production implementation over the shared program supervisor.
+/// Why:
+///  both the poll loop and the script start below are generic over it so a test can
+///  drive the reboot and its polls without starting `mvm`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ProgramRunner } from '@monochromatic-dev/git-policy-cli-container-tests/guest-execution-program-runner';
+/// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunner;
+/// What:
+///  `status_of` asks one host command for its exit status only and drops its output.
+///  Its sibling `answer_of_host_command` in the same module keeps what the query printed.
+/// Why:
+///  the poll below only needs to know whether `true` in the guest exited zero,
+///  and the reboot command's status is the only thing the arm reads from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { statusOf } from '@monochromatic-dev/git-policy-cli-container-tests/guest-execution-step-commands';
+/// ```
 use git_policy_cli_container_tests::guest_execution_step_commands::status_of;
+/// What:
+///  `GuestChosen` is the host-side identity of one guest run:
+///  the guest name it drives and the folder its host logs land in.
+///  Its sibling `GuestFacts` is the same pair under a narrower name.
+/// Why:
+///  the request builder below names the guest through that record,
+///  and the timeout refusal names it too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestChosen } from '@monochromatic-dev/git-policy-cli-container-tests/guest-script-chosen-run';
+/// ```
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
+/// What:
+///  `GuestScriptRefusal` is the one failure type of a guest script step:
+///  the sentence it carries and which error class it stands for,
+///  `GuestDriverError` or a plain `Error`.
+///  Its sibling `GuestScriptRefusalKind` names those two classes alone.
+/// Why:
+///  the poll and the arm return this type,
+///  and the guest that never answers earns its plain kind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestScriptRefusal } from '@monochromatic-dev/git-policy-cli-container-tests/guest-script-refusal';
+/// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
+/// What:
+///  `GuestHostCommandRequest` describes one host query run without a log:
+///  the program,
+///  its argument words and the bound it may take.
+///  Its sibling `GuestStepCommandRequest` in the same module adds a log folder and log name.
+/// Why:
+///  the reboot and each poll below are host queries whose output the arm discards,
+///  so they are passed as this request shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestHostCommandRequest } from '@monochromatic-dev/git-policy-cli-container-tests/guest-script-step-ending';
+/// ```
 use git_policy_cli_container_tests::guest_script_step_ending::GuestHostCommandRequest;
+/// What:
+///  `Duration` is a span of time a thread can sleep for,
+///  built from a count of whole seconds and nanoseconds.
+///  Its sibling in the standard library is `Instant`,
+///  which measures a moment rather than a span.
+/// Why:
+///  the production pause between two polls sleeps for the `i64` milliseconds constant,
+///  and `Duration::from_millis` takes only an unsigned `u64`,
+///  so the conversion below is needed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await new Promise((resolve) => setTimeout(resolve, milliseconds));
+/// ```
 use std::time::Duration;
 
 /// Build one host request naming `mvm exec <guest> -- <tail words>`.

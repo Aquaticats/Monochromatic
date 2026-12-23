@@ -27,7 +27,31 @@
 /// ```
 use clap::Parser;
 
+/// Import the reporter that prints kept guests and errors.
+///
+/// What:
+///     `TerminalGuestRunReporter` prints kept guests on stdout and errors on stderr;
+///     its sibling a silent reporter would hide a kept guest a person must remove.
+/// Why:
+///     the binary prints the captured whole-run lines a person reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TerminalGuestRunReporter } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_execution_whole_run::TerminalGuestRunReporter;
+/// Import the typed refusal of the guest script helpers.
+///
+/// What:
+///     `GuestScriptRefusal` keeps the refusal's own class name and sentence;
+///     its sibling a bare `String` would lose the class name captured refusals compare.
+/// Why:
+///     the binary prints the refusal's name and sentence before exiting 1.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GuestScriptRefusal } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 /// Import the driver entry point and default log folder.
 /// What:

@@ -9,39 +9,94 @@
 //! await import('./e2e/removal-lineage-proof-guest.ts');
 //! ```
 
-// What: The shared supervisor runner and terminal run reporter.
-// Why: Production uses the accepted process supervisor and captured output lines.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { spawn } from 'node:child_process';
-// ```
+/// What:
+/// The shared supervisor runner and terminal run reporter.
+/// Why:
+/// Production uses the accepted process supervisor and captured output lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn } from 'node:child_process';
+/// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::SupervisorProgramRunner;
+/// Import the reporter that prints kept guests and errors.
+///
+/// What:
+///     `TerminalGuestRunReporter` prints kept guests on stdout and errors on stderr;
+///     its sibling a silent reporter would hide a kept guest a person must remove.
+/// Why:
+///     the binary prints the whole-run lines a person reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TerminalGuestRunReporter } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_execution_whole_run::TerminalGuestRunReporter;
 
-// What: The shared prepared-guest state.
-// Why: The shared folder preparation happens once per process for one guest.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const prepared = new Set<string>();
-// ```
+/// What:
+/// The shared prepared-guest state.
+/// Why:
+/// The shared folder preparation happens once per process for one guest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const prepared = new Set<string>();
+/// ```
 use git_policy_cli_container_tests::guest_script_shared_folder::PreparedGuests;
 
-// What: The reusable removal-lineage CLI entry and its error record.
-// Why: The binary only reads process arguments/environment and reports the result.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // removal-lineage-proof-guest.ts command line
-// ```
+/// What:
+/// The reusable removal-lineage CLI entry and its error record.
+/// Why:
+/// The binary only reads process arguments/environment and reports the result.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // removal-lineage-proof-guest.ts command line
+/// ```
 use git_policy_cli_e2e::check_guest_removal_lineage_cli::{
     GuestRemovalLineageCliError,
     run_removal_lineage_cli,
 };
+/// Import the reader of the repository package folder.
+///
+/// What:
+///     `package_root_of_this_checkout` answers the repository package folder holding every wrapper crate snapshot entry;
+///     its sibling reading the working directory would fail when the run starts elsewhere.
+/// Why:
+///     the driver is given the repository package folder it resolves its snapshot entries from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { packageRootOfThisCheckout } from './check-guest-removal-lineage-driver.ts';
+/// ```
 use git_policy_cli_e2e::check_guest_removal_lineage_driver::package_root_of_this_checkout;
+/// Import the runner a check home names for this driver's children.
+///
+/// What:
+///     `supervisor_runner_from_process_check_home` responds to a named CHECK_HOME with that
+///     check's complete child environment and otherwise returns the process-inheriting runner;
+///     its sibling a bare runner would ignore the check home a test names.
+/// Why:
+///     the binary binds every child it starts through this one call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { supervisorRunnerFromProcessCheckHome } from './guest-check-home.ts';
+/// ```
 use git_policy_cli_e2e::guest_check_home::supervisor_runner_from_process_check_home;
-
+/// Import the owned filesystem path type.
+///
+/// What:
+///     `PathBuf` is an owned,
+///     growable filesystem path and `Path` its borrowed sibling;
+///     its sibling a `String` would lose the platform's own path handling.
+/// Why:
+///     the binary holds the package folder it hands the driver as an owned path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// ```
 use std::path::PathBuf;
 
 /// Run one removal-lineage driver command line.

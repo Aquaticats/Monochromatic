@@ -11,6 +11,17 @@
 //! statusOf({ printed }); nonEmptyLines({ listed }); countsOfJournalLines({ journal });
 //! ```
 
+/// What:
+///  `parse_javascript_number` reads a number by JavaScript's rules,
+///  and `trim_javascript_whitespace` trims both ends by the whitespace set JavaScript uses.
+///  Their sibling `str::parse` would reject what JavaScript accepts and `str::trim` follows a different whitespace set.
+/// Why:
+///  the status line is read and the listing lines are trimmed the way the proof's TypeScript form did.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const number = Number(text); const line = candidate.trim();
+/// ```
 use crate::rented_options_javascript_text::{
     parse_javascript_number,
     trim_javascript_whitespace,

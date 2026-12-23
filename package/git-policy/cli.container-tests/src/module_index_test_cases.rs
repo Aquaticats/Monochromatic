@@ -83,6 +83,7 @@ pub(crate) struct OwnedSplitInput {
     pub(crate) preambles: BTreeMap<String, Vec<String>>,
 }
 
+/// Lends the borrowed split options over this owned input so the real split functions can read it without copying.
 impl OwnedSplitInput {
     /// Return the borrowed split options over this owned input.
     pub(crate) fn options(&self) -> OneIndexPerTargetFolderOptions<'_> {

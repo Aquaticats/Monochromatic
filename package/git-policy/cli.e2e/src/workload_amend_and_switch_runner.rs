@@ -61,6 +61,19 @@ use crate::concurrent_worker_process::{
 /// Promise<ProcessOutcome>
 /// ```
 use std::future::Future;
+/// What:
+///  `Pin` fixes a value at its address in memory,
+///  so a future holding a borrowed reference can be polled without moving it.
+///  Its sibling `Box` alone moves the value when it is moved,
+///  which a self-referencing future cannot survive.
+/// Why:
+///  `Pin<Box<...>>` lets the runner trait below return an object-safe future that
+///  borrows the process and command for the whole async call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // JS engines move their promises freely; Rust needs Pin for this.
+/// ```
 use std::pin::Pin;
 
 /// What:

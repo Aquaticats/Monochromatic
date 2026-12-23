@@ -112,19 +112,20 @@ use serde::{
     Deserialize,
     Serialize,
 };
-/// Import the ordered path-to-text map and path types.
+/// Import the ordered path-to-text map.
+use std::collections::BTreeMap;
+/// Import the borrowed and owned path types.
+///
 /// What:
-///  `BTreeMap` keeps source paths in deterministic order,
-///  `Path` is a borrowed path view and `PathBuf` owns stored paths.
-///  The sibling `HashMap` would make the report order depend on hashing.
+///     `Path` is a borrowed filesystem path and `PathBuf` its owned sibling;
+///     `BTreeMap` keeps source paths in deterministic order.
 /// Why:
-///  The API reads borrowed paths and keeps an ordered source text map.
+///     the package facts read borrowed paths and keep one owned path per source.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // ReadonlyMap<string, string> keyed by absolute source paths.
 /// ```
-use std::collections::BTreeMap;
 use std::path::{
     Path,
     PathBuf,

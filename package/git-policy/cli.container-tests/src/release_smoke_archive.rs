@@ -107,14 +107,20 @@ use std::fs;
 /// await mkdir(parentFolder, { recursive: true, mode: 0o700 });
 /// ```
 use std::os::unix::fs::DirBuilderExt;
+/// Import the borrowed and owned path siblings:
+/// `Path` reads the extracted folder,
+/// while `PathBuf` owns the scratch folder the guard removes on drop.
 use std::path::{
     Path,
     PathBuf,
 };
+/// Import the atomic counter and its ordering,
+/// which give each scratch folder its own number within this process.
 use std::sync::atomic::{
     AtomicU64,
     Ordering,
 };
+/// Import the wall clock pieces that contribute the time part of each scratch folder's name.
 use std::time::{
     SystemTime,
     UNIX_EPOCH,
@@ -221,6 +227,7 @@ pub struct ExtractedArchive {
     folder: PathBuf,
 }
 
+/// Removes the extraction folder and everything in it when the caller's scope ends.
 impl Drop for ExtractedArchive {
     /// What:
     ///  `drop` removes the extraction folder and everything in it.
@@ -255,11 +262,19 @@ impl Drop for ExtractedArchive {
 #[derive(Debug)]
 pub enum ReleaseSmokeArchiveError {
     /// The archive was refused.
-    Refused(ReleaseSmokeError),
+    Refused(
+        /// The refusal naming the archive the smoke step found unfit.
+        ReleaseSmokeError,
+    ),
     /// A host filesystem call failed.
-    Host(std::io::Error),
+    Host(
+        /// The host filesystem failure dropped into this archive error.
+        std::io::Error,
+    ),
 }
 
+/// Exposes the refused-archive error when this value is that variant,
+/// so callers read its kind and sentence.
 impl ReleaseSmokeArchiveError {
     /// What:
     ///  `refused` borrows the refused-archive error when this value is that variant.
@@ -279,7 +294,9 @@ impl ReleaseSmokeArchiveError {
     }
 }
 
+/// Prints the sentence of whichever refusal this archive error carries.
 impl fmt::Display for ReleaseSmokeArchiveError {
+    /// Writes the inner refused-build or host error's own sentence into the formatter.
     fn fmt(
         &self,
         formatter: &mut fmt::Formatter<'_>,
@@ -292,6 +309,7 @@ impl fmt::Display for ReleaseSmokeArchiveError {
     }
 }
 
+/// Exposes the inner host error as the cause so error chains keep why the filesystem call failed.
 impl std::error::Error for ReleaseSmokeArchiveError {
     /// What:
     ///  `source` exposes the inner host error so error chains keep the cause.

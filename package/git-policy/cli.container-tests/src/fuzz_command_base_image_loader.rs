@@ -55,6 +55,19 @@ pub trait BaseImageLoader {
 /// ```
 pub struct HostBaseImageLoader;
 
+/// What:
+///  `impl BaseImageLoader for HostBaseImageLoader` runs each glibc loader path's `--help` through the shared supervisor
+///  and answers the first report it gets;
+///  when none runs it lists each path's failure in one sentence.
+/// Why:
+///  the CLI resolves the host's CPU level the way the TypeScript script did,
+///  by asking the loader for its supported levels.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const path of LOADER_PATHS) { try { return run(path, ['--help']).stdout; } catch (e) { failures.push(...); } }
+/// throw new Error(`No glibc loader produced an x86-64 level report: ${failures.join('; ')}`);
+/// ```
 impl BaseImageLoader for HostBaseImageLoader {
     /// Try each loader path in order and collect the failures.
     fn read_loader_report(
@@ -103,6 +116,16 @@ pub struct FixedBaseImageLoader {
     pub report: Result<String, String>,
 }
 
+/// What:
+///  `impl BaseImageLoader for FixedBaseImageLoader` answers every read with its stored report or failure,
+///  ignoring the runtime it is handed.
+/// Why:
+///  a test selects the CPU level or the unavailable-loader case without starting a loader on the host.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const readLoader = async () => report;
+/// ```
 impl BaseImageLoader for FixedBaseImageLoader {
     /// Return the fixed report clone.
     fn read_loader_report(

@@ -11,13 +11,65 @@
 //! await runCommand({ command, args, capture: true, allowFailure, deadlineMilliseconds });
 //! ```
 
+/// What:
+///  `ServiceManagerProofError` is the refusal every proof command and parser returns.
+///  Its sibling a plain `String` would lose the error class the recorded fixtures compare.
+/// Why:
+///  a failed start or a nonzero command surfaces as this one typed error through every proof step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NativeVerificationError } from './native-verification-process.ts';
+/// ```
 use crate::service_manager_proof_error::ServiceManagerProofError;
+/// What:
+///  `output_of_within_bound` runs one prepared child under a total bound and captures its output.
+///  Its sibling the standard library's `output` would wait forever on a hanging command.
+/// Why:
+///  the proof's podman commands end at a ceiling instead of hanging the whole proof run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runCommand } from '@monochromatic-dev/starting-and-watching-programs';
+/// ```
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
+/// What:
+///  `ExitStatusExt` gives a Unix exit status its `signal` method,
+///  the signal number that ended the child.
+///  Its sibling `status.code()` answers only a normal exit record.
+/// Why:
+///  the outcome records the signal number when a child was killed rather than exited.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// child.on('exit', (code, signal) => ...);
+/// ```
 use std::os::unix::process::ExitStatusExt;
+/// What:
+///  `Command` builds a child from a program path and arguments,
+///  and `Stdio` says where its three standard streams point.
+///  Their sibling `Child` (a started handle) is not kept beyond the supervised wait.
+/// Why:
+///  the runner prepares a child whose standard input is a null device before the supervisor starts it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn } from 'node:child_process';
+/// ```
 use std::process::{
     Command,
     Stdio,
 };
+/// What:
+///  `Duration` carries a millisecond bound as a span of time.
+///  Its sibling a bare `u64` would not type-check against the supervisor's signature.
+/// Why:
+///  the shared runner takes its bound as a `Duration`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const deadline = new Date(Date.now() + milliseconds);
+/// ```
 use std::time::Duration;
 
 /// What:
@@ -98,6 +150,16 @@ pub fn program_step_name(program: &str, args: &[String]) -> String {
 #[derive(Clone, Copy, Debug, Default)]
 pub struct RealCommandRunner;
 
+/// What:
+///  `impl ProofCommandRunner for RealCommandRunner` makes the real supervisor runner usable behind the trait object.
+/// Why:
+///  the proof commands take a `&mut dyn ProofCommandRunner`,
+///  and production hands them this value while tests hand a recorded one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class RealCommandRunner implements ProofCommandRunner { ... }
+/// ```
 impl ProofCommandRunner for RealCommandRunner {
     /// What:
     ///  `run_program` starts one program with null input and bounded output capture.

@@ -24,7 +24,29 @@ use crate::source_move_index_types::{
     LIBRARY_SENTENCE_PREFIX,
     LIBRARY_SENTENCE_SUFFIX,
 };
+/// What:
+///  `FilePlacement` is one placed file's source,
+///  target folder,
+///  module and shelf.
+///  Its sibling `PlacementAnswer` holds every placement of one read.
+/// Why:
+///  the shelf's top docs sentence reads the placement's shelf and target folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const placement: FilePlacement = answer.placements[0];
+/// ```
 use crate::source_placement::FilePlacement;
+/// What:
+///  `TheGroupOfEachTargetFolder` is the recorded group of every target folder a move writes to.
+///  Its sibling `FilePlacement` carries one file's shelf rather than each folder's group.
+/// Why:
+///  a shelf's doc sentence names its group from that record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const group: TheGroupOfEachTargetFolder = { ... };
+/// ```
 use crate::source_placement_group_record::TheGroupOfEachTargetFolder;
 
 /// Split one sentence at every comma or colon followed by whitespace.

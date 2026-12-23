@@ -20,6 +20,11 @@
 //! - `styles_of_text_and_colours.rs`:
 //!   parses Starship style words into ANSI SGR attributes and paints text,
 //!   optionally dimmed.
+//! - `segment_texts_of_git_clock_shell_and_exit_status.rs`:
+//!   builds the git,
+//!   clock,
+//!   duration,
+//!   shell and exit-status segment texts from Starship 1.28.0's default style.
 //! - `starships_look_of_each_segment.rs`:
 //!   builds each segment's visible text from Starship 1.28.0's default style,
 //!   symbol and format,
@@ -39,6 +44,7 @@
 //! // rendering_the_prompt/index.ts
 //! export * from './what_render_is_given_and_gives';
 //! export * from './styles_of_text_and_colours';
+//! export * from './segment_texts_of_git_clock_shell_and_exit_status';
 //! export * from './starships_look_of_each_segment';
 //! export * from './drawing_the_rows_from_the_parts';
 //! export * from './rendering_the_prompt_from_the_command_line';
@@ -51,6 +57,12 @@ pub mod what_render_is_given_and_gives;
 /// Starship style strings parsed into ANSI SGR attributes,
 /// and painting.
 pub mod styles_of_text_and_colours;
+
+/// The git,
+/// clock,
+/// duration,
+/// shell and exit-status segment texts.
+pub mod segment_texts_of_git_clock_shell_and_exit_status;
 
 /// Starship 1.28.0's default look for every segment,
 /// with the no-nerd-font preset and the owner's shell names,

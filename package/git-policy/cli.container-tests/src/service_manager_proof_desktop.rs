@@ -10,12 +10,56 @@
 //! startDesktop({ machine, probeDeadline }); desktop({ machine }); reloads({ machine });
 //! ```
 
+/// What:
+///  `CONTAINER_RUNTIME_DIRECTORY` is the account runtime folder inside a proof container
+///  and `MANAGER_LOG_PATH` is the log file its fixture user manager writes reload records to.
+///  Their sibling typing the paths again here would drift from the scripts that write them.
+/// Why:
+///  the start script writes the two unit files under that folder and `reloads` reads that log file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const containerRuntimeDirectory = '/run/user/0'; export const managerLogPath = '/run/user/0/user-manager.log';
+/// ```
 use crate::service_manager_proof_constants::{
     CONTAINER_RUNTIME_DIRECTORY,
     MANAGER_LOG_PATH,
 };
+/// What:
+///  `ProofContext` is the effectful handle every step receives:
+///  runner,
+///  printer,
+///  sleeper and started containers.
+///  Its sibling module globals would share one machine list between proof runs.
+/// Why:
+///  each desktop read and start runs through the context's injected command seam.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await context.inside({ machine, script });
+/// ```
 use crate::service_manager_proof_context::ProofContext;
+/// What:
+///  `ServiceManagerProofError` is the refusal returned when the stand-in cannot be read or started.
+///  Its sibling a plain `String` would not carry the error class captured outcomes name.
+/// Why:
+///  both functions below return it so a failed `podman exec` reaches the proof typed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new NativeVerificationError(message);
+/// ```
 use crate::service_manager_proof_error::ServiceManagerProofError;
+/// What:
+///  `Machine` names the one disposable container a proof step asks.
+///  Its sibling a bare container string would lose the unit count the proof holds.
+/// Why:
+///  every desktop read and start names its machine in the `podman exec` it builds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Machine = { readonly container: string; readonly units: number };
+/// ```
 use crate::service_manager_proof_machine_types::Machine;
 
 /// What:

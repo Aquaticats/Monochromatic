@@ -43,14 +43,16 @@ use crate::c_gradle_terraform_package_fixtures::machine_with_variables;
 use crate::c_gradle_terraform_package_fixtures::write_bytes;
 use crate::c_gradle_terraform_package_fixtures::write_file;
 
-/// One byte past Starship's 100 MiB file read bound, from Starship v1.28.0 `src/utils/mod.rs:46`.
+/// One byte past Starship's 100 MiB file read bound,
+/// from Starship v1.28.0 `src/utils/mod.rs:46`.
 const ONE_BYTE_PAST_STARSHIPS_FILE_BOUND: u64 = 100 * 1024 * 1024 + 1;
 /// A wait far shorter than any test's command limit.
 const SHORT_WAIT: Duration = Duration::from_millis(100);
 /// A command limit for a stand-in that must be ended by cancellation.
 const CANCELLABLE_LIMIT: Duration = Duration::from_secs(3);
 
-/// The folder scan lists files, folders and both extensions of a compound name,
+/// The folder scan lists files,
+/// folders and both extensions of a compound name,
 /// while hidden files contribute no extension.
 #[test]
 fn folder_scan_classifies_files_folders_and_extensions() {
@@ -94,7 +96,9 @@ fn current_folder_file_read_requires_the_scanned_name() {
     assert_eq!(read_a_current_folder_file(&folder.join("absent"), "x"), None);
 }
 
-/// The bounded file reader returns text, refuses a folder, reports a missing file and refuses a huge file.
+/// The bounded file reader returns text,
+/// refuses a folder,
+/// reports a missing file and refuses a huge file.
 #[test]
 fn bounded_file_reader_handles_each_file_shape() {
     let scratch = ScratchFolder::new();
@@ -399,7 +403,10 @@ fn c_compiler_output_parser_handles_each_hint_shape() {
     assert_eq!(parse_c_compiler_output("version 1.2 only\n"), None);
 }
 
-/// The C reader tries cc, then gcc, then clang, and stops at the first successful command.
+/// The C reader tries cc,
+/// then gcc,
+/// then clang,
+/// and stops at the first successful command.
 #[test]
 fn c_compiler_reader_tries_each_command_in_turn() {
     let scratch = ScratchFolder::new();
@@ -473,7 +480,8 @@ fn gradle_properties_parser_handles_each_shape() {
     );
 }
 
-/// The Gradle reader reads a wrapper only when the working folder has a gradle child, and walks ancestors when asked.
+/// The Gradle reader reads a wrapper only when the working folder has a gradle child,
+/// and walks ancestors when asked.
 #[test]
 fn gradle_reader_honors_gradle_folder_and_recursion() {
     let scratch = ScratchFolder::new();

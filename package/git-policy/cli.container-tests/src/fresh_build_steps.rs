@@ -106,6 +106,19 @@ use std::fs;
 /// // const packageDirectory = await realpath(request.packageDirectory);
 /// ```
 use std::io::ErrorKind;
+/// Import the borrowed and owned path types.
+///
+/// What:
+///     `Path` borrows the compile-time manifest directory,
+///     and `PathBuf` owns the sibling wrapper directory beside it;
+///     its sibling `&Path` would borrow a local join.
+/// Why:
+///     the package directory is canonicalized and then held as a `PathBuf` for every child.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const packageDirectory = await realpath(request.packageDirectory);
+/// ```
 use std::path::{
     Path,
     PathBuf,
@@ -179,6 +192,15 @@ pub enum Profile {
     Release,
 }
 
+/// What:
+///  `impl Profile` answers the target subdirectory Cargo puts a profile's final artifacts in.
+/// Why:
+///  the build step joins it under the target directory to name the artifact path it checks for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// profile === 'dev' ? 'debug' : 'release';
+/// ```
 impl Profile {
     /// What:
     ///  `directory` returns the subdirectory Cargo puts this profile's final artifacts in.

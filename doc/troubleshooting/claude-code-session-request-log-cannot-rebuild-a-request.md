@@ -2,8 +2,11 @@
 
 Unapproved and non-final.
 Written 2026-12-20T17:00:00-05:00 by one Pi run from the 2026-12-20 handover records and the package source.
-No independent reviewer checked it, and the owner has not accepted it.
-What was checked: the named unit tests passed, and the handover records that measured real session files.
+No independent reviewer checked it,
+and the owner has not accepted it.
+What was checked:
+the named unit tests passed,
+and the handover records that measured real session files.
 What is open is listed under "What the package leaves open".
 Evidence citations name records in `doc/handover/claude-code-mcp-advisor-grilling-evidence/` by file name;
 package source citations use the full path at first mention and the file name after.
@@ -48,27 +51,34 @@ When no request can be compared the command returns one of two statuses with a f
   }
 ```
 
-The other status is `no-comparable-request`, whose message says
+The other status is `no-comparable-request`,
+whose message says
 `every replayed request names a message hash with no api-request-blob record.`
 (`conversation-against-request-log.ts:161-171`).
 Exit status is 2 for either no-comparable status and for wrong arguments
-(`check-session-transcript-against-request-log.ts:27-29`, `:78-84`).
+(`check-session-transcript-against-request-log.ts:27-29`,
+`:78-84`).
 
 ## Root cause
 
 Claude Code 2.1.353 is distributed as a compiled ELF binary at `~/.local/share/claude/versions/2.1.353`;
-its source is not published, and no hosted selection link exists for the local binary.
+its source is not published,
+and no hosted selection link exists for the local binary.
 The field names appear in its bundled string table
 (`grep -abo 'api-request-blob' ~/.local/share/claude/versions/2.1.353` finds one at byte 99347351),
 and the record shapes and request log in this section come from real session files written by that version.
 
-The prior comparison, that event text in a request could be matched line for line against the record,
-was wrong: the `nonce` attribute on the `<event>` tag is stamped at each delivery and kept by no record
+The prior comparison,
+that event text in a request could be matched line for line against the record,
+was wrong:
+the `nonce` attribute on the `<event>` tag is stamped at each delivery and kept by no record
 (`probes-of-the-server-environment-and-the-session-fork.md:608-611`).
 
 ### The request log replay loses messages with no blob
 
-An `api-request` record carries `keep`, `tail`, `thread` and other request fields,
+An `api-request` record carries `keep`,
+`tail`,
+`thread` and other request fields,
 and an `api-request-blob` record carries `hash` and `message`.
 The shape record gives them at lines 11-99 of
 `doc/handover/claude-code-mcp-advisor-grilling-evidence/shapes-of-the-records-in-an-interactive-code-mode-session.txt`.
@@ -159,7 +169,8 @@ function withoutEventNonces({ text, }: {
 ```
 
 It applies that removal to both the request text and the returned texts
-(`request-log-text-matching.ts:304-324`, `request-log-text-matching.ts:415-444`).
+(`request-log-text-matching.ts:304-324`,
+`request-log-text-matching.ts:415-444`).
 The recorded session's command first reported every `Poll` result with events as different
 because the opening tags of events differed in that attribute
 (`probes-of-the-server-environment-and-the-session-fork.md:608-611`).
@@ -170,7 +181,8 @@ A queued notice is recorded without the `<event ...>` frame around it,
 so after the nonce is removed a whole line can still differ from the event text.
 The comparison therefore looks for the whole line,
 then for the text after the opening event tag when that line starts with `<event `
-(`request-log-text-matching.ts:43-49`, `request-log-text-matching.ts:337-362`):
+(`request-log-text-matching.ts:43-49`,
+`request-log-text-matching.ts:337-362`):
 
 ```ts
 // package/claude-code-plugin/session-transcript/src/request-log-text-matching.ts:337-362
@@ -208,18 +220,25 @@ The comparison reads the session file's known records in file order,
 replays the requests,
 and selects only a request whose every hash has a blob
 (`package/claude-code-plugin/session-transcript/src/api-request-log-reading.ts:119-153`,
-`api-request-log-reading.ts:200-273`, `api-request-log-reading.ts:341-391`).
+`api-request-log-reading.ts:200-273`,
+`api-request-log-reading.ts:341-391`).
 `early` selects the last complete request before the first request with a missing blob,
 `first-after-latest-compaction` selects the first complete request after the latest boundary,
 and `latest` selects the last complete request
-(`api-request-log-reading.ts:322-326`, `api-request-log-reading.ts:341-391`).
+(`api-request-log-reading.ts:322-326`,
+`api-request-log-reading.ts:341-391`).
 
 It finds the newest conversation record written before the chosen request
 (`api-request-log-reading.ts:407-439`),
 runs `readConversationContext` up to that record
 (`package/claude-code-plugin/session-transcript/src/conversation-against-request-log.ts:172-193`),
-and compares tool calls, results, thinking, model text, user- and system-role texts,
-extra returned texts, owner provenance and layer skips
+and compares tool calls,
+results,
+thinking,
+model text,
+user- and system-role texts,
+extra returned texts,
+owner provenance and layer skips
 (`conversation-against-request-log.ts:194-286`).
 The verdict is `agreement` only when `disagreementKinds` is empty
 (`conversation-against-request-log.ts:262-264`).
@@ -262,19 +281,22 @@ The conversation layer the check reads from works backwards from the end of the 
 The check command itself replays the log in file order because `keep` and `tail` name earlier requests,
 so its own read is file-wide
 (`api-request-log-reading.ts:119-153`).
-It is a check run on a session file, not the live conversation reader
+It is a check run on a session file,
+not the live conversation reader
 (`conversation-against-request-log.ts:1-6`).
 
 ## Verification
 
-Version under test: Claude Code 2.1.353 (`claude --version` on 2026-12-20),
+Version under test:
+Claude Code 2.1.353 (`claude --version` on 2026-12-20),
 installed at `~/.local/share/claude/versions/2.1.353`,
 and `@monochromatic-dev/claude-code-plugin-session-transcript` 0.0.6
 (`package/claude-code-plugin/session-transcript/package.json`).
 The record evidence was read from real sessions of Claude Code on 2026-12-20;
 no saved Claude Code session was opened in this run.
 
-Harness: build the package and check one session file at the three request selectors:
+Harness:
+build the package and check one session file at the three request selectors:
 
 ```sh
 # doc/troubleshooting/claude-code-session-request-log-cannot-rebuild-a-request.md
@@ -287,11 +309,15 @@ node package/claude-code-plugin/session-transcript/dist/final/node/cli.mjs \
   --request latest /path/to/session.jsonl
 ```
 
-Exit status 0 is agreement, 1 is disagreement,
+Exit status 0 is agreement,
+1 is disagreement,
 and 2 is no comparable request or wrong arguments
 (`package/claude-code-plugin/session-transcript/src/check-session-transcript-against-request-log.ts:19-29`,
 `check-session-transcript-against-request-log.ts:78-84`).
-The output holds counts, kinds, booleans and fixed messages only, never session text
+The output holds counts,
+kinds,
+booleans and fixed messages only,
+never session text
 (`package/claude-code-plugin/session-transcript/src/check-session-transcript-against-request-log.ts:86-108`).
 
 Unit suite for the package:
@@ -306,7 +332,8 @@ pants --no-pantsd export-codegen //package/claude-code-plugin/session-transcript
 - A hand-built fixture agrees and the report carries no session text.
   Unit test "agrees on a hand-built fixture and keeps session text out of the report" passes
   (`package/claude-code-plugin/session-transcript/src/check-conversation-against-request-log.unit.test.ts:455`).
-- Poll event text held beside the result is accepted, and a harness-added `Poll` call is handled.
+- Poll event text held beside the result is accepted,
+  and a harness-added `Poll` call is handled.
   Unit test "accepts poll event text held beside the result and a harness-added Poll call" passes
   (`check-conversation-against-request-log.unit.test.ts:698`).
 - A request text assembled from several returned texts and a result text held inside the returned payload
@@ -314,7 +341,8 @@ pants --no-pantsd export-codegen //package/claude-code-plugin/session-transcript
   Unit test "matches assembled system text and result text held inside the returned payload" passes
   (`check-conversation-against-request-log.unit.test.ts:849`).
 - The three selectors and the no-request and no-comparable statuses are covered by the tests at
-  `check-conversation-against-request-log.unit.test.ts:971`, `:1078` and `:1120`.
+  `check-conversation-against-request-log.unit.test.ts:971`,
+  `:1078` and `:1120`.
 - On the recorded session the command reported agreement at the early request,
   at the first request after the compaction and at the latest request
   (`probes-of-the-server-environment-and-the-session-fork.md:604-607`).
@@ -331,11 +359,13 @@ pants --no-pantsd export-codegen //package/claude-code-plugin/session-transcript
   (`probes-of-the-server-environment-and-the-session-fork.md:608-611`).
 - Requiring the whole `<event ...>` line fails for a queued notice,
   which holds the event text without the event frame
-  (`request-log-text-matching.ts:43-49`, `request-log-text-matching.ts:337-362`).
+  (`request-log-text-matching.ts:43-49`,
+  `request-log-text-matching.ts:337-362`).
 - Rebuilding requests from the log loses every request that names a hash with no blob
   (`probes-of-the-server-environment-and-the-session-fork.md:447-452`).
 - Comparing only message counts fails because the layer splits one request message's blocks
-  into separate messages: at the first request after the compaction the report's message counts differ
+  into separate messages:
+  at the first request after the compaction the report's message counts differ
   (`the-mended-parser-compared-with-the-request-log.txt:62-63`).
 - Reading the session file whole for a live conversation ran out of a 4 GB heap on a real folder
   (`probes-of-the-server-environment-and-the-session-fork.md:539-542`).
@@ -359,7 +389,8 @@ The package's check command and library are the workaround:
   `request-log-text-matching.ts:364-401`).
 - A request text may be assembled from returned texts of at least the minimum piece length,
   and a result text inside the returned payload is accepted
-  (`request-log-text-matching.ts:8-15`, `request-log-text-matching.ts:175-222`;
+  (`request-log-text-matching.ts:8-15`,
+  `request-log-text-matching.ts:175-222`;
   `request-log-tool-results-comparison.ts:270-287`).
 - The report compares owner provenance:
   a `user` record with `origin.kind: human`,
@@ -371,19 +402,24 @@ The package's check command and library are the workaround:
 Tradeoffs:
 
 - Only a request whose every hash has a blob can be compared;
-  an incomplete request is not checked, and if none is complete the command exits 2.
+  an incomplete request is not checked,
+  and if none is complete the command exits 2.
 - Nonce differences are ignored everywhere in event tags.
-  That is intended for a delivery stamp, and a difference that lies only in a nonce value is not flagged.
+  That is intended for a delivery stamp,
+  and a difference that lies only in a nonce value is not flagged.
 - When a result text has a line of the substantive length,
   shorter lines are not checked;
   a difference in a short line is missed when longer lines match
   (`request-log-text-matching.ts:289-324`).
 - A `Poll` result is checked by line membership anywhere in the returned texts,
-  not by line order, and a result text inside the returned payload is accepted by substring containment
-  (`request-log-tool-results-comparison.ts:270-287`, `request-log-text-matching.ts:337-401`).
+  not by line order,
+  and a result text inside the returned payload is accepted by substring containment
+  (`request-log-tool-results-comparison.ts:270-287`,
+  `request-log-text-matching.ts:337-401`).
 - A system-role text assembled from returned pieces needs pieces of at least the minimum assembled length;
   a genuine assembled text with a shorter piece is not recognized
-  (`request-log-text-matching.ts:8-15`, `request-log-text-matching.ts:175-222`).
+  (`request-log-text-matching.ts:8-15`,
+  `request-log-text-matching.ts:175-222`).
 - The check command reads the whole log in file order,
   unlike the conversation layer's read from the end;
   its cost is file-wide (`api-request-log-reading.ts:119-153`).
@@ -406,7 +442,8 @@ Tradeoffs:
 
 ## Upstream filing decision
 
-Exempt: `.out-of-scope/claude-code-upstream-bugs.md` says this project does not file or track Claude Code bugs upstream.
+Exempt:
+`.out-of-scope/claude-code-upstream-bugs.md` says this project does not file or track Claude Code bugs upstream.
 Walking the checks anyway:
 
 1.  Upstream's fault:
@@ -427,14 +464,18 @@ Nothing to file.
 
 - Requests with any missing blob cannot be compared;
   the log cannot rebuild them.
-- The nonce removal, the substantive-line length and the minimum assembled-piece length
+- The nonce removal,
+  the substantive-line length and the minimum assembled-piece length
   are matching rules taken from the recorded evidence;
   a different message shape could need another rule.
 - The replay ignores the `thread` field and `previous_message_id`,
   and follows only `keep` and `tail`;
-  the recorded session held `create`, `continue` and `none` thread shapes
+  the recorded session held `create`,
+  `continue` and `none` thread shapes
   (`doc/handover/claude-code-mcp-advisor-grilling-evidence/the-first-request-after-a-compaction-mapped-to-the-session-records.txt:2`).
 - The comparison reads the whole log in file order and holds the line records in memory;
-  it is a check, not the live conversation reader.
-- One session was compared, with one compaction
+  it is a check,
+  not the live conversation reader.
+- One session was compared,
+  with one compaction
   (`probes-of-the-server-environment-and-the-session-fork.md:532-533`).

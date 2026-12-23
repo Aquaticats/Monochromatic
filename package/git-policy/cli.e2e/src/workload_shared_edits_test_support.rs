@@ -98,6 +98,12 @@ use crate::scenario_file_hunks::SHARED_PATH;
 /// import type { ReferenceRow } from './workload_shared_edits_reference_fixtures.ts';
 /// ```
 use crate::workload_shared_edits::OVERLAPPING_HUNKS_SCENARIO;
+/// What:
+/// `ReferenceDocument`,
+/// `ReferenceRepositoryOptions` and `ReferenceRow` are the typed reference fixture document,
+/// its option record and one case row.
+/// Why:
+/// the conversion builds expected repository options and scratch repositories from one reference row.
 use crate::workload_shared_edits_reference_fixtures::{
     ReferenceDocument,
     ReferenceRepositoryOptions,
@@ -115,7 +121,17 @@ use crate::workload_shared_edits_reference_fixtures::{
 /// import { mkdir, writeFile } from 'node:fs/promises';
 /// ```
 use std::collections::BTreeMap;
+/// What:
+/// `fs` creates directories and writes seed files;
+/// its sibling `std::fs::File` would need manual buffering and closing.
+/// Why:
+/// the test fixture creates its disposable folders and writes seed files.
 use std::fs;
+/// What:
+/// `Path` is a borrowed filesystem path and `PathBuf` an owned growable one;
+/// their sibling `String` would lose platform separator handling.
+/// Why:
+/// the test fixture joins and creates paths under its disposable root.
 use std::path::{
     Path,
     PathBuf,

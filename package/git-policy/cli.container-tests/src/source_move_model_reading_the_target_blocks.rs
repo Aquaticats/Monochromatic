@@ -15,9 +15,30 @@
 use crate::source_placement::SplitIndexPlacement;
 /// Import the target block record the page writes.
 use crate::source_move_model_records::TargetBlock;
+/// What:
+///  `TargetBlockFile` is one target-folder block file row with the sentence under it.
+///  Its sibling `TargetBlock` is the whole block that holds those rows.
+/// Why:
+///  the page reader answers each block's files in this shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const file: TargetBlockFile = { name, sentence };
+/// ```
 use crate::source_move_model_records::TargetBlockFile;
 /// Import the mover's refusal and shared error types.
 use crate::source_move_model_error::SourceFolderMoveRefusalError;
+/// What:
+///  `SourceMoveError` is the one error shape this group's readers return,
+///  carrying each underlying class's name and sentence.
+///  Its sibling `RefusedFile` is one refused file rather than a whole error.
+/// Why:
+///  reading the target blocks file refuses a malformed page through this error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new SourceFolderMoveRefusalError(message);
+/// ```
 use crate::source_move_model_error::SourceMoveError;
 /// Import JavaScript's whitespace trimming for page rows.
 use crate::rented_options_javascript_text::trim_javascript_whitespace;

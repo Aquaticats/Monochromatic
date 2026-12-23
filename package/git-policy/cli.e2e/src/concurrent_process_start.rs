@@ -132,6 +132,19 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 /// spawn(command, args, { detached: true, stdio: [..., 'pipe', 'pipe'] });
 /// ```
 use std::os::fd::OwnedFd;
+/// What:
+///  `CommandExt` is the Unix-only trait that adds `process_group` to the standard command builder,
+///  which puts the started child in a new process group of its own.
+///  Its sibling on the builder is `pre_exec`,
+///  which runs arbitrary code in the child before it starts.
+/// Why:
+///  every wrapper process the suite starts must be its own group leader,
+///  so a timeout or cancellation can kill the whole group and nothing else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// spawn(command, args, { detached: true });
+/// ```
 use std::os::unix::process::CommandExt;
 
 /// Import the standard command builder and stream configuration.

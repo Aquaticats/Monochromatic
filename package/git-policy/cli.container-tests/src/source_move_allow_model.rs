@@ -140,9 +140,33 @@ pub struct AllowLineAnswer {
 #[serde(untagged)]
 pub enum AllowLineResult {
     /// A branch answered the line.
-    Answered(AllowLineAnswer),
+    Answered(
+        /// What:
+        ///     `AllowLineAnswer` is the lines a branch wrote and the proofs it kept beside them.
+        ///     Its sibling `NoAllowLineAnswer` says no branch matched the line at all.
+        /// Why:
+        ///     a `serde(untagged)` serialisation then writes the answer's own object shape.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// type AllowLineResult = AllowLineAnswer;
+        /// ```
+        AllowLineAnswer,
+    ),
     /// No branch answered the line.
-    NotThisLine(NoAllowLineAnswer),
+    NotThisLine(
+        /// What:
+        ///     `NoAllowLineAnswer` is the sentinel value a branch returns when the line is not its shape.
+        ///     Its sibling an `Option` would serialise as `null` rather than the sentinel the fixtures compare.
+        /// Why:
+        ///     dispatch moves on to the next branch only on this value.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// type NoAllowLineAnswer = 'NO_ALLOW_LINE_ANSWER';
+        /// ```
+        NoAllowLineAnswer,
+    ),
 }
 
 /// The explicit spelling of the TypeScript no-answer sentinel.

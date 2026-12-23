@@ -114,6 +114,16 @@ pub trait GitBackend {
 /// ```
 pub struct PlainGitBackend;
 
+/// What:
+///  `impl GitBackend for PlainGitBackend` makes the real `git` runner usable behind the trait object.
+/// Why:
+///  the apply step takes a `&mut dyn GitBackend`,
+///  so production passes this and a test passes a recorded one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class PlainGitBackend implements GitBackend { ... }
+/// ```
 impl GitBackend for PlainGitBackend {
     /// What:
     ///  `run` executes one Git command and maps its exit status and streams to `ProcessFailure`.

@@ -28,16 +28,5 @@ pub struct GuestChosen {
 
 /// Sidecar tests for the chosen guest record.
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn chosen_keeps_the_guest_name_and_log_folder() {
-        let chosen: GuestChosen = GuestChosen {
-            name: String::from("guest-a"),
-            log_dir: String::from("/logs"),
-        };
-        assert_eq!(chosen.name, "guest-a");
-        assert_eq!(chosen.log_dir, "/logs");
-    }
-}
+#[path = "guest_script_chosen_run_tests.rs"]
+mod tests;

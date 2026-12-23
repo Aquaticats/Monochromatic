@@ -86,6 +86,8 @@ pub enum ImageRetentionRefusal {
     },
 }
 
+/// Answers the refusal's class name and its sentence,
+/// telling the added deadline branch from a failed start.
 impl ImageRetentionRefusal {
     /// Answer the stable TypeScript-style class name of this refusal.
     ///
@@ -129,6 +131,7 @@ impl ImageRetentionRefusal {
     }
 }
 
+/// Prints the refusal sentence a person reads.
 impl fmt::Display for ImageRetentionRefusal {
     /// Write the refusal sentence a person reads.
     ///
@@ -189,4 +192,6 @@ impl fmt::Display for ImageRetentionRefusal {
     }
 }
 
+/// Marks the refusal as a standard error so error bounds and `?` accept it;
+/// every method has its default.
 impl std::error::Error for ImageRetentionRefusal {}

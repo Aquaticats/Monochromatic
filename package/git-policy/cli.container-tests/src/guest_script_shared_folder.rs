@@ -15,11 +15,17 @@
 //! // import { ensureTheGuestSharedFolder, forgetPreparedGuests } from './mvm-guest-shared-folder.ts';
 //! ```
 
+/// Import the backend words record whose folder-making command prepares the share and whose shared folder names it.
 use crate::guest_script_backend_words::GuestScriptBackendWords;
+/// Import the chosen guest record naming the guest the folder is prepared in and its log folder.
 use crate::guest_script_chosen_run::GuestChosen;
+/// Import the POSIX join helper so the folder command's log path is built the captured way.
 use crate::guest_script_host_paths::join_posix;
+/// Import the guest driver refusal type a failed folder preparation answers.
 use crate::guest_script_refusal::GuestScriptRefusal;
+/// Import the JavaScript-compatible trimmer so the `mvm` answer is compared as `trim()` leaves it.
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::text_operations_like_javascript::trim_javascript;
+/// Import the hash set that remembers the guest names already prepared in this process.
 use std::collections::HashSet;
 
 /// The log the folder-making command writes.
@@ -42,6 +48,9 @@ pub struct PreparedGuests {
     names: HashSet<String>,
 }
 
+/// Builds the empty prepared set,
+/// clears it,
+/// and adds and checks the guest names prepared in this process.
 impl PreparedGuests {
     /// Empty preparation state,
     /// as a fresh process has.

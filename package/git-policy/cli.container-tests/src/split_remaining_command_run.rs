@@ -68,7 +68,7 @@ pub struct SplitRemainingCommandOutcome {
     pub stderr: String,
 }
 
-// Turn one refusal into the captured refusal outcome.
+/// Turn one refusal into the captured refusal outcome.
 fn refusal_outcome(refusal: &NativeGateError) -> SplitRemainingCommandOutcome {
     return SplitRemainingCommandOutcome {
         status: 1,

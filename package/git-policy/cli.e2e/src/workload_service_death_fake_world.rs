@@ -10,23 +10,80 @@
 //! const world = { events: [], log: '', invocations: [], config };
 //! ```
 
+/// What:
+/// `CommitShapeTrace` is the commit shape trace a non-replay workload carries;
+/// its sibling a replay workload fills its commits and paths.
+/// Why:
+/// the empty trace helper here builds one for workloads that do not read a trace.
 use crate::commit_shape_trace::CommitShapeTrace;
+/// What:
+/// `QueueConnection` is the verdict a queued attempt launcher answers about its service connection.
+/// Why:
+/// the fake configuration defaults to the connected verdict.
 use crate::concurrent_catalog_scenario_queue::QueueConnection;
+/// What:
+/// `RepositoryOptions` is the typed repository option record,
+/// `ScenarioRepository` holds the disposable repository's paths and environments,
+/// and `ScenarioService` (imported as `RepositoryServiceMetadata`) is its service runtime folder;
+/// their sibling the live repository would build real Git folders.
+/// Why:
+/// the disposable repository builder copies this shape from the shared model.
 use crate::concurrent_repository_model::{
     RepositoryOptions,
     ScenarioRepository,
     ScenarioService as RepositoryServiceMetadata,
 };
+/// What:
+/// `Serialize` is the derive trait that turns a value into a serializable form;
+/// its sibling `Deserialize` would read a value instead.
+/// Why:
+/// the recorded service call list serializes into the fixture's JSON shape.
 use serde::Serialize;
+/// What:
+/// `Value` is an owned JSON tree (null,
+/// bool,
+/// number,
+/// string,
+/// array or object);
+/// its sibling a typed record would need one structure per fixture shape.
+/// Why:
+/// the recorded service calls comparison reads the JSON value this module builds.
 use serde_json::Value;
+/// What:
+/// `BTreeMap` is the sorted map type used here for the empty wrapper and real environments;
+/// its sibling `HashMap` would not keep a fixed order.
+/// Why:
+/// the disposable repository's environment maps serialize with sorted keys.
 use std::collections::BTreeMap;
+/// What:
+/// `std::fs` gives plain functions to create folders and write claim files;
+/// its sibling `std::fs::File` would need manual buffering and closing.
+/// Why:
+/// the disposable repository builder creates its folders and writes claim records.
 use std::fs;
+/// What:
+/// `PathBuf` is an owned growable filesystem path;
+/// its sibling `&Path` borrows a path that cannot outlive its owner.
+/// Why:
+/// the fake configuration keeps the Git directory path past the builder call.
 use std::path::PathBuf;
+/// What:
+/// `Arc` is the shared-ownership pointer that lets several stand-ins share one world;
+/// `Mutex` is the mutual-exclusion lock guarding its state and `MutexGuard` the held lock;
+/// their sibling `Rc` and `RefCell` are single-threaded.
+/// Why:
+/// the process,
+/// service and runner stand-ins share one recorded world across threads.
 use std::sync::{
     Arc,
     Mutex,
     MutexGuard,
 };
+/// What:
+/// `tokio::sync::watch` is the broadcast channel carrying one changing boolean value;
+/// its sibling a one-shot channel cannot be read by several waiting receivers.
+/// Why:
+/// the world releases its held queued commit through this channel.
 use tokio::sync::watch;
 
 /// Fixed branch tip object used by the captured stand-in repository.
@@ -79,20 +136,52 @@ pub(crate) struct FakeConfig {
 
 /// Mutable state shared by the stand-ins.
 pub(crate) struct FakeState {
+    /// What:
+    /// `config` is the scenario word and refusal flags this world answers from.
+    /// Why:
+    /// each stand-in reads which captured scenario and which refusals it should apply.
     pub(crate) config: FakeConfig,
+    /// What:
+    /// `events` is the ordered list of service calls the stand-ins recorded.
+    /// Why:
+    /// the controls compare this list against the captured call order.
     pub(crate) events: Vec<ServiceCall>,
+    /// What:
+    /// `log` is the service log text the stand-ins recorded so far.
+    /// Why:
+    /// the controls compare the logged fault and keep lines against the capture.
     pub(crate) log: String,
+    /// What:
+    /// `invocations` is the ordered list of wrapper git argument lists the process recorded.
+    /// Why:
+    /// the controls compare these invocations against the captured wrapper calls.
     pub(crate) invocations: Vec<Vec<String>>,
 }
 
 /// Shared state and release broadcast of one stand-in world.
 pub(crate) struct FakeShared {
+    /// What:
+    /// `state` is the mutex-guarded mutable state every stand-in reads and writes;
+    /// its sibling `RefCell` would not be safe to share across threads.
+    /// Why:
+    /// the service,
+    /// process and runner stand-ins record into one shared state.
     pub(crate) state: Mutex<FakeState>,
+    /// What:
+    /// `release` is the watch sender carrying the held-commit release flag;
+    /// its sibling a one-shot sender cannot be observed by several receivers.
+    /// Why:
+    /// the offset scenario releases its held queued commit through this sender.
     pub(crate) release: watch::Sender<bool>,
 }
 
 /// One sterile stand-in world.
 pub(crate) struct FakeWorld {
+    /// What:
+    /// `shared` is the shared-ownership pointer to the world state and release channel;
+    /// its sibling `Rc` would not be safe to share across threads.
+    /// Why:
+    /// each stand-in built from this world shares the same recorded state.
     pub(crate) shared: Arc<FakeShared>,
 }
 
@@ -104,6 +193,11 @@ pub(crate) fn lock_state(shared: &FakeShared) -> MutexGuard<'_, FakeState> {
     };
 }
 
+/// What:
+/// `impl FakeWorld` holds the constructor and the three recorded-value readers of one world.
+/// Why:
+/// the controls build a world and read back its recorded events,
+/// log and invocations here.
 impl FakeWorld {
     /// Build a world from its configuration.
     pub(crate) fn new(config: FakeConfig) -> Self {
@@ -153,8 +247,23 @@ pub(crate) enum CaseSetup {
 
 /// One disposable repository used by a workload control.
 pub(crate) struct CaseRepository {
+    /// What:
+    /// `_temp` is the temporary directory handle that deletes the case root when dropped;
+    /// its sibling a bare path would leak the folder after the test.
+    /// Why:
+    /// keeping the handle alive keeps the disposable case root on disk for the assertions.
     _temp: tempfile::TempDir,
+    /// What:
+    /// `root` is the owned absolute path of the disposable case root;
+    /// its sibling `&Path` would borrow a path that moves with this record.
+    /// Why:
+    /// the controls join fixture folders and compare normalized messages against this root.
     pub root: PathBuf,
+    /// What:
+    /// `repository` is the disposable scenario repository record with its Git,
+    /// marker and stand-in paths.
+    /// Why:
+    /// the workload runs against the live repository shape this builder assembled.
     pub repository: ScenarioRepository,
 }
 

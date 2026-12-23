@@ -45,11 +45,20 @@ use std::path::Path;
 pub enum SplitProgramDependenciesError {
     /// The placement data,
     /// its tree facts or a source read failed.
-    PlacementTree(SplitPlacementTreeError),
+    PlacementTree(
+        /// The refusal naming the tree facts or data the reader could not read.
+        SplitPlacementTreeError,
+    ),
     /// Placing one file refused the tree.
-    Placement(PlacementError),
+    Placement(
+        /// The refusal naming the file and why no rule placed it.
+        PlacementError,
+    ),
     /// A manifest or source file could not be read.
-    Inputs(SplitPlacementInputsError),
+    Inputs(
+        /// The refusal naming the file or folder the reader could not read.
+        SplitPlacementInputsError,
+    ),
 }
 
 /// What:

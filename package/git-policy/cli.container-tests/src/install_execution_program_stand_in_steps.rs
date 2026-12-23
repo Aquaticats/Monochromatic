@@ -12,20 +12,29 @@
 //! // stand-in pants, chromapm, journalctl and step scripts
 //! ```
 
+/// Import the stand-in helpers:
+/// the lock record text,
+/// the argument-list recorder and the call recorder shared with the sibling stand-ins.
 use super::{
     lock_record_text,
     record_argument_list,
     record_call,
 };
+/// Import the process calls from `rustix` that end a step by signal,
+/// as the deadline and interrupted-step cases need.
 use rustix::process::{
     Signal,
     getpid,
     kill_process,
 };
+/// Import the two file calls:
+/// `read_to_string` reads the lock record back,
+/// and `write` creates the files the tests judge.
 use std::fs::{
     read_to_string,
     write,
 };
+/// Import the exit-code type the stand-in step programs return.
 use std::process::ExitCode;
 
 /// What:

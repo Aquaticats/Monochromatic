@@ -13,25 +13,27 @@
 //! await runRequiredStepCommand(request);
 //! ```
 
-// Import the runner seam and its host answer record.
-// Why: Every command helper here delegates the actual process call to it.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { spawn } from 'node:child_process';
-// ```
+/// Import the runner seam and its host answer record.
+/// Why:
+/// Every command helper here delegates the actual process call to it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn } from 'node:child_process';
+/// ```
 use crate::guest_execution_program_runner::{
     GuestHostCommandOutcome,
     ProgramRunner,
 };
 
-// Import the existing request records and failure helpers.
-// Why: The typed models and refusal text are shared with the pure guest helpers.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { GuestStepCommandRequest } from './mvm-guest-step-command-the-step-ending.ts';
-// ```
+/// Import the existing request records and failure helpers.
+/// Why:
+/// The typed models and refusal text are shared with the pure guest helpers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestStepCommandRequest } from './mvm-guest-step-command-the-step-ending.ts';
+/// ```
 use crate::guest_script_step_ending::{
     GuestHostCommandAnswer,
     GuestHostCommandRequest,
@@ -40,13 +42,14 @@ use crate::guest_script_step_ending::{
     run_required_step_command as run_required_with,
 };
 
-// Import the guest driver refusal type.
-// Why: A failed read or wait is reported with the guest driver class name.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// throw new GuestDriverError(message);
-// ```
+/// Import the guest driver refusal type.
+/// Why:
+/// A failed read or wait is reported with the guest driver class name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new GuestDriverError(message);
+/// ```
 use crate::guest_script_refusal::GuestScriptRefusal;
 
 /// Run one step command and answer the status it exited with.

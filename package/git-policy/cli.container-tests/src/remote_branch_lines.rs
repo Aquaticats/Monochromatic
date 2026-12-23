@@ -19,6 +19,7 @@ use crate::module_index_text_units::{
     js_slice,
     utf16_len,
 };
+/// Import the clock formatter that turns the epoch second into the local parts the printed time line spells.
 use crate::gate_arguments_unit_name::local_parts_at_epoch_second;
 
 /// One red step,
@@ -199,8 +200,14 @@ pub fn red_message_of(red: &[RedStep]) -> String {
 /// including JavaScript's invalid date.
 pub fn time_text_of_milliseconds(epoch_milliseconds: i64) -> String {
     // ECMA-262 TimeClip accepts exactly 100 million days on either side of the epoch.
+    /// Milliseconds in one second:
+    /// the divisor that turns the millisecond count into whole seconds.
     const MILLIS_PER_SECOND: i64 = 1_000;
+    /// The largest millisecond count ECMA-262's TimeClip still accepts:
+    /// 100 million days on either side of the epoch.
     const LAST_DATE_MILLIS: u64 = 100_000_000 * 24 * 60 * 60 * 1_000;
+    /// The text JavaScript prints for an invalid date,
+    /// returned for a time beyond that range.
     const INVALID_DATE: &str = "NaN:NaN:NaN";
     if epoch_milliseconds.unsigned_abs() > LAST_DATE_MILLIS {
         return INVALID_DATE.to_owned();

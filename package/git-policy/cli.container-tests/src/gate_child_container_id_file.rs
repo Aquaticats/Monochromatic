@@ -29,6 +29,20 @@ use std::fs;
 use std::future::Future;
 /// Import the duration between two looks.
 use std::pin::Pin;
+/// Import the duration type of the polling interval.
+///
+/// What:
+///     `Duration` is a length of time in seconds and nanoseconds,
+///     not a moment on the clock;
+///     its sibling `Instant` marks a moment.
+/// Why:
+///     the wait computes the pause between two looks at the ID file as a `Duration`,
+///     so the loop's step and its remaining bound compare in one unit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // delay between two polls, in milliseconds
+/// ```
 use std::time::Duration;
 /// Import the client-settlement watch receiver.
 use tokio::sync::watch;

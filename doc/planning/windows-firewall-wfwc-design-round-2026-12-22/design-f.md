@@ -4,21 +4,25 @@ Revised after the owner added three requirements,
 recorded in [the shortlist](shortlist.md):
 
 - an interactive pop-up like OpenSnitch's,
-- folder allowing and blocking as a main feature, with watching,
+- folder allowing and blocking as a main feature,
+  with watching,
   because Firewall App Blocker lacked watching and was slow,
 - one kind of rule for a file or a folder,
-  the same commands, one list.
+  the same commands,
+  one list.
 
 [The second round brief](brief-second-round.md) and
 [how other firewalls do it](how-other-firewalls-do-it.md) were re-read.
 No other design in this folder was read.
 `package/windows-firewall` was checked only for what is possible.
 
-Screens are short now, for a glance in a terminal.
+Screens are short now,
+for a glance in a terminal.
 Each design has one list of where its screen facts come from,
 instead of a source note after every screen.
 Values the brief does not give are examples showing the shape.
-Junie paths are the brief's paths, `...` and all.
+Junie paths are the brief's paths,
+`...` and all.
 
 ## Shared ground
 
@@ -28,7 +32,8 @@ The person types one target.
 The program stats the path.
 A file gives a file rule.
 A folder gives a folder rule.
-The commands are the same (`allow`, `block`),
+The commands are the same (`allow`,
+`block`),
 and `wfwc rules` is one list holding both kinds.
 
 A firewall rule still names one exact file.
@@ -56,35 +61,44 @@ until the exact block rule for that file is removed,
 that file is recorded as excluded from the folder rule,
 and its own allow rule is stored.
 The sweep then respects the exclusion and does not re-add the block.
-The mirror case, one blocked file in an allowed folder, works the same way.
+The mirror case,
+one blocked file in an allowed folder,
+works the same way.
 
 ### The pop-up
 
 The connection has already been refused when a pop-up appears.
 Without a driver `wfwc` cannot hold it open,
 so the program must try again after an allow.
-The pop-up says so in one short line. It never claims otherwise.
+The pop-up says so in one short line.
+It never claims otherwise.
 
 Both designs share the pop-up plumbing.
 They differ only in what its buttons do at once.
 
 - The service (LocalSystem) notices new refusals
-  and folds them by program, direction, port and protocol,
-  so one program retrying makes one pop-up, not one per attempt.
+  and folds them by program,
+  direction,
+  port and protocol,
+  so one program retrying makes one pop-up,
+  not one per attempt.
 - One pop-up shows at a time.
-  Others wait in a queue, counted on the pop-up (`3 more waiting`).
+  Others wait in a queue,
+  counted on the pop-up (`3 more waiting`).
 - The service cannot draw a window in the user's session.
   It starts a small helper in that session,
   at a higher integrity than ordinary programs,
   over its protected pipe.
-  Until that is proved on Windows, the pop-up does not ship:
+  Until that is proved on Windows,
+  the pop-up does not ship:
   ordinary programs may only send clicks to windows
   with equal or lower integrity,
   which is what keeps another program from pressing Allow.
 - The helper sends only a choice and the alert's identity.
   The service derives the program from its own refusal record,
   applies the rule itself (it needs no permission window,
-  being already privileged), and then reads the rules back.
+  being already privileged),
+  and then reads the rules back.
 - The window is created never-active.
   It does not take the keyboard from a full-screen program
   or a terminal being typed in.
@@ -97,8 +111,9 @@ They differ only in what its buttons do at once.
   and pressing Later dismisses the window while the program
   stays in the pending list in the terminal.
   Later for one folded group does not pop again that session.
-  With no user logged on, or the session locked, nothing shows
-  and everything waits in that list.
+  With no user logged on,
+  or the session locked,
+  nothing shows and everything waits in that list.
 - `svchost.exe` gets an extra line.
   Its path does not say which service was refused,
   and Allow or Block there covers every service in that file.
@@ -106,15 +121,19 @@ They differ only in what its buttons do at once.
 
 ### Already in the package, and missing
 
-- One rule concept, the backend interface with a fake for tests,
-  refusal folding, waiting-port list, block-first verdict,
+- One rule concept,
+  the backend interface with a fake for tests,
+  refusal folding,
+  waiting-port list,
+  block-first verdict,
   folder watches with file watching and sweep,
   and protected storage of folder rules:
   `package/windows-firewall/core-rust/src/`,
   `package/windows-firewall/windows-service/src/`.
 - The LocalSystem service and its protected pipe exist.
   A per-session pop-up helper does not.
-- Product name and signer readers, App Paths and shortcut readers,
+- Product name and signer readers,
+  App Paths and shortcut readers,
   and a running-programs list do not exist yet.
   Their failure mode is the file name and no match shown.
 - The change list becomes the one minute undo slot.
@@ -128,11 +147,15 @@ They differ only in what its buttons do at once.
 ### The central idea
 
 Bare `wfwc` is the inbox.
-It shows refusals lately, one sentence per program,
+It shows refusals lately,
+one sentence per program,
 and the person answers there by number.
 The pop-up is the same inbox arriving,
-one program at a time, with Allow, Block and Later.
-Rules are the second screen, reached with `wfwc rules`.
+one program at a time,
+with Allow,
+Block and Later.
+Rules are the second screen,
+reached with `wfwc rules`.
 
 ### What F1 refuses to do
 
@@ -149,10 +172,15 @@ It claims only what stored rules say after a read back.
 - `wfwc allow <file or folder>` lets traffic through.
 - `wfwc block <file or folder>` keeps traffic out.
 - `wfwc port <number>` asks about one port.
-- `wfwc rules [name]` is the one list, file and folder rules together.
+- `wfwc rules [name]` is the one list,
+  file and folder rules together.
 - `wfwc remove <number>` and `wfwc edit <number>` act on the listed rule.
-- `wfwc undo` takes back the last change, within one minute.
-- Setup, service status, backups, `--json` and completions stay as today.
+- `wfwc undo` takes back the last change,
+  within one minute.
+- Setup,
+  service status,
+  backups,
+  `--json` and completions stay as today.
 
 ### The pop-up in F1
 
@@ -194,7 +222,9 @@ svchost.exe: which service is not in the record.
 Type a number, then a to allow or b to block.
 ```
 
-Answering `1a` in the inbox, or Allow in its pop-up, gives:
+Answering `1a` in the inbox,
+or Allow in its pop-up,
+gives:
 
 ```text
 Allow cargo.exe to reach the internet?
@@ -300,7 +330,8 @@ Two rules share this name. Numbers are for this list only.
 Type a number for the one you mean.
 ```
 
-Picking `2` repeats it in full, asks first because Windows made it,
+Picking `2` repeats it in full,
+asks first because Windows made it,
 and expects Windows' permission window after that:
 
 ```text
@@ -326,8 +357,10 @@ only the version folder changed,
 same signer (JetBrains), signature checked.
 ```
 
-If the signer check fails or differs, Junie stays an ordinary
-inbox entry to answer, and the screen says the check did not pass.
+If the signer check fails or differs,
+Junie stays an ordinary
+inbox entry to answer,
+and the screen says the check did not pass.
 
 ### Situation 8, no match, several matches, a mistyped command
 
@@ -384,7 +417,8 @@ Programs added later are blocked without asking.
 Undo within one minute: wfwc undo
 ```
 
-A new program arrives covered, with no pop-up.
+A new program arrives covered,
+with no pop-up.
 The next bare `wfwc` shows one short line:
 
 ```text
@@ -411,33 +445,54 @@ Undo within one minute: wfwc undo
 
 ### Where F1's screen facts come from
 
-- Names, paths, directions in plain words, ports and counts:
+- Names,
+  paths,
+  directions in plain words,
+  ports and counts:
   folded refusal records from the security log,
-  newest first, folded by program, direction, port and protocol.
-- `cargo`, not a product name:
-  the file stores no product name, read from inside the file,
+  newest first,
+  folded by program,
+  direction,
+  port and protocol.
+- `cargo`,
+  not a product name:
+  the file stores no product name,
+  read from inside the file,
   falling back to the file name.
 - `ShareX`:
   the product name stored in its file.
-- Signer lines, and Junie's same signer:
-  a signature check on the file, giving validity and signer subject.
+- Signer lines,
+  and Junie's same signer:
+  a signature check on the file,
+  giving validity and signer subject.
   No valid signature means no signer is shown or compared.
-- Path matches for typed names, in order:
-  refusal records, a running-programs snapshot,
-  the App Paths registry targets, Start menu shortcut targets.
+- Path matches for typed names,
+  in order:
+  refusal records,
+  a running-programs snapshot,
+  the App Paths registry targets,
+  Start menu shortcut targets.
   Each match carries the record that supplied it.
-- `java.exe` waiting, and its full path:
+- `java.exe` waiting,
+  and its full path:
   the waiting-ports list.
-- Rule lines, the two "File sharing" rules, origin:
+- Rule lines,
+  the two "File sharing" rules,
+  origin:
   stored rules read through the backend,
   including the marker that says Windows made a rule.
 - Allowed or refused verdicts:
-  stored rules judged block first, then allow, then the network default.
+  stored rules judged block first,
+  then allow,
+  then the network default.
 - Network kinds on rules:
   the profiles stored on each rule itself.
-- Folder counts, coverage and new programs:
-  the stored folder rule, its generated exact rules grouped by
-  the folder marker inside them, minus stored exceptions,
+- Folder counts,
+  coverage and new programs:
+  the stored folder rule,
+  its generated exact rules grouped by
+  the folder marker inside them,
+  minus stored exceptions,
   the service's watcher event,
   and the time stored in the exact rule the service added.
   Listing rules groups stored rules and never walks the folder.
@@ -445,23 +500,32 @@ Undo within one minute: wfwc undo
   the one walk made for this command before anything was stored.
   Ctrl+C during it stores nothing.
 - The exception in situation 9:
-  the folder rule covering the path, the exact block rule
-  generated for the file, and the exclusion then stored under the folder rule.
-- Service state, recording state:
+  the folder rule covering the path,
+  the exact block rule
+  generated for the file,
+  and the exclusion then stored under the folder rule.
+- Service state,
+  recording state:
   queried from the service and its protected pipe.
-- Pop-up text, queue count and unanswered state:
+- Pop-up text,
+  queue count and unanswered state:
   the service's own folded refusal queue.
-  The service, not the pop-up helper, holds the target paths.
+  The service,
+  not the pop-up helper,
+  holds the target paths.
 - Undo screens:
-  the one slot holding one change, its time,
+  the one slot holding one change,
+  its time,
   and the rules and folder rules before and after it.
   An empty or expired slot is read from that file.
 - Mistyped command and its suggestion:
   the program's own command list.
 - Port range refusal:
-  the program's own check of the typed value, before any change.
+  the program's own check of the typed value,
+  before any change.
 - "Not your router":
-  the program holds no router information, and says so.
+  the program holds no router information,
+  and says so.
 
 ### What F1 is bad at
 
@@ -469,26 +533,37 @@ F1 trusts a number against a list.
 The full repeat before the change is the guard,
 and it still costs a reading.
 
-Its pop-up, pressed too fast,
+Its pop-up,
+pressed too fast,
 recreates the security fatigue TinyWall warns about.
 One sentence and two answers limit that,
 but cargo's long path still goes unread on the tenth pop-up.
 
 F1 follows signed updates without asking again.
 That is the simplewall answer and the right one for GlassWire's
-years of complaints, but a person may never notice a silent let-through.
+years of complaints,
+but a person may never notice a silent let-through.
 
 ### How F1 would be built
 
-F1 reuses the rule concept, backend and fake,
-refusal reader, waiting-port list, verdict,
-folder watches, watcher and sweep, and the protected pipe.
+F1 reuses the rule concept,
+backend and fake,
+refusal reader,
+waiting-port list,
+verdict,
+folder watches,
+watcher and sweep,
+and the protected pipe.
 
-New, Windows only: product name and signer readers,
-App Paths, shortcut and running-programs readers,
+New,
+Windows only:
+product name and signer readers,
+App Paths,
+shortcut and running-programs readers,
 a service refusal watcher feeding the pop-up queue,
 and the elevated per-session pop-up helper.
-In the rule marker, a folder rule records its folder and exclusions.
+In the rule marker,
+a folder rule records its folder and exclusions.
 An update template records the path with one version segment masked,
 plus the signer subject.
 The service adds exact rules for matching new files.
@@ -496,9 +571,11 @@ The service adds exact rules for matching new files.
 The change list is replaced by the one minute slot.
 Migration keeps all stored rules and folder watches.
 Folder rules already stored become entries in the one list,
-grouped by their marker, with no folder walk at listing time.
+grouped by their marker,
+with no folder walk at listing time.
 
-Prove first, on Windows:
+Prove first,
+on Windows:
 the helper's integrity and the click protection,
 one exact rule deletion among same-name rules,
 and exact restore of named-adapter rules or their refusal.
@@ -510,7 +587,8 @@ and exact restore of named-adapter rules or their refusal.
 F2 has no answering inside a list.
 Bare `wfwc` reports and points.
 Every change names its target in full,
-so it can be reread, copied and checked before Enter.
+so it can be reread,
+copied and checked before Enter.
 The pop-up is the one exception,
 and even there a second pane repeats the file in full
 before a press applies anything.
@@ -519,24 +597,35 @@ before a press applies anything.
 
 F2 refuses to act on a list number.
 F2 refuses to guess between files with one name.
-It shows them, ends, and asks for a full path.
+It shows them,
+ends,
+and asks for a full path.
 F2 refuses silent update following it was not told to do,
 and refuses to claim a connection works.
 
 ### Commands
 
-- `wfwc` reports status and refusal counts, and ends.
-- `wfwc refused` lists refused programs, one sentence each.
-- `wfwc find <file name>` shows matches with their sources, and ends.
+- `wfwc` reports status and refusal counts,
+  and ends.
+- `wfwc refused` lists refused programs,
+  one sentence each.
+- `wfwc find <file name>` shows matches with their sources,
+  and ends.
 - `wfwc allow <file or folder>` lets traffic through.
 - `wfwc block <file or folder>` keeps traffic out.
 - `wfwc allow visitors on port <number>` opens a port for visitors.
-- `wfwc port <number>` asks about one port, and changes nothing.
-- `wfwc rules [name]` is the one list, file and folder rules together.
+- `wfwc port <number>` asks about one port,
+  and changes nothing.
+- `wfwc rules [name]` is the one list,
+  file and folder rules together.
 - `wfwc remove rule "<name>" <words that pick one rule>` deletes one rule.
 - `wfwc edit rule "<name>" <words that pick one rule>` changes one rule.
-- `wfwc undo` takes back the last change, within one minute.
-- Setup, service status, backups, `--json` and completions stay as today.
+- `wfwc undo` takes back the last change,
+  within one minute.
+- Setup,
+  service status,
+  backups,
+  `--json` and completions stay as today.
 
 ### The pop-up in F2
 
@@ -561,9 +650,13 @@ C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe
 
 Yes applies it through the service and reads the rules back.
 Back returns to the queue.
-Later, nobody answering, many waiting, focus and the
+Later,
+nobody answering,
+many waiting,
+focus and the
 `svchost.exe` warning are exactly as in the shared ground.
-In the terminal, pending programs wait in `wfwc refused`,
+In the terminal,
+pending programs wait in `wfwc refused`,
 and answering there still takes the full command.
 
 ### Situation 1, just `wfwc`
@@ -748,7 +841,9 @@ Removed. The first File sharing rule is still stored.
 Undo within one minute: wfwc undo
 ```
 
-Matches nothing, or matches both, ends the command
+Matches nothing,
+or matches both,
+ends the command
 with both rules shown and nothing changed.
 
 ### Situation 7, Junie moved
@@ -842,65 +937,94 @@ Undo within one minute: wfwc undo
 
 ### Where F2's screen facts come from
 
-- Names, paths, directions in plain words, ports and counts:
+- Names,
+  paths,
+  directions in plain words,
+  ports and counts:
   folded refusal records from the security log,
-  folded by program, direction, port and protocol.
+  folded by program,
+  direction,
+  port and protocol.
 - `cargo` and "no product name in file":
-  the file stores no product name, read from inside the file,
+  the file stores no product name,
+  read from inside the file,
   falling back to the file name.
-- `ShareX`, "Signed by Lenovo", "Signed by JetBrains":
+- `ShareX`,
+  "Signed by Lenovo",
+  "Signed by JetBrains":
   the product name stored in the file,
   and a signature check on the file giving validity and signer.
   No valid signature means no signer is shown or compared.
 - `find` matches and their source lines:
-  refusal records, a running-programs snapshot,
-  App Paths registry targets, Start menu shortcut targets.
+  refusal records,
+  a running-programs snapshot,
+  App Paths registry targets,
+  Start menu shortcut targets.
 - `java.exe` waiting and its path:
   the waiting-ports list.
-- Rule lines, "made by Windows", both "File sharing" rules:
+- Rule lines,
+  "made by Windows",
+  both "File sharing" rules:
   stored rules read through the backend,
   including the origin marker and every stored restriction.
-- Verdicts ("now let through", "no longer blocked"):
-  stored rules judged block first, then allow, then network default.
+- Verdicts ("now let through",
+  "no longer blocked"):
+  stored rules judged block first,
+  then allow,
+  then network default.
 - The remove matcher in situation 6:
   each typed word compared against the stored fields
-  of the rules with that name. Zero and two matches stop.
+  of the rules with that name.
+  Zero and two matches stop.
 - Folder count and coverage:
-  the one walk for this command, the stored folder rule,
+  the one walk for this command,
+  the stored folder rule,
   and its generated exact rules grouped by their folder marker.
   `wfwc rules` groups stored rules and never walks a folder,
   which is why the list stays at the measured reading time.
 - New programs in a covered folder:
-  the service watcher event, debounced,
+  the service watcher event,
+  debounced,
   and the stored exact rule the service then added.
 - The situation 9 exception:
   the covering folder rule read from storage,
   the generated block for the file,
   and the exclusion stored under the folder rule on confirmation.
-- Follow-up was not turned on, situation 7:
+- Follow-up was not turned on,
+  situation 7:
   the marker stored inside that allow rule,
   holding the no answer given at allow time.
-- Pop-up panes, queue count, pending state:
+- Pop-up panes,
+  queue count,
+  pending state:
   the service's folded refusal queue.
   The helper holds no target paths of its own.
   Only the reread pane differs from F1 before anything applies.
 - Service and recording state:
   queried from the service over its protected pipe.
 - Undo screens:
-  the one slot with one change, its time, and the rules
+  the one slot with one change,
+  its time,
+  and the rules
   and folder rules before and after it.
 - Typo suggestion and corrected example:
   the program's own command list and the words already typed.
 - Port refusals:
   the program's own range check before any change.
 - "Your router was not checked":
-  the program holds no router information, and says so.
+  the program holds no router information,
+  and says so.
 
 ### What F2 is bad at
 
 F2 is slower at the exact moment a person is already frustrated:
-find, copy a long path, quote it, confirm.
-Paths with spaces, such as Acrobat's, invite quoting errors.
+find,
+copy a long path,
+quote it,
+confirm.
+Paths with spaces,
+such as Acrobat's,
+invite quoting errors.
 
 Its follow-up question at allow time is one pressed key
 with consequences at the next update.
@@ -913,14 +1037,24 @@ and the person compares their words with the listing by eye.
 
 ### How F2 would be built
 
-F2 reuses the same rule concept, backend and fake,
-refusal reader, waiting-port list, verdict,
-folder watches, watcher, sweep and protected pipe.
+F2 reuses the same rule concept,
+backend and fake,
+refusal reader,
+waiting-port list,
+verdict,
+folder watches,
+watcher,
+sweep and protected pipe.
 
-New, Windows only: the same readers as F1,
-the per-session pop-up helper, and the service refusal watcher.
-In the rule marker, folder rules record folder and exclusions,
-exactly as in F1, because the one list needs them.
+New,
+Windows only:
+the same readers as F1,
+the per-session pop-up helper,
+and the service refusal watcher.
+In the rule marker,
+folder rules record folder and exclusions,
+exactly as in F1,
+because the one list needs them.
 Update following is stored per allow rule,
 only when the person answered yes and a signer was checked.
 
@@ -934,7 +1068,8 @@ Old allow rules have no follow-up marker,
 so they read as follow-up no,
 and situation 7's refusal screen says that plainly.
 
-Prove first, on Windows:
+Prove first,
+on Windows:
 the helper's integrity and click protection,
 one exact deletion among same-name rules,
 and named-adapter restore or refusal.
@@ -952,7 +1087,8 @@ because that sets how often F2 stops its user.
 - The pop-up helper at higher integrity,
   launched by the LocalSystem service into a user session,
   has not been tried yet.
-  The research notes say the same, in so many words.
+  The research notes say the same,
+  in so many words.
 - Service detection of new refusals,
   by subscription or by polling the log,
   needs a measured choice,
@@ -960,22 +1096,26 @@ because that sets how often F2 stops its user.
 - Neither design checks a router or the other side.
   Screens say so where a person might believe otherwise.
 - Folder walks stay slow first time.
-  Both designs count once, with Ctrl+C meaning nothing stored,
+  Both designs count once,
+  with Ctrl+C meaning nothing stored,
   and then never walk a folder to list rules.
 
 ## The pick
 
-Pick F1, still.
+Pick F1,
+still.
 
 The pop-up removes F2's worst cost,
 being summoned by a refusal with no fast answer.
 What remains is where the terminal answer lives.
 F1 answers where the refusal already is,
-in the pop-up and in the inbox, with the full line repeated.
+in the pop-up and in the inbox,
+with the full line repeated.
 F2 asks a frustrated person to copy a long path
 and keeps one pressed key's worth of Junie trouble in reserve.
 
-Take from F2 into F1, whichever is chosen:
+Take from F2 into F1,
+whichever is chosen:
 the `find` command as a read-only resolver,
 the full-description remove syntax,
 and "nothing was changed" on every read-only screen.
@@ -983,17 +1123,20 @@ and "nothing was changed" on every read-only screen.
 ## What could not be decided here
 
 - Whether the elevated helper can be launched into the
-  active session reliably, and what happens when the
+  active session reliably,
+  and what happens when the
   console user is not an administrator.
 - Whether deleting one exact rule is safe among same-name rules,
   and whether named-adapter limits can be written back.
 - How fast new refusals can be noticed without polling load,
   and whether the log subscription survives a service restart.
 - Whether a 12.5 second first folder walk,
-  with progress and Ctrl+C, is acceptable,
+  with progress and Ctrl+C,
+  is acceptable,
   or whether the count should come from a cache built at setup.
 - Whether `svchost.exe` in a pop-up should offer Allow and Block
-  at all, given that both cover every service in that file.
+  at all,
+  given that both cover every service in that file.
 - Whether people trust a silent folder exception
   enough to find it again later in the one list.
 

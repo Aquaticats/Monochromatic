@@ -10,24 +10,148 @@
 //!  as the ported adoption CLI does,
 //!  while the captured scan decides the values.
 
+/// Import the driver's own defaults and its captured step table.
+/// What:
+///     `DEFAULT_GUEST_NAME` is `zfs-step19-arms`,
+///     the guest name used when no `--name` flag holds a value;
+///     `DEFAULT_LOG_FOLDER` is `target/step19-guest-logs`,
+///     the folder below the CLI package's target folder;
+///     `KNOWN_STEPS` lists the 25 step words the ordered table answers.
+/// Why:
+///     `parse_options` applies those defaults,
+///     `default_log_folder` joins the relative default under the manifest folder,
+///     and `is_known_step` and `unknown_step_refusal` test and list the known words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { defaultGuestName, defaultLogFolder, knownSteps } from './fixture.ts';
+/// ```
 use crate::check_guest_checkout_boot_constants::{
     DEFAULT_GUEST_NAME,
     DEFAULT_LOG_FOLDER,
     KNOWN_STEPS,
 };
+/// Import the command-line parser trait.
+/// What:
+///     `Parser`,
+/// written above a type as `#[derive(Parser)]`,
+///     makes the command-line grammar out of the type's fields and gives `try_parse_from` its checks and errors;
+///     `clap` is the most used Rust command-line library,
+///     and the sibling approach of building options from function calls is for programs that learn them while running.
+/// Why:
+///     The driver admits every word through clap's grammar before its own captured scan reads the values,
+///     and the grammar is the fields of `CheckoutBootCommandLine` rather than a hand-written parser.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseArgs } from 'node:util';
+/// ```
 use clap::Parser;
+/// Import the resolved guest backend record.
+/// What:
+///     `GuestBackend` names the backend,
+///     its `mvm` argument words,
+///     its hostname rule and the account its root words run as.
+/// Why:
+///     `resolve_driver_backend` answers one of these from the command line or `MVM_BACKEND`,
+///     and the driver's whole run is built over it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestBackend } from '../../bin/mvm-guest-backend.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_backend::GuestBackend;
+/// Import the shared backend resolution used by every guest driver.
+/// What:
+///     `guest_backend_word_of(argv)` reads the command line's `--backend` word;
+///     `resolve_guest_backend(raw_word, env_word)` resolves that word or the environment's against the known backends
+///     and refuses an unknown one.
+/// Why:
+///     The checkout boot driver resolves its backend the same way the other guest drivers do,
+///     so the flag name,
+///     the environment variable and the refusal sentence stay shared.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { guestBackendWordOf, resolveGuestBackend } from '../../bin/mvm-guest-backend.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_backend_resolution::{
     guest_backend_word_of,
     resolve_guest_backend,
 };
+/// Import the shared driver option reader and its scanned arguments.
+/// What:
+///     `guest_driver_options(argv, default_name, default_log_dir)` reads the step word,
+///     the guest name,
+///     the log folder and `--keep-guest` from the command line;
+///     `run_arguments(argv)` scans the words and answers the flag values by their first occurrence.
+/// Why:
+///     The driver reads four shared flags through the first and its own `--image` and `--kernel-release` values through the
+///     second,
+///     matching the captured scan the TypeScript driver used.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { guestDriverOptions, runArguments } from '../../bin/mvm-guest-options.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_options::{
     guest_driver_options,
     run_arguments,
 };
+/// Import the POSIX path joiner.
+/// What:
+///     `join_posix` joins path parts with `/` and collapses the repeated slashes,
+///     so a folder and a relative part become one POSIX path.
+/// Why:
+///     `default_log_folder` joins the package's manifest folder with the relative default log folder,
+///     which is what the captured TypeScript `path.posix.join` did.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { posix } from 'node:path';
+/// posix.join(manifestDir, relativePart);
+/// ```
 use git_policy_cli_container_tests::guest_script_host_paths::join_posix;
+/// Import the typed refusal the guest helpers return.
+/// What:
+///     `GuestScriptRefusal` keeps the original error class,
+///     `GuestDriverError` or a plain `Error`,
+///     beside the exact sentence a person reads.
+/// Why:
+///     `resolve_driver_backend` wraps the shared backend refusal in this type so a plain error keeps its class,
+///     and `unknown_step_refusal` builds the plain-error refusal an unknown step word earns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new Error("unknown step 'no-such-step'; use create, prepare, ...");
+/// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
+/// Import the ordered string map the process environment is read into.
+/// What:
+///     `BTreeMap<String, String>` is a growable map kept in key order,
+///     whose sibling `HashMap` orders its keys unpredictably;
+///     the record's `environment` field holds the process variables the driver reads.
+/// Why:
+///     The driver reads named variables such as `MVM_BACKEND` from this map,
+///     and the ordered map keeps tests' printed and constructed environments deterministic.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// readonly environment: ReadonlyMap<string, string>;
+/// ```
 use std::collections::BTreeMap;
+/// Import the owned path type of the package folder.
+/// What:
+///     `PathBuf` is a heap-allocated owned filesystem path,
+///     whose sibling `&Path` is a borrowed path the standard library functions take.
+/// Why:
+///     The driver config owns the package folder path for the whole run,
+///     so the structure keeps it as an owned `PathBuf` rather than borrowing the caller's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// readonly packageRoot: string;
+/// ```
 use std::path::PathBuf;
 
 /// The host facts one driver invocation reads before its first step.

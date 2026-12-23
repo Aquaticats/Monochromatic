@@ -176,7 +176,10 @@ pub trait TestBaseLayers {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TestBaseError {
     /// A verification refusal raised by the base image helpers.
-    Verification(NativeVerificationError),
+    Verification(
+        /// The refusal with its class name and sentence.
+        NativeVerificationError,
+    ),
     /// A filesystem error that is not a verification refusal.
     Io {
         /// The operating system's message.

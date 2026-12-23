@@ -68,6 +68,19 @@ pub enum WrapperKind {
     Native,
 }
 
+/// What:
+///  This `impl` block adds the string spelling of a wrapper kind to `WrapperKind`:
+///  its word,
+///  `native`,
+///  used by error and verification lines.
+/// Why:
+///  the suite prints the selected wrapper's kind in its verification line,
+///  so the word lives beside the enum.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WrapperKind = 'native';
+/// ```
 impl WrapperKind {
     /// What:
     ///  Return the suite's word for this wrapper kind.

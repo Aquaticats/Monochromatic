@@ -13,6 +13,19 @@
 
 /// Import the placement row and data error.
 use crate::crate_loop_reading_steps::PlacementRow;
+/// Import the refusal the planning data itself reports.
+///
+/// What:
+///     `PlacementDataError` is the refusal the planning data answers when it cannot answer at all;
+///     its sibling a bare `String` would lose the JavaScript error class name fixtures compare.
+/// Why:
+///     the mover's data reader refuses a placement with this error,
+///     wrapped in `PlacementError`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PlacementDataError } from './source-placement.ts';
+/// ```
 use crate::source_placement::PlacementDataError;
 /// Import the row rule the destination module owns.
 use crate::split_placement_destinations::RowRule;
@@ -28,7 +41,10 @@ use std::fmt;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PlacementRule {
     /// One of the plan data's own row rules.
-    Row(RowRule),
+    Row(
+        /// The row rule the destination module names.
+        RowRule,
+    ),
     /// The sidecar rule that follows the file's subject.
     SidecarFollowingSubject,
     /// The folder a move already wrote,
@@ -36,6 +52,7 @@ pub enum PlacementRule {
     FolderTheMoveAlreadyWrote,
 }
 
+/// The inherent method that prints one rule's sentence.
 impl PlacementRule {
     /// The rule sentence a report prints.
     ///
@@ -57,6 +74,8 @@ impl PlacementRule {
     }
 }
 
+/// Prints a placement rule as its sentence,
+/// so reports can write it directly.
 impl fmt::Display for PlacementRule {
     /// Write the rule sentence.
     ///
@@ -90,6 +109,7 @@ pub struct PlacementOfFile {
     pub rule: Option<PlacementRule>,
 }
 
+/// The two constructors that answer a placed file and one no rule places.
 impl PlacementOfFile {
     /// The answer for a file no rule places.
     ///
@@ -143,6 +163,7 @@ pub enum PlacementError {
     },
 }
 
+/// The inherent methods that name and print the placement refusal.
 impl PlacementError {
     /// The TypeScript error class name this refusal stands for.
     ///
@@ -182,6 +203,7 @@ impl PlacementError {
     }
 }
 
+/// Prints the refusal as its one sentence.
 impl fmt::Display for PlacementError {
     /// Write the refusal sentence.
     ///
@@ -198,8 +220,11 @@ impl fmt::Display for PlacementError {
     }
 }
 
+/// Marks the refusal as a standard error,
+/// so callers can propagate it with `?`.
 impl std::error::Error for PlacementError {}
 
+/// Wraps the mover's data refusal in this reading's refusal.
 impl From<PlacementDataError> for PlacementError {
     /// Wrap the mover's data refusal in this reading's refusal.
     ///

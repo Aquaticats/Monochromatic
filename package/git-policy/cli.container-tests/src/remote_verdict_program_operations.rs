@@ -3,8 +3,10 @@
 //! syscall profile,
 //! Clippy toolchain and PID-namespace control operations.
 
+/// Import the borrowed path type the evidence and crate directories are handed in as.
 use std::path::Path;
 
+/// Import the gate's refusal type every operation answers with.
 use crate::remote_verdict_error::RemoteVerdictError;
 
 /// What pulling the base image reported.

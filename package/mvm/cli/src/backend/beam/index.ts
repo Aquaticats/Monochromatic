@@ -31,8 +31,10 @@ import {
 import { beamClone, } from './clone.ts';
 import { beamCreate, } from './create.ts';
 import { beamRemoveCommitTemplate, } from './remove-template.ts';
+import { beamRemoveStoredImage, } from './remove-image.ts';
 import { beamRunCommit, } from './run-commit.ts';
 import { beamSizes, } from './sizes.ts';
+import { bakeBeamDevToolsImage, } from './stored-image-bake.ts';
 import { beamUpdate, } from './update.ts';
 
 /**
@@ -47,12 +49,51 @@ import { beamUpdate, } from './update.ts';
 export const beamBackend: Backend = {
   clone: beamClone,
   create: beamCreate,
+  async bakeStoredImage(): Promise<void> {
+    /**
+     Abort signal the bake watches so a signal removes what it made before exit.
+     */
+    const abort = new AbortController();
+    /**
+     Handles one termination signal by aborting the bake.
+
+     @param _signal - signal that arrived
+     */
+    function onSignal(_signal: NodeJS.Signals,): void {
+      abort.abort();
+    }
+    process.on(
+      'SIGINT',
+      onSignal,
+    );
+    process.on(
+      'SIGTERM',
+      onSignal,
+    );
+    /**
+     Guard that removes both signal listeners when this scope ends.
+     */
+    using _listeners = {
+      [Symbol.dispose](): void {
+        process.removeListener(
+          'SIGINT',
+          onSignal,
+        );
+        process.removeListener(
+          'SIGTERM',
+          onSignal,
+        );
+      },
+    };
+    await bakeBeamDevToolsImage({ signal: abort.signal, },);
+  },
   destroy: beamDestroy,
   destroyAll: beamDestroyAll,
   exec: beamExec,
   leftovers: beamLeftovers,
   list: beamList,
   pullFile: beamPull,
+  removeImage: beamRemoveStoredImage,
   removeTemplate: beamRemoveCommitTemplate,
   runCommit: beamRunCommit,
   pushFile: beamPush,

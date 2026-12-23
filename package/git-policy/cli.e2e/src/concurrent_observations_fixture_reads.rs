@@ -34,6 +34,23 @@ use std::{
 /// import type { WorkloadLedger } from './ledger-fixture.ts';
 /// ```
 use crate::concurrent_report_ledger::WorkloadLedger;
+/// What:
+///  These four types are the shared ledger records the fixture reads answer with:
+///  `AttemptRecord` one finished attempt,
+///  `AuxiliaryRecord` one finished auxiliary command,
+///  `ProcessOutcome` a settled child's exit code,
+///  signal,
+///  streams and duration,
+///  and `CapturedBytes` the captured byte column of a read.
+///  Its sibling `WorkloadLedger` above is the mutable ledger the reads record into.
+/// Why:
+///  the read methods below answer these records from the captured fixture tables
+///  and pass attempt records to the shared rejection check.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { AttemptRecord, AuxiliaryRecord, CapturedBytes, ProcessOutcome } from './ledger-fixture.ts';
+/// ```
 use crate::concurrent_report_ledger_model::{
     AttemptRecord,
     AuxiliaryRecord,
@@ -57,6 +74,18 @@ use crate::concurrent_observations_fixture_cases::{
     FixtureShowPushNotices,
     map_key,
 };
+/// What:
+///  `classify_leftovers` sorts leftover filesystem entries into the invariant's categories,
+///  and `rejection_reached_person` says whether a rejected commit's message reached a person.
+///  Its sibling `map_key` in the fixture cases module keys the captured read tables.
+/// Why:
+///  the two trait methods below delegate to these two helpers,
+///  so the fixture reads classify and judge exactly as the live reads do.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { classifyLeftovers, rejectionReachedPerson } from './fixture-pure-reads.ts';
+/// ```
 use crate::concurrent_observations_fixture_pure_reads::{
     classify_leftovers,
     rejection_reached_person,

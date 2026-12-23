@@ -105,7 +105,7 @@ pub struct PathBeginningFound {
     pub beginning: PathBeginning,
 }
 
-// The written form of a crate or self path's first name.
+/// The written form of a crate or self path's first name.
 fn fixed_prefix(beginning: PathBeginning) -> &'static str {
     return match beginning {
         PathBeginning::Crate => AT_THE_CRATE_ROOT,
@@ -180,7 +180,7 @@ pub fn name_touches(
     return false;
 }
 
-// Whether the byte before one byte place is part of a name.
+/// Whether the byte before one byte place is part of a name.
 fn name_touches_bytes(
     text: &str,
     at: usize,
@@ -191,7 +191,7 @@ fn name_touches_bytes(
     return is_name_character_at_byte(text, at - 1);
 }
 
-// Every byte place a path begins at in one text.
+/// Every byte place a path begins at in one text.
 fn beginnings_in_bytes(text: &str) -> Vec<(usize, PathBeginning)> {
     // The beginnings found so far.
     let mut found: Vec<(usize, PathBeginning)> = Vec::new();
@@ -244,7 +244,7 @@ struct OnePathRead {
     end: usize,
 }
 
-// The paths one beginning writes and where the reading ends.
+/// The paths one beginning writes and where the reading ends.
 fn one_path_from_bytes(
     text: &str,
     at: usize,

@@ -82,8 +82,45 @@ use git_policy_cli_e2e::check_guest_deferred_origin::{
     package_root_of_this_crate,
     run_deferred_origin_command,
 };
+/// Import the parser of the driver's own command line.
+///
+/// What:
+///     `parse_deferred_origin_command` reads the step word and flags of one driver run;
+///     its sibling clap's own parse would refuse rather than apply the driver's defaults.
+/// Why:
+///     the binary keeps the TypeScript driver's words and refusals.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseDeferredOriginCommand } from './check-guest-deferred-origin-command.ts';
+/// ```
 use git_policy_cli_e2e::check_guest_deferred_origin_command::parse_deferred_origin_command;
+/// Import the environment record the driver's backend resolution reads.
+///
+/// What:
+///     `DeferredOriginEnvironment` holds the process variables the driver reads;
+///     its sibling reading variables directly would make a fixture unable to inject them.
+/// Why:
+///     the binary builds the environment from the process once and hands it on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DeferredOriginEnvironment } from './check-guest-deferred-origin-environment.ts';
+/// ```
 use git_policy_cli_e2e::check_guest_deferred_origin_environment::DeferredOriginEnvironment;
+/// Import the runner a check home names for this driver's children.
+///
+/// What:
+///     `supervisor_runner_from_process_check_home` responds to a named CHECK_HOME with that
+///     check's complete child environment and otherwise returns the process-inheriting runner;
+///     its sibling a bare runner would ignore the check home a test names.
+/// Why:
+///     the binary binds every child it starts through this one call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { supervisorRunnerFromProcessCheckHome } from './guest-check-home.ts';
+/// ```
 use git_policy_cli_e2e::guest_check_home::supervisor_runner_from_process_check_home;
 
 /// Parse the command line,

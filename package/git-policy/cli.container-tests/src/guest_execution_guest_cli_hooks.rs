@@ -19,97 +19,108 @@
 //! const pulled = await awaitDetachedGuestScript({ chosen, log, finishTimeoutMilliseconds });
 //! ```
 
-// Import the existing option parser and clap command record.
-// Why: The guest CLI's public flags and defaults stay in the option module.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { guestDriverOptions } from './mvm-guest-options.ts';
-// ```
+/// Import the existing option parser and clap command record.
+/// Why:
+/// The guest CLI's public flags and defaults stay in the option module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { guestDriverOptions } from './mvm-guest-options.ts';
+/// ```
 use crate::guest_options_options::{
     GuestDriverOptions,
     guest_driver_options,
 };
 
-// Import the clap command and its conversion to shared options.
-// Why: A production Rust runner parses its flags with clap.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { Command } from 'commander';
-// ```
+/// Import the clap command and its conversion to shared options.
+/// Why:
+/// A production Rust runner parses its flags with clap.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Command } from 'commander';
+/// ```
 use crate::guest_options_clap::{
     GuestDriverCommand,
     guest_driver_options_from_command,
 };
 
-// Import the backend table and resolution helpers.
-// Why: The run's word and environment resolve to the typed backend record.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { resolveGuestBackend, guestBackendWordOf } from './mvm-guest-backend.ts';
-// ```
+/// Import the backend table and resolution helpers.
+/// Why:
+/// The run's word and environment resolve to the typed backend record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { resolveGuestBackend, guestBackendWordOf } from './mvm-guest-backend.ts';
+/// ```
 use crate::guest_options_backend::{
     GuestBackend,
     GuestBackendKind,
 };
 
-// Import the backend resolution and its typed refusal.
-// Why: A run that names no backend refuses before any step.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { resolveGuestBackend } from './mvm-guest-backend.ts';
-// ```
+/// Import the backend resolution and its typed refusal.
+/// Why:
+/// A run that names no backend refuses before any step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { resolveGuestBackend } from './mvm-guest-backend.ts';
+/// ```
 use crate::guest_options_backend_resolution::{
     GuestBackendChoiceError,
     guest_backend_word_of,
     resolve_guest_backend,
 };
 
-// Import the chosen guest record and the existing backend-words record.
-// Why: The older pure guest helpers take these two smaller models.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { GuestFacts } from './mvm-guest-guest-facts.ts';
-// import type { GuestBackend } from './mvm-guest-backend.ts';
-// ```
+/// Import the chosen guest record and the existing backend-words record.
+/// Why:
+/// The older pure guest helpers take these two smaller models.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestFacts } from './mvm-guest-guest-facts.ts';
+/// import type { GuestBackend } from './mvm-guest-backend.ts';
+/// ```
 use crate::guest_script_backend_words::{
     GuestHostnameRule,
     GuestScriptBackendWords,
 };
+/// Import the chosen guest record that names the guest,
+/// its log folder and its backend to every hook below.
 use crate::guest_script_chosen_run::GuestChosen;
 
-// Import the single guest script command builder and refusal.
-// Why: `guest` places one quoted script after the guest name and `--`.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { guestStepArgumentWords, guestExitStatus } from './mvm-guest-script.ts';
-// ```
+/// Import the single guest script command builder and refusal.
+/// Why:
+/// `guest` places one quoted script after the guest name and `--`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { guestStepArgumentWords, guestExitStatus } from './mvm-guest-script.ts';
+/// ```
 use crate::guest_script_single_command::{
     guest_command_exit_refusal,
     guest_step_argument_words,
 };
 
-// Import the command-line builder for a guest script.
-// Why: It checks the guest hostname and runs the script under the guest timeout.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { guestCommandLine } from './mvm-guest-command-line.ts';
-// ```
+/// Import the command-line builder for a guest script.
+/// Why:
+/// It checks the guest hostname and runs the script under the guest timeout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { guestCommandLine } from './mvm-guest-command-line.ts';
+/// ```
 use crate::guest_options_command_line::guest_command_line;
 
-// Import the shared-folder preparation, refusal and answer reader.
-// Why: A backend without a mounted share makes the folder once per guest.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { ensureTheGuestSharedFolder, sharedFolderAnswer } from './mvm-guest-shared-folder.ts';
-// ```
+/// Import the shared-folder preparation,
+/// refusal and answer reader.
+/// Why:
+/// A backend without a mounted share makes the folder once per guest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ensureTheGuestSharedFolder, sharedFolderAnswer } from './mvm-guest-shared-folder.ts';
+/// ```
 use crate::guest_script_shared_folder::{
     PreparedGuests,
     SHARED_FOLDER_LOG,
@@ -118,54 +129,64 @@ use crate::guest_script_shared_folder::{
     shared_folder_command_argument_words,
 };
 
-// Import the step and host request models.
-// Why: The runner receives the same typed records every helper uses.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { GuestStepCommandRequest, GuestHostCommandRequest } from './mvm-guest-step-command-the-step-ending.ts';
-// ```
+/// Import the step and host request models.
+/// Why:
+/// The runner receives the same typed records every helper uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestStepCommandRequest, GuestHostCommandRequest } from './mvm-guest-step-command-the-step-ending.ts';
+/// ```
 use crate::guest_script_step_ending::GuestStepCommandRequest;
 
-// Import the timeout bounds and path join used by the hooks.
-// Why: The shared-folder command and pulled log path use those captured rules.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { HOST_COMMAND_TIMEOUT_MS } from './mvm-guest-bounds.ts';
-// import { join } from 'node:path';
-// ```
+/// Import the timeout bounds and path join used by the hooks.
+/// Why:
+/// The shared-folder command and pulled log path use those captured rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { HOST_COMMAND_TIMEOUT_MS } from './mvm-guest-bounds.ts';
+/// import { join } from 'node:path';
+/// ```
 use crate::guest_script_host_paths::join_posix;
+/// Import the host command bound that the shared-folder command runs under.
 use crate::guest_script_time_bounds::HOST_COMMAND_TIMEOUT_MS;
 
-// Import the detached completion and its real log readers.
-// Why: Completion waits for `DONE=`, pulls the log and judges its status.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { awaitDetachedGuestScript } from './mvm-guest-detached-script.ts';
-// import { lastLineFromTheGuest, pullGuestLog } from './mvm-guest-detached-script-the-guest-log-files.ts';
-// ```
+/// Import the detached completion and its real log readers.
+/// Why:
+/// Completion waits for `DONE=`,
+/// pulls the log and judges its status.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { awaitDetachedGuestScript } from './mvm-guest-detached-script.ts';
+/// import { lastLineFromTheGuest, pullGuestLog } from './mvm-guest-detached-script-the-guest-log-files.ts';
+/// ```
 use crate::guest_script_detached_await::await_detached_guest_script;
 
-// Import the injectable runner and log reader.
-// Why: The hooks run real commands through the runner seam.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { runStepCommand, readLog } from './mvm-guest-step-command.ts';
-// ```
+/// Import the injectable runner and log reader.
+/// Why:
+/// The hooks run real commands through the runner seam.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runStepCommand, readLog } from './mvm-guest-step-command.ts';
+/// ```
 use crate::guest_execution_program_runner::ProgramRunner;
+/// Import the log reader that the completion hook reads the guest log file through.
 use crate::guest_execution_step_commands::read_log;
 
-// Import the guest refusal type and clock pieces.
-// Why: Completion measures its bound on the wall clock and reports refusals.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// Date.now(); await wait(ms);
-// ```
+/// Import the guest refusal type and clock pieces.
+/// Why:
+/// Completion measures its bound on the wall clock and reports refusals.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// Date.now(); await wait(ms);
+/// ```
 use crate::guest_script_refusal::GuestScriptRefusal;
+/// Import the wall clock pieces:
+/// completion measures its bound from `SystemTime::now` and sleeps through `Duration`.
 use std::time::{
     Duration,
     SystemTime,

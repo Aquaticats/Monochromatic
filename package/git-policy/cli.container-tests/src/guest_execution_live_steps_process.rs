@@ -10,25 +10,37 @@
 //! process.on('SIGINT', stopEveryLiveStepAndEndAsTheSignalEnds);
 //! ```
 
+/// Import the registry,
+/// its backend trait and the three terminating signals the production backend installs handlers for.
 use crate::guest_execution_live_steps::{
     InterruptSignal,
     LiveSignalBackend,
     LiveSteps,
 };
+/// Import the C integer type and the C void pointer type that the hand-written `signal` and `write` declarations use.
 use std::ffi::{
     c_int,
     c_void,
 };
+/// Import the `Read` trait:
+/// the watcher thread drains the wake pipe through its `read` method.
 use std::io::Read;
+/// Import the raw-descriptor conversion needed to hand the pipe's write end to the signal handler's `write` call.
 use std::os::fd::AsRawFd;
+/// Import the atomic integer,
+/// which holds the handler's wake descriptor so the handler reads it without a lock.
 use std::sync::atomic::{
     AtomicI32,
     Ordering,
 };
+/// Import the lock and the one-time cell that keep the process-wide registry and the saved handler actions installed once.
 use std::sync::{
     Mutex,
     OnceLock,
 };
+/// Import the process calls from the `rustix` crate:
+/// the watcher thread's own number,
+/// the kill call and the process-group kill call.
 use rustix::process::{
     Pid,
     Signal,
@@ -228,6 +240,8 @@ pub struct ProcessSignalBackend {
     previous: Vec<(c_int, usize)>,
 }
 
+/// Holds the handler actions that were in place before the first watch,
+/// so removal can put the caller's actions back.
 impl ProcessSignalBackend {
     /// A backend that has installed no handlers yet.
     ///
@@ -249,6 +263,7 @@ impl ProcessSignalBackend {
     }
 }
 
+/// Installs the three handlers and the wake pipe on the first watch and stops each recorded process group when a signal arrives.
 impl LiveSignalBackend for ProcessSignalBackend {
     /// Install the watch pipe and the handlers for the three signals.
     ///
@@ -347,6 +362,8 @@ impl LiveSignalBackend for ProcessSignalBackend {
         // ```ts
         // process.stderr.write(`${line}\n`);
         // ```
+        /// Import the `Write` trait:
+        /// the interrupt line is written to standard error through its `write_all` method.
         use std::io::Write;
         let mut stderr = std::io::stderr();
         let _written = stderr.write_all(line.as_bytes());
@@ -418,6 +435,7 @@ pub struct LiveStepWatch {
     token: Option<u64>,
 }
 
+/// Releases this watch token from the process-wide registry when the hold leaves its scope.
 impl Drop for LiveStepWatch {
     /// Release the watch token once the hold leaves its scope.
     ///
@@ -486,6 +504,7 @@ pub struct LiveStepHeld {
     entry: Option<u64>,
 }
 
+/// Removes this started step from the process-wide registry and releases its watch token when the hold leaves its scope.
 impl Drop for LiveStepHeld {
     /// Forget the step and release its token once the hold leaves its scope.
     ///

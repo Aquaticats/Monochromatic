@@ -82,6 +82,20 @@ use crate::commit_helper_hook_program::{
 /// import { realGit } from './real-git-fixture.ts';
 /// ```
 use crate::concurrent_repository_command::RepositoryCommandRunner;
+/// What:
+///  `RealGitTarget` is the real Git executable,
+///  its environment and its working folder as one borrowed record,
+///  `real_git` resolves the real Git executable,
+///  and `git_arguments` builds the shared argument words for one Git call.
+///  Its sibling `RepositoryCommandRunner` above runs the injected repository commands.
+/// Why:
+///  the fixture creation below builds a `RealGitTarget` for its bootstrap commits,
+///  so setup runs real Git outside the wrapper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type RealGitTarget, gitArguments, realGit } from './concurrent-repository-real-git.ts';
+/// ```
 use crate::concurrent_repository_real_git::{
     RealGitTarget,
     git_arguments,

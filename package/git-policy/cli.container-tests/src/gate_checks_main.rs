@@ -86,9 +86,15 @@ pub struct UnexpectedFailure {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GateMainFailure {
     /// A person-actionable refusal.
-    Refusal(NativeGateError),
+    Refusal(
+        /// The refusal with its recorded class name and sentence.
+        NativeGateError,
+    ),
     /// An unexpected defect that must reach the caller.
-    Unexpected(UnexpectedFailure),
+    Unexpected(
+        /// The defect's message text and where it came from.
+        UnexpectedFailure,
+    ),
 }
 
 /// Print one line of gate command output.

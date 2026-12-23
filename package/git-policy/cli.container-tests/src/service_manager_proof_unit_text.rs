@@ -12,6 +12,18 @@
 //! export const earlierServiceText = "...";
 //! ```
 
+/// What:
+///  `EARLIER_RELEASE` is the earlier release whose unit text this module carries,
+///  and `EARLIER_NOTES_FOLDER` and `EARLIER_RECORD_FILE` are the notes folder and record file it kept.
+///  Their sibling typing the names here would drift from the fixture that writes and reads them.
+/// Why:
+///  the text below names that release and its notes folder,
+///  so a reader sees which installed version it describes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const earlierRelease = '0.6.1-alpha.14'; const earlierRecordFile = 'units-the-manager-was-told';
+/// ```
 use crate::service_manager_proof_constants::{
     EARLIER_NOTES_FOLDER,
     EARLIER_RECORD_FILE,

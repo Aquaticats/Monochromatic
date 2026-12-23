@@ -99,7 +99,8 @@ pub struct Sourced<T> {
 /// ```
 #[derive(Clone, Debug, Default)]
 pub struct MergedSegment {
-    /// A removed setting a file still named, kept so preparation can report it.
+    /// A removed setting a file still named,
+    /// kept so preparation can report it.
     pub cut: Option<Sourced<serde_json::Value>>,
     /// The rewrite a person asked for.
     pub rewrite: Option<Sourced<WrittenRewrite>>,

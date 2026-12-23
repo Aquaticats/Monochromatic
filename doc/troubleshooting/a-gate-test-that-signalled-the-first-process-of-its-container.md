@@ -188,7 +188,8 @@ with the three tests that a signal once ended passing beside it.
   `package/git-policy/cli.container-tests/src/remote_prepare_gate_images_bounds.rs`),
   as this round's one-off program did.
 - On a rootful engine the rented gate's suite carries `--security-opt apparmor=unconfined`
-  (`package/git-policy/cli.container-tests/src/remote_verdict_program_bounds.rs`, `container_bounds_of`),
+  (`package/git-policy/cli.container-tests/src/remote_verdict_program_bounds.rs`,
+  `container_bounds_of`),
   and `bin/test-native-container.ts` carries the seccomp profile only.
   A filtered run through `native:test:container` on a rented machine therefore refuses a control that starts its own
   user namespace

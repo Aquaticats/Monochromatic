@@ -4,10 +4,33 @@
 //! it proves the fence sees a deliberate mount and a deliberate write
 //! and no idle or read window holds a write.
 
+/// What:
+///  `POOL` is the file-backed fixture pool whose transaction groups the M2 control reads,
+///  and `PROBE_DATASET` is the fixture dataset it mounts and writes on purpose.
+///  Their sibling `POOL_IMAGE` in the same module is that pool's image file.
+/// Why:
+///  the M2 control script below syncs the pool and reads its txg file to prove no idle window holds a write.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { POOL, PROBE_DATASET } from './check-guest-start-probe-fixture.ts';
+/// ```
 use crate::check_guest_start_probe_fixture::{
     POOL,
     PROBE_DATASET,
 };
+/// What:
+///  `probe_script` wraps an arm's own shell lines in the shared header that exports `PATH`,
+///  the handler words,
+///  the record path and the two shell helper functions.
+///  Its sibling `record_line_assertion` copies the M1 controls' shared assertion lines into owned strings.
+/// Why:
+///  the M2 control script below needs the exported handler and record path from that header.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { probeScript } from './check-guest-start-probe-scripts-base.ts';
+/// ```
 use crate::check_guest_start_probe_scripts_base::probe_script;
 
 /// The M2 controls script captured from `table-window-arm.ts`.

@@ -181,7 +181,27 @@ use crate::measure_git_service::{
     PerfService,
     make_service,
 };
+/// What:
+///  `assert_service_answers` asks a running commit service for its answers and fails when it does not answer as one.
+/// Why:
+///  a served repository counts as measured only after this check passes,
+///  so a dead service is recorded as a setup error instead of skewing timings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { assertServiceAnswers } from './native-perf-service-checks.ts';
+/// ```
 use crate::measure_git_service_checks::assert_service_answers;
+/// What:
+///  `prepare_signed_pair` makes the disposable SSH key and the two repositories that sign with it.
+/// Why:
+///  the signed commit scenario needs a key it owns,
+///  and the returned folder must stay alive until that scenario has finished.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { prepareSignedPair } from './native-perf-signed-pair.ts';
+/// ```
 use crate::measure_git_signed_pair::prepare_signed_pair;
 /// What:
 ///  `make_fixture` makes default or shaped fixture repositories.

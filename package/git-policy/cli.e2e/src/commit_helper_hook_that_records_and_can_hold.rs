@@ -13,7 +13,41 @@
 //! // HOOK_PROGRAM in './hook-program-fixture.ts'
 //! ```
 
+/// What:
+///  `HelperEnvironment` is the snapshot of environment values one helper invocation reads:
+///  the token,
+///  the marker and log folders,
+///  the Git index and work tree,
+///  the hook mode,
+///  the editor trailer and maximum wait,
+///  and the current directory.
+///  Its sibling `from_process` is the method that reads those values from this process.
+/// Why:
+///  `run_hook_with_clock` below reads the token,
+///  both folders,
+///  the index and work tree and the hook mode from this record,
+///  so a test can drive the hook without setting real environment variables.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { HelperEnvironment } from './commit-helper-program-environment.ts';
+/// ```
 use crate::commit_helper_program_environment::HelperEnvironment;
+/// What:
+///  `write_marker` writes an empty marker file,
+///  `hold_path` and `release_path` name a point's hold and release files,
+///  `barrier_elapsed_milliseconds` reads the milliseconds since a monotonic start,
+///  `wait_until_released` waits for a release file and fails at its deadline,
+///  and `HOOK_BARRIER_DEADLINE_MILLISECONDS` and `HOOK_BARRIER_TIMED_OUT` are that deadline and its message.
+///  Their sibling `wait_until_released_or_deadline` in the same module returns at its deadline without an error.
+/// Why:
+///  the hook below writes its event marker and holds there while its hold file exists,
+///  so a scenario can stop Git between hook events.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { HOOK_BARRIER_DEADLINE_MILLISECONDS, HOOK_BARRIER_TIMED_OUT, barrierElapsedMilliseconds, holdPath, releasePath, waitUntilReleased, writeMarker } from './commit-helper-marker-barrier.ts';
+/// ```
 use crate::commit_helper_marker_barrier::{
     HOOK_BARRIER_DEADLINE_MILLISECONDS,
     HOOK_BARRIER_TIMED_OUT,
@@ -23,30 +57,163 @@ use crate::commit_helper_marker_barrier::{
     wait_until_released,
     write_marker,
 };
+/// What:
+///  `trim_javascript_whitespace` removes from both ends of a string the whitespace
+///  JavaScript's `String.prototype.trim` removes,
+///  and it is visible across this crate only.
+///  Its sibling `trim_javascript` in the wrapper library trims the same characters.
+/// Why:
+///  `run_lint_staged` below trims the `git stash create` output the way the TypeScript hook did,
+///  so an empty answer still means no stash to store.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { trimJavascriptWhitespace } from './seeded-random-number-text.ts';
+/// ```
 use crate::seeded_random_number_text::trim_javascript_whitespace;
+/// What:
+///  `output_of_within_bound` starts one command,
+///  waits for it on this thread up to a ceiling of its own and answers its exit status
+///  and both output streams.
+///  Its sibling `output_of` in the same crate is the async form that waits without a ceiling.
+/// Why:
+///  `run_git` below runs each Git query through it with `GIT_QUERY_CEILING`,
+///  so a stuck Git child ends and is reported instead of holding the hook for good.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// execFileSync('git', args, { encoding: 'utf8', timeout: 60000 });
+/// ```
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
+/// What:
+///  `Serialize` is the `serde` trait through which a type describes itself as JSON.
+///  Its sibling `Deserialize` rebuilds a value from JSON text.
+///  `serde` is the most used Rust serialisation library,
+///  and its sibling approach is hand-writing the JSON text.
+/// Why:
+///  `HookLogRecord` below derives it so the hook log line is spelled by `serde_json`
+///  with the field names and order the captured lines used.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.stringify({ event, token, pid, indexFile, workTree, cwd })
+/// ```
 use serde::Serialize;
+/// What:
+///  `HashSet` is a hash table of values with no order and no duplicates,
+///  such as a set of file paths.
+///  Its sibling `BTreeSet` keeps its values sorted,
+///  and `Vec` keeps duplicates and their order.
+/// Why:
+///  `run_lint_staged` below tests each staged file for membership in the unstaged set,
+///  and the order of that set is never printed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const unstaged = new Set(unstagedText.split('\0').filter(Boolean));
+/// ```
 use std::collections::HashSet;
+/// What:
+///  `OsString` is an owned text value in the operating system's own string form,
+///  and `OsStr` is a borrowed view of one.
+///  Their sibling `String` is guaranteed UTF-8 and cannot hold every path byte sequence the system accepts.
+/// Why:
+///  `run_git` below passes Git's argument words as `OsString` values,
+///  because a path in them is kept as the system spelled it,
+///  and it accepts any borrowed `OsStr` word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // TS strings are UTF-16; Node passes them to the OS as-is.
+/// ```
 use std::ffi::{
     OsStr,
     OsString,
 };
+/// What:
+///  `fs::read` reads one file's whole bytes,
+///  and `OpenOptions` builds the flags for opening a file for appending or writing.
+///  Their sibling `std::fs::File::create` opens a file and truncates it,
+///  which this hook must not do to its log or a commit message.
+/// Why:
+///  the hook below appends one line to the log and the trailer to the commit message,
+///  and reads each staged file through `fs::read`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { appendFileSync, openSync, readFileSync } from 'node:fs';
+/// ```
 use std::fs::{
     self,
     OpenOptions,
 };
+/// What:
+///  `Write` is the trait that gives a writer `write_all`,
+///  which writes every byte of a slice or reports the first failure,
+///  and `io` holds the `io::Result` and `io::Error` types beside it.
+///  Its sibling `BufWriter` wraps a writer to batch small writes.
+/// Why:
+///  the hook appends its log line and the commit message trailer with `write_all`,
+///  and its router and installer functions answer `io::Result`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await file.appendFile(line);
+/// ```
 use std::io::{
     self,
     Write,
 };
+/// What:
+///  `Path` is a borrowed filesystem path slice and `PathBuf` is an owned,
+///  growable path.
+///  Their sibling `String` is plain text with no path rules.
+/// Why:
+///  the hook below resolves the log folder,
+///  the marker folder,
+///  the message file and the patch file as owned `PathBuf` values,
+///  and receives the two folders as borrowed `Path` values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { resolve, type Path } from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,
 };
+/// What:
+///  `Command` builds one program start with its argument words and working folder,
+///  and `Stdio` says what to do with the child's three standard streams.
+///  Their sibling `std::process::Child` is a child already started,
+///  which this hook never handles itself.
+/// Why:
+///  `run_git` below builds a `git` command with its arguments,
+///  working folder and a closed standard input,
+///  and leaves the starting and waiting to `output_of_within_bound`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// spawnSync('git', args, { cwd, input: null, encoding: 'utf8' });
+/// ```
 use std::process::{
     Command,
     Stdio,
 };
+/// What:
+///  `Duration` is a span of time,
+///  and `Instant` is a moment on the monotonic clock that only moves forward.
+///  Their sibling `SystemTime` is the wall clock,
+///  which a clock change can step backwards.
+/// Why:
+///  `GIT_QUERY_CEILING` is a `Duration`,
+///  `run_hook` captures one `Instant` to measure its barrier,
+///  and each sleep is a `Duration`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // setTimeout takes a millisecond number; performance.now() is monotonic.
+/// ```
 use std::time::{
     Duration,
     Instant,
@@ -119,13 +286,28 @@ pub struct HookInvocation {
 ///  workTree, cwd})` so the captured lines compare byte for byte after the documented PID and root normalization.
 #[derive(Serialize)]
 struct HookLogRecord<'a> {
+    /// The hook event word Git ran this invocation for,
+    /// such as `pre-commit` or `commit-msg`.
     event: &'a str,
+    /// The run's token,
+    /// or `untokened` when `E2E_TOKEN` was unset or empty,
+    /// so one scenario's lines are told apart from another's.
     token: &'a str,
+    /// The process number of the hook process that appended this line,
+    /// which the suite's normalization replaces before comparing logs.
     pid: u32,
+    /// The `GIT_INDEX_FILE` value the hook saw,
+    /// empty when the variable was unset,
+    /// written under the JSON key `indexFile`.
     #[serde(rename = "indexFile")]
     index_file: &'a str,
+    /// The `GIT_WORK_TREE` value the hook saw,
+    /// empty when the variable was unset,
+    /// written under the JSON key `workTree`.
     #[serde(rename = "workTree")]
     work_tree: &'a str,
+    /// The working directory the hook process ran in,
+    /// as `process.cwd()` reports it to a script.
     cwd: &'a str,
 }
 

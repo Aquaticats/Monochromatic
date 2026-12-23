@@ -69,8 +69,44 @@ use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 /// import { LOG_FILE_MODE } from './mvm-guest-bounds.ts';
 /// ```
 use git_policy_cli_container_tests::guest_options_bounds::LOG_FILE_MODE;
+/// What:
+///  `OpenOptions` builds the flags for opening one file for writing,
+///  creating it and truncating what was there.
+///  Its sibling `std::fs::write` writes a whole file in one call but takes no mode.
+/// Why:
+///  the shared-log copy below opens its host file with the creation mode,
+///  which the one-call `fs::write` cannot take.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { open } from 'node:fs/promises';
+/// ```
 use std::fs::OpenOptions;
+/// What:
+///  `Write` is the trait that gives a writer `write_all`,
+///  which writes every byte of a slice or reports the first failure.
+///  Its sibling `BufWriter` wraps a writer to batch small writes.
+/// Why:
+///  the shared-log copy below writes the whole received text through it in one call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await file.writeFile(text);
+/// ```
 use std::io::Write;
+/// What:
+///  `OpenOptionsExt` is the Unix-only trait that adds `mode` to the option builder of an opened file,
+///  setting the permission bits at creation time.
+///  Its sibling on the standard builder is `write`,
+///  which only says what may be done with the file.
+/// Why:
+///  the shared-log copy below creates its host file already at `LOG_FILE_MODE`,
+///  so no moment exists where another account can read the guest's log.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// open(path, 'w', 0o600);
+/// ```
 use std::os::unix::fs::OpenOptionsExt;
 
 /// What:

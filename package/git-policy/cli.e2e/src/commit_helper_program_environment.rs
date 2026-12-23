@@ -12,7 +12,31 @@
 //! // process.env.E2E_EDITOR_TRAILER, process.env.E2E_EDITOR_MAX_MS, process.cwd()
 //! ```
 
+/// What:
+///  `io` is the standard input/output module,
+///  which holds `io::Result` for fallible work and `io::Error` with its error kinds.
+///  Its sibling `std::env` holds the variable reads the process entry point makes.
+/// Why:
+///  the methods below answer `io::Result` for a missing marker or log folder,
+///  and each error carries kind `InvalidInput` and the variable's name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // path.join(undefined, ...) throws a TypeError.
+/// ```
 use std::io;
+/// What:
+///  `Path` is a borrowed filesystem path slice and `PathBuf` is an owned,
+///  growable path.
+///  Their sibling `String` is plain text with no path rules.
+/// Why:
+///  the environment fields hold parsed folder paths as `PathBuf`,
+///  and the getters below borrow them as `Path` or answer a resolved `PathBuf`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { resolve, type Path } from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,
@@ -81,6 +105,22 @@ pub struct HelperEnvironment {
     pub current_directory: PathBuf,
 }
 
+/// What:
+///  This `impl` block turns the stored environment values into the answers the hook
+///  and editor programs read:
+///  each value with the fallback the TypeScript used,
+///  the required folders as errors when unset,
+///  the two flag checks and the path resolution against the working directory.
+/// Why:
+///  the executables read the same variables at several points,
+///  so the fallback and error rules live once beside the record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.env.E2E_TOKEN || 'untokened';
+/// process.env.E2E_HOOK_MODE === 'lint-staged';
+/// path.resolve(process.cwd(), argument);
+/// ```
 impl HelperEnvironment {
     /// What:
     ///  Read the helper variables and current directory of this process.

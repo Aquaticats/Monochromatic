@@ -13,6 +13,16 @@
 
 /// Import sorted collections for the link answer.
 use std::collections::BTreeMap;
+/// What:
+///  `BTreeSet` is a sorted set of folder names or paths.
+///  Its sibling `HashSet` would give those names no stable order.
+/// Why:
+///  the leaving files' link reader keeps each folder once while it plans the links.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const folders = new Set<string>();
+/// ```
 use std::collections::BTreeSet;
 
 /// Import path types for link resolution.
@@ -20,20 +30,120 @@ use std::path::Path;
 
 /// Import the folder-use graph and folder test.
 use crate::source_move_visibility_links_of_a_move::folders_used;
+/// What:
+///  `uses_folder` says whether a folder's own files use one target folder,
+///  read from the rewritten text.
+///  Its sibling `folders_under` lists the folders that hold source files.
+/// Why:
+///  a link line is written only where the target's files actually use the folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// usesFolder({ placements, newSourceText, folder, target, folderPaths, sourceRoot });
+/// ```
 use crate::source_move_visibility_links_of_a_move::uses_folder;
 /// Import POSIX path arithmetic.
 use crate::source_move_visibility_source_paths::is_there;
+/// What:
+///  `relative_path` is the relative path from one absolute folder to another,
+///  with `/` separators.
+///  Its sibling `resolve_path` resolves a path against a base folder instead.
+/// Why:
+///  each written link's target is spelled relative to the folder the link stands in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// relativePath({ from, to });
+/// ```
 use crate::source_move_visibility_source_paths::relative_path;
+/// What:
+///  `resolve_path` resolves one path against a base folder and normalizes it lexically.
+///  Its sibling `normalize_path` normalizes an absolute path without a base.
+/// Why:
+///  a link's target and the link's own path are resolved from the crate root before they are compared.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// resolvePath({ base, path });
+/// ```
 use crate::source_move_visibility_source_paths::resolve_path;
+/// What:
+///  `under_source_root` is one path under the crate's `src/`,
+///  with the source root in front when it is not empty.
+///  Its sibling `without_level` takes the source root's level off instead.
+/// Why:
+///  a link's path is compared with the source root it must stay under.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// underSourceRoot({ path, sourceRoot });
+/// ```
 use crate::source_move_visibility_source_paths::under_source_root;
 /// Import the folder walkers.
 use crate::source_move_visibility_source_tree::entry_names_of;
+/// What:
+///  `folders_under` lists every folder under the crate's source root that holds source files,
+///  including a group folder's own children.
+///  Its sibling `entry_names_of` lists one folder's immediate entries.
+/// Why:
+///  a leaving file's link is written for each folder whose files use it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const folders = await foldersUnder({ root, sourceRoot });
+/// ```
 use crate::source_move_visibility_source_tree::folders_under;
 /// Import records.
 use crate::source_move_visibility_types::LeavingFilesInput;
+/// What:
+///  `LinkMovesAnswer` is what a move does with the links of a folder and its users,
+///  holding the links made and the moved paths.
+///  Its sibling `LinkMovesInput` is what the planner is given.
+/// Why:
+///  the leaving files' link reader returns its answer in this shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer: LinkMovesAnswer = { made, moved, removed };
+/// ```
 use crate::source_move_visibility_types::LinkMovesAnswer;
+/// What:
+///  `LinkMovesInput` is the inputs one move's link planning reads:
+///  the crate root,
+///  placements,
+///  texts and folder maps.
+///  Its sibling `LinkMovesAnswer` is what the planner answers.
+/// Why:
+///  the leaving files' link reader passes one such input for a partial file move.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const input: LinkMovesInput = { crateRoot, sourceFolder, oldFolder, placements, newSourceText, sourceRoot, folderPaths, modulePaths, levelTake, leaving };
+/// ```
 use crate::source_move_visibility_types::LinkMovesInput;
+/// What:
+///  `MadeLink` is one `uses/` link a move writes at a path where no link stood.
+///  Its sibling `VisibilityPlacement` is one placed file rather than a written link.
+/// Why:
+///  the planner reports each link it writes in this record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const link: MadeLink = { path, to };
+/// ```
 use crate::source_move_visibility_types::MadeLink;
+/// What:
+///  `VisibilityPlacement` is one file placement as the visibility helpers read it:
+///  its source,
+///  target folder and module.
+///  Its sibling `MadeLink` is one link the planner writes.
+/// Why:
+///  the link reader walks the moved files' placements to match their module names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const placement: VisibilityPlacement = { source, targetFolder, module };
+/// ```
 use crate::source_move_visibility_types::VisibilityPlacement;
 
 /// The target folders the leaving files land in,

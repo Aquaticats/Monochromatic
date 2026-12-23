@@ -346,3 +346,57 @@ await describe({
 },);
 
 //endregion Pull request scope
+
+//region Scope of a run nobody pushed
+
+await describe({
+  name: 'scan scope of the daily run and of a run started by hand',
+  concurrency: 1,
+  children: [
+    it({
+      name: 'scans the whole tree on the daily run, where main compared with itself shows no change',
+      fn: async function dailyRunOnMain() {
+        await using fixture = await createScanFixture();
+        await fixture.repository.writeWorkflowRevision(true,);
+        await fixture.repository.put({ path: 'x.txt', content: `clean\n${SENTINEL}\n`, },);
+        await fixture.repository.commit('A',);
+        await fixture.repository.git([ 'update-ref', 'refs/remotes/origin/main', await fixture.repository.sha('A',), ],);
+        await fixture.writeRuns([],);
+
+        const run = await scan({ fixture, eventName: 'schedule', headLabel: 'A', branch: 'main', },);
+
+        expect(run.status,).toBe(1,);
+        expect(run.stdout,).toContain(WHOLE_TREE_NOTICE,);
+        expectFinding({ run, text: `x.txt:2 rule=${FIXTURE_RULE}`, },);
+      },
+    },),
+    it({
+      name: 'scans the whole tree of a branch started by hand that shares no commit with main in this checkout',
+      fn: async function handStartedBranchWithoutMergeBase() {
+        await using fixture = await createScanFixture();
+        await fixture.repository.writeWorkflowRevision(true,);
+        await fixture.repository.put({ path: 'x.txt', content: 'clean\n', },);
+        await fixture.repository.commit('M',);
+        await fixture.repository.git([ 'update-ref', 'refs/remotes/origin/main', await fixture.repository.sha('M',), ],);
+        // A shallow checkout cuts the branch off from main's history, which a branch with a root of its own stands for.
+        // `checkout --orphan` keeps the files, the scanner's rules among them, where `switch --orphan` takes them away.
+        await fixture.repository.git([ 'checkout', '--orphan', 'feature', ],);
+        await fixture.repository.put({ path: 'y.txt', content: `clean\n${SENTINEL}\n`, },);
+        await fixture.repository.commit('B',);
+        await fixture.writeRuns([],);
+
+        const run = await scan({ fixture, eventName: 'workflow_dispatch', headLabel: 'B', branch: 'feature', },);
+
+        expect(run.status,).toBe(1,);
+        expect(run.stderr,).not
+          .toContain('no merge base',);
+        expect(run.stderr,).not
+          .toContain('failed:',);
+        expect(run.stdout,).toContain(WHOLE_TREE_NOTICE,);
+        expectFinding({ run, text: `y.txt:2 rule=${FIXTURE_RULE}`, },);
+      },
+    },),
+  ],
+},);
+
+//endregion Scope of a run nobody pushed

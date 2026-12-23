@@ -1,9 +1,14 @@
 //! Whole-second conversion and typed refusal mappings shared by the production rented gate machine binding.
 
+/// Import the create failure type this module maps onto the gate refusal.
 use crate::remote_machine_create::RemoteMachineCreateFailure;
+/// Import the rented machine failure type the step and snapshot mappings read.
 use crate::remote_machine_error::RemoteMachineFailure;
+/// Import the snapshot push error type this module maps onto the gate refusal.
 use crate::remote_prepare_snapshot_host::SnapshotPushError;
+/// Import the gate's refusal type that the mappings build.
 use crate::remote_verdict_error::RemoteVerdictError;
+/// Import the JavaScript-compatible number printer for the sentence a non-whole deadline answers with.
 use crate::rented_options_javascript_text::javascript_number_to_string;
 
 /// Convert a gate's deadline into the whole seconds the shared script builder takes.

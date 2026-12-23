@@ -67,7 +67,17 @@ use crate::workload_index_and_degradation_reference_fixtures::FixtureInvocation;
 /// // single-threaded invocation log
 /// ```
 use std::collections::BTreeMap;
+/// What:
+///     `Path` is a borrowed filesystem path used here for the disposable case root;
+///     its sibling `PathBuf` would own a copy this stand-in never needs.
+/// Why:
+///     the stand-in derives normalized paths from one borrowed root.
 use std::path::Path;
+/// What:
+///     `Mutex` is the mutual-exclusion lock that guards the shared invocation list;
+///     its sibling `RefCell` would not be safe to share across threads.
+/// Why:
+///     the recorded invocations vector is written from concurrent calls.
 use std::sync::Mutex;
 
 /// Import the answer builders for wrapper and real-Git commands.

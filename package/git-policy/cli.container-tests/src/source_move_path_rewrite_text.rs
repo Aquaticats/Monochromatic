@@ -81,12 +81,28 @@ pub struct RewriteTextInput<'a> {
     pub names_every_target_folder: Option<bool>,
 }
 
-// Return a slice or an empty slice for an optional rewrite list.
+/// What:
+///  `or_empty` answers the given rewrite list or an empty list when none was given.
+/// Why:
+///  an optional list of rewrites then reads the same as a list that stands empty.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// items ?? [];
+/// ```
 fn or_empty<'a>(items: Option<&'a [PathRewrite]>) -> &'a [PathRewrite] {
     return items.unwrap_or(&[]);
 }
 
-// Replace one include macro's quoted literal wherever it stands.
+/// What:
+///  `replace_include_macro` replaces one include macro's quoted literal wherever it stands in a text.
+/// Why:
+///  an include path moves with the file it names while the rest of the line stays as written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// text.replaceAll(`${macroName}("${named}")`, `${macroName}("${rewritten}")`);
+/// ```
 fn replace_include_macro(
     text: &str,
     macro_name: &str,
@@ -133,7 +149,16 @@ fn replace_include_macro(
     return out;
 }
 
-// Rewrite one path in the text under the move's whole-path rules.
+/// What:
+///  `one_path` rewrites one path in a text under the move's whole-path rules,
+///  skipping a page-list rewrite when the file names no target folder.
+/// Why:
+///  a whole path is replaced only at its boundary and a list of folders only where the file names them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// path.aListOfEveryTargetFolder && !namesEveryTargetFolder ? text : replaceMatches(...);
+/// ```
 fn one_path(
     text: &str,
     path: &PathRewrite,
@@ -155,7 +180,15 @@ fn one_path(
     );
 }
 
-// Apply one list of path rewrites in order.
+/// What:
+///  `apply_paths` applies one list of path rewrites after another to a text.
+/// Why:
+///  the rewrites stand in the planner's order and each sees the previous answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let next = text; for (const list of lists) for (const path of list) next = onePath(next, path, namesEveryTargetFolder);
+/// ```
 fn apply_paths(
     text: &str,
     lists: &[&[PathRewrite]],
@@ -170,7 +203,15 @@ fn apply_paths(
     return next;
 }
 
-// Rewrite the folder-and-module pairs a moved file's crate path writes.
+/// What:
+///  `pairs_of` rewrites the module pairs a moved file's `crate::` paths write.
+/// Why:
+///  a path naming the folder and its module changes when the module lands in a target folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const placement of placements) stepped = applyPaths(stepped, [`${folder}::${module}`, `${placement.target_folder}::${module}`], ...);
+/// ```
 fn pairs_of(
     stepped: &str,
     input: &RewriteTextInput<'_>,

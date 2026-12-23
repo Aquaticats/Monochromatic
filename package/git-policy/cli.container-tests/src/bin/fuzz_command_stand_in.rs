@@ -11,24 +11,146 @@
 //! // node scripts/stand-in.mjs rustc --print sysroot
 //! ```
 
+/// Import serde's writing trait.
+///
+/// What:
+///     `Serialize` is serde's trait for turning a value into JSON;
+///     its sibling `Deserialize` rebuilds a value from JSON text.
+/// Why:
+///     `Invocation` derives it so each logged call becomes one JSON line in `invocations.jsonl`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.stringify(record)
+/// ```
 use serde::Serialize;
+/// Import the argument and environment accessors.
+///
+/// What:
+///     `env` reads the process's argument vector and environment variables;
+///     its sibling `env::args_os` yields arguments that are not valid UTF-8.
+/// Why:
+///     the stand-in reads its own program name,
+///     the `FUZZ_STANDIN_*` switches and the folder it was started in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.argv; process.env[name]; process.cwd();
+/// ```
 use std::env;
+/// Import the file system calls.
+///
+/// What:
+///     `fs` creates folders and writes,
+///     appends and reads files;
+///     its sibling `std::path` only names a path without touching the disk.
+/// Why:
+///     the stand-in writes the fake container metadata,
+///     the vendored source text and the executable nextest file onto the fixture's disk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { mkdirSync, writeFileSync, appendFileSync, readFileSync } from 'node:fs';
+/// ```
 use std::fs;
+/// Import the stream writing trait.
+///
+/// What:
+///     `Write` is the trait whose `write_all` puts bytes on a stream;
+///     its sibling `println!` always writes the process's own standard output and adds a newline.
+/// Why:
+///     `emit` writes the configured answer bytes to standard output and error verbatim.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.stdout.write(stdout); process.stderr.write(stderr);
+/// ```
 use std::io::Write;
+/// Import the Unix file mode extension.
+///
+/// What:
+///     `PermissionsExt` adds `from_mode` to the standard file permissions type;
+///     its sibling `std::fs::Permissions` alone holds only a read-only flag on every platform.
+/// Why:
+///     the stand-in gives the copied instrumented binary and the nextest file mode `0o755`,
+///     so the campaign entry can start them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// chmodSync(path, 0o755);
+/// ```
 use std::os::unix::fs::PermissionsExt;
+/// Import the borrowed and owned path types.
+///
+/// What:
+///     `Path` is a borrowed filesystem path and `PathBuf` is an owned growable one;
+///     their sibling `String` cannot join or split path components.
+/// Why:
+///     the state folder is joined into the metadata,
+///     counter and log paths,
+///     and the program name is taken from the invoked path's last component.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { basename, join } from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,
 };
+/// Import the process status type.
+///
+/// What:
+///     `ExitCode` is the status a program returns from `main`;
+///     its sibling `std::process::exit` ends the process at once and skips destructors.
+/// Why:
+///     every handler returns the status the fixture configured,
+///     and `emit` turns the configured status number into one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.exitCode = status;
+/// ```
 use std::process::ExitCode;
 
+/// What:
+///     `Invocation` is one logged stand-in call:
+///     the program name,
+///     its arguments and the working folder it ran in.
+/// Why:
+///     the fixture tests read `invocations.jsonl` to assert which commands the campaign entry ran and in what order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Invocation = { program: string; args: string[]; cwd: string };
+/// ```
 #[derive(Serialize)]
 struct Invocation<'record> {
+    /// The executable name the call came in under,
+    /// which is the invoked path's last component.
     program: &'record str,
+    /// The arguments after the program name,
+    /// in the order they were given.
     args: &'record [String],
+    /// The working folder the call ran in,
+    /// as text;
+    /// `.` stands in when it could not be read.
     cwd: String,
 }
 
+/// What:
+///     read the environment variable `name`,
+///     or `fallback` when it is unset or not UTF-8.
+/// Why:
+///     every configurable answer has a default,
+///     and a fixture overrides it by naming the `FUZZ_STANDIN_*` variable.
+/// Gotcha:
+///     an unset variable and one holding non-UTF-8 bytes answer alike.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// return process.env[name] ?? fallback;
+/// ```
 fn env_or(
     name: &str,
     fallback: &str,
@@ -36,6 +158,18 @@ fn env_or(
     return env::var(name).unwrap_or_else(|_| return fallback.to_string());
 }
 
+/// What:
+///     read the environment variable `name` as a signed status number,
+///     or answer `fallback` when it is unset or not a whole number.
+/// Why:
+///     a fixture states a failing answer as one number,
+///     such as `FUZZ_STANDIN_PULL_STATUS=1`,
+///     without changing the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// return Number(process.env[name] ?? fallback);
+/// ```
 fn status_of(
     name: &str,
     fallback: i32,
@@ -45,6 +179,19 @@ fn status_of(
         .unwrap_or(fallback);
 }
 
+/// What:
+///     write `stdout` and `stderr` to the process streams when non-empty,
+///     then return `status` as the process exit status.
+/// Why:
+///     every handler answers one call with its output pair and status through this one function.
+/// Gotcha:
+///     `status as u8` wraps a status outside 0 to 255,
+/// and a failed stream write is dropped.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.stdout.write(stdout); process.stderr.write(stderr); return status;
+/// ```
 fn emit(
     stdout: &str,
     stderr: &str,
@@ -55,6 +202,17 @@ fn emit(
     return ExitCode::from(status as u8);
 }
 
+/// What:
+///     return `text` followed by a newline,
+///     or empty text unchanged.
+/// Why:
+///     a configured line prints as a line,
+///     while a stream nothing configured writes nothing at all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// return text === '' ? '' : `${text}\n`;
+/// ```
 fn newline_text(text: &str) -> String {
     if text.is_empty() {
         return String::new();
@@ -62,6 +220,21 @@ fn newline_text(text: &str) -> String {
     return format!("{text}\n");
 }
 
+/// What:
+///     append one JSON line holding `program`,
+///     `args` and the current folder to `<state>/invocations.jsonl`,
+///     creating the state folder first.
+/// Why:
+///     the fixture tests assert the exact commands the campaign entry ran.
+///     A failed folder,
+///     open or write is dropped,
+///     so logging never changes the answer the stand-in gives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// mkdirSync(state, { recursive: true });
+/// appendFileSync(join(state, 'invocations.jsonl'), JSON.stringify(record) + '\n');
+/// ```
 fn log_invocation(
     state: &Path,
     program: &str,
@@ -87,6 +260,19 @@ fn log_invocation(
     }
 }
 
+/// What:
+///     read the whole number in `path` (zero when the file is missing or unreadable),
+///     add one,
+///     store it back and return the new number.
+/// Why:
+///     each fake container gets a fresh 64-hex-digit id from the counter file `podman-counter`,
+///     so two created containers never share an id.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const next = Number(readFileSync(path, 'utf8').trim() || '0') + 1;
+/// writeFileSync(path, `${next}\n`); return next;
+/// ```
 fn next_count(path: &Path) -> u64 {
     let current: u64 = fs::read_to_string(path).ok().and_then(|text| return text.trim().parse::<u64>().ok()).unwrap_or(0);
     let next: u64 = current + 1;
@@ -94,11 +280,39 @@ fn next_count(path: &Path) -> u64 {
     return next;
 }
 
+/// What:
+///     read the stored argument lines of the fake container `id`,
+///     or the empty string when its metadata folder is missing.
+/// Why:
+///     `start` looks through them for the `/fuzz/bin/` program to tell a fuzz target run from a compile call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// return readFileSync(join(state, 'containers', id, 'args'), 'utf8') ?? '';
+/// ```
 fn container_args(state: &Path, id: &str) -> String {
     return fs::read_to_string(state.join("containers").join(id).join("args"))
         .unwrap_or_default();
 }
 
+/// What:
+///     answer `podman cp id:path destination` by writing a fake seed file for `/fuzz/corpus/`,
+///     an empty folder for `/fuzz/artifacts/`,
+///     or an executable instrumented file for `/work/build/`.
+/// Why:
+///     the campaign entry copies its corpus,
+///     artifacts and built target out of the container,
+///     and the fixture tests read what landed on the destination.
+/// Refuses (status 2) a source without a colon and an inner path outside those three trees.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [id, inner] = source.split(':');
+/// if (inner.startsWith('/fuzz/corpus/')) writeFileSync(join(destination, 'seed.bin'), ...);
+/// else if (inner.startsWith('/fuzz/artifacts/')) mkdirSync(destination, { recursive: true });
+/// else if (inner.startsWith('/work/build/')) writeFileSync(destination, ...);
+/// else return 2;
+/// ```
 fn copy_from_container(
     source: &str,
     destination: &str,
@@ -126,6 +340,24 @@ fn copy_from_container(
     return Err(emit("", "podman stand-in: unknown cp source\n", 2));
 }
 
+/// What:
+///     answer the podman verbs the campaign entry uses (pull,
+///     image,
+///     build,
+///     run,
+///     create,
+///     start,
+///     cp,
+///     inspect and rm) from `FUZZ_STANDIN_*` variables and the state folder.
+/// Why:
+///     the campaign entry runs an ordinary podman command line,
+///     while this stand-in keeps every effect inside the fixture and starts no container or image.
+/// Refuses an unknown verb and a verb missing its argument with status 2.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// switch (args[0]) { case 'pull': return emit(...); case 'create': ...; default: return 2; }
+/// ```
 fn handle_podman(
     state: &Path,
     args: &[String],
@@ -241,6 +473,18 @@ fn handle_podman(
     };
 }
 
+/// What:
+///     answer `rustc --print sysroot` with `/fixture/rust-sysroot`
+///     and `rustc --version` with the configured or default version text.
+/// Why:
+///     the campaign entry asks rustc for its sysroot and version before it starts the fuzz command,
+///     and a refusal (status 2) shows an argument this stand-in does not know.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (args[0] === '--print' && args[1] === 'sysroot') print('/fixture/rust-sysroot');
+/// else if (args[0] === '--version') print(version); else return 2;
+/// ```
 fn handle_rustc(args: &[String]) -> ExitCode {
     if args.first().map(String::as_str) == Some("--print")
         && args.get(1).map(String::as_str) == Some("sysroot")
@@ -257,6 +501,20 @@ fn handle_rustc(args: &[String]) -> ExitCode {
     return emit("", "rustc stand-in: unsupported arguments\n", 2);
 }
 
+/// What:
+///     answer `cargo vendor <folder>` with the `[source.crates-io]` replacement text
+///     that points a vendored source at that folder,
+///     or with a failing status from `FUZZ_STANDIN_CARGO_VENDOR_*`.
+/// Why:
+///     the image build writes a vendor configuration,
+///     and the fixture checks the text it generates and stops it when configured to fail.
+/// Refuses any other subcommand with status 2.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (args[0] !== 'vendor') return 2;
+/// print(`[source.crates-io]\nreplace-with = "vendored-sources"\n\n[source.vendored-sources]\ndirectory = ${JSON.stringify(folder)}\n`);
+/// ```
 fn handle_cargo(args: &[String]) -> ExitCode {
     if args.first().map(String::as_str) != Some("vendor") {
         return emit("", "cargo stand-in: only vendor is supported\n", 2);
@@ -284,6 +542,21 @@ fn handle_cargo(args: &[String]) -> ExitCode {
     return emit(text.as_str(), "", 0);
 }
 
+/// What:
+///     answer the tar extraction by creating the `--directory` folder
+///     and writing an executable `cargo-nextest` file in it,
+///     or by answering the configured failing status.
+/// Why:
+///     the image build extracts nextest from an archive,
+///     so the gate finds a runnable nextest where the archive would have put one.
+/// Refuses arguments without `--directory=` with status 2.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const folder = args.find((a) => a.startsWith('--directory=')).slice(12);
+/// mkdirSync(folder, { recursive: true });
+/// writeFileSync(join(folder, 'cargo-nextest'), 'stand-in-nextest\n'); chmodSync(..., 0o755);
+/// ```
 fn handle_tar(args: &[String]) -> ExitCode {
     let mut directory: Option<String> = None;
     for arg in args {
@@ -303,6 +576,24 @@ fn handle_tar(args: &[String]) -> ExitCode {
     return emit("", "", 0);
 }
 
+/// What:
+///     read the executable name and arguments,
+///     log the call when `FUZZ_STANDIN_STATE` is set,
+///     and dispatch on the executable name to the rustc,
+///     cargo,
+///     tar,
+///     podman or cargo-fuzz role.
+/// Why:
+///     one native binary serves as every stand-in program the fixtures link under those names.
+/// Refuses an unknown program with status 2.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [argv0, ...args] = process.argv;
+/// const program = basename(argv0);
+/// if (process.env.FUZZ_STANDIN_STATE) logInvocation(program, args);
+/// return roles[program]?.(args) ?? 2;
+/// ```
 fn main() -> ExitCode {
     let mut words = env::args();
     let argv0: String = words.next().unwrap_or_else(|| return String::from("stand-in"));

@@ -76,7 +76,9 @@ The temporary capture generator is not kept.
 Only two path prefixes are replaced:
 
 - the temporary capture work tree root is written as `<work>`;
-- the disposable case folder is written as `<case>`.
+- the disposable case folder is written as `<case>`;
+- the Rust release `chromapm.lock.json` pins is written as `<lockedRust>`,
+  because the daily toolchain update moves it.
 
 The replacement applies to command arguments,
 stdout,

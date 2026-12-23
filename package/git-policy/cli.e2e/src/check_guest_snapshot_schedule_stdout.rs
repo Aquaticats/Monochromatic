@@ -66,6 +66,20 @@ pub struct CheckGuestSnapshotScheduleStdout<'writer, Writer: Write> {
     inner: RefCell<&'writer mut Writer>,
 }
 
+/// What:
+///  This `impl` block attaches the constructor and the one write method to `CheckGuestSnapshotScheduleStdout`,
+///  the type that lets steps and the reporter share one stdout.
+/// Why:
+///  The struct on its own only holds the cell;
+///  these two methods are how a run builds it and how every later line reaches the stream.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class CheckGuestSnapshotScheduleStdout {
+///   constructor(inner: RefCell<Writer>) { ... }
+///   writeText(text: string): void { ... }
+/// }
+/// ```
 impl<'writer, Writer: Write> CheckGuestSnapshotScheduleStdout<'writer, Writer> {
     /// What:
     ///  Wrap one mutable writer in the shared standard-output record.

@@ -65,10 +65,10 @@ process.env.MVM_VIRSH_COMMAND = JSON.stringify([
 
 const {
   ensureTemplate,
-  IMAGES,
   VIRTIO_WIN_DIGEST,
   VIRTIO_WIN_FILENAME,
   WINFSP_FILENAME,
+  WINDOWS_PLAIN_IMAGES,
 } = await import('../dist/final/node/index.mjs');
 
 /**
@@ -158,9 +158,9 @@ async function seedCache(ctx: TestContext,): Promise<void> {
   /**
    The desktop registry entry whose fixed digests are scripted for these bytes.
    */
-  const spec = IMAGES['windows-desktop'];
-  if ((spec === undefined) || (spec.osFamily === 'reactos'))
-    throw new Error('the registry holds no windows-desktop entry any more',);
+  const spec = WINDOWS_PLAIN_IMAGES['windows-desktop-plain'];
+  if ((spec === undefined) || (spec.osFamily !== 'windows'))
+    throw new Error('the registry holds no windows-desktop-plain entry any more',);
   ctx.sinon
     .stub(spec, 'integrity',)
     .value({
@@ -316,9 +316,9 @@ await describe({
             /**
              The desktop registry entry.
              */
-            const spec = IMAGES['windows-desktop'];
+            const spec = WINDOWS_PLAIN_IMAGES['windows-desktop-plain'];
             if ((spec === undefined) || (spec.osFamily !== 'windows'))
-              throw new Error('the registry holds no windows-desktop entry any more',);
+              throw new Error('the registry holds no windows-desktop-plain entry any more',);
 
             /**
              Path of the template this bake published.

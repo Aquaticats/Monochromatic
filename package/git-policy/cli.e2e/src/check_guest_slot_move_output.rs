@@ -12,6 +12,17 @@
 //! console.error(`git-policy slot-state guest: destroying '${name}' also failed: ${String(destruction)}`);
 //! ```
 
+/// Import the driver's typed error record.
+/// What:
+///     `CheckGuestSlotMoveError` holds a shared-helper refusal or a snapshot verification error,
+/// keeping the original class name beside the sentence.
+/// Why:
+///     `destroy_also_failed_line` prints a destruction failure's sentence beside the first failure's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { CheckGuestSlotMoveError } from './check-guest-slot-move-error.ts';
+/// ```
 use crate::check_guest_slot_move_error::CheckGuestSlotMoveError;
 
 /// What:
@@ -53,11 +64,23 @@ pub trait CheckGuestSlotMoveOutput {
 /// ```
 pub struct TerminalCheckGuestSlotMoveOutput;
 
+/// What:
+///     `impl CheckGuestSlotMoveOutput for TerminalCheckGuestSlotMoveOutput` prints each line to the process's own stream
+///     with `println!` and `eprintln!`.
+/// Why:
+///     The runnable driver prints to the terminal a person watches.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// console.log(line); console.error(line);
+/// ```
 impl CheckGuestSlotMoveOutput for TerminalCheckGuestSlotMoveOutput {
+    /// Print one line to standard output.
     fn stdout_line(&mut self, line: &str) {
         println!("{line}");
     }
 
+    /// Print one line to standard error.
     fn stderr_line(&mut self, line: &str) {
         eprintln!("{line}");
     }

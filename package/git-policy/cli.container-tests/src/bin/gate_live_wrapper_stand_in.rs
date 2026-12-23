@@ -13,22 +13,120 @@
 //! // A tiny program installed under each program name that logs argv and exits from a scenario.
 //! ```
 
+/// Import the file reading call.
+///
+/// What:
+///     `fs` reads and writes files;
+///     its sibling `std::io::Read` is the stream trait a file also implements.
+/// Why:
+///     `run` reads the scenario JSON file whose path `GATE_CAPTURE_SCENARIO` names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readFileSync } from 'node:fs';
+/// ```
 use std::fs;
+/// Import the stream writing trait.
+///
+/// What:
+///     `Write` is the trait whose `write_all` puts bytes on a stream;
+///     its sibling `println!` always writes the process's own standard output and adds a newline.
+/// Why:
+///     `main` writes the outcome's stdout and stderr bytes unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.stdout.write(outcome.stdout); process.stderr.write(outcome.stderr);
+/// ```
 use std::io::Write;
+/// Import the borrowed and owned path types.
+///
+/// What:
+///     `Path` is a borrowed filesystem path and `PathBuf` is an owned growable one;
+///     their sibling `String` cannot join path components.
+/// Why:
+///     the scenario,
+///     state and call-log paths are read from the environment as `PathBuf`,
+///     and the rustup answer joins the capture root with its toolchain path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,
 };
 
+/// Import the podman and Cargo replay roles.
+///
+/// What:
+///     `podman` and `cargo` answer their program name from the scenario
+///     and log each call through the shared record closure.
+/// Why:
+///     `run` sends a call whose executable is named `podman` or `cargo` to these roles.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // podman(argv, scenario) and cargo(argv, scenario) deterministic stand-ins
+/// ```
 #[path = "../gate_live_wrapper_stand_in_programs.rs"]
 mod programs;
+/// Import the scenario records and their helpers.
+///
+/// What:
+///     `Scenario` is the recorded scenario one stand-in replays,
+///     `Outcome` is what it answers,
+///     `RecordedCall` is one logged call,
+///     `append_call` appends a call line,
+///     `ok_out` makes a zero-exit outcome,
+///     `program_name` reads the role name from the invocation path,
+///     and `required_env` reads a control or refuses.
+/// Why:
+///     `run` reads one scenario,
+///     records each call and answers with one outcome.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const scenario = JSON.parse(readFileSync(process.env.GATE_CAPTURE_SCENARIO, 'utf8'));
+/// ```
 #[path = "../gate_live_wrapper_stand_in_scenario.rs"]
 mod scenario;
 
+/// Import the replay roles.
+///
+/// What:
+///     `podman` answers the container verbs of the scenario
+///     and `cargo` answers its metadata and vendor calls.
+/// Why:
+///     `run` calls the matching role for the executable name it was started as.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { podman, cargo } from './gate-live-wrapper-stand-in-programs.ts';
+/// ```
 use crate::programs::{
     cargo,
     podman,
 };
+/// Import the scenario records and helpers `run` reads and answers with.
+///
+/// What:
+///     `Outcome` is the answered streams and status,
+///     `RecordedCall` one logged call,
+///     `Scenario` the recorded scenario,
+///     `append_call` writes a call line,
+///     `ok_out` builds a zero-exit outcome with text,
+///     `program_name` takes the role name from the invocation path,
+///     and `required_env` reads a control or refuses.
+/// Why:
+///     every role `run` dispatches to records through `RecordedCall`
+///     and answers in the shape `main` prints.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { appendCall, okOut, programName, requiredEnv } from './gate-live-wrapper-stand-in-scenario.ts';
+/// ```
 use crate::scenario::{
     Outcome,
     RecordedCall,
@@ -85,6 +183,23 @@ fn run() -> Result<Outcome, String> {
     return Err(format!("unknown stand-in program {program}"));
 }
 
+/// What:
+///     run `run()`,
+///     print the outcome's stdout and stderr bytes
+///     and return its status;
+///     a refusal message goes to standard error with status 1.
+/// Why:
+///     this is the executable a gate fixture links as podman,
+///     cargo,
+///     rustup,
+///     node or systemd-run.
+///     Building an `ExitCode` rather than calling `process::exit` lets both streams flush first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// try { const outcome = run(); process.stdout.write(outcome.stdout); process.stderr.write(outcome.stderr); process.exitCode = outcome.status; }
+/// catch (message) { console.error(message); process.exitCode = 1; }
+/// ```
 fn main() -> std::process::ExitCode {
     match run() {
         Ok(outcome) => {

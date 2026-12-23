@@ -49,6 +49,20 @@ pub struct CheckGuestSettlingEnvironment {
     pub home: Option<PathBuf>,
 }
 
+/// What:
+///     `impl CheckGuestSettlingEnvironment` gives the environment record its readers:
+///     `from_process` reads `MVM_BACKEND`,
+///     `MVM_PROVIDER_RECORDS_DIR` and the home folder once,
+///     `with_values` builds an explicit record for a disposable case and `provider_records_directory` answers the
+///     record folder those three values name.
+/// Why:
+///     One record carries the three variables from the executable or a test to every lookup,
+///     so no step reads the process environment itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class CheckGuestSettlingEnvironment { static fromProcess() {} }
+/// ```
 impl CheckGuestSettlingEnvironment {
     /// Read this process's environment once into the typed record.
     ///

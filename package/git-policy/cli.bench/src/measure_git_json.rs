@@ -28,11 +28,36 @@ use serde::de::{
     SeqAccess,
     Visitor,
 };
+/// What:
+///  `SerializeMap`,
+///  `SerializeSeq` and `Serializer` are serde's writing side:
+///  a serializer is told the kind of value and hands back a writer for a JSON object,
+///  a JSON array or a single value.
+///  Their sibling `SerializeStruct` writes a fixed record and is kept for the report wrappers.
+/// Why:
+///  `JsonValue` writes objects and arrays in their stored order through these trait objects.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface Serializer { serializeMap(): SerializeMap; serializeSeq(): SerializeSeq }
+/// ```
 use serde::ser::{
     SerializeMap,
     SerializeSeq,
     Serializer,
 };
+/// What:
+///  `Deserialize` and `Serialize` are serde's two traits for a value's JSON text:
+///  `Deserialize` rebuilds a value from JSON,
+///  `Serialize` writes it back out.
+/// Why:
+///  `JsonValue` implements both so a captured line parses and re-serializes to the same bytes.
+///  A derive macro would not do here because the enum's variant names are not JSON's value kinds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.parse(line); JSON.stringify(value)
+/// ```
 use serde::{
     Deserialize,
     Serialize,
@@ -69,7 +94,10 @@ const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_992.0;
 /// JSON.stringify(51.0) // "51"
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct JsFloat(pub f64);
+pub struct JsFloat(
+    /// The double whose whole-valued spelling drops the trailing `.0`.
+    pub f64,
+);
 
 /// What:
 ///  `impl Serialize for JsFloat` writes an integer when the value is exact and integral,
@@ -143,15 +171,34 @@ pub enum JsonValue {
     /// JSON null.
     Null,
     /// JSON boolean.
-    Bool(bool),
+    Bool(
+        /// The true or false value as read.
+        bool,
+    ),
     /// JSON number as a JavaScript double.
-    Number(f64),
+    Number(
+        /// The number as the double JavaScript keeps,
+        /// so a whole value still prints without a fraction.
+        f64,
+    ),
     /// JSON string.
-    String(String),
+    String(
+        /// The text as an owned string,
+        /// because a parsed value outlives the line it was read from.
+        String,
+    ),
     /// JSON array in order.
-    Array(Vec<JsonValue>),
+    Array(
+        /// The items in the order they appeared,
+        /// since a reordered array would change the document's bytes.
+        Vec<JsonValue>,
+    ),
     /// JSON object with members in insertion order.
-    Object(Vec<(String, JsonValue)>),
+    Object(
+        /// The name and value pairs in the order they appeared,
+        /// so serializing keeps the member insertion order.
+        Vec<(String, JsonValue)>,
+    ),
 }
 
 /// What:

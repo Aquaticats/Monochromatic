@@ -86,7 +86,19 @@ pub enum GroupRecordReadError {
         message: String,
     },
     /// A record whose shelves or rows break the reading's shape.
-    Record(GroupRecordError),
+    Record(
+        /// What:
+        ///     `GroupRecordError` is the refusal that names the broken shelf or row.
+        ///     Its sibling a bare message string would lose which reading rule the record broke.
+        /// Why:
+        ///     this variant passes on the typed refusal without rebuilding its sentence.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// type RecordError = GroupRecordError;
+        /// ```
+        GroupRecordError,
+    ),
 }
 
 /// Helpers on the group-record refusal.

@@ -1,29 +1,46 @@
 //! The guest script one rented-machine action runs,
 //! its tree manifests and memory sampler.
 
+/// Import the shell quoting helper that wraps each guest path word in single quotes.
 use crate::guest_script_script_text::shell_quote;
+/// Import the action words,
+/// the changed-sources awk text,
+/// the memory sampler line and the sidecar check lines that the script text is built from.
 use crate::remote_machine_action_words::{
     CHANGED_SOURCES_LINE_START, MEMORY_SAMPLE_AWK, MEMORY_SAMPLE_SECONDS, RentedAction,
     action_words_line_of, sidecar_check_lines_of,
 };
+/// Import the folder and path constants of a rented machine's layout that the script refers to.
 use crate::remote_machine_layout::{
     RENTED_ACCOUNT_HOME, RENTED_BTRFS_ROOT, RENTED_CRATE_DIR, RENTED_GIT_PREFIX,
     RENTED_MACHINE_ROOT, RENTED_MEMORY_SAMPLES_FILE, RENTED_OPENSSH_PREFIX, RENTED_REPOSITORY_DIR,
     RENTED_SIDECAR_DIR, RENTED_TARGET_DIR, repository_dir_of,
 };
+/// Import the commit checkout options and its script lines that the tree steps include when a fetched commit is given.
 use crate::rented_commit_checkout::{CommitCheckoutOptions, commit_checkout_lines_of};
 
+/// The sentence printed when last unpack's checksums match this unpack's,
+/// so no file was given the new time.
 const NOTHING_CHANGED_SAID: &str = "RENTED-MACHINE: sources changed since the last unpack: none (every file keeps the time the last call gave it)";
+/// The sentence printed when the machine holds no earlier manifest,
+/// so every file counts as changed.
 const NO_EARLIER_TREE_SAID: &str = "RENTED-MACHINE: sources changed since the last unpack: every file, because this machine holds no tree from an earlier call";
+/// The separator printed after the changed-sources heading and before the list of paths.
 const CHANGED_SOURCES_SAID_BEFORE_THE_LIST: &str = ": ";
+/// The closing words printed after the changed-sources list,
+/// which say the listed files got this unpack's time.
 const CHANGED_SOURCES_SAID_AFTER_THE_LIST: &str = " (given the time of this unpack)";
+/// The awk program that compares last unpack's checksum map with this unpack's manifest and prints each file whose checksum changed.
 const CHANGED_SOURCES_AWK: &str = "NR == FNR { checksumOfTheLastUnpack[substr($0, 67)] = substr($0, 1, 64); next } { path = substr($0, 67); if (checksumOfTheLastUnpack[path] != substr($0, 1, 64)) print path }";
 
 /// The three manifest files one action keeps its tree comparison in.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct TreeManifestFiles {
+    /// The manifest file the previous call wrote and this call compares against.
     pub last_unpack: String,
+    /// The manifest file this call writes for the next call to compare against.
     pub this_unpack: String,
+    /// The file listing the paths this call gave its unpack time.
     pub changed_sources: String,
 }
 

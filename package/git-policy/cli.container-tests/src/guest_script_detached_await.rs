@@ -12,12 +12,19 @@
 //! // import { awaitDetachedGuestScript } from './mvm-guest-detached-script.ts';
 //! ```
 
+/// Import the check that turns an empty pulled log into a refusal naming the guest's log.
 use crate::guest_script_arm_log::require_a_pulled_log_holds_text;
+/// Import the chosen guest record naming the guest and log folder the status line and pull address.
 use crate::guest_script_chosen_run::GuestChosen;
+/// Import the guest driver refusal type the wait answers on timeout or an empty log.
 use crate::guest_script_refusal::GuestScriptRefusal;
+/// Import the parsed status-line answer that tells a found status from a missing one.
 use crate::guest_script_script_text::DoneStatus;
+/// Import the reader that finds the status digits after the first valid `DONE=` line in the log text.
 use crate::guest_script_script_text::done_status_of;
+/// Import the predicate that tells whether a log line carries the detached script's `ENDED` marker.
 use crate::guest_script_script_text::ended_line_holds;
+/// Import the poll interval the default wait sleeps between two last-line reads.
 use crate::guest_script_time_bounds::POLL_INTERVAL_MS;
 
 /// Wait for one detached script's status line and pull its log.

@@ -161,6 +161,17 @@ use git_policy_cli_container_tests::guest_script_arm_log::{
 /// type GuestChosen = { name: string; logDir: string };
 /// ```
 use git_policy_cli_container_tests::guest_script_backend_words::GuestScriptBackendWords;
+/// Import the chosen guest name and log folder record.
+/// What:
+///     `GuestChosen` holds the guest's name and its log folder,
+///     the pair the shared script helpers take.
+/// Why:
+///     The run's steps build one from the parsed options to name their guest and find its logs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type GuestChosen = { name: string; logDir: string };
+/// ```
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
 
 /// Import the detached guest log pull helper and its request records.
@@ -175,11 +186,36 @@ use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
 /// const pulled = await pullGuestLog({ chosen, file: ARM_LOG, log: 'host-pull-arm.log' });
 /// ```
 use git_policy_cli_container_tests::guest_script_detached_log_files::pull_guest_log;
+/// Import the two request records the detached start's callbacks take.
+/// What:
+///     `GuestStepCommandRequest` holds a logged step's log folder,
+///     program,
+///     argument words,
+///     log and bound;
+///     `GuestQuietCommandRequest` is the same without a log.
+/// Why:
+///     The run's steps write one closure over each record type to hand to the shared detached start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface GuestStepCommandRequest { logDirectory: string; program: string; argumentWords: string[]; log: string; timeoutMilliseconds: number }
+/// ```
 use git_policy_cli_container_tests::guest_script_step_ending::{
     GuestQuietCommandRequest,
     GuestStepCommandRequest,
 };
 
+/// Import the shared detached guest script starter.
+/// What:
+///     `start_detached_guest_script` writes and pushes a detached script's files,
+///     prepares the share through the callbacks it is given and starts the launcher.
+/// Why:
+///     The run's build and arm steps start their long scripts detached through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await startDetachedGuestScript({ chosen, script, log, timeoutMilliseconds, nameCheck: 'none' });
+/// ```
 use git_policy_cli_container_tests::guest_script_detached_start::start_detached_guest_script;
 /// Import the detached-script start helper and its name-check choice.
 /// What:

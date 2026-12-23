@@ -19,6 +19,19 @@ use crate::source_placement::{
     PlacementRow,
     SourceFile,
 };
+/// Import the group record and its shelf kinds.
+///
+/// What:
+///     `TheGroupOfEachTargetFolder` is the parsed group file,
+///     and `ShelfKind` says whether a shelf is a group of folders or an entry of one folder;
+///     its sibling the raw group text would make each reader parse the shelves again.
+/// Why:
+///     a placed file takes its shelf folder according to the shelf's kind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { TheGroupOfEachTargetFolder, ShelfKind } from './source-placement-group-record.ts';
+/// ```
 use crate::source_placement_group_record::{
     ShelfKind,
     TheGroupOfEachTargetFolder,

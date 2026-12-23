@@ -568,6 +568,20 @@ struct ManagedLockRunSteps<'runner, 'context, Runner: ProgramRunner> {
     context: &'context ManagedLockGuestContext<'context>,
 }
 
+/// What:
+///     `impl<Runner: ProgramRunner> GuestRunStepSet for ManagedLockRunSteps<'_, '_, Runner>` supplies the four steps the
+///     whole-run lifecycle calls:
+///     create and prepare through the recipe step,
+///     `work` through the arm work step,
+///     and destroy through the recipe step.
+/// Why:
+///     The shared lifecycle runs those four in order and destroys the guest after a refused preparation or arm,
+///     with the driver's runner and context.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const steps = { create, prepare, work, destroy };
+/// ```
 impl<Runner: ProgramRunner> GuestRunStepSet for ManagedLockRunSteps<'_, '_, Runner> {
     /// Create the guest through its recipe step.
     fn create(

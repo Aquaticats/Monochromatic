@@ -19,6 +19,7 @@ use crate::bounded_tool_command::{
     run_bounded_command,
     run_bounded_command_awaiting,
 };
+/// Import the option choices that decide streams and output capture.
 use crate::bounded_tool_command_options::{
     BoundedToolOptions,
     OutputTarget,

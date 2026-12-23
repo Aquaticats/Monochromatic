@@ -50,7 +50,11 @@ impl QueuedAttemptToken for StartedAttempt {
 /// const client = { pid: worker.pid, isSettled: () => worker.isSettled() };
 /// ```
 struct WaitingClient<'a> {
+    /// The process number of the real wrapper client the socket probe looks up,
+    /// never a placeholder,
+    /// because a recorded worker may have no process at all.
     pid: u32,
+    /// The worker process handle whose settlement the socket probe asks about between looks.
     worker: &'a dyn RunningWorkerProcess,
 }
 
@@ -111,7 +115,21 @@ pub struct LiveQueue<'a> {
 
 /// Run the same launch and connection steps as the TypeScript queue.
 impl QueuedAttemptLauncher for LiveQueue<'_> {
+    /// What:
+    ///  `Context` is the caller-owned scenario context the launcher passes straight through,
+    ///  which here is the shared scenario repository handle.
+    ///  Its sibling `Started` below is the handle of one started wrapper.
+    /// Why:
+    ///  every queued attempt starts against the scenario's own repository,
+    ///  so the queue and the final observation name the same checkout.
     type Context = ScenarioRepository;
+    /// What:
+    ///  `Started` is the started-attempt value whose token the queue can name,
+    ///  here `StartedAttempt` above.
+    ///  Its sibling `WaitingClient` above is the socket-probe view of one attempt.
+    /// Why:
+    ///  the queue names the started attempt's token in its row and polls the client
+    ///  until it connects or settles.
     type Started = StartedAttempt;
 
     /// Start one wrapper and keep its handle for completion,

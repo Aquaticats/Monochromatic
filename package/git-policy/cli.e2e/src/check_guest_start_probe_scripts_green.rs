@@ -5,6 +5,21 @@
 //! the script asserts every record line itself and fails when one is
 //! missing rather than returning without running the arms.
 
+/// What:
+///  These constants are the guest fixture's fixed names the green script reads:
+///  `CONFIGURATION` the wrapper configuration path,
+///  `HANDLER` the installed release handler words,
+///  `OPEN_ZFS_PATH` and `OPEN_ZFS_PREFIX` the guest OpenZFS userspace,
+///  `POOL` the file-backed pool,
+///  `PROBE_DATASET` the fixture dataset and `RECORD` the result file the probe writes.
+///  Their sibling `GREEN_MARKERS` in the same module lists the lines the green log must hold.
+/// Why:
+///  the green script below writes each one into its own shell variable or asserts its text in the record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CONFIGURATION, HANDLER, OPEN_ZFS_PATH, OPEN_ZFS_PREFIX, POOL, PROBE_DATASET, RECORD } from './check-guest-start-probe-fixture.ts';
+/// ```
 use crate::check_guest_start_probe_fixture::{
     CONFIGURATION,
     HANDLER,

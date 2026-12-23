@@ -19,14 +19,45 @@
 
 /// Import the placement answer and file records the seams pass.
 use crate::source_placement::FilePlacement;
+/// What:
+///  `PlacementAnswer` is every placement one read answered,
+///  with the target folders and split indexes the move will write.
+///  Its sibling `FilePlacement` is one placed file inside it.
+/// Why:
+///  the path and re-export seams take the whole answer and its placements.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer: PlacementAnswer = readPlacement(...);
+/// ```
 use crate::source_placement::PlacementAnswer;
 /// Import the path and folder records the seams answer.
 use crate::source_move_model_records::CarriedFolder;
+/// What:
+///  `PathRewrite` is one textual rewrite of a path naming a moved file or folder.
+///  Its sibling `CarriedFolder` is one folder a move carries away rather than one rewrite.
+/// Why:
+///  the path rewrite seam answers its rewrites in this record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rewrites: PathRewrite[] = [];
+/// ```
 use crate::source_move_model_records::PathRewrite;
 /// Import serialization support for the layout record.
 use serde::Serialize;
 /// Import the mover's refusal and shared error types.
 use crate::source_move_model_error::SourceMoveError;
+/// What:
+///  `SourceMoveFailure` is a named failure an integration seam returned.
+///  Its sibling `SourceMoveError` is the wider error that carries it.
+/// Why:
+///  the layout seam and the text seams return this failure when a sibling module refuses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new NativeGateError(message);
+/// ```
 use crate::source_move_model_error::SourceMoveFailure;
 /// Import the files-leaving record a re-export seam reads.
 use crate::source_move_model_files_a_folder_keeps::TheFilesLeaving;

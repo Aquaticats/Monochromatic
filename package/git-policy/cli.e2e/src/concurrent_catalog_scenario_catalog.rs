@@ -132,7 +132,11 @@ const CATALOG_ROWS: [CatalogRow; 39] = [
 #[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ExpectedEntry {
+    /// The scenario's unique name as the checked-in reference catalog spells it,
+    /// so a renamed or missing scenario is caught.
     name: String,
+    /// The scenario family the checked-in reference catalog puts that name in,
+    /// so a swap between two groups is caught even when the name is still present.
     group: ScenarioGroup,
 }
 

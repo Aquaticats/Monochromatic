@@ -47,6 +47,11 @@ export type GcloudMadeMachine = {
  */
 export type GcloudCreateOutcome = {
   /**
+   Whether the create booted a stored dev-tools image that was refused and then
+   started the plain Ubuntu family instead.
+   */
+  readonly fellBackFromStoredImage?: boolean;
+  /**
    Whether a signal interrupted the create before a machine was made.
    */
   readonly interrupted: boolean;

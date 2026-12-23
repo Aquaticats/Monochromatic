@@ -912,7 +912,8 @@ over the recommendation to release one of the fixes ahead of the rest.
 The option's text:
 "All fixes in one release,
 in the order the review gives.
-Pro: one round of release checks."
+Pro:
+one round of release checks."
 The text also named the wait it puts on the earlier fix.
 
 Asked whether user and host,
@@ -921,8 +922,10 @@ and the container or network namespace marker should be on by default,
 the owner chose "Turn on (Recommended)".
 The option's text:
 "Add them to the default lines.
-Pro: matches what you chose and what Starship shows.
-Con: the line gets longer over SSH,
+Pro:
+matches what you chose and what Starship shows.
+Con:
+the line gets longer over SSH,
 with jobs,
 or in a container."
 
@@ -934,11 +937,31 @@ the owner chose "Downloads by hand (Recommended)".
 The option's text:
 "Releases also build Windows downloads (x86_64 and ARM64),
 and the README says to put async-prompt.exe in a folder on PATH.
-Pro: small;
+Pro:
+small;
 the publish workflow already does this for other crates.
-Con: every update is by hand.
-First: usable at once with the least new machinery."
+Con:
+every update is by hand.
+First:
+usable at once with the least new machinery."
 The options passed over were a Scoop manifest and `chromapm` on Windows.
 
 Asked the same day to use the installed `0.1.0-alpha.10` in a new OdyTTY terminal,
 the owner answered "Looks right".
+
+## Windows PowerShell 5.1
+
+Asked on 2026-12-23 whether async-prompt should also work in Windows PowerShell 5.1,
+which Windows ships and where `0.1.0-alpha.11` keeps the shell's own prompt and says PowerShell 7 is needed,
+the owner chose "PowerShell 7 only (Recommended)".
+The option's text:
+"Keep it as released.
+Pro:
+nothing more to build,
+and one PowerShell to test on Windows.
+Con:
+on a stock Windows machine you install PowerShell 7 first.
+First:
+the cost is one install,
+once."
+The option passed over was also supporting 5.1.

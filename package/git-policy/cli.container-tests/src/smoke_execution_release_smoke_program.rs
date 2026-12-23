@@ -219,9 +219,35 @@ const OWNER_ONLY_MODE: u32 = 0o700;
 /// ```
 enum ProgramFailure {
     /// A misuse or refused build with its TypeScript kind.
-    Refusal(ReleaseSmokeError),
+    Refusal(
+        /// What:
+        ///     `ReleaseSmokeError` is this program's own typed refusal.
+        ///     Its sibling `std::io::Error` carries an operating-system failure rather than a refusal the program composed.
+        /// Why:
+        ///     this variant is caught and printed,
+        ///     while a host failure is rethrown as a crash.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// kind: 'refusal'; error: ReleaseSmokeError
+        /// ```
+        ReleaseSmokeError,
+    ),
     /// A host filesystem failure while creating or removing scratch.
-    Host(std::io::Error),
+    Host(
+        /// What:
+        ///     `std::io::Error` is the operating system's own error for a failed file operation.
+        ///     Its sibling `ReleaseSmokeError` is the program's composed refusal.
+        /// Why:
+        ///     the failure is rethrown rather than printed as the program's own refusal,
+        ///     so a missing scratch path looks like a crash and not a wrong option.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// kind: 'host'; error: NodeJS.ErrnoException
+        /// ```
+        std::io::Error,
+    ),
 }
 
 /// What:

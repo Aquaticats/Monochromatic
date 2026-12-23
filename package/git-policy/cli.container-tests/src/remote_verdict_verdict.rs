@@ -3,28 +3,38 @@
 //! for each of the checks,
 //! read from the checks' own log marks.
 
+/// Import the check mark constants and the task names the check lines are read from.
 use crate::remote_verdict_script_constants::{
     CHECK_END_MARK,
     CHECK_TASK_PACKAGE_PREFIX,
     RENTED_GATE_CHECK_TASKS,
 };
+/// Import the JavaScript-compatible number printer and trimmer for the printed check lines.
 use crate::rented_options_javascript_text::{
     javascript_number_to_string,
     trim_javascript_whitespace,
 };
+/// Import the timed line reader that keeps each log line's time beside its text.
 use crate::rented_options_log_lines::timed_lines_of;
 
 /// One check's answer as its mark spells it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct CheckMark {
+    /// The check's name with its package prefix removed.
     name: String,
+    /// The status word the check wrote after its end mark,
+    /// absent when the mark carried none.
     status: Option<String>,
 }
 
 /// One check's printed line and whether the gate counts it as passed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct AnswerLine {
+    /// The line the gate prints for this check,
+    /// ending in the red suffix when it did not pass.
     line: String,
+    /// Whether the gate counts this check as passed,
+    /// which is true only for status zero.
     passed: bool,
 }
 

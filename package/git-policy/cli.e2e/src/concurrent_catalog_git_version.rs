@@ -73,7 +73,11 @@ pub enum ReplayPlumbingSkip {
     /// The scenario fits the Git release and runs.
     Fits,
     /// The scenario is skipped with this exact detail sentence.
-    Skip(String),
+    Skip(
+        /// The sentence the skip prints,
+        /// owned so the skip outlives the check that decided it.
+        String,
+    ),
 }
 
 /// What:

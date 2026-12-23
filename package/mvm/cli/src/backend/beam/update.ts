@@ -8,11 +8,13 @@
  @module
  */
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { readBeamPriceList, } from '../price-lists/beam-price-list.ts';
 import { listBeamMachines, } from './machine-presence.ts';
 import { BEAM_PRICE_REGION, } from './size.ts';
+import { readBeamTemplatesAt, } from './stored-image-store.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -61,4 +63,28 @@ export async function beamUpdate(): Promise<void> {
       ? `Beam price list could not be read (${prices.reason ?? 'unknown reason'}); a create names that fallback and uses spot, shared, performance order`
       : `Beam price list read on ${prices.readOn ?? 'an unrecorded date'}${(prices.status === 'stale') ? ` (stale: ${prices.reason ?? 'refresh failed'})` : ''}; every create line names that date, region ${BEAM_PRICE_REGION} and its hourly figure excluding tax.`,
   );
+  /**
+   Time this update ages stored dev-tools templates at.
+   */
+  const nowMs = Date.now();
+  try {
+    /**
+     Stored templates after the expired ones the listing meets were removed.
+     */
+    const stored = await readBeamTemplatesAt({
+      nowMs,
+      rl,
+    },);
+    rl.info(
+      `stored dev-tools templates: ${String(stored.fresh
+        .length,)} fresh, ${String(stored.removed
+          .length,)} expired removed${(stored.failures
+            .length
+            === 0) ? '' : `, ${String(stored.failures
+              .length,)} expired could not be removed`}`,
+    );
+  }
+  catch (error: unknown) {
+    rl.info(`the stored dev-tools templates could not be listed, so no expired template was removed: ${caughtValueText(error,)}`,);
+  }
 }

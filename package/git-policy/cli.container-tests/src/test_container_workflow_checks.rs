@@ -37,8 +37,44 @@ use crate::gate_profile_records::GateSyscallProfile;
 /// layers,
 /// naming and memory adapters.
 use crate::gate_live_pair_inputs::GateLivePairInputs;
+/// Import the pair layers that run both real containers.
+///
+/// What:
+///     `GateLivePairLayers` runs the test and Clippy container pair with the bounds the workflow already computed;
+///     its sibling a fresh bounds computation would probe the disk weight again.
+/// Why:
+///     the workflow binds one pair of bounds for both its manifest and its containers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GateLivePairLayers } from './gate-live-pair-layers.ts';
+/// ```
 use crate::gate_live_pair_layers::GateLivePairLayers;
+/// Import the production memory meter.
+///
+/// What:
+///     `GateLivePairMemoryMeter` is the zero-sized memory meter the live pair watches each child container with;
+///     its sibling a test meter would report made-up memory figures.
+/// Why:
+///     the pair's container memory bounds are enforced through the real cgroup watch.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GateLivePairMemoryMeter } from './gate-live-pair-memory.ts';
+/// ```
 use crate::gate_live_pair_memory::GateLivePairMemoryMeter;
+/// Import the production naming adapter of the child hook.
+///
+/// What:
+///     `GateLivePairNaming` names the containers the pair runs by their role;
+///     its sibling a fixed name would collide with another run's container.
+/// Why:
+///     the manifest records each container ID under the role name the pair gives it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GateLivePairNaming } from './gate-live-pair-naming.ts';
+/// ```
 use crate::gate_live_pair_naming::GateLivePairNaming;
 /// Import the run manifest handle.
 use crate::gate_manifest_run_manifest::GateRunManifest;

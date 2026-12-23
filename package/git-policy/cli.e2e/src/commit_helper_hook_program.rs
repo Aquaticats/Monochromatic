@@ -11,9 +11,57 @@
 //! // configHookArguments, installPrograms, HookEvent
 //! ```
 
+/// What:
+///  `fs` is the standard filesystem module,
+///  which holds `fs::copy` for copying a file's bytes and `fs::create_dir_all` for making a folder tree.
+///  Its sibling `std::io` holds the `io::Result` type they answer.
+/// Why:
+///  `install_programs` below makes the tools folder and copies the three helper executables into it with this module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { copyFileSync, mkdirSync, chmodSync, statSync } from 'node:fs';
+/// ```
 use std::fs;
+/// What:
+///  `io` is the standard input/output module,
+///  which holds `io::Result` for fallible file work.
+///  Its sibling `std::fs` holds the copy and metadata functions the installer calls.
+/// Why:
+///  `install_programs` and `copy_executable` below answer `io::Result`,
+///  so a failed copy or permission change reaches the caller.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Node throws on a failed copy; Rust returns the error.
+/// ```
 use std::io;
+/// What:
+///  `PermissionsExt` is the Unix-only trait that gives `Permissions` its `set_mode` and `from_mode` constructors,
+///  taking the permission bits as a number.
+///  Its sibling on the standard type is `Permissions::readonly`,
+///  which only answers whether writing is allowed.
+/// Why:
+///  `copy_executable` below sets mode `0755` on each installed executable,
+///  and that mode is the numeric `EXECUTABLE_MODE` constant.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// chmod(path, 0o755);
+/// ```
 use std::os::unix::fs::PermissionsExt;
+/// What:
+///  `Path` is a borrowed filesystem path slice and `PathBuf` is an owned,
+///  growable path.
+///  Their sibling `String` is plain text with no path rules.
+/// Why:
+///  the installer borrows the tools folder and the three source paths as `Path`,
+///  and answers the three installed paths and holds the sources as owned `PathBuf` values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join, type Path } from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,
@@ -74,6 +122,18 @@ pub enum HookEvent {
     PrepareCommitMsg,
 }
 
+/// What:
+///  This `impl` block adds the whole typed set of hook events,
+///  their Git event words and the word-to-event lookup to `HookEvent`.
+/// Why:
+///  scenario setup registers and disables the same four events in one fixed order,
+///  and fixture rows arrive as Git's event words,
+///  so those three things live beside the enum.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ALL_HOOK_EVENTS = ['pre-commit', 'prepare-commit-msg', 'commit-msg', 'post-commit'];
+/// ```
 impl HookEvent {
     /// What:
     ///  Every hook event the suite installs,

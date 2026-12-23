@@ -106,40 +106,146 @@ const LOGOUT_NOTICE = 'Session ended. Press Ctrl+] to disconnect.';
 //region Systemd user-data helpers
 
 /**
- Generates write_files and runcmd entries for enabling qemu-guest-agent on
- systemd distros.
- Every systemd guest gets the drop-in that keeps an out-of-memory kill of one
- command from stopping the agent,
- and a guest whose SELinux policy confines the agent also gets the drop-in
- that starts the agent through `/usr/bin/env`,
- so the first agent process already runs where it may read the virtiofs share
- and write and execute the guest's files.
- Both files are in place before `systemd` loads the unit's first start, so no
- running agent has to be restarted to read them.
- 
- @param guestAgentIsSelinuxConfined - Whether this guest confines the agent
+ Path of the systemd drop-in that keeps the guest agent from starting while
+ cloud-init installs its package, before the bake has finished its own steps.
+ */
+export const GUEST_AGENT_BAKE_GATE_DROP_IN_PATH =
+  '/etc/systemd/system/qemu-guest-agent.service.d/mvm-bake-gate.conf';
 
- @returns Cloud-init write_files and runcmd blocks for systemd
- 
+/**
+ Generates the `bootcmd` block that gates the guest agent's package-install
+ start until the bake's `runcmd` chain removes the gate.
+
+ @param initSystem - target init system, no gate on OpenRC
+
+ @returns cloud-init `bootcmd` block, or empty text for OpenRC
+
  @example
  ```ts
- templateRuncmdSystemd(false);
- // => 'write_files:\n  - path: /etc/systemd/system/qemu-guest-agent.service.d/mvm-command-oom.conf\n…'
+ templateBootcmd({ initSystem: 'systemd' });
  ```
  */
-function templateRuncmdSystemd(guestAgentIsSelinuxConfined: boolean,): string {
+export function templateBootcmd({
+  initSystem,
+}: {
+  readonly initSystem: InitSystem;
+},): string {
+  if (initSystem !== 'systemd')
+    return '';
+  return `bootcmd:
+  - [ mkdir, --parents, /etc/systemd/system/qemu-guest-agent.service.d ]
+  - [ sh, -c, 'printf "%s\\n" "[Unit]" "ConditionPathExists=/run/mvm-bake-ready" > ${GUEST_AGENT_BAKE_GATE_DROP_IN_PATH}' ]
+`;
+}
+
+/**
+ One `write_files` entry that writes a POSIX shell script into the guest.
+
+ @param script - script text
+
+ @param scriptPath - guest path the script is written to
+
+ @returns cloud-init `write_files` list entry
+
+ @example
+ ```ts
+ scriptEntry({ script, scriptPath: '/root/mvm-dev-tools-recipe.sh' });
+ ```
+ */
+function scriptEntry({
+  script,
+  scriptPath,
+}: {
+  readonly script: string;
+  readonly scriptPath: string;
+},): string {
+  /**
+   Script lines indented under the YAML block scalar.
+   */
+  const body = script.trimEnd()
+    .split('\n',)
+    .map(function indent(line,) {
+      return (line === '') ? '' : `      ${line}`;
+    },)
+    .join('\n',);
+  return `  - path: ${scriptPath}
+    permissions: '0755'
+    content: |
+${body}`;
+}
+
+/**
+ Generates write_files and runcmd entries for enabling qemu-guest-agent on
+ systemd distros, running the dev-tools recipe first when the guest carries it
+ and the machine-traces removal script right before the guest agent starts.
+
+ @param devTools - recipe script and guest path, when the bake installs the tools
+
+ @param guestAgentIsSelinuxConfined - whether this guest confines the agent
+
+ @param machineTraces - removal script and guest path, when the bake cleans up
+
+ @returns cloud-init write_files and runcmd blocks for systemd
+
+ @example
+ ```ts
+ templateRuncmdSystemd({ guestAgentIsSelinuxConfined: false });
+ ```
+ */
+function templateRuncmdSystemd({
+  devTools,
+  guestAgentIsSelinuxConfined,
+  machineTraces,
+}: {
+  readonly devTools?: {
+    readonly script: string;
+    readonly scriptPath: string;
+  };
+  readonly guestAgentIsSelinuxConfined: boolean;
+  readonly machineTraces?: {
+    readonly script: string;
+    readonly scriptPath: string;
+  };
+},): string {
   /**
    Drop-ins the guest agent's unit reads when it first starts.
    */
   const dropIns = [
+    ...(devTools === undefined ? [] : [scriptEntry(devTools,),]),
+    ...(machineTraces === undefined ? [] : [scriptEntry(machineTraces,),]),
     ...(guestAgentIsSelinuxConfined ? [guestAgentUnconfinedDropInEntry(),] : []),
     guestAgentCommandOomDropInEntry(),
+  ];
+  /**
+   Commands that install the recipe, remove machine traces, trim the disk,
+   remove the agent gate and only then start the guest agent, so a failed bake
+   never looks ready.
+   */
+  const bakeSteps = [
+    ...(devTools === undefined
+      ? []
+      : [`/bin/sh ${devTools.scriptPath} > /root/mvm-dev-tools-bake.log 2>&1`,]),
+    ...(machineTraces === undefined ? [] : [`/bin/sh ${machineTraces.scriptPath}`,]),
+    ...(((devTools === undefined) && (machineTraces === undefined))
+      ? []
+      : [
+        '(fstrim --all 2>/dev/null || true)',
+        'sync',
+      ]),
+    `rm --force ${GUEST_AGENT_BAKE_GATE_DROP_IN_PATH}`,
+    'systemctl daemon-reload',
+    'systemctl enable --now qemu-guest-agent',
+  ];
+  /**
+   Commands that run the bake chain and then start the guest agent.
+   */
+  const runcmdLines = [
+    `  - /bin/sh -c '${bakeSteps.join(' && ',)}'`,
   ];
   return `write_files:
 ${dropIns.join('\n',)}
 runcmd:
-  - systemctl daemon-reload
-  - systemctl enable --now qemu-guest-agent
+${runcmdLines.join('\n',)}
 `;
 }
 
@@ -245,15 +351,29 @@ runcmd:
  ```
  */
 export function templateRuncmd({
+  devTools,
   guestAgentIsSelinuxConfined,
   initSystem,
+  machineTraces,
 }: {
+  readonly devTools?: {
+    readonly script: string;
+    readonly scriptPath: string
+  };
   readonly guestAgentIsSelinuxConfined: boolean;
   readonly initSystem: InitSystem;
+  readonly machineTraces?: {
+    readonly script: string;
+    readonly scriptPath: string
+  };
 },): string {
   if (initSystem === 'openrc')
     return templateRuncmdOpenrc();
-  return templateRuncmdSystemd(guestAgentIsSelinuxConfined,);
+  return templateRuncmdSystemd({
+    ...(devTools === undefined ? {} : { devTools, }),
+    guestAgentIsSelinuxConfined,
+    ...(machineTraces === undefined ? {} : { machineTraces, }),
+  },);
 }
 
 /**

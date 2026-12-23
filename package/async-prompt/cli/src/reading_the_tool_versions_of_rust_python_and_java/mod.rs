@@ -1,5 +1,6 @@
 //! What:
-//! Reads the values Starship 1.28.0 shows for the Rust, Python and Java tool versions:
+//! Reads the values Starship 1.28.0 shows for the Rust,
+//! Python and Java tool versions:
 //! `rust` selects the toolchain rustup would choose,
 //! `python` tries three commands in order and reads the virtual environment,
 //! and `java` chooses its launcher from `JAVA_HOME`.
@@ -22,8 +23,10 @@
 //! - `reading_rustup_settings.rs`:
 //!   finds the rustup home and reads rustup's `settings.toml`.
 //! - `finding_the_rust_compiler.rs`:
-//!   finds `rustc` on `PATH` and classifies a rustup proxy, an installed toolchain
-//!   compiler, or another compiler.
+//!   finds `rustc` on `PATH` and classifies a rustup proxy,
+//!   an installed toolchain
+//!   compiler,
+//!   or another compiler.
 //! - `choosing_the_rust_toolchain.rs`:
 //!   selects the toolchain in rustup's precedence order and resolves its folder.
 //! - `reading_the_rust_manual_page.rs`:
@@ -68,7 +71,9 @@ pub mod guessing_the_host_triple;
 /// Finds the rustup home and reads rustup's `settings.toml`.
 pub mod reading_rustup_settings;
 
-/// Finds `rustc` on `PATH` and classifies a rustup proxy, a toolchain compiler, or another compiler.
+/// Finds `rustc` on `PATH` and classifies a rustup proxy,
+/// a toolchain compiler,
+/// or another compiler.
 pub mod finding_the_rust_compiler;
 
 /// Selects the rustup toolchain and resolves its installed folder.

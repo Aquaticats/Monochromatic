@@ -3,7 +3,9 @@
 //! and wraps that text into rows at a column budget without splitting a character or style sequence.
 //! Why:
 //! The layout measures and wraps text after the renderer styled it:
-//! style bytes take no columns, must never be split, and each wrapped row stays whole and independently styled.
+//! style bytes take no columns,
+//! must never be split,
+//! and each wrapped row stays whole and independently styled.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -15,7 +17,9 @@
 /// Import the width of single characters.
 /// What:
 /// `unicode-width` is the library terminal programs in Rust use for cell widths:
-/// a letter takes one column, a Chinese character two, and a combining mark none.
+/// a letter takes one column,
+/// a Chinese character two,
+/// and a combining mark none.
 /// `UnicodeWidthChar` adds that to single characters.
 /// Its sibling `UnicodeWidthStr` measures a whole string but would count SGR style bytes.
 /// Why:
@@ -43,9 +47,13 @@ use unicode_width::{
 use crate::making_text_safe_for_a_shell_and_a_terminal::style_sequence_in_prompt_text::style_sequence_length;
 
 /// What:
-/// One byte range of a text, either one SGR style sequence or one visible character.
+/// One byte range of a text,
+/// either one SGR style sequence or one visible character.
 /// `usize` indexes bytes because string slicing takes byte offsets
-/// (siblings: `u32`, `u64`, which would need conversions at each slice).
+/// (siblings:
+/// `u32`,
+/// `u64`,
+/// which would need conversions at each slice).
 /// Why:
 /// Walking these ranges lets width counting and wrapping skip style bytes without splitting them.
 ///
@@ -76,7 +84,9 @@ enum TextToken {
 
 /// What:
 /// Splits styled text into its SGR sequences and visible characters.
-/// `&str` is borrowed text (sibling: `String`, owned);
+/// `&str` is borrowed text (sibling:
+/// `String`,
+/// owned);
 /// `Vec<TextToken>` owns the index ranges (sibling slice `&[TextToken]` would borrow a list that must outlive the call).
 /// Why:
 /// Both width counting and wrapping need the same view of which bytes are zero-width styles.
@@ -239,10 +249,15 @@ fn tokens_of(text: &str) -> Vec<TextToken> {
 /// What:
 /// `fn visible_width(text: &str) -> usize` returns the screen columns `text` draws,
 /// skipping every SGR style sequence.
-/// `&str` is borrowed text; `usize` is the column count the layout compares with `window_width`
-/// (siblings: `u32`, `u64`, which would need conversions at that comparison).
+/// `&str` is borrowed text;
+/// `usize` is the column count the layout compares with `window_width`
+/// (siblings:
+/// `u32`,
+/// `u64`,
+/// which would need conversions at that comparison).
 /// Why:
-/// The shell's line editor counts only visible columns, so the layout must too.
+/// The shell's line editor counts only visible columns,
+/// so the layout must too.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -326,7 +341,8 @@ pub fn visible_width(text: &str) -> usize {
 /// `String`,
 /// owned and growable).
 /// Why:
-/// A wrapped row ends any style it leaves open and the next row reopens the same style, so each row stands alone.
+/// A wrapped row ends any style it leaves open and the next row reopens the same style,
+/// so each row stands alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -336,7 +352,8 @@ const SGR_RESET: &str = "\x1b[0m";
 
 /// What:
 /// Says whether one SGR style sequence turns styles off.
-/// `sequence` is borrowed style text; `bool` is true for a reset such as `\x1b[0m` or `\x1b[m`.
+/// `sequence` is borrowed style text;
+/// `bool` is true for a reset such as `\x1b[0m` or `\x1b[m`.
 /// Why:
 /// Wrapping reopens only styles that are still active after a row break.
 ///
@@ -374,8 +391,10 @@ fn is_reset_style(sequence: &str) -> bool {
 /// Wraps styled `text` into owned rows of at most `width` visible columns,
 /// never splitting one character or one SGR style sequence.
 /// A single character wider than `width` stands alone on its row.
-/// Each row closes an open style and the next row reopens it, so every row can be painted alone.
-/// `text` is borrowed styled text; `width` is the copied column budget (siblings:
+/// Each row closes an open style and the next row reopens it,
+/// so every row can be painted alone.
+/// `text` is borrowed styled text;
+/// `width` is the copied column budget (siblings:
 /// `u32`,
 /// `u64`,
 /// which would need conversions before width comparisons);
@@ -534,8 +553,12 @@ pub fn wrap_styled_text(
 
 /// What:
 /// Builds an owned text with every run of ASCII spaces collapsed to one space
-/// and spaces removed from both ends, keeping every SGR style sequence whole.
-/// `&str` is borrowed text; `String` is the owned result (sibling: `&str`, which would borrow `text`).
+/// and spaces removed from both ends,
+/// keeping every SGR style sequence whole.
+/// `&str` is borrowed text;
+/// `String` is the owned result (sibling:
+/// `&str`,
+/// which would borrow `text`).
 /// Why:
 /// Starship formats already end with their trailing space and one symbol may carry two,
 /// so normalizing a segment keeps single spaces between segments and no space at a row's end.

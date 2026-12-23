@@ -28,10 +28,22 @@ use std::fmt;
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UnreadableConfigurationError {
-    // The refusal sentence.
+    /// The refusal sentence,
+    /// which names the configuration's fault and is printed as the whole answer.
     message: String,
 }
 
+/// What:
+///  `impl UnreadableConfigurationError` holds the refusal's constructor and its two readers.
+/// Why:
+///  a configuration that is not an array of blocks and one that is not valid text
+///  report the same class name and a sentence,
+///  and fixtures compare both.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class UnreadableConfigurationError { constructor(message: string) {} }
+/// ```
 impl UnreadableConfigurationError {
     /// What:
     ///  Build the refusal from its sentence.
@@ -75,6 +87,15 @@ impl UnreadableConfigurationError {
     }
 }
 
+/// What:
+///  `impl fmt::Display for UnreadableConfigurationError` prints the refusal as its stored sentence alone.
+/// Why:
+///  the printed answer must match the message the captured fixture compares.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// String(error.message);
+/// ```
 impl fmt::Display for UnreadableConfigurationError {
     /// What:
     ///  Write the refusal sentence.
@@ -88,9 +109,27 @@ impl fmt::Display for UnreadableConfigurationError {
     }
 }
 
+/// What:
+///  `impl std::error::Error for UnreadableConfigurationError` makes the configuration refusal a standard error.
+///  Its sibling `anyhow::Error` would carry a boxed dynamic error instead of this typed class.
+/// Why:
+///  the configuration reader's `Result` values and the `?` operator expect a type that implements `Error`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class UnreadableConfigurationError extends Error {}
+/// ```
 impl std::error::Error for UnreadableConfigurationError {}
 
-// Whether one character is whitespace the dialect sets text off with.
+/// Whether one character is whitespace the JSONC dialect sets text off with,
+/// which is a space,
+/// a tab,
+/// a newline or a carriage return.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const whitespace = new Set([' ', '\t', '\n', '\r']); whitespace.has(character);
+/// ```
 fn is_whitespace(character: char) -> bool {
     return matches!(character, ' ' | '\t' | '\n' | '\r');
 }

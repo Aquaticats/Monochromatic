@@ -12,6 +12,18 @@
 
 /// Import ordered environment and path types.
 use std::collections::BTreeMap;
+/// Import the borrowed and owned path types.
+///
+/// What:
+///     `Path` is a borrowed filesystem path and `PathBuf` its owned sibling;
+///     `BTreeMap` keeps the environment in deterministic order.
+/// Why:
+///     the driver reads the checkout and working directory as borrows and keeps owned paths for its own folders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // readonly paths and a plain string map.
+/// ```
 use std::path::{
     Path,
     PathBuf,
@@ -27,6 +39,18 @@ use crate::test_container_workflow::{
     TestContainerWorkflowOutcome,
     run_test_container_workflow,
 };
+/// Import the workflow's refusal type.
+///
+/// What:
+///     `TestContainerWorkflowError` keeps the stage's own error class name and sentence;
+///     its sibling a bare `String` would lose the class name captured refusals compare.
+/// Why:
+///     the driver reports the workflow's refusal as one typed error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TestContainerWorkflowError } from './test-container-workflow-error.ts';
+/// ```
 use crate::test_container_workflow_error::TestContainerWorkflowError;
 
 /// Find the package directory holding the wrapper crate and sidecars.
