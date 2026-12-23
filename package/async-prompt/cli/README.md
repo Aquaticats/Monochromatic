@@ -116,8 +116,6 @@ and put the program into a folder on your `PATH`:
   The hook needs PowerShell 7 or newer:
   in Windows PowerShell 5.1, which Windows ships,
   it leaves your prompt as it was and says so.
-  The ARM64 program is built and starts,
-  but its PowerShell hook is not tested on ARM64.
 
 Nothing updates it for you:
 replace the program with the one from a newer release.
@@ -698,3 +696,5 @@ Built,
 linted and tested on Linux by Pi;
 no reviewer from another vendor has read it.
 The PowerShell on Windows hook is built and tested on Windows x86-64 with PowerShell 7.7.1.
+The package's tests also passed once on Windows ARM64 with PowerShell 7.6.11,
+on 2026-12-23.
