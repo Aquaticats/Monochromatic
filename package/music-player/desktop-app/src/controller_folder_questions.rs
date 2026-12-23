@@ -58,15 +58,6 @@ pub(crate) struct FolderQuestions {
     /// A row chosen among a plain open's batches,
     /// chosen again once the list is installed.
     held_selection: Option<usize>,
-    /// Stand-in for a drive that hangs:
-    /// run on the asking thread before the drive is asked.
-    #[cfg(test)]
-    pub(crate) gate: Option<Arc<dyn Fn() + Send + Sync>>,
-    /// Lets a test look at the controller while a question is out;
-    /// otherwise a test build waits for each answer within the command,
-    /// so that a test reads the result in the next line.
-    #[cfg(test)]
-    pub(crate) returns_at_once: bool,
 }
 
 impl Controller {
@@ -135,15 +126,9 @@ impl Controller {
             abandoned: Arc::clone(&abandoned),
         };
         let cache = self.peaks.clone();
-        #[cfg(test)]
-        let gate = self.folder_questions.gate.clone();
         // `move ||` is a closure that takes ownership of what it names;
         // the dropped handle leaves the thread to end by itself.
         let _detached = std::thread::spawn(move || {
-            #[cfg(test)]
-            if let Some(hang) = gate {
-                hang();
-            }
             ask(asked, &cache, &reply);
         });
         self.folder_questions.in_flight = Some(InFlight { answers, abandoned, open, batches_shown: false });
@@ -236,10 +221,13 @@ impl Controller {
 
     /// In a test build,
     /// wait for the answers within the command that asked,
-    /// unless the test looks at the waiting itself.
+    /// so that a test reads the result in its next line;
+    /// not for a folder whose drive the test made hang.
     #[cfg(test)]
     pub(crate) fn await_folder_answers_in_a_test(&mut self) {
-        if self.folder_questions.returns_at_once {
+        let hung: bool =
+            self.source_root.as_deref().is_some_and(crate::folder_question::hung_drive::is_hung);
+        if hung {
             return;
         }
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(120);
@@ -251,3 +239,7 @@ impl Controller {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "controller_folder_questions_tests.rs"]
+mod tests;

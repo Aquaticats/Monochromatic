@@ -41,6 +41,10 @@ use std::sync::mpsc::Sender;
 /// woken for each answer.
 use std::thread::Thread;
 
+#[cfg(test)]
+#[path = "folder_question_hung_drive.rs"]
+pub(crate) mod hung_drive;
+
 /// What is to be found out.
 pub(crate) enum Question {
     /// What the named paths,
@@ -293,6 +297,14 @@ fn walk_again(root: &Path, loaded: Option<PathBuf>, reply: &Reply) {
 /// Every call here may block for as long as the drive likes.
 pub(crate) fn ask(asked: Asked, cache: &CacheHandle, reply: &Reply) {
     let Asked { root, question, tracks, loaded, reported } = asked;
+    // A test's stand-in for a drive that does not answer.
+    #[cfg(test)]
+    hung_drive::wait_for(&root);
+    // A folder closed while the drive was silent is asked nothing more:
+    // a late plain open would otherwise clear the new folder's page rows.
+    if reply.is_abandoned() {
+        return;
+    }
     // `match` picks the arm by the question's kind,
     // like a `switch` on a tag.
     match question {
