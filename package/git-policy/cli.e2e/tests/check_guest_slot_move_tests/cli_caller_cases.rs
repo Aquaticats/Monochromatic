@@ -377,3 +377,32 @@ fn missing_markers_and_shared_folder_failure_refuse_through_the_binary() {
         );
     }
 }
+
+/// What:
+///  A driver command that names an unknown step and no backend refuses the run.
+/// Why:
+///  The missing backend must be reported before the unknown step,
+///  so a caller learns how to name a backend rather than which steps exist.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// spawnSync(node, ['e2e/slot-state-and-move-refusal-guest.ts', 'no-such-step']);
+/// ```
+#[test]
+fn unknown_step_without_a_backend_refuses_with_the_missing_backend_message() {
+    let document: Value = fixture_driver();
+    let repo: PathBuf = repo_root();
+    let scratch = fresh_case("slot-state-no-backend-unknown-step-");
+    let case_dir = scratch.path();
+    let input: &Value = &find_case(&document, "create-no-backend-named")["input"];
+    let argv: Vec<String> = vec![String::from("no-such-step")];
+    let output = run_binary(argv.as_slice(), input, case_dir, repo.as_path());
+    assert_eq!(output.status.code(), Some(1), "missing backend exit code");
+    assert!(output.stdout.is_empty(), "missing backend stdout");
+    assert_eq!(
+        String::from_utf8_lossy(output.stderr.as_slice()).into_owned(),
+        "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+        "missing backend stderr"
+    );
+    assert!(!case_dir.join("logs").exists(), "missing backend leaves no log folder");
+}

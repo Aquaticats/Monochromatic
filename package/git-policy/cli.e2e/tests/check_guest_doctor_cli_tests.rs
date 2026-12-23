@@ -224,3 +224,42 @@ fn cli_all_reports_multiple_failures_in_order() {
         Some("ZFS doctor guest: no guest was destroyed, because this run did not create 'g1'\nError: a guest named g1 is already listed; name another with --name\n")
     );
 }
+
+/// What:
+///  A driver command that names an unknown step and no backend refuses the run.
+/// Why:
+///  The missing backend must be reported before the unknown step,
+///  so a caller learns how to name a backend rather than which steps exist.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// spawnSync(node, ['e2e/doctor-zfs-route-guest.ts', 'no-such-step']);
+/// ```
+#[test]
+fn cli_refuses_unknown_step_without_a_backend_with_the_missing_backend_message() {
+    let scratch: tempfile::TempDir =
+        support::fresh_case("guest-zfs-doctor-no-backend-unknown-step-");
+    support::prepare_case_directories(scratch.path());
+    let logs: std::path::PathBuf = scratch.path().join("logs");
+    let argv: Vec<String> = vec![
+        String::from("no-such-step"),
+        String::from("--name"),
+        String::from("guest-a"),
+        String::from("--log-dir"),
+        logs.to_string_lossy().into_owned(),
+    ];
+    let environment: Vec<(String, String)> = support::case_environment(scratch.path());
+    let outcome = support::cli_runner::run_cli_binary(
+        scratch.path(),
+        argv.as_slice(),
+        environment.as_slice(),
+    );
+    assert_eq!(outcome.status, 1, "missing backend exit status");
+    assert_eq!(outcome.stdout, "", "missing backend stdout");
+    assert_eq!(
+        outcome.stderr,
+        "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+        "missing backend stderr"
+    );
+    assert!(!logs.exists(), "missing backend leaves no log folder");
+}
