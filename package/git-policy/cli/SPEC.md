@@ -11500,7 +11500,7 @@ Reading the report creates no directory,
 consumes no pending pass and leaves the exit status alone.
 
 The texts are read by a real manager only in a guest.
-`pants --no-pantsd export-codegen //package/git-policy/cli:e2e.zfs-checkout-boot` writes the plan at the paths systemd reads,
+`pants --no-pantsd run //package/git-policy/cli:e2e.zfs-checkout-boot` writes the plan at the paths systemd reads,
 has the guest's own `systemd-analyze verify` parse each unit file,
 reads each drop-in back from the guest's manager
 (`DropInPaths`,
