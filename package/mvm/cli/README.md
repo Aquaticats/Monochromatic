@@ -952,6 +952,20 @@ Any other SSH failure ends at once with its own words.
 A failed,
 interrupted or unreadable create removes its instance and any labelled disk it left;
 a name-conflict refusal leaves another caller's machine alone.
+A create may name `--delete-after DURATION` to have Google Cloud delete the machine
+whatever happens here,
+passing `--max-run-duration=<DURATION>` beside `--instance-termination-action=DELETE`
+on both spot and standard machines;
+a create without the option passes the flags it passed before.
+Google's [limits on VM run time](https://docs.cloud.google.com/compute/docs/instances/limit-vm-runtime)
+name the shortest duration 30 seconds and the longest 120 days,
+require the termination action of stop or delete on a standard machine while a
+spot machine defaults to stop,
+and measure a duration from the last time the machine entered `RUNNING`,
+with automatic termination possibly taking up to 30 seconds longer.
+The option's name holds no number and no unit;
+every other backend refuses it,
+saying its provider has no such setting.
 The default image family is `ubuntu-2404-lts-amd64` in `ubuntu-os-cloud`,
 with a 50 GiB boot disk,
 the size a guest on this host gets too,
@@ -1002,8 +1016,14 @@ the life of an image and the cited Google Cloud pages are in
 `mvm --backend gcloud list` reads `gcloud compute instances list --format=json`,
 prints each `mvm-` machine with its state,
 size and region,
+adds `gone at <time>` when Compute Engine reports the machine's run-time limit in
+`terminationTimestamp`,
 and masks every project id,
 address and provider link.
+A listing or create also removes the folders under the vms directory named for
+Google Cloud machines the listing no longer carries,
+as a destroy does,
+while kept Cloud Router and NAT pairs stay as a destroy leaves them.
 `mvm --backend gcloud destroy <name>` searches every zone,
 deletes each machine of the name,
 and returns only once two listing reads an interval apart find the machine and its
@@ -1158,6 +1178,7 @@ including that AWS joins the lineup when the three are all full
 "AWS joins the lineup when local,
 Beam and Google Cloud are all full").
 `list` prints the provider after each machine's state,
+a listing or create removes a provider record whose machine no provider lists any more,
 `destroyAll` sweeps every provider and keeps going past one provider's failure,
 and `destroy` removes the record once no listing it could read names the machine.
 A listing it could not read fails the destroy,
@@ -3209,6 +3230,14 @@ the sentence on standard error is what does.
    Alpine 3.23 with cloud-init,
    user:
    `alpine`
+- **cachyos-plain**:
+   plain CachyOS Server Edition from CachyOS's own Server Edition image for the
+   x86-64 level this computer's processor runs,
+   user:
+   `cachyos`;
+   ask for it with `--image cachyos-plain`.
+   The dev-tools name `cachyos` is not built yet,
+   and asking for it answers with a sentence naming `cachyos-plain`
 - **windows**:
    Windows Server 2025 evaluation ISO with the repository's dev tools baked in
    as a layer,
@@ -3250,6 +3279,9 @@ which is `$XDG_CACHE_HOME/mvm/images` when that variable holds an absolute path.
 A per-image template with qemu-guest-agent pre-installed is baked on first use,
 beside the image it was made from,
 under a dated name such as `template-ubuntu-<date>.qcow2` and `template-fedora-<date>.qcow2`.
+A CachyOS template keeps its processor level in its name,
+`template-cachyos-plain-v4-<date>.qcow2` and `template-cachyos-plain-v3-<date>.qcow2`,
+while the baseline image uses `template-cachyos-plain-<date>.qcow2`.
 A new guest uses the newest template of its image.
 An undated `template-ubuntu.qcow2` an earlier mvm baked is used when it is the only one,
 and it counts as the oldest beside dated ones.
@@ -3423,7 +3455,9 @@ Do not treat an old file as damaged just because the publisher updated a moving 
 
 Each fixed image in [the registry](src/registry.ts) requires an `integrity` field.
 It names a digest algorithm and expected hex value,
-or `ubuntu-sha256sums` for the exact filename in Ubuntu's current manifest.
+or `ubuntu-sha256sums` for the exact filename in Ubuntu's current manifest,
+or `cachyos-sha256sums` for the exact filename in CachyOS Server Edition's
+release `SHA256SUMS`.
 The [verification record](doc/how-mvm-checks-guest-downloads.md) explains where the values come from
 and what they establish.
 A previously baked template or a custom image has no upstream digest to check this way.
