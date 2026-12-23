@@ -157,9 +157,10 @@ fn listed_track(track: usize) -> PrivacyCacheListed {
     };
 }
 
-/// Build one track's test address.
+/// Build one track's test address; every fixture track shares the last path segment so only the whole
+/// address keeps two tracks' entries apart.
 fn uri_for(track: usize) -> String {
-    return format!("content://test/audio/track-{track:05}");
+    return format!("content://test/audio/track-00000?track={track}");
 }
 
 /// Build one track's page identity for the fixture's three groups.
