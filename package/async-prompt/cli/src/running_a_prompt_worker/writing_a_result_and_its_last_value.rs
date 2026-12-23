@@ -66,17 +66,19 @@ use crate::keeping_results_for_a_prompt::reading_writing_and_removing_results::w
 
 /// What:
 /// Writes one segment's result text and records it as the folder's last value,
-/// or removes that kept value when the text is empty.
+/// or removes that kept value when the text is empty,
+/// and says whether what the prompt shows changed.
 /// `Option<&Path>` is the borrowed state folder or nothing when no state folder can be named;
 /// its sibling `Option<PathBuf>` would own the path and `Path` alone could not say the state is unavailable.
 /// Why:
 /// A result must reach the results folder even when the state file cannot be written,
 /// and the next prompt needs the text shown in the state file,
 /// with nothing kept for a segment whose fresh result had nothing to show.
+/// The caller repaints only when something visible changed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function writeAResult(resultsFolder: string, workingFolder: string, stateFolder: string | undefined, segmentName: string, text: string): void;
+/// function writeAResult(resultsFolder: string, workingFolder: string, stateFolder: string | undefined, segmentName: string, text: string): boolean;
 /// ```
 pub fn write_a_result(
     results_folder: &Path,
@@ -84,7 +86,18 @@ pub fn write_a_result(
     state_folder: Option<&Path>,
     segment_name: &str,
     text: &str,
-) {
+) -> bool {
+    // What:
+    // `changes_what_is_shown` starts true for a non-empty result and false for an empty one.
+    // `bool` is either true or false (siblings: `u8`, a number, and `Option<bool>`, which could say unknown).
+    // Why:
+    // A non-empty fresh result always changes the prompt, while an empty one changes it only if an old kept value disappears.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let changesWhatIsShown = text.length > 0;
+    // ```
+    let mut changes_what_is_shown: bool = !text.is_empty();
     // What:
     // `write_result` returns a `Result`; `if let Err(_error)` discards a failure that must not stop the worker.
     // Why:
@@ -141,7 +154,11 @@ pub fn write_a_result(
             // ```ts
             // kept.lastValues.delete(segmentName);
             // ```
-            let _removed_value: Option<String> = kept.last_values.remove(segment_name);
+            let removed_value: Option<String> = kept.last_values.remove(segment_name);
+            // `if removed_value.is_some()` records that a kept value was actually removed.
+            if removed_value.is_some() {
+                changes_what_is_shown = true;
+            }
         } else {
             // What:
             // `.insert(segment_name.to_string(), text.to_string())` stores owned copies under the segment name.
@@ -170,4 +187,14 @@ pub fn write_a_result(
             // A failed state write leaves the previous state file in place.
         }
     }
+    // What:
+    // `return changes_what_is_shown;` hands the caller whether the prompt's visible segments changed.
+    // Why:
+    // The worker notifies and paints only when the prompt needs a repaint.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return changesWhatIsShown;
+    // ```
+    return changes_what_is_shown;
 }
