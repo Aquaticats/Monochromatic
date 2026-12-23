@@ -83,6 +83,7 @@ export {
   isQuotaExceededRefusal,
   isZoneCapacityRefusal,
   kindOfGcloudCreateFailure,
+  NO_OPTION_QUOTA_REFUSAL,
   optionQuotaRefusalOf,
   type GcloudCreateFailureKind,
   type GcloudRegionQuotaRefusal,

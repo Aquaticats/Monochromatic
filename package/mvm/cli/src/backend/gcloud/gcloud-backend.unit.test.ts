@@ -81,6 +81,7 @@ import {
   machineTypeOfRecord,
   machineTypesFromListAnswer,
   maskGcloudText,
+  NO_OPTION_QUOTA_REFUSAL,
   NO_PRICE_ROW,
   parseGcloudJson,
   parseGcloudZoneList,
@@ -744,25 +745,25 @@ await describe({
           status: 1,
           stdout: '',
           timedOut: false,
-        },),).toBeUndefined();
+        },),).toBe(NO_OPTION_QUOTA_REFUSAL,);
         expect(optionQuotaRefusalOf({
           stderr: 'code: QUOTA_EXCEEDED',
           status: 1,
           stdout: '',
           timedOut: false,
-        },),).toBeUndefined();
+        },),).toBe(NO_OPTION_QUOTA_REFUSAL,);
         expect(optionQuotaRefusalOf({
           stderr: 'Quota "C3_CPUS" exceeded',
           status: 1,
           stdout: '',
           timedOut: false,
-        },),).toBeUndefined();
+        },),).toBe(NO_OPTION_QUOTA_REFUSAL,);
         expect(optionQuotaRefusalOf({
           stderr: "Quota 'C3_CPUS exceeded. Limit: 24.0 in region asia-south2",
           status: 1,
           stdout: '',
           timedOut: false,
-        },),).toBeUndefined();
+        },),).toBe(NO_OPTION_QUOTA_REFUSAL,);
         expect(optionQuotaRefusalOf({
           stderr: "Quota 'C3_CPUS' exceeded. Limit: 24.0",
           status: 1,

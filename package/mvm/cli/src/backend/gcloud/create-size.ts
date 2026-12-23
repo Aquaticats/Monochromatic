@@ -240,7 +240,10 @@ export function orderGcloudOptionsByStandingNatPairs({
 },): readonly GcloudCreateOption[] {
   if (standingPairRegions === undefined)
     return options;
-  return options.toSorted(function compareWithPairCost(left, right,) {
+  return options.toSorted(function compareWithPairCost(
+    left,
+    right,
+  ) {
     /**
      Hourly price of the left option, when priced.
      */
@@ -256,18 +259,42 @@ export function orderGcloudOptionsByStandingNatPairs({
     if (rightPrice === undefined)
       return -1;
     /**
-     Effective hourly cost of the left option including a new pair when its
-     region has none standing.
+     Attempt of the left option.
      */
-    const leftCost = leftPrice
-      + (standingPairRegions.has(left.attempt.region,) ? 0 : GCLOUD_NAT_PAIR_HOURLY_USD);
+    const { attempt: leftAttempt, } = left;
     /**
-     Effective hourly cost of the right option including a new pair when its
-     region has none standing.
+     Region of the left option.
      */
-    const rightCost = rightPrice
-      + (standingPairRegions.has(right.attempt.region,) ? 0 : GCLOUD_NAT_PAIR_HOURLY_USD);
-    return leftCost - rightCost;
+    const { region: leftRegion, } = leftAttempt;
+    /**
+     Attempt of the right option.
+     */
+    const { attempt: rightAttempt, } = right;
+    /**
+     Region of the right option.
+     */
+    const { region: rightRegion, } = rightAttempt;
+    /**
+     Whether the left option's region already has a standing pair.
+     */
+    const leftHasPair = standingPairRegions.has(leftRegion,);
+    /**
+     Whether the right option's region already has a standing pair.
+     */
+    const rightHasPair = standingPairRegions.has(rightRegion,);
+    /**
+     Extra hourly pair cost of the left option, zero when its region has one.
+     */
+    const leftPairCost = leftHasPair
+      ? 0
+      : GCLOUD_NAT_PAIR_HOURLY_USD;
+    /**
+     Extra hourly pair cost of the right option, zero when its region has one.
+     */
+    const rightPairCost = rightHasPair
+      ? 0
+      : GCLOUD_NAT_PAIR_HOURLY_USD;
+    return (leftPrice + leftPairCost) - (rightPrice + rightPairCost);
   },);
 }
 

@@ -137,7 +137,23 @@ export function gcloudFamilyQuotaRefusalLine({
    */
   const nextClause = (nextOption === undefined)
     ? 'no priced option is left'
-    : `trying the next priced option ${nextOption.attempt.machineType} in ${nextOption.attempt.zone} on ${nextOption.model}`;
+    : (function nextOptionClause(): string {
+      /**
+       Attempt and model of the next priced option.
+       */
+      const {
+        attempt: nextAttempt,
+        model: nextModel,
+      } = nextOption;
+      /**
+       Machine type and zone of the next priced option.
+       */
+      const {
+        machineType,
+        zone,
+      } = nextAttempt;
+      return `trying the next priced option ${machineType} in ${zone} on ${nextModel}`;
+    })();
   return `Quota '${quota.metric}' is full in region ${region} for ${attempt.machineType} in ${attempt.zone} on ${model}; ${nextClause}`;
 }
 

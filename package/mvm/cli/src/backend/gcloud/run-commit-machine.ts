@@ -13,11 +13,11 @@ import { VM_PREFIX, } from '../../config.ts';
 import type { CreatedMachine, } from '../types.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import type { GcloudQuotaWaitState, } from './quota-wait.ts';
-import {
-  runGcloudRunCommitAttempts,
-  type GcloudRunCommitAttemptState,
-  type GcloudRunCommitCandidate,
-} from './run-commit-machine-attempts.ts';
+import { runGcloudRunCommitAttempts, } from './run-commit-machine-attempts.ts';
+import type {
+  GcloudRunCommitAttemptState,
+  GcloudRunCommitCandidate,
+} from './run-commit-machine-option.ts';
 import { createGcloudIapNatGate, } from './iap-nat-gate.ts';
 import { orderGcloudOptionsByStandingNatPairs, } from './create-size.ts';
 import {

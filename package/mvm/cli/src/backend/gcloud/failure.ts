@@ -150,6 +150,12 @@ export type GcloudRegionQuotaRefusal = {
 };
 
 /**
+ Sentinel returned when a quota refusal names no family-and-region quota, such
+ as the whole project's `CPUS_ALL_REGIONS` quota or an unquoted code.
+ */
+export const NO_OPTION_QUOTA_REFUSAL: unique symbol = Symbol('NO_OPTION_QUOTA_REFUSAL: the refusal names no family-and-region quota',);
+
+/**
  Reads the quota metric a refusal quotes between `Quota '` and the next quote,
  keeping its original case.
 
@@ -201,7 +207,14 @@ function regionNamedInQuotaRefusal(text: string,): string {
    Lower-cased text, so markers match however the answer capitalizes them.
    */
   const lower = text.toLowerCase();
-  for (const marker of ['in region ', 'in zone ',]) {
+  /**
+   Location markers a quota refusal can carry.
+   */
+  const markers: readonly string[] = [
+    'in region ',
+    'in zone ',
+  ];
+  for (const marker of markers) {
     /**
      Where the marker stands, or -1 when absent.
      */
@@ -223,7 +236,13 @@ function regionNamedInQuotaRefusal(text: string,): string {
        Character at the end cursor.
        */
       const c = lower.charAt(end,);
-      if (((c >= 'a') && (c <= 'z')) || ((c >= '0') && (c <= '9')) || (c === '-'))
+      /**
+       Whether this character belongs to a region or zone name.
+       */
+      const locationChar = ((c >= 'a') && (c <= 'z'))
+        || ((c >= '0') && (c <= '9'))
+        || (c === '-');
+      if (locationChar)
         end += 1;
       else
         break;
@@ -249,8 +268,8 @@ function regionNamedInQuotaRefusal(text: string,): string {
 
 /**
  Reads the family-and-region quota a failed create refused, or answers
- undefined for a project-wide quota such as `CPUS_ALL_REGIONS` or a failure
- that names no quota metric.
+ {@link NO_OPTION_QUOTA_REFUSAL} for a project-wide quota such as
+ `CPUS_ALL_REGIONS` or a failure that names no quota metric.
 
  A refusal for one family in one region leaves other families and regions with
  room, so the caller moves to its next priced option. A refusal for the whole
@@ -259,7 +278,8 @@ function regionNamedInQuotaRefusal(text: string,): string {
 
  @param answer - what the failed command answered
 
- @returns the metric and region named, or undefined for a project-wide quota
+ @returns the metric and region named, or {@link NO_OPTION_QUOTA_REFUSAL} for
+ a project-wide quota
 
  @example
  ```ts
@@ -267,9 +287,9 @@ function regionNamedInQuotaRefusal(text: string,): string {
  // { metric: 'C3_CPUS', region: 'asia-south2' }
  ```
  */
-export function optionQuotaRefusalOf(answer: GcloudAnswer,): GcloudRegionQuotaRefusal | undefined {
+export function optionQuotaRefusalOf(answer: GcloudAnswer,): GcloudRegionQuotaRefusal | typeof NO_OPTION_QUOTA_REFUSAL {
   if (!isQuotaExceededRefusal(answer,))
-    return undefined;
+    return NO_OPTION_QUOTA_REFUSAL;
   /**
    Both streams as printed, read only for the quoted metric and its location.
    */
@@ -279,13 +299,13 @@ export function optionQuotaRefusalOf(answer: GcloudAnswer,): GcloudRegionQuotaRe
    */
   const metric = quotedQuotaMetricIn(text,);
   if (metric === '')
-    return undefined;
+    return NO_OPTION_QUOTA_REFUSAL;
   /**
    Lower-cased metric, checked for the project-wide quota name.
    */
   const lowerMetric = metric.toLowerCase();
   if (lowerMetric.includes('all_regions',))
-    return undefined;
+    return NO_OPTION_QUOTA_REFUSAL;
   return {
     metric,
     region: regionNamedInQuotaRefusal(text,),

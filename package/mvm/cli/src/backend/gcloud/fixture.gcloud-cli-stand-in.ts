@@ -1403,7 +1403,15 @@ async function createInstance({
    */
   const familyRefusal = (world.familyQuotaRefusals ?? [])
     .find(function sameQuota(entry,) {
-      return (entry.metric.toUpperCase() === familyMetric)
+      /**
+       Metric the entry refuses, before upper-casing.
+       */
+      const { metric: rawMetric, } = entry;
+      /**
+       Upper-cased metric the entry refuses.
+       */
+      const metric = rawMetric.toUpperCase();
+      return (metric === familyMetric)
         && (entry.region === regionOfZone(zone,))
         && ((entry.times === undefined) || (entry.times > 0));
     },);
