@@ -1,9 +1,0 @@
-# Invented shell start-up for the recording: fills the writable system folders
-# mounted for the rebuild before the first prompt.
-mkdir --parents /usr/lib/modules/42.0.0-1-cachyos/build/include/config /usr/lib/opensnitchd/ebpf /var/lib/opensnitch-ebpf-module-rebuild
-printf 'all:\n' > /usr/lib/modules/42.0.0-1-cachyos/build/Makefile
-printf '42.0.0-1-cachyos\n' > /usr/lib/modules/42.0.0-1-cachyos/build/include/config/kernel.release
-printf 'recipe_dir=/home/recorder/aur/opensnitch-ebpf-module-git\nbuild_user=recorder\n' > /var/lib/opensnitch-ebpf-module-rebuild/opensnitch-ebpf-module-rebuild.conf
-for name in opensnitch.o opensnitch-procs.o opensnitch-dns.o; do
-  printf 'debug /usr/lib/modules/41.0.0-1-cachyos/build/include/linux/version.h\n' > "/usr/lib/opensnitchd/ebpf/$name"
-done

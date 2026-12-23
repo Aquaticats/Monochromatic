@@ -25,6 +25,23 @@ const NEW_RELEASE = '42.0.0-1-cachyos';
 const OLD_RELEASE = '41.0.0-1-cachyos';
 
 /**
+ Shell start-up that fills the empty system folders with invented files before
+ the first prompt.
+ */
+const BASHRC = [
+  '# Invented shell start-up for the recording: fills the writable system folders',
+  '# mounted for the rebuild before the first prompt.',
+  'mkdir --parents /usr/lib/modules/42.0.0-1-cachyos/build/include/config /usr/lib/opensnitchd/ebpf /var/lib/opensnitch-ebpf-module-rebuild',
+  String.raw`printf 'all:\n' > /usr/lib/modules/42.0.0-1-cachyos/build/Makefile`,
+  String.raw`printf '42.0.0-1-cachyos\n' > /usr/lib/modules/42.0.0-1-cachyos/build/include/config/kernel.release`,
+  String.raw`printf 'recipe_dir=/home/recorder/aur/opensnitch-ebpf-module-git\nbuild_user=recorder\n' > /var/lib/opensnitch-ebpf-module-rebuild/opensnitch-ebpf-module-rebuild.conf`,
+  'for name in opensnitch.o opensnitch-procs.o opensnitch-dns.o; do',
+  String.raw`  printf 'debug /usr/lib/modules/41.0.0-1-cachyos/build/include/linux/version.h\n' > "/usr/lib/opensnitchd/ebpf/$name"`,
+  'done',
+  '',
+].join('\n',);
+
+/**
  What the recorder types, waits for and changes.
  */
 const scenario: Scenario = {
@@ -35,7 +52,7 @@ const scenario: Scenario = {
   sampleFiles: [
     {
       path: '.bashrc',
-      from: 'files/system-setup-bashrc.txt',
+      content: BASHRC,
     },
     {
       path: 'aur/opensnitch-ebpf-module-git/PKGBUILD',
