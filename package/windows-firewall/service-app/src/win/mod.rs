@@ -157,6 +157,56 @@ mod pipe_listener;
 /// ```
 mod pipe_user_key;
 /// What:
+///     `mod popup_launch` declares the process start in another session.
+/// Why:
+///     The window and the permission launcher both start children with an explicit handle list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as popup_launch from './popup_launch';
+/// ```
+mod popup_launch;
+/// What:
+///     `mod popup_permission` declares the raised-rights permission launcher.
+/// Why:
+///     A non-hardware answer must let Windows' permission window decide first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as popup_permission from './popup_permission';
+/// ```
+mod popup_permission;
+/// What:
+///     `mod popup_process` declares the window process and its pipe worker.
+/// Why:
+///     One question line goes in and one checked answer line comes out per window.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as popup_process from './popup_process';
+/// ```
+mod popup_process;
+/// What:
+///     `mod popup_session_windows` declares the Windows session and administrator queries.
+/// Why:
+///     The runtime needs the active console session and whether its user is an administrator.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as popup_session_windows from './popup_session_windows';
+/// ```
+mod popup_session_windows;
+/// What:
+///     `mod popup_token` declares the token and environment helpers for starting the window.
+/// Why:
+///     Starting as the system account in the person's session needs session tokens and a clean environment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as popup_token from './popup_token';
+/// ```
+mod popup_token;
+/// What:
 ///     `mod registry_start_failure` declares the start failure registry record.
 /// Why:
 ///     The reason lives in the protected service key,
@@ -188,6 +238,16 @@ pub mod runtime;
 /// ```
 mod runtime_activity;
 /// What:
+///     `mod runtime_confirm` declares the permission confirmation observation worker.
+/// Why:
+///     The worker lives in a sibling file under the code-line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as runtime_confirm from './runtime_confirm';
+/// ```
+mod runtime_confirm;
+/// What:
 ///     `pub mod runtime_files` declares filesystem and clock observations.
 /// Why:
 ///     The runtime and lookup turn filesystem data into plain values through this module.
@@ -207,6 +267,37 @@ pub mod runtime_files;
 /// export * as runtime_lookup from './runtime_lookup';
 /// ```
 pub mod runtime_lookup;
+/// What:
+///     `mod runtime_popup` declares the runtime's pop-up lifecycle.
+/// Why:
+///     One file starts,
+///     watches and ends the window and permission launcher.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as runtime_popup from './runtime_popup';
+/// ```
+mod runtime_popup;
+/// What:
+///     `mod runtime_popup_answers` declares the finished-answer handlers.
+/// Why:
+///     Applying an answer and ending a permission waiting live in a sibling file under the code-line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as runtime_popup_answers from './runtime_popup_answers';
+/// ```
+mod runtime_popup_answers;
+/// What:
+///     `mod runtime_popup_apply` declares applying a pop-up answer to state and Windows rules.
+/// Why:
+///     The runtime's pop-up path needs one checked plan, rollback and permission confirmation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as runtime_popup_apply from './runtime_popup_apply';
+/// ```
+mod runtime_popup_apply;
 /// What:
 ///     `mod runtime_reads` declares the read-channel request handling.
 /// Why:

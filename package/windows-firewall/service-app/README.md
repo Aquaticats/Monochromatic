@@ -95,7 +95,8 @@ so an ordinary user cannot make a further instance.
   delete and change of an answer,
   opening a port,
   delete and change of another program's rule,
-  undo and switching recording on.
+  undo,
+  switching recording on and confirming a pending pop-up question.
 
 Every message has a version,
 a four-mebibyte size limit and a ten-second time limit.
@@ -111,6 +112,54 @@ A slow folder search or signature read runs off the state thread,
 reports `still searching` with the number found so far,
 and keeps answering other clients;
 a client that leaves before the change begins leaves nothing changed.
+
+## The pop-up window
+
+When one outgoing connection is refused and no stored answer covers it,
+the service asks one question at a time in `wfwc-popup.exe`,
+started from the service's own program folder with a clean environment
+as the system account on the interactive desktop of the administrator at the console.
+The administrator check reads the token's Administrators group and its linked token,
+never a user name,
+so an administrator working without raised rights still gets the window;
+nobody signed in,
+a locked screen,
+an ordinary user,
+an inactive remote session and several active sessions get no window,
+and the refused program stays stopped and listed.
+Visitors,
+refusals recorded before the service started and `svchost.exe` are never asked about.
+
+A person's answer is checked for size,
+shape,
+the asked question,
+and the program file's size,
+change time,
+real path and signer are read again before anything changes;
+a file that changed meanwhile receives no change.
+A person's answer applies through the same changing path with the one-minute undo,
+while a countdown answer stores a block marked as decided by the countdown with no undo and never displaces a person's undo.
+A question with an answer is not asked again until that answer ends.
+A window that cannot be shown,
+fails or answers unusably is not an answer:
+the program stays undecided,
+its destination stays quiet for one minute,
+and the trouble is written to the event log once.
+The pop-up's own countdown gives up after thirty seconds without interaction;
+the service ends any window still standing after five minutes,
+and also ends it when the service stops,
+the user signs out,
+the screen locks or the answer arrives another way.
+
+An answer whose click came from input Windows does not call hardware is marked `needs_permission`.
+The service then starts `wfwc.exe` in that user's session through Windows' own raised-rights prompt,
+passing only the question number.
+The commands side does not offer this entry yet:
+`wfwc.exe` must accept one numeric question number,
+request raised rights through Windows,
+and only after Windows says yes send `ConfirmPendingQuestion { number }` on the changing pipe;
+the service checks the file again and applies the stored answer as a person's change.
+A closed or refused permission window decides nothing.
 
 ## Installing
 

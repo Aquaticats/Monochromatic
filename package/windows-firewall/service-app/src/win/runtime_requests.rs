@@ -120,6 +120,16 @@ use crate::win::runtime::{
     RuntimeEvent,
 };
 /// What:
+///     `crate::win::runtime_confirm::spawn_confirm_observation` observes the pending file on a worker.
+/// Why:
+///     The confirmation request runs its slow file check off the runtime thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn_confirm_observation } from './runtime_confirm';
+/// ```
+use crate::win::runtime_confirm::spawn_confirm_observation;
+/// What:
 ///     `crate::win::runtime_files::observe_target_with_progress` observes a change target with progress.
 /// Why:
 ///     The worker reads folders and signatures outside the state thread.
@@ -162,6 +172,12 @@ pub fn handle_pipe_job(
         spawn_change_observation(runtime, job);
         return;
     }
+    if job.channel == ChannelKind::Change
+        && matches!(job.request, Request::ConfirmPendingQuestion { .. })
+    {
+        spawn_confirm_observation(runtime, job);
+        return;
+    }
     let reply: Reply = match job.channel {
         ChannelKind::Read => handle_read_request(runtime, &job.request),
         ChannelKind::Change => handle_change_request(runtime, &job.request),
@@ -169,6 +185,7 @@ pub fn handle_pipe_job(
     let _ = job.reply.send(JobReply::Final {
         reply,
     });
+    runtime.sync_popup_with_question();
 }
 
 /// What:
@@ -282,6 +299,7 @@ pub fn apply_ready_change(
     let _ = change.reply.send(JobReply::Final {
         reply,
     });
+    runtime.sync_popup_with_question();
 }
 
 /// What:
@@ -338,6 +356,12 @@ fn apply_change_with_observed(
             };
         }
     };
+    if let Request::ConfirmPendingQuestion {
+        number,
+    } = request
+    {
+        return runtime.confirm_permission(*number, observed, existing.as_slice(), now);
+    }
     let snapshot = runtime.core.data.clone();
     let outcome = runtime.core.apply_change(
         request,

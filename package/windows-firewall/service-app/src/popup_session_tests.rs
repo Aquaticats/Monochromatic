@@ -115,3 +115,14 @@ fn active_session_without_user_has_no_window() {
     row.has_user = false;
     assert_eq!(choose_popup_session(&[row]), SessionChoice::NoActiveSession);
 }
+
+/// An enabled Administrators group grants membership,
+/// while a deny-only filtered group and a disabled group do not.
+#[test]
+fn group_attributes_decide_administrator_membership() {
+    assert!(group_grants_administrator(true, GROUP_ENABLED));
+    assert!(group_grants_administrator(true, 0xf));
+    assert!(!group_grants_administrator(true, GROUP_USE_FOR_DENY_ONLY));
+    assert!(!group_grants_administrator(true, 0x2));
+    assert!(!group_grants_administrator(false, 0xf));
+}

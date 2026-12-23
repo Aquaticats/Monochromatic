@@ -28,6 +28,16 @@
 use std::collections::BTreeSet;
 
 /// What:
+///     `crate::core_cache::present_file_still_needed` checks whether any rule keeps one present file.
+/// Why:
+///     Plan finishing keeps only present files that answers still cover.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { presentFileStillNeeded } from './core_cache';
+/// ```
+use crate::core_cache::present_file_still_needed;
+/// What:
 ///     `crate::data::{ FolderCheckTime, ServiceData }` are the persisted state and check-time records.
 /// Why:
 ///     The core owns one `ServiceData` and prunes its folder check times after a plan.
@@ -82,7 +92,6 @@ use wfwc_rule_core::{
     Rule,
     Target,
     WindowsPath,
-    follows_update,
     resolve_word,
 };
 /// What:
@@ -116,43 +125,6 @@ use wfwc_service_messages::{
 /// import { FirewallRule } from 'wfwc_windows_access';
 /// ```
 use wfwc_windows_access::FirewallRule;
-
-/// What:
-///     `present_file_still_needed` says whether any stored answer covers one known present file.
-/// Why:
-///     Finishing a plan forgets present files whose answers are gone.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function presentFileStillNeeded(file: PresentFile, rules: Rule[]): boolean
-/// ```
-fn present_file_still_needed(
-    file: &PresentFile,
-    rules: &[Rule],
-) -> bool {
-    for rule in rules {
-        let matches: bool = match &rule.target {
-            Target::Folder {
-                path,
-            } => file.path.is_in_folder(path),
-            Target::Program {
-                path,
-                signer,
-                ..
-            } => {
-                *path == file.path
-                    || follows_update(path, signer.as_deref(), &file.path, file.signer.company())
-            }
-            Target::Port {
-                ..
-            } => false,
-        };
-        if matches {
-            return true;
-        }
-    }
-    return false;
-}
 
 /// What:
 ///     `ServiceCore` holds the persistent service data and the transient undecided and notice queues.

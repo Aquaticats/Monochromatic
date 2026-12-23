@@ -97,6 +97,22 @@ pub enum RuntimeEvent {
     Wake,
     /// The service is stopping.
     Stop,
+    /// The pop-up worker finished with one answer line or one plain failure.
+    PopupFinished {
+        /// The question number the worker was started for.
+        number: u64,
+        /// The one answer line,
+        /// or why no answer exists.
+        result: Result<String, String>,
+    },
+    /// The permission launcher ended without its answer being applied.
+    PermissionFinished {
+        /// The question number the launcher was started for.
+        number: u64,
+        /// Whether the launcher started and ended normally;
+        /// a closed permission window is still no answer.
+        result: Result<(), String>,
+    },
 }
 /// What:
 ///     `Runtime` holds the core,
@@ -134,4 +150,57 @@ pub struct Runtime {
     pub refusals_seeded: bool,
     /// Active troubles already logged once.
     pub troubles: crate::trouble::Troubles,
+    /// The one pop-up window currently standing,
+    /// if one is.
+    pub active_popup: Option<ActivePopup>,
+    /// The permission launcher currently waiting for Windows' permission window.
+    pub permission_launcher: Option<PermissionLauncher>,
+}
+
+/// What:
+///     `ActivePopup` is the one window standing for a question,
+///     with the file stamp and signer the service checked when it asked.
+/// Why:
+///     The answer is checked against these values and the process is ended when the question ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ActivePopup = { number: number; event: UndecidedEvent; signer: string | null;
+///   stamp: PopupFileStamp; deadline_unix_seconds: number; process: number; session_id: number };
+/// ```
+pub struct ActivePopup {
+    /// The question number assigned when the refusal was queued.
+    pub number: u64,
+    /// The refused event the question asks about.
+    pub event: wfwc_service_messages::UndecidedEvent,
+    /// The signer the service checked for the window.
+    pub signer: Option<String>,
+    /// The file stamp the service observed when the question was made.
+    pub stamp: crate::popup_types::PopupFileStamp,
+    /// The Unix time in seconds after which the service ends this window;
+    /// `i64` matches the service clock.
+    pub deadline_unix_seconds: i64,
+    /// The raw Win32 process handle value;
+    /// `usize` can cross the runtime fields without another handle wrapper.
+    pub process: usize,
+    /// The session that shows the window.
+    pub session_id: u32,
+}
+
+/// What:
+///     `PermissionLauncher` is the process asking Windows' permission window for one question.
+/// Why:
+///     The runtime ends it if the service stops or the person signs out while it waits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PermissionLauncher = { number: number; process: number; deadline_unix_seconds: number };
+/// ```
+pub struct PermissionLauncher {
+    /// The question number the permission command receives.
+    pub number: u64,
+    /// The raw Win32 process handle value.
+    pub process: usize,
+    /// The Unix time in seconds after which the launcher is ended.
+    pub deadline_unix_seconds: i64,
 }

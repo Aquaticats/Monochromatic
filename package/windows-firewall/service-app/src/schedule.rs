@@ -53,6 +53,8 @@ pub struct WakeInput {
     pub seed_pending: bool,
     /// Whether any stored answer has an end time or restart end.
     pub has_ending_answer: bool,
+    /// Whether a pop-up window or permission launcher is standing and must be watched.
+    pub popup_watch: bool,
 }
 
 /// What:
@@ -81,6 +83,9 @@ pub fn next_wake_millis(input: &WakeInput) -> u64 {
     }
     if input.has_ending_answer {
         earliest = earliest.min(input.now.saturating_add(5));
+    }
+    if input.popup_watch {
+        earliest = earliest.min(input.now.saturating_add(1));
     }
     for deadline in [input.next_folder, input.next_reconcile, input.next_expiry]
         .into_iter()

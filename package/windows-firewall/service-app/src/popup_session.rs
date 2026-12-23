@@ -67,6 +67,47 @@ pub enum SessionChoice {
 }
 
 /// What:
+///     `GROUP_ENABLED` is the token-group attribute bit for groups enabled in the token.
+/// Why:
+///     Only an enabled group grants its membership to the signed-in user.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const GROUP_ENABLED = 0x4;
+/// ```
+pub const GROUP_ENABLED: u32 = 0x4;
+/// What:
+///     `GROUP_USE_FOR_DENY_ONLY` is the token-group attribute bit for a deny-only group.
+/// Why:
+///     A filtered administrator token keeps the Administrators group only deny-only,
+///     and its linked token has the group enabled.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const GROUP_USE_FOR_DENY_ONLY = 0x10;
+/// ```
+pub const GROUP_USE_FOR_DENY_ONLY: u32 = 0x10;
+
+/// What:
+///     `group_grants_administrator` says whether one token group makes its holder an administrator.
+/// Why:
+///     A deny-only Administrators group does not count,
+///     and Windows reports that distinction as group attributes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function groupGrantsAdministrator(sidMatches: boolean, attributes: number): boolean
+/// ```
+pub fn group_grants_administrator(
+    sid_matches: bool,
+    attributes: u32,
+) -> bool {
+    return sid_matches
+        && (attributes & GROUP_ENABLED) != 0
+        && (attributes & GROUP_USE_FOR_DENY_ONLY) == 0;
+}
+
+/// What:
 ///     `choose_popup_session` picks the one active session and checks its person.
 /// Why:
 ///     Several signed-in people never put a window in front of the wrong person.

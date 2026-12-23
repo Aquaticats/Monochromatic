@@ -199,6 +199,16 @@ pub mod pipe_instance_order;
 /// ```
 pub mod popup_answer;
 /// What:
+///     `mod popup_countdown_flow` declares the countdown answer and quiet-wait methods.
+/// Why:
+///     Those flow methods live in a sibling file under the repository code-line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as popup_countdown_flow from './popup_countdown_flow';
+/// ```
+mod popup_countdown_flow;
+/// What:
 ///     `pub mod popup_flow` declares applying pop-up answers and permission waiting.
 /// Why:
 ///     The runtime calls these pure decision methods after the window answers.
@@ -208,6 +218,16 @@ pub mod popup_answer;
 /// export * as popup_flow from './popup_flow.ts';
 /// ```
 pub mod popup_flow;
+/// What:
+///     `mod popup_permission_flow` declares permission confirmation and quiet-wait methods.
+/// Why:
+///     Those flow methods live in a sibling file under the repository code-line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as popup_permission_flow from './popup_permission_flow';
+/// ```
+mod popup_permission_flow;
 /// What:
 ///     `pub mod popup_question` declares the JSON question builder for the window.
 /// Why:

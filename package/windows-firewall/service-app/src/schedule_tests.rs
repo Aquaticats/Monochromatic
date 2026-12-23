@@ -18,6 +18,7 @@ fn idle_wait_is_long() {
         scan_in_progress: false,
         seed_pending: false,
         has_ending_answer: false,
+        popup_watch: false,
     };
     assert_eq!(next_wake_millis(&input), 100_000);
 }
@@ -36,6 +37,7 @@ fn dirty_state_wakes_for_save() {
         scan_in_progress: false,
         seed_pending: false,
         has_ending_answer: false,
+        popup_watch: false,
     };
     assert_eq!(next_wake_millis(&input), 2_000);
 }
@@ -55,6 +57,7 @@ fn past_deadline_is_immediate_and_idle_is_capped() {
         scan_in_progress: false,
         seed_pending: false,
         has_ending_answer: false,
+        popup_watch: false,
     };
     assert_eq!(next_wake_millis(&past), 0);
     let far = WakeInput {
@@ -68,6 +71,7 @@ fn past_deadline_is_immediate_and_idle_is_capped() {
         scan_in_progress: false,
         seed_pending: false,
         has_ending_answer: false,
+        popup_watch: false,
     };
     assert_eq!(next_wake_millis(&far), MAX_IDLE_WAIT_MILLIS as u64);
 }
@@ -87,6 +91,7 @@ fn ending_answer_caps_idle_wait_to_five_seconds() {
         scan_in_progress: false,
         seed_pending: false,
         has_ending_answer: true,
+        popup_watch: false,
     };
     let wait = next_wake_millis(&input);
     assert!(
@@ -94,4 +99,26 @@ fn ending_answer_caps_idle_wait_to_five_seconds() {
         "waited {wait} ms with an ending answer stored"
     );
     assert!(wait > 0);
+}
+
+/// A standing pop-up or permission launcher wakes the loop every second
+/// so a lock,
+/// sign-out or its limit is noticed at once.
+#[test]
+fn popup_watch_caps_idle_wait_to_one_second() {
+    let input = WakeInput {
+        now: 1_000,
+        dirty: false,
+        last_save: 0,
+        next_folder: Some(1_300),
+        next_reconcile: Some(1_300),
+        next_expiry: None,
+        missing_rearm: false,
+        scan_in_progress: false,
+        seed_pending: false,
+        has_ending_answer: false,
+        popup_watch: true,
+    };
+    assert!(next_wake_millis(&input) <= 1_000);
+    assert!(next_wake_millis(&input) > 0);
 }

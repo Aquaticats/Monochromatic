@@ -332,6 +332,7 @@ impl Runtime {
                 Err(error) => self.report_trouble("reconcile", Some(error.as_str())),
             }
         }
+        self.maybe_start_popup(now);
     }
     /// What:
     ///     `record_recent_refusals` adds today's recent Security 5157 events at start.
@@ -483,6 +484,9 @@ impl Runtime {
             scan_in_progress: self.scan_in_progress,
             seed_pending: !self.refusals_seeded,
             has_ending_answer,
+            popup_watch: self.active_popup.is_some()
+                || self.permission_launcher.is_some()
+                || self.core.pending_permission.is_some(),
         };
     }
 }

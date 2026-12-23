@@ -21,8 +21,11 @@
 /// ```
 use wfwc_rule_core::{
     PresentFile,
+    Rule,
     Signature,
+    Target,
     WindowsPath,
+    follows_update,
 };
 
 /// What:
@@ -47,6 +50,43 @@ use crate::core::ServiceCore;
 /// import { SignatureCacheEntry } from './data';
 /// ```
 use crate::data::SignatureCacheEntry;
+
+/// What:
+///     `present_file_still_needed` says whether any stored answer covers one known present file.
+/// Why:
+///     Finishing a plan forgets present files whose answers are gone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function presentFileStillNeeded(file: PresentFile, rules: Rule[]): boolean
+/// ```
+pub(crate) fn present_file_still_needed(
+    file: &PresentFile,
+    rules: &[Rule],
+) -> bool {
+    for rule in rules {
+        let matches: bool = match &rule.target {
+            Target::Folder {
+                path,
+            } => file.path.is_in_folder(path),
+            Target::Program {
+                path,
+                signer,
+                ..
+            } => {
+                *path == file.path
+                    || follows_update(path, signer.as_deref(), &file.path, file.signer.company())
+            }
+            Target::Port {
+                ..
+            } => false,
+        };
+        if matches {
+            return true;
+        }
+    }
+    return false;
+}
 
 /// The present-file,
 /// signature-cache and recording methods of `ServiceCore`.

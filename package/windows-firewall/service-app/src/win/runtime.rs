@@ -130,7 +130,9 @@ use crate::win::{
 /// export { PendingChange, Runtime, RuntimeEvent } from './runtime_types';
 /// ```
 pub use crate::win::runtime_types::{
+    ActivePopup,
     PendingChange,
+    PermissionLauncher,
     Runtime,
     RuntimeEvent,
 };
@@ -221,6 +223,7 @@ impl Runtime {
         match event {
             RuntimeEvent::Wake => {}
             RuntimeEvent::Stop => {
+                self.shutdown_popups();
                 crate::win::pipe::signal_stop();
                 return true;
             }
@@ -259,6 +262,14 @@ impl Runtime {
                 }
             }
             RuntimeEvent::FoldersRescan => self.rescan_all_folders(),
+            RuntimeEvent::PopupFinished {
+                number,
+                result,
+            } => self.handle_popup_finished(number, result),
+            RuntimeEvent::PermissionFinished {
+                number,
+                result,
+            } => self.handle_permission_finished(number, result),
         }
         return false;
     }
@@ -319,6 +330,8 @@ impl Runtime {
                 Err(error) => self.report_trouble("reconcile", Some(error.as_str())),
             }
         }
+        self.check_popup_timers(now);
+        self.maybe_start_popup(now);
         if self.dirty {
             let due: bool =
                 now.saturating_sub(self.last_save_unix) >= STOPPED_SAVE_INTERVAL_SECONDS;

@@ -16,16 +16,6 @@
 //! ```
 
 /// What:
-///     `crate::change_reply::changed_reply` builds the changed reply from one plan.
-/// Why:
-///     Countdown answers use the same changed reply with no undo time.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { changed_reply } from './change_reply';
-/// ```
-use crate::change_reply::changed_reply;
-/// What:
 ///     `crate::changes_types::{ ChangeOutcome, ObservedTarget }` are the observed change target and outcome.
 /// Why:
 ///     Person answers apply through the same checked change path as commands.
@@ -60,39 +50,24 @@ use crate::core::ServiceCore;
 use crate::popup_answer::{
     AnsweredBy,
     PopupAnswer,
-    PopupDecision,
     answer_matches_question,
     rule_for_answer,
     seen_target_for_question,
 };
 /// What:
-///     `crate::popup_types::{ PendingPermission, PopupApplyOutcome, PopupFileStamp, QuestionKey, QuietQuestion, question_key }`
-///     are the transient pop-up values.
+///     `crate::popup_types::{ PendingPermission, PopupApplyOutcome, PopupFileStamp }` are the transient pop-up values.
 /// Why:
-///     The flow records the pending permission and quiet destinations as these plain values.
+///     The flow records the pending permission and question stamps as these plain values.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { PendingPermission, PopupApplyOutcome, PopupFileStamp, QuietQuestion } from './popup_types';
+/// import { PendingPermission, PopupApplyOutcome, PopupFileStamp } from './popup_types';
 /// ```
 use crate::popup_types::{
     PendingPermission,
     PopupApplyOutcome,
     PopupFileStamp,
-    QuestionKey,
-    QuietQuestion,
-    question_key,
 };
-/// What:
-///     `wfwc_rule_core::put_answer` stores a new answer in place of the answer for the same thing.
-/// Why:
-///     Countdown answers replace an ending answer for the same target exactly like commands do.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { put_answer } from 'wfwc_rule_core';
-/// ```
-use wfwc_rule_core::put_answer;
 /// What:
 ///     `wfwc_service_messages::{ Reply, Request }` are the change request and reply values.
 /// Why:
@@ -169,24 +144,6 @@ fn refused_popup(reason: &str) -> PopupApplyOutcome {
             plan: None,
         },
         needs_permission: false,
-    };
-}
-
-/// What:
-///     `refused_change` builds a change outcome with a refusal reply and no Windows plan.
-/// Why:
-///     Permission confirmation failures use the same change outcome shape as other changes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function refusedChange(reason: string): ChangeOutcome
-/// ```
-fn refused_change(reason: &str) -> ChangeOutcome {
-    return ChangeOutcome {
-        reply: Reply::Refused {
-            reason: reason.to_string(),
-        },
-        plan: None,
     };
 }
 
@@ -372,214 +329,6 @@ impl ServiceCore {
             change,
             needs_permission: false,
         };
-    }
-
-    /// What:
-    ///     `apply_countdown_answer` applies the countdown's block without touching the person's undo.
-    /// Why:
-    ///     Only a person's change is undoable,
-    ///     and the answers list must show this block as decided because nobody answered.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// applyCountdownAnswer(number, event, answer, signer, existing, now, boot): PopupApplyOutcome
-    /// ```
-    #[allow(clippy::too_many_arguments)]
-    fn apply_countdown_answer(
-        &mut self,
-        number: u64,
-        event: &wfwc_service_messages::UndecidedEvent,
-        answer: &PopupAnswer,
-        signer: Option<String>,
-        existing: &[FirewallRule],
-        now_unix_seconds: i64,
-        current_boot_id: u32,
-    ) -> PopupApplyOutcome {
-        if answer.decision != PopupDecision::Block {
-            return refused_popup("the countdown only answers with block");
-        }
-        let rule = rule_for_answer(
-            answer,
-            number,
-            event,
-            signer,
-            now_unix_seconds,
-            current_boot_id,
-        );
-        let mut recorded: bool = false;
-        for existing_id in &self.data.countdown_rule_ids {
-            if existing_id == &rule.id {
-                recorded = true;
-                break;
-            }
-        }
-        if !recorded {
-            self.data.countdown_rule_ids.push(rule.id.clone());
-        }
-        let _ = put_answer(&mut self.data.rules, rule);
-        self.open_question = None;
-        self.open_question_number = 0;
-        self.pending_permission = None;
-        self.prune_explained(now_unix_seconds, current_boot_id);
-        let plan: crate::reconcile::FirewallPlan =
-            self.reconcile_plan(existing, now_unix_seconds, current_boot_id);
-        let mut reply: Reply = changed_reply(&plan);
-        // `match` patches the countdown reply to say no undo is offered for it.
-        if let Reply::Changed {
-            undo_remaining_seconds,
-            ..
-        } = &mut reply
-        {
-            *undo_remaining_seconds = 0;
-        }
-        return PopupApplyOutcome {
-            change: ChangeOutcome {
-                reply,
-                plan: Some(plan),
-            },
-            needs_permission: false,
-        };
-    }
-
-    /// What:
-    ///     `confirm_pending_permission` applies a held answer after Windows' permission window said yes.
-    /// Why:
-    ///     The elevated command confirms only the question number,
-    ///     and the service checks the file again before making the person's change.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// confirmPendingPermission(number, rechecked, existing, now, boot): ChangeOutcome
-    /// ```
-    pub fn confirm_pending_permission(
-        &mut self,
-        number: u64,
-        rechecked: &PopupFileStamp,
-        existing: &[FirewallRule],
-        now_unix_seconds: i64,
-        current_boot_id: u32,
-    ) -> ChangeOutcome {
-        let Some(pending) = self.pending_permission.clone() else {
-            return refused_change("no pop-up question waits for Windows' permission window");
-        };
-        if pending.number != number {
-            return refused_change("no pop-up question with that number waits for permission");
-        }
-        if now_unix_seconds >= pending.expires_at_unix_seconds {
-            self.finish_pending_permission_without_answer(now_unix_seconds);
-            return refused_change("the permission question ended without an answer");
-        }
-        if rechecked != &pending.stamp || rechecked.signer != pending.signer {
-            self.finish_pending_permission_without_answer(now_unix_seconds);
-            return refused_change("the program file changed while the window was open");
-        }
-        let rule = rule_for_answer(
-            &pending.answer,
-            number,
-            &pending.event,
-            pending.signer.clone(),
-            now_unix_seconds,
-            current_boot_id,
-        );
-        let seen = seen_target_for_question(&pending.event, pending.signer);
-        let observed: ObservedTarget = ObservedTarget::File {
-            real_path: pending.stamp.real_path.clone(),
-            signer: pending.stamp.signer.clone(),
-            size: pending.stamp.size,
-            modified_seconds: pending.stamp.modified_seconds,
-        };
-        let change: ChangeOutcome = self.apply_change(
-            &Request::PutAnswer {
-                seen,
-                answer: rule,
-            },
-            &observed,
-            None,
-            existing,
-            now_unix_seconds,
-            current_boot_id,
-        );
-        if matches!(change.reply, Reply::Changed { .. }) {
-            self.pending_permission = None;
-            self.open_question = None;
-            self.open_question_number = 0;
-        } else {
-            self.finish_pending_permission_without_answer(now_unix_seconds);
-        }
-        return change;
-    }
-
-    /// What:
-    ///     `finish_pending_permission_without_answer` ends a permission waiting that got no yes.
-    /// Why:
-    ///     A closed or refused permission window decides nothing and starts the quiet minute.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// finishPendingPermissionWithoutAnswer(now): void
-    /// ```
-    pub fn finish_pending_permission_without_answer(
-        &mut self,
-        now_unix_seconds: i64,
-    ) {
-        self.pending_permission = None;
-        self.finish_question_without_answer(now_unix_seconds);
-    }
-
-    /// What:
-    ///     `finish_question_without_answer` drops the open question and quietens its destination.
-    /// Why:
-    ///     A window that failed,
-    ///     was not shown or ended with an error is no answer and must not ask again at once.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// finishQuestionWithoutAnswer(now): void
-    /// ```
-    pub fn finish_question_without_answer(
-        &mut self,
-        now_unix_seconds: i64,
-    ) {
-        self.pending_permission = None;
-        self.open_question_number = 0;
-        let Some(event) = self.open_question.take() else {
-            return;
-        };
-        self.record_quiet(
-            question_key(&event),
-            now_unix_seconds.saturating_add(POPUP_FAILURE_BACKOFF_SECONDS),
-            now_unix_seconds,
-        );
-    }
-
-    /// What:
-    ///     `record_quiet` adds or replaces one quiet destination and drops expired rows.
-    /// Why:
-    ///     Quiet rows stay bounded while a failed destination waits its minute.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// recordQuiet(key: QuestionKey, until: number, now: number): void
-    /// ```
-    fn record_quiet(
-        &mut self,
-        key: QuestionKey,
-        until_unix_seconds: i64,
-        now_unix_seconds: i64,
-    ) {
-        let mut kept: Vec<QuietQuestion> = Vec::new();
-        for quiet in self.quiet_questions.drain(..) {
-            if quiet.until_unix_seconds > now_unix_seconds && quiet.key != key {
-                kept.push(quiet);
-            }
-        }
-        if until_unix_seconds > now_unix_seconds {
-            kept.push(QuietQuestion {
-                key,
-                until_unix_seconds,
-            });
-        }
-        self.quiet_questions = kept;
     }
 }
 

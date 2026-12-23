@@ -171,6 +171,54 @@ pub enum Request {
 }
 
 /// What:
+///     `impl Request` holds the channel classification every pipe uses.
+/// Why:
+///     One list in the shared message crate keeps the service's read and changing pipes from disagreeing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// namespace Request { function isChanging(request: Request): boolean; }
+/// ```
+impl Request {
+    /// What:
+    ///     `is_changing` says whether the request belongs on the changing pipe.
+    /// Why:
+    ///     Read requests must stay off the changing pipe and changing requests must need raised rights.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function isChanging(request: Request): boolean
+    /// ```
+    pub fn is_changing(&self) -> bool {
+        return matches!(
+            self,
+            Request::PutAnswer { .. }
+                | Request::DeleteAnswer { .. }
+                | Request::ChangeAnswer { .. }
+                | Request::OpenPort { .. }
+                | Request::DeleteOtherRule { .. }
+                | Request::ChangeOtherRule { .. }
+                | Request::Undo
+                | Request::SwitchRecordingOn
+                | Request::ConfirmPendingQuestion { .. }
+        );
+    }
+}
+
+/// What:
+///     `mod tests` declares the sidecar test module for this file.
+/// Why:
+///     It keeps the request classification controls in a separate file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `types_tests.rs` beside `types.rs`.
+/// ```
+#[cfg(test)]
+#[path = "types_tests.rs"]
+mod tests;
+
+/// What:
 ///     `SeenTarget` is the file,
 ///     folder or port fact a person saw before a change.
 ///     Its sibling is a bare path,

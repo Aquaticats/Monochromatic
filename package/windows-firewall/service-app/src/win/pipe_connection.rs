@@ -501,17 +501,7 @@ pub(crate) fn request_allowed_on_channel(
     request: &Request,
     channel: ChannelKind,
 ) -> bool {
-    let is_change: bool = matches!(
-        request,
-        Request::PutAnswer { .. }
-            | Request::DeleteAnswer { .. }
-            | Request::ChangeAnswer { .. }
-            | Request::OpenPort { .. }
-            | Request::DeleteOtherRule { .. }
-            | Request::ChangeOtherRule { .. }
-            | Request::Undo
-            | Request::SwitchRecordingOn
-    );
+    let is_change: bool = request.is_changing();
     return match channel {
         ChannelKind::Read => !is_change,
         ChannelKind::Change => is_change,
