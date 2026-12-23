@@ -130,7 +130,7 @@ pub(super) fn check_programs(
         // and `Vec::from([...])` builds the one-line details list.
         return trouble(
             "Programs folder",
-            &format!("the programs are not in {}", folder.as_str()),
+            &format!("the programs of this build are not in {}", folder.as_str()),
             Vec::from(["wfwc.exe, wfwc-svc.exe and wfwc-popup.exe must all be there.".to_string()]),
         );
     }

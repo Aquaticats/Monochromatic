@@ -1,0 +1,8 @@
+{
+  "native/reading_what_git_saved_on_disk/reading_saved_commits_and_files/whether_the_refs_or_objects_are_kept_elsewhere.rs": {
+    "crate": "cli",
+    "folder": "reading_saved_commits_and_files",
+    "file": "whether_the_refs_or_objects_are_kept_elsewhere",
+    "why": "It says whether the usual folders hold the references and objects of a repository at all, which every reader of the objects Git saved on disk asks before it looks."
+  }
+}

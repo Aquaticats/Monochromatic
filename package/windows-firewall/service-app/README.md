@@ -1,8 +1,11 @@
 # windows-firewall service app
 
-The background service `wfwc-svc.exe` of piece 5
-([the build plan](../../../doc/planning/windows-firewall-wfwc-build-of-design-g.md)),
-with its decisions separated from everything that touches Windows.
+`wfwc-svc.exe`,
+the background service of [`wfwc`](../command-app/README.md).
+It alone changes Windows Firewall,
+keeps folders and updates covered,
+and starts [the window that asks](../pop-up-app/README.md).
+Its decisions are separated from everything that touches Windows.
 
 [What was measured on Windows and how to measure it again](doc/what-was-measured-on-windows.md)
 has the numbers this service relies on.
@@ -81,6 +84,8 @@ A trusted folder is left alone at every later install.
   direction,
   protocol and port from the log at start or from the state file,
   never both.
+  `System` is observed as no file with no signature or path lookup and no watched folder,
+  and its answer stores a present row naming System.
   Each stored program path is spelled as Windows writes it on disk without following links,
   remembered so one program is read from disk only once,
   and kept unchanged when its file is gone;
@@ -104,7 +109,7 @@ A trusted folder is left alone at every later install.
   An open question is kept inside the service,
   only for outgoing refusals with no answer covering that program,
   port and address,
-  never asked for `svchost.exe`,
+  never asked for `svchost.exe` or `System`,
   never asked for visitors or refusals from before the start,
   and only one question is open at a time.
   Each trouble writes one event log line when it begins and one when it ends.
@@ -136,6 +141,7 @@ so an ordinary user cannot make a further instance.
 - `\\.\pipe\wfwc-change` for administrators with raised rights only,
   accepting put,
   delete and change of an answer,
+  putting a program allow answer over blocking rules as one change,
   opening a port,
   opening a port over a blocking rule as one change,
   delete and change of another program's rule,
@@ -172,7 +178,8 @@ an ordinary user,
 an inactive remote session and several active sessions get no window,
 and the refused program stays stopped and listed.
 Visitors,
-refusals recorded before the service started and `svchost.exe` are never asked about.
+refusals recorded before the service started,
+`svchost.exe` and `System` are never asked about.
 
 A person's answer is checked for size,
 shape,
@@ -242,6 +249,9 @@ is not in the future,
 is not older than five minutes,
 and the change is still the last one;
 otherwise it replies `UndoTooLate` or `NotAsSeen`.
+An allow over blocking rules stores every deleted rule's properties,
+so undo puts them all back together with the earlier decision.
+A rule marked as managed by whoever manages the PC is refused before anything changes.
 Everything a person is shown still says one minute,
 while the record is kept until six minutes after the change so a slow permission window still lets a timely typed undo pass.
 
@@ -443,7 +453,7 @@ state and report files,
 layout marker,
 staged `.new` files and old `.new-wfwc` leftovers,
 and restarts the older service when it was running.
-Only the older installation and the takeover journal remain;
+Only the older installation and the takeover journal remain while putting back is unfinished;
 the journal records whether an older `wfwc-popup.exe` existed (`old_popup_binary`).
 A leftover that cannot be deleted because it is held open is ignored and does not fail going back.
 A killed rollback resumes on the next `takeover-rollback` or `takeover`,

@@ -69,6 +69,7 @@ object TruePeakGain {
      */
     @Synchronized
     fun handle(context: Context): Long {
+        ProcessStartCacheGate.needCache()
         if (handle == 0L) {
             /** Application context whose files directory holds the encrypted cache. */
             val appContext = context.applicationContext

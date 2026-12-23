@@ -23,6 +23,16 @@
 /// ```
 use crate::windows_path::WindowsPath;
 /// What:
+///     `crate::windows_programs::windows_itself` is the word under which Windows names its core.
+/// Why:
+///     The candidate for it needs a place like every other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { windowsItself } from './windows_programs.ts';
+/// ```
+use crate::windows_programs::windows_itself;
+/// What:
 ///     `serde::{ Deserialize, Serialize }` are the traits that turn the lookup inputs
 ///     and results (`LookupInput`,
 ///     `ResolvedWord`,
@@ -363,6 +373,26 @@ pub(crate) struct Candidate {
     pub(crate) source: ProgramSource,
     /// The total refusals counted for this file.
     pub(crate) refused_count: u32,
+}
+
+/// What:
+///     `windows_itself_running` is the core of Windows as one more running program.
+/// Why:
+///     No list of programs names it,
+///     and a person may type its name before anything of it was stopped.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function windowsItselfRunning(): Candidate
+/// ```
+pub(crate) fn windows_itself_running() -> Candidate {
+    return Candidate {
+        path: windows_itself(),
+        product_name: None,
+        signer: None,
+        source: ProgramSource::Running,
+        refused_count: 0,
+    };
 }
 
 /// Best-first ordering of candidates:

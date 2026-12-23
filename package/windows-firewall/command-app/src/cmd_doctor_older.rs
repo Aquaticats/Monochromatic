@@ -99,7 +99,13 @@ pub(crate) fn doctor_older_state(
     }
     // `match env.takeover_plan()` reads the trusted plan or marks the cause unreadable.
     return match env.takeover_plan() {
-        Err(_) => DoctorOlderState::Unreadable,
+        Err(_) => {
+            if current.marker_taking_over {
+                DoctorOlderState::HalfDone
+            } else {
+                DoctorOlderState::Unreadable
+            }
+        }
         Ok(plan) => {
             if plan.rolling_back {
                 DoctorOlderState::PutBack

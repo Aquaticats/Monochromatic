@@ -184,6 +184,22 @@ impl ServiceCore {
                     current_boot_id,
                 );
             }
+            Request::PutAnswerOverRules {
+                seen,
+                answer,
+                blocking_rules,
+            } => {
+                return self.change_put_answer_over_rules(
+                    seen,
+                    answer,
+                    blocking_rules.as_slice(),
+                    observed,
+                    folder_scan,
+                    existing,
+                    now_unix_seconds,
+                    current_boot_id,
+                );
+            }
             Request::OpenPortOverRule {
                 seen,
                 answer,
@@ -305,6 +321,20 @@ impl ServiceCore {
                     signer: signature.clone(),
                 });
                 self.store_signature(path, *size, *modified_seconds, signature);
+            }
+            (
+                Target::Program {
+                    path,
+                    ..
+                },
+                ObservedTarget::WindowsItself,
+            ) => {
+                // Windows itself has no file to read, so its present row names System twice and carries no signer.
+                self.update_present_file(PresentFile {
+                    path: path.clone(),
+                    real_path: path.clone(),
+                    signer: Signature::Unsigned,
+                });
             }
             (
                 Target::Folder {

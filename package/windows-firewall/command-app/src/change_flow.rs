@@ -26,16 +26,6 @@ use crate::environment::{
     Environment,
 };
 /// What:
-///     `crate::other_rules::blocking_rule_for` finds a block rule still refusing an allowed program.
-/// Why:
-///     Success is not claimed when a named block rule still wins over the allow.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { blockingRuleFor } from './other_rules.ts';
-/// ```
-use crate::other_rules::blocking_rule_for;
-/// What:
 ///     `crate::output::show_screen` writes one screen through the environment.
 /// Why:
 ///     Every outcome screen goes through the one output path.
@@ -46,10 +36,26 @@ use crate::other_rules::blocking_rule_for;
 /// ```
 use crate::output::show_screen;
 /// What:
+///     `crate::rule_left_after_an_allow::{ RuleLeft, rule_left_after_an_allow }` find a rule
+///     that still blocks a program after it was allowed.
+/// Why:
+///     Success is not claimed for a program that stays blocked,
+///     and a rule for one port that stays is named.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RuleLeft, ruleLeftAfterAnAllow } from './rule_left_after_an_allow.ts';
+/// ```
+use crate::rule_left_after_an_allow::{
+    RuleLeft,
+    rule_left_after_an_allow,
+};
+/// What:
 ///     `wfwc_rule_core::screen::{ Screen, done_after_folder_change_screen, done_after_open_port_screen,
 ///     done_after_program_change_screen, done_after_rule_delete_screen, done_after_undo_screen,
 ///     change_failed_screen, not_as_seen_screen, permission_denied_screen, permission_window_screen,
-///     service_not_answering_screen, allowed_but_refused_screen }` are the outcome screens.
+///     service_not_answering_screen, allowed_but_refused_screen,
+///     with_a_rule_that_blocks_some }` are the outcome screens.
 /// Why:
 ///     The outcome of a confirmed change is written with the one screen place.
 ///
@@ -70,31 +76,22 @@ use wfwc_rule_core::screen::{
     permission_denied_screen,
     permission_window_screen,
     service_not_answering_screen,
+    with_a_rule_that_blocks_some,
 };
 /// What:
-///     `wfwc_rule_core::{ Action, Rule, Target, UndoneChange }` are the stored answer and undo pieces.
+///     `wfwc_rule_core::{ Action, Rule }` are allowing or blocking and one stored decision.
 /// Why:
-///     The done screen depends on the action and target and the saved change carries the undo.
+///     The done screen depends on the action,
+///     and the decision tells what was changed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Action, Rule, Target, UndoneChange } from 'wfwc_rule_core';
+/// import { Action, Rule } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::{
     Action,
     Rule,
-    Target,
 };
-/// What:
-///     `wfwc_service_messages::OtherRule` is a rule of Windows or another program.
-/// Why:
-///     An allowed program is checked against other rules that may still block it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { OtherRule } from 'wfwc_service_messages';
-/// ```
-use wfwc_service_messages::OtherRule;
 
 /// What:
 ///     `ChangeKind` tells the outcome screen which change finished.
@@ -137,45 +134,6 @@ pub enum ChangeKind {
 }
 
 /// What:
-///     `allowed_program_still_blocked` finds a blocking rule after an allow on one program.
-/// Why:
-///     The person is told which named rule still refuses the program.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function allowedProgramStillBlocked(env: Environment, rule: Rule): OtherRule | undefined
-/// ```
-fn allowed_program_still_blocked(
-    env: &mut dyn Environment,
-    rule: &Rule,
-) -> Option<OtherRule> {
-    if rule.action != Action::Allow {
-        return None;
-    }
-    let program = match &rule.target {
-        Target::Program {
-            path,
-            signer,
-            ..
-        } => wfwc_rule_core::ProgramMatch {
-            path: path.clone(),
-            product_name: None,
-            signer: signer.clone(),
-            source: wfwc_rule_core::ProgramSource::GivenPath,
-            refused_count: 0,
-            runs_many_services: false,
-        },
-        _ => return None,
-    };
-    let rules_result: Result<Vec<OtherRule>, String> = env.all_other_rules();
-    let rules: Vec<OtherRule> = match rules_result {
-        Ok(list) => list,
-        Err(_) => return None,
-    };
-    return blocking_rule_for(rules.as_slice(), &program);
-}
-
-/// What:
 ///     `show_change_answer` renders the screen for one change answer and returns its exit code.
 /// Why:
 ///     Every command that changes something ends through this one outcome table.
@@ -208,30 +166,27 @@ pub fn show_change_answer(
             // so whether an allow helped is not the question then.
             let may_have_allowed: bool =
                 !matches!(kind, ChangeKind::OwnAnswerDelete | ChangeKind::Undo);
-            if may_have_allowed
-                && let Some(changed_rule) = rule
-                && let Some(blocking) = allowed_program_still_blocked(env, changed_rule)
+            let left: Option<RuleLeft> = if may_have_allowed {
+                rule_left_after_an_allow(env, rule)
+            } else {
+                None
+            };
+            if let Some(blocking) = &left
+                && blocking.blocks_everything
             {
-                let program = match &changed_rule.target {
-                    Target::Program {
-                        path,
-                        signer,
-                        ..
-                    } => wfwc_rule_core::ProgramMatch {
-                        path: path.clone(),
-                        product_name: None,
-                        signer: signer.clone(),
-                        source: wfwc_rule_core::ProgramSource::GivenPath,
-                        refused_count: 0,
-                        runs_many_services: false,
-                    },
-                    _ => return 0,
-                };
-                let screen: Screen = allowed_but_refused_screen(&program, blocking.name.as_str());
+                let screen: Screen =
+                    allowed_but_refused_screen(&blocking.program, blocking.rule_name.as_str());
                 show_screen(env, &screen);
                 return 1;
             }
-            let screen: Screen = match kind {
+            if may_have_allowed
+                && let Some(screen) =
+                    crate::own_block_after_an_allow::own_block_after_an_allow(rule, conflicts)
+            {
+                show_screen(env, &screen);
+                return 1;
+            }
+            let mut screen: Screen = match kind {
                 ChangeKind::Program {
                     action,
                     program,
@@ -245,6 +200,15 @@ pub fn show_change_answer(
                 ChangeKind::RuleDelete => done_after_rule_delete_screen(),
                 ChangeKind::Undo => done_after_undo_screen(),
             };
+            // The allow worked,
+            // and a rule for one port or address that stays is named under "Done."
+            if let Some(blocking) = &left {
+                screen = with_a_rule_that_blocks_some(
+                    screen,
+                    &blocking.program,
+                    blocking.rule_name.as_str(),
+                );
+            }
             show_screen(env, &screen);
             return 0;
         }

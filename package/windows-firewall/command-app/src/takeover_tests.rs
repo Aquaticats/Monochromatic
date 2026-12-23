@@ -80,6 +80,8 @@ fn older_state() -> SetupState {
         firewall_off: false,
         firewall_kept_off_by_policy: false,
         install_entry_present: true,
+
+        marker_taking_over: false,
     };
 }
 
@@ -233,6 +235,8 @@ fn yes_records_the_seen_plan_and_continues_with_what_was_typed() {
                 programs: 1856,
                 old_rules: 2009,
                 rules_kept: 153,
+
+                plan_unknown: false,
             },
             service_fingerprint: wfwc_rule_core::FileFingerprint {
                 length: 3,
@@ -289,6 +293,8 @@ fn setup_plan_for_older_holds_the_step_the_person_saw() {
         programs: 1856,
         old_rules: 2009,
         rules_kept: 153,
+
+        plan_unknown: false,
     };
     let mut state: SetupState = older_state();
     state.recording = false;
@@ -518,6 +524,8 @@ fn raised_setup_accepts_and_checks_the_takeover_plan() {
         programs: 1856,
         old_rules: 2009,
         rules_kept: 153,
+
+        plan_unknown: false,
     };
     let good: crate::confirmed_check::ElevatedAction =
         crate::confirmed_check::ElevatedAction::Setup {
@@ -557,6 +565,7 @@ fn raised_setup_accepts_and_checks_the_takeover_plan() {
             steps: Vec::from([SetupStep::TakeOverOlder {
                 plan: OlderTakeover {
                     trusted: false,
+                    plan_unknown: false,
                     ..offer
                 },
                 service_fingerprint: wfwc_rule_core::FileFingerprint {
@@ -658,6 +667,8 @@ fn failed_takeover_screens_name_what_failed_and_the_legacy_state() {
                 reason: None,
                 going_back_failed: false,
                 older: OlderVersionState::RunningAgain,
+
+                going_back_reason: None,
             },
             "The older version is running again.",
             "Type C:\\wfwc-new\\wfwc.exe to try again.",
@@ -668,8 +679,10 @@ fn failed_takeover_screens_name_what_failed_and_the_legacy_state() {
                 reason: None,
                 going_back_failed: false,
                 older: OlderVersionState::NotRunning,
+
+                going_back_reason: None,
             },
-            "The older version is not running again.",
+            "The older version is not running.",
             "Type C:\\wfwc-new\\wfwc.exe again to finish putting it back.",
         ),
         (
@@ -678,6 +691,8 @@ fn failed_takeover_screens_name_what_failed_and_the_legacy_state() {
                 reason: None,
                 going_back_failed: true,
                 older: OlderVersionState::NotRunning,
+
+                going_back_reason: None,
             },
             "Putting the older version back failed too.",
             "Type C:\\wfwc-new\\wfwc.exe again to finish putting it back.",
@@ -763,6 +778,8 @@ fn confirmed_takeover_runs_first_before_the_other_setup_steps() {
             reason: None,
             going_back_failed: false,
             older: OlderVersionState::RunningAgain,
+
+            going_back_reason: None,
         },
     };
     let (code, _output) = run_words(&mut env, &["rules"]);
@@ -796,6 +813,8 @@ fn plan_matches_seen_only_when_every_kept_number_is_the_same() {
         programs: 1856,
         old_rules: 2009,
         rules_kept: 153,
+
+        plan_unknown: false,
     };
     assert!(crate::takeover_plan::plan_matches_seen(&offer, &offer));
     let mut changed = offer.clone();
@@ -844,9 +863,7 @@ fn every_plan_flag_state_shows_one_question() {
             );
             if rolling_back {
                 assert!(
-                    collapse(&output).contains(
-                        "A take-over was cut off and the older version is still being put back."
-                    ),
+                    collapse(&output).contains("Putting the older version back did not finish."),
                     "output: {output}"
                 );
                 assert!(
@@ -894,8 +911,7 @@ fn cut_off_takeover_asks_the_same_question_from_every_command() {
         let (code, output) = run_words(&mut env, command.as_slice());
         assert_eq!(code, 1, "words {command:?}: {output}");
         assert!(
-            collapse(&output)
-                .contains("A take-over was cut off and the older version is still being put back."),
+            collapse(&output).contains("Putting the older version back did not finish."),
             "words {command:?}: {output}"
         );
         assert_eq!(
@@ -949,6 +965,7 @@ fn put_back_yes_finishes_then_makes_the_ordinary_offer() {
         SetupStep::PutOlderBack {
             plan: OlderTakeover {
                 rolling_back: true,
+                plan_unknown: false,
                 ..
             },
             ..
@@ -1145,4 +1162,125 @@ fn doctor_says_the_older_version_is_being_put_back() {
         output.contains("Type: C:\\wfwc-new\\wfwc.exe"),
         "output: {output}"
     );
+}
+
+/// A take-over marker with an unreadable plan offers the half-done take-over without numbers.
+#[test]
+fn unreadable_plan_with_take_over_marker_offers_half_done() {
+    let mut env: FakeEnvironment = FakeEnvironment::new().with_input("y");
+    env.setup_state = Ok(SetupState {
+        older_version: true,
+        marker_taking_over: true,
+        programs_present: false,
+        service_installed: false,
+        service_running: false,
+        recording: true,
+        on_path: true,
+        firewall_off: false,
+        firewall_kept_off_by_policy: false,
+        install_entry_present: true,
+    });
+    env.takeover_plan = Err("cannot read the owner and ACL of C:\\ProgramData\\wfwc".to_string());
+    let real: OlderTakeover = crate::takeover_plan::to_older_takeover(&sample_plan());
+    env.setup_outcome = SetupOutcome::TakeoverDone {
+        holds: wfwc_rule_core::screen::SetupHolds {
+            folder: wfwc_rule_core::WindowsPath::new(r"C:\Program Files\wfwc"),
+            programs_present: true,
+            service_installed: true,
+            service_running: true,
+            recording: true,
+            on_path: true,
+            firewall_on: true,
+            firewall_kept_off_by_policy: false,
+            firewall_on_networks: String::new(),
+            firewall_kept_off_networks: String::new(),
+            adopted_decisions: 0,
+        },
+        plan: real,
+    };
+    let (code, output) = run_words(&mut env, &[]);
+    assert_eq!(code, 0, "output: {output}");
+    let folded: String = collapse(&output);
+    assert!(
+        folded.contains("Taking its place was begun and is half done."),
+        "{output}"
+    );
+    assert!(!folded.contains("It keeps what you decided"), "{output}");
+    assert!(!folded.contains("This takes"), "{output}");
+    assert!(folded.contains("Type y to go on now"), "{output}");
+    assert_eq!(env.setup_steps_seen.len(), 1);
+    let step = &env.setup_steps_seen[0][0];
+    match step {
+        SetupStep::TakeOverOlder {
+            plan,
+            ..
+        } => {
+            assert!(plan.plan_unknown, "plan should be unknown");
+            assert!(plan.half_done, "plan should be half done");
+        }
+        other => panic!("expected take-over step, got {other:?}"),
+    }
+    assert!(
+        output.contains("The older wfwc has been taken over."),
+        "{output}"
+    );
+    assert!(output.contains("46 folders and 6 programs."), "{output}");
+}
+
+/// Without a readable plan the service decides put-back,
+/// and the ordinary offer follows.
+#[test]
+fn unreadable_plan_put_back_decided_by_raised_part_shows_the_offer_again() {
+    let mut env: FakeEnvironment = FakeEnvironment::new().with_inputs(&["y", ""]);
+    env.setup_state = Ok(SetupState {
+        older_version: true,
+        marker_taking_over: true,
+        programs_present: false,
+        service_installed: false,
+        service_running: false,
+        recording: true,
+        on_path: true,
+        firewall_off: false,
+        firewall_kept_off_by_policy: false,
+        install_entry_present: true,
+    });
+    env.takeover_plans
+        .push_back(Err("cannot read the owner and ACL".to_string()));
+    env.takeover_plans.push_back(Ok(sample_plan()));
+    env.setup_outcomes.push_back(SetupOutcome::TakeoverPutBack {
+        older: OlderVersionState::RunningAgain,
+    });
+    let (code, output) = run_words(&mut env, &[]);
+    assert_eq!(code, 1, "output: {output}");
+    assert!(
+        output.contains("Putting the older version back finished."),
+        "{output}"
+    );
+    assert!(output.contains("This one can take its place."), "{output}");
+    assert!(output.contains("Nothing was changed."), "{output}");
+}
+
+/// Finished-screen numbers come from the done journal and never from an empty-PC plan.
+#[test]
+fn done_plan_from_journal_uses_true_numbers_only() {
+    let plan: TakeoverPlan = sample_plan();
+    let plan_text: String = serde_json::to_string(&plan).expect("plan JSON");
+    let journal: String = format!("{{\"version\":2,\"phase\":\"done\",\"plan\":{plan_text}}}");
+    let done = crate::takeover_plan::done_plan_from_journal_text(journal.as_str())
+        .expect("done journal gives numbers");
+    assert_eq!(done.folder_answers, 46);
+    assert_eq!(done.old_rules, 2009);
+    assert!(!done.plan_unknown);
+
+    let mut empty: TakeoverPlan = sample_plan();
+    empty.older = false;
+    empty.folders = 0;
+    empty.folder_answers = 0;
+    empty.single_programs = 0;
+    empty.old_rules = 0;
+    let empty_text: String = serde_json::to_string(&empty).expect("empty plan JSON");
+    let empty_journal: String = format!("{{\"phase\":\"done\",\"plan\":{empty_text}}}");
+    assert!(crate::takeover_plan::done_plan_from_journal_text(empty_journal.as_str()).is_none());
+    let unfinished: String = format!("{{\"phase\":\"files_kept\",\"plan\":{plan_text}}}");
+    assert!(crate::takeover_plan::done_plan_from_journal_text(unfinished.as_str()).is_none());
 }

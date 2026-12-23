@@ -85,6 +85,15 @@ and its record makes every step repeatable
   Ctrl+C or a restart of the PC leaves the record as it is.
   While Windows is shutting down nothing is put back,
   and the next `wfwc` goes on after one question.
+  It sees that from `wfwc.layout`,
+  which says so meanwhile and which everybody can read.
+  The record itself is only for administrators,
+  so this question names no numbers,
+  and the last screen takes them from the finished record.
+- Another build of `wfwc` can go on as well.
+  Then the programs of the build that began are in place,
+  the end says so,
+  and starting the other one again replaces them.
 - When a step fails the older version is put back.
   The screen names the step and why it failed,
   for example which file is open in which program.
@@ -108,6 +117,29 @@ before it is saved and shown,
 and nothing after that may change its order.
 
 A rule somebody else made is changed only when all its properties are still what the person saw.
+
+## Allowing over a blocking rule
+
+Allowing a program finds every enabled outgoing blocking rule of Windows or another program
+that decides whether that program gets out as a whole,
+not one limited to a port,
+address,
+service,
+network adapter,
+Store app or account.
+Before asking it names each rule,
+and a rule of Windows also says that an update of Windows may bring it back.
+The confirmed change carries the seen answer and every seen blocking rule,
+and the service checks every rule before it stores the answer and deletes the rules as one change.
+A policy rule refuses the change,
+and so does one whose properties changed since the person saw it.
+Undo restores every deleted rule with all its properties and the earlier answer.
+A limited rule stays.
+Everything else of the program gets out then,
+so the rule is named under "Done."
+and the command succeeds.
+Allowing a folder deletes no rules;
+it reports how many programs are kept blocked and names up to three rules.
 
 ## Paths and names
 

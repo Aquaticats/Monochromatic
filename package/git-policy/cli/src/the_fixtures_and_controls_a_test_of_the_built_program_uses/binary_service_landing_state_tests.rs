@@ -572,6 +572,72 @@ fn a_commit_on_a_detached_head_moves_head_and_no_branch() {
     remove_settled(&fixture);
 }
 
+/// What:
+///  A repository whose configuration keeps its objects in another folder gets its commits as native Git makes them.
+/// Why:
+///  The service looks for the content of a commit before it lands it,
+///  and looked in `objects` of the common directory alone,
+///  so it called the content gone and refused every commit of such a repository (issue 7252).
+/// Gotcha:
+///  Git honors `extensions.objectStorage` from 2.98 on.
+///  An earlier one refuses the whole repository,
+///  and then both copies are compared on that refusal and nothing lands.
+#[test]
+fn a_commit_lands_in_a_repository_whose_configuration_moves_its_objects() {
+    let fixture: Fixture = fixture("landing-moved-objects");
+    let base: PathBuf = base_repository(&fixture);
+    write(&base, "a.txt", "changed\n");
+    let release: Option<(u64, u64, u64)> =
+        git_policy_cli::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_version::parse_git_version(
+            text(&fixture, &base, &["--version"]).as_bytes(),
+        );
+    let honors_the_setting: bool = release.expect("a release number") >= (2, 98, 0);
+    git(
+        &fixture,
+        &base,
+        &["config", "core.repositoryformatversion", "1"],
+    );
+    git(
+        &fixture,
+        &base,
+        &[
+            "config",
+            "extensions.objectStorage",
+            "files://moved-objects",
+        ],
+    );
+    let git_dir: PathBuf = base.join(".git");
+    std::fs::rename(git_dir.join("objects"), git_dir.join("moved-objects"))
+        .expect("move the objects");
+    std::fs::create_dir(git_dir.join("objects")).expect("the empty usual folder");
+    let name: String = format!("landing-moved-objects-{}", std::process::id());
+    let mut service: Running = start(&fixture, name.as_str());
+    for entry in [
+        case("named path", &["commit", "-m", "moved", "--", "a.txt"]),
+        Case {
+            index_commit: true,
+            ..case("all", &["commit", "-a", "-m", "moved"])
+        },
+        Case {
+            index_commit: true,
+            ..case("amend", &["commit", "--amend", "-m", "moved"])
+        },
+    ] {
+        let (native, _served) = compare(&fixture, &base, name.as_str(), &entry);
+        assert_eq!(
+            native.code == Some(0),
+            honors_the_setting,
+            "{}: native Git {release:?} ended with {:?}",
+            entry.name,
+            native.code
+        );
+    }
+    let _killed = service.kill();
+    // The handle's own end kills and reaps every service it started.
+    drop(service);
+    remove_settled(&fixture);
+}
+
 /// A branch that does not exist yet gets its first commit by a compare against the all-zero name.
 #[test]
 fn the_first_commit_of_a_branch_lands_through_the_service() {
