@@ -2,18 +2,22 @@
 //! The re-execution that puts one control inside a private user and mount namespace of its own,
 //! where a mount it makes is seen by no other namespace.
 //! Why:
-//! Two controls of this crate need a mount:
+//! Controls of this crate need a mount:
 //! the one that makes a directory whose name is not UTF-8 on a file system that refuses such a name
 //! (`fixture_root_taking_any_name.rs`),
+//! the one that makes a folder whose mount records reads on one that records none
+//! (`a_folder_whose_mount_records_reads.rs`),
+//! the one that takes a sparse length no ext4 file can hold
+//! (`fixture_root_taking_a_huge_sparse_length.rs`),
 //! and the one that binds a folder of the same file system below a claimed tree (issue 6891).
 //! No control may mount anything in the namespace this machine's other work sees
 //! (`AGENTS.md` rule `THR`),
-//! and `unshare --user --map-root-user --mount --propagation private` is how both do it:
+//! and `unshare --user --map-root-user --mount --propagation private` is how they do it:
 //! the mount lives in the child's namespace,
 //! nothing on the host is mounted,
 //! and the fixture root stays the run's own rather than `/tmp` or `/dev/shm`,
 //! whose backing device and quota this suite does not choose.
-//! This file owns that re-execution so the two controls differ only in what they mount and why.
+//! This file owns that re-execution so the controls differ only in what they mount and why.
 //! Gotcha:
 //! Where this host lets no unprivileged user namespace,
 //! the control panics with this package's own line for a test that did not run

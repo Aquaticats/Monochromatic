@@ -3,8 +3,8 @@
 EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE
 
 Draws a shell prompt in bash,
-zsh,
-fish and PowerShell on Linux,
+zsh and fish on Linux,
+and in PowerShell on Linux and Windows,
 in place of Starship.
 The prompt appears at once with every segment whose value is known at once.
 A slow segment runs in one worker,
@@ -101,10 +101,24 @@ and laying out a late result at the old window width.
 ## Install
 
 Take the archive for your computer from the
-[GitHub releases](https://github.com/Aquaticats/Monochromatic/releases?q=monochromatic-async-prompt)
-and put `async-prompt` into a folder on your `PATH`.
-There are archives for Linux on x86-64 and ARM;
-those with `musl` in the name run on any distribution.
+[GitHub releases](https://github.com/Aquaticats/Monochromatic/releases?q=monochromatic-async-prompt),
+unpack it
+and put the program into a folder on your `PATH`:
+
+- Linux on x86-64 or ARM64:
+  the `.tar.gz` whose name holds `linux`,
+  with the program `async-prompt`.
+  Those with `musl` in the name run on any distribution.
+- Windows on x86-64 or ARM64:
+  the `.zip` whose name holds `windows`,
+  with the program `async-prompt.exe`.
+  It needs no Microsoft Visual C++ Redistributable.
+  The hook needs PowerShell 7 or newer:
+  in Windows PowerShell 5.1, which Windows ships,
+  it leaves your prompt as it was and says so.
+
+Nothing updates it for you:
+replace the program with the one from a newer release.
 It is not on crates.io yet.
 
 Add the line for your shell to its start file yourself.
@@ -136,10 +150,12 @@ Fish:
 async-prompt init fish | source
 ```
 
-PowerShell on Linux:
+PowerShell,
+on Linux and Windows,
+in the file that `$PROFILE` names:
 
 ```powershell
-# ~/.config/powershell/Microsoft.PowerShell_profile.ps1
+# the file $PROFILE names
 Invoke-Expression (async-prompt init pwsh | Out-String)
 ```
 
@@ -680,3 +696,5 @@ Built,
 linted and tested on Linux by Pi;
 no reviewer from another vendor has read it.
 The PowerShell on Windows hook is built and tested on Windows x86-64 with PowerShell 7.7.1.
+The package's tests also passed once on Windows ARM64 with PowerShell 7.6.11,
+on 2026-12-23.

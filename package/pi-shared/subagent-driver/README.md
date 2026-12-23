@@ -5336,7 +5336,7 @@ so the review waits for a slot of the review pool instead of refusing.
 The run's words are fixed here,
 with the reasons beside them in `src/reviews-of-finished-branches.ts`:
 its worktree starts at the branch's tip;
-its wall is six hours;
+its wall is the time one task has to fit in (`TASK_TIME_LIMIT_SECONDS`);
 its turn cap is a quarter above the longest review measured on 2026-11-11,
 156 turns of the 172 reviews that ended on their own terms (median 51),
 so the cap is 195;
@@ -5378,7 +5378,7 @@ the package the fix changes;
 `--reviews-folder`;
 `--runs-folder`;
 `--wall-seconds`,
-six hours by default;
+the time one task has to fit in by default (`TASK_TIME_LIMIT_SECONDS`);
 and `--batch-file`,
 which,
 when given,
@@ -6345,12 +6345,23 @@ each written as `--name=value`:
   a stand-in and an audit's account are outside every pool.
 - `--wall-seconds`:
   how long the run may last.
+  A value above the time one task has to fit in is refused before anything is made,
+  and the refusal names the limit
+  (`TASK_TIME_LIMIT_SECONDS` in `src/the-time-limit-of-one-task.ts`,
+  rules `A1T` and `1HR` of the `pi-as-subagent` skill):
+  split the brief into one run for each result.
   It bounds Pi's start-up,
   every answer the driver waits for,
   and the watch,
   so a Pi that never answers still ends at this limit.
   A value whose milliseconds would be infinite is refused,
   because a deadline of `Infinity` is no deadline.
+- `--no-enforce-task-time-limit`:
+  lets this one run last longer.
+  It is for one task that cannot be split.
+  The worktree launcher takes the same option,
+  and an entry of a batch list says `"noEnforceTaskTimeLimit": true`.
+  A run a slower pool gave more time than its caller asked for carries it by itself.
 - `--idle-seconds`:
   how long the driver stays up for a new steering message after Pi comes to rest.
   It is optional and defaults to `0`,
@@ -8538,7 +8549,7 @@ The command continues an ended agent in its own conversation under its own run n
   `--cpu-percent=400`,
   `--memory=6G`,
   `--tasks=2048`,
-  `--wall=21600`,
+  `--wall` with the time one task has to fit in (`TASK_TIME_LIMIT_SECONDS`),
   `--provider=rate-limit-fallback`,
   `--model=writer` and the cap.
 - The cap,

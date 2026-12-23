@@ -6,6 +6,10 @@
 
 import { isAbsolute, } from 'node:path';
 import {
+  TASK_TIME_LIMIT_NOT_ENFORCED_OPTION,
+  secondsWithinTheTaskTimeLimit,
+} from './the-time-limit-of-one-task.ts';
+import {
   parseCommandLine,
   textsOfOption,
   textOfOption,
@@ -30,7 +34,7 @@ import {
  The driver's command line, for the error message.
  */
 export const DRIVER_USAGE =
-  'drive-pi-subagent --run-folder=<folder> --working-folder=<folder> --prompt-file=<file> --provider=<name> --model=<name> --wall-seconds=<n> --turn-cap=<n> [--scratch-folder=<folder>] [--idle-seconds=<n>] [--session=<file>] [--retry-cap=<n>] [--retry-base-seconds=<n>] [--start-pause-seconds=<n>] [--pi-argument=<word>]...';
+  'drive-pi-subagent --run-folder=<folder> --working-folder=<folder> --prompt-file=<file> --provider=<name> --model=<name> --wall-seconds=<n> --turn-cap=<n> [--no-enforce-task-time-limit] [--scratch-folder=<folder>] [--idle-seconds=<n>] [--session=<file>] [--retry-cap=<n>] [--retry-base-seconds=<n>] [--start-pause-seconds=<n>] [--pi-argument=<word>]...';
 
 /**
  A command line the driver cannot use.
@@ -218,6 +222,7 @@ export function parseDriverOptions(commandLine: readonly string[],): DriverOptio
           multiple: true,
         },
         'wall-seconds': { type: 'string', },
+        [TASK_TIME_LIMIT_NOT_ENFORCED_OPTION]: { type: 'boolean', },
         'idle-seconds': { type: 'string', },
         'turn-cap': { type: 'string', },
         'retry-cap': { type: 'string', },
@@ -264,10 +269,13 @@ export function parseDriverOptions(commandLine: readonly string[],): DriverOptio
         values,
         name: 'pi-argument',
       },),
-      wallSeconds: requiredSeconds(optionOf({
-        value: values['wall-seconds'],
-        name: 'wall-seconds',
-      },),),
+      wallSeconds: secondsWithinTheTaskTimeLimit({
+        option: optionOf({
+          value: values['wall-seconds'],
+          name: 'wall-seconds',
+        },),
+        notEnforced: values[TASK_TIME_LIMIT_NOT_ENFORCED_OPTION] === true,
+      },),
       idleSeconds: (values['idle-seconds'] === undefined)
         ? IDLE_SECONDS_OF_A_RUN
         : requiredNonNegativeSeconds(optionOf({

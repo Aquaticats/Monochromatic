@@ -949,6 +949,7 @@ jobs:
         continue-on-error: true
         env:
           TASKS: |
+            //package/test-harness/core-matrix:build
             //package/test-harness/core-matrix:test
             //package/env-local-json/core:build
             //package/env-local-json/core:test:unit
