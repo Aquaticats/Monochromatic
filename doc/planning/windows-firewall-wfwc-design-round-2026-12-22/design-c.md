@@ -1325,16 +1325,16 @@ decision only as a question.
   or should it require a stronger phrase?
 
 [skill]: ../../../.agents/skills/dum-dum-non-ts/SKILL.md
-[model]: ../../../package/windows-firewall/core-rust/src/model.rs
-[config]: ../../../package/windows-firewall/core-rust/src/config.rs
-[identity]: ../../../package/windows-firewall/core-rust/doc/decision/rule-identity.md
-[nesting]: ../../../package/windows-firewall/core-rust/doc/decision/nesting-precedence.md
-[junctions]: ../../../package/windows-firewall/core-rust/doc/decision/junctions.md
-[lib]: ../../../package/windows-firewall/core-rust/src/lib.rs
+[model]: https://github.com/Aquaticats/Monochromatic/blob/47fce41849168c5b365b34968112760669f45d90/package/windows-firewall/core-rust/src/model.rs
+[config]: https://github.com/Aquaticats/Monochromatic/blob/47fce41849168c5b365b34968112760669f45d90/package/windows-firewall/core-rust/src/config.rs
+[identity]: https://github.com/Aquaticats/Monochromatic/blob/47fce41849168c5b365b34968112760669f45d90/package/windows-firewall/core-rust/doc/decision/rule-identity.md
+[nesting]: https://github.com/Aquaticats/Monochromatic/blob/47fce41849168c5b365b34968112760669f45d90/package/windows-firewall/core-rust/doc/decision/nesting-precedence.md
+[junctions]: https://github.com/Aquaticats/Monochromatic/blob/47fce41849168c5b365b34968112760669f45d90/package/windows-firewall/core-rust/doc/decision/junctions.md
+[lib]: https://github.com/Aquaticats/Monochromatic/blob/47fce41849168c5b365b34968112760669f45d90/package/windows-firewall/core-rust/src/lib.rs
 [fe]: ../cargo-toml-file-enforcer.md
 [catalog]: ../../decision/rust-dependency-catalog.md
-[build]: ../../../package/windows-firewall/cli/BUILD
-[output]: ../../../package/windows-firewall/cli/src/output.rs
-[store]: ../../../package/windows-firewall/core-rust/src/config_store.rs
-[journal]: ../../../package/windows-firewall/core-rust/src/journal.rs
-[elevate]: ../../../package/windows-firewall/cli/src/elevate.rs
+[build]: https://github.com/Aquaticats/Monochromatic/blob/47fce41849168c5b365b34968112760669f45d90/package/windows-firewall/cli/BUILD
+[output]: https://github.com/Aquaticats/Monochromatic/blob/47fce41849168c5b365b34968112760669f45d90/package/windows-firewall/cli/src/output.rs
+[store]: https://github.com/Aquaticats/Monochromatic/blob/47fce41849168c5b365b34968112760669f45d90/package/windows-firewall/core-rust/src/config_store.rs
+[journal]: https://github.com/Aquaticats/Monochromatic/blob/47fce41849168c5b365b34968112760669f45d90/package/windows-firewall/core-rust/src/journal.rs
+[elevate]: https://github.com/Aquaticats/Monochromatic/blob/47fce41849168c5b365b34968112760669f45d90/package/windows-firewall/cli/src/elevate.rs

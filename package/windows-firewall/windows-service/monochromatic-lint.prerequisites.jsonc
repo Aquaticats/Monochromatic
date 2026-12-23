@@ -1,6 +1,0 @@
-// Prerequisites of the rust/avoidable-closure check for this package (package/linter/monochromatic-lint/README.md,
-// section "Prerequisite manifest"): the crate is a Windows service that builds for Windows only, so the check
-// compiles for the Windows GNU target the repository lock installs.
-{
-  "rust-target": "x86_64-pc-windows-gnu",
-}
