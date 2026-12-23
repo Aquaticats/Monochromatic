@@ -46,6 +46,12 @@ pub(crate) enum Write {
         /// Paths belonging to the scanned unit.
         paths: Vec<PathBuf>,
     },
+    #[cfg(test)]
+    /// Answer one test once every earlier queued write finished.
+    Barrier {
+        /// One-shot channel signalling that the earlier writes finished.
+        reply: std::sync::mpsc::SyncSender<()>,
+    },
 }
 
 /// Shared queues guarded by one mutex and woken by one condition variable.

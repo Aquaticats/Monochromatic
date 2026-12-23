@@ -17,7 +17,11 @@ package dev.monochromatic.musicplayer
 // ```ts
 // import { Intent } from "android/content";
 // ```
+import android.app.ForegroundServiceStartNotAllowedException
+import android.app.NotificationManager
+import android.app.Service
 import android.content.Intent
+import android.util.Log
 
 // What:     `import kotlinx.coroutines.CoroutineDispatcher` is the base type of the holding dispatcher.
 // Why:      The service launches its sweep coroutine on that dispatcher.
@@ -36,6 +40,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 // import { expect } from "test";
 // ```
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 
 // What:     `import org.junit.Test` marks the case as a JUnit test.
 // Why:      Gradle runs only annotated methods.
@@ -56,6 +62,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows
+import org.robolectric.shadows.ShadowLog
 
 // What:     `import java.util.concurrent.atomic.AtomicInteger` counts dispatches across threads.
 // Why:      The dispatcher is called from whichever thread launches the coroutine.
@@ -102,6 +110,50 @@ private class HoldingDispatcher : CoroutineDispatcher() {
 // ```
 @RunWith(RobolectricTestRunner::class)
 class PeakSweepServiceStartTest {
+    /** A refusal of the foreground promotion stops the service, leaves no notice, and remembers the sweep. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aRefusedForegroundPromotionStopsTheServiceAndLeavesNoNotification() {
+        /** Dispatcher that would count a launched sweep coroutine. */
+        val dispatcher = HoldingDispatcher()
+        /** Service built and attached as Android builds it for a start command. */
+        val service: PeakSweepService = Robolectric.buildService(PeakSweepService::class.java).create().get()
+        service.sweepDispatcher = dispatcher
+        PeakSweepService.resetStartStateForTests()
+        ShadowLog.clear()
+        /** Platform refusal the service meets when it promotes itself in the background. */
+        val refusal = ForegroundServiceStartNotAllowedException("invented startForeground refusal")
+        Shadows.shadowOf(service).setThrowInStartForeground(refusal)
+        try {
+            /** Answer to Android's start command, which must not let the exception escape. */
+            val answer: Int = service.onStartCommand(
+                Intent(service, PeakSweepService::class.java),
+                0,
+                FIRST_START_ID,
+            )
+            assertEquals(Service.START_NOT_STICKY, answer)
+            assertEquals("a refused promotion launches no sweep", 0, dispatcher.dispatches.get())
+            /** Robolectric shadow recording the service's lifecycle and foreground state. */
+            val shadow = Shadows.shadowOf(service)
+            assertTrue("the refused service stops itself", shadow.isStoppedBySelf)
+            assertTrue("the refused service leaves the foreground stopped", shadow.isForegroundStopped)
+            assertTrue(
+                "the refused service leaves no analysis notification",
+                service.getSystemService(NotificationManager::class.java).activeNotifications.isEmpty(),
+            )
+            assertTrue("the refused sweep waits for an allowed moment", PeakSweepService.hasDeferredRetry())
+            /** Warning line the service logged for the refused promotion. */
+            val warning = ShadowLog.getLogs().firstOrNull { line ->
+                line.tag == "PeakSweep" && line.type == Log.WARN &&
+                    line.msg.contains("PeakSweepService could not enter the foreground")
+            }
+            assertNotNull("the refused promotion was logged", warning)
+            assertTrue("the log holds the caught refusal", warning?.throwable === refusal)
+        } finally {
+            service.onDestroy()
+            PeakSweepService.resetStartStateForTests()
+        }
+    }
+
     /** A repeat start before the first coroutine runs must launch only one sweep coroutine. */
     @Test(timeout = CASE_LIMIT_MS)
     fun twoStartCommandsBeforeTheCoroutineRunsLaunchOneSweep() {

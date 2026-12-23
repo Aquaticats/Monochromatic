@@ -335,7 +335,7 @@ fn a_conflicted_path_the_reading_cannot_judge_is_refused() {
 /// A refusal names a bounded number of paths and counts the rest.
 #[test]
 fn every_path_beyond_the_bound_is_counted() {
-    let bound: usize = crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::SHARED_PATHS_NAMED;
+    let bound: usize = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::how_many_paths_a_message_names::SHARED_PATHS_NAMED;
     let mut paths: Vec<Vec<u8>> = Vec::<Vec<u8>>::new();
     for number in 0..bound + 2 {
         paths.push(format!("p{number}.txt").into_bytes());

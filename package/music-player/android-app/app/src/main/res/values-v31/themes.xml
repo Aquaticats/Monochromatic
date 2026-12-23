@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The starting theme of the player on API 31 and later, with the splash screen attributes. -->
+<resources>
+    <style name="Theme.MusicPlayer" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/player_canvas</item>
+        <item name="android:colorBackground">@color/player_canvas</item>
+        <item name="android:statusBarColor">@color/player_canvas</item>
+        <item name="android:navigationBarColor">@color/player_canvas</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowSplashScreenBackground">@color/player_canvas</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+    </style>
+</resources>

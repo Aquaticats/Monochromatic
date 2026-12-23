@@ -106,6 +106,8 @@ import android.provider.OpenableColumns
 // import { Log } from "android/util";
 // ```
 import android.util.Log
+import dev.monochromatic.musicplayer.core.wholeSecondMillis
+import dev.monochromatic.musicplayer.core.wholeSecondNanos
 import java.util.concurrent.ConcurrentHashMap
 
 // What:     No import is needed for the fingerprint helper anymore. `of` now calls
@@ -292,7 +294,7 @@ object TrackFingerprint {
             folder = folder,
             name = name,
             size = size,
-            mtimeNs = modifiedMs * NANOS_PER_MILLI,
+            mtimeNs = wholeSecondNanos(modifiedMs),
             unit = uri.authority ?: "",
         )
     }
@@ -377,7 +379,7 @@ object TrackFingerprint {
         //   modifiedMs * NANOS_PER_MILLI,  // ms -> ns
         // );
         // ```
-        NativeBridge.nativeFingerprint(uri.toString(), size, modifiedMs * NANOS_PER_MILLI)
+        NativeBridge.nativeFingerprint(uri.toString(), size, wholeSecondMillis(modifiedMs) * NANOS_PER_MILLI)
     }
 
     // What:     `private fun querySize(context: Context, uri: Uri): Long? { ... }`

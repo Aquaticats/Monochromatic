@@ -101,6 +101,7 @@ use std::ffi::OsString;
 /// `GIT_GRAFT_FILE`,
 /// `GIT_SHALLOW_FILE`,
 /// `GIT_QUARANTINE_PATH`,
+/// `GIT_REF_STORAGE_FORMAT`,
 /// `GIT_REFERENCE_BACKEND`,
 /// `GIT_REF_PARANOIA`,
 ///  the four `GIT_*_PATHSPECS`,

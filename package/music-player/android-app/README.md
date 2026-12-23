@@ -59,6 +59,103 @@ The [loader setting](../search-core/uniffi.toml) selects the application loader 
 For the host tests run `./gradlew :app:testDebugUnitTest --no-daemon --console=plain` from this package.
 The Pants `test.unit` task covers the TypeScript runner.
 
+## The library at launch
+
+With a chosen folder on a volume Android's media index covers and `READ_MEDIA_AUDIO` granted,
+the launch lists the folder from the media index ([`FolderIndexSource.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FolderIndexSource.kt)),
+which answered in about a tenth of a second on the owner's Pixel 6 where the folder walk took about ten seconds for 4,414 tracks.
+The library stands on the screen as soon as the index has answered,
+with the same folders,
+rows,
+order,
+search,
+shuffle and saved track as after a walk.
+`LOADING_NOTICE_DELAY_MS` in [`MainActivity.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/MainActivity.kt)
+waits 500 ms before the "Loading your library…" notice appears,
+so a launch whose index answer arrives first never shows it,
+while the folder walk still shows it as today.
+The folder walk through the Storage Access Framework follows in the background,
+unseen,
+and reconciles what the index lacks (hidden folders,
+`.nomedia` folders,
+files not yet indexed) or still lists,
+without moving the viewed page,
+the selection or the playing track.
+The difference between the index listing and the last finished walk of a folder is remembered for the life of the process
+([`core/FolderIndexWalkDifference.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/FolderIndexWalkDifference.kt))
+and laid over every later listing from the index:
+what only the walk had stays in,
+what only the index had stays out,
+until a newer walk says otherwise.
+A return to the front with an unchanged library therefore changes nothing on the screen,
+in the queue or in the saved session.
+Where the media index's version and generation (Android 11 and later) and the granted folder observer's report count
+are the same as at the last finished walk of this process,
+the return to the front leaves the folder walk out;
+a missing mark or an observer report keeps the walk running.
+At a launch a saved track that the index does not list stands without a selection on screen while the stored selection
+is kept;
+the unseen walk restores it paused at its saved second and gain as soon as it lists the track,
+unless somebody chose another track meanwhile,
+and a walk that finished without the track drops the wait.
+A locked saved selection that opens before the walk end waits the same way,
+and one that opens after the walk end restores from the walked library.
+The peak cache views and the analysis receive the tracks the finished walk found,
+and a walk that follows an index listing starts the analysis only once the walk ends;
+a failed walk starts it with the index listing.
+
+Only rows below the chosen folder on its own volume count,
+compared as path parts,
+never as a text prefix.
+Pending and trashed rows,
+non-audio names and AppleDouble sidecars are dropped;
+names with percent signs,
+quotes,
+line breaks or other scripts keep their exact text.
+A grant from another provider,
+a missing audio permission,
+an empty index answer or a failed query keeps the walk as today.
+
+Every row becomes the same document URI,
+tree-relative display path,
+size and time key the walk gives the same file.
+Both sources cut a modification time to its whole second ([`core/FolderIndexPath.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/FolderIndexPath.kt)),
+because the media index reports whole seconds while the document provider may report milliseconds,
+so an unchanged library writes nothing to the encrypted cache at a launch and its time locks open.
+An index registration records that the unseen walk follows,
+so the cache stays closed and starts no generation while the walk is to end;
+only time and Opus locks or the keystore's answer may open it meanwhile.
+Each finished folder reports its exact times to the cache actor,
+and queued reports are replaced only by one with the same folder and the same rows,
+times included;
+none is dropped while the cache is closed,
+so memory is bounded by the listing's own rows (one whole-second copy per folder at most)
+and the queue is cleared when the cache opens.
+When the walk ends or fails,
+every folder it reported is tried first,
+then the exact times of the whole listing,
+root locks included,
+and only then may the normal unlock path start a new generation.
+A cancelled walk ends nothing:
+the newer listing that replaced it keeps the wait and what was reported so far,
+and a listing of another folder ends it.
+A return to the front that leaves the walk out ends the wait at once,
+because an earlier walk of the process has brought every time.
+The first launch after this change finds the records and locks written under millisecond times do not match:
+the keystore opens the cache without a prompt,
+the records are rewritten once,
+and measurements are found by name,
+so nothing is re-measured.
+
+`FolderIndexSourceTest`,
+`FolderIndexPathTest`,
+`LoadingNoticeWiringTest`,
+`PlayerControllerBuiltTest`,
+`FolderIndexDifferenceTest`,
+`PlayerControllerPendingSelectionTest`,
+`LibraryLoadSessionWalkPendingTest`,
+`LockedCacheLoadTest` and `PlaybackServiceIndexWalkWiringTest` pin these cases.
+
 ## Prepare the Android toolchain
 
 Run commands from the repository root.
@@ -118,6 +215,40 @@ pants --no-pantsd export-codegen //package/music-player/android-app:run.release
 - `run:release` builds the release APK,
   installs it on every attached device,
   and launches `MainActivity` on each device.
+
+## Cold start
+
+The launcher theme `Theme.MusicPlayer` paints the system starting window and,
+on API 31 and later,
+the splash screen
+with the player's own canvas:
+`@color/player_canvas` is white in light and pure black in dark,
+matching the
+`PlayerTheme` canvas (D34,
+D41).
+The splash icon is `@mipmap/ic_launcher`.
+
+Until `PlaybackService` binds,
+`MainActivity` draws `startingPlayerContent`
+([`StartingPlayer.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/StartingPlayer.kt)),
+the real player layout
+over an empty `PlayerContentModel`,
+so the first frame has the player's shape instead of a starting gate.
+While the
+library loads the empty-library notice stays off the player's frame.
+`deleteLegacyAnalysisChannel` runs on the IO
+dispatcher after `onCreate` instead of before the first frame.
+
+The manifest marks the application `<profileable android:shell="true" />`,
+and
+[`app/src/main/baseline-prof.txt`](app/src/main/baseline-prof.txt) and [`app/src/main/startup-prof.txt`](app/src/main/startup-prof.txt)
+carry the methods one cold start of the release app executed,
+recorded with `am start-activity --start-profiler` and
+mapped back through the R8 mapping.
+AGP packs them with the library profiles through
+`androidx.profileinstaller:profileinstaller` into `assets/dexopt/`,
+so an APK installed outside a store is compiled
+as well.
 
 ## Test
 
@@ -347,6 +478,26 @@ A failed cache-records preload keeps held gains,
 lets the library walk continue with ordinary lookups,
 and retries preload at the next save.
 
+The time and Opus locks a listing renews are built from content IDs the cache already knows.
+`ActorState::finish_view` looks up only the rows whose content ID is still unknown in
+`PrivacyCacheLibrary::lookup`,
+matched by file name,
+size and time,
+and stores the content ID each cache record carries;
+no music file is opened to renew a lock.
+That lookup logs its elapsed milliseconds and row count without names,
+so a phone run can tell whether the whole-library step matters.
+A new or changed file keeps no content ID until its measurement arrives through
+`ActorState::put`,
+which carries the content ID of the file the sweep opened to measure.
+When times do not fit and an Opus lock must open the store,
+`Cache::fall_back` in
+[`truepeak-core/src/cache_flow/unlock_steps.rs`](../truepeak-core/src/cache_flow/unlock_steps.rs)
+ranks each folder's Opus files by size alone,
+reads only one lock's `K + EXTRA` candidates,
+moves to the next lock index only when that lock does not open,
+and stops after `OPUS_TRY_LOCKS` lock indices per folder.
+
 ## Early cache start and locked selections
 
 `MusicPlayerApplication` starts the cache service on its process-start worker right after the native library
@@ -368,10 +519,14 @@ opened with plaintext,
 locked for now,
 or unusable because an unlocked cache has no secret opening the bytes.
 `SessionStore.read` keeps the sealed selection bytes apart from the plain values,
-and `SessionStore.save` keeps a stored sealed selection when the cache stayed locked or sealing failed.
+and `SessionStore.save` captures the values on the calling thread and returns at once;
+it keeps a stored sealed selection when the cache stayed locked or sealing failed.
 A locked selection waits off the main thread in `SavedSessionResume.answerAsync`,
 which logs `play request waits for the cached selection to unlock`,
 and ends when the cache unlocks or when the keystore's final answer or shared retry schedule ends it.
+It keeps waiting while a platform keystore call still runs or an unseen walk is to end,
+without holding a thread the app needs and without delaying the library,
+so a late Opened answer can still restore the saved track in that session.
 A request that stays locked logs `play request resumes nothing: the cache stayed locked`;
 an unusable selection logs `play request resumes nothing: no unlocked cache opens the saved selection`.
 A newer Play,
@@ -415,6 +570,89 @@ and a rebuilt output continues from the level that was heard.
 A new load clears the heard state after the old output closed,
 so the old track's level never changes through the load of the next.
 
+## Session save never waits
+
+No session save waits on the main thread for the peak cache actor or for the disk.
+`SessionStore.save` captures the session values on the calling thread and returns at once:
+- A session with no selection,
+  or whose selection payload matches the sealed bytes already stored and remembered
+  from a seal or an opened selection,
+  writes its preference keys at once with `apply()`.
+  `apply()` updates the in-memory preference map before it returns and queues the disk write.
+- Any other selection is sealed and written by one daemon thread named `session-save`.
+  A newer capture replaces one still waiting,
+  and an older capture whose seal finishes after a newer capture arrived
+  is discarded,
+  so the newest state always wins.
+
+Android waits for queued `apply()` writes after `Activity.onStop`,
+`Service.onDestroy` and `Service.onTaskRemoved`
+(`QueuedWork.waitToFinish()` in `ActivityThread.handleStopActivity`,
+`handleStopService` and `handleServiceArgs`).
+`MainActivity.onStop`,
+`PlaybackService.onDestroy` and `PlaybackService.onTaskRemoved` all call `saveSession()`,
+and an unchanged selection's position is written with `apply()` before that callback returns.
+A selection whose seal is still blocked on the cache actor when the process is killed keeps the previously stored
+selection and its saved position;
+nothing waits on the main thread to avoid that.
+`SessionStore.awaitPendingSaves` is the bounded wait host tests use before reading the preference file;
+production code never calls it on the main thread.
+`SessionStoreBackgroundSaveTest` pins these cases.
+
+## When Android refuses a foreground start
+
+Android 12 and later throw `ForegroundServiceStartNotAllowedException` when a background app asks for a foreground
+service through `startForegroundService` or promotes a started service through `startForeground`.
+Neither refusal escapes the app any more.
+`PeakSweepService.startIfNeeded` catches the refused start through `isForegroundServiceStartNotAllowed` in
+[`ForegroundServiceStartRefusal.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/ForegroundServiceStartRefusal.kt),
+logs it with its cause and remembers the sweep as waiting.
+A refused promotion inside `PeakSweepService.onStartCommand` removes the analysis notification,
+stops the service and
+remembers the sweep the same way,
+so no notification is left behind.
+`PlaybackService` retries a waiting sweep when the app comes to the front in `rescanOnForeground`,
+and after a media3
+notification update while `isPlaybackOngoing` holds.
+A retry starts the service once and clears the waiting state,
+and the existing ledger and cache keep a retry from
+measuring a track twice;
+the charging sweep of `PeakSweepWorker` remains the scheduled fallback.
+A media-button promotion refused by `startForeground` logs its cause and leaves media3 to handle the key.
+`PlaybackService` installs media3's `MediaSessionService.Listener.onForegroundServiceStartNotAllowedException`,
+which logs the refusal,
+removes a waiting resume notice and stops the started service.
+While music plays the service goes on for as long as Android lets it.
+`PeakSweepStartRefusalTest`,
+`PeakSweepServiceStartTest`,
+`MediaButtonForegroundTest` and
+`PlaybackServiceForegroundStartTest` pin these cases.
+
+## Folder lock reports during a listing
+
+While the library is listed,
+each finished folder's own file names,
+sizes and times go to the native cache actor
+through [`FolderLockReporting.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FolderLockReporting.kt),
+from `SafTreeSource` and `MediaStoreSource`.
+The entry `nativeReportFolderFiles` queues the report and returns without waiting,
+and the actor calls `PrivacyCacheLibrary::try_folder_locks` for that folder,
+so a folder lock opens the cache while the listing continues instead of after the whole scan.
+The report opens no music file.
+For a folder whose times carry a fraction of a second,
+the SAF walk reports the provider's exact times first and then the whole seconds,
+so either the millisecond locks on phones today or the whole-second locks of the index listing open it.
+Unknown folders,
+root reports and a folder with too few files open nothing and do no harm.
+Once the cache is open,
+a later report returns at once without reading its arrays,
+the actor drops what is still queued,
+and both library sources skip collecting folder files.
+A newer scan session supersedes an older one,
+and a cancelled scan stops asking.
+An early lock opening queues the same quiet keystore reseal as an opening at view registration,
+and the final view registration is unchanged.
+
 ## Starting gain of a track
 
 A start reads its gain from memory and never waits for the cache.
@@ -452,6 +690,7 @@ and the gain is restored when the cache unlocks.
 
 `StartingGainTest`,
 `SessionStoreSelectedGainTest`,
+`SessionStoreBackgroundSaveTest`,
 `PlayerControllerResumeTest`,
 `LibraryLoadSessionTest`,
 `LockedCacheLoadTest`,
@@ -838,14 +1077,35 @@ Every quiet keystore call runs through
 the Rust cache actor spawns a worker for the initial ask and each retry,
 the loader bounds each call at 3 seconds on its own thread,
 and every answer reaches `KeystoreNotices.reportKeystoreAnswer`.
+A call that passes its bound answers `Unreachable` with `still_running` set and keeps running;
+the next retry joins that same call instead of starting another,
+and the actor keeps asking past the retry window while the call still runs,
+until the platform call answers or finishes.
+The loader logs every answer and its duration,
+and `PeakCacheKeystore` logs the failure class
+and numeric keystore code without a secret,
+key or file name.
 An `Unreachable` answer starts the shared five-second retry schedule in
 [`truepeak-core/src/cache_keystore_retry.rs`](../truepeak-core/src/cache_keystore_retry.rs):
 calls run one second after the previous call finishes,
 a lock that opens the store ends the retries,
 lookups answer without measures and without waiting,
-and only an answer still `Unreachable` at the end goes on as for `Lost` and starts a new generation.
+and only an answer still `Unreachable` at the end,
+with no call still running,
+goes on as for `Lost` and starts a new generation.
 The first answer is also asked from a worker thread,
 so no keystore call runs on the main thread or on the cache actor thread.
+
+The sealed-secret wrapper also loads through host-testable key lookups.
+A missing sealed file or a key that is gone answers `Lost` and logs its reason;
+an unreadable file answers by its failure class,
+so transient I/O stays `Unreachable`;
+and sealing replaces a lost or corrupt wrapping key before writing the new sealed file.
+Whenever unlock recovers a secret from a folder lock or creates a new generation's secret,
+the actor pushes a reseal to a loader worker at once,
+clears the pending secret only after the platform reports the seal written,
+and retries a failed seal after the retry spacing,
+so no later Kotlin caller event is needed to seal it.
 The other three section 8a notices do:
 
 - The measuring-again notice is a neutral feedback pill with a warning glyph,

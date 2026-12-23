@@ -1,0 +1,290 @@
+// The difference between one media index listing of a chosen folder and the last finished folder walk of that folder,
+// remembered for the life of the process and laid over every later index listing: a track only the walk found stays
+// in, and a track only the index listed stays out, until a newer walk says otherwise.
+
+// What:     `package dev.monochromatic.musicplayer.core` places this pure rule beside the folder path rules.
+// Why:      the rule holds no Android types, so host JVM tests reach it without a content provider.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Module identity comes from the file path.
+// ```
+package dev.monochromatic.musicplayer.core
+
+// What:     `import dev.monochromatic.musicplayer.Track` brings the one track value both listings hold.
+// Why:      the difference stores walk-only tracks and matches all tracks by their URI.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { Track } from "../Track";
+// ```
+import dev.monochromatic.musicplayer.Track
+
+// What:     `class FolderIndexDifference` holds the tracks only the last finished walk listed and the URIs only the
+//           media index listed at that same moment.
+// Why:      the two sets are what every later index listing needs to reproduce the walked library exactly.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// class FolderIndexDifference {
+//   constructor(readonly walkOnlyTracks: Track[], readonly indexOnlyUris: Set<string>) {}
+// }
+// ```
+/** One finished walk's difference from the media index listing it was compared with. */
+class FolderIndexDifference(
+    /** Tracks the last finished walk listed and the index listing at that moment lacked. */
+    val walkOnlyTracks: List<Track>,
+    /** URIs the index listing at the last finished walk had and that walk lacked. */
+    val indexOnlyUris: Set<String>,
+) {
+    // What:     `fun applyTo(indexed)` lays this difference over one later index listing and returns the sorted
+    //           track list the library should hold.
+    // Why:      a return to the front with an unchanged library then lists the same tracks the walk left.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // applyTo(indexed: Track[]): Track[] {
+    //   if (this.walkOnlyTracks.length === 0 && this.indexOnlyUris.size === 0) return indexed;
+    //   const indexedUris = new Set(indexed.map((track) => track.uri));
+    //   const kept = indexed.filter((track) => !this.indexOnlyUris.has(track.uri));
+    //   const added = this.walkOnlyTracks.filter((track) => !indexedUris.has(track.uri));
+    //   return [...kept, ...added].sort((a, b) => compareByCodePoint(a.displayPath, b.displayPath));
+    // }
+    // ```
+    /**
+     * Overlays this difference on [indexed] and returns the tracks sorted by display path.
+     *
+     * @param indexed tracks one media index listing returned
+     */
+    fun applyTo(indexed: List<Track>): List<Track> {
+        // What:     `if (walkOnlyTracks.isEmpty() && indexOnlyUris.isEmpty()) return indexed` hands back the same
+        //           list object when there is no remembered difference to lay over.
+        // Why:      an untouched folder keeps the listing exactly as the index answered it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.walkOnlyTracks.length === 0 && this.indexOnlyUris.size === 0) return indexed;
+        // ```
+        if (walkOnlyTracks.isEmpty() && indexOnlyUris.isEmpty()) {
+            return indexed
+        }
+        // What:     `val indexedUris: MutableSet<String> = indexed.mapTo(HashSet()) { track -> track.uri }` builds a
+        //           hash set of the listing's URIs in one pass, so a walk-only track the index later added is not
+        //           duplicated.
+        // Why:      a list search per track would make a large library cost quadratic time.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const indexedUris = new Set(indexed.map((track) => track.uri));
+        // ```
+        /** URIs the later index listing already holds. */
+        val indexedUris: MutableSet<String> = indexed.mapTo(HashSet()) { track -> track.uri }
+        // What:     `val kept: List<Track> = indexed.filter { track -> track.uri !in indexOnlyUris }` drops every row
+        //           the last walk proved absent from the folder.
+        // Why:      what only the index had stays out until a newer walk lists it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const kept = indexed.filter((track) => !this.indexOnlyUris.has(track.uri));
+        // ```
+        /** Index rows that survived the removal of the index-only URIs. */
+        val kept: List<Track> = indexed.filter { track -> track.uri !in indexOnlyUris }
+        // What:     `val added: List<Track> = walkOnlyTracks.filter { track -> track.uri !in indexedUris }` takes the
+        //           walk-only rows the index listing still lacks.
+        // Why:      what only the walk had stays in, and a track the index later lists uses its own current row.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const added = this.walkOnlyTracks.filter((track) => !indexedUris.has(track.uri));
+        // ```
+        /** Walk-only tracks that the later index listing still lacks. */
+        val added: List<Track> = walkOnlyTracks.filter { track -> track.uri !in indexedUris }
+        // What:     `kept + added` joins the two lists into one new list, the index rows first and the added rows
+        //           after them.
+        // Why:      the combined rows are then sorted by the same display-path rule both sources already use.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const merged = [...kept, ...added];
+        // ```
+        /** All rows of the overlaid listing before sorting. */
+        val merged: List<Track> = kept + added
+        // What:     `merged.sortedWith { left, right -> compareByCodePoint(left.displayPath, right.displayPath) }`
+        //           returns a new list in code-point display-path order.
+        // Why:      the index listing and the folder walk both sort this way, so no row moves when they agree.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return merged.sort((left, right) => compareByCodePoint(left.displayPath, right.displayPath));
+        // ```
+        return merged.sortedWith { left, right -> compareByCodePoint(left.displayPath, right.displayPath) }
+    }
+
+    // What:     `companion object` holds the factory that computes one difference from two listings.
+    // Why:      the difference is an immutable value, so it is built once from an index listing and a walk result.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const between = (indexed: Track[], walked: Track[]) => new FolderIndexDifference(...);
+    // ```
+    /** Builds one difference from an index listing and a finished walk. */
+    companion object {
+        // What:     `fun between(indexed, walked): FolderIndexDifference` computes what only the index listed and what
+        //           only the walk listed, compared by track URI.
+        // Why:      the URI is the stable track identity both sources give the same file.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // static between(indexed: Track[], walked: Track[]): FolderIndexDifference { ... }
+        // ```
+        /**
+         * Computes the difference between [indexed] and [walked] by track URI.
+         *
+         * @param indexed tracks the media index listed when the walk started
+         * @param walked tracks the finished folder walk listed
+         */
+        fun between(indexed: List<Track>, walked: List<Track>): FolderIndexDifference {
+            // What:     `val indexedUris = indexed.mapTo(HashSet()) { ... }` builds the set of URIs the index listed.
+            // Why:      a track the index had but the walk lacked is found by URI membership.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const indexedUris = new Set(indexed.map((track) => track.uri));
+            // ```
+            /** URIs the index listing held. */
+            val indexedUris: MutableSet<String> = indexed.mapTo(HashSet()) { track -> track.uri }
+            // What:     `val walkedUris = walked.mapTo(HashSet()) { ... }` builds the set of URIs the walk listed.
+            // Why:      an index row the walk lacked is found by URI membership.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const walkedUris = new Set(walked.map((track) => track.uri));
+            // ```
+            /** URIs the finished walk held. */
+            val walkedUris: MutableSet<String> = walked.mapTo(HashSet()) { track -> track.uri }
+            // What:     `walked.filter { track -> track.uri !in indexedUris }` keeps the rows only the walk listed.
+            // Why:      these rows must stay in every later listing from the index.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const walkOnly = walked.filter((track) => !indexedUris.has(track.uri));
+            // ```
+            /** Tracks only the finished walk listed. */
+            val walkOnly: List<Track> = walked.filter { track -> track.uri !in indexedUris }
+            // What:     `indexedUris.filterTo(LinkedHashSet()) { uri -> uri !in walkedUris }` keeps the URIs only the
+            //           index listed.
+            // Why:      these rows must stay out of every later listing until a newer walk lists them.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const indexOnly = new Set([...indexedUris].filter((uri) => !walkedUris.has(uri)));
+            // ```
+            /** URIs only the index listing held. */
+            val indexOnly: MutableSet<String> = indexedUris.filterTo(LinkedHashSet()) { uri -> uri !in walkedUris }
+            return FolderIndexDifference(walkOnlyTracks = walkOnly, indexOnlyUris = indexOnly)
+        }
+    }
+}
+
+// What:     `object FolderIndexWalkOverlay` remembers one `FolderIndexDifference` per chosen folder for the life of
+//           the process and applies it to every later media index listing of that folder.
+// Why:      the service outlives one load and a new launch in the same process still needs the difference the last
+//           finished walk established.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const differencesByFolder = new Map<string, FolderIndexDifference>();
+// export const FolderIndexWalkOverlay = { apply, record, clear };
+// ```
+/** Remembers each folder's index-versus-walk difference for the process and overlays later index listings. */
+object FolderIndexWalkOverlay {
+    /** Remembered difference of each folder keyed by granted tree URI text; touched on the main thread alone. */
+    private val differences: MutableMap<String, FolderIndexDifference> = mutableMapOf()
+
+    // What:     `fun apply(folderKey, indexed): List<Track>` lays the remembered difference of [folderKey] over one
+    //           later index listing.
+    // Why:      every listing from the index passes through here, so the library the index gives matches the walked
+    //           library until a newer walk says otherwise.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // apply(folderKey: string, indexed: Track[]): Track[] {
+    //   const difference = differences.get(folderKey);
+    //   return difference === undefined ? indexed : difference.applyTo(indexed);
+    // }
+    // ```
+    /**
+     * Returns [indexed] with [folderKey]'s remembered difference laid over it, or [indexed] unchanged when none is
+     * remembered.
+     *
+     * @param folderKey text of the granted folder tree URI
+     * @param indexed tracks one media index listing returned
+     */
+    fun apply(folderKey: String, indexed: List<Track>): List<Track> {
+        // What:     `val difference: FolderIndexDifference? = differences[folderKey]` looks up the remembered
+        //           difference of this folder, or null when no walk finished for it yet.
+        // Why:      a folder with no finished walk keeps the index listing exactly as the index answered it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const difference = differences.get(folderKey);
+        // ```
+        /** Remembered difference of the folder, or null when none was recorded. */
+        val difference: FolderIndexDifference? = differences[folderKey]
+        if (difference == null) {
+            return indexed
+        }
+        return difference.applyTo(indexed)
+    }
+
+    // What:     `fun record(folderKey, indexed, walked)` replaces the remembered difference of [folderKey] with the
+    //           difference between [indexed] and [walked].
+    // Why:      a newer finished walk is the only thing that may change what stays in or out.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // record(folderKey: string, indexed: Track[], walked: Track[]): void {
+    //   const difference = FolderIndexDifference.between(indexed, walked);
+    //   const empty = difference.walkOnlyTracks.length === 0 && difference.indexOnlyUris.size === 0;
+    //   if (empty) differences.delete(folderKey); else differences.set(folderKey, difference);
+    // }
+    // ```
+    /**
+     * Remembers the difference between [indexed] and the finished walk [walked] for [folderKey].
+     *
+     * @param folderKey text of the granted folder tree URI
+     * @param indexed tracks the media index listed when the walk started
+     * @param walked tracks the finished folder walk listed
+     */
+    fun record(folderKey: String, indexed: List<Track>, walked: List<Track>) {
+        // What:     `val difference = FolderIndexDifference.between(indexed, walked)` computes the two sets of the
+        //           finished walk.
+        // Why:      every later listing of this folder lays exactly this computed difference over itself.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const difference = FolderIndexDifference.between(indexed, walked);
+        // ```
+        /** Difference the finished walk established. */
+        val difference: FolderIndexDifference = FolderIndexDifference.between(indexed = indexed, walked = walked)
+        // What:     `if (walkOnlyTracks.isEmpty() && indexOnlyUris.isEmpty())` tests for an agreement so complete that
+        //           no rule needs remembering.
+        // Why:      dropping an empty difference keeps a matching walk from leaving a map entry behind.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (difference.walkOnlyTracks.length === 0 && difference.indexOnlyUris.size === 0) {
+        //   differences.delete(folderKey); return; }
+        // ```
+        if (difference.walkOnlyTracks.isEmpty() && difference.indexOnlyUris.isEmpty()) {
+            differences.remove(folderKey)
+            return
+        }
+        differences[folderKey] = difference
+    }
+
+    /** Forgets every remembered difference; the tests call this between cases. */
+    fun clear() {
+        differences.clear()
+    }
+}

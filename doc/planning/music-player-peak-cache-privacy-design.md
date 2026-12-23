@@ -1,5 +1,14 @@
 # Peak cache privacy: design
 
+Since the owner's new plan of 2026-12-23,
+this design is for libraries that cannot be written,
+and for Android without a chosen folder.
+A library that can be written keeps its cache,
+readable,
+in the music folder itself:
+[the cache in the music folder](music-player-cache-in-the-music-folder.md),
+which is being designed.
+
 Status:
 unapproved and non-final.
 This is a design made outside the repository on 18 and 19 December 2026,
@@ -147,7 +156,9 @@ which needs your keystore or one of your locks.
   We're not aiming for perfect perfect here."
 - "people frequently put music on another disk";
   "the music player must support media on read only disks".
-  Nothing is written next to the music.
+  Nothing is written next to the music:
+  this design concluded that,
+  and for a library that can be written the owner decided otherwise on 2026-12-23.
 - Identical songs in different folders (links,
   clones,
   copies),

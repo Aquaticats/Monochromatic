@@ -1,5 +1,10 @@
 //! Synchronous cloneable handle to the encrypted peak-cache actor.
-
+//!
+//! Listing,
+//! lock,
+//! refresh,
+//! and page-lookup request methods live in `peakcache_handle_listing_and_lookup.rs`,
+//! and asynchronous visible-row lookups and the test actor hold live in `peakcache_handle_visible_lookup.rs`.
 /// Import `HashSet` returned by `known_paths`.
 use std::collections::HashSet;
 /// Import path types for track lookups and test directories.
@@ -268,16 +273,15 @@ impl CacheHandle {
         // this.readTx.send({ kind: "setStartableTracks", current: current?.toString(), pageAnchor: pageAnchor?.toString(), visible: [...visible] });
         // ```
         let _ = self.read_tx.send(Read::SetStartableTracks {
-            current: current.map(|path| return path.to_path_buf()),
-            page_anchor: page_anchor.map(|path| return path.to_path_buf()),
+            current: current.map(Path::to_path_buf),
+            page_anchor: page_anchor.map(Path::to_path_buf),
             visible: visible.to_vec(),
         });
     }
 
     /// What:
     ///     `pub(crate) fn set_memory_limit(&self, chosen)` sends the chosen whole-MB limit,
-    ///     or Automatic when
-    ///     `chosen` is `None`,
+    ///     or Automatic when `chosen` is `None`,
     ///     to the actor without waiting for an answer.
     /// Why:
     ///     The Settings page applies a new memory limit at once while the app runs;
@@ -325,215 +329,6 @@ impl CacheHandle {
             path: path.to_path_buf(),
             decision,
         }));
-    }
-
-    /// What:
-    ///     `pub(crate) fn begin_listing(&self)` clears the actor's page catalog
-    ///     and marks one folder listing active.
-    /// Why:
-    ///     Finished folders try their time locks during this listing,
-    ///     and no new generation may start before the listing finishes trying them.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// beginListing(): void { this.readTx.send({ kind: "beginListing" }); }
-    /// ```
-    pub(crate) fn begin_listing(&self) {
-        let _ = self.read_tx.send(Read::BeginListing);
-    }
-
-    /// What:
-    ///     `pub(crate) fn try_folder_locks(&self, folder: Vec<String>)` asks the actor to try one finished folder's
-    ///     time locks.
-    /// Why:
-    ///     The walk reports each finished folder's subtree as soon as it is listed,
-    ///     so the cache service can open the store before the walk ends.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// tryFolderLocks(folder: string[]): void { this.readTx.send({ kind: "tryFolderLocks", folder }); }
-    /// ```
-    pub(crate) fn try_folder_locks(
-        &self,
-        folder: Vec<String>,
-    ) {
-        let _ = self.read_tx.send(Read::TryFolderLocks {
-            folder,
-        });
-    }
-
-    /// What:
-    ///     `pub(crate) fn finish_listing(&self)` waits until the actor handled the end of the listing,
-    ///     either running the unlock fallback or starting the quiet keystore retries.
-    /// Why:
-    ///     no new generation may start until every folder's locks were tried,
-    ///     and a restore waits for retries separately with `wait_unlock_settled`.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// finishListing(): void {
-    ///   const [replyTx, replyRx] = oneShot();
-    ///   this.readTx.send({ kind: "finishListing", reply: replyTx });
-    ///   replyRx.receive();
-    /// }
-    /// ```
-    pub(crate) fn finish_listing(&self) {
-        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        if self.read_tx.send(Read::FinishListing {
-            reply: reply_tx,
-        }) {
-            let _ = reply_rx.recv();
-        }
-    }
-
-    /// What:
-    ///     `pub(crate) fn wait_unlock_settled(&self)` blocks until no keystore retry or listing fallback is pending.
-    /// Why:
-    ///     a restore must not announce its finished walk before an unreachable keystore finishes retrying and the
-    ///     listing's fallback starts a new generation or settles as waiting.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// waitUnlockSettled(): void {
-    ///   const [replyTx, replyRx] = oneShot();
-    ///   if (this.readTx.send({ kind: "waitUnlockSettled", reply: replyTx })) replyRx.receive();
-    /// }
-    /// ```
-    pub(crate) fn wait_unlock_settled(&self) {
-        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        if self.read_tx.send(Read::WaitUnlockSettled {
-            reply: reply_tx,
-        }) {
-            let _ = reply_rx.recv();
-        }
-    }
-
-    /// What:
-    ///     `pub(crate) fn wait_unlocked(&self) -> bool` blocks until a keystore or lock secret opens the store.
-    /// Why:
-    ///     A restore without a keystore waits for the first listed folder's lock and then opens the sealed selection.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// waitUnlocked(): boolean {
-    ///   const [replyTx, replyRx] = oneShot();
-    ///   if (!this.readTx.send({ kind: "waitUnlocked", reply: replyTx })) return false;
-    ///   return replyRx.receive() ?? false;
-    /// }
-    /// ```
-    pub(crate) fn wait_unlocked(&self) -> bool {
-        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        if !self.read_tx.send(Read::WaitUnlocked {
-            reply: reply_tx,
-        }) {
-            return false;
-        }
-        return reply_rx.recv().unwrap_or(false);
-    }
-
-    /// What:
-    ///     `pub(crate) fn add_page_listing(&self, pages)` queues one completed folder's per-page listing rows.
-    /// Why:
-    ///     The scan listener reports each folder's own files before its subfolders;
-    ///     the actor appends them to their pages.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// addPageListing(pages: PageListingChunk[]): void { this.readTx.send({ kind: "addPageListing", pages }); }
-    /// ```
-    pub(crate) fn add_page_listing(
-        &self,
-        pages: Vec<crate::peakcache::pages::PageListingChunk>,
-    ) {
-        let _ = self.read_tx.send(Read::AddPageListing {
-            pages,
-        });
-    }
-
-    /// What:
-    ///     `pub(crate) fn refresh_listings(&self, paths: &[PathBuf])` asks the actor to restat watched paths and
-    ///     replace their catalog listings when changed.
-    /// Why:
-    ///     A refresh sweep must not treat a replaced file as exact from the old scan listing or old dirty decision.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// refreshListings(paths: string[]): void { this.readTx.send({ kind: "refreshListings", paths }); }
-    /// ```
-    pub(crate) fn refresh_listings(
-        &self,
-        paths: &[PathBuf],
-    ) {
-        let _ = self.read_tx.send(Read::RefreshListings {
-            paths: paths.to_vec(),
-        });
-    }
-
-    /// What:
-    ///     `pub(crate) fn lookup_page_with_fit(&self, paths: &[PathBuf]) -> service::PageLookup` asks the actor for
-    ///     the cached decisions of `paths` and whether their page came in whole.
-    /// Why:
-    ///     The measure peek and sweep need both the decisions and the page-fit flag in one round trip.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// lookupPageWithFit(paths: string[]): PageLookup {
-    ///   const [replyTx, replyRx] = oneShot();
-    ///   if (!this.readTx.send({ kind: "lookupPage", paths, reply: replyTx })) return { decisions: [], wholePage: false };
-    ///   return replyRx.receive() ?? { decisions: [], wholePage: false };
-    /// }
-    /// ```
-    pub(crate) fn lookup_page_with_fit(
-        &self,
-        paths: &[PathBuf],
-    ) -> service::PageLookup {
-        // What:     Create the one-shot reply channel for the page lookup.
-        // Why:      The actor owns the library and returns the decisions on another thread.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const [replyTx, replyRx] = oneShot();
-        // ```
-        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        // What:     Queue the lookup request and return a default empty answer when the actor is gone.
-        // Why:      A closed actor cannot serve the lookup, and an empty result matches a degraded cache.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (!this.readTx.send({ kind: "lookupPage", paths: paths.slice(), reply: replyTx })) return { decisions: [], wholePage: false };
-        // ```
-        if !self.read_tx.send(Read::LookupPage {
-            paths: paths.to_vec(),
-            reply: reply_tx,
-            wake: None,
-        }) {
-            return service::PageLookup::default();
-        }
-        // What:     Wait for the actor's reply, or return the default when the reply channel closed.
-        // Why:      The reply carries the decisions in the requested order and the page-fit flag.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return replyRx.receive() ?? { decisions: [], wholePage: false };
-        // ```
-        return reply_rx.recv().unwrap_or_default();
-    }
-
-    /// What:
-    ///     `pub(crate) fn lookup_page(&self, paths: &[PathBuf]) -> Vec<Option<Decision>>` looks up a page's rows as
-    ///     one view and returns their decisions.
-    /// Why:
-    ///     The peek reports cached peaks and lengths for a page without the page-fit flag.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// lookupPage(paths: string[]): (Decision | null)[] { return this.lookupPageWithFit(paths).decisions; }
-    /// ```
-    pub(crate) fn lookup_page(
-        &self,
-        paths: &[PathBuf],
-    ) -> Vec<Option<Decision>> {
-        return self.lookup_page_with_fit(paths).decisions;
     }
 
     /// What:
@@ -631,6 +426,39 @@ impl CacheHandle {
         let _ = self.write_tx.send(Write::RelockUnit {
             paths: paths.to_vec(),
         });
+    }
+
+    /// What:
+    ///     `pub(crate) fn wait_for_writes(&self)` blocks until the actor handled every earlier queued write.
+    /// Why:
+    ///     tests need a stable moment after a sweep's queued relock before reading the written locks or opened files.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// waitForWrites(): void { sendWrite({ kind: "barrier", reply }); reply.receive(); }
+    /// ```
+    #[cfg(test)]
+    pub(crate) fn wait_for_writes(&self) {
+        // What:     Create the one-shot reply channel the test barrier answers on.
+        // Why:      The actor runs on another thread, so its answer crosses this bounded channel.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [replyTx, replyRx] = oneShot();
+        // ```
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        // What:     Queue the barrier behind every earlier write and wait for its answer.
+        // Why:      The write queue is first-in first-out, so this reply proves the relock before it finished.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.writeTx.send({ kind: "barrier", reply: replyTx })) replyRx.receive();
+        // ```
+        if self.write_tx.send(Write::Barrier {
+            reply: reply_tx,
+        }) {
+            let _ = reply_rx.recv();
+        }
     }
 
     /// Try to unlock the cache from the OS keystore alone.
@@ -779,6 +607,13 @@ impl CacheHandle {
         }
     }
 }
+
+/// Listing,
+/// lock,
+/// refresh,
+/// and page-lookup request methods of `CacheHandle`.
+#[path = "peakcache_handle_listing_and_lookup.rs"]
+mod listing_and_lookup;
 
 /// Asynchronous visible-row lookups and the test actor hold that extends `CacheHandle`.
 /// What:

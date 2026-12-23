@@ -1,0 +1,138 @@
+wfwc: answer what was stopped
+wfwc shows what Windows stopped. You allow it or leave it.
+One kind of rule, for a program or a whole folder. Enter never changes anything.
+
+=== 1. Just type wfwc
+> wfwc
+
+  Stopped today, because nothing allows them yet:
+
+    1  cargo.exe  655 times, 2 minutes ago
+       C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe
+    2  LenovoVantageService.exe  48 times
+       C:\Program Files (x86)\Lenovo\VantageService\5.1.2610.78\LenovoVantageService.exe
+    3  ShareX.exe  12 times
+       C:\Program Files\ShareX\ShareX.exe
+    4  svchost.exe  91 times
+       C:\Windows\System32\svchost.exe
+       a Windows service
+
+  Let one use the internet:   wfwc allow 1
+  See what you have decided:  wfwc rules
+
+
+=== 2. Cargo cannot reach the internet
+> wfwc allow 1
+
+  cargo.exe will be able to use the internet.
+  C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe
+
+  Type y to do it, or press Enter to leave it: [y]
+  Windows asks for your permission in its own window.  [you click Yes]
+  Done. Try again in cargo.
+  Changed your mind?  wfwc undo  works for one minute.
+
+
+=== 3. A friend at home cannot join the server on port 25565
+> wfwc open 25565
+
+  java.exe is waiting for visitors on port 25565.
+  C:\Program Files\Java\bin\java.exe
+  A rule named "Java" turns them away. Windows made it when its pop-up was closed.
+
+  This deletes that rule, and lets in people on your home network.
+
+  Type y to do it, or press Enter to leave it: [y]
+  Windows asks for your permission in its own window.  [you click Yes]
+  Done. The firewall lets your home network in.
+  A friend somewhere else also needs your router to let them in.
+  Changed your mind?  wfwc undo  works for one minute.
+
+
+=== 4. Keep a whole folder off the internet
+> wfwc block "C:\Program Files\Adobe"
+
+  Looking for programs in this folder ... 266 found.
+
+  None of them will be able to use the internet.
+  Programs that appear in this folder later are blocked too, by themselves.
+
+  Type y to do it, or press Enter to leave it: [y]
+  Windows asks for your permission in its own window.  [you click Yes]
+  Done. Changed your mind?  wfwc undo  works for one minute.
+
+
+=== 5. Allow one program inside it, then undo
+> wfwc allow acrobat
+
+  Acrobat.exe will be able to use the internet.
+  C:\Program Files\Adobe\Acrobat DC\Acrobat\Acrobat.exe
+  You blocked its folder, C:\Program Files\Adobe. The other 265 stay blocked.
+
+  Type y to do it, or press Enter to leave it: [y]
+  Windows asks for your permission in its own window.  [you click Yes]
+  Done. Changed your mind?  wfwc undo  works for one minute.
+
+> wfwc undo
+
+  20 seconds ago you allowed Acrobat.exe. It will be blocked again.
+
+  Type y to do it, or press Enter to leave it: [y]
+  Windows asks for your permission in its own window.  [you click Yes]
+  Done.
+
+
+=== 6. What you decided so far
+> wfwc rules
+
+  What you decided:
+
+    1  blocked   C:\Program Files\Adobe  267 programs, 1 new today
+    2  allowed   cargo.exe
+                 C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe
+    3  allowed   junie.exe
+                 C:\Users\user\.local\share\junie\versions\4327.10\junie\junie.exe
+                 signed by JetBrains s.r.o.
+                 followed an update from 4231.2 to 4327.10
+    4  visitors  port 25565, your home network
+                 java.exe
+
+  To find one in the list:  wfwc rules <words from its path>
+
+  Type a number to change or delete one, or press Enter to leave: [Enter]
+  To find any other rule on this PC:  wfwc rules file sharing
+
+
+=== 7. Two rules with the same name
+> wfwc rules file sharing
+
+  Two rules are named "File sharing". Both came with Windows.
+
+    1  lets in your home network       port 445
+    2  lets in any public network      port 445
+
+  Type a number to change or delete one, or press Enter to leave: [2]
+  Type d to delete it, c to change it, or press Enter to leave: [d]
+
+  People on public networks will no longer reach port 445. Home still can.
+  This rule came with Windows. An update of Windows may bring it back.
+
+  Type y to do it, or press Enter to leave it: [y]
+  Windows asks for your permission in its own window.  [you click Yes]
+  Done. Changed your mind?  wfwc undo  works for one minute.
+
+
+=== 8. Nothing found, a typing mistake, undo too late
+> wfwc allow blender
+
+  No program called blender was stopped, is running, or is known to Windows.
+  Start it once so the window asks about it, or give its full path.
+
+> wfwc alow 2
+
+  There is no "alow". Did you mean  wfwc allow 2 ?
+
+> wfwc undo
+
+  Your last change is more than a minute old, so it cannot be undone.
+  To change it by hand:  wfwc rules

@@ -78,7 +78,7 @@ pub enum StartOwner {
     Person,
 }
 
-/// Every hook event of Git 2.56.0 (`githooks(5)`),
+/// Every hook event of Git 2.98.0 (`githooks(5)`),
 /// server-side events included.
 ///  A configured hook for an event missing here would run,
 /// so the control `every_listed_event_is_a_hook_event_of_real_git` asks the host Git whether each name is one.
@@ -101,6 +101,7 @@ pub const HOOK_EVENTS: &[&str] = &[
     "post-receive",
     "post-update",
     "reference-transaction",
+    "receive-report",
     "push-to-checkout",
     "pre-auto-gc",
     "post-rewrite",

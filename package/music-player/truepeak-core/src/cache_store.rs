@@ -41,6 +41,9 @@ mod segment_format;
 mod segment_writer;
 /// Bounded chunk cache and positioned reads.
 mod chunk_cache;
+/// Chunk cache insertion,
+/// range prefetching and chunk loading.
+mod chunk_cache_reads;
 /// Point and batched lookups across segments.
 mod lookup;
 /// Streaming sorted lookups with bucket spilling.

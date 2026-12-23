@@ -66,6 +66,12 @@ pub enum WalkRefusalReason {
     NotTheCanonicalPath,
     /// The checkout Git's path names could not be opened.
     Checkout,
+    /// The slot folder was opened and its entries could not be listed.
+    UnreadableEntries,
+    /// The slot folder holds entries other than one expected `.git` pointer.
+    SlotHoldsForeignEntries,
+    /// The slot's `.git` names no registration this slot may have.
+    PointerNotThisSlot,
 }
 
 /// What:
@@ -135,6 +141,15 @@ impl WalkRefusal {
                 "{subject} could not be opened: {}. Ways forward: run the command in the checkout Git reports (`git rev-parse --show-toplevel`) and let this account search every folder above it; this route walks nothing outside that checkout.",
                 self.detail
             ),
+            WalkRefusalReason::UnreadableEntries => format!(
+                "the slot folder {subject} was opened and its entries could not be listed: {}. Nothing was mounted, overwritten or removed, and the folder and everything in it stay as they are. Ways forward: give this account read permission on that folder and run the command again; the walk never widens a permission it was refused.",
+                self.detail
+            ),
+            WalkRefusalReason::SlotHoldsForeignEntries => format!(
+                "the slot folder {subject} holds {}, which a clone is not attached over: a clone is attached only to a folder that is empty or holds only the `.git` pointer this checkout's worktree registration wrote. Nothing was mounted, overwritten or removed: the folder and everything in it stay as they are. Ways forward: move those entries out of the slot folder and run the command again, or name another worktree; nothing here deletes or overwrites them.",
+                self.detail
+            ),
+            WalkRefusalReason::PointerNotThisSlot => self.detail.clone(),
         };
     }
 }

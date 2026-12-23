@@ -98,9 +98,16 @@ class SweepLedger private constructor(private val swept: LongArray, private val 
      * @param signatureOf file signature of a URI as the latest scan read it, 0 when unknown
      * @param retryFailed whether failures are tried again now (the app started); they are also tried again whenever
      * there is new or changed work
+     * @param exactSignatureOf signature of a URI over its time to the millisecond, 0 when it has none of its own; a
+     * track that an earlier version recorded under it is not looked at again
      * @return the tracks to analyze; empty when there is nothing to do
      */
-    fun plan(uris: List<String>, signatureOf: (String) -> Long, retryFailed: Boolean): SweepPlan {
+    fun plan(
+        uris: List<String>,
+        signatureOf: (String) -> Long,
+        retryFailed: Boolean,
+        exactSignatureOf: (String) -> Long = { 0L },
+    ): SweepPlan {
         /** Tracks the analysis never saw, or saw with another signature. */
         val fresh = ArrayList<String>()
         /** Tracks that failed before with the same signature. */
@@ -108,10 +115,14 @@ class SweepLedger private constructor(private val swept: LongArray, private val 
         for (uri in uris) {
             /** Key of this track with its current signature. */
             val key: Long = keyOf(uri, signatureOf(uri))
-            if (swept.binarySearch(key) >= 0) {
+            /** Signature an earlier version would have recorded, or 0 when it is the same or unknown. */
+            val exact: Long = exactSignatureOf(uri)
+            /** Key an earlier version recorded this track under, or [key] when there is no other. */
+            val earlierKey: Long = if (exact == 0L) key else keyOf(uri, exact)
+            if (swept.binarySearch(key) >= 0 || swept.binarySearch(earlierKey) >= 0) {
                 continue
             }
-            if (failed.binarySearch(key) >= 0) {
+            if (failed.binarySearch(key) >= 0 || failed.binarySearch(earlierKey) >= 0) {
                 earlierFailures.add(uri)
             } else {
                 fresh.add(uri)

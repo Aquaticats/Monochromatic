@@ -35,11 +35,19 @@ pub(super) enum NextWork {
         /// The writes gathered from the queue for one commit.
         Vec<Upsert>,
     ),
-    /// Rebuild locks for one complete scanned unit.
+    /// Start rebuilding locks for one complete scanned unit.
     RelockUnit(
         /// Paths belonging to the scanned unit.
         Vec<std::path::PathBuf>,
     ),
+    /// Process one bounded slice of the pending lock rebuild.
+    RelockSlice,
+    #[cfg(test)]
+    /// Answer one test once every earlier queued write finished.
+    WriteBarrier {
+        /// One-shot channel signalling that the earlier writes finished.
+        reply: std::sync::mpsc::SyncSender<()>,
+    },
     #[cfg(test)]
     /// Drain pending writes before flushing for a test barrier.
     FlushBarrier {
@@ -74,6 +82,7 @@ pub(super) fn next_work(
     has_read_ahead: bool,
     wants_gain_fill: bool,
     wants_preload: bool,
+    wants_relock: bool,
 ) -> NextWork {
     // What:     Lock the shared queue state for one decision.
     // Why:      Reads and writes arrive from other threads through this mutex.
@@ -134,6 +143,14 @@ pub(super) fn next_work(
                 Write::RelockUnit { paths } => {
                     return NextWork::RelockUnit(paths);
                 }
+                #[cfg(test)]
+                Write::Barrier { reply } => {
+                    if wants_relock {
+                        guard.writes.push_front(Write::Barrier { reply });
+                        return NextWork::RelockSlice;
+                    }
+                    return NextWork::WriteBarrier { reply };
+                }
                 Write::PutPath(upsert) => {
                     let mut batch: Vec<Upsert> = vec![upsert];
                     while let Some(front) = guard.writes.front() {
@@ -191,6 +208,9 @@ pub(super) fn next_work(
         // ```ts
         // if (hasReadAhead) return { kind: "readAhead" };
         // ```
+        if wants_relock {
+            return NextWork::RelockSlice;
+        }
         if has_read_ahead {
             return NextWork::ReadAhead;
         }

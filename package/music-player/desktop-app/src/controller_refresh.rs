@@ -131,15 +131,21 @@ use crate::disk_view::RealDisk;
 /// ```
 use crate::measure::spawn_queue_measurement;
 /// What:
-/// `use crate::playback::expand_paths;` imports the function that walks folders and lists the audio files in them.
+/// `use crate::scan_stream::{BatchListener, FolderEntry, scan_streaming};` imports the folder walk that reports each
+/// folder's own listing metadata while it walks.
 /// Why:
-/// a full rescan needs the whole walk once.
+/// a full rescan reuses the size and time the walk already read for every track,
+/// so the cache actor compares them with its catalog instead of statting each track again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { expandPaths } from "./playback";
+/// import { type BatchListener, type FolderEntry, scanStreaming } from "./scan_stream";
 /// ```
-use crate::playback::expand_paths;
+use crate::scan_stream::{
+    BatchListener,
+    FolderEntry,
+    scan_streaming,
+};
 /// What:
 /// `use crate::refresh_coalescer::{Files, Launch, Work};` imports three types from `src/refresh_coalescer.rs`:
 /// the files a sweep looks at,
@@ -187,6 +193,53 @@ use crate::sweep_report::SweepJob;
 /// import { locate } from "./walk_order";
 /// ```
 use crate::walk_order::locate;
+
+/// What:
+/// `struct RescanListingReporter` receives each folder's listing during a full rescan walk and queues its page rows
+/// to the cache actor.
+/// Why:
+/// the rescan walk already read every file's size and time;
+/// forwarding them lets the actor compare its catalog without a stat per track.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class RescanListingReporter implements BatchListener {
+///   constructor(private root: string, private cache: CacheHandle) {}
+///   onBatch(_batch: string[]): void {}
+///   onFolderComplete(folder: string, entries: FolderEntry[]): void {
+///     const chunks = pageListingChunksForFolder(this.root, folder, entries);
+///     if (chunks.length > 0) this.cache.addRescanListing(chunks);
+///   }
+/// }
+/// ```
+struct RescanListingReporter<'a> {
+    /// Root the listing rows' folder components are relative to.
+    root: &'a Path,
+    /// Cache handle that receives the rescan listing chunks.
+    cache: &'a crate::peakcache::CacheHandle,
+}
+
+/// `RescanListingReporter` receives the rescan walk's folder completions.
+impl BatchListener for RescanListingReporter<'_> {
+    /// Report one batch of found paths;
+    /// a rescan reports no batches.
+    fn on_batch(
+        &mut self,
+        _batch: &[PathBuf],
+    ) {}
+
+    /// Queue one completed folder's page listing rows for the cache actor.
+    fn on_folder_complete(
+        &mut self,
+        folder: &Path,
+        entries: &[FolderEntry],
+    ) {
+        let chunks = crate::peakcache::pages::page_listing_chunks_for_folder(self.root, folder, entries);
+        if !chunks.is_empty() {
+            self.cache.add_rescan_listing(chunks);
+        }
+    }
+}
 
 /// What:
 /// `impl Controller { ... }` opens a block of methods for the `Controller` struct.
@@ -530,18 +583,21 @@ impl Controller {
         // logger.info({ root }, "the folder is walked again and every track is refreshed");
         // ```
         tracing::info!(root = %root.display(), "the folder is walked again and every track is refreshed");
-        // What:     `let fresh: Vec<PathBuf> = expand_paths(vec![root.clone()]);` walks the folder. `vec![root.clone()]` is a macro
-        //           (the `!` marks code that expands at compile time) that builds a `Vec` holding one copy of the root;
-        //           `expand_paths` takes a `Vec<PathBuf>` by value and answers every audio file under it in queue order.
-        //           `Vec<T>` is an owned, growable list (siblings: `&[T]` is a borrowed view, `[T; N]` a fixed-size array).
-        // Why:      The walk is the source of truth for what the folder holds now. The root is copied because `expand_paths`
-        //           takes ownership of the list and the method needs `root` again.
+        // What:     Walk the root with `scan_streaming` and a `RescanListingReporter` that forwards each folder's
+        //           listing metadata to the cache actor, then returns every audio path in queue order.
+        // Why:      The walk is the source of truth for what the folder holds now, and its listing metadata lets the
+        //           actor compare catalog rows without statting each track again.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const fresh: string[] = expandPaths([root]);
+        // const reporter = new RescanListingReporter(root, this.peaks);
+        // const fresh = scanStreaming(root, Number.MAX_SAFE_INTEGER, reporter);
         // ```
-        let fresh: Vec<PathBuf> = expand_paths(vec![root.clone()]);
+        let mut reporter = RescanListingReporter {
+            root: &root,
+            cache: &self.peaks,
+        };
+        let fresh: Vec<PathBuf> = scan_streaming(&root, usize::MAX, &mut reporter);
         // What:     `if fresh.as_slice() == self.queue.tracks() { ... }` compares the two lists. `.as_slice()` views the `Vec` as
         //           a borrowed slice `&[PathBuf]`, the type `tracks()` answers, and `==` compares the slices element by
         //           element, as `JSON.stringify` equality would, not by identity.
@@ -561,17 +617,38 @@ impl Controller {
             // this.reloadCurrentWhenItsFileChanged();
             // ```
             self.reload_current_when_its_file_changed();
-            // What:     `self.request_refresh(Work::Everything);` asks for a refresh of every track. `Work::Everything` is the case
-            //           of the `Work` enum that carries no data.
-            // Why:      Any file in the queue may have been replaced while events were lost.
+            // What:     `self.request_refresh(Work::Walked(Files::default()));` asks for a refresh sweep over the whole
+            //           queue whose listings the walk just sent, with no extra files to refresh.
+            // Why:      Any file in the queue may have been replaced while events were lost, and the sweep finds it from
+            //           the walk's fresh listing without a stat per track.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // this.requestRefresh({ kind: "everything" });
+            // this.requestRefresh({ kind: "walked", files: { check: new Set(), announce: new Set() } });
             // ```
-            self.request_refresh(Work::Everything);
+            self.request_refresh(Work::Walked(Files::default()));
             return;
         }
+        // What:     `let removed` holds every old queue track that the new walk did not find.
+        // Why:      The actor must drop their catalog rows and gains so no removed track keeps a lock row or level.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const freshSet = new Set(fresh);
+        // const removed = this.queue.tracks().filter((path) => !freshSet.has(path));
+        // this.peaks.removeListings(removed);
+        // ```
+        let removed: Vec<PathBuf> = {
+            let fresh_set: HashSet<&Path> = fresh.iter().map(PathBuf::as_path).collect();
+            let mut gone: Vec<PathBuf> = Vec::new();
+            for path in self.queue.tracks() {
+                if !fresh_set.contains(path.as_path()) {
+                    gone.push(path.clone());
+                }
+            }
+            gone
+        };
+        self.peaks.remove_listings(&removed);
         // What:     `let selected_path: Option<PathBuf> = self.queue.current_path().cloned();` keeps an owned copy of the selected
         //           path, the same line as in `handle_source_changed`.
         // Why:      The selection is looked up in the new list by its path.
@@ -954,7 +1031,7 @@ impl Controller {
             // ```ts
             // const [tracks, listed, announce]: [string[], boolean, string[]] = current.work.kind === "everything" ? [...] : [...];
             // ```
-            let (tracks, listed, announce): (Vec<PathBuf>, bool, Vec<PathBuf>) = match current.work
+            let (tracks, listed, announce, refresh_extra): (Vec<PathBuf>, bool, Vec<PathBuf>, Option<Vec<PathBuf>>) = match current.work
             {
                 // What:     `Work::Everything => (self.queue.tracks().to_vec(), false, Vec::new()),` is the arm for "every track".
                 //           `.to_vec()` copies the borrowed slice into an owned `Vec`, `false` says that the list is not a subset,
@@ -965,7 +1042,32 @@ impl Controller {
                 // ```ts
                 // return [[...this.queue.tracks()], false, []];
                 // ```
-                Work::Everything => (self.queue.tracks().to_vec(), false, Vec::new()),
+                Work::Everything => (self.queue.tracks().to_vec(), false, Vec::new(), None),
+                // What:     `Work::Walked(files)` sweeps every queue track whose listing the walk just sent,
+                //           refreshing only the extra files later watcher events named.
+                // Why:      The actor already holds every track's fresh listing from the walk, so refreshing all tracks
+                //           would stat the whole library again.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // { kind: "walked", files } => {
+                //   const refresh = [...files.check].sort();
+                //   const announced = [...files.announce].filter((p) => p !== selected).sort();
+                //   return [[...this.queue.tracks()], false, announced, refresh];
+                // }
+                // ```
+                Work::Walked(files) => {
+                    let mut refresh: Vec<PathBuf> = files.check.into_iter().collect();
+                    refresh.sort();
+                    let mut announced: Vec<PathBuf> = Vec::new();
+                    for path in files.announce {
+                        if Some(&path) != selected.as_ref() {
+                            announced.push(path);
+                        }
+                    }
+                    announced.sort();
+                    (self.queue.tracks().to_vec(), false, announced, Some(refresh))
+                }
                 // What:     `Work::Files(files) => { ... }` is the arm for a listed set; it names the `Files` record `files`.
                 // Why:      Only the changed files are looked at.
                 //
@@ -1021,7 +1123,7 @@ impl Controller {
                     // ```ts
                     // return [listedFiles, true, announced];
                     // ```
-                    (listed_files, true, announced)
+                    (listed_files, true, announced, None)
                 }
             };
             // What:     `if tracks.is_empty() { next = self.refresh.finished(current.id); continue; }` handles a sweep with nothing to look at.
@@ -1059,7 +1161,13 @@ impl Controller {
             // ```ts
             // this.peaks.refreshListings(tracks);
             // ```
-            self.peaks.refresh_listings(&tracks);
+            let refresh_paths: &[PathBuf] = match refresh_extra.as_deref() {
+                Some(extra) => extra,
+                None => &tracks,
+            };
+            if !refresh_paths.is_empty() {
+                self.peaks.refresh_listings(refresh_paths);
+            }
             // What:     `spawn_queue_measurement(SweepJob { ... });` starts the background sweep. `SweepJob { ... }` builds a record with
             //           every field named: a bare name (`tracks`, `listed`, `announce`) is shorthand for `name: name`; `current: selected`
             //           names a field and a different variable; `cache: self.peaks.clone()` copies the handle to the cache (a cheap copy of

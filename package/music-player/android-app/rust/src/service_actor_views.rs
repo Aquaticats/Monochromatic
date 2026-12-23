@@ -1,16 +1,22 @@
-//! View registration,
-//! lock unlocking,
-//! and view relocking for the Android service actor.
+//! Cache unlocking and lock-attempt operations for the Android service actor.
 //!
+//! What:
+//! These methods extend `ActorState` with recording an unlock,
+//! queuing a reseal for a lock-opened secret,
+//! trying a view's time and Opus locks without starting a new generation,
+//! trying an exact listing's locks at walk end,
+//! and unlocking from the current keystore answer.
+//! Why:
 //! All methods run on the actor thread,
-//! so the view map needs no lock of its own.
+//! so the view map needs no lock of its own,
+//! while view registration and relocking live in `service_actor_view_registration.rs`.
 
 /// Import the standard I/O result type for the unlock helper.
 use std::io;
 /// Import shared ownership so the unlock closure owns its metadata copy.
 use std::sync::Arc;
 
-/// Import shared cache types used by unlock and relock.
+/// Import shared cache types used by unlock and lock attempts.
 use truepeak_core::{
     KeystoreAnswer,
     PrivacyCacheLibrary,
@@ -18,12 +24,8 @@ use truepeak_core::{
     PrivacyCacheOpened,
     PrivacyCacheUnlocked,
 };
-/// Import the view types and descriptor-backed content read.
-use crate::service_views::{
-    SharedFileOpener,
-    UnitView,
-    ViewPayload,
-};
+/// Import the descriptor-backed content read shared with view registration.
+use crate::service_views::SharedFileOpener;
 
 /// Import the actor state this module extends.
 use super::ActorState;
@@ -54,7 +56,14 @@ fn opus_content_at(
     return crate::service_views::read_opus_content(opener_ref.as_ref(), uri, file.size);
 }
 
-/// View and lock operations performed on the actor thread.
+/// Answer that no Opus lock can be resolved for an index.
+fn none_opus_content(
+    _index: usize,
+) -> Option<u128> {
+    return None;
+}
+
+/// Unlock and lock-attempt operations performed on the actor thread.
 impl ActorState {
     /// What:
     ///     `mark_opened` records a successful unlock outcome and ends any retry window.
@@ -80,7 +89,7 @@ impl ActorState {
             return false;
         }
         if let Some(secret) = unlocked.reseal {
-            self.pending_reseal = Some(secret);
+            self.request_reseal(secret);
         }
         tracing::info!(
             opened = ?unlocked.opened,
@@ -128,8 +137,8 @@ impl ActorState {
             Some(lib) => lib.cache().secret(),
             None => None,
         };
-        if secret.is_some() {
-            self.pending_reseal = secret;
+        if let Some(recovered) = secret {
+            self.request_reseal(recovered);
         }
     }
 
@@ -242,6 +251,65 @@ impl ActorState {
         }
     }
 
+    /// Try the time locks of one exact listing without starting a new generation.
+    pub(super) fn try_whole_listing_locks(
+        &mut self,
+        rows: &[PrivacyCacheListed],
+    ) -> bool {
+        if self.unlocked {
+            return true;
+        }
+        if rows.is_empty() {
+            return false;
+        }
+        let Some(lib) = self.library.as_mut() else {
+            return false;
+        };
+        let mut opus_content = none_opus_content;
+        let outcome = lib.unlock(rows, KeystoreAnswer::NeedsYou, &mut opus_content);
+        match outcome {
+            Ok(unlocked) => {
+                if !matches!(
+                    unlocked.opened,
+                    PrivacyCacheOpened::TimeLock | PrivacyCacheOpened::OpusLock
+                ) {
+                    return false;
+                }
+                let opened: bool = self.mark_opened(unlocked);
+                if opened {
+                    self.queue_reseal_for_lock();
+                }
+                return opened;
+            }
+            Err(error) => {
+                tracing::warn!(%error, "android whole-listing lock attempt at walk end failed");
+                return false;
+            }
+        }
+    }
+
+    /// Finish an unseen walk:
+    /// try its whole listing's exact locks once more,
+    /// then allow the normal unlock path to start a new generation when the keystore settled.
+    pub(crate) fn walk_ended(
+        &mut self,
+        unit: &str,
+    ) {
+        let exact_rows: Vec<PrivacyCacheListed> = self.take_walk_of(unit).unwrap_or_default();
+        if self.unlocked {
+            return;
+        }
+        if !exact_rows.is_empty() && self.try_whole_listing_locks(&exact_rows) {
+            return;
+        }
+        if self.library.is_some() && self.views.contains_key(unit) {
+            let _ = self.ensure_unlocked(Some(unit), &[]);
+        }
+        if !self.unlocked && self.keystore_settled_locked() {
+            self.answer_unlock_locked_final();
+        }
+    }
+
     /// Unlock the cache library with the stored keystore answer and any registered view's locks.
     pub(super) fn ensure_unlocked(
         &mut self,
@@ -261,6 +329,20 @@ impl ActorState {
             KeystoreAnswer::Unreachable => return false,
             other => other,
         };
+        // What:     Keep only locks allowed while a walk is pending or the platform call still runs.
+        // Why:      A Lost or unreachable answer must not roll a new generation before the exact times arrive.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if ((this.callRunning || this.hasPendingWalk()) && keystore.kind !== "opened") keystore = "needsYou";
+        // ```
+        let usable_keystore: KeystoreAnswer = if self.unlock_wait_blocked()
+            && !matches!(keystore, KeystoreAnswer::Opened(_))
+        {
+            KeystoreAnswer::NeedsYou
+        } else {
+            keystore
+        };
         let unit_key: Option<String> = match unit {
             Some(text) => Some(text.to_owned()),
             None => self.views.keys().next().cloned(),
@@ -273,7 +355,7 @@ impl ActorState {
             Some(unit_view) => !unit_view.listed.is_empty(),
             None => false,
         };
-        if !has_registered_view && !matches!(keystore, KeystoreAnswer::Opened(_)) {
+        if !has_registered_view && !matches!(usable_keystore, KeystoreAnswer::Opened(_)) {
             tracing::debug!("android cache unlock deferred until a view is registered");
             return false;
         }
@@ -293,7 +375,7 @@ impl ActorState {
         let Some(lib) = self.library.as_mut() else {
             return false;
         };
-        let outcome = unlock_with_resolver(lib, unlock_listed.as_ref(), keystore, move |index| {
+        let outcome = unlock_with_resolver(lib, unlock_listed.as_ref(), usable_keystore, move |index| {
             return opus_content_at(
                 resolver_listed.as_ref(),
                 resolver_uris.as_ref(),
@@ -313,109 +395,6 @@ impl ActorState {
                 tracing::warn!(%error, "android encrypted peak cache unlock failed; running degraded");
                 return false;
             }
-        }
-    }
-
-    /// Register one Android view and try to unlock the library from its locks.
-    pub(crate) fn register_view(
-        &mut self,
-        payload: ViewPayload,
-    ) -> bool {
-        let unit = payload.unit.clone();
-        // What:     Build the new view and take the previous view back out of the map.
-        // Why:      Comparing the two views directly avoids copying every old row's address,
-        //           metadata and page at each rescan.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const nextView = new UnitView(payload);
-        // const oldView = this.views.remove(unit);
-        // ```
-        let next_view: UnitView = UnitView::new(payload);
-        let count: usize = next_view.listed.len();
-        let old_view: Option<UnitView> = self.views.remove(&unit);
-        self.views.insert(unit.clone(), next_view);
-        // What:     Drop stale gain-table entries and restart this unit's table fill for the new view.
-        // Why:      A replaced or removed file must stop answering its old gain.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.noteGainTableViewChanged(unit, oldView);
-        // ```
-        self.note_gain_table_view_changed(&unit, old_view.as_ref());
-        tracing::info!(unit = %unit, files = count, "android cache view registered");
-        if self.unlocked {
-            return true;
-        }
-        if !self.keystore_known
-            || self.keystore_retry.is_some()
-            || (matches!(self.keystore, KeystoreAnswer::Unreachable)
-                && !self.keystore_unreachable_exhausted)
-        {
-            return self.try_locks_only(&unit);
-        }
-        return self.ensure_unlocked(Some(&unit), &[]);
-    }
-
-    /// Append fresh locks for one view after its lookups and return how many records were written.
-    pub(crate) fn finish_view(
-        &mut self,
-        unit: &str,
-    ) -> u64 {
-        if !self.unlocked && !self.ensure_unlocked(Some(unit), &[]) {
-            return 0;
-        }
-        let ActorState {
-            library,
-            views,
-            ..
-        } = self;
-        let Some(view) = views.get_mut(unit) else {
-            return 0;
-        };
-        let Some(lib) = library.as_mut() else {
-            return 0;
-        };
-        view.fill_opus_contents();
-        match lib.relock(&view.listed, &view.fresh, &view.contents) {
-            Ok(written) => {
-                view.fresh.fill(false);
-                tracing::debug!(
-                    unit,
-                    tracks = view.listed.len(),
-                    written,
-                    "android view locks updated"
-                );
-                return written;
-            }
-            Err(error) => {
-                tracing::warn!(unit, %error, "android view lock update failed");
-                return 0;
-            }
-        }
-    }
-
-    /// Record a lookup result in the matching view when one is registered.
-    pub(crate) fn observe_lookup(
-        &mut self,
-        unit: &str,
-        listed: &PrivacyCacheListed,
-        found: Option<truepeak_core::cache_flow::Track>,
-    ) {
-        if let Some(view) = self.views.get_mut(unit) {
-            view.note_lookup(listed, found);
-        }
-    }
-
-    /// Record a content ID from a write in the matching view when one is registered.
-    pub(crate) fn observe_content(
-        &mut self,
-        unit: &str,
-        listed: &PrivacyCacheListed,
-        content: u128,
-    ) {
-        if let Some(view) = self.views.get_mut(unit) {
-            view.note_content(listed, content);
         }
     }
 }

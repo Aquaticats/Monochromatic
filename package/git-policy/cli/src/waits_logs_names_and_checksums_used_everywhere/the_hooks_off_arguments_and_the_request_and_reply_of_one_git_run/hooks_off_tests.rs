@@ -453,12 +453,42 @@ fn a_configuration_query_still_reports_the_repositorys_hooks_path() {
     remove(root.as_path());
 }
 
+/// The hook events added after Git 2.56.1,
+/// which a host running that older release does not know as native events.
+const HOOK_EVENTS_ADDED_IN_GIT_2_98: &[&str] = &["receive-report"];
+
+/// The release the host Git reports,
+/// asked of the program itself.
+/// Why:
+///  An event added in 2.98.0 cannot be required of a host running 2.56.1,
+///  and only that release's own answer says which case this host is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const release = parseGitVersion(gitOutput(repo, ['--version']).stdout);
+/// ```
+fn installed_git_release(repo: &Path) -> (u64, u64, u64) {
+    let answer =
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
+            repo,
+            &["--version"],
+        );
+    assert!(answer.status.success(), "git --version");
+    return crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_version::parse_git_version(
+        answer.stdout.as_slice(),
+    )
+    .expect("the host Git names its release");
+}
+
 /// Every listed name is a hook event real Git knows:
 /// `git hook list` refuses an unknown event name.
+///  An event added in Git 2.98.0 is checked only where the host Git is that new,
+///  and the older host says in its own words that it did not check that name.
 #[test]
 fn every_listed_event_is_a_hook_event_of_real_git() {
     let root: PathBuf = fixture("hooks-off-events");
     let repo: PathBuf = repository(root.as_path(), "repo");
+    let release: (u64, u64, u64) = installed_git_release(repo.as_path());
     for event in HOOK_EVENTS {
         let listed =
             crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
@@ -466,6 +496,20 @@ fn every_listed_event_is_a_hook_event_of_real_git() {
                 &["hook", "list", event],
             );
         let text: String = String::from_utf8_lossy(&listed.stderr).into_owned();
+        if text.contains("unknown hook event") && release < (2, 98, 0) {
+            assert!(
+                HOOK_EVENTS_ADDED_IN_GIT_2_98.contains(event),
+                "{event}: unknown hook event on Git {}.{}.{}: {text}",
+                release.0,
+                release.1,
+                release.2
+            );
+            println!(
+                "Git {}.{}.{} does not know {event}, added in 2.98.0, so this control did not check that name as a native hook event",
+                release.0, release.1, release.2
+            );
+            continue;
+        }
         assert!(!text.contains("unknown hook event"), "{event}: {text}");
     }
     let unknown =
@@ -508,7 +552,10 @@ fn a_configured_hook_for_each_switched_off_event_does_not_run() {
     }
     for (index, event) in switched_off_events().enumerate() {
         let name: String = format!("named-{index}");
-        let switched = run(repo.as_path(), &["hook", "list", event]);
+        let switched = run(
+            repo.as_path(),
+            &["hook", "list", "--allow-unknown-hook-name", event],
+        );
         let shown: String = String::from_utf8_lossy(&switched.stdout).into_owned();
         assert!(
             shown.contains("event-disabled") && shown.contains(name.as_str()),
@@ -517,7 +564,7 @@ fn a_configured_hook_for_each_switched_off_event_does_not_run() {
         let plain =
             crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
                 repo.as_path(),
-                &["hook", "list", event],
+                &["hook", "list", "--allow-unknown-hook-name", event],
             );
         let plain_shown: String = String::from_utf8_lossy(&plain.stdout).into_owned();
         assert!(

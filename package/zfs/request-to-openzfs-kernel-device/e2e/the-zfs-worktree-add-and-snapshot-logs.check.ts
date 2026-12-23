@@ -16,6 +16,7 @@ import { join, } from 'node:path';
 
 import { refuseAnotherRepositoryForTheWrapperTests, } from './build-the-wrapper-tests-in-the-guest.ts';
 import { checkBatchLog, } from './fixture.run-the-zfs-snapshot-batch-tests.ts';
+import { checkSweepLog, } from './fixture.run-the-zfs-sweep-guest-tests.ts';
 import { checkAddLog, } from './fixture.run-the-zfs-worktree-add-tests.ts';
 import { useTheHomeACheckWritesUnder, } from './fixture.the-home-a-check-writes-under.ts';
 
@@ -118,7 +119,7 @@ async function check({
   lines,
   expected,
 }: {
-  readonly role: 'checkout' | 'account' | 'batch';
+  readonly role: 'checkout' | 'account' | 'batch' | 'sweep';
   readonly lines: readonly string[];
   readonly expected: number;
 },): Promise<void> {
@@ -143,7 +144,9 @@ async function check({
   /**
    The real guest uses the same shell and exits on the first missing row.
    */
-  const steps = role === 'batch' ? checkBatchLog() : checkAddLog(role,);
+  const steps = (role === 'batch')
+    ? checkBatchLog()
+    : ((role === 'sweep') ? checkSweepLog() : checkAddLog(role,));
   /**
    A command that cannot start must never count as an expected refusal.
    */
@@ -214,6 +217,24 @@ const batch = [
   'MEASUREMENT held-snapshot=held@s2 submitted=["held@s1", "held@s2"] live=["held@s2"] unreported=unknown',
 ];
 
+/**
+ The three tests of the root sweep's guest module, each with its pass row, and the refusal markers of the branch's
+ slot-contents case.
+ */
+const sweepPrefix = '        PASS [   0.20s] (1/3) monochromatic-git-policy-cli::native_binary zfs_sweep_guest::';
+const sweep = [
+  `${sweepPrefix}a_clones_line_is_found_by_its_whole_name_and_never_by_a_longer_name_that_holds_it`,
+  `${sweepPrefix}a_slot_folder_holding_files_is_refused_and_left_uncovered`,
+  `${sweepPrefix}the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch`,
+  'SWEEP done pool=git-policy-cli-store layout=design slot=one',
+  'SWEEP slot-files refused slot=notes recorded=false mounted=false entry=person-notes.txt',
+  'SWEEP slot-files refused slot=recorded-notes recorded=true mounted=false entry=framed-notes.txt',
+];
+/**
+ The line a sweep test prints outside the guest, which a skip guard must refuse.
+ */
+const sweepSkipped = 'SKIP worktree_clone_mount_handler::sweep_guest: CLI_GIT_ZFS_SWEEP_GUEST is unset, so this arm runs only in the throwaway mvm guest';
+
 await Promise.all([
   check({
     role: 'batch',
@@ -251,6 +272,28 @@ await Promise.all([
     expected: refused,
   },),
   check({
+    role: 'sweep',
+    lines: sweep,
+    expected: accepted,
+  },),
+  check({
+    role: 'sweep',
+    lines: [
+      ...sweep,
+      sweepSkipped,
+    ],
+    expected: refused,
+  },),
+  ...sweep.map(function omitOne(missing,) {
+    return check({
+      role: 'sweep',
+      lines: sweep.filter(function keep(row,) {
+        return row !== missing;
+      },),
+      expected: refused,
+    },);
+  },),
+  check({
     role: 'account',
     lines: [added,],
     expected: accepted,
@@ -286,7 +329,7 @@ const thisCheckout = join(
   '../../../..',
 );
 
-for (const step of ['zfs-add', 'zfs-add-arm', 'zfs-batch-arm',]) {
+for (const step of ['zfs-add', 'zfs-add-arm', 'zfs-batch-arm', 'zfs-sweep-arm',]) {
   throws(
     function anotherCheckout() {
       refuseAnotherRepositoryForTheWrapperTests({
