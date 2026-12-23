@@ -109,7 +109,7 @@ pub fn library_target_path_of(
     };
 }
 
-// The file name a row naming no file keeps from its key's last module.
+/// The file name a row naming no file keeps from its key's last module.
 fn file_name_of_key(
     key: &str,
     level: &str,

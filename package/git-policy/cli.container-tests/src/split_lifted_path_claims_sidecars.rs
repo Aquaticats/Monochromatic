@@ -23,6 +23,19 @@ use crate::split_rust_source_paths::{
 };
 /// Import this group's path records and path builder.
 use crate::split_lifted_path_claims_shapes::library_target_path_of;
+/// Import the shapes the sidecar's path and given files are read in.
+///
+/// What:
+///     `GivenFile` is one file the placing gives a library with the row or rule that placed it,
+///     and `PlacedPath` is one placed path with its shelf;
+///     their sibling loose path strings would lose the rule that placed each file.
+/// Why:
+///     a sidecar the program crate holds is followed to the path its given subject owes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GivenFile, PlacedPath } from './split-lifted-path-claims-types.ts';
+/// ```
 use crate::split_lifted_path_claims_types::{
     GivenFile,
     PlacedPath,
