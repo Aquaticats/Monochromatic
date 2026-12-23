@@ -7,8 +7,8 @@ a visible child Pi session launcher with result forwarding back into the parent 
 
 Run `spawn-pi` from a Pi session with this extension loaded,
 passing the child prompt.
-The sample shell starts in an invented project folder
-and prints the invented parent Pi session mapping the extension writes:
+The sample shell starts in an invented project folder.
+It has an invented parent Pi session mapping the extension writes:
 
 <a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-plugin/spawn/asset/readme/spawn-child.cast">
 <picture>
@@ -20,8 +20,12 @@ and prints the invented parent Pi session mapping the extension writes:
 </a>
 
 The CLI prints a spawn identifier and opens a terminal window running `pi` on that prompt.
+The recorded shell shows `notes.txt` first,
+and the forwarded answer comes from that file.
 When the child finishes,
-the parent Pi session receives the child's session details and last assistant message.
+the extension finds it on a timer and starts a turn of the parent Pi session,
+so the parent receives the child's session details and last assistant message without waiting for a tool call,
+unlike `spawn-claude`.
 
 The recordings use labelled stand-ins for `terminal-exec`,
 `pi` and a parent Pi session:
@@ -33,6 +37,7 @@ Lines from the stand-ins start with `terminal-exec (stand-in):`,
 `pi (stand-in):` or `parent pi (stand-in):`.
 The `until grep` command waits for the `pi` stand-in to write `~/stand-in.log`,
 and the `parent-pi` stand-in prints the message the parent Pi session receives.
+The parent and child session files both live under `~/.pi/agent/sessions/`.
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 
@@ -43,7 +48,7 @@ Pass `--cwd` to choose the child's working directory and `--extra-arguments` to 
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/extra-arguments-and-cwd-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/extra-arguments-and-cwd-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/extra-arguments-and-cwd-still-light.svg">
-<img src="asset/readme/extra-arguments-and-cwd-animated-light.svg" width="1024" height="376" alt="Terminal recording: spawn-pi passes a working directory and extra Pi arguments to the labelled child Pi stand-in.">
+<img src="asset/readme/extra-arguments-and-cwd-animated-light.svg" width="1024" height="310" alt="Terminal recording: spawn-pi passes a working directory and extra Pi arguments to the labelled child Pi stand-in.">
 </picture>
 </a>
 

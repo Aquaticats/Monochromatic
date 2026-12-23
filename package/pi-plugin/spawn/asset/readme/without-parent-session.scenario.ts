@@ -18,6 +18,23 @@ import type {
 const PROMPT = 'recorder@recording:~/Projects/demo$ ';
 
 /**
+ Package manifest that lets the stand-in import the built package entry.
+ */
+const STAND_IN_PACKAGE = JSON.stringify({
+  type: 'module',
+  exports: { './ts': './dist/final/node/index.mjs', },
+},);
+
+/**
+ Invented parent Pi session file content.
+ */
+const PARENT_SESSION_FILE = JSON.stringify({
+  type: 'session',
+  version: 1,
+  id: 'parent-session-01',
+},);
+
+/**
  Shell start-up that puts the labelled stand-ins first on `PATH` and enters an
  invented project folder, without any parent Pi session mapping.
 
@@ -26,12 +43,17 @@ const PROMPT = 'recorder@recording:~/Projects/demo$ ';
 function bashrcText(): string {
   return [
     '# Sample shell start-up for the recording: expose the stand-ins and enter an invented project folder.',
-    'mkdir --parents "$HOME/bin" "$HOME/stand-ins" "$HOME/Projects/demo"',
+    'mkdir --parents "$HOME/bin" "$HOME/stand-ins" "$HOME/.pi/agent/sessions" "$HOME/stand-ins/node_modules/@monochromatic-dev/pi-plugin-spawn/dist/final/node" "$HOME/Projects/demo"',
     'chmod u+x "$HOME/stand-ins/standin-pi-and-terminal.ts"',
     'ln --symbolic --force -- "$HOME/stand-ins/standin-pi-and-terminal.ts" "$HOME/bin/terminal-exec"',
     'ln --symbolic --force -- "$HOME/stand-ins/standin-pi-and-terminal.ts" "$HOME/bin/pi"',
     'ln --symbolic --force -- "$HOME/stand-ins/standin-pi-and-terminal.ts" "$HOME/bin/parent-pi"',
+    'ln --symbolic --force -- /recording/input/bin/index.mjs "$HOME/stand-ins/node_modules/@monochromatic-dev/pi-plugin-spawn/dist/final/node/index.mjs"',
+    `printf '%s\\n' '${STAND_IN_PACKAGE}' > "$HOME/stand-ins/node_modules/@monochromatic-dev/pi-plugin-spawn/package.json"`,
     'export PATH="$HOME/bin:$PATH"',
+    `printf '%s\\n' '${PARENT_SESSION_FILE}' > "$HOME/.pi/agent/sessions/parent.jsonl"`,
+    String.raw`printf '%s\n' '{"type":"session","version":1,"id":"child-session-01"}' > "$HOME/.pi/agent/sessions/child.jsonl"`,
+    String.raw`printf 'fruit: pears\n' > "$HOME/Projects/demo/notes.txt"`,
     ': > "$HOME/stand-in.log"',
     'cd "$HOME/Projects/demo"',
     '',

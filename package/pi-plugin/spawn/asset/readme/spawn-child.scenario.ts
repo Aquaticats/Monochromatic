@@ -1,6 +1,6 @@
 /**
- Records `spawn-pi` starting a child Pi session with a prompt, linked to an
- invented parent Pi session.
+ Records `spawn-pi` answering a question about an invented notes file, with the
+ labelled child session stand-in and the parent result message.
 
  The recorder checks every field when it loads this file, see
  `package/terminal-recording/recorder/README.md`.
@@ -28,21 +28,44 @@ const SESSION_MAPPING = JSON.stringify({
 },);
 
 /**
- Shell start-up that puts the labelled stand-ins first on `PATH`, records the
- invented parent Pi session and enters the invented project folder.
+ Package manifest that lets the stand-in import the built package entry.
+ */
+const STAND_IN_PACKAGE = JSON.stringify({
+  type: 'module',
+  exports: { './ts': './dist/final/node/index.mjs', },
+},);
+
+/**
+ Invented parent Pi session file content.
+ */
+const PARENT_SESSION_FILE = JSON.stringify({
+  type: 'session',
+  version: 1,
+  id: 'parent-session-01',
+},);
+
+/**
+ Shell start-up that exposes the stand-ins and package entry, records the
+ invented parent Pi session, writes the sample notes file and enters the
+ invented project folder.
 
  @returns `.bashrc` text for the sample file
  */
 function bashrcText(): string {
   return [
-    '# Sample shell start-up for the recording: expose the stand-ins and record an invented parent Pi session.',
-    'mkdir --parents "$HOME/bin" "$HOME/stand-ins" "$HOME/.pi/agent/spawn-results/.by-pid" "$HOME/Projects/demo"',
+    '# Sample shell start-up for the recording: expose the stand-ins and package entry, and record an invented parent Pi session.',
+    'mkdir --parents "$HOME/bin" "$HOME/stand-ins" "$HOME/.pi/agent/sessions" "$HOME/.pi/agent/spawn-results/.by-pid" "$HOME/stand-ins/node_modules/@monochromatic-dev/pi-plugin-spawn/dist/final/node" "$HOME/Projects/demo"',
     'chmod u+x "$HOME/stand-ins/standin-pi-and-terminal.ts"',
     'ln --symbolic --force -- "$HOME/stand-ins/standin-pi-and-terminal.ts" "$HOME/bin/terminal-exec"',
     'ln --symbolic --force -- "$HOME/stand-ins/standin-pi-and-terminal.ts" "$HOME/bin/pi"',
     'ln --symbolic --force -- "$HOME/stand-ins/standin-pi-and-terminal.ts" "$HOME/bin/parent-pi"',
+    'ln --symbolic --force -- /recording/input/bin/index.mjs "$HOME/stand-ins/node_modules/@monochromatic-dev/pi-plugin-spawn/dist/final/node/index.mjs"',
+    `printf '%s\\n' '${STAND_IN_PACKAGE}' > "$HOME/stand-ins/node_modules/@monochromatic-dev/pi-plugin-spawn/package.json"`,
     'export PATH="$HOME/bin:$PATH"',
     `printf '%s\\n' '${SESSION_MAPPING}' > "$HOME/.pi/agent/spawn-results/.by-pid/$$"`,
+    `printf '%s\\n' '${PARENT_SESSION_FILE}' > "$HOME/.pi/agent/sessions/parent.jsonl"`,
+    String.raw`printf '%s\n' '{"type":"session","version":1,"id":"child-session-01"}' > "$HOME/.pi/agent/sessions/child.jsonl"`,
+    String.raw`printf 'fruit: pears\n' > "$HOME/Projects/demo/notes.txt"`,
     ': > "$HOME/stand-in.log"',
     'cd "$HOME/Projects/demo"',
     '',
@@ -75,21 +98,21 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: 'cat ~/.pi/agent/spawn-results/.by-pid/*',
+      text: 'cat notes.txt',
     },
     {
       kind: 'waitFor',
-      text: '"sessionId":"parent-session-01"',
-      label: 'invented parent Pi session mapping',
+      text: 'fruit: pears',
+      label: 'invented notes file shown first',
     },
     {
       kind: 'waitFor',
       text: PROMPT,
-      label: 'prompt after the parent session mapping',
+      label: 'prompt after the notes file',
     },
     {
       kind: 'type',
-      text: 'spawn-pi "fix the failing test"',
+      text: 'spawn-pi "Which fruit does notes.txt list?"',
     },
     {
       kind: 'waitFor',
@@ -130,12 +153,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'waitFor',
-      text: 'parent pi (stand-in): Spawned Pi session completed',
-      label: 'forwarded result shown in the parent Pi session',
-    },
-    {
-      kind: 'waitFor',
-      text: 'parent pi (stand-in): The parser now accepts an empty line and the test passes.',
+      text: 'parent pi (stand-in): notes.txt lists pears.',
       label: 'last assistant message forwarded to the parent Pi session',
     },
     {
