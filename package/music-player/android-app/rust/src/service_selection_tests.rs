@@ -192,6 +192,15 @@ fn a_locked_selection_waits_and_opens_when_the_keystore_answers() {
         after_rx.try_recv().expect("a waiter after unlock answers true at once"),
         "a later unlock waiter answers true at once"
     );
+    let (after_open_tx, after_open_rx) = mpsc::sync_channel(1);
+    actor.open_selected_request(SEALED_PLAINTEXT.to_vec(), true, after_open_tx);
+    let after_open = after_open_rx
+        .try_recv()
+        .expect("an open request after unlock ends at once");
+    assert!(
+        matches!(after_open, SelectedOpenState::Unusable),
+        "plain bytes after unlock answer unusable without waiting"
+    );
     assert!(
         matches!(actor.selected_open_state(SEALED_PLAINTEXT), SelectedOpenState::Unusable),
         "plain bytes no generation sealed are the unusable answer once unlocked"

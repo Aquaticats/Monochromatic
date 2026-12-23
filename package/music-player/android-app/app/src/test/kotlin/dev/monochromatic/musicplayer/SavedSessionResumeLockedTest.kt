@@ -138,8 +138,14 @@ class SavedSessionResumeLockedTest {
                 gate.await()
             },
         )
+        /** Whether the waiting foreground notice was removed. */
+        var noticeRemoved: Boolean = false
         /** Answer under test. */
-        val resume = SavedSessionResume(controller = controller, source = source)
+        val resume = SavedSessionResume(
+            controller = controller,
+            source = source,
+            onNothingResumed = { noticeRemoved = true },
+        )
         /** Future media3 waits on for this Play request. */
         val future: ListenableFuture<Resumption> = resume.answerAsync(startPlayback = true)
         assertTrue("the waiting call started", waiting.await(LATCH_LIMIT_SECONDS, TimeUnit.SECONDS))
@@ -149,6 +155,7 @@ class SavedSessionResumeLockedTest {
         gate.complete(SelectionOpen.Opened(plaintext = openedBytes))
         awaitDone(future)
         assertEquals(Resumption.Resume(uri = savedUri, positionSecs = 7.25), future.get())
+        assertFalse("a resumed track keeps the waiting notice for media3's playback", noticeRemoved)
         assertEquals(listOf(savedUri to false), engine.loads)
         assertEquals(listOf(7.25), engine.seeks)
         assertFalse("the resumed load stays paused until media3 plays", engine.playing)
@@ -166,13 +173,20 @@ class SavedSessionResumeLockedTest {
             immediate = listOf(SelectionOpen.Locked),
             awaiting = { SelectionOpen.Locked },
         )
+        /** Whether the waiting foreground notice was removed. */
+        var noticeRemoved: Boolean = false
         /** Answer under test. */
-        val resume = SavedSessionResume(controller = controller, source = source)
+        val resume = SavedSessionResume(
+            controller = controller,
+            source = source,
+            onNothingResumed = { noticeRemoved = true },
+        )
         /** Future media3 waits on. */
         val future: ListenableFuture<Resumption> = resume.answerAsync(startPlayback = true)
         awaitDone(future)
         assertEquals(Resumption.NothingSaved, future.get())
         assertTrue("nothing loads for a cache that stayed locked", engine.loads.isEmpty())
+        assertTrue("a request that resumes nothing removes the waiting notice", noticeRemoved)
         assertTrue(logged(), logged().contains("play request resumes nothing: the cache stayed locked"))
     }
 
@@ -185,12 +199,19 @@ class SavedSessionResumeLockedTest {
             stored = StoredSessionRead(session = Session(), sealedSelection = null),
             immediate = listOf(SelectionOpen.Unusable),
         )
+        /** Whether the waiting foreground notice was removed. */
+        var noticeRemoved: Boolean = false
         /** Answer under test. */
-        val resume = SavedSessionResume(controller = controller, source = source)
+        val resume = SavedSessionResume(
+            controller = controller,
+            source = source,
+            onNothingResumed = { noticeRemoved = true },
+        )
         /** Future media3 waits on. */
         val future: ListenableFuture<Resumption> = resume.answerAsync(startPlayback = true)
         assertTrue("nothing saved answers at once", future.isDone)
         assertEquals(Resumption.NothingSaved, future.get())
+        assertTrue("nothing saved removes any waiting notice", noticeRemoved)
         assertTrue(engine.loads.isEmpty())
         assertTrue(logged(), logged().contains("play request resumes nothing: no session is saved"))
     }
