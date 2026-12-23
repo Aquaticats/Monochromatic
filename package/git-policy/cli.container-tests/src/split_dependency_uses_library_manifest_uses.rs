@@ -6,12 +6,9 @@
 //!  A library file can name the program through an alias or a bare import
 //!  without writing a path the code reading sees,
 //!  so every alias still needs the manifest entry that names the package.
-//!  The manifest dependency reader already owns what an entry is and its
-//!  package answer,
-//!  so this reading only classifies the entries of each standing library's
-//!  manifest.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-library-manifest-uses.ts`.
+//!  The manifest dependency reader already owns what an entry is and its package answer,
+//!  so this reading only classifies the entries of each standing library's manifest.
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-library-manifest-uses.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -22,8 +19,7 @@
 /// What:
 ///  `library_manifest_of` returns the package manifest path under one root.
 /// Why:
-///  Every lifted library's manifest is found through this single path
-///  calculation.
+///  Every lifted library's manifest is found through this single path calculation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -32,8 +28,7 @@
 use crate::split_dependency_uses_library_and_folder_readings::library_manifest_of;
 /// Import the tree-relative name helper of the assigned reading.
 /// What:
-///  `named_in_tree` turns the manifest's absolute path into the path a line
-///  about the tree prints.
+///  `named_in_tree` turns the manifest's absolute path into the path a line about the tree prints.
 /// Why:
 ///  Each recorded use names the manifest from the repository root.
 ///
@@ -48,8 +43,7 @@ use crate::split_dependency_uses_library_and_folder_readings::named_in_tree;
 ///  including the `program`,
 ///  `below` and `unplaced` values this reading answers.
 /// Why:
-///  Reusing the shared enum keeps manifest and path counts on one typed
-///  spelling and serialization.
+///  Reusing the shared enum keeps manifest and path counts on one typed spelling and serialization.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -76,8 +70,7 @@ use crate::split_library_code_uses_library_uses::{
 };
 /// Import the dependency entry record and reader.
 /// What:
-///  `dependency_lines_in` returns each dependency entry of a manifest in
-///  file order,
+///  `dependency_lines_in` returns each dependency entry of a manifest in file order,
 ///  and `DependencyEntry` carries its table,
 ///  key,
 ///  package and span flag.
@@ -98,8 +91,7 @@ use crate::split_manifest_syntax::{
 ///  `manifest_stands` tests that a manifest is a file declaring `[package]`,
 ///  and `read_text` reads its text.
 /// Why:
-///  A folder with sources and no standing manifest compiles nothing and
-///  names no dependency,
+///  A folder with sources and no standing manifest compiles nothing and names no dependency,
 ///  while a read failure must stay a refused reading.
 ///
 /// In TS you'd write (pseudocode):
@@ -116,8 +108,7 @@ use crate::split_placement_inputs::{
 ///  `Serialize` and `Deserialize` map the record's fields,
 ///  including the renamed `use` field.
 /// Why:
-///  Captured cases compare this public typed record with the TypeScript
-///  answer shape.
+///  Captured cases compare this public typed record with the TypeScript answer shape.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -195,29 +186,29 @@ pub struct LibraryManifestUse {
     pub package: String,
 }
 
-// Which of the five package uses one manifest entry makes,
-// including the crates no library of the split is.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// 'program' | 'below' | 'above' | 'own' | 'other';
-// ```
+/// Which of the five package uses one manifest entry makes,
+/// including the crates no library of the split is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// 'program' | 'below' | 'above' | 'own' | 'other';
+/// ```
 enum PackageUse {
-    // The entry names the program or a folded crate.
+    /// The entry names the program or a folded crate.
     Program,
-    // The entry names a library below its own library.
+    /// The entry names a library below its own library.
     Below,
-    // The entry names a library above its own library.
+    /// The entry names a library above its own library.
     Above,
-    // The entry names the library's own package.
+    /// The entry names the library's own package.
     Own,
-    // The entry names a crate no library of the split is.
+    /// The entry names a crate no library of the split is.
     Other,
 }
 
-// Classify one manifest entry's package against its library and the order.
-//
-// In TS you'd write (pseudocode):
+/// Classify one manifest entry's package against its library and the order.
+///
+/// In TS you'd write (pseudocode):
 // ```ts
 // function useOfPackage({ packageName, own, order, folded }) {
 //   const crate = crateOfPackage({ packageName });
@@ -250,9 +241,9 @@ fn use_of_package(
     return PackageUse::Below;
 }
 
-// Turn one manifest entry into the public record and use kind.
-//
-// In TS you'd write (pseudocode):
+/// Turn one manifest entry into the public record and use kind.
+///
+/// In TS you'd write (pseudocode):
 // ```ts
 // { use, manifest, table: entry.table, key: entry.crate, package: entry.package };
 // ```
@@ -277,8 +268,7 @@ fn use_record_of(
 ///  skips a package whose manifest does not stand,
 ///  and returns each program or below entry and each spanning entry.
 /// Why:
-///  Round five counts these manifest entries as uses of the program or a
-///  below library,
+///  Round five counts these manifest entries as uses of the program or a below library,
 ///  and a standing manifest that cannot be read is a refusal.
 ///
 /// In TS you'd write (pseudocode):

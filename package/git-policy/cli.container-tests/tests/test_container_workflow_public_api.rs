@@ -1,10 +1,8 @@
 //! What:
 //!  Controls for the workflow's public argument parser over captured cases.
 //! Why:
-//!  Callers can use `parse_test_container_workflow_arguments` without the
-//!  binary,
-//!  and its decisions must match the captured stdout prefix and
-//!  refusal sentences of the TypeScript.
+//!  Callers can use `parse_test_container_workflow_arguments` without the binary,
+//!  and its decisions must match the captured stdout prefix and refusal sentences of the TypeScript.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

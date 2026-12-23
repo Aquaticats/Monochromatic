@@ -1,12 +1,25 @@
 //! What:
 //!  The names,
 //!  paths,
-//!  time bounds and expected marker lines the adoption guest
-//!  driver and its arms share.
+//!  time bounds and expected marker lines the adoption guest driver and its arms share.
 //! Why:
 //!  The TypeScript `adoption-fixture.ts` holds one answer for every arm,
 //!  and the reference capture pins every exported value.
 
+/// Import the path segment type and the borrowed and owned path types.
+///
+/// What:
+///     `Component` is one segment of a path,
+///     `Path` is a borrowed filesystem path
+///     and `PathBuf` its owned sibling;
+///     their sibling a `String` would keep the platform separator in the path text.
+/// Why:
+///     the fixture checks each path segment of its crate folder and builds owned paths from them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join, sep } from 'node:path';
+/// ```
 use std::path::{
     Component,
     Path,

@@ -1,7 +1,6 @@
 //! What:
 //!  The Rust port of `native:install`,
-//!  which moves an installed wrapper to a released version and samples one
-//!  commit with it.
+//!  which moves an installed wrapper to a released version and samples one commit with it.
 //! Why:
 //!  A release's evidence must come from the released program,
 //!  and every refusal must print its sentence and exit one.
@@ -28,8 +27,7 @@ use git_policy_cli_container_tests::gate_verdict_constants::GATE_REFUSAL_EXIT_CO
 /// Import the install flow entry point.
 ///
 /// What:
-///     `run_install` runs the captured install flow with this process's
-///     environment,
+///     `run_install` runs the captured install flow with this process's environment,
 ///     directory,
 ///     clock and standard output.
 /// Why:
@@ -70,8 +68,7 @@ use std::process::ExitCode;
 ///  `main` runs the install and turns a refusal into exit status one.
 ///  Its sibling would return the status without printing the refusal sentence.
 /// Why:
-///  The captured `runGateMain` prints only a refusal sentence for a refusal and
-///  returns its status.
+///  The captured `runGateMain` prints only a refusal sentence for a refusal and returns its status.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

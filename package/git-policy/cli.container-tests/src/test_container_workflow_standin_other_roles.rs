@@ -1,14 +1,12 @@
 //! What:
 //!  The Cargo,
 //!  rustup,
-//!  Node resolver and dispatch side of the inert gate
-//!  test-container workflow stand-in.
+//!  Node resolver and dispatch side of the inert gate test-container workflow stand-in.
 //! Why:
 //!  Sidecar locks,
 //!  dependency stand-ins,
 //!  vendoring,
-//!  the CachyOS resolver and
-//!  the Clippy toolchain query need scripted offline answers without real
+//!  the CachyOS resolver and the Clippy toolchain query need scripted offline answers without real
 //!  tools or network access.
 //!
 //! In TS you'd write (pseudocode):
@@ -20,6 +18,19 @@
 use std::path::Path;
 /// Import exit statuses.
 use std::process::ExitCode;
+/// Import the serializer that writes each answer as JSON.
+///
+/// What:
+///     `Serialize` derives the JSON writer for a record type;
+///     its sibling `Deserialize` reads JSON,
+///     which the stand-in never does for its answers.
+/// Why:
+///     each Cargo and sidecar answer the stand-in prints is serialized from these records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.stringify(answer);
+/// ```
 use serde::Serialize;
 
 /// Import the Podman role.
@@ -40,32 +51,41 @@ use crate::test_container_workflow_standin_common::{
 /// One package entry of a sidecar lock metadata answer.
 #[derive(Serialize)]
 struct SidecarPackage {
+    /// The package name the sidecar lock metadata lists.
     name: String,
+    /// The version the sidecar lock metadata gives that package.
     version: String,
 }
 
 /// The sidecar lock metadata answer.
 #[derive(Serialize)]
 struct SidecarDocument {
+    /// Every package the sidecar lock metadata lists.
     packages: Vec<SidecarPackage>,
 }
 
 /// One package entry of a dependency stand-in metadata answer.
 #[derive(Serialize)]
 struct TargetDocument {
+    /// Every package of the stand-in metadata,
+    /// each with its targets.
     packages: Vec<TargetPackage>,
 }
 
 /// One package's target list.
 #[derive(Serialize)]
 struct TargetPackage {
+    /// Every Cargo target of one stand-in package.
     targets: Vec<Target>,
 }
 
 /// One Cargo target entry for dependency stand-ins.
 #[derive(Serialize)]
 struct Target {
+    /// The target kinds Cargo reads,
+    /// such as `lib` or `bin`.
     kind: Vec<String>,
+    /// The target's source path relative to its package.
     src_path: String,
 }
 

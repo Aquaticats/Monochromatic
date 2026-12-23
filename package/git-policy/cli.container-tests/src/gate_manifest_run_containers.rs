@@ -1,8 +1,7 @@
 //! What:
 //!  The two containers one gate run starts,
 //!  their identities,
-//!  ID files and manifest
-//!  records.
+//!  ID files and manifest records.
 //! Why:
 //!  The run ID is the evidence directory's random name,
 //!  so two gates of one package never name containers the same way,
@@ -15,17 +14,17 @@
 //! ```
 
 //! What:
-//!  `std::sync::{Arc, Mutex}` are the standard shared-ownership pointer and
-//!  mutual-exclusion lock;
+//!  `std::sync::{Arc, Mutex}` are the standard shared-ownership pointer and mutual-exclusion lock;
 //!  their siblings `Rc` and `RefCell` do not cross threads.
 //! Why:
-//!  One run's recorded IDs are shared with the manifest writer and may be updated
-//!  from both container clients.
+//!  One run's recorded IDs are shared with the manifest writer and may be updated from both container clients.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const ids = new Map<GateContainerRole, string>();
 //! ```
+/// Import the shared pointer and lock:
+/// the record of container IDs the run writes sits in an `Arc<Mutex<...>>` so the manifest builder and the running pair read it at different times.
 use std::sync::{
     Arc,
     Mutex,
@@ -46,8 +45,7 @@ use serde::Serialize;
 
 /// What:
 ///  `GateContainerRecord`,
-///  `GateContainerRole` and `GateRun` are the manifest record
-///  types.
+///  `GateContainerRole` and `GateRun` are the manifest record types.
 /// Why:
 ///  The run container list produces the manifest's typed container records.
 ///
@@ -73,8 +71,7 @@ use crate::guest_script_host_paths::basename_posix;
 /// What:
 ///  `join_posix(parts)` joins path parts with Node's POSIX rules.
 /// Why:
-///  The CID file path is joined under the evidence directory exactly as Node joins
-///  it,
+///  The CID file path is joined under the evidence directory exactly as Node joins it,
 ///  including an empty directory and a trailing slash.
 ///
 /// In TS you'd write (pseudocode):
@@ -105,8 +102,7 @@ pub const GATE_RUN_LABEL_NAME: &str = "dev.monochromatic.git-policy.gate-run";
 const GATE_CONTAINER_NAME_PREFIX: &str = "gpc-gate";
 
 /// What:
-///  What one container of a gate run is called and what proves it belongs to that
-///  run.
+///  What one container of a gate run is called and what proves it belongs to that run.
 /// Why:
 ///  Podman refuses a name another container holds,
 ///  so names and labels carry the run ID.
@@ -310,8 +306,7 @@ pub fn gate_run_id_of(evidence_directory: &str) -> String {
 /// What:
 ///  `gate_container_identity_of(run_id, role)` builds one container's name and label.
 /// Why:
-///  The role is part of the container name and the run ID is part of both name and
-///  label.
+///  The role is part of the container name and the run ID is part of both name and label.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -407,11 +402,9 @@ fn container_of(
 }
 
 /// What:
-///  `gate_run_containers_of(evidence_directory)` builds the two containers of one
-///  run.
+///  `gate_run_containers_of(evidence_directory)` builds the two containers of one run.
 /// Why:
-///  The runner names both containers from its evidence directory and records IDs
-///  through the returned handle.
+///  The runner names both containers from its evidence directory and records IDs through the returned handle.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

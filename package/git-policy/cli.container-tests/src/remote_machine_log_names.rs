@@ -1,13 +1,24 @@
 //! Log names inside a machine's shared folder and per-call tokens.
 
+/// Import the rented action type whose word becomes part of the action log's name.
 use crate::remote_machine_action_words::RentedAction;
+/// Import the file handle the call token is read from.
 use std::fs::File;
+/// Import the `Read` trait:
+/// the random bytes of the call token are read through its `read_exact` method.
 use std::io::Read;
 
+/// The prefix each action's log name begins with,
+/// followed by the action word and the call token.
 const ACTION_LOG_PREFIX: &str = "rented-action";
+/// The prefix of the log the machine's preparation writes.
 const PREPARE_LOG_PREFIX: &str = "rented-prepare";
+/// The prefix of the log a rented gate call streams.
 const GATE_STREAM_LOG_PREFIX: &str = "rented-gate-stream";
+/// The prefix of the log the commit fetch writes.
 const FETCH_LOG_PREFIX: &str = "rented-fetch";
+/// How many random bytes a call token is made of,
+/// printed as hex so two calls in one shared folder never share a log name.
 const CALL_TOKEN_BYTES: usize = 16;
 
 /// The word that tells one call from every other call.

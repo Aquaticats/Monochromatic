@@ -1,13 +1,11 @@
 //! What:
 //!  Placement-data reading,
 //!  target shelves,
-//!  decided rows and every placement
-//!  order branch checked on one disposable tree.
+//!  decided rows and every placement order branch checked on one disposable tree.
 //! Why:
 //!  The captured readings exercise planning rows and old indexes,
 //!  while decided rows,
-//!  one-target folders and whole-folder targets only stand
-//!  in a tree built with those rows,
+//!  one-target folders and whole-folder targets only stand in a tree built with those rows,
 //!  so this test names each outcome directly.
 //!
 //! In TS you'd write (pseudocode):

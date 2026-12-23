@@ -14,15 +14,62 @@
 /// Import the module index splitter,
 /// carried lines and parser.
 use crate::module_index_carried_items::carried_items_of;
+/// What:
+///  `parse_old_index` reads one old index's whole text into the items a new index is built from.
+///  Its sibling `carried_items_of` only extracts the items a split carries.
+/// Why:
+///  the splitter reads the old index once before splitting it across target folders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const parsed = parseOldIndex(text);
+/// ```
 use crate::module_index_old_index_reading::parse_old_index;
+/// What:
+///  `DeclaredModulePlacement` is one placed module with its target folder and module,
+///  `OneIndexPerTargetFolderOptions` is what one index per target folder is built from,
+///  and `one_index_per_target_folder` splits one old index across its target folders.
+///  Their sibling `parse_old_index` reads the old index rather than writing the new ones.
+/// Why:
+///  the splitter hands the old index to that function and reads its answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const indexes = oneIndexPerTargetFolder({ ... });
+/// ```
 use crate::module_index_one_index_per_target_folder::{
     DeclaredModulePlacement,
     OneIndexPerTargetFolderOptions,
     one_index_per_target_folder,
 };
+/// What:
+///  `OldItem` is one item of an old index's parsed text:
+///  a `mod` declaration or a `use` block with its lines and module.
+///  Its sibling `OldIndex` holds every item of one index in file order.
+/// Why:
+///  the splitter carries each parsed item to its target folder or refuses it by name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const item: OldItem = parsed.items[0];
+/// ```
 use crate::module_index_parts::OldItem;
 /// Import the source-placement splitter and preambles reader.
 use crate::source_move_index_dependency_order::dependency_order;
+/// What:
+///  The index list helpers:
+///  `doc_entries_of` reads an index's doc list,
+///  `doc_entry_lines` and `entry_line` build one entry's lines,
+///  `index_list_of` reads the listed names
+///  and `index_with_entries` writes a replaced list.
+///  Their sibling `index_with_list` takes an order rather than entries.
+/// Why:
+///  the leaving-folder indexes are written with these list edits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const next = indexWithEntries({ text, entries });
+/// ```
 use crate::source_move_index_file_list::{
     doc_entries_of,
     doc_entry_lines,
@@ -30,12 +77,40 @@ use crate::source_move_index_file_list::{
     index_list_of,
     index_with_entries,
 };
+/// What:
+///  `dirname` is one path's folder,
+///  `read_text_or_missing` reads a file that may be absent,
+///  `set_text_entry` sets one entry keeping its position
+///  and `sort_utf16` sorts strings by their UTF-16 code units.
+///  Their sibling the target folder's helpers describe finished indexes.
+/// Why:
+///  the planner reads the standing folder's index and keeps its text entries in order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const text = readTextOrMissing({ path });
+/// ```
 use crate::source_move_index_files_and_paths::{
     dirname,
     read_text_or_missing,
     set_text_entry,
     sort_utf16,
 };
+/// What:
+///  The target folder's file and index helpers:
+///  `files_of_target_folder` lists the files a target folder holds,
+///  `files_standing_beside` lists the files an index still lists beside it,
+///  `index_report` describes one index,
+///  `merged_index` appends carried lines to a standing index
+///  and `sentence_of_block` reads a target block's sentence for one file.
+///  Their sibling `source_move_index_file_list` edits the index text itself.
+/// Why:
+///  the planner builds its reports and merged texts from these answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const files = filesOfTargetFolder({ ... });
+/// ```
 use crate::source_move_index_target_folder_files::{
     files_of_target_folder,
     files_standing_beside,
@@ -52,11 +127,72 @@ use crate::source_move_index_types::{
     TargetFolderFile,
     TheIndexesAnswer,
 };
+/// What:
+///  `FilePlacement` is one placed file's source,
+///  target folder and module.
+///  Its sibling `PlacementAnswer` holds every placement of one read.
+/// Why:
+///  the leaving files' target folders decide where each old index item lands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const placement: FilePlacement = answer.placements[0];
+/// ```
 use crate::source_placement::FilePlacement;
+/// What:
+///  `TheGroupOfEachTargetFolder` is the recorded group of every target folder a move writes to.
+///  Its sibling `FilePlacement` carries one file's shelf rather than each folder's group.
+/// Why:
+///  each leaving file's index sentence is chosen from the group record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const group: TheGroupOfEachTargetFolder = { ... };
+/// ```
 use crate::source_placement_group_record::TheGroupOfEachTargetFolder;
+/// What:
+///  `preambles_of` lists the preamble lines each target folder's index starts with.
+///  Its sibling `carried_lines_of` lists the lines an old index carries to another folder.
+/// Why:
+///  each leaving file's index starts with its target folder's preambles.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const preambles = preamblesOf({ placements, group });
+/// ```
 use crate::source_placement_the_modules_an_old_index_declares::preambles_of;
+/// What:
+///  `BTreeMap` is a sorted map from one target folder to its index text or report.
+///  Its sibling `HashMap` would give those entries no stable order.
+/// Why:
+///  the leaving files' indexes are collected keyed by target folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const reports = new Map<string, IndexReport>();
+/// ```
 use std::collections::BTreeMap;
+/// What:
+///  `BTreeSet` is a sorted set of written names or folders.
+///  Its sibling `HashSet` would give those names no stable order.
+/// Why:
+///  the planner keeps each written folder once while it splits the index.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const written = new Set<string>();
+/// ```
 use std::collections::BTreeSet;
+/// What:
+///  `Path` is a borrowed filesystem path.
+///  Its sibling `PathBuf` is owned and would outlive the call that built it.
+/// Why:
+///  the input holds the crate root as a borrowed path for the one plan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const crateRoot: string = '...';
+/// ```
 use std::path::Path;
 
 /// The inputs of the leaving-folder indexes planner.

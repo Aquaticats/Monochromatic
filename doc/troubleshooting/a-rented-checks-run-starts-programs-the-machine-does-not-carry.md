@@ -70,7 +70,8 @@ stand-in's search path as the stand-in's own folder,
 then `/usr/bin:/bin`.
 The Rust move tests replay the same captured cases with native stand-ins under
 `package/git-policy/cli.container-tests/tests/source_move_*.rs`
-and `source_placement_*.rs`, and start no `node`.
+and `source_placement_*.rs`,
+and start no `node`.
 Here `/usr/bin/node` answers,
 so `env node` starts the image's own Node and the suites pass.
 A rented machine keeps the pinned release under `~/git-policy-cli-rented/node`
@@ -128,7 +129,8 @@ pants --no-pantsd run //package/git-policy/cli.container-tests:test.selected -- 
 The Rust move controls replay the captured cases with native stand-ins.
 The preparation controls in
 `package/git-policy/cli.container-tests/tests/remote_prepare_script_terms_tests.rs`
-hold the script's linter download, its pinned row and the search path holding `/usr/local/bin`,
+hold the script's linter download,
+its pinned row and the search path holding `/usr/local/bin`,
 and the formatter component `rustfmt` in the toolchain the shared preparation installs.
 
 The gate-preparation cases hold the script's lock linter download with that archive's digest

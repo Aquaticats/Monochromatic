@@ -1,9 +1,14 @@
 //! What:
 //!  The typed allow-list change set and the narrow input records the allow-list port reads.
 //! Why:
-//!  The allow-list family reports changed lines, proofs, graph edges and link moves through
-//!  one wire shape, and its functions read placements, source texts, folder paths and group records.
-//!  The wider source-move model is owned elsewhere, so this module keeps only the records this group needs.
+//!  The allow-list family reports changed lines,
+//!  proofs,
+//!  graph edges and link moves through one wire shape,
+//!  and its functions read placements,
+//!  source texts,
+//!  folder paths and group records.
+//!  The wider source-move model is owned elsewhere,
+//!  so this module keeps only the records this group needs.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -19,7 +24,8 @@ use crate::source_move_allow_collections::OrderedStringSet;
 /// Import the group record types the path rules read.
 use crate::source_placement_group_record::TheGroupOfEachTargetFolder;
 
-/// One moved path, each end under the crate's root.
+/// One moved path,
+/// each end under the crate's root.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -44,7 +50,8 @@ pub struct MovedPath {
 pub struct AddedAllowLine {
     /// The line as it now stands.
     pub line: String,
-    /// The files that make the use, named as the tree held them before the move.
+    /// The files that make the use,
+    /// named as the tree held them before the move.
     pub used_by: Vec<String>,
     /// Where the same use stood before the move.
     pub stood_before: Vec<String>,
@@ -107,7 +114,8 @@ pub struct PlannedAllowList {
     pub report: AllowListReport,
 }
 
-/// One line a fan-out wrote, with the proof of each added line.
+/// One line a fan-out wrote,
+/// with the proof of each added line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -121,7 +129,8 @@ pub struct AllowLineAnswer {
     pub added: Vec<AddedAllowLine>,
 }
 
-/// The answer of the allow-list line reading, including its no-answer sentinel.
+/// The answer of the allow-list line reading,
+/// including its no-answer sentinel.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -131,9 +140,33 @@ pub struct AllowLineAnswer {
 #[serde(untagged)]
 pub enum AllowLineResult {
     /// A branch answered the line.
-    Answered(AllowLineAnswer),
+    Answered(
+        /// What:
+        ///     `AllowLineAnswer` is the lines a branch wrote and the proofs it kept beside them.
+        ///     Its sibling `NoAllowLineAnswer` says no branch matched the line at all.
+        /// Why:
+        ///     a `serde(untagged)` serialisation then writes the answer's own object shape.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// type AllowLineResult = AllowLineAnswer;
+        /// ```
+        AllowLineAnswer,
+    ),
     /// No branch answered the line.
-    NotThisLine(NoAllowLineAnswer),
+    NotThisLine(
+        /// What:
+        ///     `NoAllowLineAnswer` is the sentinel value a branch returns when the line is not its shape.
+        ///     Its sibling an `Option` would serialise as `null` rather than the sentinel the fixtures compare.
+        /// Why:
+        ///     dispatch moves on to the next branch only on this value.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// type NoAllowLineAnswer = 'NO_ALLOW_LINE_ANSWER';
+        /// ```
+        NoAllowLineAnswer,
+    ),
 }
 
 /// The explicit spelling of the TypeScript no-answer sentinel.
@@ -144,7 +177,8 @@ pub enum AllowLineResult {
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct NoAllowLineAnswer {
-    /// The sentinel description, matching the captured corpus.
+    /// The sentinel description,
+    /// matching the captured corpus.
     pub sentinel: String,
 }
 

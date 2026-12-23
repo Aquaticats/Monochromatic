@@ -168,7 +168,11 @@ pub struct HistoryCommit {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum MergeOutcome {
     /// Clean merge bytes.
-    Merged(Vec<u8>),
+    Merged(
+        /// The merged file's bytes,
+        /// owned because the merge command's own output is gone once it ended.
+        Vec<u8>,
+    ),
     /// Conflicting changes,
     /// when `git merge-file` exits non-zero.
     Conflict,

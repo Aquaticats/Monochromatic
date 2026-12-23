@@ -7,7 +7,8 @@
 //! or the process holding its pipe is killed.
 //! Why:
 //! These are the Windows worker promises in the accepted design,
-//! and only real processes, pipes and a throwaway repository on Windows show them.
+//! and only real processes,
+//! pipes and a throwaway repository on Windows show them.
 
 mod windows_worker_start_and_end_fixtures;
 
@@ -62,7 +63,8 @@ use std::process::{
 
 /// Import the buffered-read trait and reader for the worker's standard output.
 /// What:
-/// `BufRead` gives `lines` and `read_line`, and `BufReader` buffers the pipe for those reads.
+/// `BufRead` gives `lines` and `read_line`,
+/// and `BufReader` buffers the pipe for those reads.
 /// Why:
 /// The worker prints the results folder path on its first line and one result line for each stored result.
 ///
@@ -103,7 +105,8 @@ use std::thread;
 /// What:
 /// `Duration` is a span of time used for bounded receives and process waits.
 /// Why:
-/// No test may wait forever for a line, a marker or an exit.
+/// No test may wait forever for a line,
+/// a marker or an exit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -126,9 +129,11 @@ use async_prompt::keeping_results_for_a_prompt::reading_writing_and_removing_res
 /// Import the fixture types and process helpers.
 /// What:
 /// `WindowsWorkerScratch` makes disposable Windows folders and an environment,
-/// and `wait_until`, `wait_for_marker_lines` and `process_is_alive` observe files and processes.
+/// and `wait_until`,
+/// `wait_for_marker_lines` and `process_is_alive` observe files and processes.
 /// Why:
-/// Every test uses disposable folders, helper roles and bounded waits.
+/// Every test uses disposable folders,
+/// helper roles and bounded waits.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -168,7 +173,9 @@ const LINE_DEADLINE: Duration = Duration::from_secs(10);
 /// What:
 /// Builds the minimal configuration with a git-status line and the slow helper segment.
 /// `escaped_test_binary` is the test executable path already escaped for a JSON string.
-/// `String` owns the assembled JSONC text (sibling: `&str`, borrowed).
+/// `String` owns the assembled JSONC text (sibling:
+/// `&str`,
+/// borrowed).
 /// Why:
 /// The git-status result must arrive while the slow helper keeps the worker alive for inspection and render.
 ///
@@ -269,10 +276,14 @@ fn lines_from(stdout: std::process::ChildStdout) -> mpsc::Receiver<String> {
 
 /// What:
 /// Starts the real `async-prompt start` worker with the fixture's pipes and environment.
-/// `Command` is configured from `binary`, `folder` and the scratch environment.
-/// `(Child, ChildStdin, mpsc::Receiver<String>)` is the worker, its kept standard-input pipe and its stdout lines.
+/// `Command` is configured from `binary`,
+/// `folder` and the scratch environment.
+/// `(Child, ChildStdin, mpsc::Receiver<String>)` is the worker,
+/// its kept standard-input pipe and its stdout lines.
 /// Why:
-/// The test must hold the worker's standard input open, read its standard output, and close the input to end it.
+/// The test must hold the worker's standard input open,
+/// read its standard output,
+/// and close the input to end it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -363,7 +374,8 @@ fn start_worker(
 struct RunningChildGuard {
     /// The started child this guard owns.
     child: Child,
-    /// Whether the test already waited for the child, so drop does not wait again.
+    /// Whether the test already waited for the child,
+    /// so drop does not wait again.
     waited: bool,
 }
 
@@ -387,7 +399,8 @@ impl RunningChildGuard {
 
     /// What:
     /// Waits for this child to exit with a bounded deadline and reaps it.
-    /// `ExitStatus` is the child's ending; its sibling `()` would not show a failure status.
+    /// `ExitStatus` is the child's ending;
+    /// its sibling `()` would not show a failure status.
     /// Why:
     /// The test must see the child process end after standard input closes or its pipe holder is killed.
     ///
@@ -497,7 +510,8 @@ fn parse_slow_pids(marker_text: &str) -> (u32, u32) {
     return (slow_parent, slow_child);
 }
 
-/// A fresh git-status result reaches standard output and its results folder while a slow segment runs, and render shows it.
+/// A fresh git-status result reaches standard output and its results folder while a slow segment runs,
+/// and render shows it.
 #[test]
 fn results_reach_standard_output_and_render_from_a_real_git_status() {
     // `WindowsWorkerScratch::new` makes the disposable Windows folders and environment.
@@ -595,7 +609,8 @@ fn results_reach_standard_output_and_render_from_a_real_git_status() {
         .get("git-status")
         .expect("the git-status result is stored in the results folder");
     // `assert_eq!` checks the real `git status` text from the throwaway repository.
-    assert_eq!(status_text, "main untracked 1");
+    // The untracked file draws Starship's untracked mark.
+    assert_eq!(status_text, "?");
     // `slow_marker_text` reads the slow helper's process and grandchild numbers.
     let slow_marker_text: String = wait_for_marker_lines(&slow_marker, 1);
     // `(slow_parent, slow_child)` names both descendants the worker started.
@@ -647,7 +662,7 @@ fn results_reach_standard_output_and_render_from_a_real_git_status() {
         String::from_utf8_lossy(&render_output.stderr)
     );
     assert!(
-        render_stdout.contains("main untracked 1"),
+        render_stdout.contains('?'),
         "render shows the stored git-status result, got: {render_stdout:?}"
     );
     // What:
@@ -804,7 +819,8 @@ fn worker_and_descendants_end_when_the_pipe_holder_is_killed() {
 /// What:
 /// The test entry point the parent's spawned pipe-holder helper runs.
 /// Why:
-/// One test binary plays the pipe holder in its own process, and this test does nothing in an ordinary run.
+/// One test binary plays the pipe holder in its own process,
+/// and this test does nothing in an ordinary run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -819,7 +835,8 @@ fn windows_worker_helper_pipe_holder() {
 /// What:
 /// The test entry point the worker runs as its configured slow segment and grandchild.
 /// Why:
-/// One test binary plays the slow process and its child, and this test does nothing in an ordinary run.
+/// One test binary plays the slow process and its child,
+/// and this test does nothing in an ordinary run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

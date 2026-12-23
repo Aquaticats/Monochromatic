@@ -73,8 +73,8 @@ export type WhatARunSettles = {
  Settles what a run decides before it starts Pi, and refuses a run that may not start at all.
 
  The order of the refusals is the order of their cost: a free-form argument that resumes a session this package cannot mask is read
- off the command line before anything is made, the run folder is refused before the temporary folder is made inside it, and the wall
- limit is checked before any deadline is computed from it.
+ off the command line before anything is made, and the run folder is refused before the temporary folder is made inside it. The wall
+ limit was checked by the driver's option parser before this step.
 
  @param options - options of this run
 
@@ -84,8 +84,7 @@ export type WhatARunSettles = {
  @returns the folder Pi writes its temporary files in with the short path its programs are handed, the moment the run must be over,
  the moment it began, and the folder its messages arrive in
 
- @throws DriverOptionsError when a free-form Pi argument resumes a session this package cannot mask before Pi reads it, or when the
- wall limit is not a number of seconds whose milliseconds stay finite
+ @throws DriverOptionsError when a free-form Pi argument resumes a session this package cannot mask before Pi reads it
 
  @throws NestedDriverError when a Pi that a driver runs started this driver
 
@@ -147,9 +146,6 @@ export async function whatARunSettlesBeforeItStartsPi(
    The wall limit in milliseconds, which is what every deadline and timer is computed from.
    */
   const wallMilliseconds = options.wallSeconds * MILLISECONDS_PER_SECOND;
-  if ((!Number.isFinite(wallMilliseconds,)) || (!Number.isFinite(Date.now() + wallMilliseconds,))) {
-    throw new DriverOptionsError(`--wall-seconds must be a number of seconds whose milliseconds stay finite; it was "${String(options.wallSeconds,)}".\nUsage: ${DRIVER_USAGE}`,);
-  }
   // The git a session would run is asked by the launcher that builds the session's environment, and only there: the owner's
   // decision on issue 1768 is "Launcher preflight only", taken over also closing a hole in the shell-command analyzer's PATH
   // prefixes (doc/handover/cli-git-rust-implementation.md, the answers of 2026-11-11T16:35-05:00). A driver started by hand

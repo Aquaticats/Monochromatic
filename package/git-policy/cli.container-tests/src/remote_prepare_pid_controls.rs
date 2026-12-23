@@ -1,8 +1,7 @@
 //! What:
 //!  Reading one nextest call's answer for one PID-namespace control and running all four.
 //! Why:
-//!  A control counts passed only with exactly one PASS line ending in its own name and no
-//!  failure line,
+//!  A control counts passed only with exactly one PASS line ending in its own name and no failure line,
 //!  and a failed call reports its own panic line rather than only the runner summary.
 //!  Captured from `package/git-policy/cli/bin/native-rented-gate-pid-namespace-controls.ts`.
 //!

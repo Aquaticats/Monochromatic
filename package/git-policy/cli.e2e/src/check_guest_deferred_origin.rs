@@ -1,6 +1,5 @@
 //! What:
-//!  The reusable deferred-origin guest driver behind the
-//!  `check_guest_deferred_origin` executable.
+//!  The reusable deferred-origin guest driver behind the `check_guest_deferred_origin` executable.
 //! Why:
 //!  The TypeScript driver validates its step and backend,
 //!  makes its log folder,
@@ -8,8 +7,7 @@
 //!  prepare,
 //!  run and destroy order,
 //!  and reports the first refusal after destruction.
-//!  This module keeps that
-//!  order and its messages over the shared guest operations.
+//!  This module keeps that order and its messages over the shared guest operations.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -50,6 +48,18 @@ use std::path::{
 /// import { mkdir } from 'node:fs/promises';
 /// ```
 use std::fs::DirBuilder;
+/// Import the Unix extension trait that states a directory builder's permission bits.
+/// What:
+///     `DirBuilderExt` is the trait whose `mode` sets the permission bits on a `DirBuilder` before it creates a folder;
+///     plain `std::fs::create_dir_all` takes no mode.
+/// Why:
+///     `make_log_folder` builds its folder with `FOLDER_MODE`,
+///     which needs this trait in scope.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await mkdir(path, { recursive: true, mode: 0o700 });
+/// ```
 use std::os::unix::fs::DirBuilderExt;
 
 /// Import the shared folder mode and chosen guest record.
@@ -57,14 +67,25 @@ use std::os::unix::fs::DirBuilderExt;
 ///     `FOLDER_MODE` is `0700` and `GuestChosen` holds the name and log folder
 ///     (sibling `GuestFacts` adds no extra field but is for host commands).
 /// Why:
-///     The log folder gets the same mode and the steps receive one chosen
-///     record.
+///     The log folder gets the same mode and the steps receive one chosen record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { FOLDER_MODE } from './mvm-guest-bounds.ts';
 /// ```
 use git_policy_cli_container_tests::guest_options_bounds::FOLDER_MODE;
+/// Import the chosen guest name and log folder record.
+/// What:
+///     `GuestChosen` holds the guest's name and the log folder,
+///     the values every step names its guest and logs by.
+/// Why:
+///     `run_deferred_origin_command` builds one such record for the steps it dispatches,
+///     and `DeferredOriginRunSteps` hands it to the shared lifecycle.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestChosen } from './mvm-guest-guest-facts.ts';
+/// ```
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
 
 /// Import the shared whole-run lifecycle,
@@ -77,8 +98,7 @@ use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
 /// `GuestRunReporter` receives keep,
 /// no-destroy and destruction-failed lines.
 /// Why:
-///     The TypeScript `all` step delegates the same lifecycle and its
-///     destruction rules.
+///     The TypeScript `all` step delegates the same lifecycle and its destruction rules.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -96,8 +116,7 @@ use git_policy_cli_container_tests::guest_execution_whole_run::{
 ///     `ProgramRunner` runs step commands;
 /// `GuestBackend` selects `mvm` words
 ///     and hostname rule;
-/// `GuestScriptRefusal` carries the refusal name and
-///     sentence.
+/// `GuestScriptRefusal` carries the refusal name and sentence.
 /// Why:
 ///     Every step takes the injected runner and resolved backend.
 ///
@@ -106,7 +125,33 @@ use git_policy_cli_container_tests::guest_execution_whole_run::{
 /// import type { GuestBackend } from './mvm-guest-backend.ts';
 /// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunner;
+/// Import the resolved guest backend record.
+/// What:
+///     `GuestBackend` names the backend,
+///     its `mvm` argument words,
+///     its hostname rule and the account its root words run as.
+/// Why:
+///     `run_deferred_origin_command` resolves one and passes it to every step and to the whole-run step set.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestBackend } from './mvm-guest-backend.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_backend::GuestBackend;
+/// Import the typed refusal every guest helper returns.
+/// What:
+///     `GuestScriptRefusal` keeps the original error class,
+///     `GuestDriverError` or a plain `Error`,
+///     beside the exact sentence a person reads.
+/// Why:
+///     `run_deferred_origin_command` and the step set answer `Result<_, GuestScriptRefusal>`,
+///     so a backend refusal,
+///     an unknown step or a failed step reaches the caller with the class and words the ported tests assert.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new Error("unknown step 'no-such-step'; use create, prepare, run, destroy or all");
+/// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 
 /// Import the shared-folder preparation state the run step passes on.
@@ -138,7 +183,35 @@ use crate::check_guest_deferred_origin_command::{
     backend_from_command,
     options_from_command,
 };
+/// Import the record the process environment facts are read into.
+/// What:
+///     `DeferredOriginEnvironment` owns the optional `MVM_BACKEND` word,
+///     the account home folder and the optional `MVM_PROVIDER_RECORDS_DIR` word,
+///     and resolves a virtual provider's record through them.
+/// Why:
+///     The command takes that record instead of reading the process itself,
+///     so tests supply a disposable home and override without changing process variables.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { DeferredOriginEnvironment } from './check-guest-deferred-origin-environment.ts';
+/// ```
 use crate::check_guest_deferred_origin_environment::DeferredOriginEnvironment;
+/// Import the two step functions the command dispatches to.
+/// What:
+///     `run_recipe_step` runs one ZFS guest recipe step (create,
+///     prepare or destroy);
+///     `run_deferred_origin_arm` removes and fills the snapshot folder,
+///     pushes it,
+///     builds and runs the guest arm and judges its pulled log.
+/// Why:
+///     `run_deferred_origin_command` calls the first for the three recipe steps and the second for the `run` step and the
+///     `all` lifecycle.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runDeferredOriginArm, runRecipeStep } from './check-guest-deferred-origin-run.ts';
+/// ```
 use crate::check_guest_deferred_origin_run::{
     run_deferred_origin_arm,
     run_recipe_step,
@@ -183,12 +256,23 @@ pub enum DeferredOriginStep {
     All,
 }
 
+/// What:
+///     `impl DeferredOriginStep` gives the step enum its one lookup:
+///     `of(word)` maps a command word to the step it names
+///     or answers `None` for any other word.
+/// Why:
+///     `run_deferred_origin_command` refuses a word outside the five steps with the exact TypeScript sentence before it
+///     makes any log folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const step = steps[chosen.step];
+/// ```
 impl DeferredOriginStep {
     /// What:
     ///  The known step one command word names,
     ///  or `None` for any other word;
-    ///  `Option<DeferredOriginStep>` carries absence (sibling `Result` would
-    ///  add an unused error channel).
+    ///  `Option<DeferredOriginStep>` carries absence (sibling `Result` would add an unused error channel).
     /// Why:
     ///  A command word outside the five steps is refused with the exact
     ///  TypeScript sentence before any log folder is made.
@@ -220,8 +304,7 @@ impl DeferredOriginStep {
 ///
 /// The TypeScript driver resolves `../target/deferred-origin-guest-logs`
 /// from its own `e2e` folder inside `package/git-policy/cli`,
-/// so the path is
-/// built from this crate's manifest folder beside that package.
+/// so the path is built from this crate's manifest folder beside that package.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -312,8 +395,7 @@ fn make_log_folder(path: &str) -> Result<(), GuestScriptRefusal> {
 ///  `Runner` is a type parameter so the production supervisor and a scripted
 ///  runner both fit (siblings concrete runner structs would fix one).
 /// Why:
-///  The shared lifecycle calls these four steps in order and destroys the
-///  guest after a refused preparation or arm.
+///  The shared lifecycle calls these four steps in order and destroys the guest after a refused preparation or arm.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -332,6 +414,23 @@ struct DeferredOriginRunSteps<'scope, Runner: ProgramRunner> {
     prepared: &'scope mut PreparedGuests,
 }
 
+/// What:
+///     `impl<Runner: ProgramRunner> GuestRunStepSet for DeferredOriginRunSteps<'_, Runner>` supplies the four steps the
+///     shared whole-run lifecycle calls:
+///     create,
+///     prepare,
+///     `work` (the arm) and destroy,
+///     each through the run's runner,
+///     backend and prepared state.
+/// Why:
+///     The lifecycle can then run create,
+///     prepare,
+///     work and destroy in order and still destroy the guest after a refused preparation or arm.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const steps = { create, prepare, work: run, destroy };
+/// ```
 impl<Runner: ProgramRunner> GuestRunStepSet for DeferredOriginRunSteps<'_, Runner> {
     /// Create the guest through the shared recipe step.
     fn create(

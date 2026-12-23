@@ -584,7 +584,8 @@ No review reply was posted.
 ### Maintainer review and JVM checks on 2026-12-21T11:48:15-05:00
 
 The owner asked,
-"Maintainer responded to uniffi. Do what we need."
+"Maintainer responded to uniffi.
+Do what we need."
 [The review][loader-review] asked for [JNI-specific documentation][manual-request]
 and [questioned the value of the template tests][test-question].
 Codex pushed [the revision][loader-revision] to the existing pull request.
@@ -638,7 +639,10 @@ Codex checked the rendered manual and changelog,
 `cargo fmt --all --check` and
 `cargo clippy --locked --package uniffi-bindgen-kotlin-jni --all-targets -- -D warnings`.
 The music player still pins the first fork commit.
-The owner chose "A. Post the reply (Recommended)." and "A. Request another review (Recommended)."
+The owner chose "A.
+Post the reply (Recommended)."
+and "A.
+Request another review (Recommended)."
 Codex posted [the approved reply][loader-reply] on 2026-12-21T11:53:13-05:00
 and verified the published text and links on GitHub.
 The owner authorized requesting another review after CI passes if the reviewer has not already reviewed this revision.
@@ -667,7 +671,8 @@ so Codex did not send a second review request.
 [Copilot suggested an in-tree test][loader-coverage] for the private copy.
 Codex kept the end-to-end check in the reproduction given the maintainer's concern about the cost of adding it.
 
-The owner chose "A. Squash and preserve the old tip (Recommended)."
+The owner chose "A.
+Squash and preserve the old tip (Recommended)."
 Codex replaced the pull request commits with [one commit][squashed-loader]
 and saved the approved tip under [an archive tag on the fork][loader-archive] in the same atomic push.
 The push required the branch to still point at the reviewed commit and the new tag to be absent.

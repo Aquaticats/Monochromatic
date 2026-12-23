@@ -1,12 +1,15 @@
 # Second round, designs D1 and D2 (Claude)
 
-[Design G](design-g.md) replaces these. What is said here about protecting the pop-up by its rights was tested and is wrong.
+[Design G](design-g.md) replaces these.
+What is said here about protecting the pop-up by its rights was tested and is wrong.
 
 Written to [the second brief](brief-second-round.md).
 
 ## D1: answer the list
 
-`wfwc` shows what was refused, numbered. The person answers by number or by file name.
+`wfwc` shows what was refused,
+numbered.
+The person answers by number or by file name.
 
 ```text
 # D1 commands
@@ -154,25 +157,44 @@ wfwc undo                 take back the last change, for one minute
   Done. Changed your mind? wfwc undo works for one minute.
 ```
 
-- A rule covers a file or a folder. Everything else about it is the same: allow, block, edit, delete, undo.
+- A rule covers a file or a folder.
+  Everything else about it is the same:
+  allow,
+  block,
+  edit,
+  delete,
+  undo.
 - The one Windows rule per program that a folder needs is never listed by itself.
-- The closest answer wins: a program's own answer beats its folder's, and an inner folder's beats an outer one's.
-  Windows lets a block beat an allow, so `wfwc` first removes the folder's block for that one program,
+- The closest answer wins:
+  a program's own answer beats its folder's,
+  and an inner folder's beats an outer one's.
+  Windows lets a block beat an allow,
+  so `wfwc` first removes the folder's block for that one program,
   then adds the allow.
-- The folder is walked once, when it is added. After that Windows tells the service about new files,
+- The folder is walked once,
+  when it is added.
+  After that Windows tells the service about new files,
   and the service checks the folder again now and then in case it missed one.
-- No everyday command walks a folder. `wfwc rules` reads what the service already knows.
+- No everyday command walks a folder.
+  `wfwc rules` reads what the service already knows.
 - A new program is covered shortly after it lands.
-  In a blocked folder it could connect before that, if programs are allowed by default.
+  In a blocked folder it could connect before that,
+  if programs are allowed by default.
 - Programs in an answered folder never cause a pop-up.
-- Rules whose program is gone are removed, so the list does not grow with every update,
-  but never because a drive is unplugged. Fort had to learn that one.
+- Rules whose program is gone are removed,
+  so the list does not grow with every update,
+  but never because a drive is unplugged.
+  Fort had to learn that one.
 
 ## D2: one question at a time
 
-`wfwc` asks about each refused program in turn, one sentence each, like the alerts of LuLu and Little Snitch,
-but only when the person starts it. Nothing pops up.
-The other commands are those of D1; only the first screen and answering differ.
+`wfwc` asks about each refused program in turn,
+one sentence each,
+like the alerts of LuLu and Little Snitch,
+but only when the person starts it.
+Nothing pops up.
+The other commands are those of D1;
+only the first screen and answering differ.
 
 ```text
 # D2, 1 and 2: just wfwc, then Cargo
@@ -218,39 +240,79 @@ Situations 3 to 9 look as in D1.
 +--------------------------------------------------------------+
 ```
 
-- One window for everything: one program at a time, with the number still waiting.
-  A program that tries again only raises its count, it never opens a second window.
-- It sits in the corner and never takes the keyboard. Only a click answers it.
-- It says "was stopped", because the attempt has already failed.
-  After Allow it says: "Allowed. Try again in the program."
-- Nobody answers: it closes by itself, nothing changes, and the program stays in `wfwc`'s list.
-- Keep blocking: it does not ask about this program again. `wfwc allow` still works later.
-- Not now: it asks again the next day at the earliest.
-- `svchost.exe` never gets a pop-up, because nobody could answer it sensibly. It stays in the list.
+- One window for everything:
+  one program at a time,
+  with the number still waiting.
+  A program that tries again only raises its count,
+  it never opens a second window.
+- It sits in the corner and never takes the keyboard.
+  Only a click answers it.
+- It says "was stopped",
+  because the attempt has already failed.
+  After Allow it says:
+  "Allowed.
+  Try again in the program."
+- Nobody answers:
+  it closes by itself,
+  nothing changes,
+  and the program stays in `wfwc`'s list.
+- Keep blocking:
+  it does not ask about this program again.
+  `wfwc allow` still works later.
+- Not now:
+  it asks again the next day at the earliest.
+- `svchost.exe` never gets a pop-up,
+  because nobody could answer it sensibly.
+  It stays in the list.
 - Visitors turned away get one only when a program on this PC is waiting on that port.
-- `wfwc undo` takes back an answer for one minute, like any other change.
+- `wfwc undo` takes back an answer for one minute,
+  like any other change.
 - The service starts the window with administrator rights and applies the answer itself,
-  so Windows' permission window does not appear, and ordinary programs cannot press the buttons.
-  This is a security choice for the owner: whoever sits at an administrator's desk can allow a program in one click.
+  so Windows' permission window does not appear,
+  and ordinary programs cannot press the buttons.
+  This is a security choice for the owner:
+  whoever sits at an administrator's desk can allow a program in one click.
 
 ## Where each fact comes from
 
-- Path, count, time and port: the refusal log, through the service.
-- "ShareX" without `.exe`: the product name stored in the file. Files without one show their file name.
-- "Signed by": the file's signature.
-- `acrobat` to its path: App Paths, after the refusal log and running programs.
-- Who waits on port 25565: Windows' list of listening programs.
-- "came with Windows": the rule's own group and source. Not yet checked on real rules.
-- "Moved here by an update": the service, which made the new rule after checking the version part and the signer.
+- Path,
+  count,
+  time and port:
+  the refusal log,
+  through the service.
+- "ShareX" without `.exe`:
+  the product name stored in the file.
+  Files without one show their file name.
+- "Signed by":
+  the file's signature.
+- `acrobat` to its path:
+  App Paths,
+  after the refusal log and running programs.
+- Who waits on port 25565:
+  Windows' list of listening programs.
+- "came with Windows":
+  the rule's own group and source.
+  Not yet checked on real rules.
+- "Moved here by an update":
+  the service,
+  which made the new rule after checking the version part and the signer.
 
 ## What each is bad at
 
-- D1: the long paths make the list heavy, and numbers mean nothing once the list has changed,
+- D1:
+  the long paths make the list heavy,
+  and numbers mean nothing once the list has changed,
   so `allow 1` has to use the list the person last saw.
-- D2: with many refused programs it becomes the questioning that TinyWall calls security fatigue,
+- D2:
+  with many refused programs it becomes the questioning that TinyWall calls security fatigue,
   and it does not suit scripts.
-- Both: blocking `Acrobat.exe` leaves Adobe's helper programs alone, which may surprise people.
-- Both: a program that was never started and is unknown to Windows needs its path.
+- Both:
+  blocking `Acrobat.exe` leaves Adobe's helper programs alone,
+  which may surprise people.
+- Both:
+  a program that was never started and is unknown to Windows needs its path.
 
-Pick: D1, because a list lets people answer only what they came for.
+Pick:
+D1,
+because a list lets people answer only what they came for.
 D2 could be a later `wfwc ask` on the same base.

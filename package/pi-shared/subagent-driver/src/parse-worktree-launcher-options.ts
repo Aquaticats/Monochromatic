@@ -6,29 +6,26 @@
 
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
-import { IDLE_SECONDS_OF_A_RUN, } from './driver-constants.ts';
-import { parseCommandLine, } from './parse-command-line-options.ts';
 import {
+  checkRunSettings,
+} from './checking-the-values-of-a-run.ts';
+import {
+  type OptionSpecs,
+  parseCommandLine,
+} from './parse-command-line-options.ts';
+import {
+  BASE_OF_A_RUN_NAMING_NONE,
+  DEFAULT_RUNS_FOLDER_IN_HOME,
+  IDLE_SECONDS_OF_A_RUN,
   MODEL_OF_A_RUN_NAMING_NONE,
   PROVIDER_OF_A_RUN_NAMING_NONE,
-} from './pool-limits.ts';
+  SHARED_START_OPTION_SPECS,
+  TASK_TIME_LIMIT_NOT_ENFORCED_OPTION,
+} from './run-settings-of-one-run.ts';
 import {
-  cpuPercentIsTooSmall,
-  cpuPercentTooSmallOf,
   oldCpuOptionRefusalOf,
 } from './minimum-cpu-percent-of-a-run.ts';
 import { oldCpuOptionIn, } from './old-cpu-option-words.ts';
-import {
-  type RequiredOption,
-  requiredNonNegativeSeconds,
-  requiredPositiveNumber,
-  requiredSeconds,
-  requiredText,
-} from './required-option-values.ts';
-
-import {
-  BASE_OF_A_RUN_NAMING_NONE,
-} from './worktree-of-a-run.ts';
 
 /**
  The launcher's command line, for the error message.
@@ -36,7 +33,14 @@ import {
 export const WORKTREE_LAUNCHER_USAGE: string =
   'start-pi-run-in-a-worktree --name=<run name> --branch=<branch> --prompt=<file> --cpu-percent=<percent> --memory=<size> --tasks=<count> --wall=<seconds> '
     + '[--base=<commit or branch>] [--run=<number>] [--session=<file>] [--provider=<name>] [--model=<name>] [--turn-cap=<n>] '
-    + '[--idle-seconds=<n>] [--runs-folder=<folder>] [--checkout-folder=<folder>] [--wait-for-the-git-wrapper]';
+    + '[--no-enforce-task-time-limit] [--idle-seconds=<n>] [--runs-folder=<folder>] [--checkout-folder=<folder>] [--wait-for-the-git-wrapper]';
+
+/**
+ The options the worktree launcher takes: the shared start options and no option of its own.
+ */
+export const WORKTREE_LAUNCHER_OPTION_SPECS: OptionSpecs = {
+  ...SHARED_START_OPTION_SPECS,
+};
 
 /**
  The branch name that tells the launcher to run in the checkout itself, without making a worktree.
@@ -55,15 +59,6 @@ const WORKTREE_FOLDER_IN_CHECKOUT: readonly string[] = [
  The prefix every worktree of a Pi run carries, so the folder says which run works there.
  */
 export const WORKTREE_PREFIX = 'pi-';
-
-/**
- The parts of the coordinator's runs folder below the home directory of whoever runs this.
- */
-const DEFAULT_RUNS_FOLDER_IN_HOME: readonly string[] = [
-  'temp',
-  'agent',
-  'pi-runs',
-];
 
 /**
  A command line the launcher cannot use.
@@ -89,35 +84,6 @@ export class WorktreeLauncherOptionsError extends Error {
  */
 function worktreeLauncherOptionsErrorOf(message: string,): Error {
   return new WorktreeLauncherOptionsError(message,);
-}
-
-/**
- Describes one option for the readers that refuse it.
-
- @param value - the option's value as the command line parser read it
-
- @param name - the option's name, without the leading dashes
-
- @returns what a reader of an option needs to refuse it
-
- @example
- ```ts
- const option = optionOf({ value: values.name, name: 'name', },);
- ```
- */
-function optionOf({
-  value,
-  name,
-}: {
-  readonly value: unknown;
-  readonly name: string;
-},): RequiredOption {
-  return {
-    value,
-    name,
-    usage: WORKTREE_LAUNCHER_USAGE,
-    errorOf: worktreeLauncherOptionsErrorOf,
-  };
 }
 
 /**
@@ -221,26 +187,6 @@ export type WorktreeLauncherOptions = {
 };
 
 /**
- Reads the CPU share and refuses a value too small for a start to finish inside the driver's start-up waits.
-
- @param option - the `--cpu-percent` option as the command line wrote it
-
- @returns the accepted percentage of one processor
-
- @throws WorktreeLauncherOptionsError when the value is missing, not a positive number, or below the smallest accepted value
- */
-function startableCpuPercentOf(option: RequiredOption,): number {
-  /**
-   The CPU share as a number of percent.
-   */
-  const percent = requiredPositiveNumber(option,);
-  if (cpuPercentIsTooSmall({ value: percent, },)) {
-    throw option.errorOf(`${cpuPercentTooSmallOf({ value: percent, },)}\nUsage: ${option.usage}`);
-  }
-  return percent;
-}
-
-/**
  Reads the command line.
 
  @param commandLine - arguments after the program name
@@ -267,62 +213,72 @@ export function parseWorktreeLauncherOptions({
    The options as written.
    */
   const parsed = writtenValuesIn(commandLine,);
+  /**
+   Every value this run is started with, checked in one place.
+   */
+  const checked = checkRunSettings({
+    values: {
+      name: parsed.name,
+      branch: parsed.branch,
+      base: parsed.base ?? BASE_OF_A_RUN_NAMING_NONE,
+      promptFile: parsed.prompt,
+      cpuPercent: parsed['cpu-percent'],
+      memory: parsed.memory,
+      taskCount: parsed.tasks,
+      wallSeconds: parsed.wall,
+      noEnforceTaskTimeLimit: parsed[TASK_TIME_LIMIT_NOT_ENFORCED_OPTION],
+      ...((parsed.run === undefined) ? {} : { runNumber: parsed.run, }),
+      ...((parsed.session === undefined) ? {} : { session: parsed.session, }),
+      provider: parsed.provider ?? PROVIDER_OF_A_RUN_NAMING_NONE,
+      model: parsed.model ?? MODEL_OF_A_RUN_NAMING_NONE,
+      ...((parsed['turn-cap'] === undefined) ? {} : { turnCap: parsed['turn-cap'], }),
+      idleSeconds: parsed['idle-seconds'] ?? IDLE_SECONDS_OF_A_RUN,
+      runsFolder: parsed['runs-folder'] ?? join(
+        homedir(),
+        ...DEFAULT_RUNS_FOLDER_IN_HOME,
+      ),
+      ...((parsed['checkout-folder'] ?? checkoutFolder) === ''
+        ? {}
+        : { checkoutFolder: parsed['checkout-folder'] ?? checkoutFolder, }),
+    },
+    required: [
+      'name',
+      'branch',
+      'base',
+      'promptFile',
+      'cpuPercent',
+      'memory',
+      'taskCount',
+      'wallSeconds',
+      'provider',
+      'model',
+      'idleSeconds',
+      'runsFolder',
+    ],
+    errorOf: worktreeLauncherOptionsErrorOf,
+    usage: WORKTREE_LAUNCHER_USAGE,
+  },);
   return {
-    name: requiredText(optionOf({
-      value: parsed.name,
-      name: 'name',
-    },),),
-    branch: requiredText(optionOf({
-      value: parsed.branch,
-      name: 'branch',
-    },),),
-    base: parsed.base ?? BASE_OF_A_RUN_NAMING_NONE,
-    promptFile: requiredText(optionOf({
-      value: parsed.prompt,
-      name: 'prompt',
-    },),),
-    cpuPercent: startableCpuPercentOf(optionOf({
-      value: parsed['cpu-percent'],
-      name: 'cpu-percent',
-    },),),
-    memory: requiredText(optionOf({
-      value: parsed.memory,
-      name: 'memory',
-    },),),
-    taskCount: requiredPositiveNumber(optionOf({
-      value: parsed.tasks,
-      name: 'tasks',
-    },),),
-    wallSeconds: requiredSeconds(optionOf({
-      value: parsed.wall,
-      name: 'wall',
-    },),),
-    ...(parsed.run === undefined ? {} : { runNumber: requiredPositiveNumber(optionOf({
-      value: parsed.run,
-      name: 'run',
-    },),), }),
-    ...(parsed.session === undefined ? {} : { session: parsed.session, }),
-    provider: parsed.provider ?? PROVIDER_OF_A_RUN_NAMING_NONE,
-    model: parsed.model ?? MODEL_OF_A_RUN_NAMING_NONE,
+    name: checked.name,
+    branch: checked.branch,
+    base: checked.base,
+    promptFile: checked.promptFile,
+    cpuPercent: checked.cpuPercent,
+    memory: checked.memory,
+    taskCount: checked.taskCount,
+    wallSeconds: checked.wallSeconds,
+    ...((checked.runNumber === undefined) ? {} : { runNumber: checked.runNumber, }),
+    ...((checked.session === undefined) ? {} : { session: checked.session, }),
+    provider: checked.provider,
+    model: checked.model,
     namedByTheCommandLine: {
       provider: parsed.provider !== undefined,
       model: parsed.model !== undefined,
     },
-    ...(parsed['turn-cap'] === undefined ? {} : { turnCap: requiredPositiveNumber(optionOf({
-      value: parsed['turn-cap'],
-      name: 'turn-cap',
-    },),), }),
-    idleSeconds: (parsed['idle-seconds'] === undefined)
-      ? IDLE_SECONDS_OF_A_RUN
-      : requiredNonNegativeSeconds(optionOf({
-        value: parsed['idle-seconds'],
-        name: 'idle-seconds',
-      },),),
-    runsFolder: parsed['runs-folder'] ?? join(
-      homedir(),
-      ...DEFAULT_RUNS_FOLDER_IN_HOME,
-    ),
-    checkoutFolder: parsed['checkout-folder'] ?? checkoutFolder,
+    ...((checked.turnCap === undefined) ? {} : { turnCap: checked.turnCap, }),
+    idleSeconds: checked.idleSeconds,
+    runsFolder: checked.runsFolder,
+    checkoutFolder: checked.checkoutFolder ?? checkoutFolder,
     waitForTheGitWrapper: parsed['wait-for-the-git-wrapper'] === true,
   };
 }
@@ -367,6 +323,7 @@ type WrittenValues = {
   readonly memory?: string;
   readonly tasks?: string;
   readonly wall?: string;
+  readonly [TASK_TIME_LIMIT_NOT_ENFORCED_OPTION]?: boolean;
   readonly run?: string;
   readonly session?: string;
   readonly provider?: string;
@@ -406,25 +363,7 @@ function writtenValuesIn(commandLine: readonly string[],): WrittenValues {
      */
     const { values, } = parseCommandLine({
       commandLine,
-      options: {
-        name: { type: 'string', },
-        branch: { type: 'string', },
-        base: { type: 'string', },
-        prompt: { type: 'string', },
-        'cpu-percent': { type: 'string', },
-        memory: { type: 'string', },
-        tasks: { type: 'string', },
-        wall: { type: 'string', },
-        run: { type: 'string', },
-        session: { type: 'string', },
-        provider: { type: 'string', },
-        model: { type: 'string', },
-        'turn-cap': { type: 'string', },
-        'idle-seconds': { type: 'string', },
-        'runs-folder': { type: 'string', },
-        'checkout-folder': { type: 'string', },
-        'wait-for-the-git-wrapper': { type: 'boolean', },
-      },
+      options: WORKTREE_LAUNCHER_OPTION_SPECS,
       usage: WORKTREE_LAUNCHER_USAGE,
       errorOf: worktreeLauncherOptionsErrorOf,
     },);

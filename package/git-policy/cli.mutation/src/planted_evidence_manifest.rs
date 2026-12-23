@@ -14,23 +14,84 @@
 //! // package/git-policy/cli/bin/native-planted-controls-manifest.ts: exists, startEvidenceOf, manifested
 //! ```
 
+/// What:
+/// `std::fs` gives plain functions to check a manifest file's metadata and list a directory;
+/// its sibling `std::fs::File` would need manual buffering and closing.
+/// Why:
+/// the manifest reader checks whether files exist and lists attempt directories with it.
 use std::fs;
+/// What:
+/// `Write` is the trait that lets a diagnostic writer take rendered refusal lines;
+/// its sibling a plain return value would make every caller print itself.
+/// Why:
+/// the manifest reader writes its refusal detail into the caller's stream.
 use std::io::Write;
+/// What:
+/// `ATTEMPT_PROTOCOL_FILE_NAME`,
+/// `REPORT_DIRECTORY_NAME`,
+/// `SCORED_LIST_NAMES` and `STARTED_MARKER_PROTOCOL_VERSION`
+/// are the shared record constants naming the attempt protocol file,
+/// the report folder,
+/// the scored lists and the marker version;
+/// their sibling literals here would drift from the record writer.
+/// Why:
+/// the manifest reader looks up these exact names when it classifies start evidence.
 use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_constants::{
     ATTEMPT_PROTOCOL_FILE_NAME,
     REPORT_DIRECTORY_NAME,
     SCORED_LIST_NAMES,
     STARTED_MARKER_PROTOCOL_VERSION,
 };
+/// What:
+/// `read_text_lossy` reads a file's text and replaces invalid bytes;
+/// its sibling `std::fs::read_to_string` would refuse a file with one invalid byte.
+/// Why:
+/// the manifest reader reads each record with the same lossy decoding the TypeScript reader used.
 use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_files::read_text_lossy;
+/// What:
+/// `JsObject` and `JsValue` are the shared JSON object and value types the manifest and records are read from;
+/// their sibling `serde_json::Value` is not the type the shared record crate exposes.
+/// Why:
+/// the manifest reader walks the JavaScript-shaped JSON records with these types.
 use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_json::{
     JsObject,
     JsValue,
 };
+/// What:
+/// `parse_json` parses a record file's text into the shared JSON value type and answers the shared parse error;
+/// its sibling `serde_json::from_str` would carry a different error shape.
+/// Why:
+/// the manifest reader parses each manifest and protocol record through it.
 use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_json_parse::parse_json;
+/// What:
+/// `join_path` joins two path parts the way the captured JavaScript code spells them;
+/// its sibling `Path::join` would use the platform separator.
+/// Why:
+/// the manifest reader builds attempt and report paths with the captured separator.
 use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_path::join_path;
+/// What:
+/// `PlantedEvidenceError` is this crate's typed refusal for evidence inspection,
+/// filesystem and parse failures;
+/// its sibling a plain `String` would lose the error class name.
+/// Why:
+/// the manifest reader answers its refusals in this error type.
 use crate::planted_evidence_error::PlantedEvidenceError;
+/// What:
+/// `object_of` takes the object out of a parsed JSON value or answers none;
+/// its sibling a downstream match would repeat the same arm at every call.
+/// Why:
+/// the manifest reader needs the object of each parsed record before it reads fields.
 use crate::planted_evidence_manifest_obligations::object_of;
+/// What:
+/// `OBLIGATION_FIELD`,
+/// `PlantedObligation`,
+/// `obligation_identity`,
+/// `obligation_of` and `obligation_of_into`
+/// are the manifest field name,
+/// the typed obligation record and the readers that build and identify one;
+/// their sibling the raw manifest JSON would keep untyped fields.
+/// Why:
+/// this module re-exports the obligation helpers beside its manifest readers and reads the obligation field through them.
 pub use crate::planted_evidence_manifest_obligations::{
     OBLIGATION_FIELD,
     PlantedObligation,

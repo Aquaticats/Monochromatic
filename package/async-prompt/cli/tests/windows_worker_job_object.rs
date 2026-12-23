@@ -5,7 +5,8 @@
 //! after it is killed from outside.
 //! Why:
 //! The owner chose that the worker creates the job object and assigns itself before
-//! starting children; only real processes on Windows show both endings clean up.
+//! starting children;
+//! only real processes on Windows show both endings clean up.
 
 mod worker_job_object_fixtures;
 
@@ -29,7 +30,8 @@ use crate::worker_job_object_fixtures::{
 /// What:
 /// Runs the normal-exit arm of the worker's job-object test.
 /// Why:
-/// When the worker exits by itself, its job handle closes and must end its child and grandchild.
+/// When the worker exits by itself,
+/// its job handle closes and must end its child and grandchild.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -44,7 +46,8 @@ fn a_worker_holding_its_job_object_ends_its_children_and_grandchildren_when_it_e
 /// What:
 /// Runs the killed-worker arm of the worker's job-object test.
 /// Why:
-/// When the worker is killed from outside, Windows closes its job handle and must end its child and grandchild.
+/// When the worker is killed from outside,
+/// Windows closes its job handle and must end its child and grandchild.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -59,7 +62,8 @@ fn a_worker_holding_its_job_object_ends_its_children_and_grandchildren_when_it_i
 /// What:
 /// The test entry point the fixture's spawned helper processes run with a role variable.
 /// Why:
-/// One test binary plays the worker, its child and its grandchild in separate processes,
+/// One test binary plays the worker,
+/// its child and its grandchild in separate processes,
 /// and this test does nothing during an ordinary test run.
 ///
 /// In TS you'd write (pseudocode):

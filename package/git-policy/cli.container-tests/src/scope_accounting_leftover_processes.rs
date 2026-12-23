@@ -70,8 +70,13 @@ pub struct ScopeLeftoverProcess {
 pub enum LeftoverProcessesLine {
     /// The check left no process in its scope.
     NoLeftover,
-    /// The sentence ending in a full stop.
-    Line(String),
+    /// The sentence ending in a full stop,
+    /// which names the processes left in the scope and the command that ends them.
+    Line(
+        /// The sentence text itself,
+        /// ending in a full stop like every other scope report sentence.
+        String,
+    ),
 }
 
 /// Whether an error says the cgroup or its file is gone or being removed.

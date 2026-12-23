@@ -32,13 +32,37 @@ use crate::fuzz_controls_plant::Plant;
 /// import { markdownPlants } from './planted-markdown.ts';
 /// ```
 use crate::fuzz_controls_plants_dependent_version::DEPENDENT_VERSION_PLANTS;
+/// Import the Markdown family's plant table.
+///
+/// What:
+///  `MARKDOWN_PLANTS` is the constant list of planted defects in the Markdown files.
+/// Why:
+///  `plants` copies this family last,
+///  so these rows occupy the table's final indices.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { markdownPlants } from './planted-markdown.ts';
+/// ```
 use crate::fuzz_controls_plants_markdown::MARKDOWN_PLANTS;
+/// Import the wrapper family's plant table.
+///
+/// What:
+///  `WRAPPER_PLANTS` is the constant list of planted defects in the wrapper's source.
+/// Why:
+///  `plants` copies this family first,
+///  so these rows occupy the table's first indices and evidence logs 1 onward.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { wrapperPlants } from './planted-wrapper.ts';
+/// ```
 use crate::fuzz_controls_plants_wrapper::WRAPPER_PLANTS;
 
 /// What:
 ///  `plants` returns every planted defect in the captured table order.
-///  The returned `Vec<Plant>` is owned, where a borrowed `&[Plant]` would need one
-///  static allocation to join three family slices.
+///  The returned `Vec<Plant>` is owned,
+///  where a borrowed `&[Plant]` would need one static allocation to join three family slices.
 /// Why:
 ///  The runner indexes plants to name its evidence logs and applies them sequentially.
 ///

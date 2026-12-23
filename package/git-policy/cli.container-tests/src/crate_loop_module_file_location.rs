@@ -5,8 +5,7 @@
 //! Why:
 //!  A `#[path]` declaration names a file whose module name is the declared one,
 //!  a folder index keeps its children beside it,
-//!  and a file that matches two files or none answers nothing rather than a
-//!  guess.
+//!  and a file that matches two files or none answers nothing rather than a guess.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -18,12 +17,39 @@ use crate::crate_loop_module_declarations::Declaration;
 /// Import the ordered file-path set type.
 use std::collections::BTreeSet;
 
-// The `.rs` ending every source file carries.
+/// What:
+///  `RUST_ENDING` is `.rs`,
+///  the ending every Rust source file carries.
+/// Why:
+///  `stem_of` strips it and `locate` appends it when it looks up a declaration's file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RUST_ENDING = '.rs';
+/// ```
 const RUST_ENDING: &str = ".rs";
-// The name of the file owning a folder's children.
+/// What:
+///  `FOLDER_INDEX_NAME` is `mod`,
+///  the file name inside a folder that owns its children.
+/// Why:
+///  `locate` looks for `name/mod.rs` when a declaration's module is a folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FOLDER_INDEX_NAME = 'mod';
+/// ```
 const FOLDER_INDEX_NAME: &str = "mod";
 
-// The folder part of a slash-separated path under the source folder.
+/// What:
+///  answer the folder part of a slash-separated path under the source folder,
+///  or the empty string when the file stands at the top.
+/// Why:
+///  `locate` joins a `#[path]` attribute and a module's file names onto that folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// file.includes('/') ? file.slice(0, file.lastIndexOf('/')) : '';
+/// ```
 fn parent_of(file: &str) -> String {
     let cut: usize = match file.rfind('/') {
         Some(index) => index,
@@ -32,7 +58,15 @@ fn parent_of(file: &str) -> String {
     return file[..cut].to_string();
 }
 
-// The file name without its folder and `.rs` ending.
+/// What:
+///  answer the last path component without its folder and without the `.rs` ending.
+/// Why:
+///  `locate` uses it to find the folder a file keeps its children in when the file owns no folder of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// file.split('/').at(-1).replace(/\.rs$/, '');
+/// ```
 fn stem_of(file: &str) -> String {
     let start: usize = match file.rfind('/') {
         Some(index) => index + 1,
@@ -78,10 +112,12 @@ pub fn join_names(folder: &str, part: &str) -> String {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Located {
-    // The placed file's path under the source folder, when one matched.
+    /// The placed file's path under the source folder,
+    /// absent when no file matched or two files matched at once.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub path: Option<String>,
-    // Whether the placed file keeps its own children beside it.
+    /// Whether the placed file keeps its own children beside it,
+    /// as a `mod.rs` or a `#[path]` target does and a plain `name.rs` does not.
     pub owns_folder: bool,
 }
 

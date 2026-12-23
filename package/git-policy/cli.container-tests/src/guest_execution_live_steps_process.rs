@@ -1,34 +1,46 @@
 //! What:
-//!  The production signal backend and process-wide holds of the live-step
-//!  registry.
+//!  The production signal backend and process-wide holds of the live-step registry.
 //! Why:
-//!  Install handlers, wake a watcher thread through a pipe and stop each
-//!  recorded process group, while the pure registry stays free of process state.
+//!  Install handlers,
+//!  wake a watcher thread through a pipe and stop each recorded process group,
+//!  while the pure registry stays free of process state.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! process.on('SIGINT', stopEveryLiveStepAndEndAsTheSignalEnds);
 //! ```
 
+/// Import the registry,
+/// its backend trait and the three terminating signals the production backend installs handlers for.
 use crate::guest_execution_live_steps::{
     InterruptSignal,
     LiveSignalBackend,
     LiveSteps,
 };
+/// Import the C integer type and the C void pointer type that the hand-written `signal` and `write` declarations use.
 use std::ffi::{
     c_int,
     c_void,
 };
+/// Import the `Read` trait:
+/// the watcher thread drains the wake pipe through its `read` method.
 use std::io::Read;
+/// Import the raw-descriptor conversion needed to hand the pipe's write end to the signal handler's `write` call.
 use std::os::fd::AsRawFd;
+/// Import the atomic integer,
+/// which holds the handler's wake descriptor so the handler reads it without a lock.
 use std::sync::atomic::{
     AtomicI32,
     Ordering,
 };
+/// Import the lock and the one-time cell that keep the process-wide registry and the saved handler actions installed once.
 use std::sync::{
     Mutex,
     OnceLock,
 };
+/// Import the process calls from the `rustix` crate:
+/// the watcher thread's own number,
+/// the kill call and the process-group kill call.
 use rustix::process::{
     Pid,
     Signal,
@@ -44,7 +56,8 @@ unsafe extern "C" {
         signum: c_int,
         handler: usize,
     ) -> usize;
-    /// Write bytes to one descriptor, as the handler's wake byte.
+    /// Write bytes to one descriptor,
+    /// as the handler's wake byte.
     #[link_name = "write"]
     fn c_write(
         descriptor: c_int,
@@ -53,7 +66,8 @@ unsafe extern "C" {
     ) -> isize;
 }
 
-/// The pipe write end's number, which the signal handler writes one byte to.
+/// The pipe write end's number,
+/// which the signal handler writes one byte to.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -61,7 +75,8 @@ unsafe extern "C" {
 /// ```
 static PIPE_WRITE_FD: AtomicI32 = AtomicI32::new(-1);
 
-/// The signal number the handler recorded, zero while none has arrived.
+/// The signal number the handler recorded,
+/// zero while none has arrived.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -77,7 +92,8 @@ static PENDING_SIGNAL: AtomicI32 = AtomicI32::new(0);
 /// ```
 static PIPE_STARTED: OnceLock<()> = OnceLock::new();
 
-/// The live pipe writer, kept open for the process's life.
+/// The live pipe writer,
+/// kept open for the process's life.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -114,7 +130,8 @@ extern "C" fn note_signal(raw: c_int) {
     }
 }
 
-/// Install the watch pipe, its watcher thread and the handlers for the three signals.
+/// Install the watch pipe,
+/// its watcher thread and the handlers for the three signals.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -223,6 +240,8 @@ pub struct ProcessSignalBackend {
     previous: Vec<(c_int, usize)>,
 }
 
+/// Holds the handler actions that were in place before the first watch,
+/// so removal can put the caller's actions back.
 impl ProcessSignalBackend {
     /// A backend that has installed no handlers yet.
     ///
@@ -244,6 +263,7 @@ impl ProcessSignalBackend {
     }
 }
 
+/// Installs the three handlers and the wake pipe on the first watch and stops each recorded process group when a signal arrives.
 impl LiveSignalBackend for ProcessSignalBackend {
     /// Install the watch pipe and the handlers for the three signals.
     ///
@@ -342,6 +362,8 @@ impl LiveSignalBackend for ProcessSignalBackend {
         // ```ts
         // process.stderr.write(`${line}\n`);
         // ```
+        /// Import the `Write` trait:
+        /// the interrupt line is written to standard error through its `write_all` method.
         use std::io::Write;
         let mut stderr = std::io::stderr();
         let _written = stderr.write_all(line.as_bytes());
@@ -400,17 +422,20 @@ pub fn production_live_steps() -> &'static Mutex<LiveSteps<ProcessSignalBackend>
 ///  The hold that keeps the watch for one step's start or wait.
 ///  Dropping it releases its token and removes the watch once none is left.
 /// Why:
-///  Rust has no `using` declaration, so a value's drop is the scope's release.
+///  Rust has no `using` declaration,
+///  so a value's drop is the scope's release.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// using watching = keepTheWatchWhileAStepStarts();
 /// ```
 pub struct LiveStepWatch {
-    /// The token this hold releases, absent once dropped.
+    /// The token this hold releases,
+    /// absent once dropped.
     token: Option<u64>,
 }
 
+/// Releases this watch token from the process-wide registry when the hold leaves its scope.
 impl Drop for LiveStepWatch {
     /// Release the watch token once the hold leaves its scope.
     ///
@@ -467,18 +492,19 @@ pub fn keep_the_watch_while_a_step_starts() -> LiveStepWatch {
 ///  The hold that keeps one started step recorded until its wait answers.
 ///  Dropping it forgets the step and releases its watch token.
 /// Why:
-///  A signal after the step's wait answered must neither stop it again nor name
-///  a step that has ended.
+///  A signal after the step's wait answered must neither stop it again nor name a step that has ended.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// using held = holdTheLiveStep({ child, step });
 /// ```
 pub struct LiveStepHeld {
-    /// The entry number this hold releases, absent once dropped.
+    /// The entry number this hold releases,
+    /// absent once dropped.
     entry: Option<u64>,
 }
 
+/// Removes this started step from the process-wide registry and releases its watch token when the hold leaves its scope.
 impl Drop for LiveStepHeld {
     /// Forget the step and release its token once the hold leaves its scope.
     ///

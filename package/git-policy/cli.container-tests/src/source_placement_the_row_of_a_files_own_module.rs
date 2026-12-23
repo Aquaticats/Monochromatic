@@ -26,13 +26,39 @@ use crate::source_placement::{
     SourceFile,
     TheFolderAFileStandsIn,
 };
-/// Import folder name splitting,
-/// decided row reading and path targeting.
+/// Import folder name splitting and path targeting.
 use crate::source_placement_reading_the_planning_data::folder_named;
+/// Import the two readings of where a file stands and which row places it.
+///
+/// What:
+///     `decided_row_of` looks up the row a decided file plans,
+///     and `the_whole_folder_the_file_stands_in` answers the row of a source folder the data places whole;
+///     their sibling reading the data directly would miss a decided row at the file's level key.
+/// Why:
+///     the rules try a decided row before the whole-folder target of an already moved file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { decidedRowOf, theWholeFolderTheFileStandsIn } from './native-source-folder-placement-reading-where-a-file-stands.ts';
+/// ```
 use crate::source_placement_reading_where_a_file_stands::{
     decided_row_of,
     the_whole_folder_the_file_stands_in,
 };
+/// Import the helper that turns a row into a placed file.
+///
+/// What:
+///     `target_of` builds the placed file's path,
+///     module path and shelf from its row and group record,
+///     or the refusal sentence;
+///     its sibling a bare path join would skip the shelf and module path.
+/// Why:
+///     the row the rules name becomes the file's placement.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { targetOf } from './native-source-placement-the-path-a-placed-file-takes.ts';
+/// ```
 use crate::source_placement_the_path_a_placed_file_takes::target_of;
 
 /// The refusal sentence for a file nothing places.
@@ -51,9 +77,15 @@ fn refusal_sentence(source: &str) -> String {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RowOrRefusal {
     /// The row and its placing rule.
-    Row(PlacementRowAnswer),
+    Row(
+        /// The row and the sentence naming the rule that gave it.
+        PlacementRowAnswer,
+    ),
     /// The refusal sentence.
-    Refusal(String),
+    Refusal(
+        /// The sentence naming the file and how no rule places it.
+        String,
+    ),
 }
 
 /// The placement a file's own module rules name.

@@ -1,6 +1,7 @@
 //! What:
 //! Reads what Starship 1.28.0's Python module shows:
-//! the version from `python --version`, `python3 --version` or `python2 --version`
+//! the version from `python --version`,
+//! `python3 --version` or `python2 --version`
 //! in that order,
 //! and the active virtual environment's name from `VIRTUAL_ENV` and its `pyvenv.cfg`.
 //! Why:
@@ -99,7 +100,9 @@ const PYTHON_COMMAND_ENTRIES: &[&[&str]] = &[&["python"], &["python3"], &["pytho
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct PythonToolVersion {
     /// What:
-    /// The shown version, formatted with Starship's default `v${raw}`, such as `v3.14.10`.
+    /// The shown version,
+    /// formatted with Starship's default `v${raw}`,
+    /// such as `v3.14.10`.
     /// `Option<String>` holds an owned text or nothing;
     /// its sibling `String` alone cannot tell "no version" from an empty one.
     /// Why:
@@ -111,7 +114,8 @@ pub struct PythonToolVersion {
     /// ```
     pub version: Option<String>,
     /// What:
-    /// The trimmed virtual environment name Starship shows after the version, such as `my_venv`.
+    /// The trimmed virtual environment name Starship shows after the version,
+    /// such as `my_venv`.
     /// `Option<String>` holds the name or nothing;
     /// its sibling `String` cannot tell an unset `VIRTUAL_ENV` from an empty name.
     /// Why:
@@ -184,7 +188,9 @@ pub fn read_python_tool_version(
 /// Tries each Python interpreter command in Starship's order and parses its version.
 /// Why:
 /// The first command that succeeds supplies the version;
-/// a command that fails, times out, gives invalid UTF-8 or was ended falls through to the next.
+/// a command that fails,
+/// times out,
+/// gives invalid UTF-8 or was ended falls through to the next.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -400,7 +406,8 @@ fn read_python_virtual_environment(
 /// What:
 /// Reads the `prompt` key from a virtual environment's `pyvenv.cfg`.
 /// Why:
-/// Starship uses the `prompt` key, with surrounding parentheses removed,
+/// Starship uses the `prompt` key,
+/// with surrounding parentheses removed,
 /// as the virtual environment name when the file names one.
 ///
 /// In TS you'd write (pseudocode):

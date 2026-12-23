@@ -2,12 +2,9 @@
 //!  The process facts and guest-script execution the deferred-origin driver
 //!  needs on top of the shared guest operations.
 //! Why:
-//!  A `local-beam-gcloud` guest answers the hostname of the concrete provider
-//!  its record names,
-//!  and the shared `run_guest_script` helper builds its guest
-//!  command line without that record.
-//!  This module resolves the record through
-//!  the shared provider lookup and then runs the script through the shared
+//!  A `local-beam-gcloud` guest answers the hostname of the concrete provider its record names,
+//!  and the shared `run_guest_script` helper builds its guest command line without that record.
+//!  This module resolves the record through the shared provider lookup and then runs the script through the shared
 //!  step,
 //!  script and log operations so every other word stays identical.
 //!
@@ -21,11 +18,9 @@
 
 /// Import `PathBuf` for the provider record folder.
 /// What:
-///     `PathBuf` owns one filesystem path (siblings `Path` borrows one and
-///     `String` is text without path handling).
+///     `PathBuf` owns one filesystem path (siblings `Path` borrows one and `String` is text without path handling).
 /// Why:
-///     The provider record folder comes from the home folder and an optional
-///     override word.
+///     The provider record folder comes from the home folder and an optional override word.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -81,6 +76,19 @@ use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::execution_b
 /// import { guestStepArgumentWords, guestCommandExitRefusal } from './mvm-guest-script.ts';
 /// ```
 use git_policy_cli_container_tests::guest_script_script_text::guest_command_line;
+/// Import the two shared command builders a guest script call needs.
+/// What:
+///     `guest_command_exit_refusal(status, log)` answers the `GuestDriverError` sentence for a nonzero `mvm exec`
+///     status;
+///     `guest_step_argument_words(words, name, line)` places the quoted command line after `exec <name> --`.
+/// Why:
+///     `run_guest_script_with_provider` builds the argument words with the first and refuses a failed call with the second,
+///     so its words and refusal stay identical to the shared single-script helper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { guestStepArgumentWords, guestCommandExitRefusal } from './mvm-guest-script.ts';
+/// ```
 use git_policy_cli_container_tests::guest_script_single_command::{
     guest_command_exit_refusal,
     guest_step_argument_words,
@@ -88,8 +96,7 @@ use git_policy_cli_container_tests::guest_script_single_command::{
 
 /// Import the chosen guest record and step request model.
 /// What:
-///     `GuestChosen` holds the guest name and log folder (sibling
-///     `GuestStepCommandRequest` adds program,
+///     `GuestChosen` holds the guest name and log folder (sibling `GuestStepCommandRequest` adds program,
 /// arguments,
 /// log and bound).
 /// Why:
@@ -101,26 +108,64 @@ use git_policy_cli_container_tests::guest_script_single_command::{
 /// import type { GuestStepCommandRequest } from './mvm-guest-step-command-the-step-ending.ts';
 /// ```
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
+/// Import the typed step request record.
+/// What:
+///     `GuestStepCommandRequest` holds the log folder,
+///     the program,
+///     its complete argument array,
+///     the log name and the bound,
+///     which the runner's step call takes as one value.
+/// Why:
+///     `run_guest_script_with_provider` packages one `mvm exec` call into this record before handing it to the shared step
+///     helper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface GuestStepCommandRequest { logDirectory: string; program: string; argumentWords: string[]; log: string; timeoutMilliseconds: number }
+/// ```
 use git_policy_cli_container_tests::guest_script_step_ending::GuestStepCommandRequest;
 
 /// Import the injectable runner and the shared step and log reads.
 /// What:
 ///     `ProgramRunner` is the runner trait;
-/// `run_step_command` runs one step
-///     request and `read_log` reads its named log.
+/// `run_step_command` runs one step request and `read_log` reads its named log.
 /// Why:
-///     Tests and production use the same step path through the supervisor or a
-///     scripted runner.
+///     Tests and production use the same step path through the supervisor or a scripted runner.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { runStepCommand, readLog } from './mvm-guest-step-command.ts';
 /// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunner;
+/// Import the two shared step and log reads.
+/// What:
+///     `run_step_command(runner, request)` runs one typed step request and answers its status;
+///     `read_log(path)` reads a log file back as text.
+/// Why:
+///     `run_guest_script_with_provider` runs its `mvm exec` request through the first and returns the pulled log through
+///     the second,
+///     so its process handling and missing-log error stay the shared ones.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readLog, runStepCommand } from './mvm-guest-step-command.ts';
+/// ```
 use git_policy_cli_container_tests::guest_execution_step_commands::{
     read_log,
     run_step_command,
 };
+/// Import the POSIX path joiner.
+/// What:
+///     `join_posix` joins path parts with `/` and collapses repeated slashes,
+///     the way Node's `path.join` does for guest paths.
+/// Why:
+///     `run_guest_script_with_provider` builds the pulled log's host path from the log folder and log name with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// join(chosen.logDir, log);
+/// ```
 use git_policy_cli_container_tests::guest_script_host_paths::join_posix;
 
 /// Import the guest refusal type every step reports.
@@ -128,8 +173,7 @@ use git_policy_cli_container_tests::guest_script_host_paths::join_posix;
 ///     `GuestScriptRefusal` carries the TypeScript error class name and
 ///     sentence (sibling plain strings carry only one of them).
 /// Why:
-///     A failed `mvm exec` refuses with `GuestDriverError` carrying the log
-///     name.
+///     A failed `mvm exec` refuses with `GuestDriverError` carrying the log name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -139,14 +183,12 @@ use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 
 /// What:
 ///  The process environment facts the deferred-origin driver reads.
-///  `backend_env` owns `MVM_BACKEND` when present (sibling `&str` would borrow
-///  process state),
+///  `backend_env` owns `MVM_BACKEND` when present (sibling `&str` would borrow process state),
 ///  `home` owns the account's home folder,
 ///  and `provider_records_override` owns `MVM_PROVIDER_RECORDS_DIR` when present.
 /// Why:
 ///  A real run reads them from its process,
-///  while a test supplies a disposable
-///  home and override without changing process-wide variables.
+///  while a test supplies a disposable home and override without changing process-wide variables.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -168,6 +210,20 @@ pub struct DeferredOriginEnvironment {
     pub provider_records_override: Option<String>,
 }
 
+/// What:
+///     `impl DeferredOriginEnvironment` gives the environment record its process reader and its provider lookups:
+///     `from_process` reads the three variables,
+///     `provider_records_directory` resolves the record folder,
+///     `provider_word` reads the virtual provider's record for one guest,
+///     and `backend_words_for` builds the provider-aware backend words.
+/// Why:
+///     One record carries the variables from the executable or a test to every call that needs a hostname rule,
+///     so no function reads the process environment itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class DeferredOriginEnvironment { static fromProcess() {} providerRecordsDirectory() {} providerWord(...) {} backendWordsFor(...) {} }
+/// ```
 impl DeferredOriginEnvironment {
     /// What:
     ///  Read the three environment facts from this process.
@@ -259,8 +315,7 @@ impl DeferredOriginEnvironment {
     ///  The concrete provider word for one guest of a backend.
     /// Why:
     ///  Only `local-beam-gcloud` reads its record;
-    ///  every other backend answers
-    ///  an empty provider word that its hostname rule ignores.
+    ///  every other backend answers an empty provider word that its hostname rule ignores.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -330,13 +385,11 @@ impl DeferredOriginEnvironment {
 
 /// What:
 ///  Run one guest script through `mvm exec`,
-///  placing the script as one
-///  quoted argument after the guest name.
+///  placing the script as one quoted argument after the guest name.
 /// `script` and `log` are borrowed and the returned `String` owns the log text.
 /// Why:
 ///  The shared single-script helper does not read the provider record,
-///  so this function builds the same command line through the shared operations with
-///  the resolved backend words.
+///  so this function builds the same command line through the shared operations with the resolved backend words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -47,7 +47,8 @@ and no implementation of it is tracked.
 ## What the writer appends
 
 The writer appends a record only when it finds a new hit.
-It counts a block, sentence and pattern once per Pi session and hook event.
+It counts a block,
+sentence and pattern once per Pi session and hook event.
 The same sentence on `tool_call` and `turn_end` counts separately.
 A repeat in another session counts again,
 even when the same writer handles both sessions.

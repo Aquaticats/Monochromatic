@@ -1,7 +1,31 @@
 //! Constants,
 //! script text and required log lines of the ZFS doctor guest driver.
 
+/// Import the store path the adoption fixture owns.
+/// What:
+///     `STORE_PATH` is the folder where the wrapper keeps its worktree-clone slot records,
+///     the path the route arm's private mount wrapper bind-mounts into the guest's home.
+/// Why:
+///     `in_doctor_mounts` quotes that path into the wrapper script so the arm's nextest run writes its store where the
+///     tests expect it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { storePath } from './adoption-guest-fixture.ts';
+/// ```
 use crate::check_guest_adoption_fixture::STORE_PATH;
+/// Import the shell word quoter.
+/// What:
+///     `shell_quote` wraps a text in single quotes and turns each inner single quote into `'\''`,
+///     so a guest's `sh -c` reads the text as one word.
+/// Why:
+///     `in_doctor_mounts` quotes both the store path and the whole prepare script before placing them in the `unshare`
+///     command line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { shellQuote } from './mvm-guest-script.ts';
+/// ```
 use git_policy_cli_container_tests::guest_script_script_text::shell_quote;
 
 /// Default guest name when the command line names none.

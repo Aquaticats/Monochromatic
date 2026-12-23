@@ -1,8 +1,7 @@
 //! What:
 //!  The real deferred-origin guest driver executable.
 //! Why:
-//!  This is the Rust replacement for
-//!  `package/git-policy/cli/e2e/deferred-origin-check-guest.ts`:
+//!  This is the Rust replacement for `package/git-policy/cli/e2e/deferred-origin-check-guest.ts`:
 //!  it parses the same step and flags with clap,
 //!  reads the same backend environment,
 //!  and runs the shared guest commands through the program supervisor.
@@ -28,11 +27,9 @@ use clap::Error;
 
 /// Import the process exit status type.
 /// What:
-///     `ExitCode` returns a typed status after streams flush (sibling
-///     `process::exit` skips destructors).
+///     `ExitCode` returns a typed status after streams flush (sibling `process::exit` skips destructors).
 /// Why:
-///     The binary reports the driver's refusal as status 1 and clap's status
-///     otherwise.
+///     The binary reports the driver's refusal as status 1 and clap's status otherwise.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -42,10 +39,8 @@ use std::process::ExitCode;
 
 /// Import the production program supervisor runner.
 /// What:
-///     `SupervisorProgramRunner` starts each command through the shared
-///     supervisor with captured logs,
-/// bounds and process-group stop (sibling
-///     `with_environment` replaces the child environment for fixtures).
+///     `SupervisorProgramRunner` starts each command through the shared supervisor with captured logs,
+/// bounds and process-group stop (sibling `with_environment` replaces the child environment for fixtures).
 /// Why:
 ///     A real run inherits the caller's environment and starts real programs.
 ///
@@ -60,8 +55,7 @@ use git_policy_cli_container_tests::guest_execution_program_runner::SupervisorPr
 ///     `TerminalGuestRunReporter` writes keep-guest lines to standard output and
 ///     refusal lines to standard error (sibling custom reporters capture).
 /// Why:
-///     The shared lifecycle's messages reach a person exactly as TypeScript
-///     printed them.
+///     The shared lifecycle's messages reach a person exactly as TypeScript printed them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -74,8 +68,7 @@ use git_policy_cli_container_tests::guest_execution_whole_run::TerminalGuestRunR
 /// What:
 ///     `parse_deferred_origin_command` parses clap flags;
 ///     `DeferredOriginEnvironment::from_process` reads the process variables;
-///     `default_log_dir` and `package_root_of_this_crate` resolve paths from
-///     the manifest;
+///     `default_log_dir` and `package_root_of_this_crate` resolve paths from the manifest;
 /// `run_deferred_origin_command` executes one step.
 /// Why:
 ///     The binary stays a thin entry over the tested library module.
@@ -89,8 +82,45 @@ use git_policy_cli_e2e::check_guest_deferred_origin::{
     package_root_of_this_crate,
     run_deferred_origin_command,
 };
+/// Import the parser of the driver's own command line.
+///
+/// What:
+///     `parse_deferred_origin_command` reads the step word and flags of one driver run;
+///     its sibling clap's own parse would refuse rather than apply the driver's defaults.
+/// Why:
+///     the binary keeps the TypeScript driver's words and refusals.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseDeferredOriginCommand } from './check-guest-deferred-origin-command.ts';
+/// ```
 use git_policy_cli_e2e::check_guest_deferred_origin_command::parse_deferred_origin_command;
+/// Import the environment record the driver's backend resolution reads.
+///
+/// What:
+///     `DeferredOriginEnvironment` holds the process variables the driver reads;
+///     its sibling reading variables directly would make a fixture unable to inject them.
+/// Why:
+///     the binary builds the environment from the process once and hands it on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DeferredOriginEnvironment } from './check-guest-deferred-origin-environment.ts';
+/// ```
 use git_policy_cli_e2e::check_guest_deferred_origin_environment::DeferredOriginEnvironment;
+/// Import the runner a check home names for this driver's children.
+///
+/// What:
+///     `supervisor_runner_from_process_check_home` responds to a named CHECK_HOME with that
+///     check's complete child environment and otherwise returns the process-inheriting runner;
+///     its sibling a bare runner would ignore the check home a test names.
+/// Why:
+///     the binary binds every child it starts through this one call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { supervisorRunnerFromProcessCheckHome } from './guest-check-home.ts';
+/// ```
 use git_policy_cli_e2e::guest_check_home::supervisor_runner_from_process_check_home;
 
 /// Parse the command line,

@@ -39,8 +39,7 @@ use std::path::PathBuf;
 /// What:
 ///  A marker waiter that checks one request and returns a configured outcome.
 /// Why:
-///  The barrier wrappers own path and timeout construction while the sibling
-///  process fixture owns the actual polling.
+///  The barrier wrappers own path and timeout construction while the sibling process fixture owns the actual polling.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,10 +1,33 @@
 //! What:
 //! the timings and boot-first arm scripts.
 //! Why:
-//! both alternate the probe with the disabled control and keep every
-//! round's reading in one guest log.
+//! both alternate the probe with the disabled control and keep every round's reading in one guest log.
 
+/// What:
+///  `POOL` is the file-backed fixture pool the timing script exports and imports to make its cold rounds,
+///  and the pool the boot-first script imports after loading the ZFS modules.
+///  Its sibling `POOL_IMAGE` in the same module is that pool's image file.
+/// Why:
+///  both timing scripts below name the pool in their import or export command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { POOL } from './check-guest-start-probe-fixture.ts';
+/// ```
 use crate::check_guest_start_probe_fixture::POOL;
+/// What:
+///  `probe_script` wraps an arm's own shell lines in the shared header that exports `PATH`,
+///  the handler words,
+///  the record path and the two shell helper functions.
+///  Its sibling `record_line_assertion` copies the M1 controls' shared assertion lines into owned strings.
+/// Why:
+///  the two timing scripts below call the handler through `$H` and read the verdict from `$REC`,
+///  which that header defines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { probeScript } from './check-guest-start-probe-scripts-base.ts';
+/// ```
 use crate::check_guest_start_probe_scripts_base::probe_script;
 
 /// The timings arm script captured from `timing-arms.ts`.

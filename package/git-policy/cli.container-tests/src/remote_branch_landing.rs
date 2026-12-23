@@ -30,10 +30,17 @@ use crate::guest_options_bounds::LOG_FILE_MODE;
 use crate::remote_branch_mask::mask_machine_text;
 /// Import filesystem writing and directories.
 use std::fs;
+/// Import `OpenOptions` to create each landing call's masked log file.
 use std::fs::OpenOptions;
+/// Import the `Write` trait:
+/// the landing command's masked output is written through its `write_all` method.
 use std::io::Write;
+/// Import the Unix extension that sets the masked log file's shared log mode when it is created.
 use std::os::unix::fs::OpenOptionsExt;
+/// Import the borrowed path type the landing command candidates are checked as.
 use std::path::Path;
+/// Import the owned path type:
+/// the landing command words are built from the candidate paths joined onto the repository root.
 use std::path::PathBuf;
 
 /// Candidate source files of the landing command under the repository root.

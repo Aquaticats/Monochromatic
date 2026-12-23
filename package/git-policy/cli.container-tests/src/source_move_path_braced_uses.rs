@@ -22,17 +22,40 @@ use crate::source_move_path_types::{
 /// Import the shared placement record.
 use crate::source_placement::FilePlacement;
 
-// The prefix and leaves of one braced crate path at one byte offset.
+/// What:
+///  `BracedMatch` is one braced crate path found in a file text:
+///  its prefix through the opening brace,
+///  its leaves and where it ends.
+///  Its sibling a bare `(String, String)` pair would lose the end offset the scan needs.
+/// Why:
+///  the scan resumes after that offset and rewrites only the leaves that moved.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type BracedMatch = { prefix: string; leaves: string; end: number };
+/// ```
 struct BracedMatch {
-    // The prefix through the opening brace.
+    /// The path text through the opening brace,
+    /// which the rewrite copies while the leaves differ.
     prefix: String,
-    // The leaves between the braces.
+    /// The leaves named between the braces,
+    /// split on commas to see which leaves leave the old folder.
     leaves: String,
-    // Where the match ends after the closing brace.
+    /// Where the match ends after the closing brace,
+    /// which the scan moves to so one brace is matched once.
     end: usize,
 }
 
-// Check that one chain between `crate` and `::<old>::{` is zero or more `::name` segments.
+/// What:
+///  `is_chain_of_segments` says whether one text between `crate` and a folder brace is zero or more `::name` segments.
+///  Its sibling `braced_match_at` is the scan that calls it.
+/// Why:
+///  the scan must not match a longer path that only ends in the same folder name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// /^(::[A-Za-z_][A-Za-z0-9_]*)*$/.test(text);
+/// ```
 fn is_chain_of_segments(text: &str) -> bool {
     let bytes: &[u8] = text.as_bytes();
     let mut at: usize = 0;
@@ -62,7 +85,17 @@ fn is_chain_of_segments(text: &str) -> bool {
     return true;
 }
 
-// Try to read one braced `crate::...::<old>::{...}` item at or after one offset.
+/// What:
+///  `braced_match_at` reads one braced crate item naming the old folder at or after one byte offset.
+///  Its sibling `is_chain_of_segments` checks the chain in front of the brace.
+/// Why:
+///  each braced item the file writes needs its leaves rewritten,
+///  and the scan answers the next place to resume or none when no more stand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const at = text.indexOf(`::${oldFolder}::{`, from); if (at === -1) return undefined; return { prefix, leaves, end };
+/// ```
 fn braced_match_at(
     text: &str,
     search_from: usize,

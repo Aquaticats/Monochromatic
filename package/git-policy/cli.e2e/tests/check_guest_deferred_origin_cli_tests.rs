@@ -32,8 +32,7 @@ mod check_guest_deferred_origin_support;
 ///     `fresh_root` makes a disposable directory;
 /// `install_stand_ins` links the native stand-ins;
 /// `log_files` and `read_calls` check that a rejected
-///     flag line started nothing (sibling helpers are used only by these
-///     controls).
+///     flag line started nothing (sibling helpers are used only by these controls).
 /// Why:
 ///     CLI caller controls observe the compiled executable directly.
 ///

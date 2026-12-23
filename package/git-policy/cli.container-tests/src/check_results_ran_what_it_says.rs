@@ -178,7 +178,8 @@ fn type_check_count_lines(task: &str) -> Vec<String> {
 ///     a summary that reports no test run,
 ///     or a summary whose passed count is below the tests it ran.
 /// Why:
-///     each nextest run prints one summary line, so a passing check's output proves what ran.
+///     each nextest run prints one summary line,
+///     so a passing check's output proves what ran.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -387,7 +388,8 @@ fn unit_tests_of_no_package_lines(
 /// What:
 ///     reads the task's expectation and returns no lines for an unstated task,
 ///     the cargo check statement for a type check,
-///     a package refusal, nextest summary answer or suite count for unit test tasks,
+///     a package refusal,
+///     nextest summary answer or suite count for unit test tasks,
 ///     and the package-not-found refusal.
 /// Why:
 ///     a passing check's output must prove what it ran.

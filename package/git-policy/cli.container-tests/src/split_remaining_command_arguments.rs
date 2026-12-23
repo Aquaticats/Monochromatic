@@ -5,8 +5,7 @@
 //! Why:
 //!  A refusal names the refused input rather than reading a mistyped option
 //!  as a positional word.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-read-from-the-tree.ts`.
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-read-from-the-tree.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -20,6 +19,19 @@ use crate::gate_scope_cli_options::{
     clap_refusal,
     repeated_option_refusal,
 };
+/// Import the shared option reader of the gate commands.
+///
+/// What:
+///     `parse_gate_options` splits a command line into named values and positionals,
+///     checking repeats and stopping options at `--`;
+///     its sibling clap alone would accept a flag this command knows to refuse.
+/// Why:
+///     the command reads its arguments through the same grammar as the gate commands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseGateOptions } from './gate-verdict-arguments.ts';
+/// ```
 use crate::gate_verdict_arguments::parse_gate_options;
 /// Import the gate refusal type.
 use crate::gate_verdict_error::NativeGateError;
@@ -48,7 +60,8 @@ pub const REPOSITORY_OPTION: &str = "--repository";
 /// ```
 pub const USAGE: &str = "usage: split:left [--repository <path>]";
 
-// The options the command knows, in refusal order.
+/// The options the command knows,
+/// in refusal order.
 const KNOWN_OPTIONS: [&str; 1] = [REPOSITORY_OPTION];
 
 /// What:
@@ -64,10 +77,11 @@ const KNOWN_OPTIONS: [&str; 1] = [REPOSITORY_OPTION];
 #[derive(Debug, Clone, PartialEq, Eq, Parser)]
 #[command(name = "split:left", disable_help_flag = true, disable_version_flag = true)]
 pub struct SplitRemainingCommandOptions {
-    // The tree the reading points at.
+    /// The tree the reading points at.
     #[arg(long = "repository", value_name = "path")]
     pub repository: Option<String>,
-    // Positional words, which the command refuses.
+    /// Positional words,
+    /// which the command refuses.
     #[arg(value_name = "positional")]
     pub positionals: Vec<String>,
 }
@@ -107,8 +121,7 @@ pub fn parse_options(
 /// What:
 ///  Build the refusal for a command line that names positional words.
 /// Why:
-///  The command takes only options and refuses every positional word with its
-///  usage sentence.
+///  The command takes only options and refuses every positional word with its usage sentence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

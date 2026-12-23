@@ -1,8 +1,7 @@
 //! What:
 //!  Clap command lines for the base image CLI entry points.
 //! Why:
-//!  `build-git-test-image.ts` and `native-test-base-download-control.ts` share the
-//!  `--memory`,
+//!  `build-git-test-image.ts` and `native-test-base-download-control.ts` share the `--memory`,
 //!  `--cpus` and `--pids-limit` options and each accepts one extra option;
 //!  clap builds the typed flags while the shared parser supplies exact container refusals.
 //!

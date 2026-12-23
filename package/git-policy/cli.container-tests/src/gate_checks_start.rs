@@ -154,9 +154,15 @@ pub struct StartChecksInput<'a> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StartChecksError {
     /// A person-actionable gate refusal.
-    Refusal(NativeGateError),
+    Refusal(
+        /// The refusal with its recorded class name and sentence.
+        NativeGateError,
+    ),
     /// A filesystem or path defect that is not a gate refusal.
-    Unexpected(UnexpectedFailure),
+    Unexpected(
+        /// The defect's message text and where it came from.
+        UnexpectedFailure,
+    ),
 }
 
 /// Read the refusal sentence or unexpected message.

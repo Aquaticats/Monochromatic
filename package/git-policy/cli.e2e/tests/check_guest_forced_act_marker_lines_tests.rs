@@ -1,15 +1,12 @@
 //! Source guard between the driver's markers and the guest arm's phases.
 //!
 //! What:
-//!  Reads the marker list from the driver source and every `phase_line`
-//!  literal from the arm's Rust sources,
+//!  Reads the marker list from the driver source and every `phase_line` literal from the arm's Rust sources,
 //!  in both directions,
-//!  and checks the
-//!  stated phase count and formatter word.
+//!  and checks the stated phase count and formatter word.
 //! Why:
 //!  The arm and the driver share no constant,
-//!  so a phase or marker drift must
-//!  fail before any guest round.
+//!  so a phase or marker drift must fail before any guest round.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

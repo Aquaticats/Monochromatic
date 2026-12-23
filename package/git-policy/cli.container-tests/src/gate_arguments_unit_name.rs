@@ -75,24 +75,63 @@ pub struct LocalParts {
 /// The C `struct tm` layout on this platform.
 #[repr(C)]
 struct CTimeParts {
+    /// Seconds within the minute,
+    /// zero to sixty (60 covers a leap second).
     seconds: c_int,
+    /// Minutes within the hour,
+    /// zero to fifty-nine.
     minutes: c_int,
+    /// Hours since midnight,
+    /// zero to twenty-three.
     hours: c_int,
+    /// Day of the month,
+    /// one to thirty-one.
     day_of_month: c_int,
+    /// Month of the year,
+    /// zero for January to eleven for December.
     month: c_int,
+    /// Years since 1900,
+    /// so 2026 is stored as 126.
     year_since_1900: c_int,
+    /// Day of the week,
+    /// zero for Sunday to six for Saturday.
     weekday: c_int,
+    /// Day of the year,
+    /// zero to 365.
     day_of_year: c_int,
+    /// Nonzero while daylight saving time is in effect.
     daylight_saving: c_int,
+    /// Seconds east of UTC the local zone stands at,
+    /// which is the negative of JavaScript's `getTimezoneOffset` in minutes.
     offset_seconds_east: c_long,
+    /// Pointer to the zone's short name,
+    /// owned by the C library and read only here.
     zone_name: *const c_char,
 }
 
 // The C library functions that map an instant to local calendar parts.
 unsafe extern "C" {
-    // Refresh the process time zone from its environment.
+    /// What:
+    ///  `tzset()` makes the C library re-read the process time zone from the `TZ` variable.
+    /// Why:
+    ///  a probe is started with a chosen `TZ`,
+    ///  and the library reads it only when asked.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// process.env.TZ;
+    /// ```
     fn tzset();
-    // Convert one epoch second to broken-down local time.
+    /// What:
+    ///  `localtime_r(time, result)` fills `result` with the local calendar parts of one epoch second
+    ///  and writes them back through the pointer.
+    /// Why:
+    ///  the local stamp the gate tests compare comes from the C library's own zone rules.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// new Date(seconds * 1000).toLocaleString();
+    /// ```
     fn localtime_r(
         time: *const i64,
         result: *mut CTimeParts,

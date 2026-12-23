@@ -1,7 +1,6 @@
 # Reproducing the source placement fixtures
 
-The capture ran from the repository root at source commit
-`ce365d5d720bc7de3d96568c809fa2a108bbd734`.
+The capture ran from the repository root at source commit `ce365d5d720bc7de3d96568c809fa2a108bbd734`.
 A Node process imported the live TypeScript modules
 and wrote every case into a fresh disposable tree under
 `${HOME}/temp/agent/port-source-placement-for-git-6360-scratch`.

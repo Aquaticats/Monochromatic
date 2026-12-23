@@ -168,7 +168,9 @@ pub const GATE_START_DEADLINE_MILLISECONDS: u64 = 120_000;
 /// The folder segments of the package a gate works on.
 ///
 /// What:
-///     `GATE_PACKAGE_SEGMENTS` is `package`, `git-policy`, `cli`.
+///     `GATE_PACKAGE_SEGMENTS` is `package`,
+///     `git-policy`,
+///     `cli`.
 /// Why:
 ///     a worktree without this folder has nothing to gate.
 ///
@@ -178,7 +180,8 @@ pub const GATE_START_DEADLINE_MILLISECONDS: u64 = 120_000;
 /// ```
 pub const GATE_PACKAGE_SEGMENTS: [&str; 3] = ["package", "git-policy", "cli"];
 
-/// The unit, log and worktree one started gate answers with.
+/// The unit,
+/// log and worktree one started gate answers with.
 ///
 /// What:
 ///     `StartedGate` owns the three absolute names;
@@ -192,7 +195,8 @@ pub const GATE_PACKAGE_SEGMENTS: [&str; 3] = ["package", "git-policy", "cli"];
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StartedGate {
-    /// The unit's name, without `.service`.
+    /// The unit's name,
+    /// without `.service`.
     pub unit: String,
     /// Absolute path of the gate's log file.
     pub log: String,
@@ -220,9 +224,12 @@ pub struct StartedGate {
 pub struct StartGateUnitInput<'a> {
     /// The checkout the worktree belongs to.
     pub repository: &'a str,
-    /// The worktree name under the worktrees folder, or an absolute path.
+    /// The worktree name under the worktrees folder,
+    /// or an absolute path.
     pub worktree: &'a str,
-    /// What the gate covers, in lowercase letters, digits and hyphens.
+    /// What the gate covers,
+    /// in lowercase letters,
+    /// digits and hyphens.
     pub label: &'a str,
     /// The folder the gate log is written to.
     pub log_directory: &'a str,

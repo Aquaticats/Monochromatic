@@ -107,8 +107,7 @@ fn multiple_packages_and_files_keep_deterministic_order_and_ellipsis() {
 
 /// Captured case:
 /// inline module bodies,
-/// literals and comments do not count while a block-comment body above a
-/// file module counts.
+/// literals and comments do not count while a block-comment body above a file module counts.
 #[test]
 fn inline_bodies_literals_and_comments_are_ignored_where_the_rule_says() {
     run_case("round-six-inline-body-and-literal-ignored");

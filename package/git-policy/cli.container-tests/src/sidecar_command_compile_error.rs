@@ -4,8 +4,7 @@
 //!  Cargo can fail to start or lose its output,
 //!  a compile can pass its deadline,
 //!  and sidecar traversal can return a lock reading error.
-//!  Each branch keeps the TypeScript error class name in `name` so the command can print the
-//!  same first error line.
+//!  Each branch keeps the TypeScript error class name in `name` so the command can print the same first error line.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

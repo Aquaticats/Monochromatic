@@ -29,10 +29,32 @@ use crate::source_move_index_types::{
     SOURCE_PREFIX,
     SourceMoveIndexError,
 };
+/// What:
+///  `FilePlacement` is one placed file's source,
+///  target folder and module,
+///  and `PlacementAnswer` is every placement of one read.
+///  Their sibling the model's placement records hold the same facts after conversion.
+/// Why:
+///  the old indexes' re-exports are rewritten towards each placement's target folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const placements = answer.placements;
+/// ```
 use crate::source_placement::{
     FilePlacement,
     PlacementAnswer,
 };
+/// What:
+///  `Path` is a borrowed filesystem path.
+///  Its sibling `PathBuf` is owned and would outlive the call that built it.
+/// Why:
+///  the input holds the crate root as a borrowed path for the one read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const crateRoot: string = '...';
+/// ```
 use std::path::Path;
 
 /// The inputs of the moved indexes' re-exports.

@@ -1,0 +1,515 @@
+/**
+ One shared start function answers for every image bake of mvm: the Ubuntu
+ template, the Podman image, the Windows layers, the Google Cloud image and the
+ Beam template all spawn the stand-in `systemd-run` with the words recorded
+ before the five starts became one function, except that the Beam and Google
+ Cloud units also carry the lowest priority of a bake unit.
+
+ The stand-ins are `fixture.fake-systemd-run.ts` and `fixture.fake-podman.ts`.
+ No real unit starts and no image bakes.
+
+ @module
+ */
+
+import {
+  mkdir,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+import { wait, } from '@monochromatic-dev/async-time-core/ts';
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+import {
+  startBeamDevToolsImageBake,
+  startDevToolsTemplateBake,
+  startGcloudDevToolsImageBake,
+  startPodmanDevToolsImageBake,
+  startWindowsDevToolsBakeUnit,
+} from '../dist/final/node/index.mjs';
+import {
+  createSandbox,
+  installFakeSystemdRun,
+  systemdRunCalls,
+  type Sandbox,
+} from './fixture.cli-harness.ts';
+import { CLAIM_DELAY_ENV, } from './fixture.fake-systemd-run.ts';
+
+//region Fixtures
+
+/**
+ Script path the started unit would run, fixed so the recorded words compare.
+ */
+const ENTRY = '/stand-in/mvm-cli.ts';
+
+/**
+ Environment values the five starts hand on, fixed so the recorded words compare.
+ */
+const FIXED_ENVIRONMENT = {
+  DBUS_SESSION_BUS_ADDRESS: 'unix:path=/stand-in/bus',
+  HOME: '/stand-in/home',
+  MVM_BEAM_COMMAND: '["beam"]',
+  MVM_BEAM_DATA_DIR: '/stand-in/beam-data',
+  MVM_BEAM_DESTROY_POLL_MS: '11',
+  MVM_BEAM_QUOTA_RETRY_MS: '12',
+  MVM_BEAM_TTL_SECONDS: '13',
+  MVM_FAKE_VM_SESSION_ROOT: '/stand-in/sessions',
+  MVM_GCLOUD_COMMAND: '["gcloud"]',
+  MVM_GCLOUD_DATA_DIR: '/stand-in/gcloud-data',
+  MVM_GCLOUD_NETWORK: 'stand-in-network',
+  MVM_GCLOUD_PROJECT: 'stand-in-project',
+  MVM_GCLOUD_ZONES: 'z1,z2',
+  MVM_PRICE_LISTS_DIR: '/stand-in/prices',
+  MVM_QEMU_IMG_COMMAND: '["qemu-img"]',
+  MVM_VIRSH_COMMAND: '["virsh"]',
+  XDG_CACHE_HOME: '/stand-in/cache',
+  XDG_RUNTIME_DIR: '/stand-in/runtime',
+} as const;
+
+/**
+ Lock root the Ubuntu template, Podman image and Windows layer bakes read.
+ */
+const LOCK_ROOT = '/stand-in/lock-root';
+
+/**
+ Repository root the Beam template bake reads its recipe from.
+ */
+const BEAM_RECIPE_ROOT = '/stand-in/beam-recipe-root';
+
+/**
+ The one systemd-run invocation naming a unit.
+
+ @param sandbox - sandbox whose stand-in recorded the start
+
+ @param unitName - unit name to find
+
+ @returns recorded arguments, oldest matching start first
+
+ @throws Error when no start naming the unit arrives before the deadline
+ */
+async function unitCallOf(sandbox: Sandbox, unitName: string,): Promise<readonly string[]> {
+  /**
+   When this wait gives up unless the start arrived first.
+   */
+  const deadline = Date.now() + 5_000;
+  for (;;) {
+    /**
+     Calls the stand-in recorded so far.
+     */
+    // oxlint-disable-next-line no-await-in-loop -- short poll until the detached fake records its start
+    const calls = await systemdRunCalls(sandbox,);
+    /**
+     Call naming the unit, when one was recorded.
+     */
+    const found = calls.find(function namesUnit(call,) {
+      return call.args.includes(`--unit=${unitName}`,);
+    },);
+    if (found !== undefined)
+      return found.args;
+    if (Date.now() >= deadline)
+      throw new Error(`the stand-in systemd-run recorded no start naming ${unitName}`,);
+    // oxlint-disable-next-line no-await-in-loop -- short interval between reads of the call log
+    await wait(20,);
+  }
+}
+
+/**
+ Sets the process variables the five starts hand on and the stand-in needs, and
+ returns a disposable restoring every variable it touched.
+
+ @param sandbox - sandbox whose stand-in directories the variables name
+
+ @returns disposable restoring the variables
+ */
+function useStandInEnvironment(sandbox: Sandbox,): Disposable {
+  /**
+   Variables to set for this case.
+   */
+  const values: Record<string, string> = {
+    ...FIXED_ENVIRONMENT,
+    MVM_FAKE_PODMAN_DIR: join(sandbox.home, 'fake-podman-state',),
+    MVM_FAKE_VIRSH_DIR: sandbox.state,
+    MVM_PODMAN_COMMAND: JSON.stringify([
+      process.execPath,
+      join(import.meta.dirname, 'fixture.fake-podman.ts',),
+    ],),
+    PATH: sandbox.bin,
+    [CLAIM_DELAY_ENV]: '10',
+  };
+  /**
+   Previous values of variables this scope sets that already held one.
+   */
+  const previous = new Map<string, string>();
+  /**
+   Variables this scope sets that held nothing before it.
+   */
+  const absent = new Set<string>();
+  for (const [name, value,] of Object.entries(values,)) {
+    /**
+     Value the variable held before this scope.
+     */
+    const prior = process.env[name];
+    if (prior === undefined)
+      absent.add(name,);
+    else
+      previous.set(name, prior,);
+    process.env[name] = value;
+  }
+  /**
+   Script path the process had before this case.
+   */
+  const [, previousEntry,] = process.argv;
+  process.argv[1] = ENTRY;
+  return {
+    [Symbol.dispose](): void {
+      if (previousEntry === undefined)
+        process.argv.splice(
+          1,
+          1,
+        );
+      else
+        process.argv.splice(
+          1,
+          1,
+          previousEntry,
+        );
+      for (const name of absent)
+        Reflect.deleteProperty(process.env, name,);
+      for (const [name, value,] of previous)
+        process.env[name] = value;
+    },
+  };
+}
+
+//endregion Fixtures
+
+await describe({
+  name: 'an image bake starts in a unit of its own',
+  concurrency: 1,
+  children: [
+    it({
+      name: 'starts all five bakes with the words recorded before the shared start function, with Beam and Google Cloud gaining the lowest priority of a bake unit',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        await installFakeSystemdRun({ sandbox, },);
+        using _environment = useStandInEnvironment(sandbox,);
+        /**
+         Recipe folder Google Cloud searches upward from.
+         */
+        const gcloudRecipeRoot = join(sandbox.home, 'gcloud-recipe-root',);
+        await mkdir(gcloudRecipeRoot, { recursive: true, },);
+        await writeFile(join(gcloudRecipeRoot, 'chromapm.lock.json',), '{}',);
+        /**
+         Working folder this case restores after Google Cloud's upward search.
+         */
+        const originalCwd = process.cwd();
+        const quiet = {
+          debug() {},
+          info() {},
+        };
+
+        //region Ubuntu template
+
+        expect(await startDevToolsTemplateBake({
+          rl: quiet,
+          root: LOCK_ROOT,
+        },),).toBe(true,);
+        expect(await unitCallOf(sandbox, 'mvm-libvirt-dev-tools-template-bake',),).toEqual([
+          '--user',
+          '--unit=mvm-libvirt-dev-tools-template-bake',
+          '--collect',
+          '--property=CPUWeight=idle',
+          '--property=IOWeight=1',
+          '--expand-environment=no',
+          `--setenv=HOME=${FIXED_ENVIRONMENT.HOME}`,
+          `--setenv=PATH=${sandbox.bin}`,
+          `--setenv=XDG_CACHE_HOME=${FIXED_ENVIRONMENT.XDG_CACHE_HOME}`,
+          `--setenv=XDG_RUNTIME_DIR=${FIXED_ENVIRONMENT.XDG_RUNTIME_DIR}`,
+          `--setenv=DBUS_SESSION_BUS_ADDRESS=${FIXED_ENVIRONMENT.DBUS_SESSION_BUS_ADDRESS}`,
+          `--setenv=MVM_VIRSH_COMMAND=${FIXED_ENVIRONMENT.MVM_VIRSH_COMMAND}`,
+          `--setenv=MVM_QEMU_IMG_COMMAND=${FIXED_ENVIRONMENT.MVM_QEMU_IMG_COMMAND}`,
+          `--setenv=MVM_FAKE_VIRSH_DIR=${sandbox.state}`,
+          `--setenv=MVM_FAKE_VM_SESSION_ROOT=${FIXED_ENVIRONMENT.MVM_FAKE_VM_SESSION_ROOT}`,
+          `--setenv=MVM_DEV_TOOLS_LOCK_ROOT=${LOCK_ROOT}`,
+          process.execPath,
+          ENTRY,
+          '--backend',
+          'libvirt',
+          'bake-dev-tools-template',
+        ],);
+
+        //endregion Ubuntu template
+
+        //region Podman image
+
+        expect(await startPodmanDevToolsImageBake({
+          rl: quiet,
+          root: LOCK_ROOT,
+        },),).toBe(true,);
+        expect(await unitCallOf(sandbox, 'mvm-podman-dev-tools-image-bake',),).toEqual([
+          '--user',
+          '--unit=mvm-podman-dev-tools-image-bake',
+          '--collect',
+          '--property=CPUWeight=idle',
+          '--property=IOWeight=1',
+          '--expand-environment=no',
+          `--setenv=HOME=${FIXED_ENVIRONMENT.HOME}`,
+          `--setenv=PATH=${sandbox.bin}`,
+          `--setenv=XDG_CACHE_HOME=${FIXED_ENVIRONMENT.XDG_CACHE_HOME}`,
+          `--setenv=XDG_RUNTIME_DIR=${FIXED_ENVIRONMENT.XDG_RUNTIME_DIR}`,
+          `--setenv=DBUS_SESSION_BUS_ADDRESS=${FIXED_ENVIRONMENT.DBUS_SESSION_BUS_ADDRESS}`,
+          `--setenv=MVM_PODMAN_COMMAND=${JSON.stringify([
+            process.execPath,
+            join(import.meta.dirname, 'fixture.fake-podman.ts',),
+          ],)}`,
+          `--setenv=MVM_FAKE_PODMAN_DIR=${join(sandbox.home, 'fake-podman-state',)}`,
+          `--setenv=MVM_DEV_TOOLS_LOCK_ROOT=${LOCK_ROOT}`,
+          process.execPath,
+          ENTRY,
+          '--backend',
+          'podman',
+          'bake-dev-tools-image',
+        ],);
+
+        //endregion Podman image
+
+        //region Windows layers
+
+        expect(await startWindowsDevToolsBakeUnit({
+          entryArgs: [
+            '--backend',
+            'libvirt',
+            'bake-windows-dev-tools',
+          ],
+          environment: {
+            MVM_WINDOWS_DEV_TOOLS_BAKE_IMAGE: 'windows',
+            MVM_WINDOWS_DEV_TOOLS_BAKE_ROOT: LOCK_ROOT,
+            HOME: FIXED_ENVIRONMENT.HOME,
+            MVM_QEMU_IMG_COMMAND: FIXED_ENVIRONMENT.MVM_QEMU_IMG_COMMAND,
+            MVM_VIRSH_COMMAND: FIXED_ENVIRONMENT.MVM_VIRSH_COMMAND,
+            PATH: sandbox.bin,
+            XDG_CACHE_HOME: FIXED_ENVIRONMENT.XDG_CACHE_HOME,
+            XDG_RUNTIME_DIR: FIXED_ENVIRONMENT.XDG_RUNTIME_DIR,
+          },
+          rl: quiet,
+          unitName: 'mvm-windows-dev-tools-bake-windows',
+        },),).toEqual({ started: true, },);
+        expect(await unitCallOf(sandbox, 'mvm-windows-dev-tools-bake-windows',),).toEqual([
+          '--user',
+          '--slice=agent.slice',
+          '--unit=mvm-windows-dev-tools-bake-windows',
+          '--collect',
+          '--property=CPUWeight=idle',
+          '--property=IOWeight=1',
+          '--expand-environment=no',
+          '--property=CPUQuota=400%',
+          '--property=MemoryMax=4G',
+          '--property=TasksMax=1024',
+          '--property=RuntimeMaxSec=1800',
+          '--setenv=MVM_WINDOWS_DEV_TOOLS_BAKE_IMAGE=windows',
+          `--setenv=MVM_WINDOWS_DEV_TOOLS_BAKE_ROOT=${LOCK_ROOT}`,
+          `--setenv=HOME=${FIXED_ENVIRONMENT.HOME}`,
+          `--setenv=MVM_QEMU_IMG_COMMAND=${FIXED_ENVIRONMENT.MVM_QEMU_IMG_COMMAND}`,
+          `--setenv=MVM_VIRSH_COMMAND=${FIXED_ENVIRONMENT.MVM_VIRSH_COMMAND}`,
+          `--setenv=PATH=${sandbox.bin}`,
+          `--setenv=XDG_CACHE_HOME=${FIXED_ENVIRONMENT.XDG_CACHE_HOME}`,
+          `--setenv=XDG_RUNTIME_DIR=${FIXED_ENVIRONMENT.XDG_RUNTIME_DIR}`,
+          process.execPath,
+          ENTRY,
+          '--backend',
+          'libvirt',
+          'bake-windows-dev-tools',
+        ],);
+
+        //endregion Windows layers
+
+        //region Beam template
+
+        expect(await startBeamDevToolsImageBake({
+          rl: quiet,
+          root: BEAM_RECIPE_ROOT,
+        },),).toBe(true,);
+        expect(await unitCallOf(sandbox, 'mvm-beam-stored-image-bake',),).toEqual([
+          '--user',
+          '--unit=mvm-beam-stored-image-bake',
+          '--collect',
+          '--property=CPUWeight=idle',
+          '--property=IOWeight=1',
+          '--expand-environment=no',
+          `--setenv=HOME=${FIXED_ENVIRONMENT.HOME}`,
+          `--setenv=PATH=${sandbox.bin}`,
+          `--setenv=MVM_BEAM_COMMAND=${FIXED_ENVIRONMENT.MVM_BEAM_COMMAND}`,
+          `--setenv=MVM_BEAM_DATA_DIR=${FIXED_ENVIRONMENT.MVM_BEAM_DATA_DIR}`,
+          `--setenv=MVM_BEAM_DESTROY_POLL_MS=${FIXED_ENVIRONMENT.MVM_BEAM_DESTROY_POLL_MS}`,
+          `--setenv=MVM_BEAM_QUOTA_RETRY_MS=${FIXED_ENVIRONMENT.MVM_BEAM_QUOTA_RETRY_MS}`,
+          `--setenv=MVM_BEAM_TTL_SECONDS=${FIXED_ENVIRONMENT.MVM_BEAM_TTL_SECONDS}`,
+          `--setenv=MVM_PRICE_LISTS_DIR=${FIXED_ENVIRONMENT.MVM_PRICE_LISTS_DIR}`,
+          `--setenv=XDG_CACHE_HOME=${FIXED_ENVIRONMENT.XDG_CACHE_HOME}`,
+          `--setenv=MVM_BEAM_BAKE_ROOT=${BEAM_RECIPE_ROOT}`,
+          process.execPath,
+          ENTRY,
+          '--backend',
+          'beam',
+          'bake-stored-image',
+        ],);
+
+        //endregion Beam template
+
+        //region Google Cloud image
+
+        /**
+         Disposable restoring the working folder after Google Cloud's upward search.
+         */
+        using _workingFolder = {
+          [Symbol.dispose](): void {
+            process.chdir(originalCwd,);
+          },
+        };
+        process.chdir(gcloudRecipeRoot,);
+        expect(await startGcloudDevToolsImageBake({
+          rl: quiet,
+          zone: 'us-central1-a',
+        },),).toBe(true,);
+        expect(await unitCallOf(sandbox, 'mvm-gcloud-stored-image-bake',),).toEqual([
+          '--user',
+          '--unit=mvm-gcloud-stored-image-bake',
+          '--collect',
+          '--property=CPUWeight=idle',
+          '--property=IOWeight=1',
+          '--expand-environment=no',
+          `--setenv=HOME=${FIXED_ENVIRONMENT.HOME}`,
+          `--setenv=PATH=${sandbox.bin}`,
+          `--setenv=MVM_GCLOUD_COMMAND=${FIXED_ENVIRONMENT.MVM_GCLOUD_COMMAND}`,
+          `--setenv=MVM_GCLOUD_DATA_DIR=${FIXED_ENVIRONMENT.MVM_GCLOUD_DATA_DIR}`,
+          `--setenv=MVM_GCLOUD_NETWORK=${FIXED_ENVIRONMENT.MVM_GCLOUD_NETWORK}`,
+          `--setenv=MVM_GCLOUD_PROJECT=${FIXED_ENVIRONMENT.MVM_GCLOUD_PROJECT}`,
+          `--setenv=MVM_GCLOUD_ZONES=${FIXED_ENVIRONMENT.MVM_GCLOUD_ZONES}`,
+          `--setenv=MVM_GCLOUD_BAKE_ROOT=${gcloudRecipeRoot}`,
+          '--setenv=MVM_GCLOUD_BAKE_ZONE=us-central1-a',
+          process.execPath,
+          ENTRY,
+          '--backend',
+          'gcloud',
+          'bake-stored-image',
+        ],);
+
+        //endregion Google Cloud image
+      },
+    },),
+    it({
+      name: 'answers every bake with the same refusal when the script path is missing or PATH holds no systemd-run',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        using _environment = useStandInEnvironment(sandbox,);
+        /**
+         Every message each start logs, in order.
+         */
+        const debugLines: string[] = [];
+        const infoLines: string[] = [];
+        const rl = {
+          debug(message: string,) {
+            debugLines.push(message,);
+          },
+          info(message: string,) {
+            infoLines.push(message,);
+          },
+        };
+        /**
+         Folder on `PATH` that holds no executable.
+         */
+        const emptyBin = join(sandbox.home, 'empty-bin',);
+        await mkdir(emptyBin, { recursive: true, },);
+        process.env.PATH = emptyBin;
+
+        //region No script path
+
+        process.argv[1] = '';
+        expect(await startDevToolsTemplateBake({
+          rl,
+          root: LOCK_ROOT,
+        },),).toBe(false,);
+        expect(debugLines.at(-1,),).toBe(
+          'the dev-tools template bake could not start: this mvm command has no script path to run in a unit',
+        );
+        expect(await startPodmanDevToolsImageBake({
+          rl,
+          root: LOCK_ROOT,
+        },),).toBe(false,);
+        expect(debugLines.at(-1,),).toBe(
+          'the Podman dev-tools image build could not start: this mvm command has no script path to run in a unit',
+        );
+        expect(await startWindowsDevToolsBakeUnit({
+          entryArgs: ['bake-windows-dev-tools',],
+          environment: {},
+          rl,
+          unitName: 'mvm-windows-dev-tools-bake-windows',
+        },),).toEqual({
+          reason: 'this mvm command has no script path to run in a unit',
+          started: false,
+        },);
+        expect(await startBeamDevToolsImageBake({
+          rl,
+          root: BEAM_RECIPE_ROOT,
+        },),).toBe(false,);
+        expect(infoLines.at(-1,),).toBe(
+          'the Beam dev-tools template bake could not start: this mvm command has no script path to run in a unit',
+        );
+        expect(await startGcloudDevToolsImageBake({
+          rl,
+          zone: 'us-central1-a',
+        },),).toBe(false,);
+        expect(infoLines.at(-1,),).toBe(
+          'the Google Cloud dev-tools image bake could not start: this mvm command has no script path to run in a unit',
+        );
+
+        //endregion No script path
+
+        //region No systemd-run
+
+        process.argv[1] = ENTRY;
+        expect(await startDevToolsTemplateBake({
+          rl,
+          root: LOCK_ROOT,
+        },),).toBe(false,);
+        expect(debugLines.at(-1,),).toBe(
+          'the dev-tools template bake could not start: systemd-run is not on PATH, so no unit can outlive this command',
+        );
+        expect(await startPodmanDevToolsImageBake({
+          rl,
+          root: LOCK_ROOT,
+        },),).toBe(false,);
+        expect(debugLines.at(-1,),).toBe(
+          'the Podman dev-tools image build could not start: systemd-run is not on PATH, so no unit can outlive this command',
+        );
+        expect(await startWindowsDevToolsBakeUnit({
+          entryArgs: ['bake-windows-dev-tools',],
+          environment: {},
+          rl,
+          unitName: 'mvm-windows-dev-tools-bake-windows',
+        },),).toEqual({
+          reason: 'systemd-run is not on PATH',
+          started: false,
+        },);
+        expect(await startBeamDevToolsImageBake({
+          rl,
+          root: BEAM_RECIPE_ROOT,
+        },),).toBe(false,);
+        expect(infoLines.at(-1,),).toBe(
+          'the Beam dev-tools template bake could not start: systemd-run is not on PATH, so no unit can outlive this command',
+        );
+        expect(await startGcloudDevToolsImageBake({
+          rl,
+          zone: 'us-central1-a',
+        },),).toBe(false,);
+        expect(infoLines.at(-1,),).toBe(
+          'the Google Cloud dev-tools image bake could not start: systemd-run is not on PATH, so no unit can outlive this command',
+        );
+
+        //endregion No systemd-run
+      },
+    },),
+  ],
+},);

@@ -1,8 +1,7 @@
 //! What:
 //!  The fuzz sidecar compile lines the check action runs after its own cargo line.
 //! Why:
-//!  A trait or record moved in the wrapper leaves the sidecar uncompilable until the
-//!  check action compiles it,
+//!  A trait or record moved in the wrapper leaves the sidecar uncompilable until the check action compiles it,
 //!  and the snapshot must carry the sidecar's manifest,
 //!  lock and sources.
 //!  Captured from `native-rented-machine-command.ts` and `native-rented-machine-sidecar-check.unit.test.ts`.

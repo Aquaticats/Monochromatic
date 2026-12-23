@@ -62,8 +62,7 @@ The merged tree already covers these assigned TypeScript cases:
 
 This corpus adds the eighth one-level-up case
 (`round 7 reads not done on a tree where one path stands twice, and names that path`),
-all eight cases of
-`the-crate-split-rounds-left-round-seven-reads-the-whole-path-from-the-group-file.unit.test.ts`,
+all eight cases of `the-crate-split-rounds-left-round-seven-reads-the-whole-path-from-the-group-file.unit.test.ts`,
 and direct sidecar,
 old-index,
 target-folder and rejection controls.
@@ -115,8 +114,7 @@ old-index and target-folder controls are:
 - `target-folders-folder-targets-and-malformed`.
 
 Each case records the round-seven reading,
-the sidecar leftover reading and/or the leftover target folder set its
-`operations` list names.
+the sidecar leftover reading and/or the leftover target folder set its `operations` list names.
 The target folder case adds a folder named only by a source folder target,
 a missing shelf row,
 a target with no slash,
@@ -125,10 +123,8 @@ a leading slash and an empty folder name.
 ## Normalizations
 
 - The disposable fixture root is written as `<root>`.
-- The JSON parser detail after `is not valid JSON: ` is written as
-  `<json-parse-error>`.
-- The operating system detail after `could not be read: ` is written as
-  `<os-error>`.
+- The JSON parser detail after `is not valid JSON: ` is written as `<json-parse-error>`.
+- The operating system detail after `could not be read: ` is written as `<os-error>`.
 - Set values are written as sorted string arrays.
 - Object keys are sorted in the stored JSON text.
 - Other arrays keep the TypeScript order.
@@ -141,8 +137,7 @@ a leading slash and an empty folder name.
 
 ## Limitations and gaps
 
-- The capture script imported the live TypeScript modules over disposable
-  trees,
+- The capture script imported the live TypeScript modules over disposable trees,
   ran twice into two output folders,
   and `diff -r` reported no difference.
 - The capture generator is not committed;
@@ -165,13 +160,11 @@ The Rust implementation lives in these files under `src/`:
   the sidecar placement and chain rules,
   and `leftovers_read`.
 - `split_sidecar_positions_tree_sources.rs`:
-  the typed conversion from the shared source walk to the tree source
-  record.
+  the typed conversion from the shared source walk to the tree source record.
 - `split_sidecar_positions_round_seven_error.rs`:
   `RoundSevenError` and its wrapped refusals.
 - `split_sidecar_positions_round_seven.rs`:
-  `round_seven` and its real-input reading over the placement tree and
-  placement modules.
+  `round_seven` and its real-input reading over the placement tree and placement modules.
 - `split_sidecar_positions.rs`:
   the public facade re-exporting these exports and the shared reading types.
 
@@ -180,5 +173,4 @@ and its support folder `tests/split_sidecar_positions_support/`:
 `split_sidecar_positions_fixture_tree.rs`,
 `split_sidecar_positions_envelopes.rs`,
 `split_sidecar_positions_leftovers_operation.rs`,
-`split_sidecar_positions_outcomes.rs` and
-`split_sidecar_positions_index.rs`.
+`split_sidecar_positions_outcomes.rs` and `split_sidecar_positions_index.rs`.

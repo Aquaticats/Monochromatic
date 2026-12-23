@@ -198,7 +198,8 @@ fn campaign_lock_takes_over_killed_child_claim_as_next_generation() {
     assert_eq!(content, "cargo-mutants owner-claim v1\nreleased\n");
 }
 
-/// A missing evidence directory is refused as not a directory, not as a second run.
+/// A missing evidence directory is refused as not a directory,
+/// not as a second run.
 #[test]
 fn campaign_lock_refuses_missing_directory_as_not_a_directory() {
     let root = disposable_root();

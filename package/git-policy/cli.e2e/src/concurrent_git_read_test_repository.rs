@@ -33,7 +33,31 @@ use crate::concurrent_git_read_target::GitReadTarget;
 /// import { join } from 'node:path';
 /// ```
 use std::collections::BTreeMap;
+/// What:
+///  `Path` is a borrowed filesystem path slice.
+///  Its sibling `PathBuf` owns and grows a path,
+///  and `&str` is plain text with no path rules.
+/// Why:
+///  `target_for` takes an optional Git executable as a borrowed path it copies into the target,
+///  so a case can name its own Git or fall back to `REAL_GIT`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Path = string; // TS has no separate path type
+/// ```
 use std::path::Path;
+/// What:
+///  `PathBuf` is an owned,
+///  growable filesystem path.
+///  Its sibling `Path` is a borrowed slice of one,
+///  and `String` is plain text with no path rules.
+/// Why:
+///  the handle stores its fixture folder and worktree as owned paths that outlive the materializer call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// ```
 use std::path::PathBuf;
 
 /// Import the temporary directory type.

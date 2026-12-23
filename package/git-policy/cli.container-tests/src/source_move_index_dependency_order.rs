@@ -17,6 +17,16 @@ use crate::module_index_text_units::compare_utf16;
 use crate::source_move_index_types::TargetFolderFile;
 /// Import ordered maps for module uses and sets for module names.
 use std::collections::BTreeMap;
+/// What:
+///  `BTreeSet` is a sorted set of module names one file's text names.
+///  Its sibling `HashSet` would give those names no stable order.
+/// Why:
+///  a file's named modules are collected once and compared against the folder's list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const named = new Set<string>();
+/// ```
 use std::collections::BTreeSet;
 
 /// Whether one ASCII byte may stand in a scanned Rust name.

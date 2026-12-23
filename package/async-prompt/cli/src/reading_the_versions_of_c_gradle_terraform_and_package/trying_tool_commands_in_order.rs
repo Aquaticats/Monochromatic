@@ -2,8 +2,11 @@
 //! Tries a list of commands in order and returns the first successful that ends normally,
 //! as Starship's `exec_cmds_return_first` does.
 //! Why:
-//! The C compiler module tries `cc`, then `gcc`, then `clang`,
-//! and Terraform tries `terraform`, then `tofu`,
+//! The C compiler module tries `cc`,
+//! then `gcc`,
+//! then `clang`,
+//! and Terraform tries `terraform`,
+//! then `tofu`,
 //! and each later command runs only when the earlier one failed.
 //!
 //! In TS you'd write (pseudocode):
@@ -27,8 +30,10 @@ use std::path::Path;
 /// Import the time span type.
 /// What:
 /// `Duration` is a length of time held as seconds and nanoseconds.
-/// Its siblings are `Instant`, a monotonic clock point,
-/// and `SystemTime`, a wall-clock point.
+/// Its siblings are `Instant`,
+/// a monotonic clock point,
+/// and `SystemTime`,
+/// a wall-clock point.
 /// Why:
 /// Each command attempt receives the caller's time limit.
 ///

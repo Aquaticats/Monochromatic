@@ -1,9 +1,7 @@
 //! What:
-//!  The three routes the wrapper's release smoke step runs and what makes one
-//!  of their answers a refusal.
+//!  The three routes the wrapper's release smoke step runs and what makes one of their answers a refusal.
 //! Why:
-//!  The wrapper answers its help and its two root-mode selectors with lines a
-//!  release install depends on,
+//!  The wrapper answers its help and its two root-mode selectors with lines a release install depends on,
 //!  and a failed route must say which route and
 //!  which answer refused the build.
 //!
@@ -17,8 +15,7 @@
 
 /// What:
 ///  Imports the shared refusal type and its refused-build constructor.
-///  `ReleaseSmokeErrorKind` is available for callers that need the misuse
-///  distinction,
+///  `ReleaseSmokeErrorKind` is available for callers that need the misuse distinction,
 ///  not for this module's route refusals alone.
 /// Why:
 ///  The missing-executable sentence is a `NativeReleaseSmokeError`,
@@ -32,8 +29,7 @@ use crate::release_smoke_error::ReleaseSmokeError;
 /// What:
 ///  Imports path joining and lexical resolution.
 ///  `PathBuf` owns joined paths;
-///  `&Path` is the borrowed sibling used to read
-///  them without copying.
+///  `&Path` is the borrowed sibling used to read them without copying.
 /// Why:
 ///  The symlink sits beside the caller's link folder and the executable path is
 ///  resolved before linking so a relative input still links correctly.
@@ -50,8 +46,7 @@ use crate::release_smoke_paths::resolve_path;
 ///  which is how controls substitute a stand-in.
 /// Why:
 ///  `check_findings` quotes `answer_text_of`,
-///  and `carries_line` reads the two
-///  stream fields of `CommandOutcome`.
+///  and `carries_line` reads the two stream fields of `CommandOutcome`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -64,12 +59,10 @@ use crate::release_smoke_running_a_command::{
 };
 /// What:
 ///  Imports formatting and error traits for the module's error enum.
-///  The sibling `std::io::Error` is the host failure the enum can carry in its
-///  source chain.
+///  The sibling `std::io::Error` is the host failure the enum can carry in its source chain.
 /// Why:
 ///  A filesystem failure while looking at the binary is not a refused build,
-///  and the enum keeps it separate while still being returnable through the `?`
-///  operator.
+///  and the enum keeps it separate while still being returnable through the `?` operator.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -77,11 +70,9 @@ use crate::release_smoke_running_a_command::{
 /// ```
 use std::fmt;
 /// What:
-///  Imports filesystem operations for regular-file inspection and the ZED
-///  history event symlink.
+///  Imports filesystem operations for regular-file inspection and the ZED history event symlink.
 ///  `std::os::unix::fs::symlink` is imported separately below;
-///  it is the Unix
-///  sibling of a Windows symlink call that this Linux-only sidecar omits.
+///  it is the Unix sibling of a Windows symlink call that this Linux-only sidecar omits.
 /// Why:
 ///  The checks start the binary through a link named after the history event,
 ///  and a missing path is refused before any route starts.
@@ -110,8 +101,7 @@ use std::path::{
 
 /// What:
 ///  `COMMAND_WORD` is the wrapper's own command word,
-///  which the help route
-///  hands to the executable first.
+///  which the help route hands to the executable first.
 /// Why:
 ///  Both the help line and the root-mode words route are derived from it,
 ///  so a rename changes one constant.
@@ -125,8 +115,7 @@ pub const COMMAND_WORD: &str = "monochromatic-git-policy-cli";
 /// What:
 ///  `ROOT_MODE_GROUP_WORD` is the group word both root-mode selectors spell.
 /// Why:
-///  The words route passes it after the command word and the root-mode line
-///  prefix repeats it.
+///  The words route passes it after the command word and the root-mode line prefix repeats it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -157,8 +146,7 @@ pub const VERSION_WORD: &str = "--version";
 pub const HELP_WORD: &str = "--help";
 
 /// What:
-///  `HELP_LINE_PREFIX` is the beginning every line of the wrapper's own help
-///  must carry.
+///  `HELP_LINE_PREFIX` is the beginning every line of the wrapper's own help must carry.
 /// Why:
 ///  A program that answers another program's help must fail the route.
 ///
@@ -169,8 +157,7 @@ pub const HELP_WORD: &str = "--help";
 pub const HELP_LINE_PREFIX: &str = "Usage: git monochromatic-git-policy-cli";
 
 /// What:
-///  `ROOT_MODE_VERSION_LINE_PREFIX` is the prefix a root-mode version line must
-///  carry,
+///  `ROOT_MODE_VERSION_LINE_PREFIX` is the prefix a root-mode version line must carry,
 ///  including the space after the group word.
 /// Why:
 ///  The mode word alone is not an answer,
@@ -184,8 +171,7 @@ pub const ROOT_MODE_VERSION_LINE_PREFIX: &str = "monochromatic-git-policy-cli zf
 
 /// What:
 ///  `ZEDLET_START_NAME` is the history event's own file name,
-///  the one start
-///  name that selects a root mode without arguments.
+///  the one start name that selects a root mode without arguments.
 /// Why:
 ///  The ZED route runs through a symlink with this last path component,
 ///  and a control holds it to the wrapper's own constant.
@@ -199,11 +185,9 @@ pub const ZEDLET_START_NAME: &str = "history_event-mount_git_worktree_clone_data
 /// What:
 ///  `RouteNames` holds the three route names a failed run and a report spell.
 ///  `String` owns the derived sentences;
-///  `&'static str` cannot hold text built
-///  from several constants at run time.
+///  `&'static str` cannot hold text built from several constants at run time.
 /// Why:
-///  Each name is derived from the word constants so a rename renames the
-///  reported line too.
+///  Each name is derived from the word constants so a rename renames the reported line too.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -226,8 +210,7 @@ pub struct RouteNames {
 /// What:
 ///  `route_names` derives the three route names from the constant words.
 /// Why:
-///  Tests and reports compare these strings with the captured TypeScript
-///  names without a second hard-coded copy.
+///  Tests and reports compare these strings with the captured TypeScript names without a second hard-coded copy.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -251,8 +234,7 @@ pub fn route_names() -> RouteNames {
 ///  its name,
 ///  the program it starts,
 ///  the exact arguments handed to it,
-///  the line prefix it must print and the whole line
-///  it must print when the caller named the expected release.
+///  the line prefix it must print and the whole line it must print when the caller named the expected release.
 ///  `Vec<String>` keeps each argument whole instead of a shell-shaped `String`,
 ///  and `Option<String>` records whether a whole-line comparison applies.
 /// Why:
@@ -287,11 +269,9 @@ pub struct SmokeCheck {
 
 /// What:
 ///  `SmokeFinding` is one way the smoke step refused a build,
-///  named by the
-///  route that refused it and the sentence a person acts on.
+///  named by the route that refused it and the sentence a person acts on.
 ///  Its sibling shape would be a bare sentence,
-///  which would lose which of the
-///  three routes failed.
+///  which would lose which of the three routes failed.
 /// Why:
 ///  The top-level command prints each finding as `<name>: <reason>`.
 ///
@@ -309,14 +289,12 @@ pub struct SmokeFinding {
 }
 
 /// What:
-///  `SmokeVerdict` gathers the routes that answered what they must and every
-///  refusal,
+///  `SmokeVerdict` gathers the routes that answered what they must and every refusal,
 ///  both in route order.
 ///  `Vec` owns both lists because the caller reports them after the routes end.
 /// Why:
 ///  One refusal must never hide the next,
-///  and the caller branches on whether
-///  `refused` is empty.
+///  and the caller branches on whether `refused` is empty.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -333,12 +311,10 @@ pub struct SmokeVerdict {
 }
 
 /// What:
-///  `SmokeCommandRunner` is the callback that starts one route and returns its
-///  outcome.
+///  `SmokeCommandRunner` is the callback that starts one route and returns its outcome.
 ///  A trait object is used instead of a generic parameter so the public
 ///  function accepts any closure or struct without monomorphizing callers;
-///  the sibling style would be a concrete process call that controls could not
-///  replace.
+///  the sibling style would be a concrete process call that controls could not replace.
 /// Why:
 ///  The checks' controls run a stand-in where a route's words are the subject,
 ///  so no control needs a real build of the wrapper.
@@ -353,8 +329,7 @@ pub type SmokeCommandRunner = dyn Fn(&str, &[String]) -> CommandOutcome;
 ///  `ReleaseSmokeChecksError` is either a refused build or a host filesystem
 ///  failure while inspecting the binary or making its link.
 ///  `Refused` carries the stable TypeScript refusal type;
-///  `Host` carries the
-///  `std::io::Error` sibling that the TypeScript rethrows unchanged.
+///  `Host` carries the `std::io::Error` sibling that the TypeScript rethrows unchanged.
 /// Why:
 ///  A failed stat that is not a missing path is this host's failure,
 ///  while a missing path is one sentence about the input.
@@ -366,18 +341,24 @@ pub type SmokeCommandRunner = dyn Fn(&str, &[String]) -> CommandOutcome;
 #[derive(Debug)]
 pub enum ReleaseSmokeChecksError {
     /// The smoke step refused the build.
-    Refused(ReleaseSmokeError),
+    Refused(
+        /// The refusal naming why the smoke step refused the build.
+        ReleaseSmokeError,
+    ),
     /// The host failed while inspecting or linking the binary.
-    Host(std::io::Error),
+    Host(
+        /// The host filesystem failure dropped into this checks error.
+        std::io::Error,
+    ),
 }
 
+/// Exposes the refused-build error when this value is that variant,
+/// so callers read its kind and sentence.
 impl ReleaseSmokeChecksError {
     /// What:
-    ///  `refused` borrows the refused-build error when this value is that
-    ///  variant.
+    ///  `refused` borrows the refused-build error when this value is that variant.
     /// Why:
-    ///  Tests and callers read the refusal kind and sentence without matching
-    ///  the host variant each time.
+    ///  Tests and callers read the refusal kind and sentence without matching the host variant each time.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -392,7 +373,9 @@ impl ReleaseSmokeChecksError {
     }
 }
 
+/// Prints the sentence of whichever refusal this checks error carries.
 impl fmt::Display for ReleaseSmokeChecksError {
+    /// Writes the inner refused-build or host error's own sentence into the formatter.
     fn fmt(
         &self,
         formatter: &mut fmt::Formatter<'_>,
@@ -405,6 +388,7 @@ impl fmt::Display for ReleaseSmokeChecksError {
     }
 }
 
+/// Exposes the inner host error as the cause so error chains keep why the filesystem call failed.
 impl std::error::Error for ReleaseSmokeChecksError {
     /// What:
     ///  `source` exposes the inner host error so error chains keep the cause.
@@ -425,10 +409,8 @@ impl std::error::Error for ReleaseSmokeChecksError {
 }
 
 /// What:
-///  `carries_line` tells whether any line of either output stream starts with
-///  a prefix.
-///  `&CommandOutcome` borrows the outcome because the check only reads its two
-///  streams.
+///  `carries_line` tells whether any line of either output stream starts with a prefix.
+///  `&CommandOutcome` borrows the outcome because the check only reads its two streams.
 /// Why:
 ///  The help and root-mode routes are judged by the beginning of one line.
 ///
@@ -458,8 +440,7 @@ pub fn carries_line(
 }
 
 /// What:
-///  `carries_exact_line` tells whether any line of either stream is exactly a
-///  line.
+///  `carries_exact_line` tells whether any line of either stream is exactly a line.
 /// Why:
 ///  A root-mode route given an expected release must answer that whole line,
 ///  which a prefix alone would pass.
@@ -491,13 +472,10 @@ pub fn carries_exact_line(
 
 /// What:
 ///  `check_findings` judges one route's outcome:
-///  it must have exited zero and
-///  printed the required line by prefix or exactly.
-///  `Vec` owns every finding because a nonzero exit and a missing line are two
-///  separate refusals.
+///  it must have exited zero and printed the required line by prefix or exactly.
+///  `Vec` owns every finding because a nonzero exit and a missing line are two separate refusals.
 /// Why:
-///  The shell step this replaces failed on either a nonzero exit or a missing
-///  line,
+///  The shell step this replaces failed on either a nonzero exit or a missing line,
 ///  and a report must name both when both occurred.
 ///
 /// In TS you'd write (pseudocode):
@@ -561,15 +539,12 @@ pub fn check_findings(
 
 /// What:
 ///  `smoke_checks` builds the three routes for one binary,
-///  its link and an
-///  optional expected release.
-///  `&Path` borrows both paths because the function only copies them into the
-///  owned route records.
+///  its link and an optional expected release.
+///  `&Path` borrows both paths because the function only copies them into the owned route records.
 /// Why:
 ///  The routes are always run in the same order:
 ///  help,
-///  the ZED history event's
-///  name,
+///  the ZED history event's name,
 ///  and the root modes' words.
 ///
 /// In TS you'd write (pseudocode):
@@ -663,8 +638,7 @@ fn is_regular_file(path: &Path) -> Result<bool, ReleaseSmokeChecksError> {
 ///  `refuse_unless_file` refuses a path that is not a regular file with one
 ///  sentence naming the input and what a release archive holds.
 /// Why:
-///  A missing binary is one sentence about the input rather than three failed
-///  routes.
+///  A missing binary is one sentence about the input rather than three failed routes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -695,16 +669,12 @@ fn refuse_unless_file(program_path: &Path) -> Result<(), ReleaseSmokeChecksError
 
 /// What:
 ///  `run_release_smoke_checks` resolves the binary,
-///  links the ZED history
-///  event's name to it,
-///  runs all three routes through the supplied runner and
-///  returns the verdict.
-///  The runner is a borrowed trait object so controls can hand in a stand-in
-///  without building a wrapper.
+///  links the ZED history event's name to it,
+///  runs all three routes through the supplied runner and returns the verdict.
+///  The runner is a borrowed trait object so controls can hand in a stand-in without building a wrapper.
 /// Why:
 ///  The ZED name is the one selector no argument can reach,
-///  so the check runs a
-///  symlink the same way the release install does.
+///  so the check runs a symlink the same way the release install does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -785,8 +755,7 @@ mod release_smoke_checks_tests;
 
 /// What:
 ///  Declares the sibling tests for verdicts,
-///  source guards and the real
-///  archive control.
+///  source guards and the real archive control.
 /// Why:
 ///  Those controls run whole the three-route verdict and need their own file.
 ///

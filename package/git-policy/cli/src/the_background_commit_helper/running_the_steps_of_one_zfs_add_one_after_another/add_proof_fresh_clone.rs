@@ -5,26 +5,37 @@
 //!  Zero written space after syncing the clone's file system and then the pool proves nobody wrote.
 //!  Otherwise a second clone mounted at a private slot is the baseline,
 //!  and the comparison accepts only differences the add's records explain.
+//!  A comparison clone another command left behind is cleared before a kept-path shortcut answers,
+//!  and a cleanup that fails beside a difference is named in the same sentence.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const same = await proveOnlyTheAddChanged(record, cloneRoot, device, commonDir);
 //! ```
 
+use super::add_proof_compare_clone_cleanup::{
+    CleansUpTheCompareClone,
+    TheLiveCompareCloneCleanup,
+};
 use super::add_proof_compare_clone_record::{
     compare_clone_name,
     recovery_slot,
 };
-use super::add_proof_compare_clone_cleanup::clean_up_compare_clone;
 use super::add_proof_fresh_clone_cleanup::prepare_the_recovery_slot;
+use super::add_proof_fresh_clone_cleanup_outcome::{
+    clear_the_compare_clone_before_the_kept_tree_shortcut,
+    the_comparison_and_its_cleanup,
+    the_failure_and_its_cleanup,
+};
 use super::add_proof_kept_path::{
-    kept_tree_shortcut,
     publish_kept_path,
     remove_kept_path,
 };
 use super::add_proof_origin_changes::{
     compare_and_keep_path,
 };
+use super::add_proof_writes_after_the_comparison::WritesAfterTheComparison;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::Stops;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::{
     FillTreeProof,
     read_fill_tree_proof,
@@ -123,6 +134,15 @@ fn sync_the_folder(folder: &Path) -> Result<(), String> {
 /// Wait for the second clone's mount without writing a notice.
 fn no_mount_notice(_elapsed: std::time::Duration) {}
 
+/// The hold-step word a guest control names to save a file between the comparison and the unmount.
+const HOLD_AFTER_THE_COMPARISON_STEP: &str = "recovery-comparison";
+
+/// Wait after the comparison when a guest control asks to save a file before the unmount.
+fn hold_after_the_comparison() -> Result<(), String> {
+    let stops: Stops = Stops::from_environment()?;
+    return stops.hold(HOLD_AFTER_THE_COMPARISON_STEP);
+}
+
 /// Mount the second clone and compare both trees.
 fn mount_and_compare(
     device: &OpenedDevice,
@@ -142,14 +162,8 @@ fn mount_and_compare(
     device.request_the_mount(temp_clone, &mount_nonce)?;
     wait_for_the_mount(temp_path, temp_clone, no_mount_notice)?;
     let mut kept: Option<super::add_proof_kept_path::KeptPathFact> = None;
-    return match compare_and_keep_path(
-        clone_root,
-        temp_path,
-        home,
-        slot,
-        &record.nonce,
-        &mut kept,
-    ) {
+    return match compare_and_keep_path(clone_root, temp_path, home, slot, &record.nonce, &mut kept)
+    {
         Ok(()) => {
             remove_kept_path(home, slot);
             Ok(())
@@ -169,11 +183,15 @@ fn mount_and_compare(
 /// Why:
 ///  Zero written space after syncing the clone's file system and the pool proves nobody wrote,
 ///  and otherwise a fresh clone gives the baseline for comparing the clone.
+///  A write watch on every folder is armed before either proof runs,
+///  and returned so the callers check it after the unmount and before the destroy.
 ///
 /// # Errors
-/// A sync or space read failed,
+/// The write watch cannot be armed,
+/// a sync or space read failed,
 /// the fresh copy could not be made or removed,
-/// or the comparison found a difference no record explains.
+/// the comparison found a difference no record explains,
+/// or a cleanup failed.
 pub(crate) fn the_clone_holds_only_the_adds_changes(
     common_dir: &Path,
     home: &Path,
@@ -182,14 +200,74 @@ pub(crate) fn the_clone_holds_only_the_adds_changes(
     clone_root: &Path,
     device: &OpenedDevice,
     compare_always: bool,
-) -> Result<(), String> {
+) -> Result<WritesAfterTheComparison, String> {
+    return the_clone_holds_only_the_adds_changes_with_cleanup(
+        common_dir,
+        home,
+        slot,
+        record,
+        clone_root,
+        device,
+        compare_always,
+        &TheLiveCompareCloneCleanup,
+    );
+}
+
+/// What:
+///  Prove that nothing but the add's own recorded changes touched the clone,
+///  with the cleanup step a control can answer.
+/// Why:
+///  A host control proves the kept-tree shortcut resumes a killed cleanup without a pool,
+///  while the release passes the live cleanup.
+///
+/// # Errors
+/// The same refusals as the release function,
+/// or the cleanup this step answers with.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function proveOnlyTheAddChangedWithCleanup(commonDir, home, slot, record, cloneRoot, device, compareAlways, cleanup): WritesAfterTheComparison
+/// ```
+pub(crate) fn the_clone_holds_only_the_adds_changes_with_cleanup<C: CleansUpTheCompareClone>(
+    common_dir: &Path,
+    home: &Path,
+    slot: &str,
+    record: &BindingRecord,
+    clone_root: &Path,
+    device: &OpenedDevice,
+    compare_always: bool,
+    cleanup: &C,
+) -> Result<WritesAfterTheComparison, String> {
+    let worktrees_parent: PathBuf = match clone_root.parent() {
+        Some(parent) => parent.to_path_buf(),
+        None => return Err(String::from("the clone root has no worktrees parent")),
+    };
     if !compare_always {
-        if let Some(reason) = kept_tree_shortcut(clone_root, home, slot, &record.nonce) {
-            return Err(reason);
-        }
+        clear_the_compare_clone_before_the_kept_tree_shortcut(
+            cleanup,
+            common_dir,
+            home,
+            slot,
+            record,
+            clone_root,
+            worktrees_parent.as_path(),
+            device,
+        )?;
+    } else {
+        cleanup.clear_the_compare_clone(
+            common_dir,
+            home,
+            slot,
+            record,
+            worktrees_parent.as_path(),
+            device,
+        )?;
+    }
+    let writes: WritesAfterTheComparison =
+        WritesAfterTheComparison::watch_every_folder(clone_root)?;
+    if !compare_always {
         let synced_folder: bool = sync_the_folder(clone_root).is_ok();
-        let synced_pool: bool =
-            synced_folder && device.sync_pool(record.pool.as_str()).is_ok();
+        let synced_pool: bool = synced_folder && device.sync_pool(record.pool.as_str()).is_ok();
         let wrote_nothing: bool = synced_pool
             && match device.written_since(
                 record.clone_dataset.as_str(),
@@ -199,16 +277,13 @@ pub(crate) fn the_clone_holds_only_the_adds_changes(
                 Ok(_) | Err(_) => false,
             };
         if wrote_nothing {
-            return Ok(());
+            hold_after_the_comparison()?;
+            return Ok(writes);
         }
     }
-    let worktrees_parent: PathBuf = match clone_root.parent() {
-        Some(parent) => parent.to_path_buf(),
-        None => return Err(String::from("the clone root has no worktrees parent")),
-    };
-    clean_up_compare_clone(common_dir, home, slot, record, worktrees_parent.as_path(), device)?;
     let temp_slot: String = recovery_slot(slot);
-    let (temp_path, folder_identity) = prepare_the_recovery_slot(record, clone_root, temp_slot.as_str())?;
+    let (temp_path, folder_identity) =
+        prepare_the_recovery_slot(record, clone_root, temp_slot.as_str())?;
     let container: String = match record.clone_dataset.rsplit_once('/') {
         Some((container, _leaf)) => String::from(container),
         None => return Err(String::from("the clone dataset has no container")),
@@ -227,10 +302,18 @@ pub(crate) fn the_clone_holds_only_the_adds_changes(
             record_path.display()
         ));
     }
-    if let Err(error) = device.clone_the_origin(temp_clone.as_str(), record.origin_snapshot.as_str()) {
-        let _cleanup: Result<(), String> =
-            clean_up_compare_clone(common_dir, home, slot, record, worktrees_parent.as_path(), device);
-        return Err(error);
+    if let Err(error) =
+        device.clone_the_origin(temp_clone.as_str(), record.origin_snapshot.as_str())
+    {
+        let cleaned: Result<(), String> = cleanup.clear_the_compare_clone(
+            common_dir,
+            home,
+            slot,
+            record,
+            worktrees_parent.as_path(),
+            device,
+        );
+        return Err(the_failure_and_its_cleanup(error, cleaned));
     }
     let mounted_and_compared: Result<(), String> = mount_and_compare(
         device,
@@ -242,15 +325,17 @@ pub(crate) fn the_clone_holds_only_the_adds_changes(
         slot,
         record,
     );
-    let cleaned: Result<(), String> =
-        clean_up_compare_clone(common_dir, home, slot, record, worktrees_parent.as_path(), device);
-    return match (mounted_and_compared, cleaned) {
-        (Ok(()), Ok(())) => Ok(()),
-        (Err(reason), _) => Err(reason),
-        (Ok(()), Err(reason)) => Err(format!(
-            "the second clone could not be removed after the comparison ({reason})"
-        )),
-    };
+    let cleaned: Result<(), String> = cleanup.clear_the_compare_clone(
+        common_dir,
+        home,
+        slot,
+        record,
+        worktrees_parent.as_path(),
+        device,
+    );
+    the_comparison_and_its_cleanup(mounted_and_compared, cleaned)?;
+    hold_after_the_comparison()?;
+    return Ok(writes);
 }
 
 /// Controls stay out of the release executable.

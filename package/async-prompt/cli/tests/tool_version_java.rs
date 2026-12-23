@@ -19,7 +19,8 @@ mod tool_version_fixtures;
 
 /// Import the function under test and its answer type.
 /// What:
-/// `read_java_tool_version` returns the Java version value, and `JavaToolVersion` holds it.
+/// `read_java_tool_version` returns the Java version value,
+/// and `JavaToolVersion` holds it.
 /// Why:
 /// Every test here calls that one function.
 ///
@@ -73,7 +74,8 @@ use std::path::{
 
 /// Import the shared fixtures.
 /// What:
-/// The helpers make disposable folders, stand-in programs and snapshots.
+/// The helpers make disposable folders,
+/// stand-in programs and snapshots.
 /// Why:
 /// Each test builds its own fixture without touching this machine's real environment.
 ///
@@ -159,7 +161,8 @@ fn an_oracle_line_after_a_warning_supplies_the_version() {
     assert_eq!(answer.version, Some(String::from("v17.0.8")));
 }
 
-/// Non-empty standard output wins over standard error, even when it cannot be parsed.
+/// Non-empty standard output wins over standard error,
+/// even when it cannot be parsed.
 #[test]
 fn non_empty_stdout_hides_the_version_on_stderr() {
     let fixture: DisposableFolder = scratch("java-stdout-wins");
@@ -195,7 +198,8 @@ fn a_missing_prefix_or_empty_quotes_gives_no_version() {
     assert_eq!(empty_quotes.version, None);
 }
 
-/// A launcher that exits with a failing status gives no version, even after printing its line.
+/// A launcher that exits with a failing status gives no version,
+/// even after printing its line.
 #[test]
 fn a_failing_java_command_gives_no_version() {
     let fixture: DisposableFolder = scratch("java-failing");

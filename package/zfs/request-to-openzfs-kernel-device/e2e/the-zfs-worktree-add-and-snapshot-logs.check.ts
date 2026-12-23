@@ -1,7 +1,11 @@
 // Check the guest's own evidence rules with passing logs, incomplete logs and deliberate false positives.
 // Run with the binding's test:tooling task or node e2e/the-zfs-worktree-add-and-snapshot-logs.check.ts.
 
-import { strictEqual, } from 'node:assert/strict';
+import {
+  doesNotThrow,
+  strictEqual,
+  throws,
+} from 'node:assert/strict';
 import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
 import {
@@ -10,6 +14,7 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { refuseAnotherRepositoryForTheWrapperTests, } from './build-the-wrapper-tests-in-the-guest.ts';
 import { checkBatchLog, } from './fixture.run-the-zfs-snapshot-batch-tests.ts';
 import { checkAddLog, } from './fixture.run-the-zfs-worktree-add-tests.ts';
 import { useTheHomeACheckWritesUnder, } from './fixture.the-home-a-check-writes-under.ts';
@@ -259,3 +264,43 @@ await Promise.all([
 console.log('ZFS add and batch logs accepted the expected runs and refused missing, skipped and misleading results.',);
 
 //endregion Run the same checks the guest does, with a disposable log
+
+//region The build reads one checkout only
+
+/**
+ The checkout this recipe lives in, which is the one its build pushes.
+ */
+const thisCheckout = join(
+  import.meta.dirname,
+  '../../../..',
+);
+
+for (const step of ['zfs-add', 'zfs-add-arm', 'zfs-batch-arm',]) {
+  throws(
+    function anotherCheckout() {
+      refuseAnotherRepositoryForTheWrapperTests({
+        step,
+        wrapperRepository: folder,
+      },);
+    },
+    /cannot build/u,
+    step,
+  );
+  doesNotThrow(
+    function thisOne() {
+      refuseAnotherRepositoryForTheWrapperTests({
+        step,
+        wrapperRepository: thisCheckout,
+      },);
+    },
+    step,
+  );
+}
+doesNotThrow(function aStepThatPushesTheNamedRepository() {
+  refuseAnotherRepositoryForTheWrapperTests({
+    step: 'wrapper',
+    wrapperRepository: folder,
+  },);
+},);
+
+//endregion The build reads one checkout only

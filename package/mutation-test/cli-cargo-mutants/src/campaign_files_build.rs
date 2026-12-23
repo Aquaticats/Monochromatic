@@ -20,6 +20,7 @@ use crate::campaign_files_errors::{
     CampaignFilesError,
     CampaignFilesToolingError,
 };
+/// Import the exit status that marks a timed-out run.
 use crate::campaign_record_constants::TIMEOUT_EXIT_STATUS;
 /// Import the ordered JSON object and value builders.
 use crate::campaign_record_json::{

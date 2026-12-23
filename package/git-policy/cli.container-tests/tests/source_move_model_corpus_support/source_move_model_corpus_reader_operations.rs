@@ -166,7 +166,8 @@ struct FixtureTextReader;
 
 /// Read files and answer nothing when the path is missing.
 impl ReadsTextOrNothing for FixtureTextReader {
-    /// Read one file's text, or nothing on a missing-path error.
+    /// Read one file's text,
+    /// or nothing on a missing-path error.
     fn text_or_nothing(&self, path: &Path) -> Result<Option<String>, std::io::Error> {
         return match std::fs::read_to_string(path) {
             Ok(text) => Ok(Some(text)),

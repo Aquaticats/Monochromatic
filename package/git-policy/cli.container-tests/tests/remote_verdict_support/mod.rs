@@ -1,4 +1,5 @@
-//! Shared fixture helpers, recording console and re-exported inert backends
+//! Shared fixture helpers,
+//! recording console and re-exported inert backends
 //! for the remote verdict tests.
 
 #[path = "remote_verdict_fake_machine.rs"]

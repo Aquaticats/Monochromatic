@@ -15,12 +15,10 @@ import {
   stat,
 } from 'node:fs/promises';
 import { constants, } from 'node:fs';
-import {
-  isAbsolute,
-  join,
-} from 'node:path';
+import { join, } from 'node:path';
 import type { GitRunner, } from './worktree-of-a-run.ts';
 import type { RunCommand, } from './run-command.ts';
+import { absoluteFolderProblemIn, } from './absolute-folder-of-a-run.ts';
 import { CHECKOUT_MARKER, } from './checkout-of-a-command.ts';
 import { errorCodeOf, } from './error-code-of.ts';
 import {
@@ -37,6 +35,7 @@ import {
 import { unitNameOfGiven, } from './running-pi-units.ts';
 import { managerProblemIn, } from './the-user-manager-this-machine-has.ts';
 
+export { absoluteFolderProblemIn, } from './absolute-folder-of-a-run.ts';
 export {
   PI_LOAD_FAILURE_TEXT,
   PI_START_CHECK_MEMORY_SECONDS,
@@ -295,44 +294,6 @@ export async function markerProblemIn({
     throw error;
   }
   return { problem: `the marker ${marker} is neither a folder nor an ordinary file, so the Git directory a run's commits write cannot be read without waiting for a writer that may never come. Put back the ${CHECKOUT_MARKER} Git writes, or name another checkout with --checkout-folder.`, };
-}
-
-/**
- Says what stops a folder from being named in a unit's path properties, if anything does.
-
- Why: systemd reads `ReadOnlyPaths=` and `ReadWritePaths=` as lists of paths under the host's root, so a relative folder refuses
- the whole unit (`Invalid ReadOnlyPaths`) and the run never starts. A start says so before it makes anything, naming the option's
- folder and what to write instead.
-
- @param folder - the folder a start would name
-
- @param what - what the folder is, for the message
-
- @returns the problem in words, or nothing when the folder is absolute
-
- @example
- ```ts
- const problem = absoluteFolderProblemIn({ folder: 'sub/repo', what: 'checkout folder', });
- ```
- */
-export function absoluteFolderProblemIn({
-  folder,
-  what,
-}: {
-  /**
-   The folder a start would name in its unit's path properties.
-   */
-  readonly folder: string;
-
-  /**
-   What the folder is, which the message names.
-   */
-  readonly what: string;
-},): { readonly problem?: string } {
-  if (isAbsolute(folder,)) {
-    return {};
-  }
-  return { problem: `the ${what} '${folder}' is not an absolute path, so the run's unit cannot name it: systemd's ReadOnlyPaths= and ReadWritePaths= are lists of paths under the host's root, and a relative one refuses the whole unit with "Invalid ReadOnlyPaths". Name it as an absolute path, starting with /.`, };
 }
 
 /**

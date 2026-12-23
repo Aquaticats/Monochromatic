@@ -1,6 +1,5 @@
 //! What:
-//!  Replays every pure exported behavior captured from the service-manager
-//!  proof TypeScript group,
+//!  Replays every pure exported behavior captured from the service-manager proof TypeScript group,
 //!  including rejected options and boundary text.
 //! Why:
 //!  The committed corpus locks constants,

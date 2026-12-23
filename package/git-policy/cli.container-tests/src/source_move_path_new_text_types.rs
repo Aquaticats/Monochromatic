@@ -2,8 +2,7 @@
 //!  The typed inputs and collaborator points the new-text pass reads.
 //! Why:
 //!  The widening,
-//!  parent-dropping and crate-root text transforms belong to sibling port
-//!  groups,
+//!  parent-dropping and crate-root text transforms belong to sibling port groups,
 //!  so the new-text pass takes them as a typed trait boundary.
 //!  Captured from `native-source-folder-move-the-new-text-of-every-file.ts`.
 //!
@@ -180,7 +179,8 @@ pub struct TheMovePathsInput<'a> {
     pub child_folders: &'a [String],
     /// The declared `#[path]` module pairs.
     pub declared_pairs: &'a [PathRewrite],
-    /// The target folder of each placed file, by its path under the crate root.
+    /// The target folder of each placed file,
+    /// by its path under the crate root.
     pub folder_of: &'a [(String, String)],
     /// The old path of each moved file and its new path.
     pub new_path_of: &'a [(String, String)],
@@ -196,7 +196,8 @@ pub struct TheMovePathsInput<'a> {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TheMoveTexts {
-    /// Every file's new text, keyed by its path after the move.
+    /// Every file's new text,
+    /// keyed by its path after the move.
     pub texts: Vec<(String, String)>,
     /// Every file outside the moved folder whose text changed.
     pub rewritten: Vec<RewrittenFile>,
@@ -204,7 +205,8 @@ pub struct TheMoveTexts {
     pub widened: Vec<Widened>,
     /// Every field the move widened.
     pub widened_fields: Vec<WidenedField>,
-    /// Every source file's text after the move, keyed before the move.
+    /// Every source file's text after the move,
+    /// keyed before the move.
     pub new_source_text: Vec<(String, String)>,
     /// Every source file's text before the move.
     pub old_source_text: Vec<(String, String)>,

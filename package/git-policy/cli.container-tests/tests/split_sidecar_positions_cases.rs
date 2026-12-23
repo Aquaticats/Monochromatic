@@ -5,8 +5,7 @@
 //! Why:
 //!  The corpus holds the deterministic TypeScript oracle,
 //!  and each test preserves one TypeScript case name or one direct branch.
-//!  The first seven cases of the one-level-up unit test already run in
-//!  `split_file_placement_cases`.
+//!  The first seven cases of the one-level-up unit test already run in `split_file_placement_cases`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -83,8 +82,7 @@ fn a_row_that_spells_the_level_native_above_the_crate_s_root_files_keeps_the_lin
     run_case("whole-path-root-file-under-the-level");
 }
 
-/// Captured TypeScript case
-/// `round 7 reads not done on a tree where one path stands twice, and names that path`.
+/// Captured TypeScript case `round 7 reads not done on a tree where one path stands twice, and names that path`.
 #[test]
 fn round_7_reads_not_done_on_a_tree_where_one_path_stands_twice_and_names_that_path() {
     run_case("one-level-up-round-seven-twice");
@@ -161,8 +159,7 @@ fn sidecar_chain_longer_than_the_reading_follows_is_unfollowed() {
 }
 
 /// Captured case:
-/// a sidecar chain longer than the reading follows stays unfollowed even when
-/// its end names a placed subject.
+/// a sidecar chain longer than the reading follows stays unfollowed even when its end names a placed subject.
 #[test]
 fn sidecar_chain_longer_than_the_reading_follows_stays_unfollowed_even_when_its_end_names_a_placed_subject() {
     run_case("leftovers-sidecar-chain-too-long-to-a-placed-subject");

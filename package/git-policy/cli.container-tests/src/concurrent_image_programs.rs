@@ -1,12 +1,51 @@
 //! Inputs and destinations of the compiled concurrent commit suite.
-//! Source, manifest and lock bytes travel together. Only the executables and the
-//! versioned trace need to reach the runtime image.
+//! Source,
+//! manifest and lock bytes travel together.
+//! Only the executables and the versioned trace need to reach the runtime image.
 
+/// Import the snapshot module's refusal type.
+///
+/// What:
+///     `SourceSnapshotError` carries snapshot copy and cargo vendor refusals;
+///     its sibling `std::io::Error` covers only the filesystem branches.
+/// Why:
+///     the program list is copied into the image through that snapshot module and answers this error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { SourceSnapshotError } from './source-snapshot-error.ts';
+/// ```
 use crate::source_snapshot_error::SourceSnapshotError;
+/// Import the snapshot entries the image's executables are copied into.
+///
+/// What:
+///     `SnapshotEntry` is one file copied into the image with its destination path,
+///     and `copy_wrapper_snapshot` copies a listed snapshot into the build context;
+///     their sibling a direct copy per file would repeat the entries here.
+/// Why:
+///     this module declares which programs and traces reach the runtime image and copies that list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { copyWrapperSnapshot, type SnapshotEntry } from './source-snapshot-wrapper.ts';
+/// ```
 use crate::source_snapshot_wrapper::{SnapshotEntry, copy_wrapper_snapshot};
+/// Import the borrowed path type.
+///
+/// What:
+///     `Path` is a borrowed filesystem path;
+///     its sibling `PathBuf` is an owned path for one that must outlive the call that made it.
+/// Why:
+///     the copy functions lend the source root and the build context paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const root: string;
+/// ```
 use std::path::Path;
 
-/// Cargo resolves the verifier, wrapper and campaign utilities through path dependencies.
+/// Cargo resolves the verifier,
+/// wrapper and campaign utilities through path dependencies.
 const SUITE_CRATE: &str = "git-policy/cli.e2e";
 /// The additional lock has its own workspace even though it depends on the same wrapper.
 pub(crate) const SUITE_MANIFEST: &str = "package/git-policy/cli.e2e/Cargo.toml";
@@ -27,7 +66,8 @@ pub const HOLDING_EDITOR_FILE_NAME: &str = "commit_helper_editor_that_holds_unti
 /// Record both the beginning and completion of an edit.
 pub const SCRIPTED_EDITOR_FILE_NAME: &str = "commit_helper_editor_that_marks_two_points";
 
-/// This list drives both compilation and installation. No stand-in or host program is copied.
+/// This list drives both compilation and installation.
+/// No stand-in or host program is copied.
 const BINARIES: &[&str] = &[
     CONSUMER,
     HOOK_PROGRAM_FILE_NAME,
@@ -49,7 +89,8 @@ fn entry(package_root: &Path, context: &Path, relative: &Path) -> SnapshotEntry 
 }
 
 /// The project is a collection of individual Cargo workspaces.
-/// Copy only what the suite, its path dependencies and the embedded catalog read.
+/// Copy only what the suite,
+/// its path dependencies and the embedded catalog read.
 pub(crate) fn copy_compiled_suite_sources(
     package_root: &Path,
     context: &Path,

@@ -1,5 +1,6 @@
 //! What:
-//!  Disposable short roots, helper event reading and normalization for the scenario service tests.
+//!  Disposable short roots,
+//!  helper event reading and normalization for the scenario service tests.
 //! Why:
 //!  Unix socket paths must stay short,
 //!  the native helper records JSONL events,
@@ -48,7 +49,8 @@ use concurrent_service_observation::ErrorRecord;
 
 /// Import the second normalization submodule.
 /// What:
-///     The submodule replaces roots, runtime paths and process IDs in strings and JSON events.
+///     The submodule replaces roots,
+/// runtime paths and process IDs in strings and JSON events.
 /// Why:
 ///     One normalizer is shared by every snapshot comparison.
 ///
@@ -105,7 +107,8 @@ use serde_json::Value;
 
 /// Import filesystem calls for fixture directories and cleanup.
 /// What:
-///     `create_dir_all` makes the short parent and case directories, and `remove_dir_all` removes the runtime.
+///     `create_dir_all` makes the short parent and case directories,
+/// and `remove_dir_all` removes the runtime.
 /// Why:
 ///     Every test root is disposable and its sibling runtime directory must not remain after the test.
 ///
@@ -202,7 +205,8 @@ pub fn lifecycle_fixture() -> Value {
 /// What:
 ///  One disposable scenario root directly under the short scratch parent.
 /// Why:
-///  The runtime directory is a sibling of the root, so the parent path alone decides socket path length.
+///  The runtime directory is a sibling of the root,
+///  so the parent path alone decides socket path length.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -270,9 +274,11 @@ impl ShortRoot {
     }
 
     /// What:
-    ///  Read every helper event currently recorded, parsing each JSONL line.
+    ///  Read every helper event currently recorded,
+    ///  parsing each JSONL line.
     /// Why:
-    ///  The lifecycle fixture compares launch order, arguments and fault per step.
+    ///  The lifecycle fixture compares launch order,
+    ///  arguments and fault per step.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -298,7 +304,8 @@ impl ShortRoot {
 /// What:
 ///  Remove the sibling runtime directory when the short root ends.
 /// Why:
-///  The runtime folder is outside the temporary root, so the temporary directory's own drop cannot remove it.
+///  The runtime folder is outside the temporary root,
+///  so the temporary directory's own drop cannot remove it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -367,9 +374,12 @@ pub fn service_config(
 }
 
 /// What:
-///  Wait, bounded, until the helper recorded a listening event for one process.
+///  Wait,
+///  bounded,
+///  until the helper recorded a listening event for one process.
 /// Why:
-///  The listener is created before the helper records its event line, so a bind return may race that write.
+///  The listener is created before the helper records its event line,
+///  so a bind return may race that write.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -431,7 +441,8 @@ pub fn kill_outside(pid: u32) {
 /// What:
 ///  Read one current service process number and register its placeholder token.
 /// Why:
-///  Bind, restart and recovery each produce a new pid that every snapshot writes as `<pidN>`.
+///  Bind,
+///  restart and recovery each produce a new pid that every snapshot writes as `<pidN>`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

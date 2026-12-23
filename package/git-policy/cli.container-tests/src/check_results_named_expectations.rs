@@ -116,6 +116,15 @@ const DURATION_OPEN: &str = " (";
 /// // `(13ms)` or `children (13ms)`
 /// ```
 const OPEN_PARENTHESIS: char = '(';
+/// What:
+///  `CLOSE_PARENTHESIS` is the character `)` that closes the duration a complete suite line ends with.
+/// Why:
+///  the line parser finds the opening parenthesis and trims through this closing one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// line.lastIndexOf(')');
+/// ```
 const CLOSE_PARENTHESIS: char = ')';
 
 /// One complete passing suite line reduced to its tag path and child names.

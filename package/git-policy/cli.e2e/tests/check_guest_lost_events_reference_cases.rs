@@ -1,6 +1,5 @@
 //! Compares the Rust lost-event driver,
-//! arm modules and prebuilt guest test
-//! functions against the committed TypeScript reference corpus case by case.
+//! arm modules and prebuilt guest test functions against the committed TypeScript reference corpus case by case.
 
 #[path = "check_guest_lost_events_support/check_guest_lost_events_support.rs"]
 mod support;

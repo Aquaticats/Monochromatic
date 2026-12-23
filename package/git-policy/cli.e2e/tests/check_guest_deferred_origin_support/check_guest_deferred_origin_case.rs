@@ -6,8 +6,7 @@
 //! Why:
 //!  Every captured case runs in its own disposable tree with only inert local
 //!  stand-ins on PATH and no inherited session variables.
-//!  The same case can
-//!  run through the library entry or the compiled executable.
+//!  The same case can run through the library entry or the compiled executable.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -21,8 +20,7 @@ mod machine_records;
 
 /// Import JSON's value type for case inputs and records.
 /// What:
-///     `Value` holds the fixture's input and expected JSON objects (sibling
-///     typed structs would fix one case shape).
+///     `Value` holds the fixture's input and expected JSON objects (sibling typed structs would fix one case shape).
 /// Why:
 ///     Cases are compared as whole JSON values.
 ///
@@ -52,8 +50,7 @@ use std::collections::BTreeMap;
 /// Import filesystem calls for the disposable case folders.
 /// What:
 ///     `fs` creates folders and writes the case config and preexisting files,
-///     and `Permissions` states the runtime folder's owner-only mode (sibling
-///     `DirBuilder` only creates folders).
+///     and `Permissions` states the runtime folder's owner-only mode (sibling `DirBuilder` only creates folders).
 /// Why:
 ///     Each case owns fresh isolated directories and files.
 ///
@@ -113,8 +110,7 @@ use git_policy_cli_container_tests::guest_execution_program_runner::SupervisorPr
 ///     `DeferredOriginEnvironment` carries backend and provider facts;
 ///     `run_deferred_origin_command` executes one step.
 /// Why:
-///     The fixture cases run the same parsing and execution entry the binary
-///     uses.
+///     The fixture cases run the same parsing and execution entry the binary uses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,10 +1,8 @@
 //! What:
-//!  Named tests for the TypeScript cases that assert round eleven beside
-//!  round thirteen.
+//!  Named tests for the TypeScript cases that assert round eleven beside round thirteen.
 //! Why:
 //!  Each listed case replays its committed fixture through both rounds,
-//!  including every loop iteration of the dependency shapes and unreadable
-//!  lifted-library lists.
+//!  including every loop iteration of the dependency shapes and unreadable lifted-library lists.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -15,10 +13,8 @@
 use super::remaining_program_lines_runner::run_both_lines;
 
 /// TypeScript test:
-/// round 13 reads done when a program file names a lifted library's crate and
-/// the manifest holds its line.
-/// It also asserts round 11 reads done and names every library a file of the
-/// program names.
+/// round 13 reads done when a program file names a lifted library's crate and the manifest holds its line.
+/// It also asserts round 11 reads done and names every library a file of the program names.
 #[test]
 fn kept_line_when_program_names_library_both_rounds() {
     // What: One case name matching its folder in the captured corpus.
@@ -70,8 +66,7 @@ fn library_names_sysinfo_taken_line_both_rounds() {
 }
 
 /// TypeScript test:
-/// round 13 reads done when a program file names serde_json and the manifest
-/// holds it.
+/// round 13 reads done when a program file names serde_json and the manifest holds it.
 /// It also asserts round 11 reads done.
 #[test]
 fn program_names_serde_json_both_rounds() {
@@ -198,8 +193,7 @@ fn workspace_and_metadata_shape_both_rounds() {
 }
 
 /// TypeScript test:
-/// round 13 does not read done when the list of lifted libraries is missing or
-/// is not JSON,
+/// round 13 does not read done when the list of lifted libraries is missing or is not JSON,
 /// and prints its refusal.
 /// It also asserts round 11 does not read done with its own refusal.
 #[test]
@@ -219,8 +213,7 @@ fn unreadable_lifted_lists_both_rounds() {
 }
 
 /// TypeScript test:
-/// round 13 does not read done when the list of lifted libraries names no
-/// library,
+/// round 13 does not read done when the list of lifted libraries names no library,
 /// because an empty list proves nothing.
 /// It also asserts round 11 does not read done naming the empty list.
 #[test]

@@ -4,12 +4,10 @@
 
 These files hold reference inputs and expected outputs for the pure record readers and checks of the native gate
 verdict and proof layer.
-They were captured from the TypeScript implementation at commit
-`4f99689a7756fec443314b6917628f6f9f565143`.
+They were captured from the TypeScript implementation at commit `4f99689a7756fec443314b6917628f6f9f565143`.
 They freeze behavior for the Rust port of issue 6360 without a container build,
 a real gate,
-a mutation campaign or a
-systemd unit.
+a mutation campaign or a systemd unit.
 No expected value holds a capture-time clock reading,
 scratch path,
 process id or random identifier.
@@ -24,14 +22,12 @@ Frozen here:
 - gate log verdict extraction and the bounded wait in `package/git-policy/cli/bin/native-gate-verdict-reader.ts`
 - check-answer record naming,
   reading,
-  writing and status lines in
-  `package/git-policy/cli/bin/native-check-answers.ts`,
+  writing and status lines in `package/git-policy/cli/bin/native-check-answers.ts`,
   `package/git-policy/cli/bin/native-check-answers-reading.ts` and
   `package/git-policy/cli/bin/native-gate-check-lines.ts`
 - the gate verdict command in `package/git-policy/cli/bin/native-gate-verdict.ts`
 - the gate proof record reader,
-  limit comparison and passed record shape in
-  `package/git-policy/cli/bin/native-gate-proof.ts`
+  limit comparison and passed record shape in `package/git-policy/cli/bin/native-gate-proof.ts`
 - the manifest record written by `package/git-policy/cli/bin/native-gate-manifest.ts`,
   `package/git-policy/cli/bin/native-gate-manifest-writer.ts`,
   `package/git-policy/cli/bin/native-gate-run-manifest.ts`,
@@ -80,8 +76,7 @@ refuses,
 reports a negative check answer or ends nonzero.
 A writer case also starts with `accepted-` and holds the bytes the writer produced.
 An `input` uses repository-relative file paths or fixed synthetic fixture values;
-the probe materializes those paths
-under a disposable scratch directory at run time.
+the probe materializes those paths under a disposable scratch directory at run time.
 Values such as `/work/package/git-policy/cli/target/gate-fixtures` and `/work/git-policy-cli` inside a record are
 fixed synthetic stand-ins for a gate worktree,
 not host paths,
@@ -97,8 +92,7 @@ and stay identical on every machine.
   not a record kind.
 - `verdict/check-answers.json` and `verdict/verdict-cli.json`:
   parsed as the answer of the checks beside a gate;
-  accepted for the verdict command's exit status only when the
-  start record,
+  accepted for the verdict command's exit status only when the start record,
   every answer and the end record parse;
   never accepted as campaign proof.
 - `proof/read-gate-record.json`:
@@ -111,8 +105,7 @@ and stay identical on every machine.
 - `proof/passing-gate-evidence.json`:
   accepted as proof only when the manifest names the asked image,
   `tests` and `clippy` are true,
-  any image in the
-  passed record matches,
+  any image in the passed record matches,
   and the gate limits are at least the campaign limits.
 - `proof/manifest-record.json` and `proof/run-manifest-record.json`:
   written manifest records;
@@ -125,7 +118,8 @@ and stay identical on every machine.
 
 On 2026-12-22 the package `package/git-policy/cli` held no TypeScript any more,
 so its task `lint.oxlint` was removed.
-Four files were edited over their parsed JSON, not recaptured:
+Four files were edited over their parsed JSON,
+not recaptured:
 
 - `verdict/constants.json`:
   `noChecksStartedSentence` says no Rust checks were started,
@@ -149,8 +143,7 @@ The only transformations applied to captured output are:
 
 - `verdict/read-gate-log.json`:
   the disposable scratch root in a refusal message is replaced by `<root>`,
-  and the appended runtime error text after
-  the colon is replaced by `<runtime-error>`.
+  and the appended runtime error text after the colon is replaced by `<runtime-error>`.
 - `verdict/check-answers.json`:
   the same two replacements,
   and the answers map is written as an array in start-record check order.
@@ -174,8 +167,7 @@ No timing,
 temporary path or machine-dependent metadata appears in any expected value.
 Text that looks like a timestamp,
 `20261130T101500-0500`,
-is a fixed fixture label naming a gate unit and not a time
-of capture.
+is a fixed fixture label naming a gate unit and not a time of capture.
 
 ## Limitations and gaps
 
@@ -192,18 +184,15 @@ of capture.
 - Check-answer records support only a running or ended state and a whole-number end status.
   There is no separate deferred status;
   a missing end record means still running,
-  and a missing answer with a running
-  unit is reported as still running.
+  and a missing answer with a running unit is reported as still running.
   No other status shape is supported.
 - Gate proof has no deferred status:
   an absent `passed.json` is no proof,
   an absent `manifest.json` is no proof,
-  and a
-  malformed record is no proof.
+  and a malformed record is no proof.
   A passed record without its `image` field is accepted only from the matching manifest.
 - The actual TypeScript accepts `--pids-limit= 512` because the process bound is read through `Number`,
-  and returns no
-  record with no diagnostic for `--pids-limit=many`.
+  and returns no record with no diagnostic for `--pids-limit=many`.
   Both are frozen as current behavior.
 - The verdict command with a custom marker over a log holding no interesting line prints a leading empty line,
   because an empty verdict line list is joined into one empty string.
@@ -211,12 +200,10 @@ of capture.
 - The manifest writer operations have no rejection branch;
   only written outputs are frozen.
 - The detail of a JSON parse error after the colon is normalized,
-  so a Node message wording change does not fail a
-  fixture while the reader message before the colon stays exact.
+  so a Node message wording change does not fail a fixture while the reader message before the colon stays exact.
 - The generator is not committed because the task forbids committing TypeScript generators.
   A disposable Node probe replayed every case twice into separate directories,
-  and `diff -r` reported both runs
-  byte-identical.
+  and `diff -r` reported both runs byte-identical.
 
 ## Recheck command
 

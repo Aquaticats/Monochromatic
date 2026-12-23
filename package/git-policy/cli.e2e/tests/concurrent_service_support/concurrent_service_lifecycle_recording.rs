@@ -9,9 +9,13 @@
 //! const record = { initial, bind, ensureRunningWhileRunning, stalled, resumed, killed, restarted, ... };
 //! ```
 
-/// Import the short-root, environment, event and normalization helpers.
+/// Import the short-root,
+/// environment,
+/// event and normalization helpers.
 /// What:
-///     They create the disposable root, build the complete environment, wait for the listening event and normalize paths and pids.
+///     They create the disposable root,
+/// build the complete environment,
+/// wait for the listening event and normalize paths and pids.
 /// Why:
 ///     Every step records the same placeholder spelling as the captured lifecycle fixture.
 ///
@@ -45,7 +49,8 @@ use super::{
 
 /// Import the public scenario service surface.
 /// What:
-///     `start_scenario_service`, `ScenarioService` and `listening` are the production behavior under test.
+///     `start_scenario_service`,
+/// `ScenarioService` and `listening` are the production behavior under test.
 /// Why:
 ///     Every launch goes through the real helper and shared supervisor.
 ///
@@ -61,7 +66,8 @@ use git_policy_cli_e2e::concurrent_service_connection::listening;
 
 /// Import the deterministic path helpers and timing defaults.
 /// What:
-///     The runtime directory, instance name and socket path are computed independently for assertions.
+///     The runtime directory,
+/// instance name and socket path are computed independently for assertions.
 /// Why:
 ///     The observation must name the same deterministic paths the service computes.
 ///
@@ -91,7 +97,8 @@ use std::fs;
 
 /// Import path views and owned buffers.
 /// What:
-///     `Path` borrows fixed paths and `PathBuf` owns the root, runtime and socket.
+///     `Path` borrows fixed paths and `PathBuf` owns the root,
+/// runtime and socket.
 /// Why:
 ///     Bind and connection probes borrow paths without owning them.
 ///
@@ -120,7 +127,8 @@ use std::time::{
 };
 
 /// What:
-///  Read the kernel state letter from `/proc/<pid>/stat`, or `None` when gone.
+///  Read the kernel state letter from `/proc/<pid>/stat`,
+///  or `None` when gone.
 /// Why:
 ///  `SIGSTOP` is visible as state `T` and `SIGCONT` ends it.
 ///
@@ -136,9 +144,12 @@ fn process_state(pid: u32) -> Option<char> {
 }
 
 /// What:
-///  Wait, bounded, until a process is stopped (`T`) or no longer stopped.
+///  Wait,
+///  bounded,
+///  until a process is stopped (`T`) or no longer stopped.
 /// Why:
-///  The kernel takes a moment to deliver `SIGSTOP` and `SIGCONT`, so the recording polls the state letter.
+///  The kernel takes a moment to deliver `SIGSTOP` and `SIGCONT`,
+///  so the recording polls the state letter.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

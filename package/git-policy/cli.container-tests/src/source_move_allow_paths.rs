@@ -1,7 +1,9 @@
 //! What:
-//!  Path spelling, ordering and collection helpers shared by the allow-list port.
+//!  Path spelling,
+//!  ordering and collection helpers shared by the allow-list port.
 //! Why:
-//!  Allow-list lines spell paths relative to the crate, while module paths strip the source root,
+//!  Allow-list lines spell paths relative to the crate,
+//!  while module paths strip the source root,
 //!  and JavaScript sorts strings by UTF-16 code unit.
 //!
 //! In TS you'd write (pseudocode):
@@ -22,7 +24,8 @@ use crate::source_move_allow_model::AllowFilePlacement;
 /// ```
 pub const SOURCE_PREFIX: &str = "src/";
 
-/// Remove the allow list's `src/` prefix, when present.
+/// Remove the allow list's `src/` prefix,
+/// when present.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -49,7 +52,8 @@ pub fn last_segment(path: &str) -> String {
     return path[at..].to_string();
 }
 
-/// The parent folder of a path, as Node's `dirname` gives it.
+/// The parent folder of a path,
+/// as Node's `dirname` gives it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -109,7 +113,9 @@ pub fn folder_after_the_move(
     return without_level(&under_src, source_root);
 }
 
-/// Every target folder of one placements list, each once, sorted by code unit.
+/// Every target folder of one placements list,
+/// each once,
+/// sorted by code unit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -127,7 +133,8 @@ pub fn targets_of(placements: &[AllowFilePlacement]) -> Vec<String> {
     return values;
 }
 
-/// Compare two strings by UTF-16 code units, as JavaScript's sort does.
+/// Compare two strings by UTF-16 code units,
+/// as JavaScript's sort does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -140,7 +147,8 @@ pub fn compare_code_units(
     return left.encode_utf16().cmp(right.encode_utf16());
 }
 
-/// Sort strings by code unit, as JavaScript's `toSorted()` does.
+/// Sort strings by code unit,
+/// as JavaScript's `toSorted()` does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -199,7 +207,8 @@ pub fn includes(
     return values.iter().any(|entry| return entry == value);
 }
 
-/// One copy of a string list with each value kept once, in order.
+/// One copy of a string list with each value kept once,
+/// in order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -216,7 +225,8 @@ pub fn first_of_each(values: &[String]) -> Vec<String> {
     return kept;
 }
 
-/// The target path of one placement, including the target folder's path.
+/// The target path of one placement,
+/// including the target folder's path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

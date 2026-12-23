@@ -1,10 +1,14 @@
 //! What:
 //!  Typed integration seams for the sibling modules the source move model calls.
 //! Why:
-//!  This group ports the shared data model and the placement, target-block,
+//!  This group ports the shared data model and the placement,
+//!  target-block,
 //!  folder-file and path-planner modules only,
-//!  while siblings port the path rewrites, re-exports, source-folder walk,
-//!  collisions, layout reader and test-file predicate.
+//!  while siblings port the path rewrites,
+//!  re-exports,
+//!  source-folder walk,
+//!  collisions,
+//!  layout reader and test-file predicate.
 //!  Each seam keeps its narrow inputs and typed answer so the caller supplies
 //!  the sibling implementation without a second copy here.
 //!
@@ -15,14 +19,45 @@
 
 /// Import the placement answer and file records the seams pass.
 use crate::source_placement::FilePlacement;
+/// What:
+///  `PlacementAnswer` is every placement one read answered,
+///  with the target folders and split indexes the move will write.
+///  Its sibling `FilePlacement` is one placed file inside it.
+/// Why:
+///  the path and re-export seams take the whole answer and its placements.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer: PlacementAnswer = readPlacement(...);
+/// ```
 use crate::source_placement::PlacementAnswer;
 /// Import the path and folder records the seams answer.
 use crate::source_move_model_records::CarriedFolder;
+/// What:
+///  `PathRewrite` is one textual rewrite of a path naming a moved file or folder.
+///  Its sibling `CarriedFolder` is one folder a move carries away rather than one rewrite.
+/// Why:
+///  the path rewrite seam answers its rewrites in this record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rewrites: PathRewrite[] = [];
+/// ```
 use crate::source_move_model_records::PathRewrite;
 /// Import serialization support for the layout record.
 use serde::Serialize;
 /// Import the mover's refusal and shared error types.
 use crate::source_move_model_error::SourceMoveError;
+/// What:
+///  `SourceMoveFailure` is a named failure an integration seam returned.
+///  Its sibling `SourceMoveError` is the wider error that carries it.
+/// Why:
+///  the layout seam and the text seams return this failure when a sibling module refuses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new NativeGateError(message);
+/// ```
 use crate::source_move_model_error::SourceMoveFailure;
 /// Import the files-leaving record a re-export seam reads.
 use crate::source_move_model_files_a_folder_keeps::TheFilesLeaving;
@@ -92,15 +127,15 @@ impl SourceLayoutFacts for SourceLayoutRecord {
 /// What:
 ///  The seam that reads a crate's source layout.
 /// Why:
-///  `readLayout` resolves the default libraries path and hands the three
-///  paths to the sibling source-layout reader.
+///  `readLayout` resolves the default libraries path and hands the three paths to the sibling source-layout reader.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type ReadsTheSourceLayout = (input: { crateRoot; dataPath; liftsPath }) => Promise<SourceLayout>;
 /// ```
 pub trait ReadsTheSourceLayout {
-    /// Read the layout from the crate's manifest, data and libraries file.
+    /// Read the layout from the crate's manifest,
+    /// data and libraries file.
     fn read_source_layout(
         &self,
         crate_root: &Path,
@@ -149,7 +184,8 @@ pub trait TestFileNames {
 }
 
 /// What:
-///  Reading one file's text, with a missing path answering nothing.
+///  Reading one file's text,
+///  with a missing path answering nothing.
 /// Why:
 ///  `filesStandingBeside` reads files beside a standing index through the
 ///  sibling `textOrNothing` helper without copying its error policy.
@@ -159,7 +195,8 @@ pub trait TestFileNames {
 /// type ReadsTextOrNothing = (path: string) => Promise<string | typeof NO_FILE_AT_THE_PATH>;
 /// ```
 pub trait ReadsTextOrNothing {
-    /// Read the file's text, or nothing when the kernel says the path is missing.
+    /// Read the file's text,
+    /// or nothing when the kernel says the path is missing.
     fn text_or_nothing(&self, path: &Path) -> Result<Option<String>, std::io::Error>;
 }
 
@@ -217,7 +254,8 @@ pub struct ReexportsInput<'a> {
     pub answer: &'a PlacementAnswer,
     /// Every placed file with the level taken off its target when the level goes.
     pub placements: &'a [FilePlacement],
-    /// The files the folder keeps, when it keeps any.
+    /// The files the folder keeps,
+    /// when it keeps any.
     pub leaving_files: Option<&'a TheFilesLeaving>,
     /// The old folder's own name.
     pub old_folder: &'a str,
@@ -263,7 +301,8 @@ pub trait TheMovePathBoundaries: FolderModulePaths {
         &self,
         input: &ReexportsInput<'_>,
     ) -> Result<Vec<PathRewrite>, SourceMoveError>;
-    /// Every folder the move carries away, read from whole-path rewrites.
+    /// Every folder the move carries away,
+    /// read from whole-path rewrites.
     fn carried_folders_of(&self, paths: &[PathRewrite]) -> Vec<CarriedFolder>;
     /// Every source folder standing directly inside the moved folder.
     fn source_folders_inside(

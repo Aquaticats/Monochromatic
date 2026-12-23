@@ -13,8 +13,7 @@
 use super::round_readings::check_round_case;
 
 /// TypeScript case:
-/// round 13 reads done beside round 11 when every library has left the program
-/// crate
+/// round 13 reads done beside round 11 when every library has left the program crate
 /// (`bin/the-crate-split-rounds-left-whether-a-library-has-left.unit.test.ts`,
 /// line 676).
 #[test]
@@ -50,8 +49,7 @@ fn remaining_library_claims_row_naming_no_file_keeps_key_name() {
 }
 
 /// TypeScript case:
-/// a sidecar test file the lift lost keeps both lines not done and names the
-/// path beside its subject
+/// a sidecar test file the lift lost keeps both lines not done and names the path beside its subject
 /// (`bin/the-crate-split-rounds-left-whether-a-lifted-file-stands-at-the-path-its-placement-names.unit.test.ts`,
 /// line 1208).
 #[test]
@@ -60,8 +58,7 @@ fn remaining_library_claims_sidecar_lost_names_path_beside_subject() {
 }
 
 /// TypeScript case:
-/// a sidecar test file the lift wrote into another folder of the package keeps
-/// both lines not done
+/// a sidecar test file the lift wrote into another folder of the package keeps both lines not done
 /// (`bin/the-crate-split-rounds-left-whether-a-lifted-file-stands-at-the-path-its-placement-names.unit.test.ts`,
 /// line 1259).
 #[test]
@@ -70,8 +67,7 @@ fn remaining_library_claims_sidecar_elsewhere_stays_not_done() {
 }
 
 /// TypeScript case:
-/// a file the split rule gives the library keeps the line not done when its
-/// package lost it
+/// a file the split rule gives the library keeps the line not done when its package lost it
 /// (`bin/the-crate-split-rounds-left-whether-a-lifted-file-stands-at-the-path-its-placement-names.unit.test.ts`,
 /// line 1314).
 #[test]

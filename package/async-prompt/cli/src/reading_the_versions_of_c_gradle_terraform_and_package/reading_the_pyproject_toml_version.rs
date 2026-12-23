@@ -141,7 +141,8 @@ const HATCHLING_VERSION_PATTERN: &str = r#"(__version__|VERSION)\s*=\s*["']([^"'
 const HATCHLING_VERSION_CAPTURE_INDEX: usize = 2;
 
 /// What:
-/// The Poetry version, when `[tool.poetry].version` is a string.
+/// The Poetry version,
+/// when `[tool.poetry].version` is a string.
 /// Why:
 /// Starship falls back to this value when PEP 621 gives none.
 ///
@@ -382,7 +383,8 @@ fn get_pep621_static_version(pyproject: &Table) -> Option<String> {
 }
 
 /// What:
-/// Reads the PEP 621 version, static first and dynamic second.
+/// Reads the PEP 621 version,
+/// static first and dynamic second.
 /// Why:
 /// Starship tries the static value and falls back to the dynamic one.
 ///

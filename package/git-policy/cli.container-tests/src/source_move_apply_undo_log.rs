@@ -1,8 +1,8 @@
 //! What:
 //!  The undo log of a stopped source move and the disk writes it puts back.
 //! Why:
-//!  Every write the move makes is recorded in order so a stop after the first write
-//!  puts exactly those paths back, removes created paths and folders,
+//!  Every write the move makes is recorded in order so a stop after the first write puts exactly those paths back,
+//!  removes created paths and folders,
 //!  restores moved links and asks Git only about the index.
 //!  Captured from `native-source-folder-move-undoing-a-stopped-move-the-undo-log.ts`.
 //!
@@ -112,7 +112,8 @@ pub enum UndoStep {
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct UndoAnswer {
-    /// The paths put back, in the order the stop put them back.
+    /// The paths put back,
+    /// in the order the stop put them back.
     pub paths: Vec<String>,
     /// What Git answered for the index.
     pub index: GitAnswer,
@@ -276,6 +277,16 @@ fn undo_step(
     }
 }
 
+/// What:
+///  `impl UndoLog` records a move's writes and replays their undoing when a later step fails.
+/// Why:
+///  a move half applied would leave the tree in neither the old nor the new layout,
+///  so every write is recorded before it runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class UndoLog { new() { ... } async undo() { ... } }
+/// ```
 impl UndoLog {
     /// What:
     ///  `new` starts an empty undo log.

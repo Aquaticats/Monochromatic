@@ -70,6 +70,19 @@ use crate::gate_arguments_clippy_toolchain::ClippyToolchain;
 /// // naming and watchMemory callbacks of runGateContainer
 /// ```
 use crate::gate_child_memory_hook::GateChildMemoryMeter;
+/// Import the container naming hook.
+///
+/// What:
+///  `GateChildContainerNaming` supplies each run container's identity and the lines printed about it;
+///  its sibling `GateChildMemoryMeter` is imported on the line above and starts the memory watch.
+/// Why:
+///  the live pair receives both hooks as typed inputs,
+///  so a control can name and watch its containers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // naming and watchMemory callbacks of runGateContainer
+/// ```
 use crate::gate_child_naming_hook::GateChildContainerNaming;
 /// Import the run containers record.
 ///

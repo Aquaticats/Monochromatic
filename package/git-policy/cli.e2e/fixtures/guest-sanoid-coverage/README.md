@@ -9,17 +9,14 @@ its test binding and the owner's review.
 
 ## Boundary and revision
 
-`cases.json` freezes the deterministic TypeScript behavior of
-`package/git-policy/cli/e2e/sanoid-coverage-guest.ts`,
+`cases.json` freezes the deterministic TypeScript behavior of `package/git-policy/cli/e2e/sanoid-coverage-guest.ts`,
 its command steps,
 its argument parsing,
 its backend resolution,
 its guest script arguments and logs,
 and its refusals.
-The capture worktree was at
-`6e6ed82e785153f75c33eebc1f583f51b9fa46b2`.
-The last change to the captured TypeScript sources was
-`96669ef1447167999594c301db8162b73ad57755`.
+The capture worktree was at `6e6ed82e785153f75c33eebc1f583f51b9fa46b2`.
+The last change to the captured TypeScript sources was `96669ef1447167999594c301db8162b73ad57755`.
 `index.json` records the SHA-256 digest of each source file and of `cases.json`.
 
 The captured driver file is:
@@ -42,8 +39,7 @@ The captured helper files are:
 
 ## Terms covered by the TypeScript tests
 
-`e2e/guest-drivers-ask-whether-their-guest-is-listed.unit.test.ts` covers the
-`create` step for this driver:
+`e2e/guest-drivers-ask-whether-their-guest-is-listed.unit.test.ts` covers the `create` step for this driver:
 
 - a listing whose provider refused refuses with the listing command,
   what the provider said and that the same call may be run again,
@@ -96,8 +92,7 @@ and empty-log refusal.
 - The package's default log folder appears as `<default-log-dir>`.
 - File modes are recorded as `stat.mode & 0o777`,
   so owner-only `0700` is `448` and `0600` is `384`.
-- The capture wrapper catches an uncaught driver error and writes
-  `Name: message` on standard error with exit status 1.
+- The capture wrapper catches an uncaught driver error and writes `Name: message` on standard error with exit status 1.
   Node's stack frames and their source line numbers are not stored.
 - Process identifiers,
   clocks,
@@ -117,8 +112,7 @@ and empty-log refusal.
   service manager
   or real user state was touched.
   The only programs reached were inert local Node stand-ins named `mvm`,
-  `node` and `tar`
-  in a fixed `PATH`.
+  `node` and `tar` in a fixed `PATH`.
 - No hard-wired external runner was found in the executed TypeScript modules,
   so the temporary capture copy needed no runner removal.
 

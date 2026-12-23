@@ -87,6 +87,16 @@ pub struct BufferedOutput {
     pub stderr: String,
 }
 
+/// What:
+///  `impl FuzzCommandOutput for BufferedOutput` appends each stream's text to the matching buffer.
+/// Why:
+///  the runner writes its lines through this interface,
+///  and the test compares the two buffers with the captured corpus.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const out = { stdout: '', stderr: '' }; out.stdout += text;
+/// ```
 impl FuzzCommandOutput for BufferedOutput {
     /// Append text to the buffered stdout.
     fn stdout_text(
@@ -116,6 +126,16 @@ impl FuzzCommandOutput for BufferedOutput {
 /// ```
 pub struct ProcessOutput;
 
+/// What:
+///  `impl FuzzCommandOutput for ProcessOutput` writes each stream's text to this process's standard streams.
+/// Why:
+///  the CLI prints its lines through the same interface tests capture with `BufferedOutput`,
+///  and a failed stream write is dropped so printing never ends the command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.stdout.write(text); process.stderr.write(text);
+/// ```
 impl FuzzCommandOutput for ProcessOutput {
     /// Write the text to standard output.
     fn stdout_text(

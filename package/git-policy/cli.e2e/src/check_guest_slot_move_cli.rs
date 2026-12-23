@@ -10,13 +10,69 @@
 //! const chosen = guestDriverOptions({ argv: process.argv.slice(2), defaultName: 'git-policy-cli-slot-state', defaultLogDir: resolve(import.meta.dirname, '..', 'target', 'slot-state-guest-logs') });
 //! ```
 
+/// Import the host facts record and the checkout package root finder.
+/// What:
+///     `CheckGuestSlotMoveEnvironment` holds the home,
+///     backend word,
+///     provider record override and package root a run reads;
+///     `checkout_package_root` answers the `package` folder above this crate.
+/// Why:
+///     The command-line seam reads `MVM_BACKEND` and `MVM_PROVIDER_RECORDS_DIR` and builds that environment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type CheckGuestSlotMoveEnvironment, checkoutPackageRoot } from './check-guest-slot-move-backend.ts';
+/// ```
 use crate::check_guest_slot_move_backend::{
     CheckGuestSlotMoveEnvironment,
     checkout_package_root,
 };
+/// Import the parsed invocation record.
+/// What:
+///     `CheckGuestSlotMoveRequest` holds the shared driver options and the `--backend` word.
+/// Why:
+///     The command-line seam answers one for the entry to resolve.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { CheckGuestSlotMoveRequest } from './check-guest-slot-move-driver.ts';
+/// ```
 use crate::check_guest_slot_move_driver::CheckGuestSlotMoveRequest;
+/// Import clap's derive macro for the driver command.
+/// What:
+///     `Parser` derives argument parsing for the one command struct here.
+/// Why:
+///     The binary parses its words with clap's parser rather than reading `std::env::args` by hand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseArgs } from 'node:util';
+/// ```
 use clap::Parser;
+/// Import the shared parsed driver options record.
+/// What:
+///     `GuestDriverOptions` holds the parsed step,
+///     guest name,
+///     log folder and `--keep-guest` flag.
+/// Why:
+///     The command-line seam converts the clap command into it with its defaults filled in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestDriverOptions } from './mvm-guest-options.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_options::GuestDriverOptions;
+/// Import the borrowed and owned path types.
+/// What:
+///     `Path` is a borrowed filesystem path and `PathBuf` is an owned one.
+/// Why:
+///     The command-line seam borrows the crate manifest and policy folder as `Path` and owns the home and package root
+///     as `PathBuf`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { resolve } from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,

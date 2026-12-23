@@ -55,6 +55,11 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 /// import { open, rename, rm } from 'node:fs/promises';
 /// ```
 use std::fs;
+/// What:
+/// `OpenOptions` opens one file with explicit create and append flags;
+/// its sibling `std::fs::write` would truncate an existing proof file.
+/// Why:
+/// the record writer creates its temporary proof file through this builder.
 use std::fs::OpenOptions;
 /// Import the writer trait for writing the temporary text.
 ///

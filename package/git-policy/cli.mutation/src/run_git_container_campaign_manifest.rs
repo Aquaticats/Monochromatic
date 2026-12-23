@@ -17,6 +17,11 @@
 
 /// Import the shared manifest facts and pass number.
 use monochromatic_mutation_test_cli_cargo_mutants::mutation_plan_campaign_definition::ManifestFacts;
+/// What:
+/// `CampaignPasses` is the pass numbers a campaign manifest records;
+/// its sibling a bare integer pair would lose the manifest's pass field names.
+/// Why:
+/// the manifest builder writes the pass fields from this record.
 use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_passes::CampaignPasses;
 /// Import the ordered JSON object and value types.
 use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_json::{

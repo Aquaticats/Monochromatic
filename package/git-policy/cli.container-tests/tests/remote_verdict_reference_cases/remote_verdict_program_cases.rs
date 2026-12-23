@@ -138,7 +138,8 @@ fn replay_program(input: &Value, expected: &Value, operation: &str) {
 }
 
 
-/// Replay one program case, answering whether it was handled.
+/// Replay one program case,
+/// answering whether it was handled.
 pub fn replay(
     group: &str,
     operation: &str,

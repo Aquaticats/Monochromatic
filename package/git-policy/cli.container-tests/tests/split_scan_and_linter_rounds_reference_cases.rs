@@ -1,8 +1,7 @@
 //! What:
 //!  Replay tests for the committed split scan and linter reference corpus.
 //! Why:
-//!  Every named TypeScript case keeps a Rust test through the captured
-//!  reading,
+//!  Every named TypeScript case keeps a Rust test through the captured reading,
 //!  and the extra captured cases cover the call shapes,
 //!  linter findings parser,
 //!  lifted folder handoff and rejection paths.
@@ -37,8 +36,7 @@ fn reading_value(case_name: &str) -> Value {
 }
 
 /// Named case:
-/// does not read done when a lifted package holds a file over the code-line
-/// budget,
+/// does not read done when a lifted package holds a file over the code-line budget,
 /// and names that file.
 #[test]
 fn round_two_does_not_read_done_when_a_lifted_package_holds_a_file_over_the_code_line_budget_and_names_that_file()
@@ -52,8 +50,7 @@ fn round_two_does_not_read_done_when_a_lifted_package_holds_a_file_over_the_code
 }
 
 /// Named case:
-/// reads done with a count over both folders when the lifted package holds no
-/// file over the budget.
+/// reads done with a count over both folders when the lifted package holds no file over the budget.
 #[test]
 fn round_two_reads_done_with_a_count_over_both_folders_when_the_lifted_package_holds_no_file_over_the_budget()
 {
@@ -103,8 +100,7 @@ fn round_two_keeps_the_tool_failure_of_a_linter_that_exited_2_writing_nothing_an
 
 /// Named case:
 /// round 2 reads the linter answering with a processing failure,
-/// which is the
-/// shape this repository has.
+/// which is the shape this repository has.
 #[test]
 fn round_2_reads_the_linter_answering_with_a_processing_failure_which_is_the_shape_this_repository_has()
 {
@@ -117,8 +113,7 @@ fn round_2_reads_the_linter_answering_with_a_processing_failure_which_is_the_sha
 }
 
 /// Named case:
-/// round 2 does not read done when the linter exits 2 with nothing on its
-/// output.
+/// round 2 does not read done when the linter exits 2 with nothing on its output.
 #[test]
 fn round_2_does_not_read_done_when_the_linter_exits_2_with_nothing_on_its_output() {
     let reading: Value = reading_value(
@@ -147,8 +142,7 @@ fn round_2_says_the_count_is_unknown_when_the_linter_itself_failed_and_never_tha
 }
 
 /// Named case:
-/// round 4 reads done when only the trait is renamed and the parameter the
-/// action is handed by stands.
+/// round 4 reads done when only the trait is renamed and the parameter the action is handed by stands.
 #[test]
 fn round_4_reads_done_when_only_the_trait_is_renamed_and_the_parameter_the_action_is_handed_by_stands()
 {
@@ -159,8 +153,7 @@ fn round_4_reads_done_when_only_the_trait_is_renamed_and_the_parameter_the_actio
 }
 
 /// Named case:
-/// round 4 reads done when only the parameter is renamed and the trait the
-/// action is built as stands.
+/// round 4 reads done when only the parameter is renamed and the trait the action is built as stands.
 #[test]
 fn round_4_reads_done_when_only_the_parameter_is_renamed_and_the_trait_the_action_is_built_as_stands()
 {
@@ -182,8 +175,7 @@ fn the_after_stop_action_the_caller_builds_is_renamed_reads_round_four_not_done(
 }
 
 /// Named case:
-/// every line whose reading leaves a part of its round unread ends with that
-/// part named.
+/// every line whose reading leaves a part of its round unread ends with that part named.
 #[test]
 fn every_round_four_line_whose_reading_leaves_a_part_of_its_round_unread_ends_with_that_part_named()
 {

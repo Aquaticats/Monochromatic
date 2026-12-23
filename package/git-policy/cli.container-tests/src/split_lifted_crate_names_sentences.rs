@@ -20,9 +20,9 @@ use crate::source_layout_layout_block::CORE_RUST_FOLDER;
 /// Import serialization for captured sentence inputs.
 use serde::Serialize;
 
-// The page step 10 asks a lift to write beside its manifest.
+/// The page step 10 asks a lift to write beside its manifest.
 const README_FILE: &str = "README.md";
-// The task file step 10 asks a lift to write beside its manifest.
+/// The task file step 10 asks a lift to write beside its manifest.
 const BUILD_FILE: &str = "BUILD";
 
 /// What:
@@ -40,23 +40,24 @@ const BUILD_FILE: &str = "BUILD";
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SentenceReading {
-    // The library's job name, which gives its package folder.
+    /// The library's job name,
+    /// which gives its package folder.
     pub library: String,
-    // The manifest's path as a reader opens it from the repository's top level.
+    /// The manifest's path as a reader opens it from the repository's top level.
     pub manifest: String,
-    // How many Rust sources the package holds under `package/<job>/core-rust`.
+    /// How many Rust sources the package holds under `package/<job>/core-rust`.
     pub package_sources: usize,
-    // How many rows of the plan's data name the library.
+    /// How many rows of the plan's data name the library.
     pub named_places: usize,
-    // The files the placing gives it that still stand in the program crate.
+    /// The files the placing gives it that still stand in the program crate.
     pub still_standing: Vec<String>,
-    // Whether every fact the reading asks holds.
+    /// Whether every fact the reading asks holds.
     pub lifted: bool,
-    // One sentence for each fact that does not hold.
+    /// One sentence for each fact that does not hold.
     pub why: Vec<String>,
 }
 
-// How far one library's lift has come.
+/// How far one library's lift has come.
 fn counts_sentence_of(reading: &SentenceReading) -> String {
     // The files the placing gives it that still stand in the program crate.
     let files_standing: usize = reading.still_standing.len();

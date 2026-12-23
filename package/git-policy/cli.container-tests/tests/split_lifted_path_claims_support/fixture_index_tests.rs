@@ -35,8 +35,7 @@ fn index_value() -> Value {
 /// What:
 ///  Every indexed fixture file matches its digest and byte count.
 /// Why:
-///  The committed corpus is the durable oracle only while its bytes stay
-///  fixed.
+///  The committed corpus is the durable oracle only while its bytes stay fixed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

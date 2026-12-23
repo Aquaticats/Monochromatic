@@ -20,6 +20,7 @@ import {
   leftoverRemoverFor,
   machineFolderLeftover,
   runCommitTemplateLeftover,
+  storedImageLeftover,
   selectBackend,
   type BackendKind,
   type Leftover,
@@ -52,6 +53,13 @@ function sampleLeftover(kind: LeftoverKind,): Leftover {
       name: 'target',
     },);
   }
+  if (kind === 'stored-image') {
+    return storedImageLeftover({
+      backend: 'gcloud',
+      display: 'sample stored image',
+      name: 'target',
+    },);
+  }
   return runCommitTemplateLeftover({
     backend: 'libvirt',
     display: 'sample template',
@@ -79,7 +87,9 @@ await describe({
             ? ['gcloud', 'libvirt', 'beam',]
             : ((kind === 'iap-nat-pair')
               ? ['gcloud',]
-              : ['gcloud', 'libvirt', 'beam', 'ovh', 'hetzner',]);
+              : ((kind === 'stored-image')
+                ? ['gcloud',]
+                : ['gcloud', 'libvirt', 'beam', 'ovh', 'hetzner',]));
           for (const backendKind of backends) {
             // oxlint-disable-next-line no-await-in-loop -- one backend loaded at a time, each checked
             const backend = await selectBackend(backendKind,);
@@ -98,12 +108,13 @@ await describe({
           'iap-nat-pair': 'mvm --backend gcloud remove-network target',
           'machine-folder': 'mvm --backend libvirt destroy target',
           'run-commit-template': 'mvm --backend libvirt remove-template target',
+          'stored-image': 'mvm --backend gcloud remove-image target',
         };
         for (const kind of LEFTOVER_KINDS) {
           /**
            Backend the sample entry of this kind names.
            */
-          const sampleBackend: BackendKind = (kind === 'iap-nat-pair') ? 'gcloud' : 'libvirt';
+          const sampleBackend: BackendKind = ((kind === 'iap-nat-pair') || (kind === 'stored-image')) ? 'gcloud' : 'libvirt';
           /**
            Rendered line for a sample entry of this kind.
            */

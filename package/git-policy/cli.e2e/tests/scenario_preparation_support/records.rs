@@ -1,8 +1,7 @@
 //! What:
 //!  Normalized captured record types and ledger snapshot helpers.
 //! Why:
-//!  The committed TypeScript corpus stores invocation records and ledger snapshots
-//!  with `<root>` placeholders,
+//!  The committed TypeScript corpus stores invocation records and ledger snapshots with `<root>` placeholders,
 //!  sorted worktree entries and zeroed timing fields.
 //!
 //! In TS you'd write (pseudocode):

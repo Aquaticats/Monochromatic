@@ -1,6 +1,5 @@
 //! What:
-//!  Run one verification command through an injected runner and turn failures into
-//!  NativeVerificationError.
+//!  Run one verification command through an injected runner and turn failures into NativeVerificationError.
 //! Why:
 //!  The image and build-context steps capture command output,
 //!  reject a failed start or nonzero status,

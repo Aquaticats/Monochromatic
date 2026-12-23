@@ -9,8 +9,7 @@
 //!  build,
 //!  manifest,
 //!  toolchain and check modules,
-//!  and each of those has its own
-//!  error type with a TypeScript class name.
+//!  and each of those has its own error type with a TypeScript class name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -45,11 +44,9 @@ use std::fmt;
 
 /// What:
 ///  One refusal of the test-container workflow,
-///  keeping the stage's own class
-///  name and sentence.
+///  keeping the stage's own class name and sentence.
 /// Why:
-///  The binary and callers report one error shape while each stage stays
-///  distinct for controls that match its name.
+///  The binary and callers report one error shape while each stage stays distinct for controls that match its name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -58,29 +55,63 @@ use std::fmt;
 #[derive(Debug)]
 pub enum TestContainerWorkflowError {
     /// A malformed container limit option value.
-    Tooling(CargoMutantsToolingError),
+    Tooling(
+        /// The refusal naming the malformed limit option value.
+        CargoMutantsToolingError,
+    ),
     /// An option or filter refusal of the gate task.
-    Arguments(GateArgumentsError),
+    Arguments(
+        /// The refusal naming the option or test filter the gate task refused.
+        GateArgumentsError,
+    ),
     /// A sidecar lock check failure.
-    Sidecar(SidecarLockError),
+    Sidecar(
+        /// The refusal naming the sidecar lock the check could not take.
+        SidecarLockError,
+    ),
     /// A seccomp profile read,
     /// parse or write failure.
-    Profile(GateProfileError),
+    Profile(
+        /// The refusal naming the seccomp profile the stage could not read or write.
+        GateProfileError,
+    ),
     /// A base image lookup or build failure.
-    Base(TestBaseError),
+    Base(
+        /// The refusal naming the base image lookup or build that failed.
+        TestBaseError,
+    ),
     /// A gate live build image listing or cleanup failure.
-    Build(GateLiveBuildError),
+    Build(
+        /// The refusal naming the build image listing or cleanup that failed.
+        GateLiveBuildError,
+    ),
     /// A source snapshot,
     /// stand-in or vendor failure.
-    Snapshot(SourceSnapshotError),
+    Snapshot(
+        /// The refusal naming the snapshot entry,
+        /// stand-in or vendor step that failed.
+        SourceSnapshotError,
+    ),
     /// A direct Podman build or inspect command failure.
-    Command(BaseImageCommandError),
+    Command(
+        /// The refusal naming the Podman build or inspect command that failed.
+        BaseImageCommandError,
+    ),
     /// A Clippy toolchain lookup failure.
-    Toolchain(GateClippyToolchainError),
+    Toolchain(
+        /// The refusal naming the Clippy toolchain lookup that failed.
+        GateClippyToolchainError,
+    ),
     /// A gate checks pair failure.
-    Checks(GateChecksError),
+    Checks(
+        /// The refusal naming which gate check pair failed.
+        GateChecksError,
+    ),
     /// A manifest write failure.
-    Manifest(GateManifestError),
+    Manifest(
+        /// The refusal naming the manifest the workflow could not write.
+        GateManifestError,
+    ),
     /// A filesystem step the workflow owns.
     Io {
         /// The operating-system message text.

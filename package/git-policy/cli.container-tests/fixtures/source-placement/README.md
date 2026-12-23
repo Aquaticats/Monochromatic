@@ -46,8 +46,7 @@ Their needed behavior is reported as a missing shared dependency.
   the planning-shaped data,
   group record,
   one decided row file,
-  manifest and source tree based on the fixture of
-  `native-source-folder-placement.unit.test.ts`.
+  manifest and source tree based on the fixture of `native-source-folder-placement.unit.test.ts`.
 - `bases/nested-one` and `bases/nested-several`:
   the nested-folder fixture with one and with several targets for the nested folder.
 - `bases/level`:

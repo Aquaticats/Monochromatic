@@ -1,8 +1,7 @@
 //! What:
 //!  The narrow records the source-move path rewrites read and return.
 //! Why:
-//!  The rewrite group hands typed boundary records to its siblings without
-//!  restating the mover's top-level report,
+//!  The rewrite group hands typed boundary records to its siblings without restating the mover's top-level report,
 //!  and field names follow the TypeScript wire spellings.
 //!  Captured from `native-source-folder-move-types.ts`.
 //!
@@ -155,6 +154,16 @@ pub struct SourceMovePathRefusal {
     pub message: String,
 }
 
+/// What:
+///  `impl SourceMovePathRefusal` answers the error class name captured refusal records carry.
+/// Why:
+///  fixtures compare the name as well as the sentence,
+///  so the name stands in one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class SourceFolderMoveRefusalError extends Error {}
+/// ```
 impl SourceMovePathRefusal {
     /// The error name the captured refusal records carry.
     ///
@@ -168,7 +177,25 @@ impl SourceMovePathRefusal {
 }
 
 // Show the refusal with the exact sentence the TypeScript throws.
+/// What:
+///  `impl fmt::Display for SourceMovePathRefusal` prints the refusal as its stored sentence alone.
+/// Why:
+///  the printed text matches the sentence the TypeScript throws.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// String(error.message);
+/// ```
 impl fmt::Display for SourceMovePathRefusal {
+    /// What:
+    ///  `fmt` writes the refusal sentence into the formatter unchanged.
+    /// Why:
+    ///  callers print the refusal with `{}` and expect its own words.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// formatter.write(error.message);
+    /// ```
     fn fmt(
         &self,
         formatter: &mut fmt::Formatter<'_>,
@@ -178,6 +205,16 @@ impl fmt::Display for SourceMovePathRefusal {
 }
 
 // Mark the refusal as a standard error.
+/// What:
+///  `impl std::error::Error for SourceMovePathRefusal` makes the refusal a standard error.
+///  Its sibling `anyhow::Error` would carry a boxed dynamic error instead of this typed class.
+/// Why:
+///  the rewrite steps' `Result` values and the `?` operator expect a type that implements `Error`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class SourceFolderMoveRefusalError extends Error {}
+/// ```
 impl std::error::Error for SourceMovePathRefusal {}
 
 /// The error of the filesystem-backed rewrite steps.
@@ -189,11 +226,28 @@ impl std::error::Error for SourceMovePathRefusal {}
 #[derive(Debug)]
 pub enum SourceMovePathError {
     /// The move refused a file that writes one folder two ways.
-    Refusal(SourceMovePathRefusal),
+    Refusal(
+        /// The refusal carrying the sentence that names the file and what is wrong,
+        /// kept typed so its class name reaches the caller.
+        SourceMovePathRefusal,
+    ),
     /// The filesystem or decoding failed.
-    Io(std::io::Error),
+    Io(
+        /// The operating system's own error from the failed read or decode,
+        /// passed on so its kind and message reach the caller.
+        std::io::Error,
+    ),
 }
 
+/// What:
+///  `impl SourceMovePathError` answers the error class name captured outcome records carry.
+/// Why:
+///  a refusal reports its own class name while an operating-system failure reports plain `Error`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// error.name;
+/// ```
 impl SourceMovePathError {
     /// The error name the captured outcome records carry.
     ///
@@ -210,7 +264,25 @@ impl SourceMovePathError {
 }
 
 // Show an io error or a refusal with its exact sentence.
+/// What:
+///  `impl fmt::Display for SourceMovePathError` prints either a refusal or an operating-system error as its own sentence.
+/// Why:
+///  the printed text matches the sentence each case carries.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// String(error.message);
+/// ```
 impl fmt::Display for SourceMovePathError {
+    /// What:
+    ///  `fmt` writes the refusal sentence or the operating-system error text into the formatter.
+    /// Why:
+    ///  callers print the error with `{}` and expect the sentence of whichever case it holds.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// formatter.write(error.message);
+    /// ```
     fn fmt(
         &self,
         formatter: &mut fmt::Formatter<'_>,
@@ -223,17 +295,63 @@ impl fmt::Display for SourceMovePathError {
 }
 
 // Mark the error as a standard error.
+/// What:
+///  `impl std::error::Error for SourceMovePathError` makes the rewrite error a standard error.
+///  Its sibling `anyhow::Error` would carry a boxed dynamic error instead of this typed enum.
+/// Why:
+///  the rewrite steps' `Result` values and the `?` operator expect a type that implements `Error`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class NewTextError extends Error {}
+/// ```
 impl std::error::Error for SourceMovePathError {}
 
 // Turn a filesystem error into the move error without losing its text.
+/// What:
+///  `From<std::io::Error> for SourceMovePathError` wraps an operating-system error in the `Io` case.
+/// Why:
+///  the `?` operator in the rewrite steps then passes a failed read on without a manual match.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (error) => error;
+/// ```
 impl From<std::io::Error> for SourceMovePathError {
+    /// What:
+    ///  `from` wraps the operating-system error in the `Io` case unchanged.
+    /// Why:
+    ///  its message and kind reach the caller as the kernel gave them.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return error;
+    /// ```
     fn from(error: std::io::Error) -> Self {
         return SourceMovePathError::Io(error);
     }
 }
 
 // Turn a refusal into the move error.
+/// What:
+///  `From<SourceMovePathRefusal> for SourceMovePathError` wraps a refusal in the `Refusal` case.
+/// Why:
+///  the `?` operator in the rewrite steps then passes a two-way spelling refusal on typed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (refusal) => refusal;
+/// ```
 impl From<SourceMovePathRefusal> for SourceMovePathError {
+    /// What:
+    ///  `from` wraps the refusal in the `Refusal` case unchanged.
+    /// Why:
+    ///  its class name and sentence reach the caller as the check composed them.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return refusal;
+    /// ```
     fn from(refusal: SourceMovePathRefusal) -> Self {
         return SourceMovePathError::Refusal(refusal);
     }

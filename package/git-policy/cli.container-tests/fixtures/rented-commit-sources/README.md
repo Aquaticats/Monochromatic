@@ -27,8 +27,7 @@ The fixture groups are:
 - `injected-git-cases.json`:
   published commit,
   setting lookup,
-  remote selection and fetch planning through the TypeScript
-  functions with a stand-in `git` first on `PATH`.
+  remote selection and fetch planning through the TypeScript functions with a stand-in `git` first on `PATH`.
 - `source-and-remote-cases.json`:
   the same areas against disposable local bare and checkout repositories.
 - `index.json`:

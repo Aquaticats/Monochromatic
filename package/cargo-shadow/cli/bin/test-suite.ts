@@ -16,6 +16,11 @@ const { basename, join, resolve } = await import('node:path')
 // run, so the answer comes from the tests themselves and no second copy of the route question can disagree with them.
 const NOT_RUN = /cargo-shadow tests: not run \[([^\]]+)\]: ([^\n]*)/
 const NOT_RUN_EVERYWHERE = /cargo-shadow tests: not run \[([^\]]+)\]: ([^\n]*)/g
+// A failed test's verdict line from nextest: the status, its time, its position in the run, the binary and the test name.
+// A control that passes while printing the not-run wording as its own subject, and a helper a control starts whose output
+// appears inside that control's output, both print the wording without a failed verdict of their own, so neither is a test
+// this task leaves out. Only a name with a failed verdict of its own is one (issue 7132).
+const FAILED_VERDICT = /^\s*(?:FAIL|TRY \d+ FAIL)\s+\[[^\]]*\]\s+\(\s*\d+\/\d+\)\s+\S+\s+(\S+)\s*$/
 // nextest leaves the failed part out of its summary when nothing failed.
 const SUMMARY = /(\d+) tests run: (\d+) passed(?:, (\d+) failed)?, (\d+) skipped/
 // The per-test lines of a nextest run: a line that says a test passed, failed or was retried.
@@ -60,6 +65,19 @@ const nextest = (args) => spawnSync('cargo', ['nextest', 'run', '--release', '--
 const totals = (output) => {
   const found = SUMMARY.exec(output)
   return found === null ? undefined : { ran: Number(found[1]), passed: Number(found[2]), failed: Number(found[3] ?? '0'), skipped: Number(found[4]) }
+}
+// The tests this run reported as failed and that printed the not-run line for themselves, sorted and without duplicates.
+// A not-run line from a test that passed, or from a process that is not a test nextest counted as failed, names no test to leave
+// out: collecting it would report a passed control as skipped and unbalance the accounting against the totals nextest printed.
+const notRunOfFailedTests = (output) => {
+  const failed = new Set()
+  for (const line of output.split('\n')) {
+    const found = FAILED_VERDICT.exec(line)
+    if (found !== null) {
+      failed.add(found[1])
+    }
+  }
+  return [...new Set([...output.matchAll(NOT_RUN_EVERYWHERE)].map((found) => found[1]).filter((name) => failed.has(name)))].sort()
 }
 // Every ending names itself and the meaning of its status in words, because whoever reads only the status cannot tell a run of every
 // test from a run that left tests out.
@@ -339,7 +357,7 @@ const main = async () => {
     }
     // What: the tests this run named as not run, which a second run leaves out of its totals.
     // Why: a host can give a delegated scope and still lack strace, file modes or a file system feature (issue 7132).
-    const named = [...new Set([...ranText.matchAll(NOT_RUN_EVERYWHERE)].map((found) => { return found[1]; }))].sort()
+    const named = notRunOfFailedTests(ranText)
     if (named.length === 0) {
       console.error(`\ncargo-shadow tests: the whole output of this failing run is in ${keep(ranText, 'full')}`)
       ending(status, 'every test this host can run ran here, and at least one of them failed')
@@ -356,7 +374,7 @@ const main = async () => {
     console.error('Looking for the tests that cannot run here, so this run can leave them out of its totals ...')
     const learned = nextest(['--no-fail-fast', '--failure-output=final'])
     learnedText = text(learned)
-    notRun = [...new Set([...learnedText.matchAll(NOT_RUN_EVERYWHERE)].map((found) => { return found[1]; }))].sort()
+    notRun = notRunOfFailedTests(learnedText)
     if (notRun.length === 0) {
       process.stderr.write(learnedText)
       console.error(`the question said this host cannot give a delegated control group, but no test said it did not run (status ${learned.status}); nothing was left out`)

@@ -1,6 +1,7 @@
 # Remote verdict reference fixtures
 
-Status: unapproved and non-final.
+Status:
+unapproved and non-final.
 Captured from the live TypeScript before the Rust port.
 
 ## Boundary and revision
@@ -10,8 +11,7 @@ verdict,
 step,
 program,
 run and entry behavior of issue 6360.
-The captured source revision is
-`2d62fe86f14607f7458401a242d814985ab8f450`.
+The captured source revision is `2d62fe86f14607f7458401a242d814985ab8f450`.
 The captured sources are the six modules recorded in `cases.json`:
 
 - `package/git-policy/cli/bin/native-rented-gate-the-gate-evidence.ts`
@@ -74,7 +74,8 @@ while the recorded pure cases stay as captured.
 
 On 2026-12-22 the package `package/git-policy/cli` held no TypeScript any more,
 so its task `lint.oxlint` was removed.
-`cases.json` was edited over its parsed JSON, not recaptured:
+`cases.json` was edited over its parsed JSON,
+not recaptured:
 `rentedGateCheckTasks` lost its third task,
 and every check-mark case lists the two remaining tasks in its `checksText` input and expected lines.
 The case `reads a mark that follows other text on a stamped line` kept its meaning by moving its mark

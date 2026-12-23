@@ -5,14 +5,29 @@
 //!  the planted reload and the six commits and callers it runs.
 //! Why:
 //!  The arm owns the report a proof prints and judges,
-//!  and the TypeScript
-//!  `newArm` pairs preparation with the measured steps.
+//!  and the TypeScript `newArm` pairs preparation with the measured steps.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const arm = newArm({ machine, name }); await arm.prepare({ wrapper, installed }); const report = await arm.run({ probeDeadline });
 //! ```
 
+/// What:
+///  `CONTAINER_RUNTIME_DIRECTORY` is the account runtime folder inside the proof container,
+///  `EARLIER_RELEASE` is the earlier release whose unit text the fixture writes,
+///  `EARLIER_NOTES_FOLDER` and `EARLIER_RECORD_FILE` are the notes folder and record file that earlier release kept,
+///  and `RELEASE_FIRST_PATH`,
+///  `RELEASE_SEED_PATH`,
+///  `RELEASE_SECOND_PATH`,
+///  `WORKTREE_FIRST_PATH` and `WORKTREE_SECOND_PATH` name this arm's releases and two worktrees.
+///  Their sibling typing them here would drift from the scripts that spell them.
+/// Why:
+///  the arm's preparation writes the earlier record under that folder and runs its commits through those two releases and worktrees.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const earlierRelease = '0.6.1-alpha.14'; const worktreeFirstPath = '/work/one';
+/// ```
 use crate::service_manager_proof_constants::{
     CONTAINER_RUNTIME_DIRECTORY,
     EARLIER_NOTES_FOLDER,
@@ -24,14 +39,81 @@ use crate::service_manager_proof_constants::{
     WORKTREE_FIRST_PATH,
     WORKTREE_SECOND_PATH,
 };
+/// What:
+///  `ProofContext` is the effectful handle an arm runs its preparation and steps through.
+///  Its sibling module globals would share one machine list between proof runs.
+/// Why:
+///  every step of the arm asks the context to run a script or sleep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await context.inside({ machine, script });
+/// ```
 use crate::service_manager_proof_context::ProofContext;
+/// What:
+///  `start_desktop` writes the desktop stand-in's two units,
+///  starts them and reads their state.
+///  Its sibling running those commands inline would repeat the stand-in script at every step.
+/// Why:
+///  the arm starts the stand-in before the steps that could end it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const state = await startDesktop({ machine, probeDeadline });
+/// ```
 use crate::service_manager_proof_desktop::start_desktop;
+/// What:
+///  `ServiceManagerProofError` is the refusal a preparation or step returns when its command fails.
+///  Its sibling a plain `String` would lose the class name the captured outcomes compare.
+/// Why:
+///  preparing and running an arm both return it through `?`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new NativeVerificationError(message);
+/// ```
 use crate::service_manager_proof_error::ServiceManagerProofError;
+/// What:
+///  `Machine` names the one disposable container an arm runs in.
+///  Its sibling a bare container string would lose the unit count the proof holds.
+/// Why:
+///  every step of the arm is handed the machine the arm was created on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Machine = { readonly container: string; readonly units: number };
+/// ```
 use crate::service_manager_proof_machine_types::Machine;
+/// What:
+///  `PlantedReload` records how many reloads the fixture planted and whether the desktop ended,
+///  and `planted_reload` drives the manager to reload and reads that answer.
+///  Their sibling a bare bool would lose the printed state and the counted records.
+/// Why:
+///  the arm's steps include the planted reload and its report carries the `PlantedReload` fields.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const planted = await plantedReload({ machine, steps, countedFrom });
+/// ```
 use crate::service_manager_proof_planted_reload::{
     PlantedReload,
     planted_reload,
 };
+/// What:
+///  `ArmSteps` is the machine and the report lists one arm fills,
+///  `Step` names one commit through one release in one worktree,
+///  `callers_step` runs four callers at once,
+///  `commit` runs one commit and reads its status,
+///  `commit_steps` runs a list of steps in order,
+///  and `record_step` records the desktop state after a step.
+///  Their sibling running those scripts inline would repeat their captured text at each call.
+/// Why:
+///  the arm builds its report by passing an `ArmSteps` through these steps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await recordStep({ state, label });
+/// ```
 use crate::service_manager_proof_scenario_steps::{
     ArmSteps,
     Step,
@@ -40,7 +122,27 @@ use crate::service_manager_proof_scenario_steps::{
     commit_steps,
     record_step,
 };
+/// What:
+///  `earlier_service_text` answers the unit text the earlier release's fixture wrote.
+///  Its sibling embedding the same text two places would let them drift.
+/// Why:
+///  the arm's preparation writes that unit text into its disposable machine.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const text = earlierServiceText();
+/// ```
 use crate::service_manager_proof_unit_text::earlier_service_text;
+/// What:
+///  `make_worktrees` creates the two worktrees of the scratch repository.
+///  Its sibling creating them inline would repeat the commands in the middle of the arm's preparation.
+/// Why:
+///  both worktrees must exist before the arm's commits run in them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await makeWorktrees({ machine });
+/// ```
 use crate::service_manager_proof_worktrees::make_worktrees;
 
 /// What:
@@ -50,8 +152,7 @@ use crate::service_manager_proof_worktrees::make_worktrees;
 ///  The proof prints and judges reloads,
 ///  steps,
 ///  failures,
-///  deaths and the
-///  planted reload's own result.
+///  deaths and the planted reload's own result.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -99,6 +200,16 @@ pub struct Arm {
     pub reloads: Vec<String>,
 }
 
+/// What:
+///  `impl Arm` holds the arm's preparation and the running of its steps.
+/// Why:
+///  the reload proof creates an arm per attempt and asks it to prepare its machine and run its steps,
+///  so both live on the arm that owns the report.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class Arm { async prepare({ wrapper, installed }) { ... } async run({ probeDeadline }) { ... } }
+/// ```
 impl Arm {
     /// What:
     ///  `prepare` runs the arm's preparation steps on its machine.
@@ -165,8 +276,7 @@ pub fn new_arm(machine: Machine, name: &str) -> Arm {
 ///  makes worktrees,
 ///  seeds them through the installed release and writes the earlier unit text.
 /// Why:
-///  The machine then carries both the installed provisioning and a service
-///  text no release under test wrote.
+///  The machine then carries both the installed provisioning and a service text no release under test wrote.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -251,8 +361,7 @@ pub fn prepare_arm(
 /// What:
 ///  `run_arm` starts the desktop,
 ///  plants one reload,
-///  restarts the desktop and
-///  runs the scenario steps,
+///  restarts the desktop and runs the scenario steps,
 ///  counting reloads after the plant.
 /// Why:
 ///  These are the measured steps whose zero reload count the proof judges.

@@ -64,10 +64,68 @@ use serde_json::Value;
 /// import { join } from 'node:path';
 /// ```
 use std::collections::BTreeMap;
+/// What:
+///  `fs` is the standard filesystem module,
+///  which holds the write and remove calls the materializer makes inside the fixture folder.
+///  Its sibling `std::io` holds the `io::Result` type they answer.
+/// Why:
+///  materializing the captured recipe writes its files,
+///  links symbolic entries and removes what it replaces through this module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writeFile, rm, symlink } from 'node:fs/promises';
+/// ```
 use std::fs;
+/// What:
+///  `PermissionsExt` is the Unix-only trait that gives `Permissions` its `from_mode` constructor,
+///  taking permission bits as a number.
+///  Its sibling on the standard type is `Permissions::readonly`,
+///  which only answers whether writing is allowed.
+/// Why:
+///  the materializer sets a fixture file's mode from the number the captured recipe names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// chmod(path, 0o755);
+/// ```
 use std::os::unix::fs::PermissionsExt;
+/// What:
+///  `Path` is a borrowed filesystem path slice.
+///  Its sibling `PathBuf` owns and grows a path,
+///  and `&str` is plain text with no path rules.
+/// Why:
+///  the materializer takes the fixture directory as a borrowed path and passes its children to the filesystem calls.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Path = string; // TS has no separate path type
+/// ```
 use std::path::Path;
+/// What:
+///  `PathBuf` is an owned,
+///  growable filesystem path.
+///  Its sibling `Path` is a borrowed slice of one,
+///  and `String` is plain text with no path rules.
+/// Why:
+///  the materializer builds each fixture file's path as an owned value it then hands to the write and chmod calls.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// ```
 use std::path::PathBuf;
+/// What:
+///  `Duration` is a span of time a thread can sleep for,
+///  or the ceiling of a command's wait.
+///  Its sibling `Instant` measures a moment rather than a span.
+/// Why:
+///  the materializer bounds each Git command it runs with one duration value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // a millisecond number passed as timeout
+/// ```
 use std::time::Duration;
 
 /// Import the temporary directory builder.
@@ -81,6 +139,17 @@ use std::time::Duration;
 /// await mkdtempDisposable(join(scratchRoot(), 'repo-'))
 /// ```
 use tempfile::Builder;
+/// What:
+///  `TempDir` is an owned temporary directory that is removed when its value is dropped.
+///  Its sibling `tempfile::NamedTempFile` removes one temporary file instead.
+/// Why:
+///  the materializer returns this handle so the fixture directory lives exactly as
+///  long as the repository handle that owns it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await mkdtempDisposable(join(scratchRoot(), 'repo-'))
+/// ```
 use tempfile::TempDir;
 
 /// Import the repository record,
@@ -96,6 +165,19 @@ use tempfile::TempDir;
 /// import { TestRepository, REAL_GIT } from './concurrent_git_read_test_repository.ts';
 /// ```
 use crate::concurrent_git_read_test_repository::REAL_GIT;
+/// What:
+///  `TestRepository` is the materialized fixture repository handle:
+///  its temporary folder,
+///  its isolated environment,
+///  its commit map and its worktree path.
+///  Its sibling `REAL_GIT` above is the absolute path of the real Git executable the fixture runs.
+/// Why:
+///  the materializer below builds this handle and answers it to the test that then runs the captured reads against it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { TestRepository } from './concurrent-git-read-test-repository.ts';
+/// ```
 use crate::concurrent_git_read_test_repository::TestRepository;
 
 /// What:

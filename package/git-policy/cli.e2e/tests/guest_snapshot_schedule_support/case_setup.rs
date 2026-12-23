@@ -4,8 +4,7 @@
 //!  scripted answer config and the tiny snapshot package root.
 //! Why:
 //!  Corpus cases and CLI caller tests share the same inert test layout,
-//!  and a snapshot copy needs every wrapper entry without touching the real
-//!  checkout.
+//!  and a snapshot copy needs every wrapper entry without touching the real checkout.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

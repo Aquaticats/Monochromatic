@@ -93,8 +93,7 @@ const PROCESSING_FAILURE: &str = "core/processing-failure";
 /// What:
 ///  Minutes the linter may read this package before its deadline ends it.
 /// Why:
-///  The whole-package read of 2026-12-07 took about two minutes by hand on this
-///  workstation;
+///  The whole-package read of 2026-12-07 took about two minutes by hand on this workstation;
 ///  this bound stops a hung read without waiting for one a person would.
 ///
 /// In TS you'd write (pseudocode):

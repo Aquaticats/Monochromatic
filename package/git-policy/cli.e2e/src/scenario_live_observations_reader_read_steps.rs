@@ -24,6 +24,19 @@ use crate::scenario_live_observations_fixture::{
     assert_error_matches,
     resolve_input_tokens,
 };
+/// What:
+///  `FixtureBytesExpectation`,
+///  `FixtureMergeExpectation` and `FixtureWorktree` are the captured expectations of a read's bytes,
+///  a merge and the worktree choice,
+///  and `LiveReaderFixture` is the whole captured reader case.
+///  Its sibling `resolve_input_tokens` above replaces symbolic input names in a case.
+/// Why:
+///  the read-step check below switches on the case's worktree and compares each read with the expectation beside it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { FixtureBytesExpectation, FixtureMergeExpectation, FixtureWorktree, LiveReaderFixture } from './scenario-live-observations-fixture-cases.ts';
+/// ```
 use crate::scenario_live_observations_fixture_cases::{
     FixtureBytesExpectation,
     FixtureMergeExpectation,

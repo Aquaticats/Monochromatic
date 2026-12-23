@@ -6,7 +6,9 @@ Unapproved and non-final reference corpus for issue 6360.
 These files freeze the behavior of the shared mutation engine's local campaign files and claim lock lifecycle
 in `package/mutation-test/cli-cargo-mutants` before the Rust port.
 The Rust implementation and its nextest controls are checked against this corpus.
-No campaign, container, service or host process was started to capture it.
+No campaign,
+container,
+service or host process was started to capture it.
 
 ## Source revision and boundary
 
@@ -30,8 +32,10 @@ The assignment also names `campaign-baseline.ts`,
 which does not exist in the captured TypeScript;
 the baseline-skip builder lives in `campaign-files.ts` and its behavior is captured here.
 `claim-record.ts` and the claim identity modules already have their own committed corpus under
-`fixtures/mutation-process-identity`, so this corpus reuses their typed records and only captures the
-claims, files and lifecycle layered over them.
+`fixtures/mutation-process-identity`,
+so this corpus reuses their typed records and only captures the
+claims,
+files and lifecycle layered over them.
 
 ## Fixture groups
 
@@ -46,7 +50,9 @@ claims, files and lifecycle layered over them.
   `isContentAddressedId` and the exported timeout constants,
   including rejected filtersets and baseline commands.
 - `fs-guards.json`:
-  `isRecord` over objects, arrays, null and primitives,
+  `isRecord` over objects,
+  arrays,
+  null and primitives,
   and `isMissing` over an error carrying `ENOENT`,
   another code,
   no code and non-error values.
@@ -111,10 +117,17 @@ files and FIFOs under a disposable root and expands tokens in those entries.
 `setup.files` holds UTF-8 text.
 The tokens are:
 
-- `<root>`: the disposable case root.
-- `<self-pid>`, `<self-birth>`, `<self-namespace>`: this test process's identity read from `/proc`.
-- `<unused-pid>`: the value of `/proc/sys/kernel/pid_max`, which names no process.
-- `<boot-id>`: the current boot id from `/proc/sys/kernel/random/boot_id`.
+- `<root>`:
+  the disposable case root.
+- `<self-pid>`,
+  `<self-birth>`,
+  `<self-namespace>`:
+  this test process's identity read from `/proc`.
+- `<unused-pid>`:
+  the value of `/proc/sys/kernel/pid_max`,
+  which names no process.
+- `<boot-id>`:
+  the current boot id from `/proc/sys/kernel/random/boot_id`.
 
 `expected` holds one of `value` or `error` with the error `name`,
 its Node `code` when present and its `message`,
@@ -141,12 +154,19 @@ Only these fields were normalized:
 - A `JSON.parse` failure message is recorded as `<JSON.parse error>` while its `name` (`SyntaxError`) stays captured.
 - `CargoMutantsToolingError` messages stay exact apart from the tokens above.
 
-No input value, file content, list order, count, returned JSON field or application error sentence was rewritten.
-No case holds a clock reading, random identifier other than the normalized temporary suffix, host name or machine identifier.
+No input value,
+file content,
+list order,
+count,
+returned JSON field or application error sentence was rewritten.
+No case holds a clock reading,
+random identifier other than the normalized temporary suffix,
+host name or machine identifier.
 
 The TypeScript modules write diagnostic lines to stderr and `openCampaign`/`openAttempt` write console lines.
 Those console side effects are not part of the corpus;
-only returned values, thrown errors and filesystem state are recorded.
+only returned values,
+thrown errors and filesystem state are recorded.
 The sync failure and stall cases use disposable stand-in `sync` programs during capture and injected runners during replay;
 the successful sync cases run real GNU coreutils `sync --data --`.
 The legacy lock cases hold a real `flock` lock on the disposable evidence directory during capture and a real
@@ -176,17 +196,24 @@ created one disposable directory per case,
 expanded tokens in setup and input,
 called the operation,
 normalized only the fields listed above,
-and collected files, directories, FIFOs and requested modes.
+and collected files,
+directories,
+FIFOs and requested modes.
 The two output folders were compared with `diff` and had no byte difference.
 The capture script is disposable and is not committed.
 
 To replay one case against the TypeScript at the recorded revision:
 
-1. Create a disposable root and materialize `setup.dirs`, `setup.symlinks`, `setup.files`, `setup.fifos` and `setup.modes`
+1. Create a disposable root and materialize `setup.dirs`,
+   `setup.symlinks`,
+   `setup.files`,
+   `setup.fifos` and `setup.modes`
    after expanding the tokens above.
 2. Expand the tokens in the case `input`.
 3. Import the module named by the fixture and call the case `operation`.
 4. Compare the returned value or thrown error against `expected` after the normalizations above.
-5. Walk the root and compare every regular file, directory, FIFO and requested mode with `expected`.
+5. Walk the root and compare every regular file,
+   directory,
+   FIFO and requested mode with `expected`.
 
 The Rust port replays every case from these files in its nextest suite.

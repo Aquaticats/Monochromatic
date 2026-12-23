@@ -42,8 +42,7 @@ use tokio::time::{
 
 /// Import the keep and prune timing constants.
 /// What:
-///     `KEPT_REFERENCE_SETTLE_STEP_MS` is the poll pause and
-///     `KEPT_REFERENCE_SETTLE_MS` is the longest wait.
+///     `KEPT_REFERENCE_SETTLE_STEP_MS` is the poll pause and `KEPT_REFERENCE_SETTLE_MS` is the longest wait.
 /// Why:
 ///     Production timing uses the same two values the TypeScript fixture declares.
 ///
@@ -69,6 +68,19 @@ use crate::scenario_kept_evidence_constants::{
 /// async function settledKeptReferences(context: ScenarioContext)
 /// ```
 use crate::concurrent_git_read_target::RunningRealGit;
+/// What:
+///  `ScenarioRepository` is the live repository handle one scenario works in:
+///  its worktree,
+///  branch,
+///  environments and editor paths.
+///  Its sibling `RunningRealGit` above is the real-Git runner the wait uses to read into that repository.
+/// Why:
+///  the settle wait below is generic over the runner and reads one scenario repository.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function settledKeptReferences(context: ScenarioContext)
+/// ```
 use crate::concurrent_repository_model::ScenarioRepository;
 
 /// Import the lower-level reads this wait composes.

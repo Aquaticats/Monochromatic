@@ -225,7 +225,8 @@ fn legacy_busy_owner_case(
     return OperationOutcome::Value(JsValue::object(record));
 }
 
-/// Replays one held lock that refuses an earlier release, then allows it after release.
+/// Replays one held lock that refuses an earlier release,
+/// then allows it after release.
 fn blocks_legacy_case(
     input: &Value,
     _context: &CaseContext,

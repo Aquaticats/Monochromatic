@@ -160,13 +160,13 @@
   "fixtures": [
     {
       "path": "README.md",
-      "bytes": 3434,
-      "sha256": "06345cb5538e1fd5bb3482e382637732b4c0a3e2200ca277d7fb8cd7f2ec6d6d"
+      "bytes": 3432,
+      "sha256": "8f54cfff21d8b9bf6709cdde153746d2772334855136a08b145513acee40689c"
     },
     {
       "path": "REPRODUCE.md",
-      "bytes": 1747,
-      "sha256": "308e909d738e1598918ea15658d09b86a02db6044de7c9cb7d9be7f946e102e7"
+      "bytes": 1726,
+      "sha256": "99a59935d0a49a3925b35f586a6aada0b8ff5b8d0604fd0c73d670584aa6cd09"
     },
     {
       "path": "cases.json",

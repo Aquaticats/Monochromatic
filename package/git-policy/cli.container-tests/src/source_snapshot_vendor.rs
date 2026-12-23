@@ -1,8 +1,7 @@
 //! What:
 //!  Vendoring the wrapper's locked registry dependencies through one Cargo command.
 //! Why:
-//!  The offline image needs the mapping Cargo prints rewritten from the host vendor folder
-//!  to the image folder,
+//!  The offline image needs the mapping Cargo prints rewritten from the host vendor folder to the image folder,
 //!  and a missing mapping is refused before any configuration file is written.
 //!
 //! In TS you'd write (pseudocode):
@@ -89,6 +88,7 @@ pub struct VendorOptions {
     pub config_name: String,
 }
 
+/// Supplies the wrapper's own manifest and default folder names when a caller names none.
 impl Default for VendorOptions {
     /// What:
     ///  Supply the wrapper's own manifest and default folder names.

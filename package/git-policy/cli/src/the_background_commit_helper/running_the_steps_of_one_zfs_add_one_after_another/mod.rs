@@ -33,6 +33,11 @@
 //!   the one path that kept a tree and the shortcut that keeps it again.
 //! - `add_proof_unmounted_clone.rs`:
 //!   proving an unmounted clone through pool written space and a mount.
+//! - `add_proof_writes_after_the_comparison.rs`:
+//!   watching every folder of the clone for a change after the comparison and before its unmount.
+//! - `add_proof_keep_tree_after_a_late_write.rs`:
+//!   keeping the tree mounted again when the watch finds a change,
+//!   and naming the path or the reason.
 //! - `add_fill_conversion_write.rs`:
 //!   the paths a `.gitattributes` rule reaches,
 //!   written through Git's own conversion.
@@ -80,6 +85,8 @@
 //!   slot and record.
 //! - `add_proof_fresh_clone_cleanup.rs`:
 //!   setting up the private recovery slot.
+//! - `add_proof_fresh_clone_cleanup_outcome.rs`:
+//!   clearing what a comparison left before the kept-tree shortcut and naming both answers.
 //! - `add_proof_fresh_clone.rs`:
 //!   proving only the add's own changes touched the clone.
 //! - `unfinished_add_rollback_tree.rs`:
@@ -200,6 +207,13 @@ pub(crate) mod add_proof_kept_path;
 /// Proving an unmounted clone before its rollback.
 pub(crate) mod add_proof_unmounted_clone;
 
+/// Watching for a clone changed after the comparison and before its unmount.
+pub(crate) mod add_proof_writes_after_the_comparison;
+
+/// Keeping a clone changed after the comparison and before its unmount,
+/// mounted again with its kept-tree sentence.
+pub(crate) mod add_proof_keep_tree_after_a_late_write;
+
 /// Letting the add's own trash folders pass the fresh-copy comparison.
 pub(crate) mod add_proof_origin_trash_folder;
 
@@ -220,6 +234,9 @@ pub(crate) mod add_proof_recovery_slot_cleanup;
 
 /// Setting up and removing the recovery's new clone.
 pub(crate) mod add_proof_fresh_clone_cleanup;
+
+/// Clearing what a comparison left before the kept-tree shortcut and naming both answers.
+pub(crate) mod add_proof_fresh_clone_cleanup_outcome;
 
 /// Proving only the add's own changes touched the clone.
 pub(crate) mod add_proof_fresh_clone;

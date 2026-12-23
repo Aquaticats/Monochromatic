@@ -1,6 +1,5 @@
 //! Observed marker,
-//! log and normalization helpers for the commit helper
-//! fixture tests.
+//! log and normalization helpers for the commit helper fixture tests.
 
 use super::ProgramOutcome;
 use serde_json::Value;

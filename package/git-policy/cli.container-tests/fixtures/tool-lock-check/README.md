@@ -2,8 +2,7 @@
 
 Status:
 unapproved and non-final.
-Captured from the live TypeScript lock check at commit
-`879c2d54de180254dbb6ec76b9501a296f7b9bf3`.
+Captured from the live TypeScript lock check at commit `879c2d54de180254dbb6ec76b9501a296f7b9bf3`.
 Open:
 the Rust port and its bindings.
 
@@ -12,12 +11,9 @@ the Rust port and its bindings.
 These fixtures freeze the behavior of:
 
 - `package/git-policy/cli/bin/native-lock-check.ts`
-- the option parsing and main exit path of
-  `package/git-policy/cli/bin/native-gate-arguments.ts`,
-  `package/git-policy/cli/bin/native-gate-main.ts` and
-  `package/git-policy/cli/bin/native-gate-run.ts`
-- the unit cases of
-  `package/git-policy/cli/bin/native-lock-check.unit.test.ts`
+- the option parsing and main exit path of `package/git-policy/cli/bin/native-gate-arguments.ts`,
+  `package/git-policy/cli/bin/native-gate-main.ts` and `package/git-policy/cli/bin/native-gate-run.ts`
+- the unit cases of `package/git-policy/cli/bin/native-lock-check.unit.test.ts`
 
 The fixtures cover the recorded manifest directories,
 the first-error-line reader and its report width,
@@ -42,16 +38,14 @@ Every cargo run is a stand-in that replays recorded outcomes.
 The capture used Node `v26.15.1` on `en-CA`.
 Each capture ran twice in separate disposable trees
 and the two outputs were byte-identical.
-The capture driver was a temporary TypeScript file outside the repository and
-is not committed.
+The capture driver was a temporary TypeScript file outside the repository and is not committed.
 The committed corpus holds only inputs,
 expected outputs and fixture source bytes.
 
 ## Normalization limits
 
 - `pure-cases.json` is not normalized.
-- `cli-cases.json` replaces the disposable fixture root with `<fixture>`
-  in argument templates,
+- `cli-cases.json` replaces the disposable fixture root with `<fixture>` in argument templates,
   working-directory templates,
   standard output,
   standard error and recorded invocation directories.
@@ -115,5 +109,4 @@ materialize its directories and `.fixture` files in a disposable tree,
 put a stand-in `cargo` first on an isolated `PATH`,
 replace `<fixture>` in its arguments and working directory,
 and run `node package/git-policy/cli/bin/native-lock-check.ts` with them.
-The stand-in records each call's directory and argument array and replays
-the case's recorded outcomes in order.
+The stand-in records each call's directory and argument array and replays the case's recorded outcomes in order.

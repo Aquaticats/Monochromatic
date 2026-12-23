@@ -5,26 +5,35 @@
 //!  asking whether the guest holds a log,
 //!  pulling one and discarding one.
 //! Why:
-//!  A pull that failed because the guest never wrote the log reads as empty
-//!  text with no refusal,
+//!  A pull that failed because the guest never wrote the log reads as empty text with no refusal,
 //!  while a failed copy of a log the guest holds stays a refusal.
-//!  Captured from
-//!  `package/git-policy/cli/bin/mvm-guest-detached-script-the-guest-log-files.ts`.
+//!  Captured from `package/git-policy/cli/bin/mvm-guest-detached-script-the-guest-log-files.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // import { lastLineFromTheGuest, pullGuestLog, discardGuestLog } from './mvm-guest-detached-script-the-guest-log-files.ts';
 //! ```
 
+/// Import the backend words record that spells the guest's push destination and the shared folder.
 use crate::guest_script_backend_words::GuestScriptBackendWords;
+/// Import the chosen guest record naming the guest and host log folder every log command addresses.
 use crate::guest_script_chosen_run::GuestChosen;
+/// Import the POSIX base-name helper so the pushed file's destination keeps the captured name.
 use crate::guest_script_host_paths::basename_posix;
+/// Import the POSIX join helper so the host-side log path is built the captured way.
 use crate::guest_script_host_paths::join_posix;
+/// Import the guest driver refusal type returned when a guest log call fails.
 use crate::guest_script_refusal::GuestScriptRefusal;
+/// Import the older host command answer the last-line reader hands back,
+/// carrying only status and standard output.
 use crate::guest_script_step_ending::GuestHostCommandAnswer;
+/// Import the host command request record the last-line reader runs through the runner.
 use crate::guest_script_step_ending::GuestHostCommandRequest;
+/// Import the quiet command request record the push and discard steps run through the runner.
 use crate::guest_script_step_ending::GuestQuietCommandRequest;
+/// Import the logged step command request the pull step runs through the runner.
 use crate::guest_script_step_ending::GuestStepCommandRequest;
+/// Import the host command bound the guest log commands run under.
 use crate::guest_script_time_bounds::HOST_COMMAND_TIMEOUT_MS;
 
 /// What the guest's own `test -e` answer says about holding a file.

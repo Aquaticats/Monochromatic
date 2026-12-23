@@ -10,10 +10,19 @@
 //! // const scenario = JSON.parse(readFileSync(process.env.GATE_CAPTURE_SCENARIO, 'utf8'));
 //! ```
 
+/// Import the filesystem module:
+/// the scenario state file is read and written through it.
 use std::fs;
+/// Import the `Write` trait:
+/// the call log lines are appended to the log file through its `write_all` method.
 use std::io::Write;
+/// Import the borrowed path type:
+/// the state file and the log path are read as borrowed paths.
 use std::path::Path;
 
+/// Import serde's two traits:
+/// `Deserialize` rebuilds the scenario records from JSON,
+/// and `Serialize` writes each recorded call back out.
 use serde::{
     Deserialize,
     Serialize,

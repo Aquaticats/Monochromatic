@@ -29,7 +29,8 @@ use std::time::{
     Instant,
 };
 
-/// Wait until one path exists, or panic after a bounded wait.
+/// Wait until one path exists,
+/// or panic after a bounded wait.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

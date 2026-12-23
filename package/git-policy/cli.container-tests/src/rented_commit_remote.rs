@@ -17,7 +17,33 @@
 
 /// Import the setting lookup that returns nothing when a key is absent.
 use crate::rented_commit_git_query::GitQueries;
+/// Import the record one Git query answers with,
+/// its exit status and its printed standard output.
+/// What:
+///     `GitQueryOutcome` is what a `GitQueries` implementation hands back for one command.
+///     Its sibling a bare `String` would lose the status that tells a missing branch from a detached one.
+/// Why:
+///     the branch name is read only when the symbolic-ref query exited zero,
+///     so a detached HEAD starts with an empty branch instead of the command's text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type GitQueryOutcome = { status: number; stdout: string };
+/// ```
 use crate::rented_commit_git_query::GitQueryOutcome;
+/// Import the Git configuration reader that answers nothing for an absent or empty key.
+/// What:
+///     `git_setting_of` runs `git config --get` for one key and answers its value,
+///     or nothing when the key is absent or empty.
+///     Its sibling reading the whole configuration would not tell an absent key from an empty one.
+/// Why:
+///     the remote name follows Git's push order over four keys,
+///     and a key that is set but empty must fall through to the next one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const value = await gitSettingOf({ root, key });
+/// ```
 use crate::rented_commit_git_query::git_setting_of;
 
 /// The remote a rented call asks about and later names in the push command.

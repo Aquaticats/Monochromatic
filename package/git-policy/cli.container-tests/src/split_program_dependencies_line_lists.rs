@@ -1,10 +1,8 @@
 //! What:
 //!  Which crates lifted libraries took and which manifest lines must go.
 //! Why:
-//!  A crate is taken when a library's file writes its path and no held
-//!  program file writes it,
-//!  and a lifted library's own line is kept only when a program file names its
-//!  crate.
+//!  A crate is taken when a library's file writes its path and no held program file writes it,
+//!  and a lifted library's own line is kept only when a program file names its crate.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -32,8 +30,7 @@ use crate::split_program_dependencies_types::{
 ///  Which lifted libraries write each crate's path,
 ///  by the crate name.
 /// Why:
-///  A crate no program file writes that a lifted library's file writes is one
-///  the library took,
+///  A crate no program file writes that a lifted library's file writes is one the library took,
 ///  and the reason names every library that writes it.
 ///  A lifted library's own crate is read from the program's files instead,
 ///  so the map omits every library crate.
@@ -90,8 +87,7 @@ pub fn took_crates_of(
 ///  The manifest's dependency lines that must go.
 /// Why:
 ///  A lifted library's line goes when no file of the program names its crate,
-///  and a crate a lifted library took goes when no file the program crate
-///  still holds writes its path.
+///  and a crate a lifted library took goes when no file the program crate still holds writes its path.
 ///  The lines keep the manifest's written order.
 ///
 /// In TS you'd write (pseudocode):

@@ -14,7 +14,10 @@ import {
   readFile,
   writeFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 
 import { DEFAULT_TTL_SECONDS, } from '../../../dist/final/node/index.mjs';
 import type { Sandbox, } from '../../fixture.cli-harness.ts';
@@ -46,6 +49,15 @@ export type WorldMachine = {
     readonly auto_resume?: boolean;
     readonly disk_size?: string;
   };
+};
+
+/**
+ One Beam template the stand-in's world holds.
+ */
+export type WorldTemplate = {
+  readonly description?: string;
+  readonly createdAtMs?: number;
+  readonly created_at?: string | number;
 };
 
 /**
@@ -96,7 +108,19 @@ export type BeamWorld = {
    malformed or foreign row without changing the typed machine records.
    */
   readonly extraListRows?: readonly unknown[];
-  readonly templates?: Readonly<Record<string, boolean>>;
+  readonly templates?: Readonly<Record<string, boolean | WorldTemplate>>;
+  /**
+   Text `beam vm template list` writes on standard error before exiting 1.
+   */
+  readonly templateListFails?: string;
+  /**
+   Templates `beam vm new --template` refuses as not found.
+   */
+  readonly refuseTemplates?: readonly string[];
+  /**
+   Text `beam vm template create` writes on standard error before exiting 1.
+   */
+  readonly templateCreateFails?: string;
   readonly fileContents?: Readonly<Record<string, string>>;
   readonly unavailableTiers?: readonly string[];
   readonly tierFailures?: Readonly<Record<string, string>>;
@@ -262,6 +286,7 @@ export function beamEnv({ state, }: { readonly state: string; },): {
   readonly MVM_BEAM_DESTROY_POLL_MS: string;
   readonly MVM_BEAM_QUOTA_RETRY_MS: string;
   readonly MVM_FAKE_BEAM_DIR: string;
+  readonly MVM_FAKE_VIRSH_DIR: string;
 } {
   return {
     MVM_BEAM_COMMAND: JSON.stringify([
@@ -271,6 +296,7 @@ export function beamEnv({ state, }: { readonly state: string; },): {
     MVM_BEAM_DESTROY_POLL_MS: '1',
     MVM_BEAM_QUOTA_RETRY_MS: '1',
     MVM_FAKE_BEAM_DIR: state,
+    MVM_FAKE_VIRSH_DIR: dirname(state,),
   };
 }
 

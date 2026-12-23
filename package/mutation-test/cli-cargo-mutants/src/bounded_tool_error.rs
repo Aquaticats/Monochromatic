@@ -79,7 +79,7 @@ pub enum BoundedToolError {
         output: Box<BoundedToolOutput>,
     },
     /// An application-level refusal carrying an exact diagnostic sentence.
-    Tooling(CargoMutantsToolingError),
+    Tooling(/** The shared refusal with its exact sentence. */ CargoMutantsToolingError),
 }
 
 /// What:

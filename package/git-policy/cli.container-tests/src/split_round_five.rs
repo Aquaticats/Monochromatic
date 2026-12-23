@@ -5,8 +5,7 @@
 //! Why:
 //!  Follow-up CLI bindings import one path for round five,
 //!  while the implementation stays in small flat sibling files.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-round-five.ts`
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-round-five.ts`
 //!  and `the-crate-split-rounds-left-round-five-the-reading.ts`.
 //!
 //! In TS you'd write (pseudocode):

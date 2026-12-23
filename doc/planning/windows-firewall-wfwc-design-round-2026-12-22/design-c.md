@@ -1,185 +1,343 @@
 # Design alternative C: wfwc
 
-This file holds the designs C1, C2 and C3 for `wfwc`, a command line tool over the Windows Firewall.
-Each design has a different central idea, not different wording.
-For each: the idea and what it refuses, the exact screens for scenarios a to k, the command surface,
+This file holds the designs C1,
+C2 and C3 for `wfwc`,
+a command line tool over the Windows Firewall.
+Each design has a different central idea,
+not different wording.
+For each:
+the idea and what it refuses,
+the exact screens for scenarios a to k,
+the command surface,
 and the architecture where it differs from the shared ground.
-The shared ground (one rule concept, layers, crates, rendering, testing, disk and migration) is stated once,
+The shared ground (one rule concept,
+layers,
+crates,
+rendering,
+testing,
+disk and migration) is stated once,
 because all three keep it.
 The requirement and the owner's decided items are in [the brief](brief.md).
 
-The aim throughout is the smallest tool that still meets the requirement: fewer commands, fewer concepts.
+The aim throughout is the smallest tool that still meets the requirement:
+fewer commands,
+fewer concepts.
 Every screen is at most 100 columns and is written for a reader who does not know what a terminal is.
 
 ## How to read the screens
 
 A line starting with `$ ` is what the person types.
 Every other line is what `wfwc` prints back.
-`[y/N]` is a question the person answers by typing `y` or `n` and pressing Enter; capital `N` is the default.
+`[y/N]` is a question the person answers by typing `y` or `n` and pressing Enter;
+capital `N` is the default.
 Words in angle brackets such as `<program>` are placeholders the person replaces with a real name.
-Color is described in words where it matters, because a screen capture here cannot show it.
+Color is described in words where it matters,
+because a screen capture here cannot show it.
 
 ## The requirement and the decided ground
 
-The owner wants `wfwc` to be a workspace package with better UI/UX, using `clap`, feature complete enough
-that nobody ever opens the built-in Windows Firewall screens, Event Viewer, or related commands.
+The owner wants `wfwc` to be a workspace package with better UI/UX,
+using `clap`,
+feature complete enough
+that nobody ever opens the built-in Windows Firewall screens,
+Event Viewer,
+or related commands.
 Windows only.
-Commands, not a full-screen or window interface.
-Full control of every rule, with undo.
+Commands,
+not a full-screen or window interface.
+Full control of every rule,
+with undo.
 The original rule and watch should be unified.
 Rust code keeps the repository's full comment rule ([dum-dum-non-ts][skill]).
 The current build's faults and the gcloud faults to avoid are listed in [the brief](brief.md);
 each design answers them in its screens and in the shared fault-fix screens.
 
-Decided items a design may not silently overturn: Windows only, commands not full-screen, full control with undo,
-`clap`, and the comment rule.
-Where a design leans against one of these, it is labeled a question for the owner in Questions for the owner.
+Decided items a design may not silently overturn:
+Windows only,
+commands not full-screen,
+full control with undo,
+`clap`,
+and the comment rule.
+Where a design leans against one of these,
+it is labeled a question for the owner in Questions for the owner.
 
 ## Shared architecture
 
 All three designs keep this engine and this storage.
-They differ in the command surface and in one layer above the engine, noted per design.
+They differ in the command surface and in one layer above the engine,
+noted per design.
 
 ### One rule concept
 
-Today there are two models underneath: a Windows `Rule` ([model.rs][model]) and a folder `Watch`
+Today there are two models underneath:
+a Windows `Rule` ([model.rs][model]) and a folder `Watch`
 ([config.rs][config]).
 The owner asked to unify them.
 The single domain object is a **rule**:
 
-- A rule says: for a **scope**, in a **direction**, take an **action**, on these **networks**, when **enabled**.
-- Scope is one of: a program (one executable path), a folder (a root plus options, covering programs added later),
-  a port (number and protocol), a service, or everything.
+- A rule says:
+  for a **scope**,
+  in a **direction**,
+  take an **action**,
+  on these **networks**,
+  when **enabled**.
+- Scope is one of:
+  a program (one executable path),
+  a folder (a root plus options,
+  covering programs added later),
+  a port (number and protocol),
+  a service,
+  or everything.
 - A folder rule is not a separate noun.
   It is a rule whose scope is a folder.
   The reconciler expands it into one concrete Windows rule per program it covers,
   and keeps covering new programs as they appear.
-  The person sees one row, "C:\Games, block going out, covers 12 programs", and can drill in.
-- Direction is "coming in" or "going out" in user text; `In`/`Out` in code.
+  The person sees one row,
+  "C:\Games,
+  block going out,
+  covers 12 programs",
+  and can drill in.
+- Direction is "coming in" or "going out" in user text;
+  `In`/`Out` in code.
 - Action is "allow" or "block".
-- Networks are "home" (private), "work" (domain), "public", or "all"; the `Profiles` bitmask in code.
+- Networks are "home" (private),
+  "work" (domain),
+  "public",
+  or "all";
+  the `Profiles` bitmask in code.
 
-Identity stays the proven scheme ([rule-identity][identity]): every rule `wfwc` writes carries the group tag
-`wfwc` and a 12-hex id in its display name, plus a JSON blob in the description.
-A folder rule's materialized rules carry the folder rule's id as a back-pointer, so the reconciler knows which
+Identity stays the proven scheme ([rule-identity][identity]):
+every rule `wfwc` writes carries the group tag
+`wfwc` and a 12-hex id in its display name,
+plus a JSON blob in the description.
+A folder rule's materialized rules carry the folder rule's id as a back-pointer,
+so the reconciler knows which
 concrete rules belong to which folder rule.
-`wfwc` reads every rule on the machine but only modifies rules it created, unless the person names a foreign rule
+`wfwc` reads every rule on the machine but only modifies rules it created,
+unless the person names a foreign rule
 explicitly.
-The three-way classification (foreign, orphan, managed) is kept.
+The three-way classification (foreign,
+orphan,
+managed) is kept.
 
-Ownership of nested folders stays deepest-root-first, one owner per executable ([nesting-precedence][nesting]).
-Junctions are always followed and resolved to the canonical path for the rule, while ownership is judged on the
+Ownership of nested folders stays deepest-root-first,
+one owner per executable ([nesting-precedence][nesting]).
+Junctions are always followed and resolved to the canonical path for the rule,
+while ownership is judged on the
 logical path ([junctions][junctions]).
-A version bump repoints a junction; the next sweep moves the rule, with no special "version" logic.
+A version bump repoints a junction;
+the next sweep moves the rule,
+with no special "version" logic.
 
 ### Layers and crates
 
 The layering already in [lib.rs][lib] is kept and tightened:
 
-- `model` : plain data, no Windows types, no I/O.
+- `model` :
+  plain data,
+  no Windows types,
+  no I/O.
   One `Rule` with a `Scope` enum replaces the separate `Watch`.
-- `engine` : `reach` (judge traffic), `reconcile` and `sweep` (desired versus actual), `own` (folder ownership),
-  `scan` (walk folders, follow junctions), `compose` (intent to rule), `identity`, `journal` (undo),
-  `policy` (posture), `blocked` (refusals), `listeners`, `history`.
-- `backend` : the `FirewallBackend` trait, the seam.
+- `engine` :
+  `reach` (judge traffic),
+  `reconcile` and `sweep` (desired versus actual),
+  `own` (folder ownership),
+  `scan` (walk folders,
+  follow junctions),
+  `compose` (intent to rule),
+  `identity`,
+  `journal` (undo),
+  `policy` (posture),
+  `blocked` (refusals),
+  `listeners`,
+  `history`.
+- `backend` :
+  the `FirewallBackend` trait,
+  the seam.
   Nothing above it knows COM exists.
-- `backend_com` : the real `INetFwPolicy2` implementation.
+- `backend_com` :
+  the real `INetFwPolicy2` implementation.
   All COM `unsafe` lives here and in its property/enum helpers.
-  The `windows` crate is also used by the thin OS probes and the service, not only here.
-- `backend_fake` : an in-memory implementation for tests.
+  The `windows` crate is also used by the thin OS probes and the service,
+  not only here.
+- `backend_fake` :
+  an in-memory implementation for tests.
 
-Crates, under `package/windows-firewall/`, each a standalone Cargo workspace as the repository requires
-([cargo-toml-file-enforcer][fe], [rust-dependency-catalog][catalog]):
+Crates,
+under `package/windows-firewall/`,
+each a standalone Cargo workspace as the repository requires
+([cargo-toml-file-enforcer][fe],
+[rust-dependency-catalog][catalog]):
 
-- `core-rust` : the engine and the backend seam.
-- `cli` : the `wfwc` binary, `clap` parsing, one renderer.
-- `windows-service` : the `wfwc-svc` background reconciler.
+- `core-rust` :
+  the engine and the backend seam.
+- `cli` :
+  the `wfwc` binary,
+  `clap` parsing,
+  one renderer.
+- `windows-service` :
+  the `wfwc-svc` background reconciler.
 
-"Make it a workspace package" means these are full monorepo packages: committed `BUILD` files with Pants targets
-mirroring siblings, dependencies from `rust-catalog.toml`, `file-enforcer` managed `Cargo.toml`, a `README.md`,
-zero lint errors, and tests covering every exported path.
+"Make it a workspace package" means these are full monorepo packages:
+committed `BUILD` files with Pants targets
+mirroring siblings,
+dependencies from `rust-catalog.toml`,
+`file-enforcer` managed `Cargo.toml`,
+a `README.md`,
+zero lint errors,
+and tests covering every exported path.
 The `wfwc` binary is installable through the repository's tool installer like other workspace CLIs.
-The build target is `x86_64-pc-windows-gnu`; the host cannot link Windows programs, so build and test run on
+The build target is `x86_64-pc-windows-gnu`;
+the host cannot link Windows programs,
+so build and test run on
 Windows ([cli BUILD][build]).
 
 ### Where Windows-specific code lives
 
-Only in `backend_com*.rs`, `windows-service`, and the thin OS probes (`elevation`, `network`, `listeners`,
-`event_log`, `audit`, `services`).
+Only in `backend_com*.rs`,
+`windows-service`,
+and the thin OS probes (`elevation`,
+`network`,
+`listeners`,
+`event_log`,
+`audit`,
+`services`).
 Everything above the `backend` trait is platform-free data and logic.
-One change makes that real: the crate-wide `#![cfg(not(windows))] compile_error!` in [lib.rs][lib] currently
+One change makes that real:
+the crate-wide `#![cfg(not(windows))] compile_error!` in [lib.rs][lib] currently
 blocks compiling the engine on the host at all.
-Gate only the COM backend and the OS probes behind `#[cfg(windows)]`, not the whole crate, so `model`, `reach`,
-`reconcile`, `own`, `compose` and `journal` unit-test on the host against `backend_fake`.
+Gate only the COM backend and the OS probes behind `#[cfg(windows)]`,
+not the whole crate,
+so `model`,
+`reach`,
+`reconcile`,
+`own`,
+`compose` and `journal` unit-test on the host against `backend_fake`.
 This is labeled a question for the owner because it changes build behavior.
 
-Elevation: changing commands re-run through Windows 11 `sudo.exe` ([elevate.rs][elevate]).
+Elevation:
+changing commands re-run through Windows 11 `sudo.exe` ([elevate.rs][elevate]).
 Reading the security log for refusals needs administrator.
-The design routes refusal reads through `wfwc-svc` over IPC, since the service runs as LocalSystem,
-so the home feed and `refusals` do not elevate when the service is installed; without it they ask once.
-Rule reads (`rules`, `why`, `list rules`) never elevate.
+The design routes refusal reads through `wfwc-svc` over IPC,
+since the service runs as LocalSystem,
+so the home feed and `refusals` do not elevate when the service is installed;
+without it they ask once.
+Rule reads (`rules`,
+`why`,
+`list rules`) never elevate.
 
 ### Output rendered once
 
-Today each command formats its own output ([output.rs][output] is helpers, but commands build their own tables).
+Today each command formats its own output ([output.rs][output] is helpers,
+but commands build their own tables).
 Replace that with one renderer:
 
-- Every command produces a typed **view model** (a `Report` enum: overview, verdict, refusal feed, rule list,
-  rule detail, change receipt, error, help).
+- Every command produces a typed **view model** (a `Report` enum:
+  overview,
+  verdict,
+  refusal feed,
+  rule list,
+  rule detail,
+  change receipt,
+  error,
+  help).
 - One `render` module turns a `Report` into terminal text or `--json`.
-  It owns color, width, wrapping, `NO_COLOR`, dim hints, and quiet broken-pipe handling.
+  It owns color,
+  width,
+  wrapping,
+  `NO_COLOR`,
+  dim hints,
+  and quiet broken-pipe handling.
 - Commands never call `println!` or build tables.
   They build a `Report` and hand it to `render`.
-- Golden-screen tests assert the exact text of each `Report` at 100 columns, with and without color.
+- Golden-screen tests assert the exact text of each `Report` at 100 columns,
+  with and without color.
 
-This is what makes "each command formats its own output" impossible by construction, and what lets the screens
+This is what makes "each command formats its own output" impossible by construction,
+and what lets the screens
 in this file be tested as exact strings.
 
 ### Testing without a real firewall
 
-- Engine unit tests run against `backend_fake::FakeFirewall`, no admin, no firewall.
-  With the `compile_error!` gate relaxed, they run on the host.
+- Engine unit tests run against `backend_fake::FakeFirewall`,
+  no admin,
+  no firewall.
+  With the `compile_error!` gate relaxed,
+  they run on the host.
 - CLI screen tests build a `Report` from a fake backend seeded with a captured rule snapshot and assert the
   rendered text equals the golden screen.
-- Guard tests are shown to fail before they are trusted (remove the guard, rebuild, run, restore).
+- Guard tests are shown to fail before they are trusted (remove the guard,
+  rebuild,
+  run,
+  restore).
 - Integration tests on a real Windows machine use the `wfwc-itest` group and clean up wholesale.
-- No synthetic host load, no repeated full test runs; the test container is capped instead.
+- No synthetic host load,
+  no repeated full test runs;
+  the test container is capped instead.
 - Rust tests run through nextest with its default concurrency.
 - The host-runnable engine tests need a new `test` target in `core-rust/BUILD` (nextest against the fake).
-  The `cli` and `windows-service` keep Windows-only build targets; their integration tests run on Windows.
+  The `cli` and `windows-service` keep Windows-only build targets;
+  their integration tests run on Windows.
 
 ### What is stored on disk, and migration
 
-Storage stays in `%ProgramData%\wfwc\` ([config_store.rs][store]), administrator-writable only:
+Storage stays in `%ProgramData%\wfwc\` ([config_store.rs][store]),
+administrator-writable only:
 
-- `rules.json` : the unified rule list, including folder-scoped rules.
+- `rules.json` :
+  the unified rule list,
+  including folder-scoped rules.
   Replaces `watches.json`.
-- `changes.jsonl` : the undo journal, one change per line ([journal.rs][journal]).
-- `policy-backup.json` : posture saved before `wfwc` changes defaults or lockdown.
-- `logs/` : service logs.
+- `changes.jsonl` :
+  the undo journal,
+  one change per line ([journal.rs][journal]).
+- `policy-backup.json` :
+  posture saved before `wfwc` changes defaults or lockdown.
+- `logs/` :
+  service logs.
 
-Migration, run once by `wfwc setup` and backed up first:
+Migration,
+run once by `wfwc setup` and backed up first:
 
 - Read the old `watches.json` (version 1).
-  Convert each `Watch` to a folder-scoped `Rule`, preserving root, label, directions, action, networks, enabled,
-  recursive, exclude, extensions and max depth.
+  Convert each `Watch` to a folder-scoped `Rule`,
+  preserving root,
+  label,
+  directions,
+  action,
+  networks,
+  enabled,
+  recursive,
+  exclude,
+  extensions and max depth.
   Write `rules.json` at a new `CONFIG_VERSION`.
 - Existing Windows rules `wfwc` created keep their group and id.
-  Materialized folder rules keep their back-pointer, now naming the folder rule's id.
-  The reconciler adopts them; nothing is recreated.
-- `changes.jsonl` is kept; the `Change` record gains the unified rule ids.
-- An unknown `CONFIG_VERSION` is refused, not guessed, as today.
-- Allowing a folder that already has a rule becomes an **upsert** (update it), not an error.
+  Materialized folder rules keep their back-pointer,
+  now naming the folder rule's id.
+  The reconciler adopts them;
+  nothing is recreated.
+- `changes.jsonl` is kept;
+  the `Change` record gains the unified rule ids.
+- An unknown `CONFIG_VERSION` is refused,
+  not guessed,
+  as today.
+- Allowing a folder that already has a rule becomes an **upsert** (update it),
+  not an error.
   This answers the "allow on an already allowed folder is an error" fault.
-- Doc fallout when the unified `Rule` lands: update `cli/README.md`, `core-rust/README.md`, and
-  `core-rust/doc/decision/rule-identity.md`, which still describes a `Watch`.
+- Doc fallout when the unified `Rule` lands:
+  update `cli/README.md`,
+  `core-rust/README.md`,
+  and `core-rust/doc/decision/rule-identity.md`,
+  which still describes a `Watch`.
 
 ### Fault fixes, shown as screens
 
-These screens are shared by all three designs; the fix lives in the engine and the one renderer.
+These screens are shared by all three designs;
+the fix lives in the engine and the one renderer.
 They answer the named current-build faults with exact output.
 
-Four programs named chrome.exe at different paths are four distinct rules, not four identical rows:
+Four programs named chrome.exe at different paths are four distinct rules,
+not four identical rows:
 
 ```text
 # fault fix: wfwc rules chrome
@@ -198,7 +356,9 @@ $ wfwc rules chrome
 Act on one by its path or id: wfwc set <id> off
 ```
 
-why 6739 excludes the sandbox-account rule, reads addresses as words, and suggests no protection change:
+why 6739 excludes the sandbox-account rule,
+reads addresses as words,
+and suggests no protection change:
 
 ```text
 # fault fix: wfwc why 6739
@@ -214,16 +374,34 @@ to those accounts, so it is not counted here. No protection needs turning off.
 
 ### Idea and refusals
 
-The command surface is the person's sentences, not the firewall's objects.
-A handful of task verbs each own a whole job: diagnose, decide, change, confirm, record.
-`connect` means "a program cannot reach the internet"; `serve` means "others cannot reach my server";
+The command surface is the person's sentences,
+not the firewall's objects.
+A handful of task verbs each own a whole job:
+diagnose,
+decide,
+change,
+confirm,
+record.
+`connect` means "a program cannot reach the internet";
+`serve` means "others cannot reach my server";
 `cut` means "stop this using the network".
-The firewall's nouns (rule, watch, profile, default) never appear as commands; they appear only as plain words
+The firewall's nouns (rule,
+watch,
+profile,
+default) never appear as commands;
+they appear only as plain words
 inside answers.
-Diagnosis is fused into the fix, so the person never runs a diagnosis and then a separate command.
+Diagnosis is fused into the fix,
+so the person never runs a diagnosis and then a separate command.
 
-C1 refuses: a full-screen interface; exposing internal nouns as commands; making the person diagnose then fix in
-two steps; alphabetical help; an error that does not say how to recover; counting things without naming what to
+C1 refuses:
+a full-screen interface;
+exposing internal nouns as commands;
+making the person diagnose then fix in
+two steps;
+alphabetical help;
+an error that does not say how to recover;
+counting things without naming what to
 act on.
 
 ### Command surface
@@ -243,12 +421,26 @@ wfwc backup save|restore|reset
 wfwc setup | uninstall | service | completions
 ```
 
-Options are shared and few: `--home`/`--public`/`--all` for networks, `--from <addresses>` for who may connect,
-`--in`/`--out` for direction, `--yes` to skip the question, `--dry-run` to preview, `--json` for machines.
-Listings take `--folders`, `--mine`, `--ports`, `--history` and `--since <window>`.
-Full control of every rule is through `set`: `wfwc set <rule> on`, `wfwc set <rule> off`,
-`wfwc set <rule> remove`, `wfwc set <rule> port 8080`; `wfwc rules <name or id>` shows one in full.
-`ports` and `history` are views of `rules` (`--ports`, `--history`); `logs` is `wfwc service logs`;
+Options are shared and few:
+`--home`/`--public`/`--all` for networks,
+`--from <addresses>` for who may connect,
+`--in`/`--out` for direction,
+`--yes` to skip the question,
+`--dry-run` to preview,
+`--json` for machines.
+Listings take `--folders`,
+`--mine`,
+`--ports`,
+`--history` and `--since <window>`.
+Full control of every rule is through `set`:
+`wfwc set <rule> on`,
+`wfwc set <rule> off`,
+`wfwc set <rule> remove`,
+`wfwc set <rule> port 8080`;
+`wfwc rules <name or id>` shows one in full.
+`ports` and `history` are views of `rules` (`--ports`,
+`--history`);
+`logs` is `wfwc service logs`;
 `sync` is `wfwc set sync now`.
 
 ### Screens
@@ -411,8 +603,10 @@ Done. Chrome can now connect out.
 Take it back: wfwc undo
 ```
 
-`wfwc rules` never asks for administrator. `wfwc refusals` reads through the background helper,
-so it does not ask either; without the helper it asks once.
+`wfwc rules` never asks for administrator.
+`wfwc refusals` reads through the background helper,
+so it does not ask either;
+without the helper it asks once.
 
 #### k) An app that updates into a new versioned folder
 
@@ -431,11 +625,20 @@ Check now: wfwc set sync now
 
 ### Architecture where C1 differs
 
-C1 adds an **intent layer** in the CLI, above the shared engine.
-Each task verb is a small script: resolve the target, call `reach` to diagnose, build a `compose` intent,
-present the fused diagnose-and-fix screen, confirm, apply through `confirm`, record in the journal.
-The engine is unchanged; the task logic lives in the CLI.
-This is more CLI code than C2, and it duplicates a little of the engine's judgment in the task layer,
+C1 adds an **intent layer** in the CLI,
+above the shared engine.
+Each task verb is a small script:
+resolve the target,
+call `reach` to diagnose,
+build a `compose` intent,
+present the fused diagnose-and-fix screen,
+confirm,
+apply through `confirm`,
+record in the journal.
+The engine is unchanged;
+the task logic lives in the CLI.
+This is more CLI code than C2,
+and it duplicates a little of the engine's judgment in the task layer,
 which is the price of fusing diagnosis into the fix.
 The renderer and the one-rule model are shared.
 
@@ -443,16 +646,35 @@ The renderer and the one-rule model are shared.
 
 ### Idea and refusals
 
-There is exactly one object, a **rule** (with a scope), and a tiny closed verb set.
+There is exactly one object,
+a **rule** (with a scope),
+and a tiny closed verb set.
 Every command is `wfwc <verb> <thing>`.
-The thing is auto-resolved: a port, a program name or path, a folder, or a rule id or name.
+The thing is auto-resolved:
+a port,
+a program name or path,
+a folder,
+or a rule id or name.
 The person learns one grammar and applies it everywhere.
-`why` and `list` run the same engine; `why` is `list` narrowed to one thing and judged.
-`allow` and `block` are upserts, so allowing an already-allowed folder updates it instead of erroring.
-`set` is the one verb for changing state: posture, a rule's on/off, an edit, removal, sync.
+`why` and `list` run the same engine;
+`why` is `list` narrowed to one thing and judged.
+`allow` and `block` are upserts,
+so allowing an already-allowed folder updates it instead of erroring.
+`set` is the one verb for changing state:
+posture,
+a rule's on/off,
+an edit,
+removal,
+sync.
 
-C2 refuses: more than one object noun; per-command formatting; mode nouns as commands (no `watch`, `profile`,
-`default` verb); silently guessing an ambiguous target; a verb that does not fit the `verb thing` shape.
+C2 refuses:
+more than one object noun;
+per-command formatting;
+mode nouns as commands (no `watch`,
+`profile`,
+`default` verb);
+silently guessing an ambiguous target;
+a verb that does not fit the `verb thing` shape.
 
 ### Command surface
 
@@ -469,14 +691,28 @@ wfwc setup | service | uninstall | completions
 ```
 
 The core verbs and a home screen.
-`allow`/`block` take `--in`/`--out`, `--from <addresses>`, `--home`/`--public`/`--all`, `--name`,
-and folder options `--no-subfolders`, `--exclude`, `--ext`.
-`list` takes `--folders`, `--mine`, `--ports` and `--since <window>`.
-`set` grammar is uniform: `wfwc set firewall off`, `wfwc set default out block`, `wfwc set network private`,
-`wfwc set lockdown on`, `wfwc set sync now`, `wfwc set <rule> off`, `wfwc set <rule> remove`,
+`allow`/`block` take `--in`/`--out`,
+`--from <addresses>`,
+`--home`/`--public`/`--all`,
+`--name`,
+and folder options `--no-subfolders`,
+`--exclude`,
+`--ext`.
+`list` takes `--folders`,
+`--mine`,
+`--ports` and `--since <window>`.
+`set` grammar is uniform:
+`wfwc set firewall off`,
+`wfwc set default out block`,
+`wfwc set network private`,
+`wfwc set lockdown on`,
+`wfwc set sync now`,
+`wfwc set <rule> off`,
+`wfwc set <rule> remove`,
 `wfwc set <rule> port 8080`.
 Backup is `wfwc set backup save|restore|reset`.
-Every changing command takes `--yes` and `--dry-run`; every command takes `--json`.
+Every changing command takes `--yes` and `--dry-run`;
+every command takes `--json`.
 
 ### Screens
 
@@ -640,8 +876,12 @@ Done. Chrome can now connect out.
 Take it back: wfwc undo
 ```
 
-`wfwc why`, `wfwc list rules` and `wfwc undo --list` never ask for administrator.
-`wfwc list refusals` reads through the background helper, so it does not ask either; without it, it asks once.
+`wfwc why`,
+`wfwc list rules` and `wfwc undo --list` never ask for administrator.
+`wfwc list refusals` reads through the background helper,
+so it does not ask either;
+without it,
+it asks once.
 
 #### k) An app that updates into a new versioned folder
 
@@ -661,31 +901,59 @@ Check now: wfwc set sync now
 ### Architecture where C2 differs
 
 C2 is the thinnest CLI over the shared engine.
-Its only addition is one **thing resolver** shared by every verb: it turns typed text into a port, program,
-folder, or rule id/name, and refuses an ambiguous match with a short ranked choice rather than guessing.
+Its only addition is one **thing resolver** shared by every verb:
+it turns typed text into a port,
+program,
+folder,
+or rule id/name,
+and refuses an ambiguous match with a short ranked choice rather than guessing.
 There is no intent layer and no feed layer.
-`why` calls `reach::judge`; `list` calls the same engine and renders; `allow`/`block` call `compose` then
-`confirm`; `set` dispatches to `policy`, rule state, or `journal`.
-The unification lives in the model (`Scope`) and the resolver, not in extra layers.
+`why` calls `reach::judge`;
+`list` calls the same engine and renders;
+`allow`/`block` call `compose` then
+`confirm`;
+`set` dispatches to `policy`,
+rule state,
+or `journal`.
+The unification lives in the model (`Scope`) and the resolver,
+not in extra layers.
 The refusal list replaces the current per-entry 6-hex code (`blocked::code`) with a short stable code per
-program group; `allow <code>` re-resolves that group's evidence at apply time.
-This is the fewest modules and the fewest concepts: one noun, a closed verb set, one resolver, one renderer.
+program group;
+`allow <code>` re-resolves that group's evidence at apply time.
+This is the fewest modules and the fewest concepts:
+one noun,
+a closed verb set,
+one resolver,
+one renderer.
 
 ## C3: the refusal feed is home
 
 ### Idea and refusals
 
-The firewall is presented as a feed of what it actually refused, grouped by program.
-Bare `wfwc` is that feed, not a rule list.
-The primary action is acting on a feed entry: `wfwc allow <n>` carries the exact evidence (program, path, port,
-direction, addresses) into the new rule, so the rule is right by construction and the person never has to know
+The firewall is presented as a feed of what it actually refused,
+grouped by program.
+Bare `wfwc` is that feed,
+not a rule list.
+The primary action is acting on a feed entry:
+`wfwc allow <n>` carries the exact evidence (program,
+path,
+port,
+direction,
+addresses) into the new rule,
+so the rule is right by construction and the person never has to know
 the firewall's nouns.
-The rule list is a derived list, reached with `wfwc rules`.
-Each feed entry already shows why it was refused; `wfwc why <thing>` remains for proactive questions
+The rule list is a derived list,
+reached with `wfwc rules`.
+Each feed entry already shows why it was refused;
+`wfwc why <thing>` remains for proactive questions
 before any refusal exists.
 
-C3 refuses: rule administration as the home screen; creating a rule without evidence when evidence exists;
-one row per server address; hex identifiers as the thing the person must read; a separate diagnosis step.
+C3 refuses:
+rule administration as the home screen;
+creating a rule without evidence when evidence exists;
+one row per server address;
+hex identifiers as the thing the person must read;
+a separate diagnosis step.
 
 ### Command surface
 
@@ -703,11 +971,18 @@ wfwc set <rule> <state>  a rule's on/off, an edit, or remove
 wfwc setup | service | uninstall | completions
 ```
 
-`allow <n>` re-resolves the entry's evidence at apply time, so a stale number cannot create a wrong rule.
+`allow <n>` re-resolves the entry's evidence at apply time,
+so a stale number cannot create a wrong rule.
 `allow <thing>` is the proactive path when there is no feed entry yet.
-`cut` takes `--in`/`--out`, `--from`, networks and folder options.
-`rules` takes `--folders`, `--mine`, `--ports`; the feed takes `--since <window>`.
-Full control of every rule is through `set <rule> on|off|remove|<field> <value>`, as in C2.
+`cut` takes `--in`/`--out`,
+`--from`,
+networks and folder options.
+`rules` takes `--folders`,
+`--mine`,
+`--ports`;
+the feed takes `--since <window>`.
+Full control of every rule is through `set <rule> on|off|remove|<field> <value>`,
+as in C2.
 `set` and the shared flags are as in C2.
 
 ### Screens
@@ -872,8 +1147,12 @@ Done. chrome.exe can now connect out.
 Take it back: wfwc undo
 ```
 
-The home feed reads the security log through the background helper, so it does not ask when the helper
-is installed; without it, `wfwc` asks once and says so plainly. `wfwc rules` never asks.
+The home feed reads the security log through the background helper,
+so it does not ask when the helper
+is installed;
+without it,
+`wfwc` asks once and says so plainly.
+`wfwc rules` never asks.
 
 #### k) An app that updates into a new versioned folder
 
@@ -893,87 +1172,157 @@ Check now: wfwc set sync now
 ### Architecture where C3 differs
 
 C3 adds a **feed projection** layer and an **evidence** type.
-The feed is materialized from the security log (`blocked`), grouped by program with a stable short code per
+The feed is materialized from the security log (`blocked`),
+grouped by program with a stable short code per
 group.
-Each entry carries an `Evidence` record (program, canonical path, port, protocol, direction, addresses, count).
-`allow <n>` looks up the entry, re-resolves its evidence at apply time, and passes it to `compose`, so the rule
+Each entry carries an `Evidence` record (program,
+canonical path,
+port,
+protocol,
+direction,
+addresses,
+count).
+`allow <n>` looks up the entry,
+re-resolves its evidence at apply time,
+and passes it to `compose`,
+so the rule
 matches what was actually refused.
-`rules` is a projection over the unified rule list, labeled by origin (feed choice, folder rule, manual).
-The feed entry's "Why" line is `reach::judge` rendered inline; `wfwc why <thing>` uses the same engine for
+`rules` is a projection over the unified rule list,
+labeled by origin (feed choice,
+folder rule,
+manual).
+The feed entry's "Why" line is `reach::judge` rendered inline;
+`wfwc why <thing>` uses the same engine for
 proactive questions.
 The feed replaces the current per-entry 6-hex code (`blocked::code`) with a short stable code per program
-group, and reads the security log through `wfwc-svc` over IPC so the home screen does not elevate.
+group,
+and reads the security log through `wfwc-svc` over IPC so the home screen does not elevate.
 This is more than C2 (a projection and an evidence type) but less task logic than C1.
-The risk it must control is staleness: a feed number is only valid for the window shown, so `allow <n>`
-re-resolves rather than trusting a cached index, and an out-of-window number is refused with the recovery path.
+The risk it must control is staleness:
+a feed number is only valid for the window shown,
+so `allow <n>`
+re-resolves rather than trusting a cached index,
+and an out-of-window number is refused with the recovery path.
 
 ## Which I would pick, and what each loses
 
-Ranking: C2 > C1 > C3, because the stated aim is the smallest tool with the fewest commands and concepts.
+Ranking:
+C2 > C1 > C3,
+because the stated aim is the smallest tool with the fewest commands and concepts.
 
-C2 over C1: C2 has one noun and a closed verb set with one uniform grammar, so there is less to learn and less surface
-to maintain; C1's task verbs are friendlier to a novice but add verbs and put task logic in the CLI that
+C2 over C1:
+C2 has one noun and a closed verb set with one uniform grammar,
+so there is less to learn and less surface
+to maintain;
+C1's task verbs are friendlier to a novice but add verbs and put task logic in the CLI that
 duplicates the engine's judgment.
-C1 over C3: C1 makes proactive goals (`serve`, `cut`) first-class tasks with fused diagnosis,
-while C3's home is the feed and its proactive paths (`why`, `cut`) are secondary; C3 also carries a feed
+C1 over C3:
+C1 makes proactive goals (`serve`,
+`cut`) first-class tasks with fused diagnosis,
+while C3's home is the feed and its proactive paths (`why`,
+`cut`) are secondary;
+C3 also carries a feed
 staleness risk and an extra projection layer that C1 does not.
 
 What each loses:
 
 - C2 loses the novice task-language and the fused diagnose-and-fix.
-  A novice must run `why` then `allow`, and must understand `--out` versus `--in`.
-  Its `set` verb is regular but broad, so it carries more meaning per verb.
+  A novice must run `why` then `allow`,
+  and must understand `--out` versus `--in`.
+  Its `set` verb is regular but broad,
+  so it carries more meaning per verb.
 - C1 loses minimalism.
-  More verbs, and an intent layer that duplicates engine judgment, so more code to keep correct.
+  More verbs,
+  and an intent layer that duplicates engine judgment,
+  so more code to keep correct.
 - C3 loses simplicity.
-  The feed is excellent for "what did it refuse" and "cannot connect" on a busy PC, and `why` and `cut` cover
-  the proactive cases, but it adds a projection and an evidence type, and it must control feed staleness.
+  The feed is excellent for "what did it refuse" and "cannot connect" on a busy PC,
+  and `why` and `cut` cover
+  the proactive cases,
+  but it adds a projection and an evidence type,
+  and it must control feed staleness.
 
-If the owner weighs novice task-language above minimalism, C1 is the better pick; that is a values choice, so it
-is put to the owner in Questions for the owner rather than decided here.
+If the owner weighs novice task-language above minimalism,
+C1 is the better pick;
+that is a values choice,
+so it is put to the owner in Questions for the owner rather than decided here.
 
 ## Hardest and uncertain, and what to measure first
 
-The hardest part is correctness of judgment and rendering on the owner's real PC: 2457 rules, 49 folder rules,
-outgoing blocked by default, sandbox account-scoped rules, service rules, and junctions.
-The reported faults (`why 6739` counting a sandbox rule, `rules chrome` showing identical rows, `blocked`
-printing per-address hex) are all judgment-and-rendering failures, not parsing failures.
+The hardest part is correctness of judgment and rendering on the owner's real PC:
+2457 rules,
+49 folder rules,
+outgoing blocked by default,
+sandbox account-scoped rules,
+service rules,
+and junctions.
+The reported faults (`why 6739` counting a sandbox rule,
+`rules chrome` showing identical rows,
+`blocked` printing per-address hex) are all judgment-and-rendering failures,
+not parsing failures.
 
-Measure or prototype first, in this order:
+Measure or prototype first,
+in this order:
 
 - Capture a read-only `list_rules()` snapshot from the real PC into a fixture.
   Replay `reach::judge` over it for the reported cases and assert the new output names the right decider,
-  excludes account-scoped rules, and shows readable addresses.
-  This is the positive control: it must reproduce the fault on the old logic and fix it on the new.
+  excludes account-scoped rules,
+  and shows readable addresses.
+  This is the positive control:
+  it must reproduce the fault on the old logic and fix it on the new.
 - Prototype the refusal feed grouping and code stability on real refusal volume.
   Assert codes are stable across runs and `allow <n>` re-resolves evidence at apply time.
 - Prototype a junction version bump (a mise-style repoint) and measure time to re-protect with the service
-  running, and the gap without it.
+  running,
+  and the gap without it.
   This pins scenario k and the "unprotected until next sweep" consequence.
-- Golden-screen tests for every scenario at 100 columns, with and without color, and through a closed pipe.
-- Idempotent folder upsert against nested ownership: assert upsert does not break deepest-root ownership.
-- Elevation: assert read-only commands never elevate, and changing commands re-run through Windows sudo.
+- Golden-screen tests for every scenario at 100 columns,
+  with and without color,
+  and through a closed pipe.
+- Idempotent folder upsert against nested ownership:
+  assert upsert does not break deepest-root ownership.
+- Elevation:
+  assert read-only commands never elevate,
+  and changing commands re-run through Windows sudo.
 
-Uncertain and needing a real run, not inference: whether the relaxed `compile_error!` gate lets the engine
-unit-test on the host cleanly; whether `set`'s broad grammar stays learnable; whether routing refusal reads
+Uncertain and needing a real run,
+not inference:
+whether the relaxed `compile_error!` gate lets the engine
+unit-test on the host cleanly;
+whether `set`'s broad grammar stays learnable;
+whether routing refusal reads
 through the service keeps the home feed fast and correct without elevation.
 
 ## Questions for the owner
 
-These are choices no measurement settles, labeled per the brief's rule that a design may argue against a
+These are choices no measurement settles,
+labeled per the brief's rule that a design may argue against a
 decision only as a question.
 
-- C2 versus C1: the aim here is the smallest tool, which picks C2; but the owner's emphasis on novice UX may
+- C2 versus C1:
+  the aim here is the smallest tool,
+  which picks C2;
+  but the owner's emphasis on novice UX may
   prefer C1's task verbs and fused diagnose-and-fix.
-  Which weighs more: fewest concepts (C2) or novice task-language (C1)?
-- Relax the crate-wide `compile_error!` so the engine unit-tests on the host, gating only COM and OS probes
+  Which weighs more:
+  fewest concepts (C2) or novice task-language (C1)?
+- Relax the crate-wide `compile_error!` so the engine unit-tests on the host,
+  gating only COM and OS probes
   behind `#[cfg(windows)]`?
-  This changes build behavior; the recommendation is yes.
-- Keep the three-crate split (`core-rust`, `cli`, `windows-service`) as the repository's standalone-workspace
-  convention requires, rather than consolidating into one Cargo workspace?
-  The recommendation is keep, to stay within [cargo-toml-file-enforcer][fe].
-- Lockdown confirmation by typing the word "lockdown", with an automatic posture backup and `set lockdown off`
-  to restore: is that the right danger gate, or should it require a stronger phrase?
+  This changes build behavior;
+  the recommendation is yes.
+- Keep the three-crate split (`core-rust`,
+  `cli`,
+  `windows-service`) as the repository's standalone-workspace
+  convention requires,
+  rather than consolidating into one Cargo workspace?
+  The recommendation is keep,
+  to stay within [cargo-toml-file-enforcer][fe].
+- Lockdown confirmation by typing the word "lockdown",
+  with an automatic posture backup and `set lockdown off`
+  to restore:
+  is that the right danger gate,
+  or should it require a stronger phrase?
 
 [skill]: ../../../.agents/skills/dum-dum-non-ts/SKILL.md
 [model]: ../../../package/windows-firewall/core-rust/src/model.rs

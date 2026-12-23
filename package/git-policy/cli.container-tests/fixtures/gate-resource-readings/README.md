@@ -8,8 +8,7 @@ the Rust port and its test binding.
 
 ## Boundary and revision
 
-`cases.json` freezes the behavior of these TypeScript modules at commit
-`392d0f685a746ea3fcd5407dd1d0f78d623cc1c1`:
+`cases.json` freezes the behavior of these TypeScript modules at commit `392d0f685a746ea3fcd5407dd1d0f78d623cc1c1`:
 
 - `package/git-policy/cli/bin/native-gate-container-cgroup-memory.ts`:
   `containerCgroupPathOf`,
@@ -27,8 +26,7 @@ the Rust port and its test binding.
 - `package/git-policy/cli/bin/native-gate-container-processes.ts`:
   `processLabelOf` and `containerProcesses` over sterile control-group listings.
 - The supporting behavior those modules call:
-  `package/git-policy/cli/bin/native-gate-evidence-directory.ts` for
-  `evidenceDirectoryOf`,
+  `package/git-policy/cli/bin/native-gate-evidence-directory.ts` for `evidenceDirectoryOf`,
   `appendedLogText` and `readContainerId`.
 
 The cases cover the terms of these TypeScript test files:
@@ -84,14 +82,12 @@ process number or resident set size that varies.
   service manager or host change is used.
 - Process reading in the corpus uses a sterile fake scope listing and the matching Rust
   integration point supplies fixed process observations.
-- The kernel's `ENODEV` answer for a file it is removing is covered by the shared
-  whole-reading and file-error modules,
+- The kernel's `ENODEV` answer for a file it is removing is covered by the shared whole-reading and file-error modules,
   not by a fixture file on an ordinary filesystem.
 
 ## Reproduction
 
 See `REPRODUCE.md` for the verification command.
-The corpus was generated twice into separate disposable directories and byte compared with
-no differences.
+The corpus was generated twice into separate disposable directories and byte compared with no differences.
 No TypeScript generator is committed;
 `REPRODUCE.md` reads this fixture directory and checks the current TypeScript against it.

@@ -13,25 +13,68 @@
 
 /// Import serialization support for the leaving records.
 use serde::Serialize;
-/// Import the placement answer, file placement and source file records.
+/// Import the placement answer,
+/// file placement and source file records.
 use crate::source_placement::FilePlacement;
+/// What:
+///  `PlacementAnswer` is every placement one read answered.
+///  Its sibling `SourceFile` is one source file the walk read.
+/// Why:
+///  which files stay behind is read from the answer's placements of one folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer: PlacementAnswer = readPlacement(...);
+/// ```
 use crate::source_placement::PlacementAnswer;
+/// What:
+///  `SourceFile` is one Rust source file of a source folder,
+///  with its path,
+///  text and declared modules.
+///  Its sibling `FilePlacement` is where the rules send that file.
+/// Why:
+///  the sidecar walk follows the source files standing beside the moved one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const file: SourceFile = tree.files[0];
+/// ```
 use crate::source_placement::SourceFile;
 /// Import the no-files-kept sentinel value and type.
 use crate::source_move_model_constants::NoFilesKept;
+/// What:
+///  `NO_FILES_KEPT` is the sentinel value a folder that keeps no file standing answers with.
+///  Its sibling `NoFilesKept` is the type that makes that sentinel distinct from a file list.
+/// Why:
+///  a folder whose every file leaves is told apart from one that keeps some files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const none = NO_FILES_KEPT;
+/// ```
 use crate::source_move_model_constants::NO_FILES_KEPT;
 /// Import the Node dirname and last-segment helpers.
 use crate::source_placement_reading_where_a_file_stands::dirname_of;
+/// What:
+///  `last_segment` is the final slash-separated segment of one path.
+///  Its sibling `dirname_of` is the folder part of that path instead.
+/// Why:
+///  the sidecar walk matches sidecar file names by their last segment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const name = path.slice(path.lastIndexOf('/') + 1);
+/// ```
 use crate::source_move_model_path_of_each_move::last_segment;
 /// Import the sidecar module name and test-target facts from each file record.
 use std::collections::BTreeSet;
 
 /// What:
-///  Which files leave one folder, and every file that stays beside them.
+///  Which files leave one folder,
+///  and every file that stays beside them.
 /// Why:
 ///  A file move reads each file's row where the file stands now,
-///  so a row that changed carries the file again while a file already at its
-///  target moves nowhere.
+///  so a row that changed carries the file again while a file already at its target moves nowhere.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -40,15 +83,20 @@ use std::collections::BTreeSet;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TheFilesLeaving {
-    /// The folder the files leave, as its path under `src/`.
+    /// The folder the files leave,
+    /// as its path under `src/`.
     pub folder: String,
-    /// The folder's own name, which a path naming the folder spells.
+    /// The folder's own name,
+    /// which a path naming the folder spells.
     pub folder_name: String,
-    /// Each file that leaves, as its path under `src/`.
+    /// Each file that leaves,
+    /// as its path under `src/`.
     pub sources: Vec<String>,
-    /// Each module that leaves, in the walk's order.
+    /// Each module that leaves,
+    /// in the walk's order.
     pub modules: Vec<String>,
-    /// Whether every file leaves, so the folder itself goes with its index.
+    /// Whether every file leaves,
+    /// so the folder itself goes with its index.
     pub the_folder_goes: bool,
     /// Every file of the folder placed beside the leaving files.
     pub every_placement: Vec<FilePlacement>,
@@ -65,7 +113,8 @@ pub struct TheFilesLeaving {
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct FilesLeavingAnswer {
-    /// What the move places: the leaving files and a going folder's index.
+    /// What the move places:
+    /// the leaving files and a going folder's index.
     pub answer: PlacementAnswer,
     /// Which files leave and every file placed beside them.
     pub leaving: TheFilesLeaving,
@@ -84,9 +133,16 @@ pub struct FilesLeavingAnswer {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TheFilesKept {
     /// Some files leave and some stay where they stand.
-    Files(TheFilesLeaving),
+    Files(
+        /// The files that leave and every file that stays beside them,
+        /// which the move reads to place the staying ones.
+        TheFilesLeaving,
+    ),
     /// No file stands behind while another leaves.
-    NoFilesKept(NoFilesKept),
+    NoFilesKept(
+        /// The sentinel making "no file stays" distinct from an empty file list.
+        NoFilesKept,
+    ),
 }
 
 /// The inputs of the sidecar-chain walk.
@@ -96,7 +152,8 @@ pub enum TheFilesKept {
 /// type SidecarsInput = { files: readonly SourceFile[]; subject: SourceFile; followed?: ReadonlySet<string> };
 /// ```
 pub struct SidecarsInput<'a> {
-    /// The folder's files, each as the placement data reads it.
+    /// The folder's files,
+    /// each as the placement data reads it.
     pub files: &'a [SourceFile],
     /// The file whose sidecars are looked for.
     pub subject: &'a SourceFile,
@@ -105,7 +162,8 @@ pub struct SidecarsInput<'a> {
 }
 
 /// What:
-///  Every sidecar that follows one file, and every sidecar that follows those in turn.
+///  Every sidecar that follows one file,
+///  and every sidecar that follows those in turn.
 /// Why:
 ///  A move keyed by a file takes its sidecars with it,
 ///  by `_tests` name or by a `#[path]` declaration of the subject.

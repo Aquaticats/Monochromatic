@@ -67,10 +67,12 @@ and finds the program with `Get-Command async-prompt`,
 so a person on Windows needs `async-prompt.exe` on `PATH`.
 What stands today:
 `chromapm` does not run on Windows
-(`package/chromapm/cli/README.md`: "Windows is no host at all,
+(`package/chromapm/cli/README.md`:
+"Windows is no host at all,
 because the crate runs on `std::os::unix` systems only"),
 and async-prompt's releases build Linux archives only,
-while the same publish workflow builds Windows archives for other crates (`.github/workflows/cargo-publish.yml`, the `x86_64-pc-windows-msvc` and `aarch64-pc-windows-msvc` targets).
+while the same publish workflow builds Windows archives for other crates (`.github/workflows/cargo-publish.yml`,
+the `x86_64-pc-windows-msvc` and `aarch64-pc-windows-msvc` targets).
 
 Options,
 ranked:

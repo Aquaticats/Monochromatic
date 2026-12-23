@@ -21,34 +21,160 @@ use crate::source_move_apply_check::{
     ShellCheckRunner,
     run_check,
 };
+/// What:
+///  `GitAnswer` is a trimmed Git answer or the no-answer case,
+///  `commit_move` stages and commits the move,
+///  and `refuse_uncommitted_paths` refuses when a touched path already holds someone's edit.
+///  Their sibling `git` runs a bare Git command without the commit steps.
+/// Why:
+///  the move refuses to commit over uncommitted edits and makes its one commit with these.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await refuseUncommittedPaths({ ... }); const hash = await commitMove({ ... });
+/// ```
 use crate::source_move_apply_commit::{
     GitAnswer,
     commit_move,
     refuse_uncommitted_paths,
 };
+/// What:
+///  `repository_path` spells one crate path from the repository root,
+///  and `stage_every_path` stages exactly the paths the plan touches.
+///  Their sibling `every_written_path` only lists those paths.
+/// Why:
+///  the commit names every path explicitly and never in bulk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await stageEveryPath({ ... }); const spelled = repositoryPath({ ... });
+/// ```
 use crate::source_move_apply_commit_paths::{
     repository_path,
     stage_every_path,
 };
+/// What:
+///  `PlainRustFormatter` is the real `rustfmt` runner,
+///  `RustFormatter` is the seam it implements
+///  and `format_rewritten_rust` formats the selected Rust files.
+///  Their sibling `selected_rust_files` only picks the files.
+/// Why:
+///  the move formats every rewritten Rust file and records that in its undo log.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const formatted = await formatRewrittenRust({ ... });
+/// ```
 use crate::source_move_apply_format::{
     PlainRustFormatter,
     RustFormatter,
     format_rewritten_rust,
 };
+/// What:
+///  `GitBackend` is the seam one Git command runs through,
+///  `PlainGitBackend` is the real `git` runner and `git` runs one command through the seam.
+///  Their sibling `commit_move` wraps a commit around one such command.
+/// Why:
+///  the runtime holds one backend and the production runtime points at the plain one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = await git({ options, args }, runtime.git);
+/// ```
 use crate::source_move_apply_git_command::{
     GitBackend,
     PlainGitBackend,
     git,
 };
+/// What:
+///  `GitContext` is the repository root and complete environment every Git command of one move carries.
+///  Its sibling `MoveOptions` holds the whole command line instead.
+/// Why:
+///  each Git call of the move names the repository and that environment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const context: GitContext = { repositoryRoot, environment };
+/// ```
 use crate::source_move_apply_options::GitContext;
+/// What:
+///  `apply_plan` writes one complete plan to disk.
+///  Its sibling `make_the_move` wraps it with the formatter,
+///  check and commit.
+/// Why:
+///  the move's writes must happen only after the whole plan is known.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await applyPlan({ options, plan, undo });
+/// ```
 use crate::source_move_apply_plan::apply_plan;
+/// What:
+///  `ApplyPlan` is the disk work one plan asks for:
+///  moved paths,
+///  rewritten files,
+///  text writes and the allow list.
+///  Its sibling `CompositionPlan` is the model plan the move composed before conversion.
+/// Why:
+///  the apply steps read the converted plan rather than the composition record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const applyPlanValue: ApplyPlan = applyPlanOf(plan);
+/// ```
 use crate::source_move_apply_plan_types::ApplyPlan;
+/// What:
+///  `UndoAnswer` is what undoing the log put back,
+///  and `UndoLog` records every write of the move so a stop can reverse it.
+///  Their sibling `GitAnswer` is one Git answer rather than the whole restore.
+/// Why:
+///  a stopped move restores every path it wrote before reporting the refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const putBack = await undo.undoAll({ ... });
+/// ```
 use crate::source_move_apply_undo_log::{
     UndoAnswer,
     UndoLog,
 };
+/// What:
+///  `every_written_path` lists each path the plan touches in touch order.
+///  Its sibling `repository_path` spells one of them from the repository root.
+/// Why:
+///  the move checks every path for uncommitted edits and names them in its revocation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const written = everyWrittenPath({ plan });
+/// ```
 use crate::source_move_apply_written_paths::every_written_path;
+/// What:
+///  `MoveOptions` is the whole command line one move runs with:
+///  paths,
+///  message,
+///  check command and dry-run flag.
+///  Its sibling `GitContext` holds only the repository root and environment.
+/// Why:
+///  the move reads its crate root,
+///  repository root,
+///  message and check command from this one record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const crateRoot = options.crateRoot;
+/// ```
 use crate::source_move_model_records::MoveOptions;
+/// What:
+///  `MoveCheckReport` is the check command's word and exit code as the move reports them.
+///  Its sibling `CheckAnswer` is the runner's own answer before the report shape.
+/// Why:
+///  the made move carries the check report when a check command ran.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const check: MoveCheckReport = { command, exitCode };
+/// ```
 use crate::source_move_model_report_records::MoveCheckReport;
 /// Import the composition plan and concrete helper implementations.
 use crate::source_move_composition_apply_plan::{
@@ -56,8 +182,40 @@ use crate::source_move_composition_apply_plan::{
     apply_plan_of,
     git_context_of,
 };
+/// What:
+///  `from_apply` converts an apply failure into the sweep failure the move reports.
+///  Its sibling `from_model` converts a model failure the same way.
+/// Why:
+///  every apply step returns `SourceMoveApplyError` and the move's result carries `SweepFailure`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (error) => error;
+/// ```
 use crate::source_move_composition_errors::from_apply;
+/// What:
+///  `CompositionPlan` is the move plan the composition step builds before the apply steps write it.
+///  Its sibling `ApplyPlan` is its converted,
+///  ordered write shape.
+/// Why:
+///  `make_the_move` receives one composition plan and converts it once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const plan: CompositionPlan = planOf({ ... });
+/// ```
 use crate::source_move_composition_plan::CompositionPlan;
+/// What:
+///  `ConcreteLinkTargets` resolves the target of a planned link move,
+///  and `ConcreteTextDisagreements` answers whether a rewritten file disagrees with its planned text.
+///  Their sibling a test's stand-in readers would record answers instead of reading the tree.
+/// Why:
+///  the production move passes the real tree readers when it applies its plan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await applyPlan({ options, plan, undo, linkTargets: concreteLinkTargets, disagreements: concreteTextDisagreements });
+/// ```
 use crate::source_move_composition_text::{
     ConcreteLinkTargets,
     ConcreteTextDisagreements,
@@ -95,6 +253,17 @@ pub struct MoveRuntime<'a> {
     pub check: &'a dyn CheckRunner,
 }
 
+/// What:
+///  `impl MoveRuntime<'static>` builds the production runtime over the shared bounded programs.
+/// Why:
+///  the binary's own move runs with the real Git,
+///  formatter and check runners,
+///  while a test builds a runtime with recorded ones.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// MoveRuntime.production();
+/// ```
 impl MoveRuntime<'static> {
     /// Build the production runtime over the shared bounded programs.
     ///

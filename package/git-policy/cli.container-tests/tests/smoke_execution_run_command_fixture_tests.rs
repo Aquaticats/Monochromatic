@@ -1,13 +1,11 @@
 //! What:
-//!  The captured `runReleaseSmokeCommand` cases over the native fixture
-//!  program.
+//!  The captured `runReleaseSmokeCommand` cases over the native fixture program.
 //! Why:
 //!  Success,
 //!  nonzero exits,
 //!  environment replacement,
 //!  failed starts,
-//!  deadlines and the 16 MiB capture limit are compared with the TypeScript
-//!  capture.
+//!  deadlines and the 16 MiB capture limit are compared with the TypeScript capture.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -56,8 +54,7 @@ use git_policy_cli_container_tests::smoke_execution_command_runner::run_release_
 use git_policy_cli_container_tests::smoke_execution_fixture_response::RecordedResponse;
 /// What:
 ///  Imports the shared runner support record.
-///  The sibling comment-only limitation would let tests assume partial output
-///  works;
+///  The sibling comment-only limitation would let tests assume partial output works;
 ///  the typed record says which behavior is present.
 /// Why:
 ///  The deadline partial-output case asserts the known supervisor gap.
@@ -142,8 +139,7 @@ use serde_json::Value;
 /// What:
 ///  `stream_char_count` counts characters in one decoded stream.
 ///  `&str` borrows the stream because only its length is needed;
-///  the sibling `len()` counts bytes and would differ for non-ASCII replacement
-///  text.
+///  the sibling `len()` counts bytes and would differ for non-ASCII replacement text.
 /// Why:
 ///  Capture-limit cases compare the documented length field.
 ///
@@ -158,8 +154,7 @@ fn stream_char_count(text: &str) -> usize {
 }
 
 /// What:
-///  `first_two_chars` returns the first two characters for a capture-limit
-///  summary.
+///  `first_two_chars` returns the first two characters for a capture-limit summary.
 ///  `&str` borrows the stream because only the prefix is copied.
 /// Why:
 ///  The fixture records a short prefix instead of 16 MiB.
@@ -174,8 +169,7 @@ fn first_two_chars(text: &str) -> String {
 }
 
 /// What:
-///  `last_two_chars` returns the last two characters for a capture-limit
-///  summary.
+///  `last_two_chars` returns the last two characters for a capture-limit summary.
 ///  `&str` borrows the stream because only the suffix is copied.
 /// Why:
 ///  The fixture records a short suffix instead of 16 MiB.
@@ -195,8 +189,7 @@ fn last_two_chars(text: &str) -> String {
 }
 
 /// What:
-///  `expected_problem` reads the optional captured problem sentence and
-///  normalizes it to the fixture marker.
+///  `expected_problem` reads the optional captured problem sentence and normalizes it to the fixture marker.
 ///  `&Value` borrows the expected object because only the problem field is read.
 /// Why:
 ///  A start refusal carries the disposable fixture root in its sentence.
@@ -253,8 +246,7 @@ fn compare_summary_case(
 }
 
 /// What:
-///  `captured_run_command_cases_match` replays every captured command case
-///  against the native fixture program.
+///  `captured_run_command_cases_match` replays every captured command case against the native fixture program.
 /// Why:
 ///  Every accepted and rejected outcome is held by the TypeScript capture.
 ///
@@ -382,11 +374,9 @@ fn captured_run_command_cases_match() {
 }
 
 /// What:
-///  `shared_runner_support_records_missing_capabilities` asserts the four typed
-///  gaps the fixtures rely on.
+///  `shared_runner_support_records_missing_capabilities` asserts the four typed gaps the fixtures rely on.
 /// Why:
-///  The fixture test's documented exceptions remain explicit if the supervisor
-///  changes.
+///  The fixture test's documented exceptions remain explicit if the supervisor changes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

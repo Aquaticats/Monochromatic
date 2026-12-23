@@ -38,10 +38,18 @@ use crate::commit_helper_hooks_ignored::{
 /// import type { Expectations } from './scenario-model-fixture.ts';
 /// ```
 use crate::commit_invariants_observation::ExpectationObservation;
+/// What:
+/// `ALL_COMMITS_SUCCEED_NAME` is the shared expectation name and `all_succeeded` builds that expectation from the attempt exits.
+/// Why:
+/// the sequence answers one expectation for the sequential commits through them.
 use crate::concurrent_catalog_scenario_outcome::{
     ALL_COMMITS_SUCCEED_NAME,
     all_succeeded,
 };
+/// What:
+/// `Expectations` is the named expectation list a workload answers.
+/// Why:
+/// the sequence workload returns its list in this type.
 use crate::concurrent_catalog_scenario_types::Expectations;
 
 /// Import the shared ledger and finished attempt record.
@@ -56,6 +64,11 @@ use crate::concurrent_catalog_scenario_types::Expectations;
 /// import type { AttemptRecord, WorkloadLedger } from './ledger-fixture.ts';
 /// ```
 use crate::concurrent_report_ledger::WorkloadLedger;
+/// What:
+/// `AttemptMode` names how an attempt selected its content and `AttemptRecord` is the ledger's record of one finished attempt.
+/// Why:
+/// the sequence reads what its wrapper calls recorded,
+/// attempt by attempt.
 use crate::concurrent_report_ledger_model::{
     AttemptMode,
     AttemptRecord,
@@ -87,6 +100,10 @@ use crate::concurrent_repository_model::ScenarioRepository;
 /// import { editorOptions } from './editor-attempt-fixture.ts';
 /// ```
 use crate::concurrent_worker_attempt_launch::start_attempt;
+/// What:
+/// `editor_attempt_for_worker` supplies `-e` and `GIT_EDITOR` for an attempt that opens the scripted editor.
+/// Why:
+/// the sequence holds commits at both editor points.
 use crate::concurrent_worker_editor_attempt::editor_attempt_for_worker;
 
 /// Import the process and repository traits the worker helpers accept.
