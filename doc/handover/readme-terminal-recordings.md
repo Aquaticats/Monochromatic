@@ -15,7 +15,6 @@ their `README.md`,
 `package.json` and `tsconfig.json` are being edited there:
 
 - `package/config/opensnitch-ebpf-module-rebuild`.
-- `package/mutation-test/cli`.
 
 The branches also add entries to `pnpm-lock.yaml` and `sandbox-deps.json`,
 and may change `package/terminal-recording`.
@@ -61,7 +60,8 @@ and may change `package/terminal-recording`.
 `package/wg/cli-quicker-exempt`,
 `package/cpu-temperature/cli`,
 `package/firewall/ivpn-ipv6-rule-repair`,
-`package/android-exempt-unused/cli` and `package/vmsync/cli`.
+`package/android-exempt-unused/cli`,
+`package/vmsync/cli` and `package/mutation-test/cli`.
 
 ## When you change the output of a recorded tool
 
