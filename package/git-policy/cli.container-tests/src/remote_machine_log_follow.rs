@@ -1,17 +1,27 @@
 //! Reading complete log pages and waiting for a detached script's status line.
 
+/// Import the guest backend record that spells the log commands.
 use crate::guest_options_backend::GuestBackend;
+/// Import the host command bound each page read and log pull runs under.
 use crate::guest_options_bounds::HOST_COMMAND_TIMEOUT_MS;
+/// Import the guest facts record naming the guest that a log follower watches.
 use crate::guest_options_guest_facts::GuestFacts;
+/// Import the `DONE=` status reader and the ended-line predicate that decide whether a page ended the script.
 use crate::guest_script_script_text::{
     DoneStatus, done_status_of, ended_line_holds,
 };
+/// Import the rented machine refusal type the follower answers when a log cannot be read.
 use crate::remote_machine_error::RentedMachineError;
+/// Import the helper that reads the last line of a page's text.
 use crate::remote_machine_log_pages::tail_line_of;
+/// Import the injectable program runner trait the log commands run through.
 use crate::remote_machine_program_runner::RemoteMachineProgramRunner;
+/// Import the not-run marker and its line sorter that the follower keeps out of summary lines.
 use crate::rented_options_not_run_controls::{
     CONTROL_NOT_RUN_MARK, not_run_control_lines_from_lines_of,
 };
+/// Import the clock pieces:
+/// the follower compares the current time against the epoch to bound its wait.
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 /// How long the follower waits between two asks,
@@ -47,6 +57,8 @@ pub struct PageRead {
     pub failure: Option<String>,
 }
 
+/// Builds a page that was read,
+/// with no failure.
 impl PageRead {
     /// A page that was read.
     pub fn of_text(text: String) -> Self {
@@ -60,15 +72,26 @@ impl PageRead {
 /// Whether a page ended the script and the status it named.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum PageEnd {
+    /// The page carried no `DONE=` status line,
+    /// so the script has not reported its end.
     NotFound,
-    Ended(String),
+    /// The page carried a `DONE=` line and the status the script wrote.
+    Ended(
+        /// The status digits the script wrote after its `DONE=` line.
+        String,
+    ),
 }
 
 /// One page of a log as a follower reads it.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct LogPage {
+    /// The complete lines of the page before the status line,
+    /// or the whole page when no status line was found.
     pub text: String,
+    /// How many whole lines this page covers,
+    /// counting the status line when it was found.
     pub lines: u64,
+    /// Whether the page ended the script and the status it named.
     pub ended: PageEnd,
 }
 

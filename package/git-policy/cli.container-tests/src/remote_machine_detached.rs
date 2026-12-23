@@ -1,30 +1,61 @@
 //! Starting a detached guest script through the injected runner.
 
+/// Import the guest backend record and its kind,
+/// which decide the backend words and hostname rule of the detached start.
 use crate::guest_options_backend::{GuestBackend, GuestBackendKind};
+/// Import the guest driver error the detached start answers when the guest script refuses.
 use crate::guest_options_error::GuestDriverError;
+/// Import the guest facts record naming the guest and log folder the detached script runs for.
 use crate::guest_options_guest_facts::GuestFacts;
+/// Import the guest script backend words record and its hostname rule,
+/// which the start helpers take.
 use crate::guest_script_backend_words::{GuestHostnameRule, GuestScriptBackendWords};
+/// Import the chosen guest record the start helpers take as the guest and log folder.
 use crate::guest_script_chosen_run::GuestChosen;
+/// Import the detached start seam that writes and pushes the two script files and starts the launcher.
 use crate::guest_script_detached_start::start_detached_guest_script;
+/// Import the guest script refusal and its kind,
+/// so a refusal keeps the class name it was built with.
 use crate::guest_script_refusal::{GuestScriptRefusal, GuestScriptRefusalKind};
+/// Import the enum naming which of the two script files carries the guest-name check.
 use crate::guest_script_script_text::GuestNameCheck;
+/// Import the shared-folder preparation and its answer readers,
+/// so the folder is made once per guest before a push.
 use crate::guest_script_shared_folder::{
     PreparedGuests, ensure_the_guest_shared_folder, shared_folder_answer,
     shared_folder_command_argument_words,
 };
+/// Import the step request records and step-ending helpers that build the refusal sentences.
 use crate::guest_script_step_ending::{
     GuestQuietCommandRequest, GuestStepCommandRequest, run_required_step_command, step_text_of,
     timeout_refusal,
 };
+/// Import the host command bound the detached start's host commands run under.
 use crate::guest_script_time_bounds::HOST_COMMAND_TIMEOUT_MS;
+/// Import the rented machine failure type this seam answers with.
 use crate::remote_machine_error::RemoteMachineFailure;
+/// Import the injectable program runner and the step runner that runs one command through it.
 use crate::remote_machine_program_runner::{
     RemoteMachineProgramRunner, run_step_command_with_runner,
 };
+/// Import interior mutability for the runner shared by the start helpers' closures.
 use std::cell::RefCell;
+/// Import the path types:
+/// `Path` lends a path while `PathBuf` owns the home and provider records folder paths.
 use std::path::{Path, PathBuf};
+/// Import the reference-counted pointer that two closures share the runner through.
 use std::rc::Rc;
 
+/// What:
+///  `fn backend_words_of` builds the guest script backend words for one backend and guest name,
+///  choosing the hostname rule from the backend kind and reading the recorded provider for a local Beam or gcloud backend.
+/// Why:
+///  the detached start helpers take the smaller backend-words record and learn the guest's hostname rule from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function backendWordsOf(backend: GuestBackend, name: string): GuestScriptBackendWords { ... }
+/// ```
 fn backend_words_of(backend: &GuestBackend, name: &str) -> GuestScriptBackendWords {
     let hostname_rule: GuestHostnameRule = match backend.kind {
         GuestBackendKind::Libvirt => GuestHostnameRule::TheNameItself,
@@ -55,6 +86,15 @@ fn backend_words_of(backend: &GuestBackend, name: &str) -> GuestScriptBackendWor
     };
 }
 
+/// What:
+///  `fn chosen_of` copies the guest's name and log folder out of the guest facts into the chosen guest record.
+/// Why:
+///  the detached start helpers take `GuestChosen` rather than the wider facts record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function chosenOf(chosen: GuestFacts): GuestChosen { return { name: chosen.name, logDir: chosen.logDir }; }
+/// ```
 fn chosen_of(chosen: &GuestFacts) -> GuestChosen {
     return GuestChosen {
         name: chosen.name.clone(),
@@ -62,6 +102,16 @@ fn chosen_of(chosen: &GuestFacts) -> GuestChosen {
     };
 }
 
+/// What:
+///  `fn refusal_of_guest_script` converts a guest script refusal into the rented machine failure of the matching class,
+///  keeping the refusal sentence.
+/// Why:
+///  the detached start seam reports every failure as one rented-machine failure type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function refusalOfGuestScript(refusal: GuestScriptRefusal): RemoteMachineFailure { ... }
+/// ```
 fn refusal_of_guest_script(refusal: GuestScriptRefusal) -> RemoteMachineFailure {
     return match refusal.kind() {
         GuestScriptRefusalKind::GuestDriverError => {
@@ -73,6 +123,17 @@ fn refusal_of_guest_script(refusal: GuestScriptRefusal) -> RemoteMachineFailure 
     };
 }
 
+/// What:
+///  `fn quiet_step_refusal` turns a quiet step that timed out or could not start into its guest driver refusal,
+///  and answers nothing when the step ended by itself.
+/// Why:
+///  the shared folder preparation reads only a nonzero status,
+///  so the refusal is captured here to name its cause.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function quietStepRefusal(request: GuestQuietCommandRequest, outcome: CommandOutcome): GuestScriptRefusal | undefined { ... }
+/// ```
 fn quiet_step_refusal(
     request: &GuestQuietCommandRequest,
     outcome: &crate::release_smoke_running_a_command::CommandOutcome,
