@@ -2,8 +2,7 @@
 
 Status:
 unapproved and non-final.
-Captured from the live TypeScript sidecar lock check at commit
-`3af15d15c180d57222bb899de1a05b70365f0930`.
+Captured from the live TypeScript sidecar lock check at commit `3af15d15c180d57222bb899de1a05b70365f0930`.
 Open:
 the Rust port and its bindings.
 
@@ -14,8 +13,7 @@ These fixtures freeze the behavior of:
 - `package/git-policy/cli/bin/native-sidecar-lock-check.ts`
 - `package/git-policy/cli/bin/native-sidecar-lock-check-the-lock-reading.ts`
 - `package/git-policy/cli/bin/native-sidecar-locks.ts`
-- the unit cases of
-  `package/git-policy/cli/bin/native-sidecar-lock-check.unit.test.ts`
+- the unit cases of `package/git-policy/cli/bin/native-sidecar-lock-check.unit.test.ts`
 
 The fixtures cover lock package sorting and duplicate handling,
 malformed `cargo metadata` documents,
@@ -39,14 +37,10 @@ No policy edit or lock regeneration runs.
 
 ## Capture and stability
 
-The capture used Node `v26.15.1` and Cargo
-`1.103.0-nightly (27b02cce6 2026-12-18)`
-on `en-CA` collation.
-Each capture ran twice in separate disposable trees and the two outputs were
-byte-identical.
+The capture used Node `v26.15.1` and Cargo `1.103.0-nightly (27b02cce6 2026-12-18)` on `en-CA` collation.
+Each capture ran twice in separate disposable trees and the two outputs were byte-identical.
 
-The capture driver was a temporary TypeScript file outside the repository and is
-not committed.
+The capture driver was a temporary TypeScript file outside the repository and is not committed.
 The committed corpus holds only inputs,
 expected outputs and fixture crate sources.
 
@@ -99,8 +93,7 @@ Run the live TypeScript unit suite from the repository root:
 node package/git-policy/cli/bin/native-sidecar-lock-check.unit.test.ts
 ```
 
-Replay the pure fixture values against the live TypeScript module from the
-repository root:
+Replay the pure fixture values against the live TypeScript module from the repository root:
 
 ```sh
 # package/git-policy/cli.container-tests/fixtures/sidecar-lock-checks/README.md
@@ -126,9 +119,6 @@ console.log(`matched ${fixture.cases.length} pure cases`);
 ```
 
 For the Cargo-backed cases,
-materialize `crates/<tree>/` by copying each `*.fixture` to the same name
-without `.fixture`,
-then call `sidecarLockProblems` and `describeProblem` from the TypeScript module
-on the tree's `cli` directory.
-The read-resolution cases use a temporary executable `cargo` on `PATH` that
-replays the recorded status and output.
+materialize `crates/<tree>/` by copying each `*.fixture` to the same name without `.fixture`,
+then call `sidecarLockProblems` and `describeProblem` from the TypeScript module on the tree's `cli` directory.
+The read-resolution cases use a temporary executable `cargo` on `PATH` that replays the recorded status and output.

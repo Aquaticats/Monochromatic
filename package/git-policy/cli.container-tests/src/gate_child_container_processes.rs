@@ -4,8 +4,7 @@
 //! Why:
 //!  A memory sample says how much is charged;
 //!  this reader says who holds it,
-//!  naming nextest's exact test process and other programs by their basename and
-//!  first argument.
+//!  naming nextest's exact test process and other programs by their basename and first argument.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

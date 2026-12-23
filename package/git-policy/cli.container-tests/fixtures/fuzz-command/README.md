@@ -25,8 +25,7 @@ no download and no container image build.
 
 ## Captured revision
 
-Captured from commit
-`392d0f685a746ea3fcd5407dd1d0f78d623cc1c1`.
+Captured from commit `392d0f685a746ea3fcd5407dd1d0f78d623cc1c1`.
 The copied source files and their SHA-256 digests are recorded in `source.json`.
 
 ## Determinism and normalization

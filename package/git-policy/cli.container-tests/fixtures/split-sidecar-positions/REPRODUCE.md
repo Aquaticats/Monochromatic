@@ -1,15 +1,12 @@
 # Reproducing the split sidecar positions fixtures
 
-The capture ran from the repository root at source commit
-`dd1ed45fcae67083bfa38884487ccf4a7385bdee`
+The capture ran from the repository root at source commit `dd1ed45fcae67083bfa38884487ccf4a7385bdee`
 with Node `v26.15.1`.
 A Node process imported the assigned TypeScript modules and their supporting
 modules from `package/git-policy/cli/bin/`,
-materialized each case tree from the base and its overlay in a disposable
-folder,
+materialized each case tree from the base and its overlay in a disposable folder,
 and wrote every case outcome into a fresh corpus folder.
-The same capture ran twice into two output folders and `diff -r` reported no
-difference.
+The same capture ran twice into two output folders and `diff -r` reported no difference.
 The capture generator is not committed;
 the committed JSON is the oracle.
 

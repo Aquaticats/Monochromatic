@@ -1,5 +1,7 @@
-//! Typed integration points for the gate program's podman, image, syscall
-//! profile, Clippy toolchain and PID-namespace control operations.
+//! Typed integration points for the gate program's podman,
+//! image,
+//! syscall profile,
+//! Clippy toolchain and PID-namespace control operations.
 
 use std::path::Path;
 
@@ -45,9 +47,11 @@ pub struct ClippyToolchain {
 /// One command the gate program starts.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProgramCommandRequest {
-    /// The program word, `podman` or another.
+    /// The program word,
+    /// `podman` or another.
     pub program: String,
-    /// The argument words, each whole.
+    /// The argument words,
+    /// each whole.
     pub args: Vec<String>,
     /// The optional bound in milliseconds.
     pub deadline_milliseconds: Option<i64>,

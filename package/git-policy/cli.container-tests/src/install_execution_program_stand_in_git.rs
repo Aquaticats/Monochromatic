@@ -23,8 +23,7 @@ use std::process::{
 };
 
 /// What:
-///  `find_real_git` finds the first executable `git` on `PATH` outside the
-///  stand-in's own symlink.
+///  `find_real_git` finds the first executable `git` on `PATH` outside the stand-in's own symlink.
 /// Why:
 ///  The stand-in forwards non-version commands to the real Git after itself.
 ///
@@ -67,12 +66,10 @@ fn find_real_git() -> Option<PathBuf> {
 }
 
 /// What:
-///  `run_git_stand_in` answers version queries and forwards every other call
-///  to the real Git.
+///  `run_git_stand_in` answers version queries and forwards every other call to the real Git.
 /// Why:
 ///  The fixture commit,
-///  diff and common-directory queries stay real while the wrapper version line
-///  is scripted.
+///  diff and common-directory queries stay real while the wrapper version line is scripted.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

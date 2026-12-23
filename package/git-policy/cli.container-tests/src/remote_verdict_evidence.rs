@@ -1,6 +1,7 @@
-//! Gate evidence paths, tail count and file-size lines.
-//! The lines are computed from the text a call already holds, with JavaScript
-//! string lengths counted in UTF-16 code units.
+//! Gate evidence paths,
+//! tail count and file-size lines.
+//! The lines are computed from the text a call already holds,
+//! with JavaScript string lengths counted in UTF-16 code units.
 
 use std::path::PathBuf;
 
@@ -18,7 +19,8 @@ pub const FLAVOR_VARIABLE: &str = "MVM_OVH_FLAVOR";
 /// How many of a failed gate's own last lines a call prints.
 pub const FAILED_GATE_TAIL_LINES: i64 = 40;
 
-/// The repository checkout root, four folders above `package/git-policy/cli/bin`.
+/// The repository checkout root,
+/// four folders above `package/git-policy/cli/bin`.
 pub fn worktree_root() -> PathBuf {
     return repository_root();
 }

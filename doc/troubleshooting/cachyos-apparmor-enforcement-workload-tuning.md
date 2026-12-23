@@ -6706,7 +6706,8 @@ owner @{HOME}/Plain/** rw,
 owner @{HOME}/temp/agent/** rw,
 ```
 
-The denial, cause and tradeoff are in
+The denial,
+cause and tradeoff are in
 [the `pdfunite` record](apparmor-pdfunite-cannot-read-pdfs-outside-the-xdg-user-folders.md).
 
 ## Splitting PDFs under `~/Plain` on 2026-12-21T21:34:59-05:00

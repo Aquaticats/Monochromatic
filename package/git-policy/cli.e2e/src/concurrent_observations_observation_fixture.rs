@@ -21,7 +21,8 @@
 /// ```
 use std::collections::BTreeMap;
 
-/// Import the existing ledger, event and observation records.
+/// Import the existing ledger,
+/// event and observation records.
 /// What:
 ///     `WorkloadLedger`,
 ///     `AuxiliaryRecord`,
@@ -52,7 +53,8 @@ use crate::concurrent_report_jsonl_events::{
 };
 use crate::concurrent_report_ledger::WorkloadLedger;
 
-/// Import attempt observation, its helpers and re-exported settled push records.
+/// Import attempt observation,
+/// its helpers and re-exported settled push records.
 /// What:
 ///     `HookChecks`,
 ///     `observe_attempt` and `settled_push_records` build the attempt portion of one run.

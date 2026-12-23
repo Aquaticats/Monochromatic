@@ -1,8 +1,7 @@
 //! What:
 //!  The names,
 //!  paths,
-//!  time bounds and expected marker lines the adoption guest
-//!  driver and its arms share.
+//!  time bounds and expected marker lines the adoption guest driver and its arms share.
 //! Why:
 //!  The TypeScript `adoption-fixture.ts` holds one answer for every arm,
 //!  and the reference capture pins every exported value.

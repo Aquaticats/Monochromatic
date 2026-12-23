@@ -8,11 +8,9 @@ the Rust port and its test binding.
 
 ## Boundary and source revision
 
-These fixtures freeze the behavior of
-`package/git-policy/cli/bin/native-build-fresh.ts`,
+These fixtures freeze the behavior of `package/git-policy/cli/bin/native-build-fresh.ts`,
 `package/git-policy/cli/bin/native-build-fresh-steps.ts`
-and `package/git-policy/cli/bin/native-build-fresh-workspace.ts`
-at commit `392d0f685a746ea3fcd5407dd1d0f78d623cc1c1`.
+and `package/git-policy/cli/bin/native-build-fresh-workspace.ts` at commit `392d0f685a746ea3fcd5407dd1d0f78d623cc1c1`.
 
 They cover:
 
@@ -52,8 +50,7 @@ the real wrapper build and any machine-wide installation.
   `native.build.release`,
   `build` and both `test.service-manager` proof step lists.
 - `package-tree/`:
-  the sample manifest and Rust source kept as
-  `Cargo.toml.fixture` and `main.rs.fixture`,
+  the sample manifest and Rust source kept as `Cargo.toml.fixture` and `main.rs.fixture`,
   materialized into a disposable crate by the replay tests.
 
 ## Capture and stability
@@ -74,8 +71,7 @@ Only these fields are normalized in the committed fixtures:
 - The disposable case root in inputs and outputs is written `<root>`.
 - The cargo stand-in program path in refusal sentences is written `<cargo>`.
 - In a build refusal that names the file check's reading error,
-  the operating system error between `reading it answered: ` and `); Cargo puts`
-  is written `<runtime-error>`.
+  the operating system error between `reading it answered: ` and `); Cargo puts` is written `<runtime-error>`.
 - The `SyntaxError` text from a malformed metadata answer is written `<runtime-error>`.
 - The operating system error from a missing package directory is written `<runtime-error>`.
 
@@ -83,8 +79,7 @@ No timing,
 temporary path,
 host name,
 process id or machine identifier appears in any expected value.
-The `artifactPresentBefore` flags record whether the artifact path existed before each
-stand-in call,
+The `artifactPresentBefore` flags record whether the artifact path existed before each stand-in call,
 so removal happens before the clean call and no refusal before that point removes it.
 
 ## Limitations and gaps

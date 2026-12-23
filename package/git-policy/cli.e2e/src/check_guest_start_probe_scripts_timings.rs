@@ -1,8 +1,7 @@
 //! What:
 //! the timings and boot-first arm scripts.
 //! Why:
-//! both alternate the probe with the disabled control and keep every
-//! round's reading in one guest log.
+//! both alternate the probe with the disabled control and keep every round's reading in one guest log.
 
 use crate::check_guest_start_probe_fixture::POOL;
 use crate::check_guest_start_probe_scripts_base::probe_script;

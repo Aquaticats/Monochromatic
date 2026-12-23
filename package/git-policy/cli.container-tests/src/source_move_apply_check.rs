@@ -133,7 +133,8 @@ impl CheckRunner for ShellCheckRunner {
 pub struct CheckAnswer {
     /// The command string the check ran.
     pub command: String,
-    /// The check's exit status, zero on success.
+    /// The check's exit status,
+    /// zero on success.
     pub exit_code: i32,
 }
 

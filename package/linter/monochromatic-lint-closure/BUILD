@@ -6,8 +6,8 @@ files(name="sources", sources=["**/*", "!dist/**", "!target/**"])
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
     name="build",
-    runnable="//:cargo-with-lock-toolchain",
-    args=["build"],
+    runnable="//:node",
+    args=["bin/cargo-with-lock-toolchain.ts", "build"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
@@ -23,8 +23,8 @@ adhoc_tool(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
     name="test",
-    runnable="//:cargo-with-lock-toolchain",
-    args=["nextest", "run", "--all-targets"],
+    runnable="//:node",
+    args=["bin/cargo-with-lock-toolchain.ts", "nextest", "run", "--all-targets"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
@@ -40,8 +40,8 @@ adhoc_tool(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
     name="lint.clippy",
-    runnable="//:cargo-with-lock-toolchain",
-    args=["clippy", "--all-targets", "--", "--deny", "warnings"],
+    runnable="//:node",
+    args=["bin/cargo-with-lock-toolchain.ts", "clippy", "--all-targets", "--", "--deny", "warnings"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
@@ -57,8 +57,8 @@ adhoc_tool(
 # Workspace: formats or generates files in the checkout, so it is never cached or replayed
 adhoc_tool(
     name="lint.rustfmt",
-    runnable="//:cargo-with-lock-toolchain",
-    args=["fmt", "--check"],
+    runnable="//:node",
+    args=["bin/cargo-with-lock-toolchain.ts", "fmt", "--check"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
@@ -73,8 +73,8 @@ adhoc_tool(
 # Workspace: formats or generates files in the checkout, so it is never cached or replayed
 adhoc_tool(
     name="format.rust",
-    runnable="//:cargo-with-lock-toolchain",
-    args=["fmt"],
+    runnable="//:node",
+    args=["bin/cargo-with-lock-toolchain.ts", "fmt"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
@@ -89,8 +89,8 @@ adhoc_tool(
 # Workspace: formats or generates files in the checkout, so it is never cached or replayed
 adhoc_tool(
     name="_lint_step_0",
-    runnable="//:cargo-with-lock-toolchain",
-    args=["check", "--all-targets"],
+    runnable="//:node",
+    args=["bin/cargo-with-lock-toolchain.ts", "check", "--all-targets"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
@@ -103,8 +103,8 @@ adhoc_tool(
 
 adhoc_tool(
     name="_lint_step_1",
-    runnable="//:cargo-with-lock-toolchain",
-    args=["clippy", "--all-targets", "--", "--deny", "warnings"],
+    runnable="//:node",
+    args=["bin/cargo-with-lock-toolchain.ts", "clippy", "--all-targets", "--", "--deny", "warnings"],
     execution_dependencies=[":sources", "//:gitignore", ":_lint_step_0"],
     workdir=".",
     environment="workspace",
@@ -117,8 +117,8 @@ adhoc_tool(
 
 adhoc_tool(
     name="_lint_step_2",
-    runnable="//:cargo-with-lock-toolchain",
-    args=["fmt", "--check"],
+    runnable="//:node",
+    args=["bin/cargo-with-lock-toolchain.ts", "fmt", "--check"],
     execution_dependencies=[":sources", "//:gitignore", ":_lint_step_1"],
     workdir=".",
     environment="workspace",

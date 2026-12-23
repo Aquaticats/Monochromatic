@@ -3,8 +3,7 @@
 //! Why:
 //!  The TypeScript programs read `process.env` and `process.cwd()` directly,
 //!  and a Rust helper that reads them through one typed record lets tests pass a
-//!  fixture environment and an injected clock without touching this process's
-//!  real environment.
+//!  fixture environment and an injected clock without touching this process's real environment.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -87,8 +86,7 @@ impl HelperEnvironment {
     ///  Read the helper variables and current directory of this process.
     /// Why:
     ///  Each executable builds its snapshot once at start,
-    ///  as Node reads
-    ///  `process.env` and `process.cwd()` at the points the program uses them.
+    ///  as Node reads `process.env` and `process.cwd()` at the points the program uses them.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

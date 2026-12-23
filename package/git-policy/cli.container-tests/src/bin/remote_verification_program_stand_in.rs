@@ -5,8 +5,7 @@
 //! `rustup`,
 //! `env` and a test fixture program.
 //! It records its argument array,
-//! reads scripted answers from a scenario JSON file and never reaches
-//! a real container engine,
+//! reads scripted answers from a scenario JSON file and never reaches a real container engine,
 //! registry,
 //! toolchain or network.
 

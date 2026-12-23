@@ -3,11 +3,9 @@
 ## What this corpus fixes
 
 `cases.json` records the behavior of the actual TypeScript program
-`package/git-policy/cli/bin/native-mutation-parallel.ts`
-at source commit `b2d331183bd3312fb277dc2ac5c9ea1e42f05fec`.
+`package/git-policy/cli/bin/native-mutation-parallel.ts` at source commit `b2d331183bd3312fb277dc2ac5c9ea1e42f05fec`.
 It ran through Node v26.15.1 with built-in type stripping in disposable folders.
-Every child program resolved through a closed fake `PATH` that held only inert
-stand-ins for `podman`,
+Every child program resolved through a closed fake `PATH` that held only inert stand-ins for `podman`,
 `systemd-run` and `systemctl`.
 No real Podman call,
 image inspection,
@@ -78,8 +76,7 @@ symlinked by role on a closed fake `PATH` holding no host directory.
 The capture applied only these replacements:
 
 - The disposable case root became `<root>` and the repository checkout became `<repo>`.
-- The generated 32 lowercase hexadecimal launch token after `-planted-<12 hex>-` became
-  `<launch-token>`.
+- The generated 32 lowercase hexadecimal launch token after `-planted-<12 hex>-` became `<launch-token>`.
 - An unexpected Node failure kept only its first `Error: ...` line;
   Node stack frames,
   the internal preamble and the Node.js version line were omitted.
@@ -93,8 +90,7 @@ host name or disposable root path.
 ## Limitations and missing flows
 
 - The corpus captures no proof record written against the live TypeScript harness identity.
-  The Rust launcher supplies the compiled identity from
-  `planted_proof_identity::running_planted_harness_id()`,
+  The Rust launcher supplies the compiled identity from `planted_proof_identity::running_planted_harness_id()`,
   and its proof path is checked separately with the crate's own record builder.
 - The corpus does not exercise a parser refusal whose message comes from clap,
   because the TypeScript parser and clap word unknown flags differently.

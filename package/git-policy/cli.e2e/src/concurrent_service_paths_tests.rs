@@ -1,7 +1,8 @@
 //! What:
 //!  Captured-fixture controls for deterministic service paths and instance names.
 //! Why:
-//!  The model fixture pins Node path spelling, FNV instance names and the non-ENOENT diagnostic.
+//!  The model fixture pins Node path spelling,
+//!  FNV instance names and the non-ENOENT diagnostic.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -10,7 +11,8 @@
 
 /// Import the parent module helpers under test.
 /// What:
-///     `super::*` imports the path functions, the private resolver and the byte helpers.
+///     `super::*` imports the path functions,
+/// the private resolver and the byte helpers.
 /// Why:
 ///     Both public behavior and the diagnostic forming the stderr line are covered.
 ///
@@ -48,7 +50,8 @@ use serde_json::Value;
 /// What:
 ///     `digest_of_bytes` hashes arbitrary bytes with FNV-1a to 32 hexadecimal digits.
 /// Why:
-///     A symlink loop hashes the given link path bytes, and the expected name must use the same helper.
+///     A symlink loop hashes the given link path bytes,
+/// and the expected name must use the same helper.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -150,7 +153,9 @@ fn service_mode_words_match_captured_reference() {
 /// What:
 ///  Every captured runtime directory matches Node's `dirname` and `join` result.
 /// Why:
-///  Trailing slashes, relative roots, dot segments and Unicode roots must name the same deterministic path.
+///  Trailing slashes,
+///  relative roots,
+///  dot segments and Unicode roots must name the same deterministic path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

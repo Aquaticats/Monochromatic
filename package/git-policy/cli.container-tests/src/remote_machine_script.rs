@@ -1,6 +1,5 @@
 //! The guest script one rented-machine action runs,
-//! its tree manifests and
-//! memory sampler.
+//! its tree manifests and memory sampler.
 
 use crate::guest_script_script_text::shell_quote;
 use crate::remote_machine_action_words::{
@@ -39,8 +38,7 @@ pub fn tree_manifest_files_of(machine_root: &str, action: RentedAction) -> TreeM
 }
 
 /// The lines one call runs to replace the tree,
-/// compare content and give
-/// changed files this unpack's time.
+/// compare content and give changed files this unpack's time.
 pub fn tree_steps_lines_of(
     machine_root: &str,
     archive_path: &str,

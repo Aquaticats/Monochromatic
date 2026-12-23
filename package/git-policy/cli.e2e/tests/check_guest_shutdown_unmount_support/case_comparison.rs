@@ -18,8 +18,7 @@
 ///     `CaseWorkspace` holds the case's temporary paths and environment,
 ///     and the actual-run record carries the observed fields.
 /// Why:
-///     Both the library and binary entries produce one common record for
-///     comparison.
+///     Both the library and binary entries produce one common record for comparison.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -167,8 +166,7 @@ pub struct ActualRun {
     /// What:
     ///  The machine store paths written under the started home.
     /// Why:
-    ///  The inherited-home case must write its store there and the check-home
-    ///  case must write nothing there.
+    ///  The inherited-home case must write its store there and the check-home case must write nothing there.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -178,8 +176,7 @@ pub struct ActualRun {
 }
 
 /// What:
-///  Replace the temporary case and repository paths with their corpus
-///  placeholders.
+///  Replace the temporary case and repository paths with their corpus placeholders.
 /// Why:
 ///  The captured records store no machine or temporary path.
 ///
@@ -401,8 +398,7 @@ pub fn collect_stores(workspace: &CaseWorkspace) -> (Vec<String>, Vec<String>) {
 /// What:
 ///  Turn one library entry result and reporter into the common run record.
 /// Why:
-///  The library replay uses the same driver body with a disposable package
-///  tree and in-memory reporter.
+///  The library replay uses the same driver body with a disposable package tree and in-memory reporter.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -22,7 +22,7 @@ use crate::seeded_random::SeededRandom;
 use crate::trace_replay_committed_shapes::TraceReplayChangeKind;
 use std::collections::BTreeMap;
 /// it('serializes staging runs so two adds never overlap each other\'s index lock')
-/// ```
+/// ```rust
 #[tokio::test(flavor = "multi_thread")]
 async fn staging_adds_are_serialized_across_in_flight_operations() {
     let (_root, layout) = trace_layout();

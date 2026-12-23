@@ -68,8 +68,7 @@ use crate::seeded_random::parse_seed;
 /// What:
 ///     `javascript_number` parses one version part as JavaScript `Number`.
 /// Why:
-///  The installed Git release line keeps leading numeric parts only when they spell
-///  the same text Number prints.
+///  The installed Git release line keeps leading numeric parts only when they spell the same text Number prints.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -139,8 +138,7 @@ use crate::concurrent_catalog_scenario_lifecycle::{
 };
 /// Import the trace model and reader.
 /// What:
-///     `CommitShapeTrace` is passed to workloads and
-///     `parse_commit_shape_trace` validates a trace file.
+///     `CommitShapeTrace` is passed to workloads and `parse_commit_shape_trace` validates a trace file.
 /// Why:
 ///  The executable binding loads the committed trace once for every scenario.
 ///

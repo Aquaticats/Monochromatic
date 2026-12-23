@@ -1,9 +1,12 @@
 //! What:
 //!  The path helpers of the source-folder mover:
-//!  target folder paths, module prefixes, last segments, level removal and link targets.
+//!  target folder paths,
+//!  module prefixes,
+//!  last segments,
+//!  level removal and link targets.
 //! Why:
-//!  The mover, the allow-list branches and the link re-aiming all name one
-//!  folder through these same Node path rules.
+//!  The mover,
+//!  the allow-list branches and the link re-aiming all name one folder through these same Node path rules.
 //!  Captured from `package/git-policy/cli/bin/native-source-folder-move-the-path-of-each-move.ts`.
 //!
 //! In TS you'd write (pseudocode):
@@ -50,8 +53,8 @@ pub struct LinkTargetAfterTheMoveInput<'a> {
 ///  The target one renamed link holds after the move,
 ///  written relative to the folder the link now stands in.
 /// Why:
-///  A link pointing at the split folder takes the target folder its new name
-///  spells; another link keeps its target with the source root's level removed.
+///  A link pointing at the split folder takes the target folder its new name spells;
+///  another link keeps its target with the source root's level removed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -114,10 +117,11 @@ pub fn without_level(
 }
 
 /// What:
-///  One folder's path under `src/` after the move, as an allow-list line writes it.
+///  One folder's path under `src/` after the move,
+///  as an allow-list line writes it.
 /// Why:
-///  Only the source root's own level moves, so every other folder keeps its path
-///  with that one level taken off.
+///  Only the source root's own level moves,
+///  so every other folder keeps its path with that one level taken off.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -141,7 +145,8 @@ pub fn folder_after_the_move(
 }
 
 /// What:
-///  The path of each target folder under `src/` after the move, read from its files.
+///  The path of each target folder under `src/` after the move,
+///  read from its files.
 /// Why:
 ///  A link target and a folder-line rewrite need each target folder's folder path.
 ///
@@ -162,7 +167,9 @@ pub fn target_folder_paths(placements: &[FilePlacement]) -> BTreeMap<String, Str
 }
 
 /// What:
-///  Every target folder the move writes, each once, in code unit order.
+///  Every target folder the move writes,
+///  each once,
+///  in code unit order.
 /// Why:
 ///  The allow-list fan-out reads each target folder in one stable order.
 ///

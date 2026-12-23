@@ -2,13 +2,10 @@
 //! packing and pushing the forced act's libtest binary.
 //!
 //! What:
-//!  Builds the library test target in the measured container image at the
-//!  crate's own path,
-//!  packs its executable as one archive and pushes that
-//!  archive into the guest.
+//!  Builds the library test target in the measured container image at the crate's own path,
+//!  packs its executable as one archive and pushes that archive into the guest.
 //! Why:
-//!  A guest arm started with `cargo nextest run` compiles whatever the round
-//!  pushed;
+//!  A guest arm started with `cargo nextest run` compiles whatever the round pushed;
 //!  this host-side build gives both arms the round's own binary.
 //!
 //! In TS you'd write (pseudocode):

@@ -1,6 +1,5 @@
 //! What:
-//!  The captured TypeScript round six readings for the remaining re-export
-//!  cases,
+//!  The captured TypeScript round six readings for the remaining re-export cases,
 //!  checked through the real round six function over the same trees and texts.
 //! Why:
 //!  The earlier helper replay checked the captured round readings against a

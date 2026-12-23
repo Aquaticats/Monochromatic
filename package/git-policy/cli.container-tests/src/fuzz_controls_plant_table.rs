@@ -37,8 +37,8 @@ use crate::fuzz_controls_plants_wrapper::WRAPPER_PLANTS;
 
 /// What:
 ///  `plants` returns every planted defect in the captured table order.
-///  The returned `Vec<Plant>` is owned, where a borrowed `&[Plant]` would need one
-///  static allocation to join three family slices.
+///  The returned `Vec<Plant>` is owned,
+///  where a borrowed `&[Plant]` would need one static allocation to join three family slices.
 /// Why:
 ///  The runner indexes plants to name its evidence logs and applies them sequentially.
 ///

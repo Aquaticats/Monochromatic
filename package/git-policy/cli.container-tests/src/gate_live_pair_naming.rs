@@ -1,6 +1,5 @@
 //! What:
-//!  The production naming adapter from the sibling identity module to the gate
-//!  container naming hook.
+//!  The production naming adapter from the sibling identity module to the gate container naming hook.
 //! Why:
 //!  The container runner asks its naming hook for run IDs,
 //!  identities,
@@ -93,12 +92,10 @@ fn sibling_identity(
 /// The production naming adapter from the sibling identity module to the child hook.
 ///
 /// What:
-///  `GateLivePairNaming` is a zero-sized implementation of
-///  `GateChildContainerNaming`;
+///  `GateLivePairNaming` is a zero-sized implementation of `GateChildContainerNaming`;
 ///  its sibling a test fixture would hard-code fixture lines instead of real rules.
 /// Why:
-///  The container runner asks the hook for names and lines while the sibling identity
-///  module owns the one wording.
+///  The container runner asks the hook for names and lines while the sibling identity module owns the one wording.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -2,8 +2,7 @@
 //!  Outcome builders matching the normalized split placement input corpus.
 //! Why:
 //!  The captured oracle replaces the disposable root with `<root>`,
-//!  operating-system error detail with `<os-error>` and JSON parse detail with
-//!  `<json-parse-error>`,
+//!  operating-system error detail with `<os-error>` and JSON parse detail with `<json-parse-error>`,
 //!  while keeping Node error names,
 //!  codes and paths.
 //!
@@ -80,8 +79,7 @@ pub fn normalize_root_value(
 /// What:
 ///  Build a success envelope with the disposable root normalized.
 /// Why:
-///  Every operation compares one `{ ok: true, value }` shape against the
-///  captured oracle.
+///  Every operation compares one `{ ok: true, value }` shape against the captured oracle.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -156,8 +154,7 @@ pub fn error_envelope(
 /// What:
 ///  Compare one actual envelope against its captured expected envelope.
 /// Why:
-///  Node omits `path` on some directory errors while Rust always knows the
-///  read path;
+///  Node omits `path` on some directory errors while Rust always knows the read path;
 ///  every other field,
 ///  code and sentence is compared exactly.
 ///

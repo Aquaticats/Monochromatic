@@ -2,8 +2,7 @@
 //!  The shared state and disposable repository setup of the service-death controls.
 //! Why:
 //!  Process,
-//!  service and runner stand-ins share one recorded world without touching a real
-//!  repository,
+//!  service and runner stand-ins share one recorded world without touching a real repository,
 //!  wrapper or commit service.
 //!
 //! In TS you'd write (pseudocode):

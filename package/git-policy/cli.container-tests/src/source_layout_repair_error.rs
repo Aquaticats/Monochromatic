@@ -1,7 +1,8 @@
 //! What:
 //!  The one typed failure of the repair layout readers.
 //! Why:
-//!  The readers walk the tree, read the planning data and read the shared layout,
+//!  The readers walk the tree,
+//!  read the planning data and read the shared layout,
 //!  and each underlying failure keeps the class name its own module raised.
 //!
 //! In TS you'd write (pseudocode):

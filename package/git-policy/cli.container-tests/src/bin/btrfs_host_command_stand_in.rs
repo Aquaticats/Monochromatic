@@ -579,8 +579,7 @@ fn spawn_descendant(
 /// Apply the scenario's final signal or exit status.
 ///
 /// What:
-///  returns `ExitCode` after either signalling this process or returning the
-///  scenario's numeric status;
+///  returns `ExitCode` after either signalling this process or returning the scenario's numeric status;
 ///  the sibling `process::exit` would skip stream flushing.
 /// Why:
 ///  a signal step must leave an exit status with no code for the wrapper.
@@ -629,8 +628,7 @@ fn finish_scenario(
 ///
 /// What:
 ///  returns the process status and writes recorded calls and scenario steps;
-///  the sibling ignoring a bad environment would make a fixture look like a
-///  different case instead of failing loudly.
+///  the sibling ignoring a bad environment would make a fixture look like a different case instead of failing loudly.
 /// Why:
 ///  this is the native executable the Rust fixture replay starts.
 ///

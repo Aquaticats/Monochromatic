@@ -1,7 +1,9 @@
-//! Connect the concurrent suite's repository to its worker, process and service implementations.
+//! Connect the concurrent suite's repository to its worker,
+//! process and service implementations.
 //!
-//! A scenario uses one checkout and one private service. In particular, the repository's
-//! direct Git environment and the wrapper environment must stay distinct.
+//! A scenario uses one checkout and one private service.
+//! In particular,
+//! the repository's direct Git environment and the wrapper environment must stay distinct.
 
 /// Use the scenario's process runner so that cancellation sees setup commands too.
 use crate::concurrent_process::{
@@ -41,7 +43,8 @@ use std::pin::Pin;
 #[derive(Clone, Copy, Debug)]
 pub struct LiveRepositoryCommands;
 
-/// The process owns its inputs while it is running, even if its caller stops waiting.
+/// The process owns its inputs while it is running,
+/// even if its caller stops waiting.
 impl RepositoryCommandRunner for LiveRepositoryCommands {
     /// Forward arguments as separate words with only the environment supplied by the scenario.
     fn run<'a>(
@@ -62,14 +65,16 @@ impl RepositoryCommandRunner for LiveRepositoryCommands {
 /// What:
 /// Bind the actual private service to the Git directory selected during setup.
 /// Why:
-/// A linked checkout has its own Git directory. Binding the main one would observe a different session.
+/// A linked checkout has its own Git directory.
+/// Binding the main one would observe a different session.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const binder = { bind: gitDir => service.bind({ gitDir }) };
 /// ```
 impl ScenarioServiceBinding for ScenarioService {
-    /// Use the service's own readiness check, including its startup failures.
+    /// Use the service's own readiness check,
+    /// including its startup failures.
     fn bind<'a>(
         &'a self,
         git_dir: &'a Path,
@@ -88,7 +93,8 @@ impl ScenarioServiceBinding for ScenarioService {
 /// const workerRepository: ConcurrentWorkerRepository = repository;
 /// ```
 impl ConcurrentWorkerRepository for ScenarioRepository {
-    /// The working files, including a linked checkout when requested.
+    /// The working files,
+    /// including a linked checkout when requested.
     fn worktree(&self) -> &Path {
         return &self.worktree;
     }

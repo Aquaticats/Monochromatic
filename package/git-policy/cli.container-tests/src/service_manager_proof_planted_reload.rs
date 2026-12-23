@@ -2,8 +2,7 @@
 //!  The fixture's own planted manager-wide reload and the reading of what it did.
 //! Why:
 //!  Without a reload shown to end the unrelated desktop,
-//!  the release's zero
-//!  reload count would prove nothing about a manager that reads every unit.
+//!  the release's zero reload count would prove nothing about a manager that reads every unit.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

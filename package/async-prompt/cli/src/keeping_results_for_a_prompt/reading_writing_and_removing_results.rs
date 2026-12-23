@@ -260,7 +260,8 @@ fn set_private_permissions(
 /// What:
 /// Leaves a Windows result folder's or file's permissions unchanged.
 /// Why:
-/// The write already succeeded, and access lists are not Unix permission bits.
+/// The write already succeeded,
+/// and access lists are not Unix permission bits.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

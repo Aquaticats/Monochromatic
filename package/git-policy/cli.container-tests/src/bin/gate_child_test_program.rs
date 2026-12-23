@@ -1,8 +1,7 @@
 //! What:
 //!  The disposable native stand-in program for the gate container run tests.
 //! Why:
-//!  The fixture cases need a scripted command program and a scripted podman
-//!  without Node,
+//!  The fixture cases need a scripted command program and a scripted podman without Node,
 //!  shell scripts or a live container daemon;
 //!  this helper answers from environment variables and exits or waits as asked.
 //!

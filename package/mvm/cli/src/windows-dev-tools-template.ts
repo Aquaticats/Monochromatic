@@ -26,9 +26,9 @@ import {
 } from './backend/run-commit/run-commit-work-needs.ts';
 import { waitForDevToolsTemplateBake, } from './dev-tools-template-bake-lock.ts';
 import {
-  type DevToolsTemplateBakeStartOutcome,
-  startDevToolsTemplateBake,
-} from './dev-tools-template-bake-start.ts';
+  type WindowsDevToolsBakeStartOutcome,
+  startWindowsDevToolsBakeUnit,
+} from './windows-dev-tools-bake-start.ts';
 import { IMAGES_DIR, } from './config.ts';
 import {
   newestFixedImageTemplate,
@@ -192,7 +192,7 @@ async function startWindowsDevToolsBake({
   readonly lockRoot: string;
   readonly spec: WindowsImageSpec;
   readonly unitName: string;
-},): Promise<DevToolsTemplateBakeStartOutcome> {
+},): Promise<WindowsDevToolsBakeStartOutcome> {
   /**
    Logger scoped to this start.
    */
@@ -215,7 +215,7 @@ async function startWindowsDevToolsBake({
     if ((value !== undefined) && (value !== ''))
       environment[key] = value;
   }
-  return await startDevToolsTemplateBake({
+  return await startWindowsDevToolsBakeUnit({
     entryArgs: [
       '--backend',
       'libvirt',

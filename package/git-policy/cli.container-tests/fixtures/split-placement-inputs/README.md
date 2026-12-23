@@ -43,14 +43,12 @@ The corpus captures these exported contracts:
   including their rejected inputs.
 
 Existing Rust modules already port parts of this area:
-`crate_loop_reading` and `crate_loop_placement_data` read crate sources and
-decided rows for the loops command,
+`crate_loop_reading` and `crate_loop_placement_data` read crate sources and decided rows for the loops command,
 `crate_loop_json_order` owns the document-ordered JSON tree,
 `source_placement_reading_the_source_tree` owns the `source_tree_files` walk,
 `source_groups_group_record` owns the group-record error and object test,
 and `source_placement` owns the typed `PlacementRow`.
-The new Rust modules re-export the exact shared pieces and add only the
-missing source functions and contracts.
+The new Rust modules re-export the exact shared pieces and add only the missing source functions and contracts.
 The `source-group-map` and `source-placement` corpora already cover the
 group record and placement cycle paths that call some of these helpers;
 this corpus does not duplicate their fixtures.
@@ -69,8 +67,7 @@ this corpus does not duplicate their fixtures.
   and an operating system `error.code` and `error.path` when Node supplies them.
 - `trees/<case>/`:
   a disposable fixture tree and its `case.json`.
-  Copies into a disposable directory drop the `.fixture` suffix from
-  `*.rs.fixture`,
+  Copies into a disposable directory drop the `.fixture` suffix from `*.rs.fixture`,
   `Cargo.toml.fixture` and `*.bin.fixture` samples;
   the suffix keeps the binary fixture out of the repository's ignored `*.bin` pattern.
   Symbolic links named by `links` are created in the disposable copy.
@@ -94,8 +91,7 @@ this corpus does not duplicate their fixtures.
   while the Node error code and path remain.
 - A JSON parse error keeps the `SyntaxError` name
   and records `<json-parse-error>` for its message.
-- The decided-rows map is compared sorted by key because Node readdir order
-  is not stable.
+- The decided-rows map is compared sorted by key because Node readdir order is not stable.
 - The program-folder group map keeps the TypeScript insertion order
   as an array of pairs.
 - No timings,
@@ -113,13 +109,11 @@ this corpus does not duplicate their fixtures.
 - A decided row file read failure keeps its Node error code and path,
   but the operating system's sentence is replaced by `<os-error>`.
 - Duplicate JSON member names inside one object are not part of the capture,
-  because the shared document-ordered JSON tree keeps both entries while
-  `JSON.parse` keeps the last.
+  because the shared document-ordered JSON tree keeps both entries while `JSON.parse` keeps the last.
 - Duplicate decided-row keys across two files are not captured,
   because Node readdir order decides which file is applied last;
   the Rust reader sorts file names.
-- The Rust `guarded` function takes a synchronous closure that returns a typed
-  result,
+- The Rust `guarded` function takes a synchronous closure that returns a typed result,
   while the TypeScript function awaits either a value or a promise.
 - The captured source digests in `index.json` record the source revision only;
   the Rust tests read committed fixtures and never this checkout's TypeScript.

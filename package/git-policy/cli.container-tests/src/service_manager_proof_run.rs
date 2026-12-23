@@ -119,8 +119,7 @@ fn run_arm_again(
 ///  failure and desktop death of one arm.
 /// Why:
 ///  A failed run still says what the arm saw,
-///  which separates an empty fixture
-///  from one that proves the defect gone.
+///  which separates an empty fixture from one that proves the defect gone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

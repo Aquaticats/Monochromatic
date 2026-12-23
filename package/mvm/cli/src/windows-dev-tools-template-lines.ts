@@ -5,7 +5,7 @@
  @module
  */
 
-import type { DevToolsTemplateBakeStartOutcome, } from './dev-tools-template-bake-start.ts';
+import type { WindowsDevToolsBakeStartOutcome, } from './windows-dev-tools-bake-start.ts';
 
 //region Lines
 
@@ -57,7 +57,7 @@ export function windowsDevToolsPlainWhileBakeLine({
   unitName,
 }: {
   readonly plainTemplatePath: string;
-  readonly start: DevToolsTemplateBakeStartOutcome;
+  readonly start: WindowsDevToolsBakeStartOutcome;
   readonly unitName: string;
 },): string {
   if (start.started) {

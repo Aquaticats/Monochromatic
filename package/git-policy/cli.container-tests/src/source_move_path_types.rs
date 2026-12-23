@@ -1,8 +1,7 @@
 //! What:
 //!  The narrow records the source-move path rewrites read and return.
 //! Why:
-//!  The rewrite group hands typed boundary records to its siblings without
-//!  restating the mover's top-level report,
+//!  The rewrite group hands typed boundary records to its siblings without restating the mover's top-level report,
 //!  and field names follow the TypeScript wire spellings.
 //!  Captured from `native-source-folder-move-types.ts`.
 //!

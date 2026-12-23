@@ -18,12 +18,11 @@ use std::ffi::c_int;
 use rustix::process::Signal;
 
 /// What:
-///  One of the three signals whose arrival ends a guest driver before its
-///  steps have ended.
+///  One of the three signals whose arrival ends a guest driver before its steps have ended.
 ///  The enum keeps the three spellings and their raw numbers together.
 /// Why:
-///  A terminal's interrupt, a stop request and a closing terminal each have a
-///  line to print.
+///  A terminal's interrupt,
+///  a stop request and a closing terminal each have a line to print.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -153,8 +152,8 @@ impl InterruptSignal {
 ///  A real backend installs signal handlers and kills groups;
 ///  a test backend records the same calls without signals.
 /// Why:
-///  The state machine and its messages are tested directly, while production
-///  uses the real process calls.
+///  The state machine and its messages are tested directly,
+///  while production uses the real process calls.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -182,7 +181,8 @@ pub trait LiveSignalBackend {
     );
 }
 
-/// One started step, kept by its own entry number and watch token.
+/// One started step,
+/// kept by its own entry number and watch token.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -190,7 +190,8 @@ pub trait LiveSignalBackend {
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct LiveStepEntry {
-    /// The entry's number, which its release names.
+    /// The entry's number,
+    /// which its release names.
     pub id: u64,
     /// The process number of the group the step leads.
     pub pid: u32,
@@ -213,9 +214,11 @@ pub struct LiveStepEntry {
 pub struct LiveSteps<Backend: LiveSignalBackend> {
     /// The signals and printing this registry uses.
     backend: Backend,
-    /// The watch tokens currently kept, by number.
+    /// The watch tokens currently kept,
+    /// by number.
     tokens: Vec<u64>,
-    /// The started steps currently held, in insertion order.
+    /// The started steps currently held,
+    /// in insertion order.
     entries: Vec<LiveStepEntry>,
     /// The next number either a token or an entry uses.
     next_id: u64,
@@ -263,7 +266,8 @@ impl<Backend: LiveSignalBackend> LiveSteps<Backend> {
         return id;
     }
 
-    /// Keep the watch for one more step command, installing it for the first.
+    /// Keep the watch for one more step command,
+    /// installing it for the first.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -370,7 +374,8 @@ impl<Backend: LiveSignalBackend> LiveSteps<Backend> {
         return released;
     }
 
-    /// The entries currently held, in the order their steps started.
+    /// The entries currently held,
+    /// in the order their steps started.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -404,7 +409,9 @@ impl<Backend: LiveSignalBackend> LiveSteps<Backend> {
         return !self.tokens.is_empty();
     }
 
-    /// Stop every live step group, print the one line, and end as the signal.
+    /// Stop every live step group,
+    /// print the one line,
+    /// and end as the signal.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

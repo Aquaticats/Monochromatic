@@ -63,7 +63,8 @@ const THIRD_WORD: usize = 3;
 /// ```
 const WORDS_OF_A_TWO_ENDED_LINE: usize = 4;
 
-/// One line of the allow list, rewritten by the branch its first word names.
+/// One line of the allow list,
+/// rewritten by the branch its first word names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

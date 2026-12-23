@@ -1,7 +1,6 @@
 # Reproducing the remote verification program fixtures
 
-The capture ran from the repository root at source commit
-`879c2d54de180254dbb6ec76b9501a296f7b9bf3` with Node 26.
+The capture ran from the repository root at source commit `879c2d54de180254dbb6ec76b9501a296f7b9bf3` with Node 26.
 The disposable generator and fake programs lived under
 `${HOME}/temp/agent/port-remote-verification-program-for-git-6360-scratch`
 and are not committed.
@@ -13,8 +12,7 @@ and are not committed.
    the committed `inputs/` files at the paths those modules read,
    a `node_modules/@monochromatic-dev` link to the workspace packages,
    and the minimal manifests and sample Rust sources materialized from the `.fixture` files.
-2. Make one disposable folder per case with a `bin` folder holding inert Node fake programs named
-   `node`,
+2. Make one disposable folder per case with a `bin` folder holding inert Node fake programs named `node`,
    `podman`,
    `cargo`,
    `rustup`,

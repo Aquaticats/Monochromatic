@@ -1,13 +1,11 @@
 //! What:
 //!  A native stand-in program for the guest execution fixture cases.
-//!  It records each invocation and replays one scripted answer from its case
-//!  directory:
+//!  It records each invocation and replays one scripted answer from its case directory:
 //!  status,
 //!  both streams,
 //!  a copied file,
 //!  a sleep,
-//!  a self-signal and
-//!  a written process number.
+//!  a self-signal and a written process number.
 //! Why:
 //!  The captured TypeScript fixtures used inert Node stand-ins;
 //!  native stand-ins keep the same recorded answers without Node or shell programs in Rust tests.

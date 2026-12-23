@@ -15,10 +15,10 @@ import {
   VM_PREFIX,
 } from './config.ts';
 import { domainXml, } from './domain-xml.ts';
+import { removeOldFixedImageTemplates, } from './fixed-image-template-removal.ts';
 import {
   installedFixedImageTemplates,
   type InstalledFixedImageTemplate,
-  removeOldFixedImageTemplates,
 } from './fixed-image-templates.ts';
 import { pathExists, } from './path-exists.ts';
 import {
@@ -354,10 +354,11 @@ export async function installedWindowsDevToolsTemplates({
   /**
    Undated stem shared by every digest's template name.
    */
-  const stem = spec.templateFileName.slice(
+  const stem = spec.templateFileName
+    .slice(
     0,
     -TEMPLATE_EXTENSION.length,
-  );
+    );
   /**
    Prefix before a digest in a template name.
    */
@@ -371,17 +372,23 @@ export async function installedWindowsDevToolsTemplates({
       /**
        Bake stamp of the first template.
        */
-      const aStamp = a.name.slice(
-        prefix.length + DIGEST_HEX_LENGTH + 1,
+      const aStamp = a.name
+        .slice(
+        prefix.length
+          + DIGEST_HEX_LENGTH
+          + 1,
         -TEMPLATE_EXTENSION.length,
-      );
+        );
       /**
        Bake stamp of the second template.
        */
-      const bStamp = b.name.slice(
-        prefix.length + DIGEST_HEX_LENGTH + 1,
+      const bStamp = b.name
+        .slice(
+        prefix.length
+          + DIGEST_HEX_LENGTH
+          + 1,
         -TEMPLATE_EXTENSION.length,
-      );
+        );
       if (aStamp === bStamp)
         return (a.name < b.name) ? -1 : ((a.name > b.name) ? 1 : 0);
       return (aStamp > bStamp) ? -1 : 1;

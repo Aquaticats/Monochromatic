@@ -32,7 +32,8 @@ use super::fake_machine_records::{
     ScriptCall,
 };
 
-/// Every call the fake machine recorded, in order.
+/// Every call the fake machine recorded,
+/// in order.
 #[derive(Debug, Default)]
 pub struct MachineCalls {
     pub order: Vec<String>,

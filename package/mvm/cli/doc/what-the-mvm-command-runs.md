@@ -10,8 +10,10 @@ A private registry install runs the compiled program.
 For issue 6660 the [owner's decision][choice] replaces the standalone command without an alias.
 External scripts need to put `scan-a-branch` after `mvm`.
 The scan runs before backend selection so a supplied listing needs no provider credentials.
-It still checks added lines, file names and commit messages for information a push would disclose.
-The status is `0` for a clean scan, `1` for findings and `2` when the scan cannot run.
+It still checks added lines,
+file names and commit messages for information a push would disclose.
+The status is `0` for a clean scan,
+`1` for findings and `2` when the scan cannot run.
 
 Codex implemented the change and checked the private registry from a disposable npm consumer.
 The `0.0.154` archive still contained `src/index.ts`.
@@ -19,9 +21,12 @@ Both help commands and a library import worked after moving the source directory
 The `0.0.156` install contained no `src` directory and exposed only `mvm` from this package.
 A clean scan returned `0`.
 A fixture using the scanner suite's address returned `1`,
-printing the path, line and class without the address.
+printing the path,
+line and class without the address.
 A documentation address was correctly ignored.
-An unknown option, missing backend value, missing listing and absent backend without a listing returned `2`.
+An unknown option,
+missing backend value,
+missing listing and absent backend without a listing returned `2`.
 The supplied listing worked even with an invalid provider name.
 The publisher suite checked the packed command and refused the unmodified source manifest.
 These checks use the [private registry policy][registry].
@@ -165,7 +170,8 @@ on a machine where many rounds start at once.
 ## What holds it
 
 [The launcher check](../src/the-mvm-command-runs-the-source-beside-it.unit.test.ts)
-checks the checkout command, its help and the complete executable part of the launcher.
+checks the checkout command,
+its help and the complete executable part of the launcher.
 It refuses a stale bundle even if the bundle also imports the current source.
 [The command tests](../src/cli.unit.test.ts) copy the built chunks into a directory without source,
 link the runtime dependencies and exercise the registry entry there.

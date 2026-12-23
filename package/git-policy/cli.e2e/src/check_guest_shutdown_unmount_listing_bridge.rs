@@ -2,8 +2,7 @@
 //!  A typed bridge from the shared injectable `ProgramRunner` to the shared
 //!  `RemoteMachineProgramRunner` that the machine-listing question uses.
 //! Why:
-//!  The shutdown-unmount driver asks the shared machine-listing module whether
-//!  its guest name stands,
+//!  The shutdown-unmount driver asks the shared machine-listing module whether its guest name stands,
 //!  while every step of the driver runs through one `ProgramRunner`.
 //!  This adapter lets the listing module keep owning the three listing answers
 //!  and their refusal text without copying that logic.
@@ -54,8 +53,7 @@ use git_policy_cli_container_tests::guest_script_step_ending::GuestHostCommandRe
 use git_policy_cli_container_tests::release_smoke_running_a_command::CommandOutcome;
 /// Import the shared remote-machine runner trait and its outcome record.
 /// What:
-///     `RemoteMachineProgramRunner` is the injected command boundary the
-///     listing module accepts,
+///     `RemoteMachineProgramRunner` is the injected command boundary the listing module accepts,
 ///     and `CommandOutcome` is the status,
 ///     streams,
 ///     timeout flag and start problem it answers with.
@@ -86,8 +84,7 @@ use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 /// What:
 ///  One borrowed `ProgramRunner` presented as a `RemoteMachineProgramRunner`.
 /// Why:
-///  The shared listing module asks one host command and judges its status and
-///  output,
+///  The shared listing module asks one host command and judges its status and output,
 ///  while the driver owns its runner and its environment.
 ///
 /// In TS you'd write (pseudocode):
@@ -109,8 +106,7 @@ pub struct ProgramRunnerRemoteMachine<'runner, Runner: ProgramRunner> {
 
 impl<Runner: ProgramRunner> RemoteMachineProgramRunner for ProgramRunnerRemoteMachine<'_, Runner> {
     /// What:
-    ///  Run one host query through the borrowed runner and answer the listing
-    ///  module's outcome record.
+    ///  Run one host query through the borrowed runner and answer the listing module's outcome record.
     /// Why:
     ///  A failed start or a timed-out query must stay an answer with a status
     ///  and problem rather than an unhandled refusal,

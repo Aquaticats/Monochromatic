@@ -176,6 +176,12 @@ export type GuestConfig = LinuxGuestConfig | ReactosGuestConfig | WindowsGuestCo
  */
 export type LinuxImageSpec = LinuxGuestConfig & {
   /**
+   Whether this image carries the repository's dev tools (`devToolsRecipeOf`),
+   named by a dated template that also carries the recipe digest, and falls
+   back to the plain image when no `chromapm.lock.json` is found.
+   */
+  readonly devTools?: boolean;
+  /**
    Match a fixed release or the exact filename in Ubuntu's current SHA256SUMS.
    */
   readonly integrity: ImageDigest | 'ubuntu-sha256sums';
@@ -413,6 +419,17 @@ export const IMAGES: Readonly<Record<string, ImageSpec>> = {
   },
   reactos: REACTOS_IMAGE,
   ubuntu: {
+    devTools: true,
+    osFamily: 'linux',
+    defaultUser: 'ubuntu',
+    fileName: 'noble-server-cloudimg-amd64.img',
+    integrity: 'ubuntu-sha256sums',
+    initSystem: 'systemd',
+    shell: '/bin/bash',
+    templateFileName: 'template-ubuntu.qcow2',
+    url: 'https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img',
+  },
+  'ubuntu-plain': {
     osFamily: 'linux',
     defaultUser: 'ubuntu',
     fileName: 'noble-server-cloudimg-amd64.img',

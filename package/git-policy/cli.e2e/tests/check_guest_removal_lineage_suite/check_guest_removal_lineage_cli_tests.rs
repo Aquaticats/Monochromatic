@@ -4,8 +4,7 @@
 //!  The `create`,
 //!  `prepare`,
 //!  `destroy`,
-//!  validation and refusal paths run through the built executable and the
-//!  captured inert stand-ins,
+//!  validation and refusal paths run through the built executable and the captured inert stand-ins,
 //!  and the shared clap parser rejects malformed flags before any command.
 
 use super::support;

@@ -78,8 +78,7 @@ use crate::source_move_sweep_failure::SweepFailure;
 ///  The planned move with its text writes kept in the TypeScript Map insertion order.
 /// Why:
 ///  The model `WritePlan` keys its texts in a sorted map,
-///  while apply and commit
-///  records name text paths in the order the new-text pass read them.
+///  while apply and commit records name text paths in the order the new-text pass read them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

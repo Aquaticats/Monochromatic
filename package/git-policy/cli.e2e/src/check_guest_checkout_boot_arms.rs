@@ -9,8 +9,7 @@
 //!  refused removal,
 //!  built removal and claim owner.
 //! Why:
-//!  Each arm runs its captured script or library test and judges its marker
-//!  lines through one shared checker.
+//!  Each arm runs its captured script or library test and judges its marker lines through one shared checker.
 
 use crate::check_guest_checkout_boot_arm_scripts::{
     refusals_script,

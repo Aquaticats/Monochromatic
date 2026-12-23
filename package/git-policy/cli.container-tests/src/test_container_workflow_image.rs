@@ -1,13 +1,10 @@
 //! What:
 //!  Building,
-//!  inspecting and cleaning up the gate's test image from one
-//!  prepared context.
+//!  inspecting and cleaning up the gate's test image from one prepared context.
 //! Why:
 //!  The TypeScript runs `podman build`,
-//!  reads the image ID from
-//!  `podman image inspect` and removes the untagged image the build replaced;
-//!  these steps share the already ported bounded command runner and retention
-//!  cleanup.
+//!  reads the image ID from `podman image inspect` and removes the untagged image the build replaced;
+//!  these steps share the already ported bounded command runner and retention cleanup.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -51,8 +48,7 @@ use crate::test_container_workflow_error::TestContainerWorkflowError;
 ///  Every program,
 ///  path,
 ///  tag,
-///  limit and prior image listing stays in one
-///  borrowed record.
+///  limit and prior image listing stays in one borrowed record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -78,8 +74,7 @@ pub struct TestContainerWorkflowImageInput<'a> {
 ///  The built image ID and the cleanup line the build printed.
 /// Why:
 ///  The manifest and checks use the exact inspected image ID,
-///  and the cleanup
-///  sentence belongs in the workflow stdout order.
+///  and the cleanup sentence belongs in the workflow stdout order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

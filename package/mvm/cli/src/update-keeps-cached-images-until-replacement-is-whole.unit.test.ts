@@ -52,6 +52,25 @@ process.env.XDG_CACHE_HOME = join(
   home,
   'cache',
 );
+/**
+ Stand-in Podman state directory for the update's dev-tools image step.
+ */
+const FAKE_PODMAN_STATE = join(
+  home,
+  'fake-podman-state',
+);
+await mkdir(
+  FAKE_PODMAN_STATE,
+  { recursive: true, },
+);
+process.env.MVM_FAKE_PODMAN_DIR = FAKE_PODMAN_STATE;
+process.env.MVM_PODMAN_COMMAND = JSON.stringify([
+  process.execPath,
+  join(
+    import.meta.dirname,
+    'fixture.fake-podman.ts',
+  ),
+],);
 
 // The CLI harness also imports the built package, which reads the home on first load.
 const { templateSession, } = await import('./fixture.cli-harness.ts');

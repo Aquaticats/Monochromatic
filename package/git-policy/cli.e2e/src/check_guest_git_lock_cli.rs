@@ -34,8 +34,7 @@ use crate::check_guest_git_lock_constants::{
 
 /// What:
 ///  The driver's output sink trait.
-///  The sink receives each line as it is written (sibling `String` would only
-///  collect after the process ended).
+///  The sink receives each line as it is written (sibling `String` would only collect after the process ended).
 /// Why:
 ///  The driver reports finished and refused lines through one sink.
 ///
@@ -67,11 +66,9 @@ use crate::check_guest_git_lock_steps::{
 /// What:
 ///  The shared guest driver command parser and option conversion.
 ///  `parse_guest_driver_command` accepts the shared guest flags with clap
-///  (sibling `guest_driver_options` scans the old argv manually and ignores
-///  unknown flags).
+///  (sibling `guest_driver_options` scans the old argv manually and ignores unknown flags).
 /// Why:
-///  The Rust port parses command arguments with clap and keeps the shared
-///  defaults.
+///  The Rust port parses command arguments with clap and keeps the shared defaults.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -85,8 +82,7 @@ use git_policy_cli_container_tests::guest_options_clap::{
 /// What:
 ///  The shared backend resolver from a clap command and its legacy word scan.
 ///  `guest_cli_backend_from_command` resolves the typed command or returns the
-///  shared error (sibling `guest_backend_word_of` reads a post-step word the
-///  clap parser rejected).
+///  shared error (sibling `guest_backend_word_of` reads a post-step word the clap parser rejected).
 /// Why:
 ///  A missing or unknown backend refuses before any log folder or guest step.
 ///
@@ -128,8 +124,7 @@ use git_policy_cli_container_tests::guest_script_host_paths::join_posix;
 
 /// What:
 ///  The typed refusal every driver step returns.
-///  It carries the TypeScript error class name and sentence (sibling
-///  `io::Error` would print only the OS sentence).
+///  It carries the TypeScript error class name and sentence (sibling `io::Error` would print only the OS sentence).
 /// Why:
 ///  The driver catches any step refusal and prints its name and message.
 ///
@@ -154,8 +149,7 @@ use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunne
 
 /// What:
 ///  The chosen guest record passed to every step.
-///  `GuestChosen` owns the parsed name and log folder (sibling `&str` would
-///  borrow from the options record).
+///  `GuestChosen` owns the parsed name and log folder (sibling `&str` would borrow from the options record).
 /// Why:
 ///  The whole-run order and direct steps take the same chosen guest.
 ///
@@ -166,13 +160,10 @@ use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunne
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
 
 /// What:
-///  The map of environment variables for provider records and the backend
-///  default.
-///  `BTreeMap` owns names and values in sorted order (sibling `HashMap` is
-///  unordered).
+///  The map of environment variables for provider records and the backend default.
+///  `BTreeMap` owns names and values in sorted order (sibling `HashMap` is unordered).
 /// Why:
-///  Provider resolution reads `MVM_PROVIDER_RECORDS_DIR` and `HOME` without
-///  changing process-wide state.
+///  Provider resolution reads `MVM_PROVIDER_RECORDS_DIR` and `HOME` without changing process-wide state.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -182,8 +173,7 @@ use std::collections::BTreeMap;
 
 /// What:
 ///  The borrowed filesystem path view for the wrapper package root.
-///  `Path` borrows the caller's path (sibling `PathBuf` would own a copy for
-///  one path join).
+///  `Path` borrows the caller's path (sibling `PathBuf` would own a copy for one path join).
 /// Why:
 ///  The default log path and snapshot source sit below this folder.
 ///

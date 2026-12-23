@@ -1,14 +1,12 @@
 //! What:
 //!  The Cargo,
 //!  rustup,
-//!  Node resolver and dispatch side of the inert gate
-//!  test-container workflow stand-in.
+//!  Node resolver and dispatch side of the inert gate test-container workflow stand-in.
 //! Why:
 //!  Sidecar locks,
 //!  dependency stand-ins,
 //!  vendoring,
-//!  the CachyOS resolver and
-//!  the Clippy toolchain query need scripted offline answers without real
+//!  the CachyOS resolver and the Clippy toolchain query need scripted offline answers without real
 //!  tools or network access.
 //!
 //! In TS you'd write (pseudocode):

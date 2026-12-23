@@ -3,10 +3,8 @@
 //!  dependency stand-ins,
 //!  vendored sources and generated Containerfile.
 //! Why:
-//!  The TypeScript creates the context before the derived base is ensured but
-//!  copies the snapshot after it;
-//!  this module owns that later copy stage and
-//!  reuses the already ported snapshot,
+//!  The TypeScript creates the context before the derived base is ensured but copies the snapshot after it;
+//!  this module owns that later copy stage and reuses the already ported snapshot,
 //!  layered-build and Containerfile helpers.
 //!
 //! In TS you'd write (pseudocode):
@@ -54,8 +52,7 @@ use crate::test_container_workflow_error::TestContainerWorkflowError;
 ///  base ID,
 ///  limits and Cargo program for one context fill.
 /// Why:
-///  Every input of the three copy stages and Containerfile write stays in one
-///  typed record instead of loose arguments.
+///  Every input of the three copy stages and Containerfile write stays in one typed record instead of loose arguments.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -87,8 +84,7 @@ pub struct TestContainerWorkflowContextInput<'a> {
 ///  and writes the generated `Containerfile`.
 /// Why:
 ///  The image build reads only this context,
-///  and a failure leaves the context
-///  guard to remove the partial tree.
+///  and a failure leaves the context guard to remove the partial tree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -110,12 +106,10 @@ pub fn fill_test_container_workflow_context(
 ///
 /// What:
 ///  copies the source snapshot,
-///  writes dependency stand-ins and vendors locked dependencies through the
-///  given child environment,
+///  writes dependency stand-ins and vendors locked dependencies through the given child environment,
 ///  then writes the generated Containerfile.
 /// Why:
-///  the workflow calls this with its local closed PATH so no Cargo query
-///  reaches the calling process's tools.
+///  the workflow calls this with its local closed PATH so no Cargo query reaches the calling process's tools.
 ///
 pub fn fill_test_container_workflow_context_in_environment(
     context: &Path,

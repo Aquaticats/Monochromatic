@@ -2,7 +2,8 @@
 //!  The `missing-link` allow-list branches.
 //! Why:
 //!  A line whose endpoints name the moved folder becomes one line per target folder that uses another folder
-//!  or whose files are used, and one line per target folder beside the moved folder.
+//!  or whose files are used,
+//!  and one line per target folder beside the moved folder.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

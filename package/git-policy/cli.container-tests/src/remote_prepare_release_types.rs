@@ -2,8 +2,7 @@
 //!  The release records and pinned tool releases a rented machine installs.
 //! Why:
 //!  The preparation script,
-//!  gate preparation script and lock reader share these typed inputs instead of
-//!  passing unlabelled release strings.
+//!  gate preparation script and lock reader share these typed inputs instead of passing unlabelled release strings.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

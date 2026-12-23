@@ -43,9 +43,11 @@ pub struct Placing {
 }
 
 /// What:
-///  The files the names reached, their placings and the unplaced paths.
+///  The files the names reached,
+///  their placings and the unplaced paths.
 /// Why:
-///  Both lists are compared, so a name that finds nothing is visible.
+///  Both lists are compared,
+///  so a name that finds nothing is visible.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -13,7 +13,8 @@
 //! // Node fs errors carry name Error and code ENOENT/ENOTDIR/EISDIR
 //! ```
 
-/// `std::fmt` supplies `Display`, the trait that prints an error sentence.
+/// `std::fmt` supplies `Display`,
+/// the trait that prints an error sentence.
 use std::fmt;
 /// `std::io` supplies the operating-system error kind used to pick a Node code.
 use std::io;
@@ -51,7 +52,8 @@ pub enum PlantedEvidenceError {
     },
     /// A Node Error carrying an operating-system detail and optional code.
     Io {
-        /// Node error code such as `ENOENT`, `ENOTDIR` or `EISDIR`.
+        /// Node error code such as `ENOENT`,
+        /// `ENOTDIR` or `EISDIR`.
         code: Option<&'static str>,
         /// The message text,
         /// starting with the code when one exists.
@@ -78,9 +80,12 @@ pub enum PlantedEvidenceError {
 ///
 /// What:
 ///  `verification` and `run` construct refusals,
-///  while `name`, `message`, `code` and `js_string` expose the fields TypeScript callers read.
+///  while `name`,
+///  `message`,
+///  `code` and `js_string` expose the fields TypeScript callers read.
 /// Why:
-///  Fixtures compare `error.name`, `error.code` and `error.message`,
+///  Fixtures compare `error.name`,
+///  `error.code` and `error.message`,
 ///  while logs use `String(error)`.
 impl PlantedEvidenceError {
     /// Build a NativeVerificationError refusal from one sentence.
@@ -139,7 +144,8 @@ impl PlantedEvidenceError {
     /// What:
     ///  Maps the error kind to its Node code and prefixes the message with that code.
     /// Why:
-    ///  Node reports `ENOENT: ...`, `ENOTDIR: ...` and `EISDIR: ...`.
+    ///  Node reports `ENOENT: ...`,
+    ///  `ENOTDIR: ...` and `EISDIR: ...`.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

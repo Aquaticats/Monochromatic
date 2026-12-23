@@ -4,8 +4,7 @@
 //!  step dispatch,
 //!  whole-run step set and log-folder creation.
 //! Why:
-//!  The binary stays thin while this reusable module keeps the captured
-//!  option order,
+//!  The binary stays thin while this reusable module keeps the captured option order,
 //!  backend-before-step validation,
 //!  log folder path and multiple-failure lifecycle testable.
 //!

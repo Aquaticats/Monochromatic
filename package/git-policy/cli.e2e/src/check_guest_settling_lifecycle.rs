@@ -5,8 +5,7 @@
 //!  run the arm and destroy,
 //!  in the shared whole-run order.
 //! Why:
-//!  The TypeScript driver spreads the recipe steps into the shared whole-run
-//!  helper and supplies its own run step.
+//!  The TypeScript driver spreads the recipe steps into the shared whole-run helper and supplies its own run step.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -16,8 +15,7 @@
 /// Import the shared whole-run lifecycle and its traits.
 /// What:
 ///     `GuestRunStepSet`,
-/// `GuestRunReporter` and `run_whole_guest_run` own
-///     step order,
+/// `GuestRunReporter` and `run_whole_guest_run` own step order,
 /// keep-guest and destruction after refusal.
 /// Why:
 ///     The driver reuses the shared lifecycle.

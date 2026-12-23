@@ -1,6 +1,5 @@
 //! What:
-//!  Named TypeScript unit-test cases whose behavior the split dependency uses
-//!  modules own.
+//!  Named TypeScript unit-test cases whose behavior the split dependency uses modules own.
 //! Why:
 //!  Each Rust test mirrors one `it` case from the manifest uses suite or the
 //!  version-bump and repair library suites and replays its captured oracle.
@@ -24,8 +23,7 @@ fn split_dependency_uses_manifest_own_name_lists_program() {
 }
 
 /// TypeScript case:
-/// round 5 does not read done when a lifted library's manifest lists the
-/// program under another key with its `package`.
+/// round 5 does not read done when a lifted library's manifest lists the program under another key with its `package`.
 #[test]
 fn split_dependency_uses_manifest_renamed_key_lists_program() {
     run_case("manifest-use-renamed");
@@ -34,40 +32,35 @@ fn split_dependency_uses_manifest_renamed_key_lists_program() {
 /// TypeScript case:
 /// round 5 does not read done when a lifted library's manifest lists the
 /// program under a key written `workspace = true`,
-/// whose shared entry holds
-/// its `package`.
+/// whose shared entry holds its `package`.
 #[test]
 fn split_dependency_uses_manifest_workspace_entry_lists_program() {
     run_case("manifest-use-workspace");
 }
 
 /// TypeScript case:
-/// round 5 does not read done when a lifted library's manifest lists the
-/// program in `[dev-dependencies]` only.
+/// round 5 does not read done when a lifted library's manifest lists the program in `[dev-dependencies]` only.
 #[test]
 fn split_dependency_uses_manifest_dev_dependency_lists_program() {
     run_case("manifest-use-dev-only");
 }
 
 /// TypeScript case:
-/// round 5 does not read done when a lifted library's manifest lists a
-/// library the order puts below its own.
+/// round 5 does not read done when a lifted library's manifest lists a library the order puts below its own.
 #[test]
 fn split_dependency_uses_manifest_below_library_is_forbidden() {
     run_case("manifest-use-below");
 }
 
 /// TypeScript case:
-/// round 5 reads done when a lifted library's manifest lists a library the
-/// order puts above its own.
+/// round 5 reads done when a lifted library's manifest lists a library the order puts above its own.
 #[test]
 fn split_dependency_uses_manifest_above_library_is_allowed() {
     run_case("manifest-use-above");
 }
 
 /// TypeScript case:
-/// round 5 reads done when a lifted library's manifest lists a crate whose
-/// name only begins with the program's.
+/// round 5 reads done when a lifted library's manifest lists a crate whose name only begins with the program's.
 #[test]
 fn split_dependency_uses_manifest_fuzz_prefix_is_other() {
     run_case("manifest-use-fuzz-package");
@@ -83,8 +76,7 @@ fn split_dependency_uses_manifest_absent_package_has_no_uses() {
 
 /// TypeScript case:
 /// round 5 does not read done when a lifted library's file writes
-/// `extern crate monochromatic_git_policy_cli as program;` and the manifest
-/// lists the program.
+/// `extern crate monochromatic_git_policy_cli as program;` and the manifest lists the program.
 #[test]
 fn split_dependency_uses_manifest_extern_alias_lists_program() {
     run_case("manifest-use-extern-alias");
@@ -123,8 +115,7 @@ fn split_dependency_uses_manifest_spanning_entry_is_unplaced() {
 }
 
 /// TypeScript case:
-/// round 5 does not read done when the shared entry a `workspace = true` key
-/// points at is spread over several lines.
+/// round 5 does not read done when the shared entry a `workspace = true` key points at is spread over several lines.
 #[test]
 fn split_dependency_uses_manifest_shared_spanning_entry_is_unplaced() {
     run_case("manifest-use-shared-spans-lines");
@@ -148,8 +139,7 @@ fn split_dependency_uses_version_bump_lifted_crates_under_level() {
 
 /// TypeScript case:
 /// reports the same library file one level up,
-/// by the row keyed with the
-/// level.
+/// by the row keyed with the level.
 #[test]
 fn split_dependency_uses_version_bump_lifted_crates_one_level_up() {
     run_case("lifted-crates-typescript-version-bump-one-level-up");
@@ -166,16 +156,14 @@ fn split_dependency_uses_version_bump_lifted_crates_no_program() {
 
 /// TypeScript case:
 /// reads no library file in a tree that holds none,
-/// which the first case
-/// refuses.
+/// which the first case refuses.
 #[test]
 fn split_dependency_uses_version_bump_lifted_crates_no_library_file() {
     run_case("lifted-crates-typescript-version-bump-no-library-file");
 }
 
 /// TypeScript case:
-/// reports a lifted library file that names a program module by the program
-/// crate's name.
+/// reports a lifted library file that names a program module by the program crate's name.
 #[test]
 fn split_dependency_uses_version_bump_lifted_crates_lifted_file() {
     run_case("lifted-crates-typescript-version-bump-lifted-file");
@@ -191,8 +179,7 @@ fn split_dependency_uses_repair_lifted_crates_under_level() {
 
 /// TypeScript case:
 /// reports the same library test file one level up,
-/// by the row keyed with the
-/// level.
+/// by the row keyed with the level.
 #[test]
 fn split_dependency_uses_repair_lifted_crates_one_level_up() {
     run_case("lifted-crates-typescript-repair-one-level-up");
@@ -209,8 +196,7 @@ fn split_dependency_uses_repair_lifted_crates_no_program() {
 
 /// TypeScript case:
 /// reads no library test file in a tree that holds none,
-/// which the first case
-/// refuses.
+/// which the first case refuses.
 #[test]
 fn split_dependency_uses_repair_lifted_crates_no_library_file() {
     run_case("lifted-crates-typescript-repair-no-library-file");
@@ -218,8 +204,7 @@ fn split_dependency_uses_repair_lifted_crates_no_library_file() {
 
 /// TypeScript case:
 /// reads the library's test file in its own package,
-/// and reports the program
-/// crate's name it writes.
+/// and reports the program crate's name it writes.
 #[test]
 fn split_dependency_uses_repair_lifted_crates_lifted_file() {
     run_case("lifted-crates-typescript-repair-lifted-file");

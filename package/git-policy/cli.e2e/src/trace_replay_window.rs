@@ -41,8 +41,7 @@ use crate::seeded_random_number_text::javascript_number_to_string;
 /// Import the committed trace boundary this planner reads.
 /// What:
 ///     `TraceReplayTrace`,
-/// `TraceReplayCommitShape` and `TraceReplayShapeMode`
-///     are the replay path's typed view of the miner's records.
+/// `TraceReplayCommitShape` and `TraceReplayShapeMode` are the replay path's typed view of the miner's records.
 /// Why:
 ///     The boundary keeps miner parsing and validation outside this planner.
 ///

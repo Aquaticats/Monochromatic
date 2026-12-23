@@ -1,5 +1,6 @@
 //! What:
-//!  The folder graph a move writes its allow-list lines against, its loop walk and its line counts.
+//!  The folder graph a move writes its allow-list lines against,
+//!  its loop walk and its line counts.
 //! Why:
 //!  Reconciliation needs the folders each file stands in after the move,
 //!  the uses between them and the files that prove each use.
@@ -41,7 +42,8 @@ use crate::source_move_allow_text::{
     without_the_src_prefix,
 };
 
-/// The folder one `crate::` path reaches, and the prefix that names it.
+/// The folder one `crate::` path reaches,
+/// and the prefix that names it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -62,7 +64,8 @@ fn folder_reached_by(
     return None;
 }
 
-/// The folders of the crate after the move, each use between them and its proof.
+/// The folders of the crate after the move,
+/// each use between them and its proof.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -186,7 +189,8 @@ pub fn post_move_folder_graph(
     };
 }
 
-/// Whether one folder reaches another, making the use part of a loop.
+/// Whether one folder reaches another,
+/// making the use part of a loop.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -218,7 +222,8 @@ pub fn reaches_back(
     return false;
 }
 
-/// Every `uses/` link the tree holds now, each by its path under the crate root.
+/// Every `uses/` link the tree holds now,
+/// each by its path under the crate root.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -241,7 +246,9 @@ pub fn link_paths_now(crate_root: &Path) -> Result<Vec<String>, std::io::Error> 
     return Ok(results);
 }
 
-/// The values of one list, each kept once, in their original order.
+/// The values of one list,
+/// each kept once,
+/// in their original order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -251,7 +258,8 @@ pub fn first_of_each(values: &[String]) -> Vec<String> {
     return keep_first_of_each(values);
 }
 
-/// Every added line the list now holds that it did not hold before, each once.
+/// Every added line the list now holds that it did not hold before,
+/// each once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -277,7 +285,8 @@ pub fn report_added_lines(
     return reported;
 }
 
-/// The count of each first word in one list, keys in code-unit order.
+/// The count of each first word in one list,
+/// keys in code-unit order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

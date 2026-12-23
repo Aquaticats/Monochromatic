@@ -1,7 +1,6 @@
 //! What:
 //!  Preparing the gate image build context and building,
-//!  inspecting and cleaning up
-//!  the test image over the live base layer.
+//!  inspecting and cleaning up the test image over the live base layer.
 //! Why:
 //!  This is the image segment of `test-native-container.ts` in its recorded order,
 //!  with the context guard held until the run ends.

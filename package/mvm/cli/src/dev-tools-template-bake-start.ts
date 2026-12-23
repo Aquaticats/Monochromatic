@@ -1,16 +1,9 @@
 /**
- Starts one local dev-tools template bake in a transient user unit of its own,
- so it outlives the create that started it and never holds that create up.
-
- The unit is started with `systemd-run --user --unit=... --collect`, the same
- way the Google Cloud backend starts a stored-image bake and the libvirt session
- daemon is started. A fixed unit name per image gives one bake at a time for
- that image, also when several creates start together; `--collect` unloads the
- unit once it ends so a later failed bake can be tried again.
-
- Both local template writers (Windows and Ubuntu) share this module.
-
- @module
+ Starting one local libvirt dev-tools template bake in a transient user unit of
+ its own, so it survives the create that started it and never holds that create
+ up. One fixed unit name with `--collect` keeps one bake per backend at a time,
+ and the bake stays in the background until the daily update or a later create
+ uses the template it publishes.
  */
 
 import { spawn as startProcess, } from 'node:child_process';
@@ -20,72 +13,41 @@ import {
   join,
 } from 'node:path';
 
+import { VM_PREFIX, } from './config.ts';
+import { DEV_TOOLS_LOCK_ROOT_ENV, } from './dev-tools-image.ts';
+import { LOWEST_PRIORITY_OF_A_BAKE_UNIT, } from './priority-of-an-image-bake.ts';
+
 //region Constants
 
 /**
- Environment `systemd-run` itself runs under: one language for its error
- messages, as the session daemon start uses.
+ Name of the transient user unit one local dev-tools template bake runs in,
+ without `.service`.
+ */
+export const DEV_TOOLS_TEMPLATE_BAKE_UNIT: string = `${VM_PREFIX}libvirt-dev-tools-template-bake`;
+
+/**
+ Environment keys the create passes into the unit's process, because a user
+ unit inherits the user manager's environment rather than this process's own.
+ */
+const PASSED_ENVIRONMENT_KEYS: readonly string[] = [
+  'HOME',
+  'PATH',
+  'XDG_CACHE_HOME',
+  'XDG_RUNTIME_DIR',
+  'DBUS_SESSION_BUS_ADDRESS',
+  'MVM_VIRSH_COMMAND',
+  'MVM_QEMU_IMG_COMMAND',
+  'MVM_FAKE_VIRSH_DIR',
+  'MVM_FAKE_VM_SESSION_ROOT',
+];
+
+/**
+ Environment `systemd-run` itself runs under, with one language for its error
+ messages.
  */
 const SYSTEMD_RUN_ENV = { LC_ALL: 'C', } as const;
 
-/**
- Slice the transient bake unit runs in: the user slice this machine's agent
- automation allows transient units to enter.
- */
-const BAKE_UNIT_SLICE = 'agent.slice';
-
-/**
- Processor share the bake unit gets: the bake guest itself has 4 vCPUs, and
- the 443-second Server Core bake ran in this share.
- */
-const BAKE_UNIT_CPU_QUOTA = '400%';
-
-/**
- Memory the bake unit gets: the host work is Node and `qemu-img convert`, while
- the bake guest has its own 6 GiB allocation, as the measured bakes showed.
- */
-const BAKE_UNIT_MEMORY_MAX = '4G';
-
-/**
- Task limit of the bake unit: Node and its `qemu-img convert` child need far
- fewer, as the measured bakes showed.
- */
-const BAKE_UNIT_TASKS_MAX = '1024';
-
-/**
- Whole-unit deadline in seconds: the install script has a thirty-minute
- timeout, and the measured bakes finished in 443 and 345 seconds.
- */
-const BAKE_UNIT_RUNTIME_MAX_SEC = '1800';
-
 //endregion Constants
-
-//region Shapes
-
-/**
- What one attempt to start a background bake answered.
-
- @example
- ```ts
- const outcome = await startDevToolsTemplateBake({ entryArgs: ['bake-windows-dev-tools'], environment: {}, rl, unitName: 'mvm-windows-dev-tools-bake-windows' });
- ```
- */
-export type DevToolsTemplateBakeStartOutcome =
-  | {
-    /**
-     A unit start was spawned; the bake runs beside the caller.
-     */
-    readonly started: true;
-  }
-    | {
-      /**
-       No unit could be started, with the reason a person can act on.
-       */
-      readonly reason: string;
-      readonly started: false;
-    };
-
-//endregion Shapes
 
 //region Path lookup
 
@@ -102,17 +64,9 @@ export type DevToolsTemplateBakeStartOutcome =
  ```
  */
 async function executableOnPath(name: string,): Promise<string> {
-  /**
-   This process's `PATH`, absent when unset.
-   */
-  const { PATH: pathText, } = process.env;
-  if (pathText === undefined)
-    return '';
-  /**
-   Directories named by this process's `PATH`.
-   */
-  const directories = pathText.split(delimiter,);
-  for (const directory of directories) {
+  for (const directory of (process.env
+    .PATH
+    ?? '').split(delimiter,)) {
     if (directory === '')
       continue;
     /**
@@ -137,64 +91,97 @@ async function executableOnPath(name: string,): Promise<string> {
 
 //endregion Path lookup
 
+//region Lines
+
+/**
+ One line a create logs when no dev-tools template stands, naming the plain
+ template it uses and whether the background bake started.
+
+ @param plainTemplatePath - plain template the create uses
+
+ @param root - folder holding the caller's lock
+
+ @param started - whether the background bake unit started
+
+ @returns one line with no newline
+
+ @example
+ ```ts
+ devToolsPlainFallbackLine({ plainTemplatePath: '/images/template-ubuntu-2026-12-23T00-00-00.000Z.qcow2', root: '/work', started: true });
+ ```
+ */
+export function devToolsPlainFallbackLine({
+  plainTemplatePath,
+  root,
+  started,
+}: {
+  readonly plainTemplatePath: string;
+  readonly root: string;
+  readonly started: boolean;
+},): string {
+  /**
+   What the line says about the plain template.
+   */
+  const head = `no dev-tools template stands for ${root}, so this create uses the plain template ${plainTemplatePath}`;
+  return started
+    ? `${head} and started a dev-tools template bake in the background unit ${DEV_TOOLS_TEMPLATE_BAKE_UNIT}.service`
+    : `${head}; the dev-tools template bake could not start`;
+}
+
+//endregion Lines
+
 //region Starting
 
 /**
  Starts one dev-tools template bake as a transient user unit and answers at
- once, never waiting for the bake.
+ once, never waiting for the bake or for `systemd-run`.
 
- @param entryArgs - arguments after this mvm script path, such as the hidden bake subcommand
+ @param root - folder holding the caller's lock; the baked template is named for its recipe
 
- @param environment - variables the unit receives with `--setenv=`, because a user unit inherits the user manager's environment and not this process's own
+ @param rl - logger the start reports failures through at debug level
 
- @param rl - logger the start reports failures through
-
- @param unitName - fixed transient unit name, without `.service`, whose name gives one bake per image
-
- @returns whether a unit start was spawned, or why none could be started
+ @returns whether a unit start was spawned; false when `systemd-run` or the entry path is missing
 
  @example
  ```ts
- await startDevToolsTemplateBake({ entryArgs: ['bake-windows-dev-tools'], environment: { HOME: '/home/me' }, rl, unitName: 'mvm-windows-dev-tools-bake-windows' });
+ await startDevToolsTemplateBake({ rl, root: '/work/monochromatic' });
  ```
  */
 export async function startDevToolsTemplateBake({
-  entryArgs,
-  environment,
   rl,
-  unitName,
+  root,
 }: {
-  readonly entryArgs: readonly string[];
-  readonly environment: Readonly<Record<string, string>>;
-  readonly rl: { readonly debug: (message: string,) => void; };
-  readonly unitName: string;
-},): Promise<DevToolsTemplateBakeStartOutcome> {
+  readonly rl: {
+    readonly debug: (message: string,) => void;
+  };
+  readonly root: string;
+},): Promise<boolean> {
   /**
    Script that runs this mvm command, which the unit starts.
    */
   const entry = process.argv[1] ?? '';
   if (entry === '') {
-    return {
-      reason: 'this mvm command has no script path to run in a unit',
-      started: false,
-    };
+    rl.debug('the dev-tools template bake could not start: this mvm command has no script path to run in a unit',);
+    return false;
   }
   /**
    Absolute path of `systemd-run` on this process's `PATH`, or empty text.
    */
   const systemdRun = await executableOnPath('systemd-run',);
   if (systemdRun === '') {
-    return {
-      reason: 'systemd-run is not on PATH',
-      started: false,
-    };
+    rl.debug('the dev-tools template bake could not start: systemd-run is not on PATH, so no unit can outlive this command',);
+    return false;
   }
   /**
    Environment settings the unit receives.
    */
   const passedEnvironment: string[] = [];
-  for (const [key, value,] of Object.entries(environment,)) {
-    if (value === '')
+  for (const key of PASSED_ENVIRONMENT_KEYS) {
+    /**
+     Value this process holds for the key, when any.
+     */
+    const value = process.env[key];
+    if ((value === undefined) || (value === ''))
       continue;
     passedEnvironment.push(`--setenv=${key}=${value}`,);
   }
@@ -203,18 +190,17 @@ export async function startDevToolsTemplateBake({
    */
   const args = [
     '--user',
-    `--slice=${BAKE_UNIT_SLICE}`,
-    `--unit=${unitName}`,
+    `--unit=${DEV_TOOLS_TEMPLATE_BAKE_UNIT}`,
     '--collect',
+    ...LOWEST_PRIORITY_OF_A_BAKE_UNIT,
     '--expand-environment=no',
-    `--property=CPUQuota=${BAKE_UNIT_CPU_QUOTA}`,
-    `--property=MemoryMax=${BAKE_UNIT_MEMORY_MAX}`,
-    `--property=TasksMax=${BAKE_UNIT_TASKS_MAX}`,
-    `--property=RuntimeMaxSec=${BAKE_UNIT_RUNTIME_MAX_SEC}`,
     ...passedEnvironment,
+    `--setenv=${DEV_TOOLS_LOCK_ROOT_ENV}=${root}`,
     process.execPath,
     entry,
-    ...entryArgs,
+    '--backend',
+    'libvirt',
+    'bake-dev-tools-template',
   ];
   /**
    Detached `systemd-run` child, whose streams this command does not hold.
@@ -238,7 +224,7 @@ export async function startDevToolsTemplateBake({
     },
   );
   child.unref();
-  return { started: true, };
+  return true;
 }
 
 //endregion Starting

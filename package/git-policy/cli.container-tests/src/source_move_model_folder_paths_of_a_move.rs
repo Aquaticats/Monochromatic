@@ -1,8 +1,8 @@
 //! What:
 //!  The target folder maps and nested-folder rewrite pairs a move plans.
 //! Why:
-//!  Rewrites and widening read each target folder's path, module path and
-//!  placed file folder from one set of maps,
+//!  Rewrites and widening read each target folder's path,
+//!  module path and placed file folder from one set of maps,
 //!  and a nested folder's whole path is rewritten once per folder.
 //!  Captured from `package/git-policy/cli/bin/native-source-folder-move-the-folder-paths-of-a-move.ts`.
 //!
@@ -15,7 +15,8 @@
 use serde::Serialize;
 /// Import the placement records the maps read.
 use crate::source_placement::FilePlacement;
-/// Import the moved path, rewrite and module-prefix records and helper.
+/// Import the moved path,
+/// rewrite and module-prefix records and helper.
 use crate::source_move_model_boundaries::FolderModulePaths;
 use crate::source_move_model_node_paths::node_relative;
 use crate::source_move_model_path_of_each_move::module_prefix_of;
@@ -29,7 +30,8 @@ use std::collections::BTreeMap;
 /// What:
 ///  The maps a move reads a placed file's folders from.
 /// Why:
-///  One record carries the target folder paths, module paths,
+///  One record carries the target folder paths,
+///  module paths,
 ///  each file's folder and each moved file's new path.
 ///
 /// In TS you'd write (pseudocode):
@@ -65,7 +67,8 @@ pub struct FolderMapsInput<'a> {
 /// What:
 ///  The path each target folder has after the move and each placed file's folders.
 /// Why:
-///  Rewrites, widening and the write plan all read these four maps.
+///  Rewrites,
+///  widening and the write plan all read these four maps.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -121,7 +124,8 @@ pub struct NestedFolderRewritesInput<'a> {
 }
 
 /// What:
-///  The whole path of every folder standing inside the moved folder, once per folder.
+///  The whole path of every folder standing inside the moved folder,
+///  once per folder.
 /// Why:
 ///  A brace group naming several re-exports writes the folder's path and no module of it,
 ///  so the folder's own path needs its rewrite pair.

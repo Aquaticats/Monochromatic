@@ -4,8 +4,7 @@
 
 Unapproved and non-final reference capture for issue 6360.
 
-The capture records TypeScript behavior of
-`package/git-policy/cli/e2e/process-fixture.ts`
+The capture records TypeScript behavior of `package/git-policy/cli/e2e/process-fixture.ts`
 before the Rust port of that module.
 The owner has not accepted the Rust port or these fixtures.
 This page states what was done,
@@ -59,12 +58,10 @@ Outputs were written as `JSON.stringify(value, null, 2)` plus one newline.
 Only these values were normalized:
 
 - `durationMs` becomes `"<duration>"` because wall clock time varies between runs.
-  The fixture keeps the field so the Rust comparison can check that the process
-  reports a rounded nonnegative duration.
+  The fixture keeps the field so the Rust comparison can check that the process reports a rounded nonnegative duration.
 - The disposable scratch root becomes `"<root>"`.
 - The child program path becomes `"<program>"`.
-  The exact `FixtureCommandError` message format keeps the path placeholder in
-  `runChecked` and `runBytes` failures.
+  The exact `FixtureCommandError` message format keeps the path placeholder in `runChecked` and `runBytes` failures.
 - The held descendant case replaces its two marker paths with `"<root>/..."`.
   The descendant writes the second marker only after the leader is gone,
   so the check that the outcome is still unsettled does not race the leader's exit.
@@ -78,8 +75,7 @@ machine identifier or runtime duration appears in either fixture.
 
 The capture driver was a scratch Node TypeScript script and is not committed.
 
-1. Write a disposable executable child program that covers the modes named by
-   the fixture arguments,
+1. Write a disposable executable child program that covers the modes named by the fixture arguments,
    among them `emit`,
    `fail`,
    `stdin-echo`,
@@ -92,14 +88,11 @@ The capture driver was a scratch Node TypeScript script and is not committed.
    `holder` and `touch-after`.
    The holder descendant must check that its parent PID is gone before writing
    the leader-gone marker and must inherit the leader's stdout and stderr.
-2. Import `package/git-policy/cli/e2e/process-fixture.ts` directly with Node's
-   type stripping.
-3. Run every row with a complete environment map and the disposable child
-   program path,
+2. Import `package/git-policy/cli/e2e/process-fixture.ts` directly with Node's type stripping.
+3. Run every row with a complete environment map and the disposable child program path,
    normalizing only the fields listed above.
 4. Serialize each document with two-space indentation and a trailing newline.
-5. Run the driver twice in separate Node processes and compare both output
-   folders with `diff -r`.
+5. Run the driver twice in separate Node processes and compare both output folders with `diff -r`.
 
 ## Limitations
 
@@ -109,12 +102,9 @@ The capture driver was a scratch Node TypeScript script and is not committed.
   It pins the `timeout` word and its ordering,
   not the elapsed duration.
 - Filesystem refusals cover `EISDIR` and `ENOTDIR`.
-  Permission-denied checks are omitted because they depend on the account the
-  tests run as.
-- `runBytes` with a missing command is omitted because the TypeScript spawns the
-  child without a spawn-error listener,
+  Permission-denied checks are omitted because they depend on the account the tests run as.
+- `runBytes` with a missing command is omitted because the TypeScript spawns the child without a spawn-error listener,
   so Node reports an uncaught exception rather than a rejected promise.
 - The `waitForMarker` timeout row injects a short duration.
-  The Rust test pins the `timeout` word and its order against a marker and a
-  settled predicate,
+  The Rust test pins the `timeout` word and its order against a marker and a settled predicate,
   not the wall time of the poll loop.

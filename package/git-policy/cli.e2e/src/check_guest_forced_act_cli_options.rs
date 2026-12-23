@@ -2,14 +2,11 @@
 //!
 //! What:
 //!  Parses the step word and the shared flags with `clap`,
-//!  keeps the first
-//!  occurrence of each repeated flag as the legacy scan did,
-//!  and adds the
-//!  driver's `--image` and `--kernel-release` flags.
+//!  keeps the first occurrence of each repeated flag as the legacy scan did,
+//!  and adds the driver's `--image` and `--kernel-release` flags.
 //! Why:
 //!  The driver keeps its existing step and shared flags,
-//!  its `--name` and
-//!  `--log-dir` defaults and its extra recipe flags while clap rejects a
+//!  its `--name` and `--log-dir` defaults and its extra recipe flags while clap rejects a
 //!  mistyped flag or missing value before any guest step.
 //!
 //! In TS you'd write (pseudocode):
@@ -33,8 +30,7 @@ use std::path::PathBuf;
 ///  with repeated flags kept in order.
 /// Why:
 ///  The legacy driver reads the first occurrence of each flag,
-///  so an appended
-///  list lets the conversion choose it.
+///  so an appended list lets the conversion choose it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -82,8 +78,7 @@ pub struct ForcedActFlags {
 ///  One parsed driver command:
 ///  the step word and the parsed flags.
 /// Why:
-///  The legacy driver takes the first word as its step even when it begins
-///  with a hyphen.
+///  The legacy driver takes the first word as its step even when it begins with a hyphen.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -102,8 +97,7 @@ pub struct ForcedActCommand {
 ///  The driver's parsed options and its extra recipe flags.
 /// Why:
 ///  The shared steps take `GuestDriverOptions`,
-///  while the recipe steps also
-///  need `--image` and `--kernel-release`.
+///  while the recipe steps also need `--image` and `--kernel-release`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

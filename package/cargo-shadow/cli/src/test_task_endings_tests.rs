@@ -376,7 +376,7 @@ if [ \"$kind\" = list ]; then\n\
   exit 0\n\
 fi\n\
 if [ \"$kind\" = question ]; then\n\
-  if [ \"$CARGO_SHADOW_TEST_TASK_STANDIN\" = delegated ]; then\n\
+  if [ \"$CARGO_SHADOW_TEST_TASK_STANDIN\" = delegated ] || [ \"$CARGO_SHADOW_TEST_TASK_STANDIN\" = delegated-left-out ]; then\n\
     printf 'Summary [   0.010s] 1 test run: 1 passed, 0 failed, 0 skipped\\n'\n\
     exit 0\n\
   fi\n\
@@ -386,12 +386,24 @@ if [ \"$kind\" = question ]; then\n\
   exit {failed}\n\
 fi\n\
 if [ \"$kind\" = whole ]; then\n\
+  if [ \"$CARGO_SHADOW_TEST_TASK_STANDIN\" = delegated-left-out ]; then\n\
+    printf '        FAIL [   0.010s] (   1/4) fake {question}\\n'\n\
+    printf '        FAIL [   0.010s] (   2/4) fake {other}\\n'\n\
+    printf '{prefix}{question}]: {reason}\\n'\n\
+    printf '{prefix}{other}]: {reason}\\n'\n\
+    printf '{prefix}a_control_that_printed_the_line_and_passed]: {reason}\\n'\n\
+    printf 'Summary [   0.010s] 4 tests run: 2 passed, 2 failed, 0 skipped\\n'\n\
+    exit {failed}\n\
+  fi\n\
   printf 'Summary [   0.010s] 4 tests run: 4 passed, 0 failed, 0 skipped\\n'\n\
   exit 0\n\
 fi\n\
 if [ \"$kind\" = learned ]; then\n\
+  printf '        FAIL [   0.010s] (   1/4) fake {question}\\n'\n\
+  printf '        FAIL [   0.010s] (   2/4) fake {other}\\n'\n\
   printf '{prefix}{question}]: {reason}\\n'\n\
   printf '{prefix}{other}]: {reason}\\n'\n\
+  printf '{prefix}a_control_that_printed_the_line_and_passed]: {reason}\\n'\n\
   printf 'Summary [   0.010s] 4 tests run: 2 passed, 2 failed, 0 skipped\\n'\n\
   exit {failed}\n\
 fi\n\
@@ -884,6 +896,36 @@ fn a_whole_run_that_passed_ends_with_zero() {
     // assertTheEnding(ran, 0);
     // ```
     assert_the_ending(&ran, 0);
+}
+
+/// What:
+/// `fn a_delegated_run_that_left_out_failed_tests_keeps_the_suite_accounting_exact()` drives the gate path where the host
+/// answers the question with 0,
+/// two tests fail by naming themselves not run,
+/// and a passing control prints the same wording.
+/// Why:
+/// The push-check task on GitHub's runner takes this path;
+/// a passing control that prints the not-run line must not be listed as left out or count toward the accounting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('accepts a delegated run that left out exactly the failed not-run tests', () => { ... });
+/// ```
+#[test]
+fn a_delegated_run_that_left_out_failed_tests_keeps_the_suite_accounting_exact() {
+    let ran: Ran = run_the_task_for(
+        "//package/cargo-shadow/cli:test:push-check",
+        "delegated-left-out",
+        false,
+    );
+    assert_the_ending(&ran, 0);
+    assert!(
+        ran.stderr.contains("2 tests will not run here")
+            && !ran.stderr.contains("a_control_that_printed_the_line_and_passed")
+            && ran.stderr.contains("the push-check task accepts"),
+        "the delegated run did not leave out exactly the failed not-run tests or did not accept them; the run wrote:\n{}",
+        ran.stderr
+    );
 }
 
 /// What:

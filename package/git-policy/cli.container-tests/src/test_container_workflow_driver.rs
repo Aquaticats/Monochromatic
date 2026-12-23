@@ -1,12 +1,9 @@
 //! What:
-//!  The production binding of the gate test-container workflow to one
-//!  checkout,
+//!  The production binding of the gate test-container workflow to one checkout,
 //!  working directory and process environment.
 //! Why:
-//!  The runnable `run_test_container` binary is a thin wrapper over this
-//!  callable body,
-//!  and tests drive the same body through the binary with a
-//!  local environment and disposable repository roots.
+//!  The runnable `run_test_container` binary is a thin wrapper over this callable body,
+//!  and tests drive the same body through the binary with a local environment and disposable repository roots.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -62,10 +59,8 @@ fn subject_directory_of(working_directory: &Path) -> PathBuf {
 /// What:
 ///  reads this process's environment,
 ///  derives the subject package,
-///  package and repository roots from the
-///  working directory or checkout,
-///  and calls the public workflow with the production program words and
-///  default check bounds.
+///  package and repository roots from the working directory or checkout,
+///  and calls the public workflow with the production program words and default check bounds.
 /// Why:
 ///  The binary and any production caller share one binding without a stub.
 ///

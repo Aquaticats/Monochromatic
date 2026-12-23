@@ -24,8 +24,7 @@ use crate::concurrent_report_ledger::WorkloadLedger;
 use crate::concurrent_report_ledger_model::AttemptRecord;
 /// Import the worker process and repository traits.
 /// What:
-///     `ConcurrentWorkerProcess` runs wrapper commands and
-///     `ConcurrentWorkerRepository` supplies repository metadata.
+///     `ConcurrentWorkerProcess` runs wrapper commands and `ConcurrentWorkerRepository` supplies repository metadata.
 /// Why:
 ///     This runner stays parameterized over the existing worker interfaces.
 ///

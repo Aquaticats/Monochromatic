@@ -3,8 +3,7 @@
 //!
 //! What:
 //!  Reads the committed reference fixtures,
-//!  materializes one disposable case
-//!  folder with native stand-in links and compares normalized results.
+//!  materializes one disposable case folder with native stand-in links and compares normalized results.
 //! Why:
 //!  The captured TypeScript cases and the Rust driver run on the same inputs
 //!  with a fixed PATH and one disposable folder per case.

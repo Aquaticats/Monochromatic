@@ -2,8 +2,7 @@
 //!  The four dead `uses/` links and round nine's allow-list count cases.
 //! Why:
 //!  The TypeScript cases assert both this checkout's own absence of the four
-//!  links and lines and that round nine counts exactly the allow-list entries
-//!  it reads,
+//!  links and lines and that round nine counts exactly the allow-list entries it reads,
 //!  reading done only when the list is empty.
 //!
 //! In TS you'd write (pseudocode):
@@ -60,8 +59,7 @@ const ZERO_ALLOW_LIST_TEXT: &str = "# A folder allow list with no entry.\n";
 /// What:
 ///  How many findings round nine's sentence says the allow list still tolerates.
 /// Why:
-///  The TypeScript control reads the first number of the reason and treats a
-///  non-number such as `no` as zero.
+///  The TypeScript control reads the first number of the reason and treats a non-number such as `no` as zero.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -100,8 +98,7 @@ fn write_allow_list(
 
 /// TypeScript case:
 /// the four dead uses/ links stand in no folder,
-/// and the allow list holds no
-/// line for them.
+/// and the allow list holds no line for them.
 #[test]
 fn the_four_dead_uses_links_are_absent_and_their_allow_list_lines_are_gone() {
     let root: PathBuf = repository_root();
@@ -126,8 +123,7 @@ fn the_four_dead_uses_links_are_absent_and_their_allow_list_lines_are_gone() {
 
 /// TypeScript case:
 /// round 9 counts the data lines of the allow list,
-/// and four more with the
-/// four dead lines written back.
+/// and four more with the four dead lines written back.
 #[test]
 fn round_nine_counts_allow_list_entries_and_reads_done_only_with_no_entry() {
     let captured: Value = read_fixture_json("captured.json");

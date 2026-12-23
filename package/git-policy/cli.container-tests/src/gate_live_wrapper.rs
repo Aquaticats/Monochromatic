@@ -1,10 +1,8 @@
 //! What:
 //!  The live implementation of the gate checks wrapper layers.
 //! Why:
-//!  The standalone `check_wrapper` executable binds these layers instead of
-//!  refusing every operation,
-//!  so its pair command drives the assembled gate entry point and its other commands
-//!  drive the real base,
+//!  The standalone `check_wrapper` executable binds these layers instead of refusing every operation,
+//!  so its pair command drives the assembled gate entry point and its other commands drive the real base,
 //!  command and selection implementations.
 //!
 //! In TS you'd write (pseudocode):
@@ -91,8 +89,7 @@ impl TestBaseLayers for LiveWrapper {
     /// Delegate one base image command to the live base layer.
     ///
     /// What:
-    ///  runs the synchronous base command on a plain thread when the caller is
-    ///  inside a tokio runtime,
+    ///  runs the synchronous base command on a plain thread when the caller is inside a tokio runtime,
     ///  because the shared base runner builds its own current-thread runtime;
     ///  its sibling calling the base directly would panic under a runtime context.
     /// Why:

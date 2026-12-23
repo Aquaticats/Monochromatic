@@ -1,4 +1,5 @@
-//! Compare host commands, recipe steps and the snapshot push with captured cases.
+//! Compare host commands,
+//! recipe steps and the snapshot push with captured cases.
 
 use crate::support;
 

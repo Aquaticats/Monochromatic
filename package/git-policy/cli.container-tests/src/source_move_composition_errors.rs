@@ -2,8 +2,7 @@
 //!  Maps every sibling source-move error family into the sweep boundary failure.
 //! Why:
 //!  The composition layer joins readers,
-//!  planners and appliers whose error types
-//!  differ,
+//!  planners and appliers whose error types differ,
 //!  while the three commands and callbacks branch on `SweepFailure`.
 //!  Refusals and placement data stay caught;
 //!  other failures stay rethrown.

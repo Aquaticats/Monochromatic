@@ -3,8 +3,7 @@
 //! Why:
 //!  JavaScript whitespace,
 //!  number spelling,
-//!  negative-zero rounding and empty optional fields
-//!  need direct controls in addition to the fixture replay.
+//!  negative-zero rounding and empty optional fields need direct controls in addition to the fixture replay.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

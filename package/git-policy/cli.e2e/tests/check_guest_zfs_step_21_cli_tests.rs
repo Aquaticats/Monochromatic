@@ -43,29 +43,27 @@ use std::process::{
     Output,
 };
 
-/// The fixed stand-in executable used for successful inert commands.
 /// What:
-///  `TRUE_PROGRAM` is the system `true` executable (sibling shell builtin is unavailable to `Command`).
+///  The exit status of a stand-in whose work succeeds.
 /// Why:
-///  A symlink under the case's fixed PATH gives the driver an inert zero-status program.
+///  The driver reads zero as success.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const TRUE_PROGRAM = '/usr/bin/true';
+/// const SUCCEEDS = 0;
 /// ```
-const TRUE_PROGRAM: &str = "/usr/bin/true";
+const SUCCEEDS: u8 = 0;
 
-/// The fixed stand-in executable used for failed inert commands.
 /// What:
-///  `FALSE_PROGRAM` is the system `false` executable (sibling shell builtin is unavailable to `Command`).
+///  The exit status of a stand-in whose work fails.
 /// Why:
-///  A symlink under the case's fixed PATH gives the driver an inert nonzero-status program.
+///  The driver reads any other status as a failure.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const FALSE_PROGRAM = '/usr/bin/false';
+/// const FAILS = 1;
 /// ```
-const FALSE_PROGRAM: &str = "/usr/bin/false";
+const FAILS: u8 = 1;
 
 /// Run the driver binary with a fixed disposable environment.
 /// What:
@@ -105,7 +103,7 @@ fn run_binary(
     // ```
     command.env_clear();
     // Put the case bin folder first on the fixed PATH.
-    // Why: Stand-in links named `node` or `mvm` are found before system programs.
+    // Why: Stand-ins named `node` or `mvm` are found before system programs.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -195,7 +193,7 @@ fn create_step_runs_the_inert_recipe_and_makes_owner_only_logs() {
     // ```ts
     // symlinkSync('/usr/bin/true', join(caseDir, 'bin', 'node'));
     // ```
-    let _linked: std::path::PathBuf = support_cli_stand_in::link_stand_in(case_dir, "node", TRUE_PROGRAM);
+    let _linked: std::path::PathBuf = support_cli_stand_in::install_stand_in(case_dir, "node", SUCCEEDS);
     // Build the log folder and command words.
     // Why: The caller passes the same shared flags as the TypeScript driver.
     //
@@ -268,7 +266,7 @@ fn recipe_failure_prints_the_guest_driver_error() {
     // ```ts
     // symlinkSync('/usr/bin/false', join(caseDir, 'bin', 'node'));
     // ```
-    let _linked: std::path::PathBuf = support_cli_stand_in::link_stand_in(case_dir, "node", FALSE_PROGRAM);
+    let _linked: std::path::PathBuf = support_cli_stand_in::install_stand_in(case_dir, "node", FAILS);
     // Invoke prepare with the disposable log folder.
     // Why: The caller reads the refusal sentence on stderr.
     //
@@ -480,7 +478,7 @@ fn tools_shared_folder_failure_prints_the_plain_error() {
     // ```ts
     // symlinkSync('/usr/bin/false', join(caseDir, 'bin', 'mvm'));
     // ```
-    let _linked: std::path::PathBuf = support_cli_stand_in::link_stand_in(case_dir, "mvm", FALSE_PROGRAM);
+    let _linked: std::path::PathBuf = support_cli_stand_in::install_stand_in(case_dir, "mvm", FAILS);
     // Invoke the tools step on the ovh backend.
     // Why: Ovh makes its shared folder before pushing scripts.
     //

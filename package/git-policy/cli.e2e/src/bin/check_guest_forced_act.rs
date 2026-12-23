@@ -2,8 +2,7 @@
 //!
 //! What:
 //!  Parses the step and its flags,
-//!  resolves the backend and dispatches one
-//!  driver step over the shared guest execution runner.
+//!  resolves the backend and dispatches one driver step over the shared guest execution runner.
 //! Why:
 //!  This is the runnable replacement for `e2e/forced-act-guest.ts`,
 //!  keeping its steps,

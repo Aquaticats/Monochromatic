@@ -1,14 +1,11 @@
 //! What:
 //!  The command line,
-//!  defaults and step words of the settling-command guest
-//!  driver,
+//!  defaults and step words of the settling-command guest driver,
 //!  and the recipe's extra option words.
 //! Why:
 //!  The TypeScript driver parses one step word,
-//!  four shared driver flags and
-//!  two recipe options;
-//!  the Rust CLI keeps them through clap and the existing
-//!  guest option models.
+//!  four shared driver flags and two recipe options;
+//!  the Rust CLI keeps them through clap and the existing guest option models.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -48,8 +45,7 @@ use git_policy_cli_container_tests::guest_options_clap::{
 /// What:
 ///     `GuestDriverOptions` owns the parsed step,
 /// guest name,
-/// log folder and
-///     keep flag;
+/// log folder and keep flag;
 /// `GuestScriptRefusal` carries the unknown-step refusal.
 /// Why:
 ///     The driver options and refusal are the existing typed boundary.
@@ -96,8 +92,7 @@ pub const DEFAULT_LOG_DIRECTORY_NAME: &str = "settling-command-guest-logs";
 
 /// What:
 ///  The five steps this driver knows.
-///  The enum is the typed branch record for dispatch and names them in the
-///  unknown-step refusal.
+///  The enum is the typed branch record for dispatch and names them in the unknown-step refusal.
 /// Why:
 ///  A plain string could drift from the five-step table.
 ///
@@ -183,8 +178,7 @@ impl CheckGuestSettlingStep {
 /// What:
 ///  One parsed settling-command driver command line.
 ///  The shared flags are repeated here with `--backend` kept as raw text so
-///  backend resolution reports the same unknown-backend sentence as the
-///  TypeScript driver.
+///  backend resolution reports the same unknown-backend sentence as the TypeScript driver.
 /// Why:
 ///  `--image` and `--kernel-release` are this driver's own options.
 ///
@@ -227,8 +221,7 @@ pub struct CheckGuestSettlingCommand {
 /// What:
 ///  The parsed driver options plus the two recipe option values.
 ///  Empty image or kernel values are absent,
-///  as the TypeScript option reader
-///  omits them.
+///  as the TypeScript option reader omits them.
 /// Why:
 ///  The recipe extra words and the run share one typed options record.
 ///
@@ -289,8 +282,7 @@ pub fn parse_check_guest_settling_command(
     return CheckGuestSettlingCommand::try_parse_from(words);
 }
 
-/// Turn a parsed command into shared driver options and this driver's two
-/// recipe values.
+/// Turn a parsed command into shared driver options and this driver's two recipe values.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

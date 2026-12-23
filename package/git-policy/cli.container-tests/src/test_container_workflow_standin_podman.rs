@@ -7,8 +7,7 @@
 //!  inspect,
 //!  build,
 //!  run and removal calls,
-//!  writes container ID files and sequences the suite and
-//!  Clippy starts through manifest and marker waits.
+//!  writes container ID files and sequences the suite and Clippy starts through manifest and marker waits.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

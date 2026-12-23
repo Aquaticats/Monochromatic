@@ -1,11 +1,9 @@
 //! What:
-//!  An inert native stand-in program for the guest snapshot schedule fixture
-//!  cases.
+//!  An inert native stand-in program for the guest snapshot schedule fixture cases.
 //! Why:
 //!  The captured TypeScript cases used inert local Node stand-ins named `mvm`,
 //!  `node` and `tar`.
-//!  This native helper records each invocation and replays one scripted answer
-//!  from its case folder without Node,
+//!  This native helper records each invocation and replays one scripted answer from its case folder without Node,
 //!  a shell,
 //!  a guest,
 //!  a cloud provider,
@@ -22,8 +20,7 @@
 
 /// Import serde's derive traits for the answer config and call record.
 /// What:
-///     `Deserialize` reads the fixture answer tree and `Serialize` writes the
-///     call line;
+///     `Deserialize` reads the fixture answer tree and `Serialize` writes the call line;
 ///     the sibling untyped JSON value would look up every field by hand.
 /// Why:
 ///     Both shapes are small and fixed by the captured stand-ins.
@@ -448,8 +445,7 @@ fn invoked_program_and_arguments() -> (String, Vec<String>) {
 
 /// What:
 ///  Run the stand-in and return its answer.
-///  The result carries a fixture error sentence when the folder or config is
-///  missing.
+///  The result carries a fixture error sentence when the folder or config is missing.
 /// Why:
 ///  The parent reads the recorded call and the scripted exit status.
 ///
@@ -536,8 +532,7 @@ fn run_stand_in() -> Result<ExitCode, String> {
 }
 
 /// What:
-///  Run the stand-in and print a fixture error when its folder or config is
-///  missing.
+///  Run the stand-in and print a fixture error when its folder or config is missing.
 /// Why:
 ///  A broken fixture must fail loudly and never act as a successful command.
 ///

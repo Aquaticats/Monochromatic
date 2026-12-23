@@ -61,15 +61,18 @@ pub struct ReadFilesLeavingInput<'a> {
     pub crate_root: &'a str,
     /// The folder's own path under `src/`.
     pub folder: &'a str,
-    /// The files named by a caller, when it names some.
+    /// The files named by a caller,
+    /// when it names some.
     pub files: Option<&'a [String]>,
     /// The planning data's file.
     pub data_path: &'a str,
     /// The folder of decided rows.
     pub decided_path: &'a str,
-    /// The libraries file, when the caller names one.
+    /// The libraries file,
+    /// when the caller names one.
     pub lifts_path: Option<&'a str>,
-    /// The group record file, when the caller names one.
+    /// The group record file,
+    /// when the caller names one.
     pub group_path: Option<&'a str>,
 }
 
@@ -84,7 +87,8 @@ pub struct FilesLeavingWithInput<'a> {
     pub crate_root: &'a str,
     /// The folder's own path under `src/`.
     pub folder: &'a str,
-    /// The files named by a caller, when it names some.
+    /// The files named by a caller,
+    /// when it names some.
     pub files: Option<&'a [String]>,
     /// The crate's source layout.
     pub layout: &'a dyn SourceLayoutFacts,
@@ -97,9 +101,11 @@ pub struct FilesLeavingWithInput<'a> {
 }
 
 /// What:
-///  Places the files one folder leaves, reading every file's row where it stands.
+///  Places the files one folder leaves,
+///  reading every file's row where it stands.
 /// Why:
-///  The CLI's file-keyed mover reads the data, layout and group once.
+///  The CLI's file-keyed mover reads the data,
+///  layout and group once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -159,7 +165,8 @@ pub fn read_files_leaving(
 }
 
 /// What:
-///  Places the files one folder leaves, from rows a caller already read.
+///  Places the files one folder leaves,
+///  from rows a caller already read.
 /// Why:
 ///  A sweep reads the data file once and keeps each file's row where it stands.
 ///
@@ -342,7 +349,8 @@ fn sent_elsewhere(
     return sent;
 }
 
-/// The leaving paths a caller's named files resolve to, with their sidecars.
+/// The leaving paths a caller's named files resolve to,
+/// with their sidecars.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

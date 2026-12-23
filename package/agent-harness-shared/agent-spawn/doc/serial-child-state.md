@@ -28,7 +28,9 @@ Oxlint 1.98.0 declares `NoAwaitInLoop` as a unit struct in
 Lines 51 to 100 check both `await using` and `await` expressions.
 The rule has no configuration field or allow-list for an operation that must retry after a file replacement.
 
-The affected values are the record handle, its metadata, the lock result and the current pathname's metadata.
+The affected values are the record handle,
+its metadata,
+the lock result and the current pathname's metadata.
 Only the comparison tells us whether another open is needed.
 Parallel attempts could hold two versions and publish from stale bytes.
 The local disable and enable comments cover that retry loop and leave the rest of the file checked.

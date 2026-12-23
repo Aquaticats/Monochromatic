@@ -281,8 +281,7 @@ fn fault_points_match_rust_list_and_reject_change() {
 /// Check that the comment of the fault variable says both halves of what a release build does with it.
 ///
 /// The wrapper's own rule
-/// (`no_document_says_a_marker_is_compiled_into_the_release_tests.rs`)
-/// reads its own sources only,
+/// (`no_document_says_a_marker_is_compiled_into_the_release_tests.rs`) reads its own sources only,
 /// because the gate's copy of the tree leaves this crate out.
 #[test]
 fn the_fault_variable_says_what_a_release_build_holds() {

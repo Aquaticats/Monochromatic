@@ -251,8 +251,11 @@ pub fn planted_harness_identity_matches(
     return Ok(matches);
 }
 
-/// The controller must name the code that was compiled, even if the checkout changes under it.
-/// The control table has its own key. The runner, judge and process adapter form the harness.
+/// The controller must name the code that was compiled,
+/// even if the checkout changes under it.
+/// The control table has its own key.
+/// The runner,
+/// judge and process adapter form the harness.
 macro_rules! embedded_source {
     ($name:literal) => {
         ($name, include_bytes!($name).as_slice())

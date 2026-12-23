@@ -6,6 +6,10 @@
  */
 
 import {
+  isAboveTheTaskTimeLimit,
+  TASK_TIME_LIMIT_NOT_ENFORCED_WORD,
+} from './the-time-limit-of-one-task.ts';
+import {
   MODEL_OPTION,
   PROVIDER_OPTION,
   RUNS_FOLDER_OPTION,
@@ -153,6 +157,16 @@ export function launcherArgumentsOf({
     return word.startsWith(RUNS_FOLDER_OPTION,);
   },)) {
     added.push(`${RUNS_FOLDER_OPTION}${runsFolder}`,);
+  }
+  // The launcher reads the time a slower pool was given as if the caller had asked for it. The caller's own limit fits one task, so the
+  // run still holds one, and the exception is named for it.
+  if ((wallSeconds !== undefined) && (factor !== undefined)
+    && (!isAboveTheTaskTimeLimit(wallSeconds,))
+    && isAboveTheTaskTimeLimit(wallSecondsOn({
+      wallSeconds,
+      wallFactor: factor,
+    },),)) {
+    added.push(TASK_TIME_LIMIT_NOT_ENFORCED_WORD,);
   }
   return {
     words: [

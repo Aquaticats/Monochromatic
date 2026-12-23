@@ -143,7 +143,8 @@ pub const SCRATCH_TREE_ABANDONED_AFTER_MS: u64 = SCRATCH_TREE_ABANDONED_AFTER_HO
 const ABANDONED_AGE_MARGIN_MS: u64 = MILLISECONDS_PER_SECOND * MINUTES_PER_HOUR;
 
 /// What:
-///  Pause between looks for the collection of abandoned scratch trees, in milliseconds.
+///  Pause between looks for the collection of abandoned scratch trees,
+///  in milliseconds.
 /// Why:
 ///  The wait polls at the same interval as the TypeScript helper.
 ///
@@ -154,7 +155,8 @@ const ABANDONED_AGE_MARGIN_MS: u64 = MILLISECONDS_PER_SECOND * MINUTES_PER_HOUR;
 const SCRATCH_COLLECTION_POLL_MS: u64 = 25;
 
 /// What:
-///  How long a scenario waits for the service to sweep an aged scratch tree, in milliseconds.
+///  How long a scenario waits for the service to sweep an aged scratch tree,
+///  in milliseconds.
 /// Why:
 ///  The wait is bounded so a surviving tree is reported rather than waited for forever.
 ///

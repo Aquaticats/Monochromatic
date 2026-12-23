@@ -2,8 +2,7 @@
 //!
 //! It parses the file-runner words and connects no concrete layout reader,
 //! dirty-tree guard or mover yet,
-//! so each unlinked operation refuses by name until the integrating session
-//! connects the shared implementation.
+//! so each unlinked operation refuses by name until the integrating session connects the shared implementation.
 
 use git_policy_cli_container_tests::source_move_sweep_binary::{
     UnconnectedReport,

@@ -17,7 +17,8 @@ struct RecordedScenario {
     name: String,
     /// All inputs to the shared invariant checker.
     observation: RunObservation,
-    /// The type, subject and detail of each violation in the original order.
+    /// The type,
+    /// subject and detail of each violation in the original order.
     violations: Vec<Violation>,
 }
 

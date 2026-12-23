@@ -1,6 +1,6 @@
 //! A disposable cargo metadata or tree command for the sidecar integration tests.
-//! Reads the prerecorded outcome beside its temporary link and records the exact
-//! arguments and directory there. Never reads a real workspace or runs Cargo.
+//! Reads the prerecorded outcome beside its temporary link and records the exact arguments and directory there.
+//! Never reads a real workspace or runs Cargo.
 
 use rustix::process::{getpid, kill_process, Signal};
 use serde::{Deserialize, Serialize};

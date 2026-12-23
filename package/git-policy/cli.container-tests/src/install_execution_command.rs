@@ -75,8 +75,7 @@ pub const PROMPTLESS_GIT_SETTINGS: [(&str, &str); 2] =
 ///  environment and working directory.
 ///  Its fields own `String` and `Vec<String>` (siblings `&str` and `&[String]`)
 ///  because a request may outlive the caller's borrowed words;
-///  `deadline` is `Duration` (sibling milliseconds as `u64`) because the
-///  supervisor's bounded wait takes a duration.
+///  `deadline` is `Duration` (sibling milliseconds as `u64`) because the supervisor's bounded wait takes a duration.
 /// Why:
 ///  The step runner and the install flow hand one complete typed request to
 ///  the process seam without changing process-wide state.
@@ -149,8 +148,7 @@ pub struct InstallCommandRequest {
 ///  `InstallCommandOutcome` is what a command printed and how it ended.
 ///  `status` is `i32` matching an exit status (sibling `u8` would need casting
 ///  and cannot hold the captured minus one);
-///  `problem` is `Option<String>` (sibling empty string cannot tell an absent
-///  problem from a nonempty one).
+///  `problem` is `Option<String>` (sibling empty string cannot tell an absent problem from a nonempty one).
 /// Why:
 ///  The refusal builder reads whether the command timed out,
 ///  could not run,
@@ -226,8 +224,7 @@ pub struct InstallCommandOutcome {
 ///  Its siblings would be a free function (tests cannot inject outcomes) or a
 ///  global environment change (forbidden in threaded tests).
 /// Why:
-///  The step runner and install flow are tested with both scripted outcomes and
-///  the real bounded process runner.
+///  The step runner and install flow are tested with both scripted outcomes and the real bounded process runner.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -594,8 +591,7 @@ pub fn step_name_of_command(
 }
 
 /// What:
-///  `last_lines` returns the last ten non-whitespace lines of a failed
-///  command's output,
+///  `last_lines` returns the last ten non-whitespace lines of a failed command's output,
 ///  trimmed.
 ///  Its sibling `summary_lines_of` keeps first matching lines for a report.
 /// Why:

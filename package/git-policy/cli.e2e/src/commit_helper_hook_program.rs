@@ -1,11 +1,9 @@
 //! What:
-//!  Configuration arguments and installation of the concurrent suite's hook and
-//!  editor helper programs.
+//!  Configuration arguments and installation of the concurrent suite's hook and editor helper programs.
 //! Why:
 //!  The TypeScript suite writes three Node programs to a tools directory and
 //!  registers config-based hooks with exact `-c` and `config` argument vectors.
-//!  The Rust suite installs three real executables and must build the same
-//!  argument vectors Git reads.
+//!  The Rust suite installs three real executables and must build the same argument vectors Git reads.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -25,8 +23,7 @@ use std::path::{
 ///  Executable mode for installed helper programs.
 /// Why:
 ///  Git starts hooks and editors directly,
-///  and the TypeScript installer sets
-///  mode 0755 on every installed program.
+///  and the TypeScript installer sets mode 0755 on every installed program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -137,8 +134,7 @@ impl HookEvent {
 ///  The config section name of the hook registered for an event word.
 /// Why:
 ///  `hook.<name>.command`,
-///  `hook.<name>.event` and `hook.<name>.enabled`
-///  share this name,
+///  `hook.<name>.event` and `hook.<name>.enabled` share this name,
 ///  and the TypeScript function accepts any runtime string.
 ///
 /// In TS you'd write (pseudocode):
@@ -210,8 +206,7 @@ pub fn config_hook_arguments(
 ///  The three helper executables one installation copies into a tools directory.
 /// Why:
 ///  Keeping the sources in one typed record lets tests pass the built helper
-///  binary paths and production pass whichever executable locations its caller
-///  knows.
+///  binary paths and production pass whichever executable locations its caller knows.
 #[derive(Clone, Debug)]
 pub struct HelperProgramSources {
     /// What:

@@ -1,8 +1,7 @@
 //! Reading the libtest executable out of a container build log.
 //!
 //! What:
-//!  Parses `cargo`'s JSON artifact lines and answers the last library test
-//!  target's executable path.
+//!  Parses `cargo`'s JSON artifact lines and answers the last library test target's executable path.
 //! Why:
 //!  `cargo zigbuild` cannot take `--no-run`,
 //!  so the container build log says
@@ -19,8 +18,7 @@ use serde_json::Value;
 /// What:
 ///  The prefix that starts every artifact line this reading parses.
 /// Why:
-///  A progress line that merely opens with a brace is passed over instead of
-///  failing as a parse error.
+///  A progress line that merely opens with a brace is passed over instead of failing as a parse error.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

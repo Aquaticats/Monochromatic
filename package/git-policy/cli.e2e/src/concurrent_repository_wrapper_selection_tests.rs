@@ -10,9 +10,10 @@
 
 /// Import the production functions and values under test.
 /// What:
-///     `WRAPPER_NATIVE_BIN_DIRECTORY`, `WrapperKind`, `parse_wrapper_kind`,
-///     `verify_wrapper_executable` and `wrapper_bin` are the module's public
-///     selection API.
+///     `WRAPPER_NATIVE_BIN_DIRECTORY`,
+/// `WrapperKind`,
+/// `parse_wrapper_kind`,
+///     `verify_wrapper_executable` and `wrapper_bin` are the module's public selection API.
 /// Why:
 ///     The named TypeScript cases call these exact operations.
 ///
@@ -58,8 +59,7 @@ use std::path::{
 /// Import the temporary directory builder for disposable fixture folders.
 /// What:
 ///     `tempfile::Builder` makes a directory that is removed when its handle
-///     drops and its sibling `tempfile::tempdir` creates under the disallowed
-///     system temporary directory.
+///     drops and its sibling `tempfile::tempdir` creates under the disallowed system temporary directory.
 /// Why:
 ///     The test's ELF and script fixtures must live in the build directory.
 ///
@@ -71,8 +71,7 @@ use tempfile::TempDir;
 
 /// Create one disposable directory under the package build directory.
 /// What:
-///  `fresh_fixture_root` makes `target/tmp` and inserts a uniquely named
-///  temporary directory there.
+///  `fresh_fixture_root` makes `target/tmp` and inserts a uniquely named temporary directory there.
 /// Why:
 ///  Wrapper verification fixtures must live under the build directory rather than
 ///  in the host's system temporary directory.
@@ -95,8 +94,7 @@ fn fresh_fixture_root() -> TempDir {
 /// What:
 ///  Check that empty text selects the native executable.
 /// Why:
-///  Mirrors the TypeScript case
-///  `selects the native executable for an empty value, the only wrapper there is`.
+///  Mirrors the TypeScript case `selects the native executable for an empty value, the only wrapper there is`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -168,8 +166,7 @@ fn wrapper_bins_maps_native_to_its_directory() {
 /// What:
 ///  Check that an ELF `git` is accepted and a script or absent `git` is rejected.
 /// Why:
-///  Mirrors the TypeScript case
-///  `accepts an ELF git as native, and rejects a script git and an absent git`.
+///  Mirrors the TypeScript case `accepts an ELF git as native, and rejects a script git and an absent git`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,4 +1,5 @@
-//! Captured option, deadline and cap cases for the gate scope port.
+//! Captured option,
+//! deadline and cap cases for the gate scope port.
 
 use crate::gate_scope_fixture_support::{
     case_name,

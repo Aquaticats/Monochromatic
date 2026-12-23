@@ -1,6 +1,7 @@
 //! Drive the concurrent commit catalog inside its private image.
-//! One service owns a scenario's Git directory. Its repository, interruption points
-//! and final observation use the same service even when the child must restart.
+//! One service owns a scenario's Git directory.
+//! Its repository,
+//! interruption points and final observation use the same service even when the child must restart.
 
 /// Programs copied into each repository for Git itself to run.
 use crate::commit_helper_hook_program::{
@@ -13,13 +14,15 @@ use crate::commit_helper_hook_program::{
 use crate::commit_invariants_observation::{ExpectationObservation, RunObservation};
 /// The installed Git path is also the path passed to the background service.
 use crate::concurrent_catalog_consumer::{ConcurrentCatalogSuiteRunner, INSTALLED_GIT_PATH};
-/// The catalog owns timeout, verdict and cleanup order.
+/// The catalog owns timeout,
+/// verdict and cleanup order.
 use crate::concurrent_catalog_scenario_runtime::{
     ConcurrentCatalogFuture, ConcurrentCatalogScenarioRuntime, ScenarioHookChecks,
 };
 /// The workload sees the repository and the seed fork belonging to this scenario.
 use crate::concurrent_catalog_scenario_types::{ScenarioContext, ScenarioDefinition};
-/// Wait only for service-owned scratch to disappear. The invariant still sees every surviving entry.
+/// Wait only for service-owned scratch to disappear.
+/// The invariant still sees every surviving entry.
 use crate::concurrent_leftovers_scratch_age::{scratch_trees_in, wait_for_scratch_trees_collected};
 /// Actual repository preparation and tracked worker launches.
 use crate::concurrent_live_repository::LiveRepositoryCommands;
@@ -31,7 +34,8 @@ use crate::concurrent_observations_repository_reads::ScenarioRepository as Obser
 /// Kill only process groups registered by this suite.
 use crate::concurrent_process_active_groups::kill_active_groups;
 use crate::concurrent_report_ledger::WorkloadLedger;
-/// The repository keeps a path for wrapper clients. It does not own the service child.
+/// The repository keeps a path for wrapper clients.
+/// It does not own the service child.
 use crate::concurrent_repository_fixture::create_scenario_repository;
 use crate::concurrent_repository_model::{
     RepositoryOptions, ScenarioRepository, ScenarioService as ClientService,

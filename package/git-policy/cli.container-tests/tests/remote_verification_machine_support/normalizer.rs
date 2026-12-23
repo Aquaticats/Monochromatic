@@ -35,6 +35,11 @@ impl Normalizer {
             crate::corpus::repository_root().to_string_lossy().into_owned(),
             String::from("<root>"),
         ));
+        // The daily toolchain update moves this release, so no recording may hold one of its own.
+        replacements.push((
+            crate::corpus::rust_release_of_the_repository_lock(),
+            String::from("<lockedRust>"),
+        ));
         if let Some(value) = token {
             replacements.push((value.to_owned(), String::from("<callToken>")));
         }

@@ -1,12 +1,10 @@
 //! What:
-//!  The folders standing under the crate's source root with Rust files in
-//!  them,
+//!  The folders standing under the crate's source root with Rust files in them,
 //!  the data keys resolved against that list,
 //!  and the folders a file-keyed sweep reads.
 //! Why:
 //!  A data key is a path under `src/` of the tree the data was written for,
-//!  while a move that took the source root's own level left the folder one
-//!  level up.
+//!  while a move that took the source root's own level left the folder one level up.
 //!  Captured from `native-move-every-source-folder-the-folders-standing-under-the-source-root.ts`
 //!  and `native-move-source-file-the-folders-a-sweep-reads.ts`.
 

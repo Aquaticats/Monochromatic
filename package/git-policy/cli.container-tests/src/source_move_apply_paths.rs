@@ -1,9 +1,11 @@
 //! What:
-//!  Node path spelling helpers the move family needs: lexical resolution, relative paths
-//!  and the folder name of a path.
+//!  Node path spelling helpers the move family needs:
+//!  lexical resolution,
+//!  relative paths and the folder name of a path.
 //! Why:
-//!  The move compares and prints paths as Node's `path.resolve`, `path.relative` and
-//!  `path.dirname` do, without following links.
+//!  The move compares and prints paths as Node's `path.resolve`,
+//!  `path.relative` and `path.dirname` do,
+//!  without following links.
 //!  The resolution helper already exists in this sidecar and is reused here.
 //!  Captured from the Node path calls in the move family.
 //!

@@ -1,5 +1,7 @@
-//! The production readers consume bytes from Git, the suite and command logs.
-//! A format failure may reject that input. It must not merge separate records,
+//! The production readers consume bytes from Git,
+//! the suite and command logs.
+//! A format failure may reject that input.
+//! It must not merge separate records,
 //! turn invalid evidence into a matching control or change a replay on the return trip.
 
 use git_policy_cli_container_tests::gate_proof::parse_gate_record;
@@ -13,7 +15,8 @@ use git_policy_cli_e2e::concurrent_report_jsonl_events::extract_policy_events;
 use git_policy_cli_mutation::planted_evidence_proof::record_is_of_controls;
 use git_policy_cli_mutation::planted_evidence_record::ControlsKey;
 
-/// Empty records do not create commits. A separator must end the current path or count list.
+/// Empty records do not create commits.
+/// A separator must end the current path or count list.
 pub fn check_commit_shape_log(bytes: &[u8]) {
     let input = String::from_utf8_lossy(bytes);
     let Ok(commits) = parse_commit_shape_log(&input) else {
@@ -78,7 +81,8 @@ pub fn check_gate_record(bytes: &[u8]) {
     assert!(parse_gate_record(&next).is_err());
 }
 
-/// A changed digest cannot prove the same controls, even when the names match.
+/// A changed digest cannot prove the same controls,
+/// even when the names match.
 /// A malformed member must not be silently removed from the list.
 pub fn check_controls_record(bytes: &[u8]) {
     let Ok(Some(record)) = parse_gate_record(bytes) else {

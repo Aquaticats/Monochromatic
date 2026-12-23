@@ -5,8 +5,7 @@
 //!  one snapshot push,
 //!  one recipe step and one library test run.
 //! Why:
-//!  Every arm of the checkout boot driver shares these exact seams and runs
-//!  no guest in tests.
+//!  Every arm of the checkout boot driver shares these exact seams and runs no guest in tests.
 
 use crate::check_guest_adoption_backend::AdoptionGuestTarget;
 use crate::check_guest_adoption_detached::detached_step;

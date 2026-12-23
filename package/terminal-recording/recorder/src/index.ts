@@ -210,6 +210,12 @@ export {
   describeReplayResult,
 } from './replay-result.ts';
 export {
+  checkVideoScenarioSentences,
+} from './video-sentences.ts';
+export {
+  isAbortSignalAborted,
+} from './abort-signal-state.ts';
+export {
   replayRecordings,
   replayReportHasProblems,
   type RecordingReplayResult,

@@ -51,7 +51,8 @@ pub struct RewriteTextInput<'a> {
     pub text: &'a str,
     /// The old folder's name.
     pub folder: &'a str,
-    /// The source root's own folder, defaulting to the old folder.
+    /// The source root's own folder,
+    /// defaulting to the old folder.
     pub source_folder: Option<&'a str>,
     /// The files the move places.
     pub placements: &'a [FilePlacement],
@@ -63,7 +64,8 @@ pub struct RewriteTextInput<'a> {
     pub super_rewrites: Option<&'a [PathRewrite]>,
     /// The rewrites a `#[path]` value takes.
     pub path_attributes: Option<&'a [PathRewrite]>,
-    /// The include paths the file writes, with their new spellings.
+    /// The include paths the file writes,
+    /// with their new spellings.
     pub includes: Option<&'a [(String, String)]>,
     /// The rewrites a braced `use` item's prefix takes.
     pub braced_uses: Option<&'a [PathRewrite]>,
@@ -71,9 +73,11 @@ pub struct RewriteTextInput<'a> {
     pub declared_pairs: Option<&'a [PathRewrite]>,
     /// Whether the folder's own bare name is rewritten.
     pub bare_folder: bool,
-    /// Whether the move carries the folder away, defaulting to true.
+    /// Whether the move carries the folder away,
+    /// defaulting to true.
     pub the_folder_goes: Option<bool>,
-    /// Whether the file names every target folder, defaulting to false.
+    /// Whether the file names every target folder,
+    /// defaulting to false.
     pub names_every_target_folder: Option<bool>,
 }
 

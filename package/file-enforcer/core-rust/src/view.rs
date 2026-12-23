@@ -129,7 +129,8 @@ pub struct View {
     ///  The real file state each path answered the first time this run read it.
     /// Why:
     ///  Many rules read the same manifest or license text;
-    ///  reusing the first answer avoids repeating its open, stat and hash work.
+    ///  reusing the first answer avoids repeating its open,
+    ///  stat and hash work.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

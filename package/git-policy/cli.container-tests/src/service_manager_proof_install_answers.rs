@@ -28,8 +28,7 @@ const START_LIMIT_MARKER: &str = "start-limit-hit";
 /// What:
 ///  `is_signed_integer` accepts an optional minus and at least one ASCII digit.
 /// Why:
-///  The status reader accepts only `status=-15` or `status=007` shapes and
-///  refuses plus signs,
+///  The status reader accepts only `status=-15` or `status=007` shapes and refuses plus signs,
 ///  spaces and trailing words.
 ///
 /// In TS you'd write (pseudocode):
@@ -54,8 +53,7 @@ fn is_signed_integer(text: &str) -> bool {
 ///  or one when absent.
 /// Why:
 ///  A printout with no valid whole-line status answers one,
-///  which counts as a
-///  commit that did not land.
+///  which counts as a commit that did not land.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -142,8 +140,7 @@ fn count_holding(lines: &[&str], needle: &str) -> usize {
 ///  `counts_of_journal_lines` counts the three markers in one journal read.
 /// Why:
 ///  The install proof requires at least one start,
-///  no EXEC failure and no
-///  start-limit hit from its own machine journal.
+///  no EXEC failure and no start-limit hit from its own machine journal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

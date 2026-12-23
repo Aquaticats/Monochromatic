@@ -227,7 +227,8 @@ impl RemoteMachineHooks for RecordingHooks {
 /// What:
 ///  Drives `remote_machine_main` with no commit source on an unpushed repository.
 /// Why:
-///  the call must refuse before any provider listing, create or recipe call and name the push command.
+///  the call must refuse before any provider listing,
+///  create or recipe call and name the push command.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

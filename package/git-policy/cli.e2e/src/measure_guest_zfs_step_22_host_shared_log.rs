@@ -17,10 +17,8 @@
 //! ```
 
 /// What:
-///  `trim_javascript` removes JavaScript whitespace exactly as
-///  `String.prototype.trim` does.
-///  `&str` borrows the line text and returns a slice of it (sibling `String`
-///  would allocate for every line).
+///  `trim_javascript` removes JavaScript whitespace exactly as `String.prototype.trim` does.
+///  `&str` borrows the line text and returns a slice of it (sibling `String` would allocate for every line).
 /// Why:
 ///  The shared log is guest output,
 ///  and the trimmed lines are what the caller judges.
@@ -33,8 +31,7 @@ use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_an
 
 /// What:
 ///  `join_posix` joins path parts with Node's POSIX `path.join` rules.
-///  It takes borrowed owned strings and returns an owned `String` because the
-///  result outlives the call.
+///  It takes borrowed owned strings and returns an owned `String` because the result outlives the call.
 /// Why:
 ///  The captured share paths follow `path.join` normalization,
 ///  not Rust `Path::join`.
@@ -47,11 +44,9 @@ use git_policy_cli_container_tests::guest_script_host_paths::join_posix;
 
 /// What:
 ///  `GuestScriptRefusal` is the typed error a guest driver step returns.
-///  It owns the error class name and message (sibling `String` alone would
-///  lose the class name).
+///  It owns the error class name and message (sibling `String` alone would lose the class name).
 /// Why:
-///  A failed pull write or share removal is reported with the same refusal
-///  shape as the other guest steps.
+///  A failed pull write or share removal is reported with the same refusal shape as the other guest steps.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -62,8 +57,7 @@ use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 /// What:
 ///  `OpenOptions`,
 ///  `Write`,
-///  `OpenOptionsExt` and `Permissions` open the pulled
-///  log with owner-only mode.
+///  `OpenOptionsExt` and `Permissions` open the pulled log with owner-only mode.
 ///  `LOG_FILE_MODE` names the captured `0o600` mode.
 /// Why:
 ///  A pulled guest log holds guest output,
@@ -85,8 +79,7 @@ use std::os::unix::fs::OpenOptionsExt;
 ///  Borrowed `&str` inputs keep callers from copying their words,
 ///  and the result owns the joined path.
 /// Why:
-///  The host-side reader finds a libvirt guest's share under the machine
-///  store without asking the guest agent.
+///  The host-side reader finds a libvirt guest's share under the machine store without asking the guest agent.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -127,11 +120,9 @@ pub fn shared_file(
 /// What:
 ///  Read one file as UTF-8 text with replacement for invalid bytes,
 ///  or answer empty text when it cannot be read.
-///  `path` borrows the path and the result owns the text because the file is
-///  closed before returning.
+///  `path` borrows the path and the result owns the text because the file is closed before returning.
 /// Why:
-///  A file the guest has not written yet and one it is still writing both
-///  answer as no text yet.
+///  A file the guest has not written yet and one it is still writing both answer as no text yet.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -178,8 +169,7 @@ fn read_if_there(path: &str) -> String {
 /// What:
 ///  The last line of a file that has text after trimming,
 ///  or empty text.
-///  `path` is borrowed and the returned line is owned because the file text
-///  is dropped when the call returns.
+///  `path` is borrowed and the returned line is owned because the file text is dropped when the call returns.
 /// Why:
 ///  A log that ends with its newline has an empty last element,
 ///  which is not a line,
@@ -291,10 +281,8 @@ fn write_pulled_log(
 }
 
 /// What:
-///  Pull one guest log from the host's side of a mounted share into the
-///  run's log folder and answer its whole text.
-///  Paths are borrowed and the returned text is owned because the copied
-///  file is read back from disk.
+///  Pull one guest log from the host's side of a mounted share into the run's log folder and answer its whole text.
+///  Paths are borrowed and the returned text is owned because the copied file is read back from disk.
 /// Why:
 ///  The driver keeps the guest's log in its log folder and judges that copy.
 ///
@@ -353,8 +341,7 @@ pub fn pull_shared_log(
 ///  `name` and `file` are borrowed;
 ///  errors become the refusal shape.
 /// Why:
-///  A previous attempt's log still ends with its own status line and would
-///  be read as this script's end.
+///  A previous attempt's log still ends with its own status line and would be read as this script's end.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

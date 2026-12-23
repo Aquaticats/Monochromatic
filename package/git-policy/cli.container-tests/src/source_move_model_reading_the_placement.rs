@@ -1,6 +1,8 @@
 //! What:
-//!  The placement of one source folder, read from the planning data,
-//!  decided rows, libraries list and target tree records.
+//!  The placement of one source folder,
+//!  read from the planning data,
+//!  decided rows,
+//!  libraries list and target tree records.
 //! Why:
 //!  A dry run answers the same placements and refusals a real run does,
 //!  and every single-item row is proved against the files where its module stands.
@@ -11,7 +13,8 @@
 //! // import { readLayout, readPlacement, readPlacementWith, refuseRowsThatPlaceNothing } from './native-source-folder-move-reading-the-placement.ts';
 //! ```
 
-/// Import the placement records, answer and refusal.
+/// Import the placement records,
+/// answer and refusal.
 use crate::source_placement::PlacementAnswer;
 use crate::source_placement::PlacementData;
 use crate::source_placement::PlacementRow;
@@ -54,9 +57,11 @@ pub struct ReadPlacementInput<'a> {
     pub data_path: &'a str,
     /// The folder of decided rows.
     pub decided_path: &'a str,
-    /// The libraries file, when the caller names one.
+    /// The libraries file,
+    /// when the caller names one.
     pub lifts_path: Option<&'a str>,
-    /// The group record file, when the caller names one.
+    /// The group record file,
+    /// when the caller names one.
     pub group_path: Option<&'a str>,
 }
 
@@ -143,7 +148,8 @@ pub fn read_group(
 }
 
 /// What:
-///  Reads the program crate, source root and edition through the layout seam.
+///  Reads the program crate,
+///  source root and edition through the layout seam.
 /// Why:
 ///  The default libraries file stands beside the crate's placement rows.
 ///

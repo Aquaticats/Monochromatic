@@ -3,8 +3,7 @@
 Run from the repository root.
 The captured TypeScript modules run directly through Node's type stripping,
 with no TypeScript compiler and no package build.
-The probe writes disposable fixtures under `${HOME}/temp/agent` and touches
-no container,
+The probe writes disposable fixtures under `${HOME}/temp/agent` and touches no container,
 guest,
 service manager,
 network or live credential.
@@ -13,12 +12,9 @@ network or live credential.
 
 1. Create one disposable run directory under `${HOME}/temp/agent`.
 2. Materialize each case's setup actions below its own case directory.
-3. Call the live TypeScript module operation and record its value or error
-   name and code.
-4. Replace the disposable case root in expected strings with `<root>` and
-   list directory trees by relative path.
-5. Repeat the whole capture into a second run directory and run
-   `diff -r` on the two output trees.
+3. Call the live TypeScript module operation and record its value or error name and code.
+4. Replace the disposable case root in expected strings with `<root>` and list directory trees by relative path.
+5. Repeat the whole capture into a second run directory and run `diff -r` on the two output trees.
    Both runs must be byte-identical.
 6. Commit only the JSON fixtures,
    this file and `README.md`;
@@ -41,8 +37,7 @@ This inline check keeps the constants,
 fixture-root arguments,
 one manifest byte text,
 one evidence line and one path result against the committed fixtures.
-It writes its manifest in a disposable folder under `${HOME}/temp/agent` and
-removes nothing outside that folder.
+It writes its manifest in a disposable folder under `${HOME}/temp/agent` and removes nothing outside that folder.
 
 ```sh
 # repository root

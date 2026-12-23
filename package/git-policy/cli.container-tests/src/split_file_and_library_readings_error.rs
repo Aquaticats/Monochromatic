@@ -36,8 +36,7 @@ use std::path::{
 ///  Why one of the four rounds could not read its tree.
 /// Why:
 ///  A source read,
-///  the standing-package walk and the lifted-library readings each name their
-///  own refusal;
+///  the standing-package walk and the lifted-library readings each name their own refusal;
 ///  keeping the arms apart preserves the captured class name and evidence.
 ///
 /// In TS you'd write (pseudocode):

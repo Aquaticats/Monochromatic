@@ -23,8 +23,7 @@
 /// completion,
 /// pull,
 /// step command,
-/// shared folder and
-///     script text modules own every command array and refusal.
+/// shared folder and script text modules own every command array and refusal.
 /// Why:
 ///     The run step composes them without duplicating their behavior.
 ///
@@ -64,8 +63,7 @@ use git_policy_cli_container_tests::guest_script_step_ending::{
 /// What:
 ///     The build and arm scripts,
 /// log names,
-/// markers and backend hostname are
-///     the driver's own fixed text.
+/// markers and backend hostname are the driver's own fixed text.
 /// Why:
 ///     The run step supplies them to the shared helpers.
 ///
@@ -91,8 +89,7 @@ use crate::check_guest_settling_scripts::{
 
 /// Import `RefCell` for sharing one mutable runner across helper closures.
 /// What:
-///     `RefCell` gives interior mutable access while each closure keeps an
-///     immutable capture.
+///     `RefCell` gives interior mutable access while each closure keeps an immutable capture.
 /// Why:
 ///     Start and pull helpers take two or three closures over one runner.
 ///

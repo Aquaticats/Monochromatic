@@ -1,10 +1,8 @@
 //! Shared fixture loading,
-//! child execution and normalization for the commit
-//! helper fixture tests.
+//! child execution and normalization for the commit helper fixture tests.
 //!
 //! Every child process here runs through the program watch library,
-//! with its environment built from the case's fixture root so no test reads the host's
-//! account,
+//! with its environment built from the case's fixture root so no test reads the host's account,
 //! session bus or wrapper path.
 
 pub mod commit_helper_observations;
@@ -45,10 +43,8 @@ use std::time::{
 
 /// Wait ceiling for one fixture command.
 /// Why 30 seconds:
-/// nextest's suite slow-timeout is 60 seconds and every fixture
-/// command is expected to finish in milliseconds;
-/// the ceiling bounds a hung
-/// child without waiting for the suite watchdog.
+/// nextest's suite slow-timeout is 60 seconds and every fixture command is expected to finish in milliseconds;
+/// the ceiling bounds a hung child without waiting for the suite watchdog.
 pub const FIXTURE_COMMAND_CEILING: Duration = Duration::from_secs(30);
 
 /// What one fixture child run produced.

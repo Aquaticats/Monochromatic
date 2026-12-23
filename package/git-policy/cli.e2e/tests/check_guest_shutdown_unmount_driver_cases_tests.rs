@@ -1,6 +1,5 @@
 //! What:
-//!  Controls replaying every captured shutdown-unmount driver case through
-//!  the reusable Rust driver body.
+//!  Controls replaying every captured shutdown-unmount driver case through the reusable Rust driver body.
 //! Why:
 //!  The committed reference corpus is the durable oracle for options,
 //!  command order,

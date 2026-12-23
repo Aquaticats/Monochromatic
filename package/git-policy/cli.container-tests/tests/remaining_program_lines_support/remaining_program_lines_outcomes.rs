@@ -1,9 +1,7 @@
 //! What:
-//!  Outcome envelopes for round thirteen and round eleven over one fixture
-//!  tree.
+//!  Outcome envelopes for round thirteen and round eleven over one fixture tree.
 //! Why:
-//!  Each reader's answer is wrapped the same way the captured corpus records
-//!  it,
+//!  Each reader's answer is wrapped the same way the captured corpus records it,
 //!  including typed refusals and JSON parse detail.
 //!
 //! In TS you'd write (pseudocode):

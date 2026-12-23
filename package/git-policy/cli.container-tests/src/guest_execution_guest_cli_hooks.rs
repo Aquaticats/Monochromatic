@@ -1,11 +1,12 @@
 //! What:
-//!  The hooks that connect one guest CLI's existing typed options to its
-//!  backend words,
+//!  The hooks that connect one guest CLI's existing typed options to its backend words,
 //!  guest script argument array,
 //!  shared folder preparation,
 //!  detached script completion and refusal records.
 //! Why:
-//!  The option, backend, script-text and refusal models are already ported;
+//!  The option,
+//!  backend,
+//!  script-text and refusal models are already ported;
 //!  this module is the execution seam that runs their commands through one
 //!  injectable program runner and keeps the captured outcomes.
 //!
@@ -172,23 +173,26 @@ use std::time::{
 };
 
 /// What:
-///  The typed values one guest CLI selection read from its command line and
-///  environment.
+///  The typed values one guest CLI selection read from its command line and environment.
 ///  `backend` is a Result because a mistyped environment word refuses here.
 /// Why:
-///  The options, the legacy backend word and the resolved backend are read
-///  from the same argv and compared as one record.
+///  The options,
+///  the legacy backend word and the resolved backend are read from the same argv and compared as one record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type GuestCliSelection = { options: GuestDriverOptions; backendWord: string; backend: GuestBackend };
 /// ```
 pub struct GuestCliSelection {
-    /// The parsed step, guest name, log folder and keep flag.
+    /// The parsed step,
+    /// guest name,
+    /// log folder and keep flag.
     pub options: GuestDriverOptions,
-    /// The backend word the command line gave after its step, or empty text.
+    /// The backend word the command line gave after its step,
+    /// or empty text.
     pub backend_word: String,
-    /// The resolved backend, or the typed refusal.
+    /// The resolved backend,
+    /// or the typed refusal.
     pub backend: Result<GuestBackend, GuestBackendChoiceError>,
 }
 
@@ -297,8 +301,7 @@ pub fn guest_cli_chosen_of(options: &GuestDriverOptions) -> GuestChosen {
     };
 }
 
-/// Convert the full backend record into the smaller words record the script
-/// helpers read.
+/// Convert the full backend record into the smaller words record the script helpers read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -408,7 +411,8 @@ pub fn run_guest_script<Runner: ProgramRunner>(
     return read_log(log_path.as_str());
 }
 
-/// Make the guest shared folder where the backend mounts none, once per process.
+/// Make the guest shared folder where the backend mounts none,
+/// once per process.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

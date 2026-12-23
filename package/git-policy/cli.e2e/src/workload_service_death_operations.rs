@@ -1,8 +1,7 @@
 //! What:
 //!  The typed service boundary and dispatch for the service-death workloads.
 //! Why:
-//!  Production passes the live `ScenarioService` while controls need an isolated
-//!  recording stand-in,
+//!  Production passes the live `ScenarioService` while controls need an isolated recording stand-in,
 //!  and the live queue launcher needs a started attempt token implementation.
 //!
 //! In TS you'd write (pseudocode):

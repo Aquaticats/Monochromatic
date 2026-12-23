@@ -1,12 +1,9 @@
 //! What:
-//!  The service unit text of an earlier release that the reload proof's
-//!  fixture writes into its disposable machine,
+//!  The service unit text of an earlier release that the reload proof's fixture writes into its disposable machine,
 //!  and the names beside it.
 //! Why:
-//!  A machine that installed `0.6.1-alpha.14` carries a text no release under
-//!  test wrote;
-//!  the proof writes this copy so its first steps meet that
-//!  migration.
+//!  A machine that installed `0.6.1-alpha.14` carries a text no release under test wrote;
+//!  the proof writes this copy so its first steps meet that migration.
 //!  The text is data,
 //!  not logic.
 //!
@@ -48,8 +45,7 @@ pub const EARLIER_RECORD_FILE_NAME: &str = EARLIER_RECORD_FILE;
 /// What:
 ///  `earlier_service_text` returns the earlier release's unit text byte for byte.
 /// Why:
-///  The fixture's own generated unit file and the proof's command script both
-///  carry this exact text.
+///  The fixture's own generated unit file and the proof's command script both carry this exact text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

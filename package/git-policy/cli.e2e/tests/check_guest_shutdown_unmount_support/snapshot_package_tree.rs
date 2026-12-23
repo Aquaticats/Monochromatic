@@ -11,8 +11,7 @@
 
 /// Import filesystem creation and file writing.
 /// What:
-///     `create_dir_all` makes each crate folder and `write` makes each empty
-///     manifest or source marker file.
+///     `create_dir_all` makes each crate folder and `write` makes each empty manifest or source marker file.
 /// Why:
 ///     The snapshot copy expects every table entry to stand.
 ///
@@ -27,8 +26,7 @@ use std::fs::{
 
 /// Import path types.
 /// What:
-///     `Path` borrows the disposable package root and `PathBuf` owns each
-///     entry path.
+///     `Path` borrows the disposable package root and `PathBuf` owns each entry path.
 /// Why:
 ///     The tree builder joins the package root with each crate and entry name.
 ///

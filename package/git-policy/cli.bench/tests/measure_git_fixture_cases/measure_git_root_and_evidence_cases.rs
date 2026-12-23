@@ -41,7 +41,8 @@ const ROOT_FIXTURE: &str = include_str!("../../fixtures/service-measurement/root
 /// The committed evidence document.
 const EVIDENCE_FIXTURE: &str = include_str!("../../fixtures/service-measurement/evidence.json");
 
-/// The scratch root layout, binary mode and links match the captured structure.
+/// The scratch root layout,
+/// binary mode and links match the captured structure.
 #[test]
 fn make_root_matches_captured_layout() {
     let fixture: JsonValue = load_fixture(ROOT_FIXTURE);

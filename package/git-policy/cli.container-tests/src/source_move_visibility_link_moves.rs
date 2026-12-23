@@ -4,8 +4,7 @@
 //! Why:
 //!  A link's target is a folder,
 //!  and a split folder leaves one link per target whose files use it.
-//!  Captured from `linkMoves` in
-//!  `native-source-folder-move-the-link-moves-of-a-move.ts`.
+//!  Captured from `linkMoves` in `native-source-folder-move-the-link-moves-of-a-move.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

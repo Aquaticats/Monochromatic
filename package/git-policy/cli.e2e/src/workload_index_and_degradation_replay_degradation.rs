@@ -132,8 +132,7 @@ use crate::concurrent_repository_model::{
 /// What:
 ///     `real_git_output` answers `rev-parse HEAD`,
 ///     `start_attempt` launches explicit commits,
-///     `write_worktree` records file writes and
-///     `run_disjoint_workers` rewrites and commits disjoint worker files.
+///     `write_worktree` records file writes and `run_disjoint_workers` rewrites and commits disjoint worker files.
 /// Why:
 ///     Both replay degradation scenarios use these exact worker operations.
 ///
@@ -160,8 +159,7 @@ use crate::concurrent_worker_worktree::write_worktree;
 /// Import worker plan and disjoint run helpers.
 /// What:
 ///     `disjoint_plans`,
-/// `run_disjoint_workers` and `SEED_TEXT_BYTES`
-///     start the burst's committed files and rewrite them with seeded text.
+/// `run_disjoint_workers` and `SEED_TEXT_BYTES` start the burst's committed files and rewrite them with seeded text.
 /// Why:
 ///     The burst scenario uses the shared disjoint worker helper directly.
 ///
@@ -201,8 +199,7 @@ use crate::seeded_random_number_text::{
 use crate::trace_replay_content::synthesize_text;
 /// Import the ordered environment and duration types.
 /// What:
-///     `BTreeMap<String, String>` is the sorted environment map and
-///     `Duration` carries the barrier wait bound.
+///     `BTreeMap<String, String>` is the sorted environment map and `Duration` carries the barrier wait bound.
 /// Why:
 ///     The held attempt passes `GIT_EDITOR` and the marker wait uses a duration.
 ///

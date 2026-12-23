@@ -4,8 +4,7 @@
 //! Why:
 //!  The link planner picks a link target from the rewritten text,
 //!  reading both a root folder and a shelf folder path.
-//!  Captured from `foldersUsed` and `usesFolder` in
-//!  `native-source-folder-move-the-links-of-a-move.ts`.
+//!  Captured from `foldersUsed` and `usesFolder` in `native-source-folder-move-the-links-of-a-move.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

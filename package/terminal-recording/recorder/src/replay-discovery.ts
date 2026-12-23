@@ -67,14 +67,15 @@ function isDependencyPath(path: string,): boolean {
  */
 function packagePathOfScenario(scenarioPath: string,): string {
   /**
-   Readme folder immediately above the scenario file.
+   Start of the README asset marker in the path.
    */
-  const readmeDirectory = dirname(scenarioPath,);
-  /**
-   Asset folder above the readme folder.
-   */
-  const assetDirectory = dirname(readmeDirectory,);
-  return dirname(assetDirectory,);
+  const markerAt = scenarioPath.indexOf('/asset/readme/',);
+  return markerAt === (-1)
+    ? dirname(scenarioPath,)
+    : scenarioPath.slice(
+      0,
+      markerAt,
+    );
 }
 
 /**
@@ -127,7 +128,9 @@ function packageFromScenarioPaths({
     ),
     readmeDirectory: resolve(
       repositoryRoot,
-      dirname(first,),
+      packagePath,
+      'asset',
+      'readme',
     ),
     scenarioPaths: sorted,
   };
@@ -166,7 +169,7 @@ export async function discoverRecordingPackages({
      */
     const found: string[] = [];
     for await (const file of glob(
-      'package/**/asset/readme/*.scenario.ts',
+      'package/**/asset/readme/**/*.scenario.ts',
       {
         cwd: root,
         exclude: isDependencyPath,
@@ -279,7 +282,7 @@ export async function discoverRecordingPackages({
     const found: string[] = [];
     // oxlint-disable-next-line eslint/no-await-in-loop -- each package path is discovered in order.
     for await (const file of glob(
-      'asset/readme/*.scenario.ts',
+      'asset/readme/**/*.scenario.ts',
       {
         cwd: packageDirectory,
       },

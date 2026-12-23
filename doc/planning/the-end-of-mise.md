@@ -2,7 +2,8 @@
 
 ## Active checkout verification on 2026-12-20T21:53:37-05:00
 
-The owner requested “Eliminate any task-cli or mise still in use; migrate to what we are supposed to be using.”
+The owner requested “Eliminate any task-cli or mise still in use;
+migrate to what we are supposed to be using.”
 The owner also requested “Coordinate with other sessions.”
 Codex implemented and checked the migration and queued notices for the other active Codex sessions.
 This record cites no owner acceptance of the implementation or independent review.
@@ -43,7 +44,8 @@ and the [Pants runbook](../runbook/pants.md) describe the current division of wo
   `ffe7be5d5a7` and `9b332b58230` updated the operating instructions.
 
 The checks did not publish a release or run the hosted jobs.
-Paused packages, recorded fixtures and the encrypted store's legacy identity fallback keep their original paths.
+Paused packages,
+recorded fixtures and the encrypted store's legacy identity fallback keep their original paths.
 
 ## Original proposal
 

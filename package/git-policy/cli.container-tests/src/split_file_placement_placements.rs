@@ -1,11 +1,9 @@
 //! What:
 //!  The placing of every file of one crate,
-//!  read in the placement guide's order over the plan's rows and the tree's
-//!  facts,
+//!  read in the placement guide's order over the plan's rows and the tree's facts,
 //!  with the old index and sidecar rules delegated to the mover's one rule.
 //! Why:
-//!  One reading serves one file's placement and the mover's rule so the two
-//!  cannot name two folders for one file,
+//!  One reading serves one file's placement and the mover's rule so the two cannot name two folders for one file,
 //!  and the pending tree and folder file readers feed prepared typed records.
 //!
 //! In TS you'd write (pseudocode):

@@ -3,8 +3,7 @@
 //! Why:
 //!  The `uses/` link planner reads both the source folders that hold Rust files
 //!  and the immediate entries of one link folder without following links.
-//!  Captured from `foldersUnder` and `entryNamesOf` in
-//!  `native-source-folder-move-the-links-of-a-move.ts`.
+//!  Captured from `foldersUnder` and `entryNamesOf` in `native-source-folder-move-the-links-of-a-move.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

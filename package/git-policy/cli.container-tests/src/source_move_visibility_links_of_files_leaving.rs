@@ -4,8 +4,7 @@
 //!  The standing folder keeps the links its kept files use,
 //!  loses links no file uses,
 //!  and each target folder gains links for the folders its files use.
-//!  Captured from `linksOfTheFilesLeaving` in
-//!  `native-source-folder-move-the-link-moves-of-a-move.ts`.
+//!  Captured from `linksOfTheFilesLeaving` in `native-source-folder-move-the-link-moves-of-a-move.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

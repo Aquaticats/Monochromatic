@@ -6,8 +6,7 @@
 //!  `prepare`,
 //!  `build`,
 //!  `run`,
-//!  `destroy` or
-//!  `all` with the shared guest flags,
+//!  `destroy` or `all` with the shared guest flags,
 //!  and the binary prints the captured refusal and exits 1 on one.
 //!
 //! In TS you'd write (pseudocode):
@@ -51,8 +50,7 @@ struct RawArguments {
     ///  Every argument word after the program name,
     ///  including hyphen-shaped step words and flags.
     /// Why:
-    ///  The shared guest option scan owns the first-step and
-    ///  first-flag-occurrence rules the existing CLI keeps.
+    ///  The shared guest option scan owns the first-step and first-flag-occurrence rules the existing CLI keeps.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -95,11 +93,9 @@ fn process_environment() -> Vec<(String, String)> {
 }
 
 /// What:
-///  Print one refusal's class name and message on standard error and answer
-///  the failure status.
+///  Print one refusal's class name and message on standard error and answer the failure status.
 /// Why:
-///  The TypeScript driver's uncaught refusals print `Name: message` and end
-///  with status 1.
+///  The TypeScript driver's uncaught refusals print `Name: message` and end with status 1.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

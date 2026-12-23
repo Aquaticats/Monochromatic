@@ -18,7 +18,8 @@ use crate::module_index_text_units::{
     slice_from_unit,
     utf16_len,
 };
-/// Import the shared placement, group and refusal records.
+/// Import the shared placement,
+/// group and refusal records.
 use crate::source_move_index_types::{
     LIBRARY_SENTENCE_PREFIX,
     LIBRARY_SENTENCE_SUFFIX,

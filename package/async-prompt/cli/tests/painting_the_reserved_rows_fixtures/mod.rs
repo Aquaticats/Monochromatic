@@ -984,7 +984,8 @@ pub struct PaintSequence {
     pub moved_down_rows: usize,
     /// The row count the CSI A move named.
     pub moved_up_rows: usize,
-    /// How many insert-line rows the CSI L sequence named, zero when none.
+    /// How many insert-line rows the CSI L sequence named,
+    /// zero when none.
     pub inserted_rows: usize,
     /// Each painted row's visible text with style sequences removed.
     pub rows: Vec<String>,

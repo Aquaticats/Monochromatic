@@ -2,8 +2,7 @@
 //!  The backend words and guest hostname one settling-command run uses.
 //! Why:
 //!  The TypeScript driver takes the shared backend record,
-//!  reads a virtual provider's record for its hostname and converts the record
-//!  into the script helper's backend words.
+//!  reads a virtual provider's record for its hostname and converts the record into the script helper's backend words.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

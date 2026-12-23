@@ -51,6 +51,7 @@ process.env.XDG_CACHE_HOME = join(
   home,
   'cache',
 );
+process.env.MVM_DEV_TOOLS_LOCK_ROOT = home;
 
 // The CLI harness also imports the built package, which reads the home on first load.
 const { templateSession, } = await import('./fixture.cli-harness.ts');
@@ -136,9 +137,9 @@ function ubuntuSpec(): FixedImageSpec {
   /**
    The registry entry, absent only if the registry stopped holding it.
    */
-  const spec = IMAGES.ubuntu;
+  const spec = IMAGES['ubuntu-plain'];
   if ((spec === undefined) || (spec.osFamily === 'reactos'))
-    throw new Error('the registry holds no fixed ubuntu entry any more',);
+    throw new Error('the registry holds no fixed ubuntu-plain entry any more',);
   return {
     ...spec,
     url: 'https://images.invalid/test-ubuntu.img',

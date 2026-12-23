@@ -1,8 +1,7 @@
 //! What:
 //!  The constants,
 //!  guest shell scripts,
-//!  log names and evidence markers of the
-//!  settling-command guest driver.
+//!  log names and evidence markers of the settling-command guest driver.
 //! Why:
 //!  The TypeScript driver builds its build and arm scripts from fixed bounds
 //!  and paths,

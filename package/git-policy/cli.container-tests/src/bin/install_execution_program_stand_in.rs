@@ -99,8 +99,7 @@ struct RecordedCall {
 }
 
 /// What:
-///  `argument_words` returns the arguments after the program name as owned
-///  strings.
+///  `argument_words` returns the arguments after the program name as owned strings.
 /// Why:
 ///  Every stand-in branches on its argument array.
 fn argument_words() -> Vec<String> {
@@ -154,8 +153,7 @@ fn append_json_line<T: Serialize>(
 /// What:
 ///  `record_call` appends one call with its directory to a named call log.
 /// Why:
-///  The captured pants and git stand-ins record both arguments and working
-///  directory.
+///  The captured pants and git stand-ins record both arguments and working directory.
 fn record_call(
     log_name: &str,
     args: &[String],

@@ -2,8 +2,7 @@
 //!  The lost-event guest driver's command line options and step words.
 //! Why:
 //!  The TypeScript driver reads the shared four flags through `runArguments`
-//!  and adds its own `--test-archive` word with the same first-occurrence
-//!  rule.
+//!  and adds its own `--test-archive` word with the same first-occurrence rule.
 
 use crate::check_guest_lost_events_fixture::{
     DEFAULT_GUEST_NAME,
@@ -33,8 +32,7 @@ pub const KNOWN_STEPS: [&str; 7] = [
 pub struct LostEventGuestOptions {
     /// The step the command line names.
     pub step: String,
-    /// The trusted native test archive to check before the run needs a
-    /// machine.
+    /// The trusted native test archive to check before the run needs a machine.
     pub archive: String,
     /// The guest's `mvm` name.
     pub name: String,

@@ -38,8 +38,7 @@ over these captured modules:
 - `package/git-policy/cli/bin/native-gate-container-limits.ts`,
   `native-gate-fixture-root.ts`,
   `native-gate-run-containers.ts`,
-  `native-gate-run-manifest.ts` and
-  `native-gate-test-filter.ts`:
+  `native-gate-run-manifest.ts` and `native-gate-test-filter.ts`:
   the computed suite and Clippy bounds,
   fixture root arguments,
   container identities and CID file paths,

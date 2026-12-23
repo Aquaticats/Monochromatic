@@ -3,8 +3,7 @@
 //!  command lines,
 //!  outcome reader,
 //!  refused logs,
-//!  guest scripts and the TypeScript unit-test
-//!  expectations.
+//!  guest scripts and the TypeScript unit-test expectations.
 //! Why:
 //!  The captured TypeScript corpus is the durable oracle for the pure group,
 //!  and each test named by the old unit test keeps a Rust control.

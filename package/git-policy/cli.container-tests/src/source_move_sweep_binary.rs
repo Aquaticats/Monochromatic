@@ -7,8 +7,7 @@
 //!  Git guard and movers are connected by the integrating session,
 //!  so a binary built before that connection parses its words and refuses
 //!  each unlinked operation by name rather than claiming success.
-//!  Captured from the default roots and catch blocks of the three TypeScript
-//!  source-move commands.
+//!  Captured from the default roots and catch blocks of the three TypeScript source-move commands.
 
 /// Import the boundary failure type.
 use crate::source_move_sweep_failure::SweepFailure;

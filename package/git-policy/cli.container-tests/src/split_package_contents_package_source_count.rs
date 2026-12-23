@@ -3,8 +3,7 @@
 //! Why:
 //!  A package folder that does not stand holds none,
 //!  and a folder that cannot be read is a reported failure rather than zero.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-what-a-lifted-package-holds.ts`.
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-what-a-lifted-package-holds.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -13,8 +12,7 @@
 
 /// Import the lifted package folder naming helper.
 /// What:
-///  `library_package_folder_of` turns a root and library job name into
-///  `package/<job>/core-rust`.
+///  `library_package_folder_of` turns a root and library job name into `package/<job>/core-rust`.
 ///  The sibling manifest path helper appends `Cargo.toml`,
 /// which this count does not need.
 /// Why:

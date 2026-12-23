@@ -27,8 +27,7 @@ use serde::Serialize;
 ///     `create_dir_all`,
 ///     `write`,
 ///     `rename`,
-///     `remove_dir_all` and `remove_file`
-///     create and remove the scripted fixture files.
+///     `remove_dir_all` and `remove_file` create and remove the scripted fixture files.
 /// Why:
 ///     the command scenarios write cgroup files and leftover-child markers.
 ///

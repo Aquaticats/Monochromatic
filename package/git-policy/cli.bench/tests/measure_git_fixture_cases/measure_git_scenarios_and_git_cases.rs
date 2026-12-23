@@ -1,7 +1,10 @@
 //! What:
-//!  Replays the forwarded scenario list, strace arguments and sample environment fixtures.
+//!  Replays the forwarded scenario list,
+//!  strace arguments and sample environment fixtures.
 //! Why:
-//!  exact names, arguments, option order and environment keys pin the captured behavior.
+//!  exact names,
+//!  arguments,
+//!  option order and environment keys pin the captured behavior.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

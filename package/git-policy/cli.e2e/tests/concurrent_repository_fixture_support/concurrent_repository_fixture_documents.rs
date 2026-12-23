@@ -11,8 +11,10 @@
 
 /// Import the repository option and model types built from captured rows.
 /// What:
-///     `RepositoryOptions`, `SeedFile`, `RepositoryHooks`, `RepositoryHookMode`
-///     and `RepositoryWorktree` are the port's public option records.
+///     `RepositoryOptions`,
+/// `SeedFile`,
+/// `RepositoryHooks`,
+/// `RepositoryHookMode` and `RepositoryWorktree` are the port's public option records.
 /// Why:
 ///     Fixture rows construct the same option value a scenario passes to creation.
 ///
@@ -124,16 +126,20 @@ use serde_json::Value;
 /// const root = join(parent.path, 'process-1', 'native-unit-1-commit-preparation-gitdir-signing');
 /// ```
 pub struct DisposableFixtureRoot {
-    /// What: owning temporary handle removed when the fixture ends.
-    /// Why:  `_parent` keeps the directory alive while tests use `root`.
+    /// What:
+    /// owning temporary handle removed when the fixture ends.
+    /// Why:
+    ///  `_parent` keeps the directory alive while tests use `root`.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// using parent = await mkdtempDisposable(...);
     /// ```
     _parent: TempDir,
-    /// What: scenario root directory inside the disposable parent.
-    /// Why:  tests pass this borrowed-owned path to production creation.
+    /// What:
+    /// scenario root directory inside the disposable parent.
+    /// Why:
+    ///  tests pass this borrowed-owned path to production creation.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

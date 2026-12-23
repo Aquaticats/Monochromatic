@@ -109,8 +109,11 @@ use crate::fuzz_controls_outcome::{
     controls_noticed,
 };
 /// What:
-///  `Plant`, `PlantEdit`, `apply_plant` and `PlantedEditError` are the defect record,
-///  edit pair, edit application and its refusal.
+///  `Plant`,
+///  `PlantEdit`,
+///  `apply_plant` and `PlantedEditError` are the defect record,
+///  edit pair,
+///  edit application and its refusal.
 /// Why:
 ///  One plant's edits must match exactly once in the disposable file.
 ///
@@ -276,7 +279,8 @@ pub struct PlantObservation {
     pub file: String,
     /// The edits applied to that file.
     pub edits: Vec<PlantEdit>,
-    /// Exit status of the controls run, omitted from JSON when a signal ended it.
+    /// Exit status of the controls run,
+    /// omitted from JSON when a signal ended it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub status: Option<i32>,
     /// Distinct failing test names the controls run reported.

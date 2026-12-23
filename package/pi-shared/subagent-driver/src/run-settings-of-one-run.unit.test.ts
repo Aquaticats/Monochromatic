@@ -32,6 +32,7 @@ import {
   RUNS_OF_ONE_KIND_TO_TRUST,
   SessionFileUnreadableError,
   TURN_CAP_MARGIN,
+  TASK_TIME_LIMIT_SECONDS,
   UNIT_GRACE_SECONDS,
   UNIT_IO_WEIGHT,
   WorktreeFolderOccupiedError,
@@ -360,7 +361,7 @@ await describe({
               cpuPercent: 800,
               memory: '12G',
               taskCount: 3_000,
-              wallSeconds: 7_200,
+              wallSeconds: TASK_TIME_LIMIT_SECONDS,
               pathOfSession: '/checkout/.cache/chromapm-bin:/usr/bin',
               home: '/fixture/homedir',
               node: '/checkout/.cache/chromapm-bin/node',
@@ -388,7 +389,7 @@ await describe({
               // Every path the unit is given reaches it as it is written, so a checkout folder holding `$` or `${HOME}` is a
               // folder name rather than a variable systemd expands.
               '--expand-environment=no',
-              `--property=RuntimeMaxSec=${String(7_200 + UNIT_GRACE_SECONDS,)}`,
+              `--property=RuntimeMaxSec=${String(TASK_TIME_LIMIT_SECONDS + UNIT_GRACE_SECONDS,)}`,
               '--property=MemoryMax=12G',
               '--property=MemorySwapMax=12G',
               '--property=CPUQuota=800%',
@@ -408,7 +409,7 @@ await describe({
               '--scratch-folder=/fixture/homedir/temp/agent/copy-route-scratch',
               '--provider=neuralwatt',
               '--model=deepseek-v4.1-flash',
-              '--wall-seconds=7200',
+              `--wall-seconds=${String(TASK_TIME_LIMIT_SECONDS,)}`,
               `--idle-seconds=${String(IDLE_SECONDS_OF_A_RUN,)}`,
               '--turn-cap=400',
             ],);
@@ -1102,7 +1103,7 @@ await describe({
                 '--cpu-percent=800',
                 '--memory=12G',
                 '--tasks=3000',
-                '--wall=7200',
+                `--wall=${String(TASK_TIME_LIMIT_SECONDS,)}`,
               ],
               checkoutFolder: '/repo',
             },);
@@ -1114,7 +1115,7 @@ await describe({
               cpuPercent: 800,
               memory: '12G',
               taskCount: 3_000,
-              wallSeconds: 7_200,
+              wallSeconds: TASK_TIME_LIMIT_SECONDS,
               provider: NEURALWATT_STANDARD.provider,
               model: NEURALWATT_STANDARD.model,
               namedByTheCommandLine: { provider: false, model: false, },

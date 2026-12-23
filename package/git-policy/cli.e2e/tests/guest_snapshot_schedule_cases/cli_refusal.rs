@@ -51,8 +51,7 @@ use serde_json::Value;
 /// What:
 ///  Check missing backend,
 ///  unknown step,
-///  environment backend fallback and two-line all failure through the real
-///  executable.
+///  environment backend fallback and two-line all failure through the real executable.
 /// Why:
 ///  Those refusals and defaults are user-facing CLI terms.
 ///

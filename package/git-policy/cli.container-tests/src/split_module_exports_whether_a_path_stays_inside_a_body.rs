@@ -1,6 +1,5 @@
 //! What:
-//!  Whether one re-export statement's path stays inside the inline module bodies
-//!  of the file that writes it,
+//!  Whether one re-export statement's path stays inside the inline module bodies of the file that writes it,
 //!  from the entries the file's `use` tree writes and the shape of its code.
 //! Why:
 //!  Such a path names no other file and cannot be moved out without changing
@@ -36,8 +35,7 @@ pub struct InlineBodyPath<'a> {
     pub shape: &'a ModuleShape,
 }
 
-/// One re-export statement read from a file that has comments and literals
-/// already blanked.
+/// One re-export statement read from a file that has comments and literals already blanked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -92,8 +90,7 @@ fn holds_a_macro(
     return shape.macro_held_by.contains(&body);
 }
 
-/// Whether one entry's path is certain to stay inside the inline module
-/// bodies of the file it is written in.
+/// Whether one entry's path is certain to stay inside the inline module bodies of the file it is written in.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -165,8 +162,7 @@ pub fn stays_inside_an_inline_body(input: InlineBodyPath<'_>) -> bool {
     return holds_no_macro;
 }
 
-/// Whether one re-export statement's path stays inside the inline module
-/// bodies of the file that writes it.
+/// Whether one re-export statement's path stays inside the inline module bodies of the file that writes it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

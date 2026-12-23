@@ -5,8 +5,7 @@
 //!  Every captured command line,
 //!  argument array,
 //!  log file,
-//!  failure line and rejection path stays pinned while the port runs no
-//!  guest,
+//!  failure line and rejection path stays pinned while the port runs no guest,
 //!  container or ZFS tool.
 //!
 //! In TS you'd write (pseudocode):

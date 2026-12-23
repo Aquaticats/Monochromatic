@@ -44,8 +44,7 @@ use std::path::Path;
 ///  One crate file the placement reading gives a crate,
 ///  with its text and its module chain.
 /// Why:
-///  Round five counts the paths of every placed file and resolves them against
-///  its module chain and crate placement.
+///  Round five counts the paths of every placed file and resolves them against its module chain and crate placement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -112,19 +112,28 @@ use crate::keeping_what_a_folder_needed::kept_for_a_folder::KeptForFolder;
 /// Import the state-file readers and writers.
 /// What:
 /// `read_kept_state` reads a folder's state or the empty state,
-/// `write_kept_state` replaces it whole by rename,
-/// and `state_directory` gives the state folder.
+/// and `write_kept_state` replaces it whole by rename.
 /// Why:
 /// Render reads the last values and remembered row count from there and records the rows this prompt needed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { readKeptState, writeKeptState, stateDirectory } from '../keeping_what_a_folder_needed/...';
+/// import { readKeptState, writeKeptState } from '../keeping_what_a_folder_needed/reading_and_writing_a_folders_state.ts';
 /// ```
 use crate::keeping_what_a_folder_needed::reading_and_writing_a_folders_state::{
     read_kept_state,
     write_kept_state,
 };
+/// Import the state folder path.
+/// What:
+/// `state_directory` answers the folder under the user's state home where kept state files live.
+/// Why:
+/// The kept state file of the folder shown in the prompt is built from that folder and this folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { stateDirectory } from '../keeping_what_a_folder_needed/where_the_state_of_a_folder_lives.ts';
+/// ```
 use crate::keeping_what_a_folder_needed::where_the_state_of_a_folder_lives::state_directory;
 
 /// Import the results reader.
@@ -164,28 +173,36 @@ use crate::reading_the_configuration::reading_the_configuration_folder::load_con
 /// ```
 use crate::reading_the_configuration::configuration_ready_to_use::Configuration;
 
-/// Import the known-at-once reader and machine view.
+/// Import the machine view.
+/// What:
+/// `MachineThePromptRunsOn` holds the environment snapshot and file-tree root the prompt reads.
+/// Why:
+/// Render reads the user,
+/// host and other known-at-once values from this snapshot instead of the real environment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MachineThePromptRunsOn } from '../reading_what_is_known_at_once/the_machine_the_prompt_runs_on.ts';
+/// ```
+use crate::reading_what_is_known_at_once::the_machine_the_prompt_runs_on::MachineThePromptRunsOn;
+/// Import the known-at-once reader.
 /// What:
 /// `read_segments_known_at_once` gathers folder,
 /// branch,
 /// operation,
-/// user/host and container values,
-/// and `MachineThePromptRunsOn::as_it_is` copies this process's environment and root for it.
+/// user/host and container values.
 /// Why:
 /// Render draws these values at once without starting any slow child.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { readSegmentsKnownAtOnce } from '../reading_what_is_known_at_once/the_segments_known_at_once.ts';
-/// import { MachineThePromptRunsOn } from '../reading_what_is_known_at_once/the_machine_the_prompt_runs_on.ts';
 /// ```
-use crate::reading_what_is_known_at_once::the_machine_the_prompt_runs_on::MachineThePromptRunsOn;
 use crate::reading_what_is_known_at_once::the_segments_known_at_once::read_segments_known_at_once;
 
-/// Import the pure render step and its input type.
+/// Import the pure render step.
 /// What:
-/// `render_the_prompt` builds encoded rows from all render inputs,
-/// and `PromptRenderInput` carries them.
+/// `render_the_prompt` builds encoded rows from all render inputs.
 /// Why:
 /// The command line wrapper gathers the environment and files,
 /// then calls this one pure step.
@@ -193,9 +210,19 @@ use crate::reading_what_is_known_at_once::the_segments_known_at_once::read_segme
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { renderThePrompt } from './drawing_the_rows_from_the_parts.ts';
-/// import type { PromptRenderInput } from './what_render_is_given_and_gives.ts';
 /// ```
 use crate::rendering_the_prompt::drawing_the_rows_from_the_parts::render_the_prompt;
+/// Import the pure render step's input and answer types.
+/// What:
+/// `PromptRenderInput` carries every render input,
+/// and `PromptRenderAnswer` holds the rows and kept values it gives back.
+/// Why:
+/// The wrapper builds the input and relays the answer to the shell.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { PromptRenderAnswer, PromptRenderInput } from './what_render_is_given_and_gives.ts';
+/// ```
 use crate::rendering_the_prompt::what_render_is_given_and_gives::{
     PromptRenderAnswer,
     PromptRenderInput,

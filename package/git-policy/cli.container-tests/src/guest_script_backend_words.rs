@@ -2,8 +2,7 @@
 //!  The backend-supplied words and folders the guest script helpers pass to `mvm`.
 //! Why:
 //!  Backend selection and hostname rules are outside this corpus;
-//!  these helpers receive the resolved words as input and only place them in
-//!  `mvm` argument arrays and path strings.
+//!  these helpers receive the resolved words as input and only place them in `mvm` argument arrays and path strings.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
