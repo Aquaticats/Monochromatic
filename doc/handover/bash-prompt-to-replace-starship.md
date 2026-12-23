@@ -204,26 +204,14 @@ Keep system services running.
 
 ## Next
 
-- `0.1.0-alpha.8` is installed (2026-12-21):
-  one space between things,
-  wrapping instead of `…`,
-  rows inserted for late results,
-  the worker erasing a row before writing it,
-  and `❯ ` keeping its space.
-  The owner confirmed in OdyTTY on 2026-12-21:
-  "The clock works now."
+- `0.1.0-alpha.10` is installed (2026-12-23),
+  with every accepted finding of the `0.1.0-alpha.8` review fixed
+  ([record](../planning/resolving-the-review-of-async-prompt-0.1.0-alpha.8.md)).
+  It draws correctly in OdyTTY in a headless nested session;
+  the owner's check by hand is still open.
 - How async-prompt reaches `PATH` on Windows waits off the priority path in
   [questions for the owner](questions-for-the-owner.md).
 - The owner checks the prompt by hand in OdyTTY (piece 6).
-- Every finding the owner accepted from the `0.1.0-alpha.8` review is fixed on `main`
-  released as `0.1.0-alpha.9` and installed
-  ([what it holds](../planning/resolving-the-review-of-async-prompt-0.1.0-alpha.8.md)).
-  The owner has not yet checked it by hand in OdyTTY.
-  [Issue 7186](https://github.com/Aquaticats/Monochromatic/issues/7186) stays open:
-  its own screen was not reproduced.
-- The package's screen tests leave fixture commit services of the Git policy wrapper running,
-  which then keep their worktree from being removed.
-  Retire them in the screen fixtures, as `finish_fixture_commit` does for the Git status fixtures.
 - One full test run of the git-status branch failed once in fixture commit-service stops and passed on rerun;
   if it recurs,
   find its measured cause.
