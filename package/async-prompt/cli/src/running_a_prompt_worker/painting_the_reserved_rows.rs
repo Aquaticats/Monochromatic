@@ -212,7 +212,8 @@ const ERASE_TO_END_OF_ROW: &str = "\x1b[K";
 const MOVE_DOWN_ONE_ROW: &str = "\x1b[1B";
 
 /// What:
-/// Moves the cursor down one row, scrolling the screen up when it is on the bottom row:
+/// Moves the cursor down one row,
+/// scrolling the screen up when it is on the bottom row:
 /// ESC then the letter D.
 /// `&str` is used for the same reason as `SAVE_CURSOR`.
 /// Why:
@@ -231,7 +232,8 @@ const MOVE_DOWN_ONE_ROW_OR_SCROLL: &str = "\x1bD";
 /// owned and growable).
 /// Why:
 /// The worker waits for this marker before painting so an early result cannot land before the new prompt appears.
-/// Its name has no `.result` suffix, so the results reader skips it.
+/// Its name has no `.result` suffix,
+/// so the results reader skips it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -241,7 +243,9 @@ const PROMPT_DRAWN_MARKER_FILE: &str = "prompt-drawn";
 
 /// What:
 /// The pause between two looks while the worker waits for the new prompt to be drawn.
-/// `Duration` is a span of time (siblings: `u64` milliseconds, `u128` nanoseconds).
+/// `Duration` is a span of time (siblings:
+/// `u64` milliseconds,
+/// `u128` nanoseconds).
 /// Why:
 /// Bash has no event to wait on for its line editor blocking and PowerShell uses a marker file,
 /// so the painter polls without spinning the processor.
@@ -254,7 +258,9 @@ const PROMPT_WAIT_POLL_INTERVAL: std::time::Duration = std::time::Duration::from
 
 /// What:
 /// The process name `/proc/<pid>/comm` gives for an interactive bash.
-/// `&str` is borrowed fixed text (sibling: `String`, owned).
+/// `&str` is borrowed fixed text (sibling:
+/// `String`,
+/// owned).
 /// Why:
 /// Only a real bash parent has the readline `do_select` wait the painter waits for;
 /// another parent such as a test harness falls back to the terminal mode check.
@@ -292,9 +298,12 @@ const BASH_LINE_EDITOR_WCHAN: &str = "do_select";
 
 /// What:
 /// The most parent processes `find_ancestor_with_command_name` looks through.
-/// `usize` is what a range count uses (siblings: `u32`, `u64`).
+/// `usize` is what a range count uses (siblings:
+/// `u32`,
+/// `u64`).
 /// Why:
-/// Process trees on this machine are far shallower, and the bound guarantees the walk ends.
+/// Process trees on this machine are far shallower,
+/// and the bound guarantees the walk ends.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -609,10 +618,12 @@ pub struct ReservedRowsPainter {
     /// width,
     /// reserved count and render values this prompt started with.
     settings: PaintingSettings,
-    /// How many rows now stand above the prompt row, growing when rows are inserted.
+    /// How many rows now stand above the prompt row,
+    /// growing when rows are inserted.
     reserved_rows: usize,
     /// Whether this prompt has been seen drawn by its shell;
-    /// once true, later results paint without waiting again.
+    /// once true,
+    /// later results paint without waiting again.
     prompt_is_drawn: bool,
     /// The write-only terminal opened for painting,
     /// or `None` for a shell that is not painted.
@@ -838,10 +849,12 @@ impl ReservedRowsPainter {
 
     /// What:
     /// Waits until this prompt's new prompt row has been drawn by its shell or until the prompt ends.
-    /// `results_folder` is borrowed; `bool` is true when painting may go on and false when the worker ended.
+    /// `results_folder` is borrowed;
+    /// `bool` is true when painting may go on and false when the worker ended.
     /// Why:
     /// Readline prepares the terminal before drawing its prompt and PowerShell queries the terminal before its prompt appears,
-    /// so the terminal's mode alone still leaves a race; bash is watched for its line-editor select wait and PowerShell for its hook's marker file.
+    /// so the terminal's mode alone still leaves a race;
+    /// bash is watched for its line-editor select wait and PowerShell for its hook's marker file.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

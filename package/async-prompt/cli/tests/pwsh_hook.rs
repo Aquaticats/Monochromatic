@@ -3,13 +3,18 @@
 //! What:
 //! Checks the PowerShell on Linux hook `async-prompt init pwsh` prints in a real
 //! interactive `pwsh` on a pseudo-terminal:
-//! each prompt starts and ends its own worker, a command, an empty Enter, Ctrl+C
-//! and a continuation line end it, a late result is painted without a key,
-//! `$?` and `$LASTEXITCODE` survive, a plain prompt falls back,
+//! each prompt starts and ends its own worker,
+//! a command,
+//! an empty Enter,
+//! Ctrl+C and a continuation line end it,
+//! a late result is painted without a key,
+//! `$?` and `$LASTEXITCODE` survive,
+//! a plain prompt falls back,
 //! and it works beside `before-enter` in either loading order when that hook exists.
 //! Why:
 //! Only real PowerShell with a controlling terminal shows the hook's prompts,
-//! process groups, cursor queries and signals.
+//! process groups,
+//! cursor queries and signals.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -20,7 +25,8 @@ mod pwsh_hook_fixtures;
 
 /// Import the file functions.
 /// What:
-/// `fs` reads the argument log, removes a background process's pid file or checks a folder.
+/// `fs` reads the argument log,
+/// removes a background process's pid file or checks a folder.
 /// Why:
 /// Tests check files a command created and read what the hook passed to the built program.
 ///
@@ -32,7 +38,8 @@ use std::fs;
 
 /// Import the borrowed and owned path types.
 /// What:
-/// `Path` is a borrowed file path; `PathBuf` owns its text and can grow.
+/// `Path` is a borrowed file path;
+/// `PathBuf` owns its text and can grow.
 /// Why:
 /// Tests name marker files and results folders and pass borrowed paths to helpers.
 ///
@@ -63,9 +70,11 @@ use std::time::Duration;
 /// `InteractivePwsh` drives that session;
 /// `pwsh_binary` finds the real PowerShell program;
 /// `before_enter_binary` finds the real before-enter program;
-/// the rest read process groups, results folders and wait with deadlines.
+/// the rest read process groups,
+/// results folders and wait with deadlines.
 /// Why:
-/// Every test uses disposable folders, real terminal bytes and real processes.
+/// Every test uses disposable folders,
+/// real terminal bytes and real processes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -88,7 +97,9 @@ use crate::pwsh_hook_fixtures::{
 
 /// What:
 /// The rules loaded by the before-enter hook in the two-hook test.
-/// `&str` is borrowed fixed JSONC text (sibling: `String`, owned).
+/// `&str` is borrowed fixed JSONC text (sibling:
+/// `String`,
+/// owned).
 /// Why:
 /// One rule rewrites a line and one holds a line,
 /// which proves both hooks' Enter handling still work together.
@@ -116,7 +127,8 @@ const BEFORE_ENTER_RULES: &str = r#"{
 /// What:
 /// Starts real interactive pwsh with the fixture profile loading the async-prompt hook
 /// and waits for its first rendered prompt.
-/// `scratch` is borrowed; the returned `InteractivePwsh` owns the session.
+/// `scratch` is borrowed;
+/// the returned `InteractivePwsh` owns the session.
 /// Why:
 /// Every hook test begins with the same hook load and first prompt.
 ///
@@ -140,7 +152,8 @@ fn start_pwsh_with_hook(scratch: &PwshHookScratch) -> InteractivePwsh {
 /// Waits for one process group to have no processes left.
 /// `group` is the Linux process group number and `label` names what was ending.
 /// Why:
-/// A test must prove a worker and its slow child ended, not merely that a prompt appeared.
+/// A test must prove a worker and its slow child ended,
+/// not merely that a prompt appeared.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -159,7 +172,8 @@ fn wait_for_group_ended(
 /// Waits for one prompt's results folder to be removed.
 /// `folder` is the borrowed results folder path and `label` names the wait.
 /// Why:
-/// The worker removes its results folder when it ends, which shows the prompt ended.
+/// The worker removes its results folder when it ends,
+/// which shows the prompt ended.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -176,7 +190,9 @@ fn wait_for_folder_ended(
 
 /// What:
 /// Waits for the next rendered hook prompt after a recorded byte offset.
-/// `pwsh` is borrowed mutably, `start` is the offset before typing, and `label` names the wait.
+/// `pwsh` is borrowed mutably,
+/// `start` is the offset before typing,
+/// and `label` names the wait.
 /// Why:
 /// Searching only new bytes avoids matching an earlier prompt or command echo.
 ///
@@ -199,9 +215,12 @@ fn wait_for_rendered_prompt(
 
 /// What:
 /// Borrows the built program's path for the failing-start stand-in.
-/// `&'static str` is borrowed fixed text (sibling: `String`, owned).
+/// `&'static str` is borrowed fixed text (sibling:
+/// `String`,
+/// owned).
 /// Why:
-/// The stand-in runs the real program for `render`, and only fails `start`.
+/// The stand-in runs the real program for `render`,
+/// and only fails `start`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -233,7 +252,8 @@ fn count_calls(
         .count();
 }
 
-/// Several prompts in a row each start their own worker, end the one before and leave no worker after exit.
+/// Several prompts in a row each start their own worker,
+/// end the one before and leave no worker after exit.
 #[test]
 fn several_prompts_in_a_row_each_start_and_end_their_worker() {
     // `scratch` owns this test's disposable folders and fails with install steps when pwsh is missing.
@@ -306,7 +326,9 @@ fn several_prompts_in_a_row_each_start_and_end_their_worker() {
     );
 }
 
-/// A command starts, its worker ends before the command finishes, and the next prompt starts a new one.
+/// A command starts,
+/// its worker ends before the command finishes,
+/// and the next prompt starts a new one.
 #[test]
 fn a_command_ends_its_worker_when_it_starts() {
     // `scratch` owns this test's disposable folders and fails with install steps when pwsh is missing.
@@ -411,7 +433,8 @@ fn ctrl_c_at_the_prompt_ends_the_worker() {
     wait_for_group_ended(next_group, "last worker group ended on shell exit");
 }
 
-/// A command of several lines ends its worker at the first Enter, when the continuation appears.
+/// A command of several lines ends its worker at the first Enter,
+/// when the continuation appears.
 #[test]
 fn a_command_of_several_lines_ends_the_worker_when_continuation_appears() {
     // `scratch` owns this test's disposable folders and fails with install steps when pwsh is missing.
@@ -603,7 +626,9 @@ fn a_result_arriving_after_the_prompt_shows_is_painted_without_a_key() {
     let _output: Vec<u8> = pwsh.finish();
 }
 
-/// `$?`, `$LASTEXITCODE` and the command start time reach `render` and `start`, and the status survives.
+/// `$?`,
+/// `$LASTEXITCODE` and the command start time reach `render` and `start`,
+/// and the status survives.
 #[test]
 fn exit_status_reaches_render_and_start_and_survives() {
     // `mut scratch` owns this test's disposable folders and fails with install steps when pwsh is missing.
@@ -686,7 +711,8 @@ fn exit_status_reaches_render_and_start_and_survives() {
     );
 }
 
-/// PowerShell jobs, `$?` and `$LASTEXITCODE` remain as they were and the job count reaches `start`.
+/// PowerShell jobs,
+/// `$?` and `$LASTEXITCODE` remain as they were and the job count reaches `start`.
 #[test]
 fn background_jobs_and_exit_status_survive() {
     // `mut scratch` owns this test's disposable folders and fails with install steps when pwsh is missing.
@@ -816,9 +842,14 @@ fn a_plain_prompt_is_left_when_start_fails() {
     let _output: Vec<u8> = pwsh.finish();
 }
 
-/// With the real `before-enter` hook loaded too, in either order, both hooks work.
-/// Ignored while `before-enter init` has no PowerShell hook (it accepts only bash, zsh and fish):
-/// until it has one, this test could only skip, and a skipped body reported as a pass checks nothing.
+/// With the real `before-enter` hook loaded too,
+/// in either order,
+/// both hooks work.
+/// Ignored while `before-enter init` has no PowerShell hook (it accepts only bash,
+/// zsh and fish):
+/// until it has one,
+/// this test could only skip,
+/// and a skipped body reported as a pass checks nothing.
 #[test]
 #[ignore = "before-enter has no PowerShell hook yet"]
 fn both_hooks_work_in_either_loading_order() {

@@ -500,7 +500,8 @@ fn paint_bytes_paints_reserved_rows_and_restores_the_cursor() {
     assert!(!bytes.contains(&0x01) && !bytes.contains(&0x02));
 }
 
-/// Every row is erased before its text is written, so no erase stands on a row's last column.
+/// Every row is erased before its text is written,
+/// so no erase stands on a row's last column.
 #[test]
 fn no_erase_is_written_after_a_rows_text() {
     // `window_width` is the terminal's column count for the full-width row this test paints.
