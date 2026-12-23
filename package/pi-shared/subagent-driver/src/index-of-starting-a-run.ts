@@ -90,6 +90,11 @@ export {
   kindOfRun,
   turnCapSizing,
 } from './turn-cap-of-finished-runs.ts';
+export {
+  type WorktreeStartRequest,
+  type WorktreeStartResult,
+  startAPiRunInAWorktree,
+} from './starting-a-pi-run-in-a-worktree.ts';
 export { AGENT_WORK_SLICE, } from './agent-work-slice.ts';
 export {
   UNIT_GRACE_SECONDS,

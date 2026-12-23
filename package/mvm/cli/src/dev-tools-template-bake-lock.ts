@@ -1,11 +1,11 @@
 /**
- One local dev-tools template bake per image at a time: a lock file claimed by
- an exclusive create, released by its owner, and reclaimed when the process
- that took it is gone.
+ One local dev-tools bake per image at a time: a lock file claimed by an
+ exclusive create, released by its owner, and reclaimed when the process that
+ took it is gone.
 
- Both local template writers (Windows and Ubuntu) share this module. An
- exclusive create (`O_EXCL`) is the claim, so a second bake does not wait and
- no second lock is needed (rule `NLK`).
+ The local dev-tools writers (Windows and Ubuntu template bakes, and the Podman
+ image build) share this module. An exclusive create (`O_EXCL`) is the claim, so
+ a second bake does not wait and no second lock is needed (rule `NLK`).
 
  @module
  */

@@ -1,15 +1,20 @@
 //! What:
-//!  The fragment joins that put a word the old hard wrap cut back with the clause it belongs to.
+//!  The guards that decide whether two lines of a paragraph can be joined,
+//!  and the join range one pair of lines takes.
 //! Why:
-//!  A break inserted after a break-point character leaves the rest of the line the author wrote
-//!  as a line of its own,
-//!  so the word that ended that line can stand alone at no boundary;
-//!  a join changes only one line ending and the spaces around it,
-//!  and never a word or the order of words.
+//!  The class of a break at no boundary carries a join as its `--fix-content` repair,
+//!  and this module answers that question with every guard the rule already owns:
+//!  no join after a fragment ending at a break point,
+//!  no join across a hard break,
+//!  no join before a block marker,
+//!  and no joined line past the host line's bound.
+//!  Plain `--fix` of the semantic break rule no longer joins any line,
+//!  because the project decided the format task joins no line
+//!  (decision 7 of `doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // For each fragment this pass's breaks cut, answer the line to join it with, or nothing.
+//! // Answer the join range two adjacent lines may take, or nothing when a guard declines.
 //! ```
 
 /// Import the block-start guard,
@@ -28,8 +33,6 @@ use crate::markdown_prose_context::line_column;
 use crate::markdown_prose_context::line_ending;
 /// Import the parsed document that answers where the rule's own break lands.
 use crate::markdown_source::MarkdownSource;
-/// Import the ordered set that keeps one join per line ending.
-use std::collections::BTreeSet;
 
 /// What:
 ///  The most characters a joined line may hold,
@@ -52,9 +55,6 @@ use std::collections::BTreeSet;
 /// The host-width control of the built invocation reads it,
 /// so it is `pub(crate)`.
 pub(crate) const JOINED_LINE_LIMIT: usize = 120;
-
-/// The most words a fragment may hold and still be one the old hard wrap cut.
-const FRAGMENT_WORDS: usize = 2;
 
 /// The trailing spaces at which Markdown reads a hard break,
 ///  which a join would delete.
@@ -103,78 +103,20 @@ fn holds_own_break(
 }
 
 /// What:
-///  Answer each fragment with the join that puts it back with the line that continues its clause.
-/// Why:
-///  A fragment alone on its line is the shape the old hard wrap left behind;
-///  the answer holds `None` wherever the rule's own line break has to stay,
-///  so a caller applies exactly one answer per break.
-///  Two breaks on one line leave two fragments that end at the same line ending,
-///  and one line ending can take one join,
-///  so the later of those answers holds `None`:
-///  the grouped editor refuses a whole fix that starts where an accepted one starts,
-///  and a second join would wait for the next pass instead of settling with this one.
-///  Answers arrive in the fragments' own order.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function fragmentJoins(context: MarkdownSource, prose: ParagraphProse, paragraph: number, paragraphEnd: number, fragments: number[]): (FragmentJoin | undefined)[] {
-///   const answers = [];
-///   const given = new Set();
-///   for (const fragment of fragments) {
-///     const join = fragmentJoin(context, prose, paragraph, paragraphEnd, fragment);
-///     if (join === undefined || given.has(`${join.start}:${join.end}`)) { answers.push(undefined); continue; }
-///     given.add(`${join.start}:${join.end}`);
-///     answers.push(join);
-///   }
-///   return answers;
-/// }
-/// ```
-pub(crate) fn fragment_joins(
-    context: &MarkdownSource,
-    prose: &ParagraphProse,
-    paragraph: u32,
-    paragraph_end: usize,
-    fragments: &[usize],
-) -> Vec<Option<FragmentJoin>> {
-    let mut answers: Vec<Option<FragmentJoin>> = Vec::<Option<FragmentJoin>>::new();
-    // One half-open byte range per answer given, so two fragments cannot claim the same line ending.
-    let mut given: BTreeSet<(usize, usize)> = BTreeSet::<(usize, usize)>::new();
-    for fragment in fragments {
-        let answer: Option<FragmentJoin> =
-            fragment_join(context, prose, paragraph, paragraph_end, *fragment);
-        // A declined answer, or a range another fragment already claimed, gives this break no join.
-        let Some(join) = answer else {
-            answers.push(None);
-            continue;
-        };
-        if !given.insert((join.start, join.end)) {
-            answers.push(None);
-            continue;
-        }
-        answers.push(Some(join));
-    }
-    return answers;
-}
-
-/// What:
 ///  A join the shipped guards allow,
-///  with the number of words the fragment holds.
+///  with the width of the line it writes and the text it takes from the following line.
 /// Why:
-///  Every declining reason but the word count is about the text itself,
-///  and those are the guards a later fix and the class of a break at no boundary share;
-///  the word count is the one guard that says "a fragment an old hard wrap cut",
-///  so it travels beside the range for the caller that applies it.
+///  The class of a break at no boundary applies the join and counts the width several joins in one
+///  pass together,
+///  so both measurements travel beside the range.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type GuardedJoin = { join: FragmentJoin; words: number };
+/// type GuardedJoin = { join: FragmentJoin; width: number; following: number };
 /// ```
 pub(crate) struct GuardedJoin {
     /// The byte range a join of these two lines replaces with one space.
     pub join: FragmentJoin,
-    /// How many words the fragment holds,
-    ///  which the shipped join bounds and the class does not.
-    pub words: usize,
     /// The joined line's width as the host file writes it,
     ///  which a caller that joins several lines in one pass counts on from.
     pub width: usize,
@@ -184,18 +126,14 @@ pub(crate) struct GuardedJoin {
 }
 
 /// What:
-///  One fragment's join under every guard the two lines themselves answer for,
-///  with the fragment's word count left to the caller.
+///  One fragment's join under every guard the two lines themselves answer for.
 /// Why:
-///  The rule that joins a fragment an old wrap cut,
-///  and the class of a break at no boundary,
-///  differ in one guard and in nothing else.
-///  That guard is the whole of what the two share:
-///  the shipped join accepts a fragment of one or two words,
-///  and the class asks the same guards with that limit lifted
-///  (`doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`,
-///  "What the removal count is").
-///  Every other declining reason is a token the rule owns:
+///  The class of a break at no boundary asks whether a join can repair two lines:
+///  no join after a fragment ending at a break point,
+///  no join across a hard break,
+///  no join before a block marker,
+///  and no joined line past the host line's bound.
+///  Every declining reason is a token the rule owns:
 ///  a fragment the rule would break again,
 ///  a line ending the author marked,
 ///  a following line that opens a block,
@@ -273,37 +211,9 @@ pub(crate) fn join_offered_by_guards(
             start,
             end: text_start,
         },
-        words: text.split_whitespace().count(),
         width,
         following: following_width,
     });
-}
-
-/// What:
-///  One fragment's join,
-///  or nothing where its line has to stay as it is.
-/// Why:
-///  The shipped rule joins only a fragment an old hard wrap cut,
-///  so this applies the word limit to the guards and hands on the range;
-///  every other declining reason is the guards' own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function fragmentJoin(context, prose, paragraph, paragraphEnd, fragment): FragmentJoin | undefined;
-/// ```
-fn fragment_join(
-    context: &MarkdownSource,
-    prose: &ParagraphProse,
-    paragraph: u32,
-    paragraph_end: usize,
-    fragment: usize,
-) -> Option<FragmentJoin> {
-    let guarded: GuardedJoin =
-        join_offered_by_guards(context, prose, paragraph, paragraph_end, fragment)?;
-    if guarded.words > FRAGMENT_WORDS {
-        return None;
-    }
-    return Some(guarded.join);
 }
 
 /// Fragment-join controls are test-only.

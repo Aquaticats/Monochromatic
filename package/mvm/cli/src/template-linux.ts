@@ -37,7 +37,16 @@ import {
   NO_FIXED_IMAGE_TEMPLATE,
 } from './fixed-image-templates.ts';
 import { ensureImage, } from './image.ts';
-import type { LinuxImageSpec, } from './registry.ts';
+import { plainTemplateBakeRecipeDigest, } from './plain-template-recipe.ts';
+import type {
+  ImageDigest,
+  LinuxImageSpec,
+} from './registry.ts';
+import {
+  TEMPLATE_BAKE_RECORD_VERSION,
+  writeTemplateBakeRecord,
+} from './template-bake-record.ts';
+import { fileDigest, } from './verify-image-download.ts';
 import { qemuImg, } from './qemu-img.ts';
 import { writeCacheFileIntoPlace, } from './write-cache-file-into-place.ts';
 import { linuxTemplateDefinition, } from './template-definition.ts';
@@ -271,6 +280,30 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
       templatePath,
     },);
   }
+
+  /**
+   Digest of the base image bytes this bake started from.
+   */
+  const baseImageDigest: ImageDigest = ((typeof effectiveSpec.integrity) === 'string')
+    ? {
+      algorithm: 'sha256',
+      hex: await fileDigest({
+        algorithm: 'sha256',
+        path: baseImage,
+      },),
+    }
+    : effectiveSpec.integrity;
+  await writeTemplateBakeRecord({
+    record: {
+      bakeRecipeDigest: (recipe === NO_DEV_TOOLS_RECIPE)
+        ? plainTemplateBakeRecipeDigest(effectiveSpec,)
+        : recipe.digest,
+      bakedAt: new Date().toISOString(),
+      baseImageDigest: baseImageDigest.hex,
+      version: TEMPLATE_BAKE_RECORD_VERSION,
+    },
+    templatePath,
+  },);
 
   return templatePath;
 }

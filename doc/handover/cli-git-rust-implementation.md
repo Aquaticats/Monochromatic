@@ -68,17 +68,15 @@ Still open:
 
 - **The push check of `main`.**
   Only its job "one status for this commit" names what failed.
-  A full check of `d1076c8a88a`,
+  A full check of `3909b2ee04a`,
   started by hand (`gh workflow run push-checks.yml --ref main`,
   which no newer push replaces),
-  passed every part but four.
-  `oxlint-packages` and `tsrs-filter` are repaired since.
-  `fs-id-macos` never got a machine from GitHub.
-  `lint` waits for the two branches named under the next point.
-  `tsrs-filter` failed once more on this workstation with empty output and passed eight uncached runs after that;
+  passed every part on 2026-12-23.
+  A macOS check that ends as "cancelled" got no machine from GitHub:
+  start only the failed jobs again
+  ([why and how](../troubleshooting/github-actions-cancels-a-macos-job-that-gets-no-machine-within-fifteen-minutes.md)).
+  `tsrs-filter` failed once on this workstation with empty output and passed eight uncached runs after that;
   the test now prints why the program did not start.
-  Next:
-  another full check once `lint` can pass.
 - **The repository linter at zero** ([issue 6267](https://github.com/Aquaticats/Monochromatic/issues/6267),
   rule `LN0`,
   [answers](../decision/owner-answers-of-2026-12-23-on-the-repository-linter.md)).

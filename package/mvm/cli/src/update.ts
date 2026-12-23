@@ -1,5 +1,6 @@
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { updatePodmanDevToolsImage, } from './backend/podman/default-image.ts';
 import {
   DATA_IMAGES_DIR,
   IMAGES_DIR,
@@ -18,10 +19,16 @@ import {
   REACTOS_IMAGE,
   type ReactosImageSpec,
   VIRTIO_WIN_FILENAME,
+  WINDOWS_PLAIN_IMAGES,
 } from './registry.ts';
-import { updatePodmanDevToolsImage, } from './backend/podman/default-image.ts';
 import { refreshTemplate, } from './template.ts';
+import { updateEntriesOnlyWhatChanged, } from './update-only-what-changed.ts';
 import { refreshWindowsDevToolsTemplate, } from './windows-dev-tools-template.ts';
+
+export * from './plain-template-recipe.ts';
+export * from './template-bake-record.ts';
+export * from './template-freshness.ts';
+export * from './windows-evaluation-expiry.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -49,10 +56,59 @@ type FixedImageEntry = readonly [
 ];
 
 /**
- Updates all template images unconditionally by downloading each replacement
- base image beside the cached one and baking each template under a new dated
- name beside the cached ones, publishing each file only when it is whole. A
- failed or interrupted update therefore leaves the cached images and templates
+ Options of one `mvm update` run.
+
+ @example
+ ```ts
+ const options: UpdateOptions = { onlyWhatChanged: true };
+ ```
+ */
+export type UpdateOptions = {
+  /**
+   Renew only what changed: a base image only when its publisher offers other
+   bytes, a template only when its base image or bake recipe changed, and an aged
+   Windows evaluation template; false or absent renews everything unconditionally.
+   */
+  readonly onlyWhatChanged?: boolean;
+};
+
+/**
+ Renews the Podman dev-tools image when the registry entries this update renews
+ include the Ubuntu image it is built from, as every update did before the
+ `--only-what-changed` flag existed.
+
+ @param selectedEntries - fixed-image entries this update renews
+
+ @param rl - logger to report through
+
+ @throws Error when the lock cannot be read, listing fails, or a build fails
+ */
+async function renewPodmanDevToolsIfUbuntuSelected({
+  rl,
+  selectedEntries,
+}: {
+  readonly rl: { readonly info: (message: string,) => void; };
+  readonly selectedEntries: readonly FixedImageEntry[];
+},): Promise<void> {
+  if (!selectedEntries.some(function isUbuntu([name,],) {
+    return name === 'ubuntu';
+  },))
+    return;
+  /**
+   Current Podman dev-tools image reference, baked when its digest changed.
+   */
+  const podmanImage = await updatePodmanDevToolsImage();
+  rl.info(`podman dev-tools image is ${podmanImage}`,);
+}
+
+/**
+ Updates all template images by downloading each replacement base image beside
+ the cached one and baking each template under a new dated name beside the cached
+ ones, publishing each file only when it is whole. With `onlyWhatChanged`, a base
+ image is downloaded only when its publisher offers other bytes and a template is
+ baked only when its base image or bake recipe changed, or a Windows evaluation
+ template aged into its renewal window; without it every image is renewed anew.
+ A failed or interrupted update therefore leaves the cached images and templates
  that were already there working. Builds templates for every fixed image in the
  registry, even those that were never previously used; the ReactOS template is
  renewed last, and only when one is already here (`renewReactosIfInstalled`).
@@ -71,6 +127,13 @@ type FixedImageEntry = readonly [
  - Pick up new cloud image releases for Linux distros
  - Rebuild templates after a virtio-win driver update
  
+ Both updates that renew the Ubuntu dev-tools recipe also renew the Podman
+ dev-tools image when its digest changed, and a lock makes them take turns so
+ two never build one Podman image at the same time.
+ 
+ @param onlyWhatChanged - whether to renew only what changed, false or absent to
+ renew all
+ 
  @throws Error when any download or template creation fails, leaving any
  previously cached files whole; a ReactOS failure is thrown after every other
  image is renewed
@@ -78,9 +141,10 @@ type FixedImageEntry = readonly [
  @example
  ```ts
  await update();
+ await update({ onlyWhatChanged: true });
  ```
  */
-export async function update(): Promise<void> {
+export async function update({ onlyWhatChanged = false, }: UpdateOptions = {},): Promise<void> {
   /**
    Logger scoped to this update call so each per-image step is namespaced.
    */
@@ -89,7 +153,11 @@ export async function update(): Promise<void> {
     l,
   },);
 
-  rl.info('updating all template images unconditionally',);
+  rl.info(
+    onlyWhatChanged
+      ? 'updating template images only where their source changed'
+      : 'updating all template images unconditionally',
+  );
 
   // Before any replacement: an image an earlier mvm left in the data folder has
   // to be in the cache folder first, so its old working template is the file
@@ -107,8 +175,24 @@ export async function update(): Promise<void> {
     .filter(isFixedEntry,);
   /**
    The entries this run renews: every fixed image, or those the test hook names.
+   An update that renews only what changed also covers the plain Windows images
+   and renews plain templates before the dev-tools layers built over them.
    */
-  const selectedEntries = entriesToRenew(fixedEntries,);
+  const selectedEntries = onlyWhatChanged
+    ? entriesToRenew(entriesForOnlyWhatChanged(fixedEntries,),)
+    : entriesToRenew(fixedEntries,);
+  if (onlyWhatChanged) {
+    await updateEntriesOnlyWhatChanged({
+      entries: selectedEntries,
+      rl,
+    },);
+    await renewPodmanDevToolsIfUbuntuSelected({
+      rl,
+      selectedEntries,
+    },);
+    await renewReactosIfInstalled(REACTOS_IMAGE,);
+    return;
+  }
   /**
    Whether any selected image is a Windows image, which alone uses the virtio-win ISO.
    */
@@ -138,19 +222,14 @@ export async function update(): Promise<void> {
      Path of the new dated template this image's update published.
      */
     // oxlint-disable-next-line no-await-in-loop -- templates must build sequentially to avoid resource contention
-    const templatePath = await refreshTemplate(spec,);
+    const templatePath = await refreshTemplate({ spec, },);
     rl.info(`template for ${name} rebuilt successfully at ${templatePath}`,);
   }
 
-  if (selectedEntries.some(function isUbuntu([name,],) {
-    return name === 'ubuntu';
-  },)) {
-    /**
-     Current Podman dev-tools image reference, baked when its digest changed.
-     */
-    const podmanImage = await updatePodmanDevToolsImage();
-    rl.info(`podman dev-tools image is ${podmanImage}`,);
-  }
+  await renewPodmanDevToolsIfUbuntuSelected({
+    rl,
+    selectedEntries,
+  },);
   rl.info(`${String(selectedEntries.length,)} of ${String(selectedEntries.length,)} fixed-image templates updated`,);
   await renewReactosIfInstalled(REACTOS_IMAGE,);
 }
@@ -202,6 +281,48 @@ function entriesToRenew(entries: readonly FixedImageEntry[],): readonly FixedIma
     }
     return entry;
   },);
+}
+
+/**
+ The fixed-image entries an update that renews only what changed visits: plain
+ images first, including the plain Windows images, then the dev-tools templates
+ built over their base images.
+
+ @param fixedEntries - fixed images of {@link IMAGES}
+
+ @returns the entries in renewal order
+
+ @example
+ ```ts
+ const entries = entriesForOnlyWhatChanged(fixedEntries);
+ ```
+ */
+function entriesForOnlyWhatChanged(
+  fixedEntries: readonly FixedImageEntry[],
+): readonly FixedImageEntry[] {
+  /**
+   Registry images without a dev-tools recipe or layer.
+   */
+  const plainLinux = fixedEntries.filter(function isPlainLinux([, spec,],) {
+    return (!((spec.osFamily === 'linux') && (spec.devTools === true)))
+      && (!((spec.osFamily === 'windows') && (spec.devToolsLayer === true)));
+  },);
+  /**
+   Plain Windows images, renewed before the dev-tools layers that stand on them.
+   */
+  const plainWindows: readonly FixedImageEntry[] = Object.entries(WINDOWS_PLAIN_IMAGES,);
+  /**
+   Dev-tools recipes and layers, renewed after the templates they stand on.
+   */
+  const devTools = fixedEntries.filter(function isDevTools([, spec,],) {
+    return ((spec.osFamily === 'linux') && (spec.devTools === true))
+      || ((spec.osFamily === 'windows') && (spec.devToolsLayer === true));
+  },);
+  return [
+    ...plainLinux,
+    ...plainWindows,
+    ...devTools,
+  ];
 }
 
 /**

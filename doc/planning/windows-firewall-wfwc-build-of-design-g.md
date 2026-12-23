@@ -299,18 +299,41 @@ and how each piece is shown to work.
   While the place is being taken,
   the marker in the program folder holds another text than afterwards,
   so a healthy `wfwc` starts no second program to look.
-- Being tried on Windows since 2026-12-23,
+- Tried on Windows Server 2025 on 2026-12-23,
+  with the programs of `4a2beab5055`:
+  - Taking over 49 folders and 2009 rules:
+    a program that was allowed stayed connected,
+    and one that was blocked got out in none of 1818 tries.
+  - After a restart soon after the start,
+    a closed terminal and Ctrl+C,
+    `wfwc` recognised the half-done state and finished it after one yes.
+  - Refusing the permission,
+    or not answering it,
+    changes nothing.
+  - `wfwc undo` did what it had said before for programs,
+    folders,
+    decisions and rules of Windows,
+    in both settings of Windows.
+  - A program copied into a blocked folder was blocked within a second.
+  - `wfwc` and `wfwc rules` took 70 to 100 ms.
+  - Microsoft Defender had nothing to say about any of the three programs.
+- Being tried since 2026-12-23,
+  with the programs of `2ca5c98ef06`,
   before anything goes into `main`:
-  taking over as a person meets it,
-  refused,
-  cut off and failing;
-  the first run with its questions and `wfwc undo`;
-  and visitors,
-  `wfwc doctor` and removal.
-- Being cleaned up since 2026-12-23,
-  each part on a branch of its own:
-  comments that say nothing about their line,
-  and one check for folders only administrators can write instead of two.
+  a taking over that fails,
+  that is cut off near its end,
+  that somebody without administrator rights starts,
+  and whether a person can follow its counting line.
+  Left after that:
+  whether kept decisions come back,
+  removal from Installed apps with everything deleted,
+  and a real visitor through an opened port.
+- Being mended since 2026-12-23,
+  each on a branch of its own that starts from the joined one:
+  sentences about removal and mending that are not so in every case,
+  sentences about folders,
+  deleting and undo,
+  and a pop-up that asked about a program which a rule of Windows blocks.
 - `wfwc rules` says why the taking over left an old rule alone,
   and `wfwc rules left alone` lists them all,
   grouped by reason.
