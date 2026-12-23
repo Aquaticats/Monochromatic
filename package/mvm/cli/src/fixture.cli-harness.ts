@@ -33,11 +33,13 @@ import {
   type SystemdRunOutcome,
   systemdRunBody,
 } from './fixture.fake-systemd-run.ts';
+import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
 import {
   fixtureSocketListing,
   fixtureUnitProperties,
   listenForFixtureGuest,
 } from './fixture.session-listener.ts';
+import { userCacheHome, } from './user-cache-home.ts';
 
 //region Paths
 
@@ -572,6 +574,76 @@ export async function runCli({
   readonly cwd?: string;
   readonly sandbox: Sandbox;
 },): Promise<CliResult> {
+  /**
+   Variables the child receives, its home and XDG folders all inside the
+   sandbox's disposable home unless the case names its own.
+   */
+  const childEnv: Readonly<Record<string, string>> = {
+    HOME: sandbox.home,
+    MVM_DEV_TOOLS_LOCK_ROOT: sandbox.home,
+    MVM_FAKE_PODMAN_DIR: join(
+      sandbox.home,
+      '.fake-podman',
+    ),
+    MVM_QEMU_IMG_COMMAND: '',
+    MVM_PODMAN_COMMAND: JSON.stringify([
+      process.execPath,
+      join(
+        import.meta.dirname,
+        'fixture.fake-podman.ts',
+      ),
+    ],),
+    MVM_VIRSH_COMMAND: '',
+    PATH: sandbox.bin,
+    XDG_CACHE_HOME: join(
+      sandbox.home,
+      '.cache',
+    ),
+    XDG_DATA_HOME: join(
+      sandbox.home,
+      '.local',
+      'share',
+    ),
+    XDG_RUNTIME_DIR: sandbox.home,
+    XDG_STATE_HOME: join(
+      sandbox.home,
+      '.local',
+      'state',
+    ),
+    ...env,
+  };
+  /**
+   Home the child's mvm computes its data folder under.
+   */
+  const childHome = childEnv.HOME ?? sandbox.home;
+  /**
+   Cache home the child's mvm computes its images folder under.
+   */
+  const childCacheHome = userCacheHome({
+    home: childHome,
+    xdgCacheHome: childEnv.XDG_CACHE_HOME ?? '',
+  },);
+  assertMvmFoldersInsideHome({
+    home: sandbox.home,
+    mvmFolders: {
+      CACHE_DIR: join(
+        childCacheHome,
+        'mvm',
+      ),
+      IMAGES_DIR: join(
+        childCacheHome,
+        'mvm',
+        'images',
+      ),
+      VMS_DIR: join(
+        childHome,
+        '.local',
+        'share',
+        'mvm',
+        'vms',
+      ),
+    },
+  },);
   try {
     /**
      Completed run with exit status 0.
@@ -585,26 +657,7 @@ export async function runCli({
       ],
       {
         ...(cwd === undefined ? {} : { cwd, }),
-        env: {
-          HOME: sandbox.home,
-          MVM_DEV_TOOLS_LOCK_ROOT: sandbox.home,
-          MVM_FAKE_PODMAN_DIR: join(
-            sandbox.home,
-            '.fake-podman',
-          ),
-          MVM_QEMU_IMG_COMMAND: '',
-          MVM_PODMAN_COMMAND: JSON.stringify([
-            process.execPath,
-            join(
-              import.meta.dirname,
-              'fixture.fake-podman.ts',
-            ),
-          ],),
-          MVM_VIRSH_COMMAND: '',
-          PATH: sandbox.bin,
-          XDG_RUNTIME_DIR: sandbox.home,
-          ...env,
-        },
+        env: childEnv,
       },
     );
     return {

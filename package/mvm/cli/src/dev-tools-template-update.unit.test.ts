@@ -29,6 +29,8 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
+
 import { qcow2Header, } from './fixture.qcow2-header.ts';
 import type { LinuxImageSpec, } from '../dist/final/node/index.mjs';
 
@@ -60,13 +62,18 @@ process.env.MVM_VIRSH_COMMAND = JSON.stringify([
   join(import.meta.dirname, 'fixture.fake-virsh.ts',),
 ],);
 
+const mvm = await import('../dist/final/node/index.mjs');
+assertMvmFoldersInsideHome({
+  home,
+  mvmFolders: mvm,
+},);
 const {
   devToolsReleasesSidecarPath,
   ensureLinuxTemplate,
   ensureTemplate,
   IMAGES,
   refreshTemplate,
-} = await import('../dist/final/node/index.mjs');
+} = mvm;
 
 /**
  Folder mvm caches images and templates in.

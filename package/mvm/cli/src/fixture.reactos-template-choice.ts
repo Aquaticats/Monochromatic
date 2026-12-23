@@ -19,13 +19,34 @@ import {
 import { join, } from 'node:path';
 
 import {
+  CACHE_DIR,
   IMAGES_DIR,
   NO_PICTURE,
   REACTOS_IMAGE,
   ReactosBakeError,
   type ReactosBuild,
   reactosTemplateForCreate,
+  VMS_DIR,
 } from '../dist/final/node/index.mjs';
+import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
+
+/**
+ The stand-in's two addresses, and what a bake does, as the test passes them.
+ */
+/**
+ Disposable home this child was started with.
+ */
+const home = process.env.HOME;
+if (home === undefined)
+  throw new Error('the ReactOS template choice fixture needs HOME set to its disposable home',);
+assertMvmFoldersInsideHome({
+  home,
+  mvmFolders: {
+    CACHE_DIR,
+    IMAGES_DIR,
+    VMS_DIR,
+  },
+});
 
 /**
  The stand-in's two addresses, and what a bake does, as the test passes them.

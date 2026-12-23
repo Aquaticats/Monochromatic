@@ -36,6 +36,8 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
+
 import { qcow2Header, } from './fixture.qcow2-header.ts';
 import {
   WAIT_CASE_TIMEOUT_MS,
@@ -77,6 +79,11 @@ process.env.MVM_VIRSH_COMMAND = JSON.stringify([
   ),
 ],);
 
+const mvm = await import('../dist/final/node/index.mjs');
+assertMvmFoldersInsideHome({
+  home,
+  mvmFolders: mvm,
+},);
 const {
   ensureWindowsDevToolsTemplate,
   IMAGES,
@@ -88,7 +95,7 @@ const {
   windowsDevToolsPlainFallbackLine,
   windowsDevToolsRecipeOf,
   writeWindowsDevToolsReleaseRecord,
-} = await import('../dist/final/node/index.mjs');
+} = mvm;
 
 /**
  Folder the stand-in `systemd-run` records its calls in.

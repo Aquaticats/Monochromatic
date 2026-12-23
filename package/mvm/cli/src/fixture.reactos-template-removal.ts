@@ -11,10 +11,28 @@
 import { readdir, } from 'node:fs/promises';
 
 import {
+  CACHE_DIR,
   IMAGES_DIR,
   REACTOS_IMAGE,
   removeOldReactosFiles,
+  VMS_DIR,
 } from '../dist/final/node/index.mjs';
+import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
+
+/**
+ Disposable home this child was started with.
+ */
+const home = process.env.HOME;
+if (home === undefined)
+  throw new Error('the ReactOS template removal fixture needs HOME set to its disposable home',);
+assertMvmFoldersInsideHome({
+  home,
+  mvmFolders: {
+    CACHE_DIR,
+    IMAGES_DIR,
+    VMS_DIR,
+  },
+});
 
 /**
  The listed builds, newest first, as the test passes them.

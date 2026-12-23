@@ -10,6 +10,8 @@ import { mkdir, mkdtemp, readFile, rm, writeFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
+
+import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 //region A private cache shared by consecutive invocations
@@ -20,7 +22,12 @@ process.env.HOME = home;
 process.env.XDG_CACHE_HOME = join(home, 'cache',);
 
 /** Only built code may exercise the publication and reuse paths. */
-const { downloadIfMissing, ensureWinFsp, } = await import('../dist/final/node/index.mjs');
+const mvm = await import('../dist/final/node/index.mjs');
+assertMvmFoldersInsideHome({
+  home,
+  mvmFolders: mvm,
+},);
+const { downloadIfMissing, ensureWinFsp, } = mvm;
 
 /** Keep receipts separate from the changing download names. */
 const images = join(home, 'cache', 'mvm', 'images',);
