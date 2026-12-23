@@ -18,7 +18,6 @@ the owned rule names and the signature cache.
 
 An existing folder is trusted only when its owner is the system account,
 administrators or TrustedInstaller,
-administrators or TrustedInstaller,
 its DACL is protected,
 and only those accounts may touch it;
 links and junctions are refused.
@@ -51,6 +50,14 @@ a trusted folder is left alone at every later install.
   and older `wfwc` rules without an answer id alone.
   Rules of others change only on request.
   A change whose state cannot be saved is taken back on Windows too.
+- Makes an unlimited program or folder block as two Windows rules per program,
+  one outgoing and one incoming on all networks,
+  while allows and port or address limited blocks stay outgoing-only;
+  opening a port a blocked program listens on succeeds and returns the block as a conflict notice.
+- Records the last failed start reason in the service's own registry Parameters key,
+  never in the data folder,
+  so a user-made folder,
+  link or hard link is untouched and an ordinary user can read the reason.
 - Counts today's failed connections per program,
   direction,
   protocol and port from the log at start or from the state file,
@@ -96,6 +103,10 @@ All connects,
 reads and writes are overlapped and bounded by the time limit,
 with every timed-out operation cancelled and awaited to completion,
 and one user may use only a few connection places with a guard that releases exactly what it acquired.
+A client that hides its identity is still keyed by the user of its process,
+read as the system account through the client process number,
+and gets a small cap apart from honest clients;
+when even that is unknown all such clients share one small key.
 A slow folder search or signature read runs off the state thread,
 reports `still searching` with the number found so far,
 and keeps answering other clients;
@@ -110,6 +121,8 @@ stops and removes itself as a Windows service,
 depends on the base filtering engine and the event log,
 refuses to run from a folder ordinary users can write to,
 and says so otherwise.
+Install refuses an older wfwc installation before changing anything
+when the older watch list exists or the installed wfwc service runs another program.
 Windows restarts it after a failure,
 and start reports progress until the runtime is up;
 it reconciles every five minutes and sleeps until a real deadline or event

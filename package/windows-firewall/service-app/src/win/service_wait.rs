@@ -113,11 +113,39 @@ pub(crate) fn wait_for_running(service: SC_HANDLE) -> Result<(), String> {
             return Ok(());
         }
         if status.dwCurrentState == SERVICE_STOPPED {
-            return Err(
-                "the service stopped before it finished starting; see Event Viewer".to_string(),
-            );
+            let recorded = crate::win::registry_start_failure::read_start_failure();
+            return Err(crate::start_failure::describe_stopped_start(
+                recorded.as_deref(),
+            ));
         }
         std::thread::sleep(Duration::from_millis(200));
     }
     return Err("the service did not report running within 20 seconds".to_string());
+}
+
+/// What:
+///     `runtime_end_message` waits briefly for the runtime result after its ready sender dropped.
+/// Why:
+///     A runtime that fails before ready must report its own failure reason,
+///     not a generic ended message.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runtimeEndMessage(doneReceiver: Receiver<Result<void, string>>): string
+/// ```
+pub(crate) fn runtime_end_message(
+    done_receiver: &mut std::sync::mpsc::Receiver<Result<(), String>>
+) -> String {
+    let ended: &str = "the service runtime ended before it was ready";
+    return match done_receiver.try_recv() {
+        Ok(Err(message)) => message,
+        Ok(Ok(())) => ended.to_string(),
+        Err(std::sync::mpsc::TryRecvError::Disconnected) => ended.to_string(),
+        Err(std::sync::mpsc::TryRecvError::Empty) => {
+            match done_receiver.recv_timeout(Duration::from_secs(1)) {
+                Ok(Err(message)) => message,
+                _ => ended.to_string(),
+            }
+        }
+    };
 }

@@ -62,6 +62,18 @@ fn firewall_rule(
     return rule;
 }
 
+/// Builds one incoming firewall rule for a program with a chosen name and group.
+fn incoming_firewall_rule(
+    name: &str,
+    grouping: &str,
+    program: &str,
+    action: Action,
+) -> FirewallRule {
+    let mut rule: FirewallRule = firewall_rule(name, grouping, program, action);
+    rule.direction = wfwc_rule_core::Direction::Incoming;
+    return rule;
+}
+
 /// A desired rule missing from Windows is added,
 /// and an obsolete owned rule is removed.
 #[test]
@@ -91,8 +103,12 @@ fn missing_owned_rule_is_added_and_obsolete_one_removed() {
         100,
         1,
     );
-    assert_eq!(plan.additions.len(), 1);
-    assert_eq!(plan.additions[0].name, wanted_name);
+    assert_eq!(plan.additions.len(), 2);
+    assert!(
+        plan.additions
+            .iter()
+            .all(|candidate| return candidate.name == wanted_name)
+    );
     assert_eq!(plan.removals, vec![obsolete]);
     assert_eq!(plan.managed_rule_names_after, vec![wanted_name]);
     assert_eq!(plan.older_rule_count, 0);
@@ -146,8 +162,12 @@ fn changed_owned_rule_is_replaced() {
         1,
     );
     assert_eq!(plan.removals, vec![changed]);
-    assert_eq!(plan.additions.len(), 1);
-    assert_eq!(plan.additions[0].name, wanted_name);
+    assert_eq!(plan.additions.len(), 2);
+    assert!(
+        plan.additions
+            .iter()
+            .all(|candidate| return candidate.name == wanted_name)
+    );
 }
 
 /// An existing correct owned rule needs no change.
@@ -170,11 +190,17 @@ fn correct_owned_rule_needs_no_change() {
         r"C:\Apps\ace.exe",
         Action::Block,
     );
+    let existing_incoming: FirewallRule = incoming_firewall_rule(
+        wanted_name.as_str(),
+        WFWC_GROUP,
+        r"C:\Apps\ace.exe",
+        Action::Block,
+    );
     let plan: FirewallPlan = plan_reconcile(
         &[rule],
         &[present_file(r"C:\Apps\ace.exe")],
         &[wanted_name],
-        &[existing],
+        &[existing, existing_incoming],
         100,
         1,
     );

@@ -101,10 +101,48 @@ pub(crate) fn entry_is_explained(
                     return true;
                 }
             }
+            let signer: Option<String> = core.signer_for_present(&entry.program);
+            let answers = answers_for_file(
+                core.data.rules.as_slice(),
+                &entry.program,
+                signer.as_deref(),
+                now_unix_seconds,
+                current_boot_id,
+            );
+            for rule in answers {
+                if rule.action == Action::Block && incoming_program_block_covers(rule) {
+                    return true;
+                }
+            }
             return false;
         }
     }
 }
+/// What:
+///     `incoming_program_block_covers` says whether a block answer also stops visitors to its program.
+/// Why:
+///     Only an unlimited block makes an incoming Windows rule;
+///     limited blocks stay outgoing-only.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function incomingProgramBlockCovers(rule: Rule): boolean
+/// ```
+fn incoming_program_block_covers(rule: &wfwc_rule_core::Rule) -> bool {
+    return match &rule.target {
+        Target::Program {
+            limit,
+            ..
+        } => limit.is_none(),
+        Target::Folder {
+            ..
+        } => true,
+        Target::Port {
+            ..
+        } => false,
+    };
+}
+
 /// What:
 ///     `outgoing_limit_covers` says whether one block answer's limit covers a refusal's port or address.
 /// Why:

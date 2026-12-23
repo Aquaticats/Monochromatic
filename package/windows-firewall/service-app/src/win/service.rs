@@ -73,12 +73,16 @@ use windows::Win32::System::Services::{
     OpenServiceW,
     RegisterServiceCtrlHandlerExW,
     SC_HANDLE,
+    SERVICE_ACCEPT_POWEREVENT,
     SERVICE_ACCEPT_PRESHUTDOWN,
     SERVICE_ACCEPT_SHUTDOWN,
     SERVICE_ACCEPT_STOP,
+    SERVICE_ACCEPT_TIMECHANGE,
+    SERVICE_CONTROL_POWEREVENT,
     SERVICE_CONTROL_PRESHUTDOWN,
     SERVICE_CONTROL_SHUTDOWN,
     SERVICE_CONTROL_STOP,
+    SERVICE_CONTROL_TIMECHANGE,
     SERVICE_RUNNING,
     SERVICE_START_PENDING,
     SERVICE_STATUS,
@@ -233,6 +237,23 @@ fn send_stop_event() {
         && let Some(sender) = guard.as_ref()
     {
         let _ = sender.send(RuntimeEvent::Stop);
+    }
+}
+
+/// What:
+///     `send_wake_event` asks the runtime to check timers and answer expiries at once.
+/// Why:
+///     A power resume or clock change must not leave an ended answer until the next long wait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sendWakeEvent(): void
+/// ```
+fn send_wake_event() {
+    if let Ok(guard) = STOP_SENDER.lock()
+        && let Some(sender) = guard.as_ref()
+    {
+        let _ = sender.send(RuntimeEvent::Wake);
     }
 }
 
@@ -396,7 +417,11 @@ fn report_status(
     checkpoint: u32,
 ) {
     let controls: u32 = if state == SERVICE_RUNNING {
-        SERVICE_ACCEPT_STOP | SERVICE_ACCEPT_SHUTDOWN | SERVICE_ACCEPT_PRESHUTDOWN
+        SERVICE_ACCEPT_STOP
+            | SERVICE_ACCEPT_SHUTDOWN
+            | SERVICE_ACCEPT_PRESHUTDOWN
+            | SERVICE_ACCEPT_POWEREVENT
+            | SERVICE_ACCEPT_TIMECHANGE
     } else {
         0
     };
@@ -435,6 +460,9 @@ unsafe extern "system" fn service_control_handler(
     {
         send_stop_event();
     }
+    if control == SERVICE_CONTROL_POWEREVENT || control == SERVICE_CONTROL_TIMECHANGE {
+        send_wake_event();
+    }
     return ERROR_SUCCESS.0;
 }
 
@@ -459,6 +487,9 @@ fn service_main() {
         Ok(handle) if !handle.is_invalid() => handle,
         _ => {
             error("the service could not register its control handler");
+            crate::win::registry_start_failure::record_start_failure(
+                "the service could not register its control handler",
+            );
             return;
         }
     };
@@ -468,7 +499,7 @@ fn service_main() {
         *guard = Some(event_sender.clone());
     }
     let (ready_sender, ready_receiver) = mpsc::channel::<()>();
-    let (done_sender, done_receiver) = mpsc::channel::<Result<(), String>>();
+    let (done_sender, mut done_receiver) = mpsc::channel::<Result<(), String>>();
     let _thread = std::thread::spawn(move || {
         let result: Result<(), String> =
             run_runtime(event_sender, event_receiver, Some(ready_sender));
@@ -488,45 +519,66 @@ fn service_main() {
                 );
                 if let Ok(result) = done_receiver.try_recv() {
                     match result {
-                        Err(message) => error(&message),
-                        Ok(()) => error("the service runtime ended before it was ready"),
+                        Err(message) => {
+                            error(&message);
+                            crate::win::registry_start_failure::record_start_failure(&message);
+                        }
+                        Ok(()) => {
+                            error("the service runtime ended before it was ready");
+                            crate::win::registry_start_failure::record_start_failure(
+                                "the service runtime ended before it was ready",
+                            );
+                        }
                     }
-                    report_status(
-                        status_handle,
-                        SERVICE_STOPPED,
-                        windows::Win32::Foundation::ERROR_SERVICE_SPECIFIC_ERROR.0,
-                        0,
-                    );
+                    report_failed_start(status_handle);
                     return;
                 }
             }
             Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
-                error("the service runtime ended before it was ready");
-                report_status(
-                    status_handle,
-                    SERVICE_STOPPED,
-                    windows::Win32::Foundation::ERROR_SERVICE_SPECIFIC_ERROR.0,
-                    0,
-                );
+                let message: String =
+                    crate::win::service_wait::runtime_end_message(&mut done_receiver);
+                error(&message);
+                crate::win::registry_start_failure::record_start_failure(&message);
+                report_failed_start(status_handle);
                 return;
             }
         }
     }
+    crate::win::registry_start_failure::clear_start_failure();
     report_status(status_handle, SERVICE_RUNNING, ERROR_SUCCESS.0, 0);
     let result: Result<(), String> = done_receiver
         .recv()
         .unwrap_or_else(|_| return Err("the service runtime ended unexpectedly".to_string()));
     if let Err(message) = result {
         error(&message);
-        report_status(
-            status_handle,
-            SERVICE_STOPPED,
-            windows::Win32::Foundation::ERROR_SERVICE_SPECIFIC_ERROR.0,
-            0,
-        );
+        crate::win::registry_start_failure::record_start_failure(&message);
+        report_failed_start(status_handle);
     } else {
         report_status(status_handle, SERVICE_STOPPED, ERROR_SUCCESS.0, 0);
     }
+}
+
+/// What:
+///     `report_failed_start` tells the SCM the service stopped on a specific failure.
+/// Why:
+///     The exit code says a specific failure happened while the data folder keeps its reason.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function reportFailedStart(handle: SERVICE_STATUS_HANDLE): void
+/// ```
+fn report_failed_start(handle: SERVICE_STATUS_HANDLE) {
+    let status: SERVICE_STATUS = SERVICE_STATUS {
+        dwServiceType: SERVICE_WIN32_OWN_PROCESS,
+        dwCurrentState: SERVICE_STOPPED,
+        dwControlsAccepted: 0,
+        dwWin32ExitCode: windows::Win32::Foundation::ERROR_SERVICE_SPECIFIC_ERROR.0,
+        dwServiceSpecificExitCode: 1,
+        dwCheckPoint: 0,
+        dwWaitHint: 0,
+    };
+    // SAFETY: the status handle is valid and the status value outlives the call.
+    let _ = unsafe { SetServiceStatus(handle, &raw const status) };
 }
 
 /// What:

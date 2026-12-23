@@ -199,6 +199,28 @@ pub mod store;
 /// ```
 pub mod update_following;
 /// What:
+///     `mod windows_rules` declares the file `src/windows_rules.rs`,
+///     which computes exact Windows Firewall rules,
+///     conflicts and their smallest changes.
+/// Why:
+///     It is public so the Windows piece receives only exact rules to add and remove.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as windows_rules from './windows_rules.ts';
+/// ```
+/// What:
+///     `mod windows_file_rules` declares the sibling per-file Windows rule builder.
+/// Why:
+///     The rules module stays under the repository line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as windows_file_rules from './windows_file_rules.ts';
+/// ```
+#[path = "windows_file_rules.rs"]
+pub(crate) mod windows_file_rules;
+/// What:
 ///     `mod windows_path` declares the file `src/windows_path.rs`,
 ///     which holds Windows paths as case-insensitive text.
 /// Why:

@@ -99,7 +99,8 @@ fn put_program_answer_succeeds_and_plans_rule() {
     assert!(matches!(
         outcome.reply,
         Reply::Changed {
-            undo_remaining_seconds: 60
+            undo_remaining_seconds: 60,
+            conflicts: _,
         }
     ));
     assert_eq!(core.data.rules.len(), 1);
@@ -107,7 +108,7 @@ fn put_program_answer_succeeds_and_plans_rule() {
     assert_eq!(core.data.present[0].signer.company(), Some("Contoso"));
     assert!(core.data.undo.is_some());
     let plan: FirewallPlan = outcome.plan.expect("a plan exists");
-    assert_eq!(plan.additions.len(), 1);
+    assert_eq!(plan.additions.len(), 2);
 }
 
 /// A file whose signer changed since the person saw it is refused as not as seen.
@@ -245,7 +246,9 @@ fn open_port_checks_action_and_seen_port() {
             },
             answer: block,
         },
-        &ObservedTarget::Port,
+        &ObservedTarget::Port {
+            listeners: Vec::new(),
+        },
         None,
         &[],
         100,
@@ -269,7 +272,9 @@ fn open_port_checks_action_and_seen_port() {
             },
             answer: allow,
         },
-        &ObservedTarget::Port,
+        &ObservedTarget::Port {
+            listeners: Vec::new(),
+        },
         None,
         &[],
         100,
@@ -519,4 +524,64 @@ fn folder_answer_without_scan_is_refused() {
     );
     assert!(matches!(outcome.reply, Reply::Refused { .. }));
     assert!(core.data.rules.is_empty());
+}
+
+/// Opening a port a blocked program listens on succeeds and reports the block as a conflict.
+#[test]
+fn open_port_with_blocked_listener_reports_conflict() {
+    let mut data: ServiceData = ServiceData::new();
+    let block: Rule = Rule::new(
+        "block-1",
+        Action::Block,
+        Target::Program {
+            path: WindowsPath::new(r"C:\Apps\server.exe"),
+            signer: None,
+            limit: None,
+        },
+        Expiry::Forever,
+    );
+    data.rules.push(block.clone());
+    let mut core: ServiceCore = ServiceCore::new(data);
+    let allow: Rule = Rule::new(
+        "port-1",
+        Action::Allow,
+        Target::Port {
+            port: 25565,
+            protocol: PortProtocol::Tcp,
+        },
+        Expiry::Forever,
+    );
+    let outcome: ChangeOutcome = core.apply_change(
+        &Request::OpenPort {
+            seen: SeenTarget::Port {
+                port: 25565,
+                protocol: PortProtocol::Tcp,
+            },
+            answer: allow.clone(),
+        },
+        &ObservedTarget::Port {
+            listeners: vec![WindowsPath::new(r"C:\Apps\server.exe")],
+        },
+        None,
+        &[],
+        100,
+        1,
+    );
+    let plan: FirewallPlan = outcome.plan.expect("a plan exists");
+    assert_eq!(plan.conflicts.len(), 1);
+    assert_eq!(plan.conflicts[0].block, block);
+    assert_eq!(plan.conflicts[0].allow, allow);
+    match outcome.reply {
+        Reply::Changed {
+            conflicts,
+            ..
+        } => {
+            assert_eq!(conflicts.len(), 1);
+            assert_eq!(
+                conflicts[0].program,
+                WindowsPath::new(r"C:\Apps\server.exe")
+            );
+        }
+        other => panic!("unexpected reply {other:?}"),
+    }
 }

@@ -181,6 +181,7 @@ pub fn walk_files_with_extension(
     on_progress(0);
     collect_entries_report(
         root_entries,
+        root_found.as_path(),
         &root_real,
         extension,
         &mut entered,
@@ -206,6 +207,7 @@ pub fn walk_files_with_extension(
         };
         collect_entries_report(
             entries,
+            current_found.as_path(),
             &current_real,
             extension,
             &mut entered,
@@ -266,6 +268,24 @@ pub fn files_with_extension_in_folder(
 }
 
 /// What:
+///     `note_entry_failure` marks the folder whose directory entry could not be read.
+/// Why:
+///     Losing one entry means the rest of that folder cannot be trusted as gone,
+///     so the folder itself is unreadable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function noteEntryFailure(folder: string, unreadable: string[]): boolean
+/// ```
+pub fn note_entry_failure(
+    current_folder: &Path,
+    unreadable: &mut Vec<PathBuf>,
+) -> bool {
+    unreadable.push(current_folder.to_path_buf());
+    return true;
+}
+
+/// What:
 ///     `compare_found_paths` orders two found files by their found path text.
 /// Why:
 ///     Stable text order makes folder checks repeat.
@@ -306,6 +326,7 @@ fn compare_found_paths(
 #[allow(clippy::too_many_arguments)]
 fn collect_entries_report(
     entries: std::fs::ReadDir,
+    current_folder: &Path,
     parent_real: &Path,
     extension: &str,
     entered: &mut HashSet<PathBuf>,
@@ -322,12 +343,14 @@ fn collect_entries_report(
             return;
         }
         let Ok(entry) = item else {
-            continue;
+            note_entry_failure(current_folder, unreadable);
+            return;
         };
         let entry_io: PathBuf = entry.path();
         let found_path: PathBuf = output_path(entry_io.as_path());
         let Ok(file_type) = entry.file_type() else {
-            continue;
+            note_entry_failure(current_folder, unreadable);
+            return;
         };
         let is_link: bool = file_type.is_symlink() || is_reparse_point(&entry);
         let target_is_dir: bool = if is_link {

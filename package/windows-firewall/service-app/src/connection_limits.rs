@@ -141,7 +141,8 @@ impl ConnectionLimits {
     ) -> Option<ConnectionSlot> {
         let mut map = self.per_user.lock().ok()?;
         let already: usize = *map.get(user).unwrap_or(&0);
-        if self.active.load(Ordering::SeqCst) >= self.max_active || already >= self.max_per_user {
+        let cap: usize = crate::connection_keys::cap_for_key(user, self.max_per_user);
+        if self.active.load(Ordering::SeqCst) >= self.max_active || already >= cap {
             return None;
         }
         self.active.fetch_add(1, Ordering::SeqCst);

@@ -92,6 +92,16 @@ use crate::rule::{
 /// ```
 pub use crate::signature::Signature;
 /// What:
+///     `windows_rules_for_file` lives in the sibling file to keep this module within the line limit.
+/// Why:
+///     The file rule building for unlimited blocks is one cohesive helper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { windowsRulesForFile } from './windows_file_rules';
+/// ```
+use crate::windows_file_rules::windows_rules_for_file;
+/// What:
 ///     `crate::windows_path::WindowsPath` is this crate's case-insensitive Windows path text.
 /// Why:
 ///     A Windows rule names an exact program file as text.
@@ -351,9 +361,7 @@ pub fn compute_windows_rules(
             if hidden_allows.contains(candidate) {
                 continue;
             }
-            if let Some(windows_rule) = windows_rule_for_file(real_path, candidate) {
-                desired.push(windows_rule);
-            }
+            desired.extend(windows_rules_for_file(real_path, candidate));
         }
     }
     for rule in rules {
@@ -434,87 +442,6 @@ fn limit_covers(
                 }) => return block_address == allow_address,
                 _ => return false,
             }
-        }
-    }
-}
-
-/// What:
-///     `windows_rule_for_file` builds one outgoing Windows rule for a present file
-///     from one stored answer that applies to it.
-/// Why:
-///     The answer's action and limit become the Windows direction,
-///     protocol,
-///     port or address
-///     and the every-network set.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function windowsRuleForFile(filePath: WindowsPath, rule: Rule): WindowsRule | undefined
-/// ```
-fn windows_rule_for_file(
-    file_path: &WindowsPath,
-    rule: &Rule,
-) -> Option<WindowsRule> {
-    // A port target never answers for one program file.
-    match &rule.target {
-        Target::Port {
-            ..
-        } => return None,
-        Target::Program {
-            ..
-        }
-        | Target::Folder {
-            ..
-        } => {}
-    }
-    // Only a program target carries a limit; a folder answer has none.
-    let limit: Option<&Limit> = rule.target.limit();
-    // `let ...` unpacks the protocol, other-side port and address fields from one limit.
-    let (protocol, remote_port, address) = fields_for_limit(limit);
-    // `.clone()` copies the borrowed path into the owned Windows rule.
-    let program: Option<WindowsPath> = Some(file_path.clone());
-    let name: String = windows_rule_name(rule);
-    return Some(WindowsRule {
-        name,
-        direction: Direction::Outgoing,
-        program,
-        action: rule.action,
-        protocol,
-        local_port: None,
-        remote_port,
-        address,
-        networks: Networks::ALL,
-    });
-}
-
-/// What:
-///     `fields_for_limit` turns one stored limit into the protocol,
-///     other-side port and address fields of a Windows rule.
-/// Why:
-///     Windows needs a separate protocol and remote port field,
-///     and a rule with no port has protocol `Any`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function fieldsForLimit(limit: Limit | undefined): [Protocol, number | undefined, string | undefined]
-/// ```
-fn fields_for_limit(limit: Option<&Limit>) -> (Protocol, Option<u16>, Option<String>) {
-    // `match` on the optional limit picks no limit, a port limit or an address limit.
-    match limit {
-        None => return (Protocol::Any, None, None),
-        Some(Limit::Port {
-            port: port_limit,
-        }) => {
-            let protocol: Protocol = match port_limit.protocol {
-                PortProtocol::Tcp => Protocol::Tcp,
-                PortProtocol::Udp => Protocol::Udp,
-            };
-            return (protocol, Some(port_limit.port), None);
-        }
-        Some(Limit::Address {
-            address,
-        }) => {
-            return (Protocol::Any, None, Some(address.clone()));
         }
     }
 }
@@ -666,3 +593,16 @@ pub fn reconcile(
 #[cfg(test)]
 #[path = "windows_rules_tests.rs"]
 mod tests;
+
+/// What:
+///     `mod two_way_tests` declares the sidecar controls for two-way block rules.
+/// Why:
+///     The unlimited block directions are pure and tested on Linux.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `windows_rules_twoway_tests.rs` beside `windows_rules.rs`.
+/// ```
+#[cfg(test)]
+#[path = "windows_rules_twoway_tests.rs"]
+mod two_way_tests;

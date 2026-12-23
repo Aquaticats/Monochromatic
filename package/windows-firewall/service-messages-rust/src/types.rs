@@ -513,6 +513,25 @@ pub struct OtherRule {
 }
 
 /// What:
+///     `RuleConflictNotice` names a block that wins over an allow in Windows.
+/// Why:
+///     A command can tell the person that the blocked program stays blocked on the opened port.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RuleConflictNotice = { program: WindowsPath; block: Rule; allow: Rule };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct RuleConflictNotice {
+    /// The blocked program file whose listener was named.
+    pub program: WindowsPath,
+    /// The block answer that wins in Windows.
+    pub block: Rule,
+    /// The allow answer that Windows cannot express under that block.
+    pub allow: Rule,
+}
+
+/// What:
 ///     `Reply` is every answer the service sends back.
 ///     Its sibling is a bare `Result` over a request-specific value,
 ///     which would not share one envelope across all requests.
@@ -565,6 +584,8 @@ pub enum Reply {
         /// How many seconds remain to undo it;
         /// `u64` holds the one-minute window without a sign.
         undo_remaining_seconds: u64,
+        /// Blocks that win over an allow made or kept by this change.
+        conflicts: Vec<RuleConflictNotice>,
     },
     /// The thing the person saw is no longer so and nothing changed.
     NotAsSeen {

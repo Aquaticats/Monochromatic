@@ -57,6 +57,8 @@ or a full `OtherRule`).
 When that is no longer so,
 nothing changes and the reply is `NotAsSeen`.
 
+A successful change replies `Changed` with the remaining undo time and a list of conflict notices,
+so a command can report a block that wins over an opened port for a blocked listening program.
 A slow folder search sends `StillSearching { found }` replies before the final reply.
 The client keeps reading until a reply is not `StillSearching`.
 A missing pipe is reported quickly as `ClientError::NotRunning`,

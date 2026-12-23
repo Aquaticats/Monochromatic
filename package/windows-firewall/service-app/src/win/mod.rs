@@ -87,6 +87,25 @@ mod acl_inspect;
 /// ```
 pub mod eventlog;
 /// What:
+///     `mod pipe_connection` declares the timed pipe stream and per-connection helpers.
+/// Why:
+///     The connection code lives in a sibling file under the repository line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as pipe_connection from './pipe_connection';
+/// ```
+/// What:
+///     `mod older_service_check` declares the installed service program check.
+/// Why:
+///     Install refuses an older service before changing anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as older_service_check from './older_service_check';
+/// ```
+mod older_service_check;
+/// What:
 ///     `pub mod pipe` declares the two named-pipe servers.
 /// Why:
 ///     The runtime starts both channels and handles their jobs.
@@ -117,6 +136,37 @@ mod pipe_connection;
 /// import * as pipe_io from './pipe_io';
 /// ```
 mod pipe_io;
+/// What:
+///     `mod pipe_listener` declares the waiting-instance pipe accept loop.
+/// Why:
+///     The listener lives in a sibling file under the repository line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as pipe_listener from './pipe_listener';
+/// ```
+mod pipe_listener;
+/// What:
+///     `mod pipe_user_key` declares the client user SID key reader.
+/// Why:
+///     It lives in a sibling file under the repository line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as pipe_user_key from './pipe_user_key';
+/// ```
+mod pipe_user_key;
+/// What:
+///     `mod registry_start_failure` declares the start failure registry record.
+/// Why:
+///     The reason lives in the protected service key,
+///     not the data folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as registry_start_failure from './registry_start_failure';
+/// ```
+mod registry_start_failure;
 /// What:
 ///     `pub mod runtime` declares the runtime event loop.
 /// Why:

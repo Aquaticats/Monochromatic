@@ -51,6 +51,8 @@ pub struct WakeInput {
     pub scan_in_progress: bool,
     /// Whether the recent-refusal seed still needs retrying.
     pub seed_pending: bool,
+    /// Whether any stored answer has an end time or restart end.
+    pub has_ending_answer: bool,
 }
 
 /// What:
@@ -75,6 +77,9 @@ pub fn next_wake_millis(input: &WakeInput) -> u64 {
         earliest = earliest.min(input.now.saturating_add(2));
     }
     if input.scan_in_progress {
+        earliest = earliest.min(input.now.saturating_add(5));
+    }
+    if input.has_ending_answer {
         earliest = earliest.min(input.now.saturating_add(5));
     }
     for deadline in [input.next_folder, input.next_reconcile, input.next_expiry]

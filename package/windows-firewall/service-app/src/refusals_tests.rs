@@ -17,6 +17,7 @@ use crate::data::ServiceData;
 use wfwc_rule_core::{
     Action,
     Expiry,
+    Limit,
     PortProtocol,
     Rule,
     Target,
@@ -482,4 +483,56 @@ fn incoming_refusal_opens_no_question() {
     );
     assert_ne!(outcome, RefusalOutcome::Queued);
     assert!(core.open_question.is_none());
+}
+
+/// An unlimited block of a program explains a refused visitor to that program.
+#[test]
+fn incoming_refusal_to_unlimited_blocked_program_is_explained() {
+    let mut data: ServiceData = ServiceData::new();
+    data.rules.push(Rule::new(
+        "a1",
+        Action::Block,
+        Target::Program {
+            path: wfwc_rule_core::WindowsPath::new(r"C:\Apps\server.exe"),
+            signer: None,
+            limit: None,
+        },
+        Expiry::Forever,
+    ));
+    let mut core: ServiceCore = ServiceCore::new(data);
+    let outcome: RefusalOutcome = core.record_refusal(
+        &refused_incoming(r"C:\Apps\server.exe", 25565),
+        "2026-12-22",
+        100,
+        1,
+    );
+    assert_eq!(outcome, RefusalOutcome::Explained);
+    assert!(core.data.stopped.entries.is_empty());
+    assert!(core.open_question.is_none());
+}
+
+/// A limited block does not explain a refused visitor because it only stops outgoing traffic.
+#[test]
+fn incoming_refusal_to_limited_blocked_program_is_not_explained() {
+    let mut data: ServiceData = ServiceData::new();
+    data.rules.push(Rule::new(
+        "a1",
+        Action::Block,
+        Target::Program {
+            path: wfwc_rule_core::WindowsPath::new(r"C:\Apps\server.exe"),
+            signer: None,
+            limit: Some(Limit::Address {
+                address: "203.0.113.5".to_string(),
+            }),
+        },
+        Expiry::Forever,
+    ));
+    let mut core: ServiceCore = ServiceCore::new(data);
+    let outcome: RefusalOutcome = core.record_refusal(
+        &refused_incoming(r"C:\Apps\server.exe", 25565),
+        "2026-12-22",
+        100,
+        1,
+    );
+    assert_ne!(outcome, RefusalOutcome::Explained);
 }

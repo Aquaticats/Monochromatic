@@ -242,3 +242,52 @@ fn repair_renames_untrusted_state() {
     assert!(folder.join("service-state.json.untrusted").exists());
     let _ = std::fs::remove_dir_all(root);
 }
+
+/// Recording a start failure leaves a user-made hard link untouched and never creates a missing data folder.
+#[test]
+fn start_failure_record_does_not_follow_links_or_create_the_folder() {
+    let root: PathBuf = PathBuf::from(format!(
+        r"C:\wfwc-review-tests\start-failure-{}",
+        std::process::id()
+    ));
+    let user_folder: PathBuf = root.join("wfwc");
+    std::fs::create_dir_all(&user_folder).expect("create user folder");
+    let target: PathBuf = user_folder.join("important.txt");
+    std::fs::write(&target, "keep me").expect("write target");
+    let hard_link: PathBuf = user_folder.join("last-start-failure.txt");
+    std::fs::hard_link(&target, &hard_link).expect("create hard link");
+    let missing_root: PathBuf = root.join("missing-root");
+    std::fs::create_dir_all(&missing_root).expect("create missing root");
+    let original: Option<std::ffi::OsString> = std::env::var_os("ProgramData");
+    // SAFETY: this test runs alone and restores ProgramData before returning.
+    unsafe {
+        std::env::set_var("ProgramData", root.as_os_str());
+    }
+    crate::win::registry_start_failure::record_start_failure("cannot read state file");
+    let recorded: Option<String> = crate::win::registry_start_failure::read_start_failure();
+    // SAFETY: this test runs alone and restores ProgramData before returning.
+    unsafe {
+        std::env::set_var("ProgramData", missing_root.as_os_str());
+    }
+    crate::win::registry_start_failure::record_start_failure("missing folder reason");
+    let folder_created: bool = missing_root.join("wfwc").exists();
+    // SAFETY: this test restores the original environment value before returning.
+    unsafe {
+        match original {
+            Some(value) => std::env::set_var("ProgramData", value),
+            None => std::env::remove_var("ProgramData"),
+        }
+    }
+    let target_text: String = std::fs::read_to_string(&target).expect("read target");
+    crate::win::registry_start_failure::clear_start_failure();
+    let _ = std::fs::remove_dir_all(&root);
+    assert_eq!(
+        target_text, "keep me",
+        "hard-linked target must stay untouched"
+    );
+    assert!(
+        recorded.as_deref() == Some("cannot read state file"),
+        "reason should be readable from the registry, got {recorded:?}"
+    );
+    assert!(!folder_created, "a missing data folder must not be created");
+}

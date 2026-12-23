@@ -37,6 +37,16 @@
 //! ```
 
 /// What:
+///     `mod change_reply` declares the changed reply builder.
+/// Why:
+///     The reply carries plan conflicts so a command can report them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as change_reply from './change_reply.ts';
+/// ```
+pub mod change_reply;
+/// What:
 ///     `mod changes` declares the file `src/changes.rs` with every changing request.
 /// Why:
 ///     The pipe server sends every change through this one decision path.
@@ -67,14 +77,15 @@ mod changes_other;
 /// ```
 mod changes_types;
 /// What:
-///     `mod data` declares the file `src/data.rs` with the persisted state records.
+///     `mod connection_keys` declares connection keys and caps for hidden-identity clients.
 /// Why:
-///     Every other module reads or writes those records.
+///     Anonymous clients cannot bypass the per-user place limit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export * as data from './data.ts';
+/// export * as connection_keys from './connection_keys.ts';
 /// ```
+pub mod connection_keys;
 /// What:
 ///     `mod connection_limits` declares the global and per-user pipe connection counters.
 /// Why:
@@ -137,6 +148,16 @@ pub mod folders;
 /// ```
 mod folders_schedule;
 /// What:
+///     `pub mod older_installation` declares the older installation detector.
+/// Why:
+///     Install refuses an older wfwc version before changing anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as older_installation from './older_installation.ts';
+/// ```
+pub mod older_installation;
+/// What:
 ///     `mod other_rule` declares the file `src/other_rule.rs` with rule translations.
 /// Why:
 ///     Changing another program's rule exchanges message and plain firewall rule values.
@@ -157,6 +178,26 @@ pub mod other_rule;
 /// export * as paths from './paths.ts';
 /// ```
 pub mod paths;
+/// What:
+///     `pub mod pipe_instance_order` declares the ordering helper for waiting pipe instances.
+/// Why:
+///     The next instance is made before the current one is handed over or closed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as pipe_instance_order from './pipe_instance_order.ts';
+/// ```
+pub mod pipe_instance_order;
+/// What:
+///     `pub mod port_conflicts` declares the port-allow listener conflict check.
+/// Why:
+///     A blocked program listening on an opened port must be reported as a conflict.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as port_conflicts from './port_conflicts.ts';
+/// ```
+pub mod port_conflicts;
 /// What:
 ///     `mod reconcile` declares the file `src/reconcile.rs` with the Windows rule plan.
 /// Why:
@@ -198,6 +239,16 @@ mod refusals_questions;
 /// export * as schedule from './schedule.ts';
 /// ```
 pub mod schedule;
+/// What:
+///     `pub mod start_failure` declares the stopped-start message builder.
+/// Why:
+///     Commands name the recorded reason instead of Event Viewer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as start_failure from './start_failure.ts';
+/// ```
+pub mod start_failure;
 /// What:
 ///     `mod state_store` declares the file `src/state_store.rs` with the service state file.
 /// Why:

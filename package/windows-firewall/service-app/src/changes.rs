@@ -17,6 +17,16 @@
 //! ```
 
 /// What:
+///     `changed_reply` lives in the sibling file to keep this module within the line limit.
+/// Why:
+///     The changed reply and its conflicts are one cohesive builder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { changedReply } from './change_reply';
+/// ```
+use crate::change_reply::changed_reply;
+/// What:
 ///     `crate::changes_types::{ ChangeOutcome, ObservedTarget, normalize_put_answer, refused }`
 ///     are the shared observation,
 ///     outcome and answer-normalizing values.
@@ -56,7 +66,6 @@ use crate::core::ServiceCore;
 /// import { UNDO_WINDOW_SECONDS, UndoAction, UndoRecord } from './data.ts';
 /// ```
 use crate::data::{
-    UNDO_WINDOW_SECONDS,
     UndoAction,
     UndoRecord,
 };
@@ -310,10 +319,37 @@ impl ServiceCore {
             }
             _ => {}
         }
+        let port_conflicts: Vec<wfwc_rule_core::RuleConflict> = match (&adjusted.target, observed) {
+            (
+                Target::Port {
+                    ..
+                },
+                ObservedTarget::Port {
+                    listeners,
+                },
+            ) => crate::port_conflicts::listener_conflicts(
+                self,
+                listeners.as_slice(),
+                &adjusted,
+                now_unix_seconds,
+                current_boot_id,
+            ),
+            _ => Vec::new(),
+        };
         let before: Vec<Rule> = self.data.rules.clone();
         put_answer(&mut self.data.rules, adjusted);
         self.set_undo_rules(before, now_unix_seconds);
-        return self.plan_answer_change(existing, now_unix_seconds, current_boot_id);
+        let mut outcome: ChangeOutcome =
+            self.plan_answer_change(existing, now_unix_seconds, current_boot_id);
+        if let Some(plan) = outcome.plan.as_mut() {
+            for conflict in port_conflicts {
+                if !plan.conflicts.contains(&conflict) {
+                    plan.conflicts.push(conflict);
+                }
+            }
+            outcome.reply = changed_reply(plan);
+        }
+        return outcome;
     }
 
     /// What:
@@ -414,10 +450,9 @@ impl ServiceCore {
     ) -> ChangeOutcome {
         self.prune_explained(now_unix_seconds, current_boot_id);
         let plan: FirewallPlan = self.reconcile_plan(existing, now_unix_seconds, current_boot_id);
+        let reply: Reply = changed_reply(&plan);
         return ChangeOutcome {
-            reply: Reply::Changed {
-                undo_remaining_seconds: UNDO_WINDOW_SECONDS as u64,
-            },
+            reply,
             plan: Some(plan),
         };
     }
