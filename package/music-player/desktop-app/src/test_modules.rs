@@ -53,6 +53,13 @@ mod ui_auto_play_window_tests;
 #[path = "ui_text_size_window_tests.rs"]
 mod ui_text_size_window_tests;
 
+/// Window tests of the shared NumberStepper component:
+/// centring the number and unit for a text size and for six-digit megabytes,
+/// and the step and button descriptions the caller sets.
+#[cfg(test)]
+#[path = "ui_number_stepper_window_tests.rs"]
+mod ui_number_stepper_window_tests;
+
 /// Window tests of the Licenses row of Settings and the Licenses page:
 /// the row,
 /// the AboutSlint widget,

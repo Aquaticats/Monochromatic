@@ -108,9 +108,12 @@ component NumberStepButton inherits Rectangle {
     }
 }
 
-// The setting's number stepper: minus, an editable number with its unit, plus. The row's width is fixed from
-// `number-width` whatever value it holds, so the buttons never move when a size has one or two digits and the rows of
-// a setting line up. The number is selected when typing starts; Enter or leaving the field applies it, Escape puts the
+// The setting's number stepper: minus, an editable number with its unit, plus. The number cell has a thin outline in
+// the role unselected controls use at rest and a heavier accent outline over a filled surface while a number is being
+// typed, so it reads as an input without taking the focus ring (D117). The number and its unit are centred together in
+// the cell with even space on both sides, measured from the text, for any digit count the caller's width holds. The
+// row's width is fixed from `number-width` whatever value it holds, so the buttons never move when a size has one or two
+// digits and the rows of a setting line up. The number is selected when typing starts; Enter or leaving the field applies it, Escape puts the
 // old value back, a number outside the limits becomes the nearest allowed one and an empty field keeps the old value.
 export component NumberStepper inherits Rectangle {
     // Name of the setting the number belongs to, such as Track titles.
@@ -124,10 +127,15 @@ export component NumberStepper inherits Rectangle {
     // Smallest and largest number the field and the buttons allow.
     in property <int> minimum: 0;
     in property <int> maximum: 100;
-    // Fixed width of the number and unit cell, independent of the value's digit count.
+    // Fixed width of the number and unit cell, independent of the value's digit count; the caller sizes it for what
+    // it shows, such as six digits with the MB unit.
     in property <length> number-width: 56px;
-    // Fixed width of the unit inside the number cell.
-    in property <length> unit-width: 22px;
+    // Step assistive technology reports for one increment or decrement, such as 1 for a pixel.
+    in property <int> step: 1;
+    // What assistive technology reads on the minus button, such as "Smaller Track titles"; empty keeps that default.
+    in property <string> decrease-description: "";
+    // What assistive technology reads on the plus button, such as "Larger, to 128 megabytes"; empty keeps the default.
+    in property <string> increase-description: "";
     // Prefix of the focus labels of the three targets, so each target has a unique name in the focus log.
     in property <string> focus-prefix: "number";
     // Corner radius the focus ring follows around the number cell.
@@ -154,6 +162,14 @@ export component NumberStepper inherits Rectangle {
     property <string> full-label: root.label + ", " + root.spoken-text;
     // Last accepted draft, restored when a paste brings anything but digits.
     property <string> last-valid: "";
+    // Gap between the number and the unit inside the cell.
+    property <length> unit-gap: 4px;
+    // Width of the number text or the typed field, whichever the cell shows.
+    property <length> number-text-width: root.editing ? field.preferred-width : value-text.preferred-width;
+    // Width of the number and its unit together, so the pair sits centred in the fixed cell with even side space.
+    property <length> pair-width: root.number-text-width + root.unit-gap + unit-text.preferred-width;
+    // Left edge of the pair inside the number cell; never negative when the caller gives too little width.
+    property <length> pair-x: max(0px, (root.number-width - root.pair-width) / 2);
 
     width: 48px + root.number-width + 48px;
     height: 48px;
@@ -228,7 +244,7 @@ export component NumberStepper inherits Rectangle {
         y: 0px;
         plus: false;
         available: root.value > root.minimum;
-        description: "Smaller " + root.label;
+        description: root.decrease-description == "" ? "Smaller " + root.label : root.decrease-description;
         focus-label: root.focus-prefix + "-minus";
         focused => { root.touched(); }
         clicked => {
@@ -239,17 +255,23 @@ export component NumberStepper inherits Rectangle {
         }
     }
 
-    // Number cell: shows the applied number and unit, or the typed digits and the same unit while editing.
-    Rectangle {
+    // Number cell: shows the applied number and unit, or the typed digits and the same unit while editing. At rest it
+    // has a 1 px outline in the unselected-control role; while typing it changes to a 2 px accent outline over a filled
+    // surface, so an input is visible before focus and typing differs by color, weight and fill.
+    number-cell := Rectangle {
         x: 48px;
         y: 0px;
         width: root.number-width;
         height: 48px;
+        border-radius: root.number-radius;
+        border-width: root.editing ? 2px : 1px;
+        border-color: root.editing ? Theme.primary : Theme.outline;
+        background: root.editing ? Theme.surface-high : transparent;
 
         value-text := Text {
-            x: 0px;
+            x: root.pair-x;
             y: 0px;
-            width: root.number-width - root.unit-width;
+            width: root.number-text-width;
             height: 48px;
             text: root.applied-text;
             font-size: Theme.body-large;
@@ -260,9 +282,9 @@ export component NumberStepper inherits Rectangle {
             accessible-role: none;
         }
         unit-text := Text {
-            x: root.number-width - root.unit-width;
+            x: root.pair-x + root.number-text-width + root.unit-gap;
             y: 0px;
-            width: root.unit-width;
+            width: self.preferred-width;
             height: 48px;
             text: root.unit;
             font-size: Theme.body-large;
@@ -285,7 +307,7 @@ export component NumberStepper inherits Rectangle {
             accessible-value: root.spoken-text;
             accessible-value-minimum: root.minimum;
             accessible-value-maximum: root.maximum;
-            accessible-value-step: 1;
+            accessible-value-step: root.step;
             accessible-action-default => { root.start-editing(); }
             accessible-action-increment => {
                 if (root.value < root.maximum) {
@@ -338,9 +360,9 @@ export component NumberStepper inherits Rectangle {
             }
         }
         field := TextInput {
-            x: 0px;
+            x: root.pair-x;
             y: 0px;
-            width: root.number-width - root.unit-width;
+            width: root.number-text-width;
             height: 48px;
             visible: root.editing;
             enabled: root.editing;
@@ -426,7 +448,7 @@ export component NumberStepper inherits Rectangle {
         y: 0px;
         plus: true;
         available: root.value < root.maximum;
-        description: "Larger " + root.label;
+        description: root.increase-description == "" ? "Larger " + root.label : root.increase-description;
         focus-label: root.focus-prefix + "-plus";
         focused => { root.touched(); }
         clicked => {

@@ -235,30 +235,30 @@ impl TextSizes {
     }
 
     /// What:
-    /// `summary` gives the four sizes in row order in a compact line that fits the Settings row,
-    /// such as `20 · 20 · 14 · 14 px`.
+    /// `summary` gives `Default sizes` when every element is at its default and `Custom sizes` otherwise.
     /// Why:
-    /// the list row beside the page shows every value without the line being cut,
-    /// so a change to any of the four is visible there at once.
+    /// the Settings row beside the page says at a glance whether anything differs from the defaults,
+    /// while the spoken summary below still names each text and its size.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// const summary = (sizes: TextSizes): string =>
-    ///   `${ALL.map((element) => sizes.get(element)).join(" · ")} px`;
+    ///   sizes.isDefault() ? "Default sizes" : "Custom sizes";
     /// ```
     #[must_use]
     pub fn summary(&self) -> String {
-        let sizes: Vec<String> = TextElement::ALL
-            .iter()
-            .map(|element| return self.get(*element).to_string())
-            .collect();
-        return format!("{} px", sizes.join(" · "));
+        return if self.is_default() {
+            "Default sizes".to_owned()
+        } else {
+            "Custom sizes".to_owned()
+        };
     }
 
     /// `spoken_summary` names each text and its size in pixels for assistive technology,
     /// in row order.
     /// Why:
-    /// the Settings row announces what each number sizes while its visible line stays short.
+    /// the Settings row announces what each number sizes while its visible line only says whether the sizes are the
+    /// defaults.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
