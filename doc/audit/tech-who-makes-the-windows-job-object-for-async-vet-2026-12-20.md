@@ -15,7 +15,9 @@ The owner chose `windows` `0.101.0` on 2026-12-21 against the suspended scored o
 The scored order put `win-custody` `0.1.7` first at 97/112 = 86.6,
 with `windows-sys` `0.101.0` second at 93/112 = 83.0
 and `windows` `0.101.0` third at 92/112 = 82.1;
-the owner's choice, not the arithmetic, decided.
+the owner's choice,
+not the arithmetic,
+decided.
 The lifecycle phase is `Adopted`.
 The adoption record is [the adoption record][adoption record].
 

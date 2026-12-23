@@ -201,7 +201,8 @@ and don't keep the old copy manually - because we have zfs snapshots."
 
 This covers replacing the handler as releases reach the account.
 It changes the backup step in [the release procedure][release-procedure].
-Boot units, mount settings and the removal of any older backups are outside that instruction.
+Boot units,
+mount settings and the removal of any older backups are outside that instruction.
 
 Codex installed the published release for the account through `native.install`
 and replaced the handler through a temporary file in its own directory.

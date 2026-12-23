@@ -63,14 +63,16 @@ const WATCH_BUFFER_BYTES: usize = 512;
 struct WatchState {
     /// Channel set to true on the first change.
     changed: watch::Sender<bool>,
-    /// True after close; the reader thread then stops.
+    /// True after close;
+    /// the reader thread then stops.
     closed: AtomicBool,
 }
 
 /// What:
 ///  `DirectoryWatch` reports the first change in one directory and can be closed.
 /// Why:
-///  The watch is established before the caller looks, so a change between the look and the wait is not lost.
+///  The watch is established before the caller looks,
+///  so a change between the look and the wait is not lost.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -82,6 +84,15 @@ pub struct DirectoryWatch {
     state: Arc<WatchState>,
 }
 
+/// What:
+///  `impl DirectoryWatch` waits for the first directory change and closes the watch.
+/// Why:
+///  A caller races the change against its own bounded re-check timer and stops the watch when done.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await watch.changed; watch.close();
+/// ```
 impl DirectoryWatch {
     /// What:
     ///  `changed(&self)` returns a future that settles on the first change and stays pending otherwise.
@@ -162,6 +173,15 @@ impl DirectoryWatch {
     }
 }
 
+/// What:
+///  Closes the directory watch when its value leaves scope.
+/// Why:
+///  A scope guard behaves like TypeScript `using`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// [Symbol.dispose](): void { close(); }
+/// ```
 impl Drop for DirectoryWatch {
     /// What:
     ///  Closes the directory watch when its value leaves scope.

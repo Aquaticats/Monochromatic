@@ -206,7 +206,8 @@ pub fn events_lost(received: &Result<notify::Event, notify::Error>) -> bool {
 }
 
 /// What:
-///  The watched directories one received event says were removed, created or renamed.
+///  The watched directories one received event says were removed,
+///  created or renamed.
 /// Why:
 ///  A registration for such a directory may still name an old inode;
 /// only those registrations are dropped while the rest stay armed.

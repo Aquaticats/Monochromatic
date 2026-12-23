@@ -52,10 +52,12 @@ use crate::campaign_record_passes::CampaignPasses;
 /// // openCampaign, openAttempt, join
 /// ```
 use crate::campaign_record_path::join_path;
+/// Import the report composition and cumulative status helpers.
 use crate::campaign_record_report::{
     compose_report,
     cumulative_status,
 };
+/// Import the already ported attempt opener.
 use crate::campaign_record_resume::open_attempt;
 /// What:
 ///  `ScoredNames` and `scored_count` are the typed outcome lists and their total.

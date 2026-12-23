@@ -96,6 +96,15 @@ pub struct OwnerClaim {
     released: bool,
 }
 
+/// What:
+///  `impl OwnerClaim` exposes and releases one held claim series generation.
+/// Why:
+///  Callers read the published path and rewrite the file once as a tombstone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// claim.path; await claim.release();
+/// ```
 impl OwnerClaim {
     /// What:
     ///  `new(directory, path, generation)` builds one unreleased claim handle.
@@ -228,7 +237,8 @@ enum Decision {
         /// Next generation to link exclusively.
         generation: u64,
     },
-    /// The listing went stale; look again.
+    /// The listing went stale;
+    /// look again.
     Again,
 }
 

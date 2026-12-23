@@ -41,19 +41,22 @@ use super::in_a_private_mount_namespace::{
 /// `CStr` is borrowed C text:
 /// bytes that end with one zero byte,
 /// which the kernel reads.
-/// The sibling a reader might expect is `CString`, the owned one.
+/// The sibling a reader might expect is `CString`,
+/// the owned one.
 /// Why:
 /// The mount takes its options as this type,
 /// and this file gives it none.
 use std::ffi::CStr;
 /// What:
-/// `File` is an open file, the sibling a reader might expect being `std::fs::File`'s borrowed descriptor type when it is already open.
+/// `File` is an open file,
+/// the sibling a reader might expect being `std::fs::File`'s borrowed descriptor type when it is already open.
 /// Why:
 /// The probe calls `File::set_len` on the temporary file it made under the fixture root.
 use std::fs::File;
 /// What:
 /// `Path` is a borrowed file-system path.
-/// The sibling a reader might expect is `PathBuf`, which owns the text behind a path.
+/// The sibling a reader might expect is `PathBuf`,
+/// which owns the text behind a path.
 /// Why:
 /// The fixture root is lent to this file and never kept past the call.
 use std::path::Path;

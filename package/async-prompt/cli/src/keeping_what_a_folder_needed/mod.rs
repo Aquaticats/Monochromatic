@@ -12,9 +12,11 @@
 //! each using only files listed before it:
 //!
 //! - `kept_for_a_folder.rs`:
-//!   what one folder kept: its row counts by width and its last shown slow values.
+//!   what one folder kept:
+//!   its row counts by width and its last shown slow values.
 //! - `where_the_state_of_a_folder_lives.rs`:
-//!   the state folder, and the private file named from a folder's canonical path.
+//!   the state folder,
+//!   and the private file named from a folder's canonical path.
 //! - `reading_and_writing_a_folders_state.rs`:
 //!   reads a folder's file and replaces it whole by renaming a new file into place.
 //!

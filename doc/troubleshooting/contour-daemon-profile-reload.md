@@ -91,7 +91,8 @@ the profile file had changed at `16:18:28`,
 and the Fish process started at `16:19:30` local time.
 The original contents at the first reload are unknown.
 
-The owner approved "Reload now (Recommended). Only the file timestamp changes.
+The owner approved "Reload now (Recommended).
+Only the file timestamp changes.
 Contour picks up all saved profile edits."
 The daemon confirmed the reload at `16:25:29`.
 The configuration and profile hashes matched their pre-reload values.
@@ -189,30 +190,38 @@ Filing is the poster's decision and exposes their account to public feedback and
 The draft stays local.
 There is no filing recommendation or owner acceptance of the prototype.
 
-- **Cause.** The installed version skipped a changed profile in a running daemon.
+- **Cause.**
+  The installed version skipped a changed profile in a running daemon.
   [Issue 2092][first] concerned the first spawn,
   which worked here.
-- **Feasibility.** The prototype used the existing reload hook.
+- **Feasibility.**
+  The prototype used the existing reload hook.
   The focused test demonstrated a change within the poller.
-- **Coverage.** The [profile store][store] and [loader][merge] both handle separate profiles.
-- **Contribution policy.** The review of `docs/CONTRIBUTING.md`,
+- **Coverage.**
+  The [profile store][store] and [loader][merge] both handle separate profiles.
+- **Contribution policy.**
+  The review of `docs/CONTRIBUTING.md`,
   `README.md` and `.github/` found a bug report form and no matching AI prohibition or trust list.
   No Contour exemption matched in `.out-of-scope/`.
-- **Maintainer activity.** Searches with `gh search issues` and `gh search prs` for `daemon profile shell`,
+- **Maintainer activity.**
+  Searches with `gh search issues` and `gh search prs` for `daemon profile shell`,
   `profile reload` and `ConfigReloadPoller` found no exact match.
   Searching `daemon` surfaced issue 2092 and related merged pull request 2093.
   `gh pr list` for the poller,
   upstream branch names and a sample of recent fork branches showed no matching work.
   The poller history showed `fa1a05dd7`.
   No maintainer position on this change was established.
-- **Evidence limits.** The tested revision matched upstream `HEAD` on the check date.
+- **Evidence limits.**
+  The tested revision matched upstream `HEAD` on the check date.
   The latest release listed by `gh release list` was `v0.8.0.9335`.
   Its tree lacked this poller path.
   The release comparison and clean CI evidence are in the report checks.
 
 ## Report checks on 2026-12-21T16:41:38-05:00
 
-The owner asked "Report?" and then "What gives? You're supposed to run everything."
+The owner asked "Report?"
+and then "What gives?
+You're supposed to run everything."
 Codex had asked about filing before running the clean checks.
 The [standing permission for public reproductions][approval] covered that work.
 Codex performed and checked the following runs.

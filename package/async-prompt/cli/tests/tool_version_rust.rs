@@ -87,7 +87,9 @@ use std::path::{
 
 /// Import the shared fixtures.
 /// What:
-/// The helpers make disposable folders, stand-in programs, environment snapshots and shell-quoted text.
+/// The helpers make disposable folders,
+/// stand-in programs,
+/// environment snapshots and shell-quoted text.
 /// Why:
 /// Each test uses its own folder and snapshot and never touches this machine's home.
 ///
@@ -206,7 +208,8 @@ fn install_toolchain_with_man_page(
 }
 
 /// What:
-/// Writes a manager script and hard-links it as `bin/rustc`, turning `rustc` into a rustup proxy.
+/// Writes a manager script and hard-links it as `bin/rustc`,
+/// turning `rustc` into a rustup proxy.
 /// Why:
 /// Starship recognises a proxy by matching file identity between `rustc` and a `rustup` candidate.
 ///
@@ -247,7 +250,8 @@ fn make_proxy(
 /// What:
 /// Builds the settings file text a proxy fixture writes.
 /// Why:
-/// Different selection tests need different default toolchains, overrides and versions.
+/// Different selection tests need different default toolchains,
+/// overrides and versions.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -298,7 +302,10 @@ fn settings_text(
 /// What:
 /// Runs `read_rust_tool_version` with a fixture snapshot whose PATH is its `bin` folder.
 /// Why:
-/// All Rust tests use the same snapshot shape: fixture `PATH`, fixture `HOME`, optional `RUSTUP_HOME`,
+/// All Rust tests use the same snapshot shape:
+/// fixture `PATH`,
+/// fixture `HOME`,
+/// optional `RUSTUP_HOME`,
 /// and optional extra variables.
 ///
 /// In TS you'd write (pseudocode):
@@ -537,20 +544,25 @@ fn a_proxy_runs_an_installed_toolchain_compiler_without_a_manual_page() {
 struct SelectionScenario {
     /// The test folder's name.
     name: &'static str,
-    /// The `RUSTUP_TOOLCHAIN` snapshot variable, when set.
+    /// The `RUSTUP_TOOLCHAIN` snapshot variable,
+    /// when set.
     environment_toolchain: Option<&'static str>,
-    /// The settings file's `default_toolchain`, when set.
+    /// The settings file's `default_toolchain`,
+    /// when set.
     default_toolchain: Option<&'static str>,
-    /// The settings override that applies to this working folder, when set.
+    /// The settings override that applies to this working folder,
+    /// when set.
     override_for_work: Option<&'static str>,
-    /// The `rust-toolchain` file's contents, when the file is written.
+    /// The `rust-toolchain` file's contents,
+    /// when the file is written.
     toolchain_file: Option<&'static str>,
 }
 
 /// What:
 /// Runs one selection scenario against installed manual-page toolchains of distinct versions.
 /// Why:
-/// The chosen toolchain shows through its unique version, proving which source won.
+/// The chosen toolchain shows through its unique version,
+/// proving which source won.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -690,7 +702,11 @@ fn run_selection_scenario(scenario: &SelectionScenario) -> RustToolVersion {
 }
 
 /// The toolchain sources win in Starship's order:
-/// environment, folder override, toolchain file, default setting, `rustup default`.
+/// environment,
+/// folder override,
+/// toolchain file,
+/// default setting,
+/// `rustup default`.
 #[test]
 fn the_toolchain_sources_are_tried_in_starships_order() {
     // What:
@@ -888,7 +904,8 @@ fn an_ancestor_toolchain_file_applies_to_a_child_folder() {
     assert_eq!(answer.toolchain, Some(String::from("ancestor-file")));
 }
 
-/// A folder override picks the longest matching path prefix, not a text prefix.
+/// A folder override picks the longest matching path prefix,
+/// not a text prefix.
 #[test]
 fn the_longest_override_folder_prefix_wins() {
     let fixture: DisposableFolder = scratch("rust-longest-override");
@@ -933,7 +950,8 @@ fn the_longest_override_folder_prefix_wins() {
     assert_eq!(answer.toolchain, Some(String::from("child-override")));
 }
 
-/// A settings file of another version is ignored, so `rustup default` chooses the toolchain.
+/// A settings file of another version is ignored,
+/// so `rustup default` chooses the toolchain.
 #[test]
 fn a_settings_file_of_another_version_is_ignored() {
     let fixture: DisposableFolder = scratch("rust-settings-version");

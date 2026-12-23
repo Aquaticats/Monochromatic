@@ -7,7 +7,8 @@
 
 /// Import the bash hook fixture.
 /// What:
-/// `bash_hook_fixtures::BashHookScratch` makes disposable folders, files and the hook fixture environment.
+/// `bash_hook_fixtures::BashHookScratch` makes disposable folders,
+/// files and the hook fixture environment.
 /// Why:
 /// This test needs a real fixture whose `PATH` is built the way every hook fixture builds it.
 ///
@@ -45,7 +46,9 @@ use std::ffi::OsString;
 
 /// Import the file system functions.
 /// What:
-/// `fs` writes stand-in programs, creates folders, sets permissions and checks file metadata.
+/// `fs` writes stand-in programs,
+/// creates folders,
+/// sets permissions and checks file metadata.
 /// Why:
 /// The test seeds a fake machine folder with an `async-prompt` copy and another tool.
 ///
@@ -60,7 +63,8 @@ use std::fs;
 /// `PermissionsExt` adds numeric modes and `mode()` to file permissions;
 /// its siblings `FileTypeExt` and `MetadataExt` describe other Unix metadata.
 /// Why:
-/// The seeded stand-ins need execute bits, and scanning the search path checks those bits.
+/// The seeded stand-ins need execute bits,
+/// and scanning the search path checks those bits.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -70,7 +74,9 @@ use std::os::unix::fs::PermissionsExt;
 
 /// Import the borrowed and owned path types.
 /// What:
-/// `Path` is a borrowed file path and `PathBuf` owns its text (sibling: `Path`, borrowed);
+/// `Path` is a borrowed file path and `PathBuf` owns its text (sibling:
+/// `Path`,
+/// borrowed);
 /// `PathBuf` is used when a path must outlive a step.
 /// Why:
 /// The test compares found program paths and joins fake machine folders onto the scratch root.
@@ -98,7 +104,8 @@ use std::process::Command;
 
 /// Import the fixture scratch type.
 /// What:
-/// `BashHookScratch` owns a disposable fixture root, its environment and its `bin` link.
+/// `BashHookScratch` owns a disposable fixture root,
+/// its environment and its `bin` link.
 /// Why:
 /// The test uses the fixture's real `PATH` and its `remove_async_prompt()` method.
 ///
@@ -123,7 +130,9 @@ use crate::bash_hook_fixtures::a_search_path_without_an_installed_async_prompt::
 
 /// What:
 /// The program name the fixture search path must hide.
-/// `&str` is borrowed fixed text (sibling: `String`, owned).
+/// `&str` is borrowed fixed text (sibling:
+/// `String`,
+/// owned).
 /// Why:
 /// The same name is used in the fixture and in the seeded machine folder.
 ///
@@ -135,7 +144,9 @@ const ASYNC_PROMPT_PROGRAM_NAME: &str = "async-prompt";
 
 /// What:
 /// The mode that makes a seeded stand-in program executable.
-/// `u32` is the whole number type Unix modes use (siblings: `u64`, `i32`).
+/// `u32` is the whole number type Unix modes use (siblings:
+/// `u64`,
+/// `i32`).
 /// Why:
 /// The program lookup only accepts a file with execute bits.
 ///
@@ -159,9 +170,14 @@ const EXECUTE_BITS: u32 = 0o111;
 
 /// What:
 /// The machine tools the fixture `PATH` must still find.
-/// `&[&str]` is a borrowed list of borrowed names (siblings: `Vec<&str>`, owned; `[&str; N]`, fixed length).
+/// `&[&str]` is a borrowed list of borrowed names (siblings:
+/// `Vec<&str>`,
+/// owned;
+/// `[&str; N]`,
+/// fixed length).
 /// Why:
-/// Removing the installed `async-prompt` must not remove the shells, Git or `sh` the tests need.
+/// Removing the installed `async-prompt` must not remove the shells,
+/// Git or `sh` the tests need.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -174,7 +190,8 @@ const MACHINE_TOOLS: &[&str] = &["bash", "git", "sh"];
 /// `&BashHookScratch` borrows the fixture and `&str` borrows the program name;
 /// `Option<PathBuf>` is the found path or `None` when bash finds none.
 /// Why:
-/// The hook finds `async-prompt` with a shell lookup, so the test checks the same lookup a shell performs.
+/// The hook finds `async-prompt` with a shell lookup,
+/// so the test checks the same lookup a shell performs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -386,7 +403,8 @@ fn write_executable_stand_in(
 /// What:
 /// Three real programs survive on the fixture `PATH` after its link is removed.
 /// Why:
-/// The fixture `PATH` must still supply the machine's shells, `git` and `sh`.
+/// The fixture `PATH` must still supply the machine's shells,
+/// `git` and `sh`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -443,7 +461,8 @@ fn the_fixture_path_still_finds_the_machine_tools_after_removing_async_prompt() 
 /// What:
 /// A fixture `PATH` finds its own `async-prompt` link and none after `remove_async_prompt()`.
 /// Why:
-/// The machine's ordinary `PATH` may hold an installed copy, and a missing-program test must not find it.
+/// The machine's ordinary `PATH` may hold an installed copy,
+/// and a missing-program test must not find it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

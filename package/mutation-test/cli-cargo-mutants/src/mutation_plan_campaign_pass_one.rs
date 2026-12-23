@@ -56,6 +56,7 @@ use crate::campaign_record_json::{
     JsObject,
     JsValue,
 };
+/// Import the evidence writer that adds the trailing newline.
 use crate::campaign_record_json_write::evidence_json;
 /// What:
 ///  Each pass opens the next attempt,
@@ -89,12 +90,15 @@ use crate::campaign_record_passes::CampaignPasses;
 /// // join(evidence, 'exit.json');
 /// ```
 use crate::campaign_record_path::join_path;
+/// Import the report composition and cumulative status helpers.
 use crate::campaign_record_report::{
     compose_report,
     cumulative_status,
     planned_mutant_count,
 };
+/// Import the already ported attempt opener.
 use crate::campaign_record_resume::open_attempt;
+/// Import the scored names type and their total counter.
 use crate::campaign_record_scored_names::{
     ScoredNames,
     scored_count,

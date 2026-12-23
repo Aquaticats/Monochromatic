@@ -1,10 +1,12 @@
 //! What:
 //! Reads what Starship 1.28.0's Rust module shows:
 //! the compiler version for the toolchain rustup would choose,
-//! with Starship's format variables `$version`, `$numver` and `$toolchain`.
+//! with Starship's format variables `$version`,
+//! `$numver` and `$toolchain`.
 //! Why:
 //! One command cannot give what Starship shows:
-//! the module chooses a toolchain, reads a manual page or runs a compiler with
+//! the module chooses a toolchain,
+//! reads a manual page or runs a compiler with
 //! `RUSTUP_AUTO_INSTALL=0` so a prompt never installs a toolchain
 //! (Starship 1.28.0 `src/modules/rust.rs:60-243`).
 //!
@@ -43,7 +45,8 @@ use crate::reading_what_is_known_at_once::the_machine_the_prompt_runs_on::Machin
 /// What:
 /// `ToolCommands` starts every compiler and manager command as a child its caller can end.
 /// Why:
-/// The Rust version may need several commands, and a child ended early gives no result.
+/// The Rust version may need several commands,
+/// and a child ended early gives no result.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -53,7 +56,8 @@ use crate::reading_the_tool_versions_of_rust_python_and_java::running_a_tool_com
 
 /// Import the rustup settings reader.
 /// What:
-/// `RustupSettings` holds `settings.toml`'s fields, and `load` reads the file.
+/// `RustupSettings` holds `settings.toml`'s fields,
+/// and `load` reads the file.
 /// Why:
 /// The settings file supplies toolchain overrides and the default toolchain.
 ///

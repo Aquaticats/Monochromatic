@@ -94,11 +94,33 @@ pub fn sudo_caller_from_process() -> Option<SudoCaller> {
 /// ```
 #[cfg(target_os = "linux")]
 pub fn drop_root_to_sudo_caller() -> Result<(), String> {
+    /// Import the process identity types.
+    /// What:
+    /// `Gid` and `Uid` are validated group and user IDs,
+    /// and `geteuid` reads the effective user ID.
+    /// Why:
+    /// The drop reads whether this process is root and builds the caller's two IDs.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // Built in: process.geteuid() returns the number.
+    /// ```
     use rustix::process::{
         Gid,
         Uid,
         geteuid,
     };
+    /// Import the thread identity setters.
+    /// What:
+    /// `set_thread_groups` replaces the supplementary groups of this thread,
+    /// and `set_thread_res_gid` and `set_thread_res_uid` set saved group and user IDs.
+    /// Why:
+    /// The drop keeps saved root so the distribution install alone can return to root.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // No direct Node call; a native addon would call setresuid.
+    /// ```
     use rustix::thread::{
         set_thread_groups,
         set_thread_res_gid,
@@ -172,6 +194,7 @@ pub fn dropped_sudo_caller_home() -> Option<String> {
 /// The callback lets the tests observe each transition without changing any Linux identity.
 #[cfg(target_os = "linux")]
 struct RestoreTheSudoCaller<Restore: Fn()> {
+    /// The callback that puts this process back to the identity of the user who ran `sudo`.
     restore: Restore,
 }
 
@@ -212,8 +235,10 @@ fn with_install_identity<T>(
 /// What:
 /// Check both results before returning to the next tool.
 /// Why:
-/// After an incomplete restoration, the account that would own new files is uncertain.
-/// Every following install, link and cleanup in this process relies on that identity.
+/// After an incomplete restoration,
+/// the account that would own new files is uncertain.
+/// Every following install,
+/// link and cleanup in this process relies on that identity.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -238,16 +263,38 @@ fn check_restoration(
     return Err(failures.join(", "));
 }
 
-/// Restore group IDs while the installer can still do so, then restore user IDs.
+/// Restore group IDs while the installer can still do so,
+/// then restore user IDs.
 /// Attempt both changes even if the first one fails.
 #[cfg(target_os = "linux")]
 fn restore_caller(caller: SudoCaller) {
     // The OS distinguishes group and user IDs even when their numbers match.
+    /// Import the identity types.
+    /// What:
+    /// `Gid` and `Uid` are validated group and user IDs.
+    /// Why:
+    /// The restoration names the caller's group and user IDs and saved root.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // Built in: group and user IDs are numbers.
+    /// ```
     use rustix::process::{
         Gid,
         Uid,
     };
     // Only the thread that entered the temporary identity needs to change back.
+    /// Import the thread identity setters.
+    /// What:
+    /// `set_thread_res_gid` and `set_thread_res_uid` set the saved group and user IDs of this thread.
+    /// Why:
+    /// Only this thread changed identity for the install,
+    /// so only this thread is put back to the caller.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // No direct Node call; a native addon would call setresgid and setresuid.
+    /// ```
     use rustix::thread::{
         set_thread_res_gid,
         set_thread_res_uid,
@@ -332,10 +379,31 @@ fn package_install_group_ids() -> (u32, u32, u32) {
 /// ```
 #[cfg(target_os = "linux")]
 pub fn with_launched_root<T>(work: impl FnOnce() -> T) -> Result<T, String> {
+    /// Import the identity types.
+    /// What:
+    /// `Gid` and `Uid` are validated group and user IDs.
+    /// Why:
+    /// The install changes to root's IDs and the caller's IDs through these types.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // Built in: group and user IDs are numbers.
+    /// ```
     use rustix::process::{
         Gid,
         Uid,
     };
+    /// Import the thread identity setters.
+    /// What:
+    /// `set_thread_res_gid` and `set_thread_res_uid` set the saved group and user IDs of this thread.
+    /// Why:
+    /// Only this thread runs the distribution install as root,
+    /// so only this thread's identity changes.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // No direct Node call; a native addon would call setresgid and setresuid.
+    /// ```
     use rustix::thread::{
         set_thread_res_gid,
         set_thread_res_uid,
@@ -408,122 +476,8 @@ pub fn with_launched_root<T>(work: impl FnOnce() -> T) -> Result<T, String> {
     return Ok(work());
 }
 
-/// The unit tests of parsing the two sudo variables.
+/// The controls of the sudo identity transitions.
+/// `#[path]` keeps its file beside this one and named for what it holds.
 #[cfg(test)]
-mod privileges_tests {
-    use super::*;
-
-    #[cfg(target_os = "linux")]
-    #[test]
-    fn a_package_install_launches_as_root_with_every_id() {
-        assert_eq!(package_install_user_ids(), (0, 0, 0));
-        assert_eq!(package_install_group_ids(), (0, 0, 0));
-    }
-
-    /// What:
-    /// Record the transitions an install attempts without changing the account running the test.
-    /// Why:
-    /// An install that stops between identity changes still owes the caller its original identity.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// const events: string[] = [];
-    /// try { enter(); install(); } finally { restore(); }
-    /// ```
-    #[cfg(target_os = "linux")]
-    #[test]
-    fn a_refused_second_identity_change_still_restores_the_caller() {
-        // RefCell permits each test callback to append to the same local event log.
-        let steps = std::cell::RefCell::new(Vec::new());
-        let result = with_install_identity(
-            || {
-                steps.borrow_mut().push("enter");
-                return Ok(());
-            },
-            || {
-                steps.borrow_mut().push("refusal");
-                return Err("second change refused".to_owned());
-            },
-            || return steps.borrow_mut().push("restore"),
-            || return steps.borrow_mut().push("installer"),
-        );
-        assert_eq!(result, Err("second change refused".to_owned()));
-        assert_eq!(steps.into_inner(), ["enter", "refusal", "restore"]);
-    }
-
-    /// Each refusal names the affected identity, and simultaneous failures keep both causes.
-    #[cfg(target_os = "linux")]
-    #[test]
-    fn neither_identity_can_be_skipped_when_returning_to_the_caller() {
-        // The test passes ordinary return values and changes no process identity.
-        use rustix::io::Errno;
-        assert_eq!(check_restoration(Ok(()), Ok(())), Ok(()));
-        let group = Err(Errno::PERM);
-        let user = Err(Errno::INVAL);
-        assert_eq!(
-            check_restoration(group, Ok(())),
-            Err(format!("group: {}", Errno::PERM))
-        );
-        assert_eq!(
-            check_restoration(Ok(()), user),
-            Err(format!("user: {}", Errno::INVAL))
-        );
-        assert_eq!(
-            check_restoration(group, user),
-            Err(format!("group: {}, user: {}", Errno::PERM, Errno::INVAL))
-        );
-    }
-
-    /// A failed first change leaves the original identity intact and never runs the installer.
-    #[cfg(target_os = "linux")]
-    #[test]
-    fn a_refused_first_identity_change_never_runs_an_install() {
-        let result = with_install_identity(
-            || return Err("first change refused".to_owned()),
-            || panic!("second change attempted"),
-            || panic!("nothing changed"),
-            || panic!("installer ran"),
-        );
-        assert_eq!(result, Err("first change refused".to_owned()));
-    }
-
-    /// Even when a package manager reports failure, its caller gets the outcome after restoration.
-    #[cfg(target_os = "linux")]
-    #[test]
-    fn restoring_the_caller_precedes_returning_the_package_managers_outcome() {
-        // A Cell lets the callbacks inspect a single flag without borrowing it exclusively.
-        let restored = std::cell::Cell::new(false);
-        let outcome = with_install_identity(
-            || return Ok(()),
-            || return Ok(()),
-            || return restored.set(true),
-            || {
-                assert!(!restored.get());
-                return "package unavailable";
-            },
-        );
-        assert!(restored.get());
-        assert_eq!(outcome, Ok("package unavailable"));
-    }
-
-    #[test]
-    fn a_sudo_caller_is_the_two_decimal_ids_together() {
-        assert_eq!(
-            parse_sudo_caller(Some("1000"), Some("1001")),
-            Some(SudoCaller {
-                uid: 1000,
-                gid: 1001
-            })
-        );
-        for (uid, gid) in [
-            (None, Some("1")),
-            (Some("1"), None),
-            (Some("1e3"), Some("1")),
-            (Some("1"), Some("")),
-            (Some("-1"), Some("1")),
-            (Some("4294967296"), Some("1")),
-        ] {
-            assert_eq!(parse_sudo_caller(uid, gid), None, "{uid:?} {gid:?}");
-        }
-    }
-}
+#[path = "privileges_tests.rs"]
+mod privileges_tests;

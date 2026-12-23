@@ -29,21 +29,27 @@ also those in files nobody is working on:
     when whitespace and `>` are left out,
     and in a Rust file every line that is no doc comment is the same.
 
-4.  Write what is left by hand.
+4.  Look first for text that must not change:
+    quoted code in a record,
+    a program that measured something for one,
+    a captured input of a test,
+    a license,
+    and an issue text that keeps the headings of another project's form.
+    It is restored when a fixer or an agent touched it.
+
+5.  Write what is left by hand.
     Most of it is a missing description in Rust code (`rust/require-rustdoc`):
     say what only this item is for,
     as the skill `dum-dum-non-ts` asks.
-    Text that must not change,
-    such as quoted code in a record,
-    gets a narrow block in `monochromatic-lint.config.jsonc` that names its files.
+    Text that must not change gets a narrow block in `monochromatic-lint.config.jsonc` that names its files.
     That is the way the owner chose for such text on 2026-12-15
     ([record](../decision/owner-answers-of-2026-12-15-on-the-markdown-lint-sweep.md));
     turning a rule off anywhere else needs the owner's approval.
 
-5.  Run the tests of each package whose source changed,
+6.  Run the tests of each package whose source changed,
     then commit package by package.
 
-6.  Run the linter over the whole repository again and merge when it reports no error.
+7.  Run the linter over the whole repository again and merge when it reports no error.
 
 A file another branch changes is cleaned up like the rest.
 That branch takes over the same line breaks
