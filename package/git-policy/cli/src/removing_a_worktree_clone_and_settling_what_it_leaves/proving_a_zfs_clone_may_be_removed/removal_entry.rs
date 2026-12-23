@@ -402,13 +402,16 @@ fn enter_the_removal_over(
     // const cleared = request.compareCloneCleanup.cleanUp(entry.commonDir, entry.slot);
     // if (cleared.err) throw theStopNamingWhatForceDid(stop('comparison clone not cleared', cleared.err), prepared.forced);
     // ```
-    let cleared: Result<(), RemovalStop> = request
+    let cleared: Result<(), RemovalStop> = match request
         .compare_clone_cleanup
         .clean_up(request.entry.common_dir, request.entry.slot)
-        .map_err(|reason| RemovalStop::CompareCloneNotCleared {
+    {
+        Ok(()) => Ok(()),
+        Err(reason) => Err(RemovalStop::CompareCloneNotCleared {
             slot: String::from(request.entry.slot),
             reason,
-        });
+        }),
+    };
     if let Err(stop) = a_stop_naming_what_force_did_for(cleared, &prepared.forced) {
         return Err(stop);
     }
@@ -465,46 +468,6 @@ fn enter_the_removal_over(
         lost: prepared.lost,
         forced: prepared.forced,
     });
-}
-
-/// What:
-///  Every step of one removal's order that changes nothing:
-///  the add's record,
-///  the lock standing on its registration,
-///  the registration's own identity,
-///  the origin-side inventory,
-///  a plan that already stands,
-///  the lineage proof,
-///  the bookmark rule,
-///  and the names a removal would lose.
-/// Why:
-///  The read-only reading and the writing entry take these steps in one order,
-///  so a refusal cannot name one check here and another there,
-///  and everything a removal decides before the plan it writes is decided in one place.
-///
-/// # Throws
-/// The check that refused,
-/// with the object it named and the sentence a person reads.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const prepared = prepareTheRemoval(entry, reads);
-/// ```
-pub(super) fn prepare_the_removal(
-    entry: &RemovalEntry<'_>,
-    reads: &dyn RemovalPoolReads,
-) -> Result<PreparedRemoval, RemovalStop> {
-    let (prepared, _standing): (PreparedRemoval, Option<DestructionPlan>) =
-        prepare_the_removal_over_a_plan(
-            &ThePreparedInputs {
-                entry,
-                reads,
-                force: RemovalForce::none(),
-                forced_before: ForcedActs::nothing(),
-            },
-            WhatTheEntryDoesWithAPlan::RefusesOneThatStands,
-        )?;
-    return Ok(prepared);
 }
 
 /// What:

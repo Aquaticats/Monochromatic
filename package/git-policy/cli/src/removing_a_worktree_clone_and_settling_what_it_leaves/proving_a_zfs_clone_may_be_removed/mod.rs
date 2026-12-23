@@ -50,6 +50,10 @@
 //! - `removal_stop.rs`:
 //!   every way the removal stops.
 //!
+//! - `removal_stop_after_the_unmount.rs`:
+//!   the clause a stop carries once the clone has left its slot,
+//!   and which stops keep their own words.
+//!
 //! - `plan_publication.rs`:
 //!   the folder's creation and the one write a removal makes.
 //!
@@ -253,14 +257,14 @@
 //!   the unmount and its verified answer,
 //!   and the plan this run writes.
 //!
+//! - `removal_compare_clone_cleanup.rs`:
+//!   the seam one whole removal asks to clear the comparison clone a proof left behind.
+//!
 //! - `removal_entry.rs`:
 //!   the one order a removal's proof,
 //!   intent,
 //!   unmount and plan take,
 //!   and every step of it that changes nothing.
-//!
-//! - `removal_compare_clone_cleanup.rs`:
-//!   the seam one whole removal asks to clear the comparison clone a proof left behind.
 //!
 //! - `removal_completion_inputs.rs`:
 //!   everything one whole removal drives,
@@ -472,6 +476,8 @@ pub mod removal_staging_folder;
 pub mod removal_start_inputs;
 
 pub mod removal_stop;
+
+mod removal_stop_after_the_unmount;
 
 pub mod removal_stop_sentences;
 

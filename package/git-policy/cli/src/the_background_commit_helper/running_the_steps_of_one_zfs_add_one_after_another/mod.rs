@@ -71,7 +71,8 @@
 //!   claim,
 //!   slot and record.
 //! - `add_proof_compare_clone_removal_cleanup.rs`:
-//!   the cleanup one whole removal asks for, over the same compare-clone cleanup.
+//!   the cleanup one whole removal asks for,
+//!   over the same compare-clone cleanup.
 //! - `add_proof_fresh_clone_cleanup.rs`:
 //!   setting up the private recovery slot.
 //! - `add_proof_fresh_clone.rs`:
@@ -185,7 +186,8 @@ pub(crate) mod add_proof_compare_clone_cleanup_operations;
 /// slot and record.
 pub(crate) mod add_proof_compare_clone_cleanup;
 
-/// The cleanup one whole removal asks for, over the same compare-clone cleanup.
+/// The cleanup one whole removal asks for,
+/// over the same compare-clone cleanup.
 pub(crate) mod add_proof_compare_clone_removal_cleanup;
 
 /// Walking both trees for the fresh-copy comparison.

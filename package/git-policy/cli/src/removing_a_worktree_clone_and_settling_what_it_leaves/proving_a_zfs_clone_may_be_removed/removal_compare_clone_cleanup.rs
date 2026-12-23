@@ -14,7 +14,8 @@
 use std::path::Path;
 
 /// What:
-///  Clears the comparison clone of one slot, if one stands,
+///  Clears the comparison clone of one slot,
+///  if one stands,
 ///  and answers the reason it could not.
 /// Why:
 ///  The removal calls this under the slot's claim after its read-only proof and before its first unmount or destroy,

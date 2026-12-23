@@ -368,13 +368,16 @@ pub fn adopt_the_removal(request: &TheStartingRemoval<'_>) -> Result<EnteredRemo
     // const cleared = request.compareCloneCleanup.cleanUp(entry.commonDir, entry.slot);
     // if (cleared.err) throw theStopNamingWhatForceDid(stop('comparison clone not cleared', cleared.err), prepared.forced);
     // ```
-    let cleared: Result<(), RemovalStop> = request
+    let cleared: Result<(), RemovalStop> = match request
         .compare_clone_cleanup
         .clean_up(entry.common_dir, entry.slot)
-        .map_err(|reason| RemovalStop::CompareCloneNotCleared {
+    {
+        Ok(()) => Ok(()),
+        Err(reason) => Err(RemovalStop::CompareCloneNotCleared {
             slot: String::from(entry.slot),
             reason,
-        });
+        }),
+    };
     if let Err(stop) = a_stop_naming_what_force_did_for(cleared, &prepared.forced) {
         return Err(stop);
     }

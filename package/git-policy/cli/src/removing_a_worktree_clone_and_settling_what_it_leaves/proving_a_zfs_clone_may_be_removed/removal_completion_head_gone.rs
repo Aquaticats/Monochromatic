@@ -170,13 +170,18 @@ fn the_rest_of_the_head_gone_path(
     // const cleared = input.compareCloneCleanup.cleanUp(input.entry.commonDir, input.entry.slot);
     // if (cleared.err) throw stop('comparison clone not cleared', cleared.err);
     // ```
-    input
+    match input
         .compare_clone_cleanup
         .clean_up(input.entry.common_dir, input.entry.slot)
-        .map_err(|reason| RemovalStop::CompareCloneNotCleared {
-            slot: String::from(input.entry.slot),
-            reason,
-        })?;
+    {
+        Ok(()) => {}
+        Err(reason) => {
+            return Err(RemovalStop::CompareCloneNotCleared {
+                slot: String::from(input.entry.slot),
+                reason,
+            });
+        }
+    }
     for snapshot in plan.named_snapshots() {
         let destroyed: bool = match plan.current_state(snapshot.name.as_str()) {
             Some(held) => held.outcome == SnapshotOutcome::Destroyed,

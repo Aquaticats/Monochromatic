@@ -40,11 +40,21 @@
 
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::loss_names::NamesToBeLost;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::PlanSnapshot;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::{
+    DestructionPlan,
+    PlanSnapshot,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_entry::{
     RemovalEntry,
-    prepare_the_removal,
+    ThePreparedInputs,
+    prepare_the_removal_over_a_plan,
 };
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_entry_types::{
+    PreparedRemoval,
+    WhatTheEntryDoesWithAPlan,
+};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_forced_acts::ForcedActs;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::RemovalPoolReads;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
 
@@ -114,6 +124,46 @@ impl RemovalReading {
         ));
         return lines;
     }
+}
+
+/// What:
+///  Every step of one removal's order that changes nothing:
+///  the add's record,
+///  the lock standing on its registration,
+///  the registration's own identity,
+///  the origin-side inventory,
+///  a plan that already stands,
+///  the lineage proof,
+///  the bookmark rule,
+///  and the names a removal would lose.
+/// Why:
+///  The read-only reading and the writing entry take these steps in one order,
+///  so a refusal cannot name one check here and another there,
+///  and everything a removal decides before the plan it writes is decided in one place.
+///
+/// # Throws
+/// The check that refused,
+/// with the object it named and the sentence a person reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const prepared = prepareTheRemoval(entry, reads);
+/// ```
+fn prepare_the_removal(
+    entry: &RemovalEntry<'_>,
+    reads: &dyn RemovalPoolReads,
+) -> Result<PreparedRemoval, RemovalStop> {
+    let (prepared, _standing): (PreparedRemoval, Option<DestructionPlan>) =
+        prepare_the_removal_over_a_plan(
+            &ThePreparedInputs {
+                entry,
+                reads,
+                force: RemovalForce::none(),
+                forced_before: ForcedActs::nothing(),
+            },
+            WhatTheEntryDoesWithAPlan::RefusesOneThatStands,
+        )?;
+    return Ok(prepared);
 }
 
 /// What:

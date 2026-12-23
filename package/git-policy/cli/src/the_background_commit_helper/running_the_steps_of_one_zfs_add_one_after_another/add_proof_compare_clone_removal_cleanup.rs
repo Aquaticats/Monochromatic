@@ -76,11 +76,14 @@ pub(crate) fn clear_the_compare_clone_before_a_removal(
             slot_path.display()
         ));
     };
-    let device: OpenedDevice = OpenedDevice::open().map_err(|reason| {
-        format!(
-            "the comparison clone of `{slot}` needs the pool to clear it, and {reason}"
-        )
-    })?;
+    let device: OpenedDevice = match OpenedDevice::open() {
+        Ok(device) => device,
+        Err(reason) => {
+            return Err(format!(
+                "the comparison clone of `{slot}` needs the pool to clear it, and {reason}"
+            ));
+        }
+    };
     return clean_up_compare_clone(
         common_dir,
         home.as_path(),
