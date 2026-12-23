@@ -75,7 +75,11 @@ This page says in what order, and how each piece is shown to work.
   a part of a folder that could not be read lost its rules, a counter could lock a person out,
   and with 49 folders holding 2009 programs it used 1.7 percent of a core while idle.
   Those are mended too: installing again keeps all answers, and idle it uses 0.25 percent of a core.
-  Five small points are left, one of them that an answer can outlast its time when the PC slept.
+  A third reading is mended as well: answers end on time after sleep, nobody can lock others out,
+  a block works both ways (266 programs in about a second), and it refuses to install over the older version.
+  The service is finished but for what the next two pieces add.
+- Joining the pop-up to the service is being built on branch `feat/windows-firewall-pop-up-in-service`,
+  taking over the older version on `feat/windows-firewall-take-over-older`.
 - A visitor from outside getting through an opened port is not shown yet:
   the test machine's network lets nobody in from outside. The rule itself was right, for the home network only.
 - The commands are written on branch `feat/windows-firewall-commands` and ran on Windows Server 2025 in a raised console.
@@ -84,7 +88,8 @@ This page says in what order, and how each piece is shown to work.
   Setting up may switch the firewall on, after asking.
   There is no `wfwc setup` any more: `wfwc` offers to set itself up on the first run, and again when something is broken.
   A second look at pictures: names, sentences and `doctor` are good, but setting up on the first run failed each time
-  and said "nothing was changed" although programs and service were in place. That is being mended first.
+  and said "nothing was changed" although programs and service were in place.
+  That is mended: five first runs in a row worked from nothing, in about a second each.
   The permission window of Windows is not shown yet: the test machine is Server Core and has none.
   A test machine with a desktop is being added to `mvm` for it.
   `wfwc doctor` is added: it checks everything `wfwc` depends on, changes nothing, and names the command that mends a trouble.
@@ -93,7 +98,7 @@ This page says in what order, and how each piece is shown to work.
   never took the keyboard, took real clicks and refused fake ones.
   It was sent back once and mended: its choices name the port or address, a click counts only after a second on screen
   and when the pointer really moved to the button, and it works when the system account starts it in the person's session.
-  Shown in 100 of 100 starts, 99 of them within a second. Answering by touch is being added.
+  Shown in 100 of 100 starts, 99 of them within a second. It can be answered by touch and pen; a real finger was not shown.
   It asks only about programs going out; visitors stay in the list of `wfwc`.
   The service itself starts it, so questions for it do not go through the channel other programs can read.
 - A block stops visitors too, not only going out, because the person is told that the program cannot use the internet.

@@ -57,6 +57,40 @@ await describe({
           },
         },),
         it({
+          name: 'parses --stage-package-source with --install-in-home and refuses it alone',
+          fn: async () => {
+            expect(parseCliArguments([
+              'record',
+              'demo.scenario.ts',
+              '--cli',
+              'dist/index.mjs',
+              '--name',
+              'demo',
+              '--out',
+              'package/demo/asset/readme/demo.cast',
+              '--install-in-home',
+              '--stage-package-source',
+            ],),).toMatchObject({
+              command: 'record',
+              installInHome: true,
+              stagePackageSource: true,
+            },);
+            expect(failureOf(function parseAlone(): unknown {
+              return parseCliArguments([
+                'record',
+                'demo.scenario.ts',
+                '--cli',
+                'dist/index.mjs',
+                '--name',
+                'demo',
+                '--out',
+                'package/demo/asset/readme/demo.cast',
+                '--stage-package-source',
+              ],);
+            },),).toContain('--stage-package-source needs --install-in-home',);
+          },
+        },),
+        it({
           name: 'leaves concurrency absent when the option is not given',
           fn: async () => {
             const command = parseCliArguments([

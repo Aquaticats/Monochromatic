@@ -15,9 +15,7 @@ their `README.md`,
 `package.json` and `tsconfig.json` are being edited there:
 
 - `package/mvm/cli`.
-- `package/nested-wayland-session/cli`.
 - `package/pi-plugin/spawn`.
-- `package/pi-shared/subagent-driver`.
 
 The branches also add entries to `pnpm-lock.yaml` and `sandbox-deps.json`,
 and may change `package/terminal-recording`.
@@ -69,7 +67,9 @@ and may change `package/terminal-recording`.
 `package/config/opensnitch-ebpf-module-rebuild`,
 `package/monorepo-task/core-exec`,
 `package/mutation-test/cli-cargo-mutants`,
-`package/claude-code-plugin/source` and `package/crate-release/cli`.
+`package/claude-code-plugin/source`,
+`package/crate-release/cli`,
+`package/pi-shared/subagent-driver` and `package/nested-wayland-session/cli`.
 
 ## When you change the output of a recorded tool
 
@@ -100,6 +100,14 @@ Known now:
   the new package `package/windows-firewall/command-app` replaces it,
   on branch `feat/windows-firewall-commands`.
   The new one is recorded after its session says that its output has settled and that it is on `main`.
+  Its commands are not final;
+  that session named `wfwc`,
+  `allow`,
+  `block`,
+  `open`,
+  `rules`,
+  `undo` and `doctor`,
+  with no setup command because `wfwc` offers to set itself up on its first run.
   It runs only on Windows,
   so its recording needs a Windows machine,
   which the recorder does not support yet.

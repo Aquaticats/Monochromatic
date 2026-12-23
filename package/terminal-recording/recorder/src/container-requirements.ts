@@ -42,14 +42,23 @@ export const KNOWN_CONTAINER_SYSCTLS = [
  `wireguard-tools` supplies the `wg` program, `sops` decrypts and re-encrypts
  a sops/age store for a recorded program that reads one, `age` supplies
  `age-keygen` for a recording that creates its own identity, `ripgrep` supplies
- `rg` for a recorded program that searches files, and `rust-nightly` supplies
- the nightly Cargo, rustc and rustdoc of the repository's locked Rust toolchain.
+ `rg` for a recorded program that searches files, `mesa` supplies the EGL and
+ GLES software rasterizer, `wayland` supplies the client libraries and
+ `wayland-scanner`, `libxkbcommon` supplies the keymap library and its data,
+ `wayland-protocols` supplies the xdg-shell protocol XML, `openbsd-netcat`
+ supplies `nc` for control-socket examples, and `rust-nightly` supplies the
+ nightly Cargo, rustc and rustdoc of the repository's locked Rust toolchain.
  */
 export const KNOWN_CONTAINER_PACKAGES = [
   'wireguard-tools',
   'sops',
   'age',
   'ripgrep',
+  'mesa',
+  'wayland',
+  'libxkbcommon',
+  'wayland-protocols',
+  'openbsd-netcat',
   'rust-nightly',
 ] as const;
 
@@ -185,6 +194,8 @@ export function isContainerSysctl(value: string,): value is ContainerSysctl {
  @example
  ```ts
  isContainerPackage('wireguard-tools'); // true
+ isContainerPackage('mesa'); // true
+ isContainerPackage('openbsd-netcat'); // true
  isContainerPackage('rust-nightly'); // true
  ```
  */

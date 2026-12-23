@@ -25,9 +25,13 @@ use super::{
     PASS_MARK_TEXT,
     SweepsFolder,
     remove_the_mark,
+    remove_the_waiting_request_mark,
     the_mark_is_there,
+    the_waiting_request_mark_is_there,
     write_the_mark,
+    write_the_waiting_request_mark,
 };
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweeps_folder::WAITING_REQUEST_MARK_NAME;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
@@ -112,6 +116,47 @@ fn a_mark_that_is_no_file_is_reported() {
         refusal.contains("another-pass-is-due"),
         "the report names the mark: {refusal}"
     );
+}
+
+/// A waiting-request mark is its own file with the same shape,
+/// and removing it leaves nothing.
+#[test]
+fn a_waiting_request_mark_is_its_own_file_and_removal_leaves_nothing() {
+    let folder: SweepsFolder = folder("waiting-mark");
+    write_the_waiting_request_mark(&folder).expect("a waiting-request mark");
+    let path: PathBuf = folder.waiting_request_mark_path();
+    assert_eq!(
+        path,
+        folder.directory().join(WAITING_REQUEST_MARK_NAME),
+        "the waiting-request mark sits beside the pass mark"
+    );
+    let facts: std::fs::Metadata = std::fs::metadata(path.as_path()).expect("the mark");
+    assert!(facts.is_file(), "the mark is a file");
+    assert_eq!(facts.permissions().mode() & 0o7777, PASS_MARK_MODE);
+    assert_eq!(
+        std::fs::read_to_string(path.as_path()).expect("the mark's line"),
+        format!("{PASS_MARK_TEXT}\n")
+    );
+    assert_eq!(
+        the_waiting_request_mark_is_there(&folder),
+        MarkReading::Present
+    );
+    assert_eq!(the_mark_is_there(&folder), MarkReading::Absent);
+    write_the_waiting_request_mark(&folder).expect("a mark that is already there is the same request");
+    assert_eq!(
+        std::fs::read_dir(folder.directory())
+            .expect("the folder")
+            .flatten()
+            .count(),
+        1,
+        "one waiting-request mark, never two"
+    );
+    remove_the_waiting_request_mark(&folder).expect("the waiting-request mark goes");
+    assert_eq!(
+        the_waiting_request_mark_is_there(&folder),
+        MarkReading::Absent
+    );
+    remove_the_waiting_request_mark(&folder).expect("a mark that is not there is the state wanted");
 }
 
 /// A folder that could not be made is a report from the write,

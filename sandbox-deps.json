@@ -4108,6 +4108,16 @@
         "version": "26.6.12"
       }
     },
+    "package/nested-wayland-session/cli": {
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      }
+    },
     "package/null-record/core": {
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
@@ -5576,6 +5586,10 @@
       "@monochromatic-dev/pi-shared-model-pool": {
         "kind": "workspace",
         "path": "package/pi-shared/model-pool"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
       },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",

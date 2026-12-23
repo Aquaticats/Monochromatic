@@ -3849,6 +3849,15 @@ importers:
         specifier: 'catalog:'
         version: 26.6.12
 
+  package/nested-wayland-session/cli:
+    devDependencies:
+      '@monochromatic-dev/config-typescript':
+        specifier: workspace:*
+        version: link:../../config/typescript
+      '@monochromatic-dev/terminal-recording-recorder':
+        specifier: workspace:*
+        version: link:../../terminal-recording/recorder
+
   package/null-record/core:
     devDependencies:
       '@monochromatic-dev/config-rolldown':
@@ -5037,6 +5046,9 @@ importers:
       '@monochromatic-dev/config-typescript':
         specifier: workspace:*
         version: link:../../config/typescript
+      '@monochromatic-dev/terminal-recording-recorder':
+        specifier: workspace:*
+        version: link:../../terminal-recording/recorder
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core

@@ -60,11 +60,22 @@ It carries the exact approved versions:
 
 It also installs `wireguard-tools`,
 `sops`,
-`age` and `ripgrep` from the CachyOS repositories,
+`age`,
+`ripgrep`,
+`mesa`,
+`libglvnd`,
+`libdrm`,
+`wayland`,
+`libxkbcommon`,
+`wayland-protocols` and
+`openbsd-netcat` from the CachyOS repositories,
 for recordings whose program needs `wg`,
 decrypts a sops/age store,
 creates its own age identity,
-or searches files with `rg`.
+searches files with `rg`,
+renders a headless Wayland session with Mesa's software rasterizer,
+compiles a small Wayland client against xdg-shell,
+or reaches a control socket with `nc`.
 
 The GPL asciinema binary exists only in this local image and is never
 committed to the repository.
@@ -361,7 +372,12 @@ the known sysctls are `net.ipv4.conf.all.src_valid_mark=1`,
 the known packages are `wireguard-tools`,
 `sops`,
 `age`,
-`ripgrep` and `rust-nightly`,
+`ripgrep`,
+`mesa`,
+`wayland`,
+`libxkbcommon`,
+`wayland-protocols`,
+`openbsd-netcat` and `rust-nightly`,
 and the known kernel module is `wireguard`.
 Capabilities become `--cap-add` flags and sysctls become `--sysctl` arguments;
 requested packages name what the image built from `Containerfile` carries;
@@ -383,6 +399,11 @@ each sysctl value in `/proc/sys`,
 `sops --version` for `sops`,
 `age --version` for `age`,
 `rg --version` for `ripgrep`,
+the EGL and GLES libraries and Mesa's vendor file for `mesa`,
+`wayland-scanner --version` for `wayland`,
+the library and US keymap data for `libxkbcommon`,
+the xdg-shell protocol XML for `wayland-protocols`,
+`nc -h` for `openbsd-netcat`,
 `cargo --version` for `rust-nightly`,
 which must name a nightly version,
 and for each kernel module,
@@ -655,9 +676,14 @@ A package whose README tells a person to run it through `node` and declares no
 That stages the built entry under the invented home instead of the input bin folder.
 The recorder places the built entry at `node_modules/<package name>/<entry>` in the invented home
 and copies its runtime dependencies to the home's `node_modules`.
+When the manifest also sets `"stagePackageSource": true`,
+it copies the package's `src` folder beside the build and stages the workspace dependencies its manifest declares,
+for a package that runs its shipped source at run time.
 A scenario then types the README's built-output command,
 such as `node node_modules/@scope/package/dist/final/node/index.mjs`.
-The matching `record` option is `--install-in-home`.
+The matching `record` options are `--install-in-home` and,
+with it,
+`--stage-package-source`.
 
 Replay one package or every package:
 
@@ -815,7 +841,9 @@ including refused unknown container rights,
 packages and kernel modules,
 the container requirement probe and missing-requirement report,
 including the `sops --version`,
-`age --version` and `rg --version` package probes,
+`age --version`,
+`rg --version`,
+`mesa` and `openbsd-netcat` package probes,
 the declared unordered session lines,
 the known-defect lines and every order and presence the `wg-quicker` writers produce for `up` and `down`,
 and what both declarations still report,

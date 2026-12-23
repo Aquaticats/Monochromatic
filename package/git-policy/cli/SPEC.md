@@ -11445,17 +11445,28 @@ one event pass at a time holds `run.<generation>` in `/run/git-worktree-clone-mo
 This root-owned directory has mode `0755`.
 The numbered claim uses mode `0600`.
 A competing trigger writes the pending mark `another-pass-is-due` with mode `0644` and contents `v1`.
+When its own event names a clone with an unanswered request,
+including a read that failed,
+it writes `a-waiting-request-is-due` first with the same mode and contents,
+so a taker that sees `another-pass-is-due` sees the waiting-request mark too.
 It tries the claim once more without waiting.
 If another process still owns it,
 the handler reports the hold and exits 2 without enumerating any clones.
 
+Admission treats `a-waiting-request-is-due` as an unanswered request,
+so a spent `pass-budget` window holds neither the event's pass nor the extra pass for that waiting request.
 An admitted pass removes the mark before enumerating.
-After releasing the claim it checks for a new mark and can take the claim for one extra pass.
+Both marks are removed before any clone is listed.
+After releasing the claim it checks both marks.
+A new waiting-request mark buys a further pass beyond the one extra pass `another-pass-is-due` alone buys,
+because each further pass needs a new trigger with a new waiting request;
+a waiting mark that could not be removed is reported and left for the next trigger,
+never looped on by one invocation.
+An idle mark that survives the extra pass remains for another trigger.
 Each pass reads a fresh mount table.
-Any further mark remains for another trigger.
-The boot path publishes running readiness before removing the mark and enumerating,
+The boot path publishes running readiness before removing both marks and enumerating,
 without taking an event claim.
-A failure before admission leaves an existing mark alone.
+A failure before admission leaves existing marks alone.
 Unreadable sweep records are reported and the pass runs anyway.
 The per-slot claim still protects each clone.
 
@@ -11467,12 +11478,15 @@ Match the event and dataset to the invocation under investigation.
 The daemon's own unit log can omit decisions that lack a recorded service name.
 The [measurements](../../../doc/planning/cli-git-zfs-lost-last-event-triggers-design.md) cover the large listing
 and ordinary commands with a spent budget.
-The pass time limit stays off until the allowance and window are chosen.
+The pass time limit holds idle work when a live window has spent its allowance.
+A pass for an event naming a clone with an unanswered request still runs.
+A pass for a waiting-request mark still runs.
 An incomplete listing reports the number of children listed and states that the total is unknown.
 The count of reached children still includes a refusal.
 
 The readiness details in `git monochromatic-git-policy-cli doctor` report the latest run generation,
-the last modification time of `another-pass-is-due` when present and the saved `pass-budget` charge.
+the last modification time of `another-pass-is-due` when present and the saved `pass-budget` charge;
+the report does not read `a-waiting-request-is-due`.
 A released claim can leave the newest file in place.
 Only root can check its owner.
 A process with a matching local identity and a recent claim from another PID namespace both keep the run occupied.

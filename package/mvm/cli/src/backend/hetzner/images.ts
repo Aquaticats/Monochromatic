@@ -31,6 +31,7 @@ const KNOWN_FLAVORS: ReadonlySet<string> = new Set([
 const UNSUPPORTED_FLAVORS: ReadonlySet<string> = new Set([
   'alpine',
   'windows',
+  'windows-desktop',
 ],);
 
 //endregion Flavor sets
@@ -41,7 +42,8 @@ const UNSUPPORTED_FLAVORS: ReadonlySet<string> = new Set([
  Resolves an image shorthand to a Hetzner image slug.
  
  For a known distro flavor, queries `GET /images?type=system` and returns the
- newest non-deprecated image of that flavor. For `alpine`/`windows`, throws.
+ newest non-deprecated image of that flavor. For `alpine`, `windows` and
+ `windows-desktop`, throws.
  For anything else, returns the value unchanged so an exact slug or id passes
  through.
  

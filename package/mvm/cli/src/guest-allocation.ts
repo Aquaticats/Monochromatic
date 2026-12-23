@@ -85,19 +85,21 @@ export function guestOfImage({
 }
 
 /**
- Disk a guest of one family is given.
+ Disk a guest is given.
 
- @param osFamily - the guest's family
+ @param guest - the guest's image configuration, which may name its own disk size
 
  @returns the disk size in the form `qemu-img` takes
 
  @example
  ```ts
- diskSizeOf('windows'); // => '40G'
+diskSizeOf(CUSTOM_GUEST_DEFAULTS); // => '50G'
  ```
  */
-function diskSizeOf(osFamily: OsFamily,): string {
-  return DISK_SIZE_OF_FAMILY[osFamily];
+function diskSizeOf(guest: GuestConfig,): string {
+  if ((guest.osFamily === 'windows') && (guest.diskSize !== undefined))
+    return guest.diskSize;
+  return DISK_SIZE_OF_FAMILY[guest.osFamily];
 }
 
 /**
@@ -144,7 +146,7 @@ export function guestAllocation({
   readonly vcpus?: number;
 },): GuestAllocation {
   return {
-    diskSize: diskSizeOf(guest.osFamily,),
+    diskSize: diskSizeOf(guest,),
     memoryMiB: (memoryGiB === undefined) ? DEFAULT_MEMORY_MIB_OF_FAMILY[guest.osFamily] : (memoryGiB * MEBIBYTES_PER_GIBIBYTE),
     vcpus: vcpus ?? DEFAULT_VCPUS,
   };

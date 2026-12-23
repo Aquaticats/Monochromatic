@@ -111,6 +111,58 @@ A plain-language overview is in
   and can pass each utterance to the user's own speech service with `--screen-reader-audible-voice`;
   see [Screen reader (Orca)](#screen-reader-orca).
 
+The recordings were made with `--headless --gpu software`,
+which runs on a machine with no graphics card.
+Each scenario's shell start-up compiles a small Wayland client,
+`tiny-window`,
+from a source file beside the scenario with `wayland-scanner` and `gcc`.
+The client fills its window with a colour built from three channel bits and toggles one bit on `r`,
+`g` or `b`.
+`RUST_LOG=warn` keeps only warnings and errors in the log.
+The session runs in the background and writes its log to `nws.log`;
+the same shell sends control commands through `nc -N -U nws.sock`.
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+
+Host a client with no display,
+take a screenshot,
+type `r` into it and take a second screenshot:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/nested-wayland-session/cli/asset/readme/headless-screenshot-and-input.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/headless-screenshot-and-input-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/headless-screenshot-and-input-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/headless-screenshot-and-input-still-light.svg">
+<img src="asset/readme/headless-screenshot-and-input-animated-light.svg" width="1024" height="596" alt="Terminal recording: a headless nested Wayland session starts a small client, cat shows the session log, screenshot before.png writes a PNG, type r recolours the client, screenshot after.png writes a second PNG, and file reports both as 320 x 200 PNGs.">
+</picture>
+</a>
+
+The session wrote `before.png` and `after.png` itself:
+before typing `r` the window is yellow with a blue square,
+and after typing `r` it is green with a magenta square.
+
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/0c3e69e693add91df140727df765deb9a849513ea2c00701f15533130ffbdab4/package/nested-wayland-session/cli/asset/readme/headless-screenshot-and-input-before.png" width="320" height="200" alt="320 x 200 screenshot before typing r: a yellow window with a blue square in the middle."> <img src="https://monochromatic-lfs.aquaticat.workers.dev/6fedffa8283ba56e7e0a83d00464f4490613e3f025e47f2433a6328e8152225b/package/nested-wayland-session/cli/asset/readme/headless-screenshot-and-input-after.png" width="320" height="200" alt="320 x 200 screenshot after typing r: a green window with a magenta square in the middle.">
+
+Resize the screen and change the output scale while a client runs:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/nested-wayland-session/cli/asset/readme/resize-and-scale.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/resize-and-scale-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/resize-and-scale-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/resize-and-scale-still-light.svg">
+<img src="asset/readme/resize-and-scale-animated-light.svg" width="1024" height="530" alt="Terminal recording: a headless nested Wayland session takes a 320 x 200 screenshot, resize 480 240 makes the client repaint larger, scale 2 doubles the physical size, and file reports the three PNG sizes as 320 x 200, 480 x 240 and 960 x 480.">
+</picture>
+</a>
+
+With the software renderer there is no render node,
+so `nws.log` also warns that dmabuf falls back to version 3,
+as [Choosing the GPU](#choosing-the-gpu) describes.
+
+**Known issue**:
+the two `Erroneous EGL call didn't set EGLError` warnings come from Smithay's EGL wrappers
+and do not name the call that produced them;
+[issue 1055](https://github.com/Aquaticats/Monochromatic/issues/1055) tracks identifying them.
+
 ## Requirements
 
 At build time (supplied by the CachyOS build container,
@@ -335,12 +387,15 @@ Host an app and drive it from a script:
 monochromatic-nested-wayland-session --socket /tmp/nws.sock --size 800x600 -- my-app
 
 # Terminal 2: drive it (any tool that speaks a Unix socket works; nc shown here).
-printf 'screenshot /tmp/before.png\n' | nc -U /tmp/nws.sock   # => ok
-printf 'type hello\nkey enter\n'      | nc -U /tmp/nws.sock   # => ok\nok
-printf 'resize 500 400\n'             | nc -U /tmp/nws.sock   # => ok
-printf 'screenshot /tmp/after.png\n'  | nc -U /tmp/nws.sock   # => ok
-printf 'quit\n'                       | nc -U /tmp/nws.sock   # => ok
+printf 'screenshot /tmp/before.png\n' | nc -N -U /tmp/nws.sock   # => ok
+printf 'type hello\nkey enter\n'      | nc -N -U /tmp/nws.sock   # => ok\nok
+printf 'resize 500 400\n'             | nc -N -U /tmp/nws.sock   # => ok
+printf 'screenshot /tmp/after.png\n'  | nc -N -U /tmp/nws.sock   # => ok
+printf 'quit\n'                       | nc -N -U /tmp/nws.sock   # => ok
 ```
+
+`-N` makes OpenBSD `nc` close its socket after sending the input,
+so each command returns once the reply arrives.
 
 The socket is owner-only:
 its mode is `0600`,
@@ -403,7 +458,7 @@ and `XAUTHORITY` from the app's environment and points `WAYLAND_DISPLAY` at its 
 
 Which device renders is chosen with `--gpu`;
 without it Mesa's default render node is used as before,
-and the log line `headless: surfaceless EGL display opened` names the node.
+and the log line `headless: surfaceless EGL display opened on this device` carries the node it opened.
 See [Choosing the GPU](#choosing-the-gpu) for the other choices,
 the software rasterizer,
 and what happens on a machine with no usable GPU.
@@ -591,8 +646,8 @@ then send `color-scheme` on the socket:
 ```sh
 monochromatic-nested-wayland-session --socket /tmp/nws.sock --color-scheme dark -- my-app
 
-printf 'color-scheme light\n' | nc -U /tmp/nws.sock   # => ok changed
-printf 'color-scheme light\n' | nc -U /tmp/nws.sock   # => ok unchanged
+printf 'color-scheme light\n' | nc -N -U /tmp/nws.sock   # => ok changed
+printf 'color-scheme light\n' | nc -N -U /tmp/nws.sock   # => ok unchanged
 ```
 
 A change replaces the value the private portal serves through `ReadOne`,
@@ -641,8 +696,8 @@ with no `#` and no alpha:
 ```sh
 monochromatic-nested-wayland-session --socket /tmp/nws.sock --accent-color 3584E4 -- my-app
 
-printf 'accent-color FF7800\n' | nc -U /tmp/nws.sock   # => ok changed
-printf 'accent-color FF7800\n' | nc -U /tmp/nws.sock   # => ok unchanged
+printf 'accent-color FF7800\n' | nc -N -U /tmp/nws.sock   # => ok changed
+printf 'accent-color FF7800\n' | nc -N -U /tmp/nws.sock   # => ok unchanged
 ```
 
 The portal serves the setting as the XDG `(ddd)` structure of three doubles between 0 and 1,
@@ -686,8 +741,8 @@ or switch it while the client runs:
 ```sh
 monochromatic-nested-wayland-session --socket /tmp/nws.sock --size 1100x660 --scale 1.25 -- my-app
 
-printf 'scale 2\n' | nc -U /tmp/nws.sock   # => ok changed
-printf 'scale 2\n' | nc -U /tmp/nws.sock   # => ok unchanged
+printf 'scale 2\n' | nc -N -U /tmp/nws.sock   # => ok changed
+printf 'scale 2\n' | nc -N -U /tmp/nws.sock   # => ok unchanged
 ```
 
 Sizes map the way they do on a desktop with a scaled output:
@@ -885,9 +940,9 @@ gdbus emit --session --object-path /com/canonical/unity/launcherentry/1 \
   'application://my-app.desktop' "{'progress': <0.25>, 'progress-visible': <true>}"
 
 # From the test, on the control socket:
-printf 'launcher\n' | nc -U /tmp/nws.sock        # => ok uri=application://my-app.desktop progress=0.2500 visible=true count=0 count-visible=false urgent=false age-ms=8
-printf 'launcher-log 5\n' | nc -U /tmp/nws.sock  # => ok 1 t=1523 progress=0.2500 visible=true
-printf 'launcher-clear\n' | nc -U /tmp/nws.sock  # => ok
+printf 'launcher\n' | nc -N -U /tmp/nws.sock        # => ok uri=application://my-app.desktop progress=0.2500 visible=true count=0 count-visible=false urgent=false age-ms=8
+printf 'launcher-log 5\n' | nc -N -U /tmp/nws.sock  # => ok 1 t=1523 progress=0.2500 visible=true
+printf 'launcher-clear\n' | nc -N -U /tmp/nws.sock  # => ok
 ```
 
 The `launcher` answer is `ok none` before any update has arrived.
@@ -1074,11 +1129,11 @@ busctl --address="$DBUS_SESSION_BUS_ADDRESS" call org.freedesktop.Notifications 
   2 default Open 2 urgency y 2 value i 50 5000                                  # => u 1
 
 # From the test, on the control socket:
-printf 'notifications\n' | nc -U /tmp/nws.sock
+printf 'notifications\n' | nc -N -U /tmp/nws.sock
 # => ok 1 id=1 app=My%20App icon=dialog-information summary=Analysis%20started body=Body%20text actions=default=Open hints=urgency:y:2,value:i:50 expire=5000 replaced=0 age-ms=4
-printf 'notification-action 1 default\n' | nc -U /tmp/nws.sock    # => ok (the app receives ActionInvoked)
-printf 'notification-close 1 expired\n' | nc -U /tmp/nws.sock     # => ok (the app receives NotificationClosed 1 1)
-printf 'notification-log\n' | nc -U /tmp/nws.sock
+printf 'notification-action 1 default\n' | nc -N -U /tmp/nws.sock    # => ok (the app receives ActionInvoked)
+printf 'notification-close 1 expired\n' | nc -N -U /tmp/nws.sock     # => ok (the app receives NotificationClosed 1 1)
+printf 'notification-log\n' | nc -N -U /tmp/nws.sock
 # => ok 3 t=119 notify id=1 replaces=0 app=My%20App ... expire=5000; t=124 action-invoked id=1 key=default; t=126 closed id=1 reason=1
 ```
 
@@ -1239,10 +1294,10 @@ busctl --address="$DBUS_SESSION_BUS_ADDRESS" call org.kde.kuiserver /JobViewServ
 busctl --address="$DBUS_SESSION_BUS_ADDRESS" --expect-reply=no call org.kde.kuiserver \
   /org/kde/notificationmanager/jobs/JobView_1 org.kde.JobViewV3 update a{sv} 2 title s Analysing percent u 10
 
-printf 'jobs\n' | nc -U /tmp/nws.sock
+printf 'jobs\n' | nc -N -U /tmp/nws.sock
 # => ok 1 id=1 path=/org/kde/notificationmanager/jobs/JobView_1 entry=org.example.inspect title=Analysing info= percent=10 suspended=false capabilities=3 terminated=false
-printf 'job-suspend 1\n' | nc -U /tmp/nws.sock    # => ok (the app receives suspendRequested; the job still shows suspended=false)
-printf 'job-log\n' | nc -U /tmp/nws.sock
+printf 'job-suspend 1\n' | nc -N -U /tmp/nws.sock    # => ok (the app receives suspendRequested; the job still shows suspended=false)
+printf 'job-log\n' | nc -N -U /tmp/nws.sock
 # => ok 3 t=137 request-view id=1 api=2 entry=org.example.inspect capabilities=3 hints=transient:b:true; t=219 update id=1 no-reply=true properties=percent:u:10,title:s:Analysing; t=521 signal id=1 name=suspendRequested
 ```
 
@@ -2402,7 +2457,7 @@ Use the `speech` control command to read what Orca spoke:
 monochromatic-nested-wayland-session --headless --socket /tmp/nws.sock --screen-reader orca -- zenity --question --title 'Question dialogue' --text 'Hello?'
 
 # In another terminal, after the dialog opens and Orca speaks:
-printf 'speech --since 0 --quiet-ms 500\n' | nc -U /tmp/nws.sock
+printf 'speech --since 0 --quiet-ms 500\n' | nc -N -U /tmp/nws.sock
 # => ok 4 sequence=2 outcome=spoken text=Screen%20reader%20on.; ...
 ```
 

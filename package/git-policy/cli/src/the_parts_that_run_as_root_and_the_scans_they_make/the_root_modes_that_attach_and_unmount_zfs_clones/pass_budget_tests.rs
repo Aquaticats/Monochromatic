@@ -15,7 +15,9 @@ use super::super::merge_pass::run_for_event;
 use super::super::pass_budget_file::NAME;
 use super::super::pass_mark::{
     the_mark_is_there,
+    the_waiting_request_mark_is_there,
     write_the_mark,
+    write_the_waiting_request_mark,
 };
 use super::{
     ACTIVE_LIMIT,
@@ -104,6 +106,45 @@ fn an_idle_event_is_held_once_before_the_mark_or_a_receipt_can_be_removed() {
     assert!(report.contains(&format!("{} s from", LIMIT.period.as_secs())));
     assert!(the_mark_is_there(&folder).asks_for_a_pass());
     assert!(!receipt.exists());
+}
+
+#[test]
+fn a_waiting_request_mark_passes_a_spent_budget_and_goes_before_the_pass() {
+    let folder = spent("waiting-request-mark-budget");
+    write_the_waiting_request_mark(&folder).expect("a trigger stepped aside with a waiting request");
+    let mut runs: usize = 0;
+    let mut marks_were_gone: bool = false;
+    let report = run_for_event(&folder, Some(&idle_budget()), || {
+        runs += 1;
+        marks_were_gone = !the_waiting_request_mark_is_there(&folder).asks_for_a_pass()
+            && !the_mark_is_there(&folder).asks_for_a_pass();
+        return Ok(String::from(REPORT));
+    })
+    .expect("the waiting request passed the spent budget");
+    assert_eq!(runs, 1, "one pass ran for the waiting request");
+    assert!(marks_were_gone, "both marks were gone before the pass ran");
+    assert!(report.contains(REPORT), "the report is kept: {report}");
+    assert_eq!(the_waiting_request_mark_is_there(&folder), super::super::pass_mark::MarkReading::Absent);
+    assert_eq!(the_mark_is_there(&folder), super::super::pass_mark::MarkReading::Absent);
+}
+
+#[test]
+fn a_waiting_request_mark_that_cannot_be_removed_is_reported_and_not_looped_on() {
+    let folder = spent("waiting-request-mark-removal-fails");
+    fs::create_dir(folder.waiting_request_mark_path()).expect("a folder where the waiting mark goes");
+    let mut runs: usize = 0;
+    let report = run_for_event(&folder, Some(&idle_budget()), || {
+        runs += 1;
+        return Ok(String::from(REPORT));
+    })
+    .expect("the waiting request passed the spent budget once");
+    assert_eq!(runs, 1, "a waiting mark that could not be removed is not looped on");
+    assert!(report.contains("could not be removed"), "{report}");
+    assert!(report.contains(REPORT), "{report}");
+    assert_eq!(
+        the_waiting_request_mark_is_there(&folder),
+        super::super::pass_mark::MarkReading::Present
+    );
 }
 
 #[test]
