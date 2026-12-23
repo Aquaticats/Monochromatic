@@ -154,6 +154,101 @@ fn write_short_wav(
     std::fs::write(path, bytes).expect("the test wav should be writable");
 }
 
+/// What:     `write_level_wav` writes a mono 16-bit WAV whose every sample has the same value.
+/// Why:      A constant sample lets a played sample divided by the decoded reference give the
+///           exact gain that was applied to the frame taken out of the ring.
+fn write_level_wav(
+    path: &Path,
+    seconds: u32,
+) {
+    let frames = RATE * seconds;
+    let data_bytes = frames * 2;
+    let mut bytes: Vec<u8> = Vec::new();
+    bytes.extend_from_slice(b"RIFF");
+    bytes.extend_from_slice(&(36 + data_bytes).to_le_bytes());
+    bytes.extend_from_slice(b"WAVEfmt ");
+    bytes.extend_from_slice(&16_u32.to_le_bytes());
+    bytes.extend_from_slice(&1_u16.to_le_bytes());
+    bytes.extend_from_slice(&1_u16.to_le_bytes());
+    bytes.extend_from_slice(&RATE.to_le_bytes());
+    bytes.extend_from_slice(&(RATE * 2).to_le_bytes());
+    bytes.extend_from_slice(&2_u16.to_le_bytes());
+    bytes.extend_from_slice(&16_u16.to_le_bytes());
+    bytes.extend_from_slice(b"data");
+    bytes.extend_from_slice(&data_bytes.to_le_bytes());
+    for _ in 0..frames {
+        bytes.extend_from_slice(&16_384_i16.to_le_bytes());
+    }
+    std::fs::write(path, bytes).expect("the test wav should be writable");
+}
+
+/// What:     `first_decoded_sample` opens a track and returns its first decoded sample.
+/// Why:      The reference amplitude converts a sample taken from the ring back into its applied gain.
+fn first_decoded_sample(path: &Path) -> f32 {
+    let mut source = crate::decode::open(path).expect("the reference track should open");
+    let chunk = source.next_chunk().expect("the reference track should decode");
+    assert!(!chunk.is_empty(), "the reference track should hold audio");
+    return chunk[0];
+}
+
+/// What:     `pump_all` pumps until the controller has nothing more to push.
+/// Why:      The ring is full and the carryover chunk holds the rest of the decoded audio.
+fn pump_all(controller: &mut Controller) {
+    let mut guard = 0;
+    while controller.pump_audio() {
+        guard += 1;
+        assert!(guard < 10_000, "pumping should settle");
+    }
+}
+
+/// What:     `consume` pops up to `samples` samples from the ring like the output callback.
+/// Why:      Only the consumer's read index says which frames were actually heard.
+fn consume(
+    consumer: &mut ringbuf::HeapCons<f32>,
+    samples: usize,
+) -> Vec<f32> {
+    let mut taken = Vec::new();
+    while taken.len() < samples {
+        match consumer.try_pop() {
+            Some(sample) => taken.push(sample),
+            None => break,
+        }
+    }
+    return taken;
+}
+
+/// What:     `FailingSeekSource` wraps a real decoder but refuses every seek.
+/// Why:      A seek that fails must leave the old audio and all controller state untouched.
+struct FailingSeekSource {
+    inner: Box<dyn crate::decode::Source>,
+}
+
+/// The wrapper reports the wrapped decoder's format and chunks and rejects seeks.
+impl crate::decode::Source for FailingSeekSource {
+    /// What:     Delegate the track format to the wrapped decoder.
+    /// Why:      The rest of the controller reads the same spec as the real file.
+    fn spec(&self) -> AudioSpec {
+        return self.inner.spec();
+    }
+
+    /// What:     Delegate decoding to the wrapped decoder.
+    /// Why:      Pumping still produces the real track's samples.
+    fn next_chunk(&mut self) -> Result<Vec<f32>, crate::error::PlayerError> {
+        return self.inner.next_chunk();
+    }
+
+    /// What:     Reject every seek with a test error.
+    /// Why:      Exercises the failed-seek path that must not rewind or clear anything.
+    fn seek(
+        &mut self,
+        _secs: f64,
+    ) -> Result<(), crate::error::PlayerError> {
+        return Err(crate::error::PlayerError::Audio(
+            "seek refused by the test source".to_string(),
+        ));
+    }
+}
+
 #[test]
 fn a_start_returns_while_the_cache_actor_is_held_busy() {
     let dir = temp_cache("held-actor");
@@ -508,10 +603,15 @@ fn a_seek_during_hand_over_keeps_the_audible_tracks_level_moving() {
         "the next track should stage behind the audible one"
     );
     assert!(controller.staged.is_some());
-    assert!(
-        controller.return_to_audible_track(),
-        "returning to the audible track should succeed"
+    assert_eq!(
+        controller.unheard_frames_for_current_track(),
+        0,
+        "the fixture has no decoded tail to rewind"
     );
+    let staged = controller.staged.take().expect("the next track is staged");
+    let reopened = crate::decode::open(&first).expect("the audible track should reopen");
+    controller.install_audible_after_staging(staged, reopened);
+    assert!(controller.staged.is_none());
     assert!(
         approx_eq(controller.gain_change.current_gain(), moving),
         "the audible track jumped from {moving} to {} instead of continuing",
@@ -531,6 +631,259 @@ fn a_seek_during_hand_over_keeps_the_audible_tracks_level_moving() {
         db_step.abs() <= truepeak_core::MAX_LEVEL_CHANGE_DB_PER_SECOND / f64::from(RATE) + 1e-9,
         "one frame moved the level by {db_step} dB, above the 1 dB/s limit"
     );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A seek during a late level change returns the level to the last frame taken out of the ring.
+/// What:
+///     `a_seek_during_a_late_level_change_rewinds_by_the_unheard_ring_and_pending_frames`
+///     fills a real ring and leaves a pending chunk while the level moves,
+///     takes part of the ring out,
+///     and compares the level after the seek with the sample of the last frame taken.
+/// Why:
+///     The decoder gains frames up to a second ahead of the speakers,
+///     so seeking without going back would jump the level by what was decoded but not heard.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(controller.gainChange.currentGain()).toBeCloseTo(lastHeardGain, 4);
+/// ```
+#[test]
+fn a_seek_during_a_late_level_change_rewinds_by_the_unheard_ring_and_pending_frames() {
+    let dir = temp_cache("seek-plain-unheard");
+    let cache = CacheHandle::open_at(dir.join("peak-cache"));
+    let path = dir.join("track.wav");
+    write_level_wav(&path, 3);
+    let reference = first_decoded_sample(&path);
+    cache.seed_gain_for_test(&path, 0.85);
+    let mut controller = controller_with_cache(cache);
+    controller.queue.set_tracks(vec![path.clone()]);
+    controller.queue.play_index(0);
+    assert!(controller.load_current());
+    controller.set_playing(true);
+    let (producer, mut consumer) = ringbuf::HeapRb::<f32>::new(RATE as usize).split();
+    controller.producer = Some(producer);
+    controller.gain_change.set_target(0.5);
+    pump_all(&mut controller);
+    assert!(
+        controller.pending.len() > controller.pending_pos,
+        "the fixture should leave a pending chunk tail"
+    );
+    let mut last_heard = 0.0_f32;
+    for _ in 0..3_000 {
+        last_heard = consumer
+            .try_pop()
+            .expect("the ring should hold part of the audio");
+    }
+    let last_heard_gain = f64::from(last_heard) / f64::from(reference);
+    let before_seek = f64::from(controller.gain_change.current_gain());
+    assert!(
+        (before_seek / last_heard_gain - 1.0).abs() > 0.01,
+        "the fixture should have decoded ahead of what was heard"
+    );
+    controller.seek(1.0);
+    let after_seek = f64::from(controller.gain_change.current_gain());
+    assert!(
+        (after_seek / last_heard_gain - 1.0).abs() < 1e-4,
+        "seek left the level at {after_seek} instead of the last heard frame's {last_heard_gain}"
+    );
+    assert!(approx_eq(controller.gain_change.target_gain(), 0.5));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A seek during a staged hand-over returns the old track's level by only its own unheard tail.
+/// What:
+///     `a_seek_during_a_staged_late_level_change_rewinds_only_the_old_tracks_unheard_frames`
+///     stages the next track behind a moving old track,
+///     leaves both old and next-track frames in the ring and a pending next-track chunk,
+///     seeks back to the audible track,
+///     and compares its level with the last old frame taken out of the ring.
+/// Why:
+///     The old track's cloned gain state was taken at its decoded end,
+///     and only the old track's queued tail was decoded but not heard;
+///     the next track's frames must not move its level.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(controller.staged).toBeNull();
+/// expect(controller.gainChange.targetGain()).toBeCloseTo(0.5, 4);
+/// expect(controller.gainChange.currentGain()).toBeCloseTo(lastOldHeardGain, 4);
+/// ```
+#[test]
+fn a_seek_during_a_staged_late_level_change_rewinds_only_the_old_tracks_unheard_frames() {
+    let dir = temp_cache("seek-staged-unheard");
+    let cache = CacheHandle::open_at(dir.join("peak-cache"));
+    let first = dir.join("t1.wav");
+    let second = dir.join("t2.wav");
+    write_level_wav(&first, 3);
+    write_level_wav(&second, 3);
+    let reference = first_decoded_sample(&first);
+    cache.seed_gain_for_test(&first, 0.85);
+    cache.seed_gain_for_test(&second, 0.7);
+    let mut controller = controller_with_cache(cache);
+    controller.queue.set_tracks(vec![first.clone(), second.clone()]);
+    controller.queue.play_index(0);
+    assert!(controller.load_current());
+    controller.set_playing(true);
+    let (producer, mut consumer) = ringbuf::HeapRb::<f32>::new(RATE as usize).split();
+    controller.producer = Some(producer);
+    controller.gain_change.set_target(0.5);
+    let total_old_frames = RATE as usize * 3;
+    let mut old_frames_consumed = 0usize;
+    let mut last_old_sample = 0.0_f32;
+    let mut guard = 0;
+    while controller.staged.is_none() {
+        pump_all(&mut controller);
+        if controller.staged.is_some() {
+            break;
+        }
+        let taken = consume(&mut consumer, 1_000);
+        for sample in &taken {
+            old_frames_consumed += 1;
+            last_old_sample = *sample;
+        }
+        guard += 1;
+        assert!(guard < 200, "the old track should reach staging");
+    }
+    assert!(
+        controller.staged.is_some(),
+        "the next track should be staged behind the old tail"
+    );
+    let old_tail = total_old_frames - old_frames_consumed;
+    assert!(old_tail > 2, "the fixture should leave an old tail in the ring");
+    let take = old_tail / 2;
+    let taken = consume(&mut consumer, take);
+    assert_eq!(taken.len(), take, "the ring should hold the old tail");
+    for sample in &taken {
+        old_frames_consumed += 1;
+        last_old_sample = *sample;
+    }
+    pump_all(&mut controller);
+    let last_old_heard_gain = f64::from(last_old_sample) / f64::from(reference);
+    assert!(controller.clock.has_boundary());
+    let old_unheard = controller
+        .clock
+        .queued_frames_before_boundary(controller.ring_queued_frames())
+        .expect("the staged join has a boundary");
+    assert_eq!(
+        old_unheard,
+        (total_old_frames - old_frames_consumed) as u64,
+        "the clock's boundary should name only the old track's queued tail"
+    );
+    controller.seek(1.0);
+    assert!(controller.staged.is_none(), "the seek cancels the staged track");
+    assert!(approx_eq(controller.gain_change.target_gain(), 0.5));
+    let after_seek = f64::from(controller.gain_change.current_gain());
+    assert!(
+        (after_seek / last_old_heard_gain - 1.0).abs() < 1e-4,
+        "seek left the old track's level at {after_seek} instead of {last_old_heard_gain}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A seek whose unheard frames are all in the settled plateau stays at the target.
+/// What:
+///     `a_seek_with_a_settled_level_and_no_change_in_reach_keeps_that_level`
+///     lets a short late change arrive,
+///     plays well past its arrival so the ring holds only settled frames,
+///     and seeks.
+/// Why:
+///     A settled level with no ramp in reach must not be pulled back into the old change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(controller.gainChange.currentGain()).toBe(target);
+/// ```
+#[test]
+fn a_seek_with_a_settled_level_and_no_change_in_reach_keeps_that_level() {
+    let dir = temp_cache("seek-settled");
+    let cache = CacheHandle::open_at(dir.join("peak-cache"));
+    let path = dir.join("track.wav");
+    write_level_wav(&path, 3);
+    cache.seed_gain_for_test(&path, 0.85);
+    let mut controller = controller_with_cache(cache);
+    controller.queue.set_tracks(vec![path.clone()]);
+    controller.queue.play_index(0);
+    assert!(controller.load_current());
+    controller.set_playing(true);
+    let (producer, mut consumer) = ringbuf::HeapRb::<f32>::new(RATE as usize).split();
+    controller.producer = Some(producer);
+    controller.gain_change.set_target(0.8);
+    let mut consumed = 0usize;
+    while consumed < RATE as usize * 2 {
+        pump_all(&mut controller);
+        let taken = consume(&mut consumer, 500);
+        assert!(!taken.is_empty(), "the ring should keep producing audio");
+        consumed += taken.len();
+    }
+    pump_all(&mut controller);
+    assert_eq!(
+        controller.gain_change.current_gain().to_bits(),
+        0.8_f32.to_bits(),
+        "the fixture change should have settled before the seek"
+    );
+    controller.seek(1.0);
+    assert_eq!(
+        controller.gain_change.current_gain().to_bits(),
+        0.8_f32.to_bits(),
+        "a seek whose unheard frames are all settled must stay at the target"
+    );
+    assert!(approx_eq(controller.gain_change.target_gain(), 0.8));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A rejected seek leaves the old audio's level, ring, pending chunk and clock untouched.
+/// What:
+///     `a_failed_seek_leaves_the_playing_level_ring_and_pending_unchanged` wraps the real
+///     decoder in one that refuses seeks, fills the ring mid-change, seeks and compares state.
+/// Why:
+///     The brief requires a seek that fails while the old audio still plays to change nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(controller.gainChange.currentGain()).toBe(before);
+/// expect(controller.pending).toEqual(beforePending);
+/// ```
+#[test]
+fn a_failed_seek_leaves_the_playing_level_ring_and_pending_unchanged() {
+    let dir = temp_cache("seek-failed");
+    let cache = CacheHandle::open_at(dir.join("peak-cache"));
+    let path = dir.join("track.wav");
+    write_level_wav(&path, 3);
+    cache.seed_gain_for_test(&path, 0.85);
+    let mut controller = controller_with_cache(cache);
+    controller.queue.set_tracks(vec![path.clone()]);
+    controller.queue.play_index(0);
+    assert!(controller.load_current());
+    controller.set_playing(true);
+    let (producer, mut consumer) = ringbuf::HeapRb::<f32>::new(RATE as usize).split();
+    controller.producer = Some(producer);
+    controller.gain_change.set_target(0.5);
+    pump_all(&mut controller);
+    let _ = consume(&mut consumer, 1_000);
+    let real_source = controller.source.take().expect("the track should be loaded");
+    controller.source = Some(Box::new(FailingSeekSource {
+        inner: real_source,
+    }));
+    let before_current = controller.gain_change.current_gain();
+    let before_target = controller.gain_change.target_gain();
+    let before_ring = controller.ring_queued_frames();
+    let before_pending_len = controller.pending.len();
+    let before_pending_pos = controller.pending_pos;
+    let before_clock = controller.clock;
+    controller.seek(1.0);
+    assert_eq!(
+        controller.gain_change.current_gain().to_bits(),
+        before_current.to_bits()
+    );
+    assert_eq!(
+        controller.gain_change.target_gain().to_bits(),
+        before_target.to_bits()
+    );
+    assert_eq!(controller.ring_queued_frames(), before_ring);
+    assert_eq!(controller.pending.len(), before_pending_len);
+    assert_eq!(controller.pending_pos, before_pending_pos);
+    assert_eq!(controller.clock, before_clock);
     let _ = std::fs::remove_dir_all(&dir);
 }
 

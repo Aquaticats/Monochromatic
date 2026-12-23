@@ -280,6 +280,16 @@ impl Controller {
         &mut self,
         output: Output,
     ) {
+        // What:     `let unheard_frames = self.unheard_frames_for_current_track();` counts the
+        //           loaded track's frames already decoded into the old ring and pending chunk.
+        // Why:      A first attach has no ring or pending (zero), while a rebuilt output discards
+        //           both, so the same track's level must go back by those frames.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const unheardFrames = this.unheardFramesForCurrentTrack();
+        // ```
+        let unheard_frames = self.unheard_frames_for_current_track();
         // What:     `output.set_playing(self.playing);`. Tell the realtime callback whether
         //           the engine is already playing.
         // Why:      A play command handled before setup finished must not stay silent.
@@ -308,6 +318,16 @@ impl Controller {
         // ```
         if let Some(spec) = self.spec {
             self.configure_output(spec);
+            // What:     `self.gain_change.rewind_frames(unheard_frames);` returns the loaded
+            //           track's level along its change for the frames the rebuilt ring dropped.
+            // Why:      `configure_output` rebuilt the output and discarded the old ring, so the
+            //           next frame must continue from what the output took from it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // this.gainChange.rewindFrames(unheardFrames);
+            // ```
+            self.gain_change.rewind_frames(unheard_frames);
         }
     }
 
