@@ -11527,9 +11527,6 @@ The [shutdown check](./doc/the-step-19-stop-line-runs-the-pass-in-a-real-shutdow
 Both sweep modes call the shared-propagation step.
 The [real-pool trial](../../../doc/planning/cli-git-zfs-removal-under-a-shared-parent-real-pool-trial.md)
 records what happened when the checkout mount was replaced and a clone was unmounted.
-The `changeover` arm of `//package/git-policy/cli:e2e.zfs-checkout-boot` rehearses replacing an older root copy,
-the shared checkout and a removal under a following copy,
-the next boot and the way back.
 
 #### How `doctor` checks the saved Kopia job
 
