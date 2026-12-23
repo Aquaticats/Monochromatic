@@ -30,6 +30,7 @@ use jni::objects::{
 /// Import the JNI primitive result types of the entries.
 use jni::sys::{
     jfloat,
+    jint,
     jlong,
 };
 /// Import the JNI environment wrappers used by every entry point.
@@ -277,4 +278,40 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeSet
         visible_page: visible_page_rows,
         visible_search: visible_search_rows,
     });
+}
+
+/// Send a new automatic or whole-MB memory limit to the actor without waiting for a reply.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeSetMemoryLimit<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+    megabytes: jint,
+) {
+    // What:     Rebuild the service handle reference, returning when there is no service.
+    // Why:      A limit given before the service exists is carried through service creation instead.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const service = serviceRef(handle); if (service === null) return;
+    // ```
+    let Some(service) = service_ref(handle) else {
+        return;
+    };
+    // What:     Map the JNI integer to a chosen whole-MB limit or None for Automatic.
+    // Why:      Kotlin sends zero for Automatic and a positive whole number for a chosen size.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const limit = limitMegabytesFromJint(megabytes);
+    // ```
+    let limit: Option<usize> = crate::service_memory_limit::limit_megabytes_from_jint(megabytes);
+    // What:     Queue the limit message on the service without waiting for the actor.
+    // Why:      The settings row returns at once while the actor applies the limit on its thread.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // service.setMemoryLimit(limit);
+    // ```
+    service.set_memory_limit(limit);
 }

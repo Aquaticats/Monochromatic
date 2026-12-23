@@ -62,6 +62,9 @@ mod keystore;
 /// Save scheduling and flushing for the actor.
 #[path = "service_actor_saving.rs"]
 mod saving;
+/// Applying a new memory limit to the open cache and gain table.
+#[path = "service_actor_memory_limit.rs"]
+mod memory_limit;
 /// Construction of the actor state.
 #[path = "service_actor_construction.rs"]
 mod construction;
@@ -146,6 +149,16 @@ pub(crate) struct ActorState {
     ///     The actor fills one slice per idle step so queued requests are answered between them.
     pub(crate) gain_table_fill: gain_table::GainTableFill,
     /// What:
+    ///     Resident cache cap in bytes currently in force for the library and gain table.
+    /// Why:
+    ///     A memory-limit change compares the new cap with this one to tell a raise from a lowering.
+    pub(crate) memory_cap: usize,
+    /// What:
+    ///     Transient sort budget in bytes currently in force for the library.
+    /// Why:
+    ///     A memory-limit change records the transient budget beside the cap it came with.
+    pub(crate) memory_transient: usize,
+    /// What:
     ///     When this service actor started.
     /// Why:
     ///     The once-per-launch fill log names the milliseconds elapsed since service start.
@@ -171,6 +184,9 @@ pub(crate) struct ActorState {
     /// Count of old view rows copied during view re-registration in host tests.
     #[cfg(test)]
     pub(crate) view_rows_copied: usize,
+    /// Count of failed save attempts during a memory-limit change in host tests.
+    #[cfg(test)]
+    pub(crate) memory_limit_save_failures: usize,
 }
 
 /// Cache operations performed on the actor thread.

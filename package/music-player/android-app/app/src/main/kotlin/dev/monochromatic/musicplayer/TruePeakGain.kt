@@ -35,6 +35,15 @@ object TruePeakGain {
     @Volatile
     private var pendingStartable: StartableTracks? = null
 
+    /**
+     * What:     `pendingMemoryLimitMegabytes` holds the whole-MB memory limit chosen before the native service exists,
+     *           or null when none was chosen yet.
+     * Why:      The first native service creation passes this limit so the cache and gain table open under it before
+     *           any fill begins; null and zero both mean Automatic.
+     */
+    @Volatile
+    private var pendingMemoryLimitMegabytes: Int? = null
+
     /** Whether the first cache access after a lost or unreachable answer still checks for a new generation. */
     private val generationCheckPending: AtomicBoolean = AtomicBoolean(false)
 
@@ -84,8 +93,21 @@ object TruePeakGain {
                     KeystoreNotices.reportKeystoreAnswer(answer)
                 },
             )
+            // What:     Read the pending whole-MB limit, using 0 for Automatic when none was stored.
+            // Why:      The native create entry resolves this limit before opening the cache and gain table.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const initialLimitMb = pendingMemoryLimitMegabytes ?? 0;
+            // ```
+            /** Whole-MB initial limit passed to the native create entry, 0 meaning Automatic. */
+            val initialLimitMb: Int = pendingMemoryLimitMegabytes ?: 0
             /** Shared native service handle this first call created, or 0 when creation failed. */
-            val created: Long = NativeBridge.nativeTruePeakServiceCreateWithKeystore(cacheDir, loader)
+            val created: Long = NativeBridge.nativeTruePeakServiceCreateWithKeystore(
+                cacheDir,
+                loader,
+                initialLimitMb,
+            )
             handle = created
             // What:     Send the newest compact startable message that arrived before the service existed.
             // Why:      The actor fills those tracks first, and the player's composition never created the service
@@ -253,6 +275,135 @@ object TruePeakGain {
         // return gain;
         // ```
         return gain
+    }
+
+    // What:     `fun setMemoryLimit(megabytes: Int?)` applies a whole-MB memory limit to the cache and gain table,
+    //           or Automatic when the value is null or zero; a limit given before the service exists waits for its
+    //           first opening.
+    // Why:      Settings applies a new limit while the app runs without waiting for the cache actor, and the limit
+    //           survives until service creation when no service has opened yet.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function setMemoryLimit(megabytes: number | null): void {
+    //   const h = handle;
+    //   if (h === 0n) { pendingMemoryLimitMegabytes = megabytes ?? 0; return; }
+    //   NativeBridge.nativeSetMemoryLimit(h, megabytes ?? 0);
+    // }
+    // ```
+    /**
+     * Applies a memory limit in whole megabytes, or Automatic when [megabytes] is null or zero, to the cache and
+     * gain table without waiting for the cache actor.
+     *
+     * @param megabytes whole-MB limit, or null or zero for Automatic
+     */
+    @Synchronized
+    fun setMemoryLimit(megabytes: Int?) {
+        /**
+         * What:     `val limitMb: Int = megabytes ?: 0` converts a null Automatic choice to the native zero sentinel.
+         * Why:      A whole-MB limit is at least one, so zero is free to mean Automatic across the JNI boundary.
+         *
+         * In TS you'd write (pseudocode):
+         * ```ts
+         * const limitMb = megabytes ?? 0;
+         * ```
+         */
+        val limitMb: Int = megabytes ?: 0
+        // What:     `if (handle == 0L)` checks whether the native service has opened yet.
+        // Why:      A limit given before the service exists must wait for its first opening instead of creating it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (handle === 0n) { pendingMemoryLimitMegabytes = limitMb; return; }
+        // ```
+        if (handle == 0L) {
+            pendingMemoryLimitMegabytes = limitMb
+            return
+        }
+        /**
+         * What:     `val h: Long = handle` copies the shared native service handle while synchronized.
+         * Why:      The handle is non-zero here and can be passed straight to the native message entry.
+         *
+         * In TS you'd write (pseudocode):
+         * ```ts
+         * const h = handle;
+         * ```
+         */
+        val h: Long = handle
+        // What:     `NativeBridge.nativeSetMemoryLimit(h, limitMb)` queues the limit message without waiting.
+        // Why:      The actor applies the cap and table budget on its own thread and the settings row returns at once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // NativeBridge.nativeSetMemoryLimit(h, limitMb);
+        // ```
+        NativeBridge.nativeSetMemoryLimit(h, limitMb)
+    }
+
+    // What:     `fun memoryLimitSizesMegabytes(): Pair<Int, Int>` asks the native cache budget for the automatic
+    //           memory limit and the largest limit a person may choose, in whole MB, without opening the service.
+    // Why:      Settings shows Automatic and clamps a typed number to the device's memory before any service exists.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function memoryLimitSizesMegabytes(): [number, number] {
+    //   const sizes = NativeBridge.nativeMemoryLimitSizes();
+    //   return [Number(sizes[0]), Number(sizes[1])];
+    // }
+    // ```
+    /**
+     * Returns the automatic and largest allowed memory limits in whole megabytes without opening the service.
+     * The pair holds the automatic size first and the largest chosen size second.
+     */
+    fun memoryLimitSizesMegabytes(): Pair<Int, Int> {
+        /**
+         * What:     `val sizes: LongArray = NativeBridge.nativeMemoryLimitSizes()` reads both whole-MB sizes natively.
+         * Why:      The shared cache budget owns the device memory rule and needs no service handle.
+         *
+         * In TS you'd write (pseudocode):
+         * ```ts
+         * const sizes = NativeBridge.nativeMemoryLimitSizes();
+         * ```
+         */
+        val sizes: LongArray = NativeBridge.nativeMemoryLimitSizes()
+        // What:     `if (sizes.size != 2) throw IllegalStateException(...)` refuses a malformed native reply.
+        // Why:      A missing size would otherwise silently become an IndexOutOfBounds instead of a clear diagnostic.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (sizes.length !== 2) throw new Error("native memory limit sizes must hold two values");
+        // ```
+        if (sizes.size != 2) {
+            throw IllegalStateException("native memory limit sizes must hold two values, got ${sizes.size}")
+        }
+        /**
+         * What:     `val automaticMb: Int = sizes[0].toInt()` narrows the first Long to Kotlin's 32-bit Int.
+         * Why:      Whole MB counts fit the settings field's Int range and the UI takes Int values.
+         *
+         * In TS you'd write (pseudocode):
+         * ```ts
+         * const automaticMb = Number(sizes[0]);
+         * ```
+         */
+        val automaticMb: Int = sizes[0].toInt()
+        /**
+         * What:     `val largestMb: Int = sizes[1].toInt()` narrows the second Long to Kotlin's 32-bit Int.
+         * Why:      The settings field's upper bound is an Int whole-MB count.
+         *
+         * In TS you'd write (pseudocode):
+         * ```ts
+         * const largestMb = Number(sizes[1]);
+         * ```
+         */
+        val largestMb: Int = sizes[1].toInt()
+        // What:     Return the automatic size first and the largest chosen size second as a pair.
+        // Why:      One function gives Settings both numbers it shows beside the controls.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return [automaticMb, largestMb];
+        // ```
+        return Pair(automaticMb, largestMb)
     }
 
     /** Send one compact startable message through the native entry. */

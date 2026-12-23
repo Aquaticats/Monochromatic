@@ -300,6 +300,22 @@ The rule is to measure and cache on disk and cache in memory aggressively,
 and only evict what doesn't fit.
 [The shared core](../truepeak-core/README.md#peak-cache) names the memory cap.
 
+`TruePeakGain.setMemoryLimit(megabytes)` takes whole megabytes or `null` for Automatic
+and sends a non-waiting message to the native service actor.
+The actor applies `PrivacyCacheLibrary::set_cap` and the gain table's `set_budget`
+from the same `cache_budget::split` budget.
+`TruePeakGain.memoryLimitSizesMegabytes()` returns the automatic whole-MB size
+and the largest whole-MB size the device allows without opening the service.
+A limit chosen before the service exists stays in memory
+and is used from the first cache opening.
+The limit is not persisted by these functions.
+
+Lowering the limit evicts cache chunks and gain-table entries at once.
+Raising it preloads cache records again at idle
+and restarts the library walk when the gain table had been full.
+A failed save during the change is logged
+and the chosen limit stays in force.
+
 The actor caches the startable keys of the playing and open pages
 while the page, listing, saved track and visible Search rows stay unchanged,
 so a scroll derives keys only for what changed.

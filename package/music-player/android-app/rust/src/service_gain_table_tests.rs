@@ -38,9 +38,11 @@ use crate::service_views::ViewPayload;
 use truepeak_core::{
     Decision,
     DecisionKind,
+    GainsOfTracksHeldInMemory,
     KeystoreAnswer,
     PrivacyCacheListed,
     PrivacyCacheLibrary,
+    cache_budget,
     cache_flow::Opened,
     track_gain_key,
 };
@@ -254,6 +256,45 @@ fn open_actor(
         KeystoreSource::constant(keystore),
         KeystoreRetryClock::manual(),
         crate::service_keystore::noop_answer_sink(),
+    );
+}
+
+/// Open one actor with an explicit initial resident cap and matching gain-table share.
+fn open_actor_with_cap(
+    cache_root: &Path,
+    keystore: KeystoreAnswer,
+    cap: usize,
+    transient: usize,
+) -> ActorState {
+    // What:     Open the library under the cap and create the gain table from the same cap's split.
+    // Why:      The limit-change tests need a known starting cap instead of the host's automatic budget.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const library = PrivacyCacheLibrary.open(cacheRoot, identity, cap, transient);
+    // const table = GainsOfTracksHeldInMemory.new(cacheBudget.split(cap).gainTable);
+    // ```
+    let library: PrivacyCacheLibrary = PrivacyCacheLibrary::open(cache_root, android_identity(), cap, transient)
+        .expect("privacy cache library reopens");
+    let gain_table: GainsOfTracksHeldInMemory =
+        GainsOfTracksHeldInMemory::new(cache_budget::split(cap).gain_table);
+    // What:     Build actor state with the explicit cap and transient budget recorded.
+    // Why:      A later limit change compares the new cap with this initial cap.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return ActorState.newWithGainTable(Some(library), keystore, true, constant(keystore), manual(), noopSink(), gain_table, cap, transient);
+    // ```
+    return ActorState::new_with_gain_table(
+        Some(library),
+        keystore,
+        true,
+        KeystoreSource::constant(keystore),
+        KeystoreRetryClock::manual(),
+        crate::service_keystore::noop_answer_sink(),
+        gain_table,
+        cap,
+        transient,
     );
 }
 
@@ -1277,6 +1318,274 @@ fn a_scroll_on_the_same_page_builds_no_startable_keys_again() {
     );
 }
 
+/// A lower limit evicts gain-table entries at once in one snapshot.
+#[test]
+fn a_lower_memory_limit_evicts_gain_table_entries_at_once() {
+    // What:     Compute the one-MB table capacity and build one fixture larger than it.
+    // Why:      A chosen one-MB limit is the smallest allowed choice and must evict entries over its bound.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const oneMbCapacity = GainsOfTracksHeldInMemory.new(cacheBudget.split(chosenCap(1)).gainTable).entryCapacity();
+    // const fixture = prepareStore(scratch, "lower-limit", oneMbCapacity + 8);
+    // ```
+    let one_mb_cap: usize = cache_budget::chosen_cap(1);
+    let one_mb_entries: usize = GainsOfTracksHeldInMemory::new(
+        cache_budget::split(one_mb_cap).gain_table,
+    )
+    .entry_capacity();
+    let total: usize = one_mb_entries + 8;
+    let scratch = Scratch::new("lower-limit");
+    let fixture = prepare_store(&scratch, "lower-limit", total);
+    let mut actor = open_actor(&fixture.cache_root, KeystoreAnswer::Opened(SECRET));
+    assert!(actor.register_view(payload_of(&fixture)));
+    // What:     Mark the last track as the saved startable track and fill the whole table.
+    // Why:      The lower limit must keep the startable entry while evicting non-startable entries.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // actor.setStartableRequest({ saved: fixture.uris[total - 1], ... }); fillUntilDone(actor);
+    // ```
+    let saved_track: usize = total - 1;
+    actor.set_startable_request(startable_request(
+        Some(fixture.uris[saved_track].clone()),
+        None,
+        None,
+        Vec::new(),
+        Vec::new(),
+    ));
+    fill_until_done(&mut actor);
+    assert_eq!(actor.gain_table.entry_count(), total, "the larger table holds every track");
+    // What:     Apply the one-MB chosen limit to the open actor.
+    // Why:      The table's bound shrinks below its entry count and one snapshot evicts the excess.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // actor.setMemoryLimit(1);
+    // ```
+    actor.set_memory_limit(Some(1));
+    assert_eq!(actor.memory_cap, one_mb_cap, "the actor records the chosen cap");
+    assert!(
+        actor.memory_transient >= one_mb_cap / 4,
+        "the transient budget follows the chosen cap's quarter-cap floor"
+    );
+    assert_eq!(
+        actor.gain_table.entry_capacity(),
+        one_mb_entries,
+        "the table capacity takes the new cap's split share"
+    );
+    assert_eq!(
+        actor.gain_table.entry_count(),
+        one_mb_entries,
+        "the lower limit evicts every entry over the new bound at once"
+    );
+    assert!(
+        !actor.gain_table_fill.preload_due,
+        "a lower limit does not schedule preload again"
+    );
+    assert!(
+        actor.gain_table_fill.library_walk_done,
+        "a lower limit does not restart a finished library walk"
+    );
+    assert_eq!(
+        table_gain(&actor, &fixture, saved_track),
+        Some(gain_for(saved_track)),
+        "the startable saved track survives the eviction"
+    );
+}
+
+/// A higher limit schedules preload again at idle and restarts a full table's library walk.
+#[test]
+fn a_higher_memory_limit_preloads_again_and_walks_the_library_again_when_the_table_was_full() {
+    let scratch = Scratch::new("higher-limit");
+    let fixture = prepare_store(&scratch, "higher-limit", 8);
+    let one_mb_cap: usize = cache_budget::chosen_cap(1);
+    let one_mb_transient: usize = cache_budget::transient_for_cap(one_mb_cap);
+    let mut actor = open_actor_with_cap(
+        &fixture.cache_root,
+        KeystoreAnswer::Opened(SECRET),
+        one_mb_cap,
+        one_mb_transient,
+    );
+    assert!(actor.register_view(payload_of(&fixture)));
+    actor.replace_gain_table_for_test(SMALL_TABLE_ENTRIES);
+    actor.set_startable_request(startable_request(
+        None,
+        None,
+        None,
+        Vec::new(),
+        Vec::new(),
+    ));
+    // What:     Run the first preload pass and the library walk until the small table is full.
+    // Why:      The higher limit must revisit rows the old bound skipped and preload again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // preloadUntilDone(actor); actor.runGainTableStep(); expect(actor.gainTable.entryCount()).toBe(SMALL_TABLE_ENTRIES);
+    // ```
+    preload_until_done(&mut actor);
+    actor.run_gain_table_step();
+    assert_eq!(
+        actor.gain_table.entry_count(),
+        SMALL_TABLE_ENTRIES,
+        "the small table fills to its old bound"
+    );
+    assert!(
+        actor.gain_table_fill.library_walk_done,
+        "the first walk finished while the table was full"
+    );
+    // What:     Raise the limit from one MB to two MB.
+    // Why:      The table was full before the raise, so the actor must preload and walk the library again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // actor.setMemoryLimit(2); expect(actor.fill.preloadDue).toBe(true);
+    // ```
+    let two_mb_cap: usize = cache_budget::chosen_cap(2);
+    actor.set_memory_limit(Some(2));
+    assert_eq!(actor.memory_cap, two_mb_cap, "the actor records the higher cap");
+    assert!(
+        actor.gain_table_fill.preload_due,
+        "a higher limit schedules preload again at idle"
+    );
+    assert!(
+        !actor.gain_table_fill.library_walk_done,
+        "a raise from a full table restarts the library walk"
+    );
+    let before_preload: FillCounts = fill_counts(&actor);
+    actor.run_gain_table_step();
+    let preload_step: FillCounts = count_delta(before_preload, fill_counts(&actor));
+    assert!(
+        preload_step.preloads >= 1,
+        "the idle step after a higher limit calls preload again; counts={preload_step:?}"
+    );
+    // What:     Finish the new fill and check every measured track entered the table.
+    // Why:      The restarted walk fills the entries the full table skipped before the raise.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // fillUntilDone(actor); expect(actor.gainTable.entryCount()).toBe(8);
+    // ```
+    fill_until_done(&mut actor);
+    for track in 0..8 {
+        assert_eq!(
+            table_gain(&actor, &fixture, track),
+            Some(gain_for(track)),
+            "the restarted walk fills track {track}"
+        );
+    }
+}
+
+/// Automatic can be chosen again after a whole-MB limit.
+#[test]
+fn automatic_again_sets_the_device_cap_and_table_share() {
+    let scratch = Scratch::new("automatic-again");
+    let fixture = prepare_store(&scratch, "automatic-again", 4);
+    let one_mb_cap: usize = cache_budget::chosen_cap(1);
+    let one_mb_transient: usize = cache_budget::transient_for_cap(one_mb_cap);
+    let mut actor = open_actor_with_cap(
+        &fixture.cache_root,
+        KeystoreAnswer::Opened(SECRET),
+        one_mb_cap,
+        one_mb_transient,
+    );
+    assert!(actor.register_view(payload_of(&fixture)));
+    actor.set_memory_limit(Some(2));
+    assert_eq!(actor.memory_cap, cache_budget::chosen_cap(2));
+    // What:     Choose Automatic again after a chosen whole-MB limit.
+    // Why:      A reset must return the library and table to the device's automatic cap rule.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // actor.setMemoryLimit(undefined);
+    // ```
+    actor.set_memory_limit(None);
+    let automatic_cap: usize = cache_budget::automatic_cap();
+    let automatic_capacity: usize = GainsOfTracksHeldInMemory::new(
+        cache_budget::split(automatic_cap).gain_table,
+    )
+    .entry_capacity();
+    assert_eq!(actor.memory_cap, automatic_cap, "Automatic restores the device cap");
+    assert!(
+        actor.memory_transient >= automatic_cap / 4,
+        "Automatic restores the transient budget for the device cap's quarter floor"
+    );
+    assert_eq!(
+        actor.gain_table.entry_capacity(),
+        automatic_capacity,
+        "Automatic restores the table's share of the device cap"
+    );
+}
+
+/// A limit change while the cache is locked records the limit and schedules no fill.
+#[test]
+fn a_memory_limit_on_a_locked_cache_keeps_the_limit_for_unlock() {
+    let scratch = Scratch::new("locked-limit");
+    let fixture = prepare_store(&scratch, "locked-limit", 4);
+    let mut actor = open_actor(&fixture.cache_root, KeystoreAnswer::NeedsYou);
+    assert!(!actor.register_view(payload_of(&fixture)), "the cache stays locked");
+    actor.set_startable_request(startable_request(
+        Some(fixture.uris[0].clone()),
+        Some(PLAYING_PAGE),
+        None,
+        Vec::new(),
+        Vec::new(),
+    ));
+    // What:     Change the limit to one MB while the cache is locked.
+    // Why:      The actor must keep the limit and table bound without unlocking or filling anything.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // actor.setMemoryLimit(1);
+    // ```
+    actor.set_memory_limit(Some(1));
+    let one_mb_cap: usize = cache_budget::chosen_cap(1);
+    let one_mb_entries: usize = GainsOfTracksHeldInMemory::new(
+        cache_budget::split(one_mb_cap).gain_table,
+    )
+    .entry_capacity();
+    assert_eq!(actor.memory_cap, one_mb_cap, "the chosen cap is held while locked");
+    assert_eq!(
+        actor.gain_table.entry_capacity(),
+        one_mb_entries,
+        "the table bound is held while locked"
+    );
+    assert_eq!(actor.gain_table.entry_count(), 0, "the locked table stays empty");
+    assert!(!actor.has_pending_gain_fill(), "a locked cache schedules no fill after a limit change");
+    // What:     Supply the opened keystore answer and unlock the cache after the limit change.
+    // Why:      The unlock must keep the chosen cap and table bound instead of restoring the old ones.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // actor.keystore = Opened(secret); expect(actor.ensureUnlocked(unit, [])).toBe(true);
+    // expect(actor.gainTable.entryCapacity()).toBe(oneMbEntries);
+    // actor.setStartableRequest(...); fillUntilDone(actor);
+    // ```
+    actor.keystore = KeystoreAnswer::Opened(SECRET);
+    assert!(actor.ensure_unlocked(Some(UNIT), &[]), "the locked cache unlocks with the held limit");
+    assert_eq!(
+        actor
+            .library
+            .as_ref()
+            .expect("library open")
+            .cache()
+            .unsaved_threshold(),
+        cache_budget::split(one_mb_cap).unsaved,
+        "the unlocked library opens its store split under the held limit"
+    );
+    assert_eq!(
+        actor.gain_table.entry_capacity(),
+        one_mb_entries,
+        "the table keeps the locked limit's bound after unlock"
+    );
+    fill_until_done(&mut actor);
+    assert_eq!(
+        table_gain(&actor, &fixture, 0),
+        Some(gain_for(0)),
+        "the unlocked cache fills under the held one-MB limit"
+    );
+}
+
 /// Re-registering a view with a row moved to another page drops that row's gain and keeps both unchanged gains.
 #[test]
 fn re_registering_a_view_drops_a_row_moved_to_another_page_without_copying_rows() {
@@ -1326,4 +1635,258 @@ fn re_registering_a_view_drops_a_row_moved_to_another_page_without_copying_rows(
         actor.has_pending_gain_fill(),
         "a changed page assignment restarts the fill"
     );
+}
+
+/// A failed save during a limit change is logged and the chosen limit still holds.
+#[test]
+fn a_failed_save_during_a_memory_limit_change_still_holds_the_limit() {
+    let scratch = Scratch::new("failed-save-limit");
+    let fixture = prepare_store(&scratch, "failed-save-limit", 64);
+    let mut actor = open_actor_with_cap(
+        &fixture.cache_root,
+        KeystoreAnswer::Opened(SECRET),
+        TEST_CACHE_CAP,
+        TEST_CACHE_TRANSIENT,
+    );
+    assert!(actor.register_view(payload_of(&fixture)));
+    // What:     Queue unsaved records over the one-MB cap's new unsaved share.
+    // Why:      Only then does lowering the cap try to save and can report a failed save.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // while (library.cache().unsavedBytes() <= split(chosenCap(1)).unsaved) library.putMeasurement(...);
+    // ```
+    let view: Vec<PrivacyCacheListed> = vec![fixture.listed[0].clone()];
+    let clusters: Vec<u64> = actor
+        .library
+        .as_ref()
+        .expect("library open")
+        .clusters(&view);
+    let new_cap: usize = cache_budget::chosen_cap(1);
+    let new_unsaved: usize = cache_budget::split(new_cap).unsaved;
+    let mut queued: usize = 0;
+    while actor
+        .library
+        .as_ref()
+        .expect("library open")
+        .cache()
+        .unsaved_bytes()
+        <= new_unsaved
+    {
+        assert!(queued < MAX_FILL_STEPS, "the fixture queues enough unsaved bytes");
+        actor
+            .library
+            .as_mut()
+            .expect("library open")
+            .put_measurement(&view, &clusters, 0, fixture.content_ids[0], decision_for(0), 0);
+        queued += 1;
+    }
+    // What:     Remove the working generation's folder so the save during the cap change fails.
+    // Why:      A full or read-only disk makes the save fail while the limit change must stay in force.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const gen of listGenDirs(cacheRoot)) fs.rmSync(join(cacheRoot, gen), { recursive: true });
+    // ```
+    for dir_entry in fs::read_dir(&fixture.cache_root).expect("cache root readable") {
+        let entry = dir_entry.expect("cache entry readable");
+        if entry.file_name().to_string_lossy().starts_with("gen-") {
+            fs::remove_dir_all(entry.path()).expect("generation folder removed");
+        }
+    }
+    let failures_before: usize = actor.memory_limit_save_failures;
+    actor.set_memory_limit(Some(1));
+    assert!(
+        actor.memory_limit_save_failures > failures_before,
+        "the failed save during the cap change is reported"
+    );
+    let one_mb_entries: usize = GainsOfTracksHeldInMemory::new(
+        cache_budget::split(new_cap).gain_table,
+    )
+    .entry_capacity();
+    assert_eq!(actor.memory_cap, new_cap, "the chosen limit holds after a failed save");
+    assert_eq!(
+        actor.gain_table.entry_capacity(),
+        one_mb_entries,
+        "the table bound holds after a failed save"
+    );
+}
+
+/// A one-MB limit fills the table and answers lookups at the smallest allowed choice.
+#[test]
+fn a_one_megabyte_limit_fills_and_answers_lookups() {
+    let scratch = Scratch::new("one-mb-limit");
+    let fixture = prepare_store(&scratch, "one-mb-limit", 8);
+    let one_mb_cap: usize = cache_budget::chosen_cap(1);
+    let one_mb_transient: usize = cache_budget::transient_for_cap(one_mb_cap);
+    let mut actor = open_actor_with_cap(
+        &fixture.cache_root,
+        KeystoreAnswer::Opened(SECRET),
+        one_mb_cap,
+        one_mb_transient,
+    );
+    assert!(actor.register_view(payload_of(&fixture)));
+    actor.set_startable_request(startable_request(
+        Some(fixture.uris[0].clone()),
+        Some(PLAYING_PAGE),
+        None,
+        Vec::new(),
+        Vec::new(),
+    ));
+    fill_until_done(&mut actor);
+    let one_mb_entries: usize = GainsOfTracksHeldInMemory::new(
+        cache_budget::split(one_mb_cap).gain_table,
+    )
+    .entry_capacity();
+    assert_eq!(
+        actor.gain_table.entry_capacity(),
+        one_mb_entries,
+        "a one-MB service opens the table at its split share"
+    );
+    for track in 0..8 {
+        assert_eq!(
+            table_gain(&actor, &fixture, track),
+            Some(gain_for(track)),
+            "the one-MB table holds track {track}"
+        );
+    }
+    actor.set_memory_limit(Some(1));
+    assert_eq!(
+        actor.gain_table.entry_count(),
+        8,
+        "reapplying the one-MB limit keeps every fitting entry"
+    );
+}
+
+/// A limit message returns at once while the actor is held busy and applies after release.
+#[test]
+fn a_memory_limit_message_returns_at_once_while_the_actor_is_busy() {
+    let scratch = Scratch::new("busy-limit");
+    let fixture = prepare_store(&scratch, "busy-limit", 4);
+    let service = TruePeakService::open_with_limit(
+        fixture.cache_root.to_string_lossy().into_owned(),
+        KeystoreAnswer::Opened(SECRET),
+        Some(2),
+    );
+    assert!(service.register_view(payload_of(&fixture)));
+    // What:     Hold the actor busy and send the limit from another thread.
+    // Why:      The no-wait test must observe the call return before the actor is released.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const release = service.holdActorForTest(); spawn(() => { service.setMemoryLimit(1); done.send(); });
+    // expect(done.receiveWithin(5s)).toBe(true); release();
+    // ```
+    let release = service.hold_actor_for_test();
+    let (done_tx, done_rx) = mpsc::sync_channel(1);
+    thread::scope(|scope| {
+        let service_ref = &service;
+        scope.spawn(move || {
+            service_ref.set_memory_limit(Some(1));
+            let _ = done_tx.send(());
+        });
+        let returned = done_rx.recv_timeout(Duration::from_secs(ANSWER_WAIT_SECONDS));
+        drop(release);
+        assert!(
+            returned.is_ok(),
+            "the limit message returned while the actor was held busy"
+        );
+    });
+    // What:     Wait with a bound for the released actor to resize the shared table.
+    // Why:      The queued message must apply after the hold instead of being dropped.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const expected = GainsOfTracksHeldInMemory.new(split(chosenCap(1)).gainTable).entryCapacity();
+    // while (service.gainTableCapacityForTest() !== expected) sleep(5ms);
+    // ```
+    let expected_capacity: usize = GainsOfTracksHeldInMemory::new(
+        cache_budget::split(cache_budget::chosen_cap(1)).gain_table,
+    )
+    .entry_capacity();
+    let deadline: Instant = Instant::now() + Duration::from_secs(FILL_WAIT_SECONDS);
+    while service.gain_table_capacity_for_test() != expected_capacity {
+        assert!(Instant::now() < deadline, "the actor applied the queued limit in time");
+        thread::sleep(Duration::from_millis(POLL_MILLIS));
+    }
+    assert_eq!(service.gain_table_capacity_for_test(), expected_capacity);
+}
+
+/// A limit given before the service exists opens the cache and gain table under it before any fill.
+#[test]
+fn a_limit_given_before_the_service_exists_is_used_from_its_first_cache_opening() {
+    let scratch = Scratch::new("before-service-limit");
+    let fixture = prepare_store(&scratch, "before-service-limit", 4);
+    let one_mb_cap: usize = cache_budget::chosen_cap(1);
+    // What:     Open the service with the one-MB limit already chosen.
+    // Why:      The first cache opening and table construction must use that limit before any fill.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const service = TruePeakService.openWithLimit(cacheRoot, secret, 1);
+    // ```
+    let service = TruePeakService::open_with_limit(
+        fixture.cache_root.to_string_lossy().into_owned(),
+        KeystoreAnswer::Opened(SECRET),
+        Some(1),
+    );
+    assert_eq!(
+        service.opened_cap_for_test(),
+        one_mb_cap,
+        "the service opens the cache library with the pending cap"
+    );
+    let expected_capacity: usize = GainsOfTracksHeldInMemory::new(
+        cache_budget::split(one_mb_cap).gain_table,
+    )
+    .entry_capacity();
+    assert_eq!(
+        service.gain_table_capacity_for_test(),
+        expected_capacity,
+        "the service creates the gain table with the pending limit's share"
+    );
+}
+
+/// The memory-limit helpers map whole megabytes and answer whole-MB device sizes.
+#[test]
+fn memory_limit_helpers_map_whole_megabytes_and_answer_device_sizes() {
+    // What:     Check the JNI integer mapping for Automatic, one MB, a large choice and negative inputs.
+    // Why:      Zero and negatives mean Automatic while a positive whole number is the chosen size.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(limitMegabytesFromJint(0)).toBeUndefined(); expect(limitMegabytesFromJint(1)).toBe(1);
+    // ```
+    assert_eq!(crate::service_memory_limit::limit_megabytes_from_jint(0), None);
+    assert_eq!(crate::service_memory_limit::limit_megabytes_from_jint(-5), None);
+    assert_eq!(crate::service_memory_limit::limit_megabytes_from_jint(1), Some(1));
+    assert_eq!(crate::service_memory_limit::limit_megabytes_from_jint(250), Some(250));
+    // What:     Check a chosen MB resolves to its cap and transient budget.
+    // Why:      The limit message and service opening must use the same shared conversion.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(memoryLimitBudget(1)).toEqual([chosenCap(1), transientForCap(chosenCap(1))]);
+    // ```
+    let (chosen_cap, chosen_transient): (usize, usize) =
+        crate::service_memory_limit::memory_limit_budget(Some(1));
+    assert_eq!(chosen_cap, cache_budget::chosen_cap(1));
+    assert!(chosen_transient >= chosen_cap / 4);
+    let (automatic_cap, automatic_transient): (usize, usize) =
+        crate::service_memory_limit::memory_limit_budget(None);
+    assert_eq!(automatic_cap, cache_budget::automatic_cap());
+    assert!(automatic_transient >= automatic_cap / 4);
+    // What:     Check the sizes answer divides the shared byte caps by one whole megabyte.
+    // Why:      Settings shows both numbers in whole MB and clamps typed values against the largest.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(memoryLimitSizesMegabytes()).toEqual([automaticCap() / MB, largestChosenCap() / MB]);
+    // ```
+    let one_megabyte: usize = 1 << 20;
+    let (automatic_mb, largest_mb): (usize, usize) =
+        crate::service_memory_limit::memory_limit_sizes_megabytes();
+    assert_eq!(automatic_mb, cache_budget::automatic_cap() / one_megabyte);
+    assert_eq!(largest_mb, cache_budget::largest_chosen_cap() / one_megabyte);
+    assert!(automatic_mb >= 1, "the automatic size is at least one whole MB");
+    assert!(largest_mb >= automatic_mb, "the largest choice is at least the automatic size");
 }
