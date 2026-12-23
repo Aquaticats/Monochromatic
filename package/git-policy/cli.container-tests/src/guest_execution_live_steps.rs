@@ -14,7 +14,10 @@
 //! process.on('SIGINT', stopEveryLiveStepAndEndAsTheSignalEnds);
 //! ```
 
+/// Import the C integer type the raw signal numbers use in the backend's calls.
 use std::ffi::c_int;
+/// Import the signal type from the `rustix` crate:
+/// the registry reports and stops one of the three terminating signals.
 use rustix::process::Signal;
 
 /// What:
@@ -38,6 +41,7 @@ pub enum InterruptSignal {
     Terminate,
 }
 
+/// Reads a signal's spelling and raw number and matches the signal against the terminating three.
 impl InterruptSignal {
     /// The signal's own name for the one line printed when it arrives.
     ///
@@ -224,6 +228,8 @@ pub struct LiveSteps<Backend: LiveSignalBackend> {
     next_id: u64,
 }
 
+/// Builds the registry over one backend and records,
+/// releases and stops the watched tokens and started steps.
 impl<Backend: LiveSignalBackend> LiveSteps<Backend> {
     /// Build an empty registry over one backend.
     ///
