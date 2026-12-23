@@ -158,6 +158,13 @@ so playback cannot overflow the converter.
    `default_policy`:
    the shipped policy and the identity tuple
   that keys cache measurements.
+- `seek_to_the_place`:
+   the two steps both apps take after a seek,
+   so that sound starts at the place asked for:
+   ask the reader for a place 80 ms early (further back when it lands after the place or refuses),
+   and drop the decoded frames before the place.
+  It is a measuring source,
+  because long tracks are probed by seeking.
 - `decoder_lock_hash`,
    `pcm_conversion`
   (always available):
@@ -579,6 +586,7 @@ resolver,
 gain math,
 policy constants,
 bones,
+the steps after a seek,
 and shared PCM conversion),
 with comments and blank lines ignored and tests excluded,
 so a changed code line changes the identity and a changed comment does not.
