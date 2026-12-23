@@ -193,6 +193,9 @@ struct StateSnapshot {
     duration: f64,
     /// Index of the selected Settings row.
     settings_selected: i32,
+    /// The line Settings shows while the music folder cannot be written,
+    /// empty while it can.
+    folder_write_line: String,
     /// Whether the focus ring is turned on.
     ring_visible: bool,
     /// The element a focus request named.
@@ -282,6 +285,7 @@ pub(crate) fn emit(
             position: state.position,
             duration: state.duration,
             settings_selected: window.get_settings_selected(),
+            folder_write_line: window.get_folder_write_notice_settings_line().to_string(),
             ring_visible: window.global::<Focus>().get_ring_visible(),
             focus_request: window.get_focus_request(),
             badges,
