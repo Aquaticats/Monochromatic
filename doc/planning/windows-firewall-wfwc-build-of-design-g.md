@@ -144,6 +144,11 @@ This page says in what order, and how each piece is shown to work.
     so whatever they showed there has to be shown again with the mended service.
   - The record of an unfinished take-over was believed without checking who wrote it.
   - A restart of the PC in the middle would have started the older service again.
+  All three are mended and were shown on 2026-12-23 at `ab5c24661f3`:
+  setting up and taking over with `C:\` as Windows sets it and as the owner's PC has it,
+  the made-up record refused or put aside, and a real restart in each of the five steps where the older service is stopped.
+  The numbers come in under a second now, taking over takes 80 to 95 s, and going back 10 to 25 s.
+  A blocked program never got through meanwhile (361 tries). An allowed one failed twice in 328 tries, which is being explained.
 - Signing `wfwc.exe` is settled by [the decision for the desktop app](../decision/desktop-app-code-signing.md):
   as the registered organization, never with the maintainer's name, with the certificate bought later,
   and with the signing setup that `package/music-player/desktop-app` has.
