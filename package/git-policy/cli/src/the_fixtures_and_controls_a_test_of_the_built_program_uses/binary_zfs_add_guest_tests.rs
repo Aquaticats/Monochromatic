@@ -1973,14 +1973,25 @@ fn prepare_a_proof_refused_gone_clone(
     name: &str,
     changed: bool,
 ) -> ProofRefusedGoneClone {
-    let mut start: Command = fixture.add_command(name, Some("leave-outs"));
+    return a_proof_refused_gone_clone_of_an_add_stopped_at(fixture, name, changed, "leave-outs");
+}
+
+/// [`prepare_a_proof_refused_gone_clone`] with the add stopped at a step a control chooses:
+/// at `proof` nothing has been written into the clone.
+fn a_proof_refused_gone_clone_of_an_add_stopped_at(
+    fixture: &Fixture,
+    name: &str,
+    changed: bool,
+    step: &str,
+) -> ProofRefusedGoneClone {
+    let mut start: Command = fixture.add_command(name, Some(step));
     let child: Child = spawn_owned(&mut start).expect("the add starts");
     fixture.serve_the_real_handler_until_end(&child);
     let output: Output = output_of_the_started_child(child);
     assert_eq!(
         output.status.signal(),
         Some(libc::SIGKILL),
-        "the add stopped after its leave-outs: {}",
+        "the add stopped at {step}: {}",
         String::from_utf8_lossy(output.stderr.as_slice())
     );
     let mut record: BindingRecord = fixture.binding(name).expect("the add left its binding");
@@ -5054,6 +5065,11 @@ fn a_flushed_draft_in_an_unmounted_clone_survives_the_power_cut() {
 /// with the account the delegation names.
 #[path = "binary_zfs_add_grants_guest_tests.rs"]
 mod grants;
+
+/// The controls of the settle that destroys a clone nobody wrote into without comparing it,
+/// and of the writes that keep one.
+#[path = "binary_zfs_add_untouched_clone_guest_tests.rs"]
+mod untouched_clone;
 
 //endregion The grant split, as the delegated account
 
