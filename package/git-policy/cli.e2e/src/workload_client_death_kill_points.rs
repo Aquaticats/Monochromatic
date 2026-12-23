@@ -89,6 +89,11 @@ use crate::seeded_random::SeededRandom;
 /// the kill offset and the attempt files come from the scenario's seeded source,
 /// so one seed replays the same schedule and content.
 use crate::seeded_schedule::plan_fault_offset;
+/// What:
+/// `synthesize_text` builds deterministic file bytes from a seeded source.
+/// Why:
+/// the victim and bystander files carry synthesized bytes,
+/// so the workload writes them with this helper.
 use crate::trace_replay_content::synthesize_text;
 /// Import the real-Git runner over the process boundary.
 use super::git_runner::ProcessRealGitRunner;
