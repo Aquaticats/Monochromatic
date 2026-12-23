@@ -1,8 +1,10 @@
-//! JNI export answering the memory-limit range Settings shows, without opening the cache service.
+//! JNI export answering the memory-limit range Settings shows,
+//! without opening the cache service.
 //!
 //! What:
 //! `nativeMemoryLimitSizes` asks the shared cache budget for the automatic cap and the largest chosen cap,
-//! converts both to whole megabytes, and returns them as a two-element Java long array.
+//! converts both to whole megabytes,
+//! and returns them as a two-element Java long array.
 //! Why:
 //! Settings needs the default and upper bound before any cache service exists,
 //! and one export keeps Kotlin from re-implementing the device memory rule.
@@ -35,7 +37,8 @@ use crate::jni_call::{
 use crate::service_memory_limit::memory_limit_sizes_megabytes;
 /// Import the JNI error result type used by the helper body.
 /// What:
-///     `JniResult<T>` is the JNI crate's result type, carrying a Java failure instead of a Rust panic.
+///     `JniResult<T>` is the JNI crate's result type,
+/// carrying a Java failure instead of a Rust panic.
 /// Why:
 ///     Array allocation and filling can fail inside the JVM and the entry maps that to an empty reply.
 ///
@@ -109,7 +112,9 @@ const SIZE_REPLY_LEN: usize = 2;
 
 /// Helper body allocating and filling the two-long sizes reply array.
 struct SizesReplyBody<'a> {
-    /// Two whole-MB values in reply order: automatic first, largest second.
+    /// Two whole-MB values in reply order:
+    /// automatic first,
+    /// largest second.
     slots: &'a [jlong; SIZE_REPLY_LEN],
 }
 

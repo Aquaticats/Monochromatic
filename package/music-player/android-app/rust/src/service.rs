@@ -185,7 +185,8 @@ pub(crate) enum Read {
     /// The memory limit for the cache and gain table,
     /// sent without a reply.
     SetMemoryLimit {
-        /// Chosen whole megabytes, or `None` for Automatic.
+        /// Chosen whole megabytes,
+        /// or `None` for Automatic.
         megabytes: Option<usize>,
     },
     /// A host-test hold that keeps the actor busy until the test drops its release sender.

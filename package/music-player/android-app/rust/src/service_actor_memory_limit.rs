@@ -35,9 +35,12 @@ use crate::service_memory_limit::memory_limit_budget;
 
 /// Import the actor state this module extends.
 /// What:
-///     `ActorState` owns the cache library, gain table, fill progress and memory cap on the actor thread.
+///     `ActorState` owns the cache library,
+/// gain table,
+/// fill progress and memory cap on the actor thread.
 /// Why:
-///     The limit message is applied only on the actor thread, so no lock protects these fields.
+///     The limit message is applied only on the actor thread,
+/// so no lock protects these fields.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -47,7 +50,9 @@ use super::ActorState;
 
 /// Memory-limit operations performed on the actor thread.
 impl ActorState {
-    /// Apply one automatic or chosen memory limit to the library, gain table, and idle fill.
+    /// Apply one automatic or chosen memory limit to the library,
+    /// gain table,
+    /// and idle fill.
     /// What:
     ///     `pub(crate) fn set_memory_limit(&mut self, megabytes: Option<usize>)` resolves the cap,
     ///     calls `PrivacyCacheLibrary::set_cap` and logs any save error while keeping the limit,

@@ -4,7 +4,8 @@
 //! `TruePeakService::set_memory_limit` appends a limit message to the read queue and wakes the actor without
 //! waiting for any reply.
 //! Why:
-//! Settings changes the memory limit while the app runs, and the UI must not block on the actor's eviction or save.
+//! Settings changes the memory limit while the app runs,
+//! and the UI must not block on the actor's eviction or save.
 
 /// Import the queue message type and the handle this module extends.
 /// What:
@@ -27,7 +28,9 @@ impl TruePeakService {
     /// Queue the memory limit for the actor and return without waiting for it to apply.
     /// What:
     ///     `pub(crate) fn set_memory_limit(&self, megabytes: Option<usize>)` accepts whole megabytes or `None`
-    ///     for Automatic, appends `Read::SetMemoryLimit` to the read queue, and wakes the actor thread.
+    ///     for Automatic,
+    /// appends `Read::SetMemoryLimit` to the read queue,
+    /// and wakes the actor thread.
     /// Why:
     ///     A limits change evicts entries and may fail a save on the actor;
     ///     the settings row returns at once and the actor applies the limit in order.

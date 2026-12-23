@@ -7,7 +7,8 @@
 //! Why:
 //! Service creation and a running limit change must open and resize the library and gain table from the same cap.
 
-/// Import the shared cache budget helpers that compute the cap, split and transient allowance.
+/// Import the shared cache budget helpers that compute the cap,
+/// split and transient allowance.
 /// What:
 ///     `truepeak_core::cache_budget` owns the automatic cap,
 ///     chosen whole-MB cap,

@@ -317,7 +317,9 @@ A failed save during the change is logged
 and the chosen limit stays in force.
 
 The actor caches the startable keys of the playing and open pages
-while the page, listing, saved track and visible Search rows stay unchanged,
+while the page,
+listing,
+saved track and visible Search rows stay unchanged,
 so a scroll derives keys only for what changed.
 A failed cache-records preload keeps held gains,
 lets the library walk continue with ordinary lookups,

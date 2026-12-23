@@ -142,7 +142,8 @@ pub(crate) struct CachedPageKeys {
 pub(crate) struct GainTableFill {
     /// Saved or selected track address that can start next.
     pub(crate) saved: Option<String>,
-    /// Cached key of the saved track, refreshed only when that address changes.
+    /// Cached key of the saved track,
+    /// refreshed only when that address changes.
     pub(crate) saved_key: Option<TrackGainKey>,
     /// Cursor over the playing folder page's rows.
     pub(crate) playing: Option<PageCursor>,
@@ -162,7 +163,8 @@ pub(crate) struct GainTableFill {
     pub(crate) visible_search: Vec<String>,
     /// Next visible Search address to visit.
     pub(crate) visible_search_cursor: usize,
-    /// Cached keys of the visible Search rows, refreshed only when that list changes.
+    /// Cached keys of the visible Search rows,
+    /// refreshed only when that list changes.
     pub(crate) search_keys: Vec<TrackGainKey>,
     /// Keys of priority tracks already visited in this fill round,
     /// hit or miss.

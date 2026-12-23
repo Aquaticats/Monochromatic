@@ -197,7 +197,8 @@ mod fingerprint;
 ///      `mod cache_budget_jni;` declares the JNI export answering the automatic and largest memory-limit MB sizes.
 ///  It compiles on host too so the Robolectric suite checks the same Kotlin sizes call the device uses.
 /// Why:
-///       Settings needs the limit range without a cache service, and the memory rule stays in the shared core.
+///       Settings needs the limit range without a cache service,
+///      and the memory rule stays in the shared core.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
