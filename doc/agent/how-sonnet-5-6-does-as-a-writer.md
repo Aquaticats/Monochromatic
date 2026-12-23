@@ -103,3 +103,38 @@ A run that went badly belongs here as much as one that went well.
   nothing to send back.
 - **Rounds:**
   one.
+
+### Android's launch uses the levels in the music folder, 2026-12-23
+
+- **Asked:**
+  seven points in `package/music-player/android-app`:
+  one owner of the library in the chosen folder,
+  its levels at the launch without the key store,
+  its list where the media index has nothing,
+  every walk handed over,
+  the notification for a folder that cannot be written,
+  and nothing on the main thread that waits.
+  Another run changed the facade it builds on at the same time,
+  so it worked against a description.
+- **Time:**
+  29 minutes,
+  ended by itself.
+- **Done:**
+  six of the seven points whole.
+  The seventh lacked one line:
+  the message for Android's media library was written and tested,
+  and nothing called it.
+- **Report against diff:**
+  what it claimed held.
+  It named twelve guards with the test that fails without each,
+  said that it had not written its tests first,
+  which calls no test reaches,
+  and what the facade beside it still has to bring.
+  It listed the message for the media library among what was built
+  and did not say that it has no caller.
+- **Found by the session:**
+  that missing call,
+  by searching for the callers of each new function.
+- **Rounds:**
+  one;
+  the session added the call and its test.
