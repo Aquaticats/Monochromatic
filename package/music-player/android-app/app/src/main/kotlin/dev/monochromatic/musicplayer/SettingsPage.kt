@@ -16,6 +16,7 @@ package dev.monochromatic.musicplayer
 // import { settingsRowRadii, settingsPaneSplit } from "core/SettingsLayout";
 // ```
 import dev.monochromatic.musicplayer.core.KEYSTORE_NOTICE_NO_KEYSTORE_TEXT
+import dev.monochromatic.musicplayer.core.ReadOnlyFolderNotice
 import dev.monochromatic.musicplayer.core.SETTINGS_GROUP_RADIUS_DP
 import dev.monochromatic.musicplayer.core.SETTINGS_ICON_CIRCLE_DP
 import dev.monochromatic.musicplayer.core.SETTINGS_PANE_FADE_MILLIS
@@ -347,6 +348,8 @@ fun settingsPageContent(
     onTrackLevelMemoryEdit: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     showNoKeystoreNotice: Boolean = false,
+    readOnlyFolderNotice: ReadOnlyFolderNotice? = null,
+    onLearnMoreReadOnlyFolder: (String) -> Unit = { },
 ) {
     settingsListPane(
         templateLines = templateLines,
@@ -362,6 +365,8 @@ fun settingsPageContent(
         onTrackLevelMemoryEdit = onTrackLevelMemoryEdit,
         textEndExtra = 0.dp,
         showNoKeystoreNotice = showNoKeystoreNotice,
+        readOnlyFolderNotice = readOnlyFolderNotice,
+        onLearnMoreReadOnlyFolder = onLearnMoreReadOnlyFolder,
         modifier = modifier.fillMaxSize().background(canvasColor(dark = isPlayerInDarkTheme())),
     )
 }
@@ -399,6 +404,8 @@ fun settingsWidePage(
     onTrackLevelMemoryEdit: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     showNoKeystoreNotice: Boolean = false,
+    readOnlyFolderNotice: ReadOnlyFolderNotice? = null,
+    onLearnMoreReadOnlyFolder: (String) -> Unit = { },
 ) {
     /** Canvas color shared by both panes and the list. */
     val canvas: Color = canvasColor(dark = isPlayerInDarkTheme())
@@ -446,6 +453,8 @@ fun settingsWidePage(
                     onTrackLevelMemoryEdit = onTrackLevelMemoryEdit,
                     textEndExtra = split.listTextEndExtraDp.dp,
                     showNoKeystoreNotice = showNoKeystoreNotice,
+                    readOnlyFolderNotice = readOnlyFolderNotice,
+                    onLearnMoreReadOnlyFolder = onLearnMoreReadOnlyFolder,
                     modifier = Modifier.fillMaxSize(),
                 )
             },
@@ -533,6 +542,8 @@ private fun settingsListPane(
     onTrackLevelMemoryEdit: (Boolean) -> Unit,
     textEndExtra: Dp,
     showNoKeystoreNotice: Boolean = false,
+    readOnlyFolderNotice: ReadOnlyFolderNotice? = null,
+    onLearnMoreReadOnlyFolder: (String) -> Unit = { },
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
@@ -586,10 +597,22 @@ private fun settingsListPane(
             // const playbackHeading = 1 + templateCount; const playbackRow = playbackHeading + 1;
             // const aboutHeading = playbackRow + 1; const aboutRow = aboutHeading + 1;
             // ```
+            /** Child index of the optional read-only folder line, or null when it is absent. */
+            val readOnlyFolderChild: Int? = if (readOnlyFolderNotice != null) 0 else null
             /** Child index of the optional settings-only no-keystore line, or null when it is absent. */
-            val keystoreNoticeChild: Int? = if (showNoKeystoreNotice) 0 else null
+            val keystoreNoticeChild: Int? = if (showNoKeystoreNotice) {
+                if (readOnlyFolderChild != null) 1 else 0
+            } else {
+                null
+            }
             /** Child index where the Templates heading sits, after any optional notice line. */
-            val templatesHeadingChild: Int = if (keystoreNoticeChild != null) 1 else 0
+            val templatesHeadingChild: Int = if (readOnlyFolderChild != null && keystoreNoticeChild != null) {
+                2
+            } else if (readOnlyFolderChild != null || keystoreNoticeChild != null) {
+                1
+            } else {
+                0
+            }
             /** Child index of the row of one template, which follows the Templates heading. */
             val templateChildAt: (Int) -> Int = { index -> templatesHeadingChild + 1 + index }
             /** Child index of the Playback heading, which follows the last template row. */
@@ -609,7 +632,20 @@ private fun settingsListPane(
             /** Child index of the Licenses row, which follows the About heading. */
             val aboutRowChild: Int = aboutHeadingChild + 1
             SideEffect {
-                textHop.retain(children = ((keystoreNoticeChild ?: templatesHeadingChild)..aboutRowChild).toSet())
+                textHop.retain(children = (0..aboutRowChild).toSet())
+            }
+            if (readOnlyFolderChild != null && readOnlyFolderNotice != null) {
+                Box(modifier = Modifier.tabletopRowOffset(child = readOnlyFolderChild, hop = hop)) {
+                    settingsReadOnlyFolderNoticeRow(
+                        notice = readOnlyFolderNotice,
+                        onLearnMore = onLearnMoreReadOnlyFolder,
+                        textBounds = Modifier.tabletopChildBounds(
+                            child = readOnlyFolderChild,
+                            hop = textHop,
+                            drawnUnder = hop,
+                        ),
+                    )
+                }
             }
             if (keystoreNoticeChild != null) {
                 Box(modifier = Modifier.tabletopRowOffset(child = keystoreNoticeChild, hop = hop)) {

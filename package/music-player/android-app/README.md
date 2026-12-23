@@ -1036,6 +1036,56 @@ and the per-frame count of glyph pixels inside the band,
 are in [`tabletop-hinge-band-frames-2026-12-03.md`](tabletop-hinge-band-frames-2026-12-03.md)
 (the round that took them is unapproved and non-final).
 
+## The read-only folder notice
+
+The notice for a folder the app cannot write to lives in
+[`core/ReadOnlyFolderNotice.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/ReadOnlyFolderNotice.kt)
+for its texts and situations,
+[`ReadOnlyFolderNoticeView.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/ReadOnlyFolderNoticeView.kt)
+for its drawing,
+and [`SettingsPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/SettingsPage.kt) for the Settings line.
+The wording follows the design in
+[`doc/planning/music-player-cache-in-the-music-folder.md`](../../../doc/planning/music-player-cache-in-the-music-folder.md):
+Android's media library,
+a folder of another app that takes no files (naming that app),
+a shared folder,
+a write-protected card,
+anything else with the system's own reason,
+and the three changes (a drive that turned read-only,
+a folder that could be written before,
+a full drive).
+Each notice has one bold first line,
+one paragraph below it,
+and two actions,
+**OK** and **Learn more**,
+at least 48 by 48 dp.
+It carries no warning sign and no warning colour;
+calls to the three change situations get a wider border and a small shadow as well.
+The help address is
+`https://github.com/Aquaticats/Monochromatic/blob/music-player-v<version>/package/music-player/help/music-in-a-folder-the-player-cannot-write-to.md`,
+built by `readOnlyFolderHelpUrl`;
+**Learn more** hands it to a callback and opens nothing itself.
+
+The player screen draws it in two placements through the optional parameters of `playerContent`:
+`TAKES_ROOM` puts it under the top bar and moves the list down,
+while `OVER_LIST_END` floats it over the end of the list,
+above the player's controls,
+without resizing the list.
+The list then keeps as much room at its end as the notice covers,
+so the last track can be scrolled clear of it and played.
+Nothing in the app opens the notice yet;
+the only entries that show it are `ReadOnlyFolderNoticeWiringTest` and the preview parameters of `playerContent`.
+Settings shows one line with the notice's title and the same link while it is true,
+on a neutral surface and in normal weight,
+because it is information and no setting.
+`ReadOnlyFolderNoticeTest` compares every Android text,
+change flag and address with the design,
+and `ReadOnlyFolderNoticeWiringTest` renders both placements and the Settings line under Robolectric,
+including the whole text at the largest text size.
+Unapproved and non-final:
+an agent round wrote this section,
+and it stands open until the owner checks it.
+
 ## Keystore notices
 
 The shared rule for broken-keystore notices lives in

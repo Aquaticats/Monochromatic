@@ -289,12 +289,14 @@ val HostKeyLocalRevealFolder: ProvidableCompositionLocal<Int> = compositionLocal
  *
  * @param onOpenMenu Opens the track context menu for a row's library index on long press, secondary click, or the
  *     menu key; defaults to the opener the host provides through [LocalTrackRowMenuOpener], and null disables it.
+ * @param roomAtEnd Height of whatever lies over the list's end, so the last row can still be scrolled clear of it.
  */
 @Composable
 fun trackListPane(
     entries: List<TrackListEntry>,
     onPlay: (Int) -> Unit,
     onOpenMenu: ((Int, MenuAnchorRect) -> Unit)? = LocalTrackRowMenuOpener.current,
+    roomAtEnd: Dp = 0.dp,
     modifier: Modifier = Modifier,
 ) {
     /** Scroll state of the list, which the page and reveal effects move. */
@@ -453,16 +455,17 @@ fun trackListPane(
     }
     LazyColumn(
         state = listState,
-        // What:     The list reserves the strip's height at its end, so its own edge still reaches the last row (E3).
+        // What:     The list reserves the strip's height at its end, so its own edge still reaches the last row (E3),
+        //           and the height of a notice that lies over its end.
         // Why:      The strip is a placement offset and the list's layout does not carry it; without the reserved room
         //           the list would compose one more row for the drawn hole, and the next frame would open another.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // <LazyColumn contentPadding={{ bottom: px(hop.heightPx) }} />
+        // <LazyColumn contentPadding={{ bottom: px(hop.heightPx) + roomAtEnd }} />
         // ```
         contentPadding = PaddingValues(
-            bottom = with(LocalDensity.current) { hop.heightPx.toDp() },
+            bottom = with(LocalDensity.current) { hop.heightPx.toDp() } + roomAtEnd,
         ),
         modifier = modifier
             .testTag(TRACK_LIST_TAG)
