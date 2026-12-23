@@ -442,6 +442,30 @@ pub fn render_from_files(
         None => KeptForFolder::default(),
     };
     // What:
+    // `reserved_rows` is the row count remembered for this folder and width when the shell reserves rows,
+    // and `None` for zsh and fish, which redraw a grown prompt freely.
+    // `Option<usize>` is that remembered count or nothing (siblings: `usize`, which cannot say "no memory";
+    // `Option<u32>`, which would need a conversion before layout uses it).
+    // Why:
+    // Bash and PowerShell reserve rows the last prompt in this folder at this width ended up needing,
+    // and the layout pads with blank rows above the content to reach that count.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reservedRows = shell === 'bash' || shell === 'powershell'
+    //   ? kept.rowsByWidth.get(windowWidth)
+    //   : undefined;
+    // ```
+    let reserved_rows: Option<usize> = match shell {
+        // Bash and PowerShell reserve the remembered row count for this width.
+        PromptShell::Bash | PromptShell::PowerShell => {
+            // `.get(&window_width).copied()` borrows the stored count or gives `None` when none was kept.
+            kept.rows_by_width.get(&window_width).copied()
+        }
+        // Zsh and fish move their input line when the prompt grows, so they reserve nothing extra.
+        PromptShell::Zsh | PromptShell::Fish => None,
+    };
+    // What:
     // `match command_started_at` parses optional shell-provided epoch seconds into milliseconds.
     // Why:
     // The duration segment subtracts the start time from now; an invalid value is an ordinary failure.
@@ -501,9 +525,10 @@ pub fn render_from_files(
     #[cfg(not(unix))]
     let user_is_root: bool = false;
     // What:
-    // The struct literal builds the complete `PromptRenderInput` from all gathered values.
+    // The struct literal builds the complete `PromptRenderInput` from all gathered values,
+    // including the remembered reserved row count for bash and PowerShell.
     // Why:
-    // The pure render takes one record with every input and draws every row without a limit.
+    // The pure render takes one record with every input and pads its rows to that remembered count.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -523,6 +548,7 @@ pub fn render_from_files(
         known_at_once,
         results,
         last_values: kept.last_values.clone(),
+        reserved_rows,
     };
     // What:
     // `render_the_prompt(&render_input)` produces the encoded rows and the needed row count.

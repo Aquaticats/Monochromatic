@@ -21,6 +21,7 @@
 //!   knownAtOnce: SegmentsKnownAtOnce;
 //!   results: Map<string, string>;
 //!   lastValues: Map<string, string>;
+//!   reservedRows: number | undefined;
 //! };
 //! type PromptRenderAnswer = { rows: string[]; neededRows: number };
 //! ```
@@ -108,6 +109,7 @@ use crate::reading_what_is_known_at_once::the_segments_known_at_once::SegmentsKn
 ///   known_at_once: SegmentsKnownAtOnce;
 ///   results: Map<string, string>;
 ///   last_values: Map<string, string>;
+///   reserved_rows: number | undefined;
 /// };
 /// ```
 #[derive(Clone, Debug)]
@@ -138,6 +140,10 @@ pub struct PromptRenderInput {
     pub results: BTreeMap<String, String>,
     /// Last shown texts kept in the folder's state file, keyed by segment name.
     pub last_values: BTreeMap<String, String>,
+    /// The rows remembered for this folder and width, or `None` for a shell whose prompt grows freely.
+    /// Why:
+    /// Bash and PowerShell reserve this count, and the layout pads with blank rows above the content to fill it.
+    pub reserved_rows: Option<usize>,
 }
 
 /// What:

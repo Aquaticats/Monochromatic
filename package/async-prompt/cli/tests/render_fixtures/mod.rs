@@ -553,6 +553,8 @@ pub fn prompt_input(
         known_at_once: known,
         results: Default::default(),
         last_values: Default::default(),
+        // `None` starts a test render with no remembered reserved row count.
+        reserved_rows: None,
     };
 }
 
