@@ -14,6 +14,7 @@ On answering in the pop-up: "Follow OpenSnitch semantics."
 `wfwc doctor` was added by the owner later that day: "There should be a doctor command."
 The command `wfwc setup` was taken out the same day:
 "`setup` shouldn't be a dedicated command. It should offer setup on first run."
+`wfwc uninstall` was added on 2026-12-23, beside an entry in Installed apps in the settings of Windows: "Also a command".
 
 ## Commands
 

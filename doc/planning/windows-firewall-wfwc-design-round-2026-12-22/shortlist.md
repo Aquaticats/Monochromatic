@@ -79,6 +79,13 @@ Given 2026-12-22, after the recordings were shown.
   So there is no `wfwc setup`. The offer comes on the first run,
   and again whenever the background service is missing, broken or of another version.
   That the same offer also serves as the repair is our reading, not the owner's words.
+- 2026-12-23, what happens to the decisions when `wfwc` is removed: "Ask once (Recommended)".
+  Removing shows how many decisions there are and asks whether they stay in Windows or go too.
+  Where Windows blocks going out by default, it says that deleting them cuts those programs off.
+  Answers that end by themselves always go, because nothing would end them later.
+- 2026-12-23, where it is removed: "Also a command".
+  So `wfwc` stands in Installed apps in the settings of Windows, and there is `wfwc uninstall` for people in a terminal or connected over ssh.
+  We had recommended Installed apps only.
 
 - "We're not going to keep a changelog. One step undo within 1min is fine."
   So there is no list of past changes and no `undo --list`;

@@ -154,7 +154,8 @@ This page says in what order, and how each piece is shown to work.
   and Windows then names "SignPath Foundation" as the publisher, so no personal name shows either.
   It asks for a program that is released already, built from its source by an automated build,
   a manual yes for each release, a page about the signing, and a way to uninstall.
-- `wfwc` has no way to uninstall it yet.
+- Removing `wfwc` is being built since 2026-12-23 on branch `feat/windows-firewall-uninstall`:
+  an entry in Installed apps and the command `wfwc uninstall`, with one question about the decisions.
 - The README of `wfwc` gets a true video of its window and commands,
   made by the session that records every README:
   [Terminal recordings in every CLI README](terminal-recordings-in-every-cli-readme.md).
