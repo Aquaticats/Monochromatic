@@ -208,13 +208,19 @@ Keep system services running.
   with every accepted finding of the `0.1.0-alpha.8` review fixed
   ([record](../planning/resolving-the-review-of-async-prompt-0.1.0-alpha.8.md)).
   The owner used it in OdyTTY on 2026-12-23 and answered "Looks right".
-- Releases are to carry Windows archives that a person places by hand
+- From `0.1.0-alpha.11` releases carry Windows `.zip` archives that a person places by hand
   ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
-  section "How async-prompt reaches Windows, and the check by hand"):
-  in progress on branch `feat/async-prompt-cli-windows-downloads`.
+  section "How async-prompt reaches Windows, and the check by hand").
+  The published x86-64 program passed the interactive PowerShell tests in a Windows guest;
+  the ARM64 one is only built and started by its release job.
 - No routine check runs the package's tests on Windows; only its lint compiles them there.
   Run them natively in an `mvm` Windows guest before relying on a Windows change:
   [what a bare guest needs](../troubleshooting/rust-tests-on-a-bare-windows-guest-need-dlltool-and-the-visual-cpp-runtime.md).
+- The PowerShell tests wait about ten seconds for a first prompt and fail when the run is starved of CPU
+  (2026-12-23: capped at eight of thirty CPUs on a host with a load average near 100;
+  all passed near 55).
+  Size the test unit's `CPUQuota` near the host's CPU count.
+  A first prompt costs about 0.6 to 2.6 CPU seconds with the hook against 0.3 without it.
 - One full test run of the git-status branch failed once in fixture commit-service stops and passed on rerun;
   if it recurs,
   find its measured cause.
