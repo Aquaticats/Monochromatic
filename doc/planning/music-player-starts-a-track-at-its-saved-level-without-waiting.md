@@ -326,6 +326,22 @@ five runs of each.
   because the level went on from the audio decoded ahead and not from what was heard.
   This is being mended.
 
+### What the emulator showed about the memory setting
+
+Same AVD copy,
+4 GiB of memory,
+40 invented tracks.
+
+- With 1 MB saved,
+  three launches of three applied the limit 2 to 3 ms before the cache service was created,
+  and the table filled afterwards.
+- Automatic was 30 MB,
+  which is 3912 MB divided by 128;
+  9999 typed became 3912.
+- A limit changed from 30 to 16 MB while a track played loaded nothing and moved no level in the log,
+  and the next starts took their gain from the table.
+  The sound itself was not recorded.
+
 The two gaps after a launch are being mended by opening the cache with the process.
 An emulator's times are not a phone's,
 and it has no hardware keystore,
