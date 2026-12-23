@@ -54,6 +54,15 @@ import android.util.Log
 // ```
 import java.io.File
 
+// What:     `import org.junit.Assert.assertFalse` checks that a playing service was not stopped.
+// Why:      music must go on when Android refuses the foreground.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { expect } from "test";
+// ```
+import org.junit.Assert.assertFalse
+
 // What:     `import org.junit.Assert.assertNotNull` checks the warning line exists.
 // Why:      a refusal must leave a trace.
 //
@@ -168,7 +177,7 @@ class PlaybackServiceForegroundStartTest {
         /** Service the helper stops. */
         val service: MinimalPlaybackService = Robolectric.buildService(MinimalPlaybackService::class.java).create().get()
         ShadowLog.clear()
-        stopPlaybackServiceAfterForegroundRefusal(service)
+        stopPlaybackServiceAfterForegroundRefusal(service = service, playing = false)
         assertTrue("the refused playback service stops itself", Shadows.shadowOf(service).isStoppedBySelf)
         /** Warning line the helper logged for media3's refusal. */
         val warning = ShadowLog.getLogs().firstOrNull { line ->
@@ -176,6 +185,15 @@ class PlaybackServiceForegroundStartTest {
                 line.msg.contains("PlaybackService could not enter the foreground")
         }
         assertNotNull("media3's refusal was logged", warning)
+    }
+
+    /** Music that plays goes on when Android refuses the foreground. */
+    @Test
+    fun aForegroundRefusalWhileMusicPlaysLeavesTheServiceRunning() {
+        /** Service that plays while the refusal arrives. */
+        val service: MinimalPlaybackService = Robolectric.buildService(MinimalPlaybackService::class.java).create().get()
+        stopPlaybackServiceAfterForegroundRefusal(service = service, playing = true)
+        assertFalse("the playing service goes on", Shadows.shadowOf(service).isStoppedBySelf)
     }
 
     /** Keeps only the code lines of [source], dropping comment lines so a comment cannot satisfy a guard check. */
@@ -202,7 +220,8 @@ class PlaybackServiceForegroundStartTest {
         )
         assertTrue(
             "the listener stops the refused playback service",
-            service.contains("stopPlaybackServiceAfterForegroundRefusal(this@PlaybackService)"),
+            service.contains("stopPlaybackServiceAfterForegroundRefusal(") &&
+                service.contains("playing = session?.player?.playWhenReady == true"),
         )
         /** Start of `rescanOnForeground`'s body in the code. */
         val foregroundStart: Int = service.indexOf("fun rescanOnForeground() {")

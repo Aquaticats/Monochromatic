@@ -330,20 +330,20 @@ private fun promoteMediaButtonStartToForeground(service: Service, notification: 
     }
 }
 
-// What:     `internal fun stopPlaybackServiceAfterForegroundRefusal(service)` logs media3's foreground refusal and
-//           stops the started playback service.
-// Why:      a service started through `startForegroundService` that never enters the foreground is ended by the
-//           platform after its deadline; stopping it cancels that deadline instead of ending the app.
+// What:     `internal fun stopPlaybackServiceAfterForegroundRefusal(service, playing)` logs media3's foreground refusal
+//           and stops the started playback service when nothing plays.
+// Why:      a service that was started and has nothing to play would stay behind for nothing. One that plays goes on:
+//           Android lets it run for a while without the foreground, and stopping it would end the music at once.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function stopPlaybackServiceAfterForegroundRefusal(service) {
+// function stopPlaybackServiceAfterForegroundRefusal(service, playing) {
 //   Log.w(LOG_TAG, "...");
-//   service.stopSelf();
+//   if (!playing) service.stopSelf();
 // }
 // ```
-/** Logs media3's foreground refusal and stops [service] so its foreground-start deadline is cancelled. */
-internal fun stopPlaybackServiceAfterForegroundRefusal(service: Service) {
+/** Logs media3's foreground refusal and stops [service] unless it is [playing]. */
+internal fun stopPlaybackServiceAfterForegroundRefusal(service: Service, playing: Boolean) {
     // What:     `Log.w(LOG_TAG, "...")` writes the warning for media3's handled refusal.
     // Why:      the refusal must leave a trace even though media3 caught the exception itself.
     //
@@ -354,16 +354,18 @@ internal fun stopPlaybackServiceAfterForegroundRefusal(service: Service) {
     Log.w(
         LOG_TAG,
         "PlaybackService could not enter the foreground: media3 reported " +
-            "ForegroundServiceStartNotAllowedException; stopping the started service",
+            "ForegroundServiceStartNotAllowedException; playing=$playing",
     )
-    // What:     `service.stopSelf()` asks Android to stop the service.
-    // Why:      stopping a service started for the foreground removes the deadline that would otherwise end the app.
+    // What:     `if (!playing) service.stopSelf()` asks Android to stop the service when nothing plays.
+    // Why:      music that plays must not end because of a refused notification.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // service.stopSelf();
+    // if (!playing) service.stopSelf();
     // ```
-    service.stopSelf()
+    if (!playing) {
+        service.stopSelf()
+    }
 }
 
 // What:     `internal fun removePlaybackResumeNotice(service)` removes the waiting foreground notice.

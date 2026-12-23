@@ -722,15 +722,14 @@ class PlaybackService : MediaSessionService() {
         // What:     `setListener(object : MediaSessionService.Listener { ... })` installs the callback media3 invokes
         //           after it catches a refused foreground start.
         // Why:      media3 catches `ForegroundServiceStartNotAllowedException`, and the default listener swallows it;
-        //           this app logs it, clears any waiting notice, and stops the started service so Android's deadline
-        //           cannot end the app.
+        //           this app logs it, clears any waiting notice, and stops the started service unless it plays.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // this.setListener({
         //   onForegroundServiceStartNotAllowedException() {
         //     if (this.mediaButtonForegroundPromoted) { ...removePlaybackResumeNotice(this); }
-        //     stopPlaybackServiceAfterForegroundRefusal(this);
+        //     stopPlaybackServiceAfterForegroundRefusal(this, this.session?.player.playWhenReady === true);
         //   },
         // });
         // ```
@@ -742,7 +741,10 @@ class PlaybackService : MediaSessionService() {
                         mediaButtonForegroundPromoted = false
                         removePlaybackResumeNotice(this@PlaybackService)
                     }
-                    stopPlaybackServiceAfterForegroundRefusal(this@PlaybackService)
+                    stopPlaybackServiceAfterForegroundRefusal(
+                        service = this@PlaybackService,
+                        playing = session?.player?.playWhenReady == true,
+                    )
                 }
             },
         )
