@@ -265,6 +265,26 @@ pub fn run_the_step<Runner: ProgramRunner, Reporter: GuestRunReporter>(
                 &target.backend,
             );
         }
+        "build-add" => {
+            return build_in_guest(
+                runner,
+                prepared,
+                target,
+                &chosen,
+                package_root,
+                CrateBuildSuite::Add,
+            );
+        }
+        "build-batch" => {
+            return build_in_guest(
+                runner,
+                prepared,
+                target,
+                &chosen,
+                package_root,
+                CrateBuildSuite::Batch,
+            );
+        }
         "run" => {
             return run_arms(runner, prepared, target, &chosen, package_root);
         }
