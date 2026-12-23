@@ -33,14 +33,16 @@ const UNANSWERED_PROOF_KIND: &str = "proof-unanswered";
 /// The most bytes one unanswered-proof record may take.
 const UNANSWERED_PROOF_LIMIT: u64 = 8 * 1024;
 
-/// One answer the proof got no reply for: which tree was kept and which answer was seen at the time.
+/// One answer the proof got no reply for:
+/// which tree was kept and which answer was seen at the time.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct UnansweredProof {
     /// The clone dataset named in the kept-tree sentence.
     clone_dataset: String,
     /// The origin snapshot named in the kept-tree sentence.
     origin_snapshot: String,
-    /// The latest receipt answer seen when the record was written, in milliseconds since the epoch.
+    /// The latest receipt answer seen when the record was written,
+    /// in milliseconds since the epoch.
     answered_through_millis: Option<u64>,
 }
 
@@ -143,7 +145,9 @@ pub(crate) fn publish_unanswered_proof(
 }
 
 /// Read this add's unanswered-proof record,
-/// or nothing when it is missing, belongs to another add, or is damaged.
+/// or nothing when it is missing,
+/// belongs to another add,
+/// or is damaged.
 pub(crate) fn read_unanswered_proof(
     home: &Path,
     slot: &str,

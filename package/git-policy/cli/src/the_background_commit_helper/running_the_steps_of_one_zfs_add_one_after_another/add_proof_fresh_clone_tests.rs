@@ -145,7 +145,8 @@ fn a_cleanup_failure_is_named_beside_the_comparison_difference() {
     super::the_comparison_and_its_cleanup(Ok(()), Ok(())).expect("both accepted");
 }
 
-/// Two proofs one after another: the first mount wait runs out and records it,
+/// Two proofs one after another:
+/// the first mount wait runs out and records it,
 /// and the second keeps the tree with the same sentence at once,
 /// also when the fill proof is missing and the comparison always runs.
 #[test]

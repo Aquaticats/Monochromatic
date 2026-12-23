@@ -65,7 +65,8 @@ fn a_receipt(
     };
 }
 
-/// One fixture record, home and receipt folder.
+/// One fixture record,
+/// home and receipt folder.
 struct UnansweredFixture {
     root: PathBuf,
     home: PathBuf,
