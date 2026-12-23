@@ -2,6 +2,8 @@
 /**
  Stand-in for `adb` in the README recordings: answers only the commands the
  scenarios need, with invented devices and apps, and says so on every run.
+ The state file holds one line per device:
+ `<serial> <state> <comma-separated packages or -> <comma-separated exemption or ->`.
 
  @module
  */
@@ -29,31 +31,6 @@ const UNEXPECTED_EXIT_CODE = 2;
 const AUTO_REVOKE_OP = 'AUTO_REVOKE_PERMISSIONS_IF_UNUSED';
 
 /**
- Appops mode that exempts an app from auto-revoke.
- */
-const MODE_IGNORE = 'ignore';
-
-/**
- Appops mode that restores the system default.
- */
-const MODE_DEFAULT = 'default';
-
-/**
- Marker of an empty package or exemption list in the state file.
- */
-const EMPTY_LIST = '-';
-
-/**
- Invented state of one device.
- */
-type DeviceState = {
-  readonly serial: string;
-  readonly state: string;
-  readonly packages: readonly string[];
-  readonly exemption: readonly string[];
-};
-
-/**
  Reports an unexpected request or unreadable state and ends.
 
  @param detail - what the stand-in could not answer
@@ -65,34 +42,19 @@ function fail(detail: string,): never {
 }
 
 /**
- Path of the scenario's state file in the invented home folder.
-
- @returns absolute path of the state file
+ State file path in the invented home folder.
  */
-function stateFilePath(): string {
-  return join(
-    homedir(),
-    'stand-in',
-    'adb-state.txt',
-  );
-}
-
-/**
- Formats a package list field for the state file.
-
- @param names - package names
-
- @returns comma-separated names, or the empty-list marker
- */
-function listText(names: readonly string[],): string {
-  return names.length === 0 ? EMPTY_LIST : names.join(',',);
-}
+const stateFilePath = join(
+  homedir(),
+  'stand-in',
+  'adb-state.txt',
+);
 
 /**
  State file lines, with blank lines removed.
  */
-const stateLines = (await readFile(
-  stateFilePath(),
+const deviceLines = (await readFile(
+  stateFilePath,
   'utf8',
 )).split('\n',)
   .map(function trim(line,): string {
@@ -101,24 +63,6 @@ const stateLines = (await readFile(
   .filter(function isNonEmpty(line,): boolean {
     return line.length > 0;
   },);
-
-/**
- Invented state of every device named in the state file.
- */
-const state: readonly DeviceState[] = stateLines.map(function parseLine(line,): DeviceState {
-  /**
-   Whitespace-separated fields: serial, adb state, packages, exemption.
-   */
-  const [serial, deviceState, packages = EMPTY_LIST, exemption = EMPTY_LIST] = line.split(' ',);
-  if ((serial === undefined) || (deviceState === undefined))
-    fail(`unreadable state line ${line}`,);
-  return {
-    serial,
-    state: deviceState,
-    packages: packages === EMPTY_LIST ? [] : packages.split(',',),
-    exemption: exemption === EMPTY_LIST ? [] : exemption.split(',',),
-  };
-},);
 
 /**
  Arguments after the program name.
@@ -139,10 +83,14 @@ process.stderr
 
 if ((commandArgs.length === 1) && (commandArgs[0] === 'devices')) {
   /**
-   Output lines of `adb devices`.
+   Device rows with their adb state.
    */
-  const rows = state.map(function toRow(device,): string {
-    return `${device.serial}\t${device.state}`;
+  const rows = deviceLines.map(function toRow(line,): string {
+    /**
+     Serial and adb state fields of the line.
+     */
+    const [deviceSerial, deviceState] = line.split(' ',);
+    return `${deviceSerial ?? ''}\t${deviceState ?? ''}`;
   },);
   process.stdout
     .write([
@@ -153,88 +101,63 @@ if ((commandArgs.length === 1) && (commandArgs[0] === 'devices')) {
       .join('\n',),);
 }
 else if (commandArgs[0] === 'shell') {
+  if ((serial === undefined) && (deviceLines.length !== 1))
+    fail(`unexpected request: adb ${args.join(' ',)}`,);
+  /**
+   First state line, when the state file holds one.
+   */
+  const [firstLine] = deviceLines;
   /**
    Serial the request targets, or the only device when `-s` is absent.
    */
+  const target = serial ?? ((firstLine === undefined) ? undefined : firstLine.split(' ',)[0]);
   /**
-   First device in the state, when the state has exactly one.
+   State line of the targeted device.
    */
-  const [onlyDevice] = state;
+  const deviceLine = deviceLines
+    .find(function matches(line,): boolean {
+      return line.split(' ',)[0] === target;
+    },);
+  if (deviceLine === undefined)
+    fail(`unknown device ${String(target)}`,);
   /**
-   Only device serial, when the state has exactly one device.
+   Fields: serial, adb state, packages field, exemption field.
    */
-  const onlySerial = (state.length === 1) && (onlyDevice !== undefined)
-    ? onlyDevice.serial
-    : undefined;
+  const [deviceSerial, , packagesField = '-', exemptionField = '-'] = deviceLine.split(' ',);
   /**
-   Serial the request targets.
+   Installed and exempt package names of the targeted device.
    */
-  const target = serial ?? onlySerial;
+  const packages = packagesField === '-' ? [] : packagesField.split(',',);
   /**
-   State of the targeted device.
+   Exempt package names of the targeted device.
    */
-  const device = state.find(function matches(item,): boolean {
-    return item.serial === target;
-  },);
-  if (target === undefined)
-    fail('a shell request needs -s <serial>',);
-  if (device === undefined)
-    fail(`unknown device ${target}`,);
+  const exemption = exemptionField === '-' ? [] : exemptionField.split(',',);
   /**
-   Words after `adb shell`.
+   Words after `adb shell`, joined for comparison.
    */
-  const shellArgs = commandArgs.slice(1,);
-  /**
-   Shell words joined for exact command comparison.
-   */
-  const command = shellArgs.join(' ',);
-  /**
-   Installed and exempt packages of the targeted device.
-   */
-  const {
-    exemption,
-    packages,
-  } = device;
-  if (command === 'pm list packages -3') {
+  const shell = commandArgs.slice(1,)
+    .join(' ',);
+  if (shell === 'pm list packages -3') {
     /**
      `package:` lines for the device's installed apps.
      */
-    const packageLines = packages
-      .map(function toLine(name,): string {
-        return `package:${name}`;
-      },);
-    /**
-     Joined package lines for stdout.
-     */
-    const packageText = packageLines
-      .join('\n',);
+    const packageLines = packages.map(function toLine(name,): string {
+      return `package:${name}`;
+    },);
     process.stdout
-      .write(`${packageText}\n`,);
+      .write(`${packageLines.join('\n',)}\n`,);
   }
-  else if (command === `cmd appops query-op ${AUTO_REVOKE_OP} ${MODE_IGNORE}`) {
-    /**
-     `query-op` answer for this device.
-     */
-    const noExemption = exemption.length === 0;
-    /**
-     Exempt package names joined by newlines.
-     */
-    const exemptionText = exemption
-      .join('\n',);
-    /**
-     `query-op` answer for this device.
-     */
-    const answer = noExemption
-      ? 'No operations.\n'
-      : `${exemptionText}\n`;
+  else if (shell === `cmd appops query-op ${AUTO_REVOKE_OP} ignore`) {
     process.stdout
-      .write(answer,);
+      .write(exemption.length === 0
+        ? 'No operations.\n'
+        : `${exemption.join('\n',)}\n`,);
   }
   else {
     /**
      Words of the appops set request.
      */
-    const [tool, group, action, packageName, operation, mode, ...extra] = shellArgs;
+    const [tool, group, action, packageName, operation, mode, ...extra] = shell.split(' ',);
     if ((tool !== 'cmd')
       || (group !== 'appops')
       || (action !== 'set')
@@ -242,54 +165,38 @@ else if (commandArgs[0] === 'shell') {
       || (extra.length > 0)
       || (packageName === undefined)
       || (mode === undefined)) {
-      fail(`unexpected request: adb -s ${device.serial} shell ${command}`,);
+      fail(`unexpected request: adb -s ${deviceSerial ?? ''} shell ${shell}`,);
     }
-    /**
-     Whether the device has the package the request sets.
-     */
-    const knownPackage = packages
-      .includes(packageName,);
-    if (!knownPackage)
+    if (!packages.includes(packageName,))
       fail(`unknown package ${packageName}`,);
-    if ((mode !== MODE_IGNORE) && (mode !== MODE_DEFAULT))
+    if ((mode !== 'ignore') && (mode !== 'default'))
       fail(`unknown appops mode ${mode}`,);
     /**
-     Exempt packages other than the one being set.
+     Exempt packages after the requested mode is applied.
      */
-    const others = exemption
-      .filter(function keepsOther(name,): boolean {
-        return name !== packageName;
-      },);
-    /**
-     State of every device after this one's mode is applied.
-     */
-    const updated = state.map(function updateState(item,): DeviceState {
-      if (item.serial !== device.serial)
-        return item;
-      return {
-        ...item,
-        exemption: mode === MODE_IGNORE
-          ? [
-            ...others,
-            packageName,
-          ]
-          : others,
-      };
+    const nextExemption = exemption.filter(function keepsOther(name,): boolean {
+      return name !== packageName;
     },);
+    if (mode === 'ignore')
+      nextExemption.push(packageName,);
     /**
-     State file lines for every device.
+     Exemption field of the updated state line.
      */
-    const updatedLines = updated.map(function toLine(item,): string {
-      return [
-        item.serial,
-        item.state,
-        listText(item.packages,),
-        listText(item.exemption,),
-      ]
-        .join(' ',);
+    const exemptionText = nextExemption.length === 0 ? '-' : nextExemption.join(',',);
+    /**
+     Updated state file lines for every device.
+     */
+    const updatedLines = deviceLines.map(function updateLine(line,): string {
+      /**
+       Fields of this device's state line.
+       */
+      const fields = line.split(' ',);
+      if (fields[0] !== deviceSerial)
+        return line;
+      return `${fields[0] ?? ''} ${fields[1] ?? ''} ${packagesField} ${exemptionText}`;
     },);
     await writeFile(
-      stateFilePath(),
+      stateFilePath,
       `${updatedLines.join('\n',)}\n`,
     );
   }
