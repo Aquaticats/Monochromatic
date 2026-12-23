@@ -56,15 +56,19 @@ use crate::screen::layout::{
 /// ```
 use crate::screen::question::confirmation_question;
 /// What:
-///     `crate::screen::rows::program_file_name` names a program file in a deletion sentence.
+///     `crate::screen::rows::{ program_file_name, program_place_line }` name a program in a deletion sentence
+///     and make the line below it with its place.
 /// Why:
 ///     A program answer is named by its file name while its full path follows on its own line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { programFileName } from './rows.ts';
+/// import { programFileName, programPlaceLine } from './rows.ts';
 /// ```
-use crate::screen::rows::program_file_name;
+use crate::screen::rows::{
+    program_file_name,
+    program_place_line,
+};
 /// What:
 ///     `crate::screen::text::format_plural` speaks a folder count with singular and plural.
 /// Why:
@@ -393,10 +397,7 @@ pub fn delete_own_answer_confirmation_screen(deletion: &OwnAnswerDeletion) -> Sc
                 deciding_rule.as_ref(),
                 *other_rules_read_failed,
             ));
-            // `Vec::from([...])` makes the path line's spans from a fixed array.
-            let path_spans: Vec<Span> =
-                Vec::from([Span::plain("  "), Span::unbreakable(path.as_str())]);
-            lines.push(Line::new(path_spans));
+            lines.push(program_place_line("  ", path));
         }
         OwnAnswerDeletion::Folder {
             path,

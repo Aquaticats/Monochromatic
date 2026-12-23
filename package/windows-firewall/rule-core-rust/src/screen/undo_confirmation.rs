@@ -21,19 +21,16 @@
 /// ```
 use crate::screen::Screen;
 /// What:
-///     `crate::screen::layout::Line` and `Span` are one logical screen line
-///     and one styled text run inside it.
+///     `crate::screen::layout::Line` is one line of the screen.
 /// Why:
-///     Undo builds each sentence from spans and keeps a program path unbreakable by giving it a `Span` of its own.
+///     The question before undoing is a few sentences,
+///     each a line of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Line, Span } from './layout.ts';
+/// import { Line } from './layout.ts';
 /// ```
-use crate::screen::layout::{
-    Line,
-    Span,
-};
+use crate::screen::layout::Line;
 /// What:
 ///     `crate::screen::question::confirmation_question` builds the `y` or Enter question
 ///     with the shared confirmation meanings.
@@ -55,10 +52,11 @@ use crate::screen::question::confirmation_question;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { programFileName, sanitizedPath } from './rows.ts';
+/// import { programFileName, programPlaceLine, sanitizedPath } from './rows.ts';
 /// ```
 use crate::screen::rows::{
     program_file_name,
+    program_place_line,
     sanitized_path,
 };
 /// What:
@@ -304,9 +302,7 @@ pub fn undo_confirmation_screen(
             lines.push(indented_line(&format!(
                 "{ago} you allowed {file_name}. {after}"
             )));
-            let path_spans: Vec<Span> =
-                Vec::from([Span::plain("  "), Span::unbreakable(path.as_str())]);
-            lines.push(Line::new(path_spans));
+            lines.push(program_place_line("  ", path));
         }
         UndoneChange::ProgramBlocked {
             path,
@@ -316,9 +312,7 @@ pub fn undo_confirmation_screen(
             lines.push(indented_line(&format!(
                 "{ago} you blocked {file_name}. {after}"
             )));
-            let path_spans: Vec<Span> =
-                Vec::from([Span::plain("  "), Span::unbreakable(path.as_str())]);
-            lines.push(Line::new(path_spans));
+            lines.push(program_place_line("  ", path));
         }
         UndoneChange::FolderAllowed {
             path,

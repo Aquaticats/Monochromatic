@@ -1211,27 +1211,25 @@
   Stopped today, because nothing allows them yet:
 
     1  System  17 times
-       System
-       Windows itself, which shares files and looks for other PCs
+       Windows itself, which opens shared folders and looks for other PCs
 
   Let one use the internet:   wfwc allow 1
   See what you have decided:  wfwc rules
 
 === System (wfwc allow 1)
   System is the core of Windows.
-  It shares files and looks for other PCs on the network.
-  Allowing it lets Windows do that on the internet.
+  It opens shared folders and looks for other PCs on the network.
+  Allowing it lets Windows reach them.
 
   Type y to do it anyway, or press Enter to leave it: 
 
 === Block System
   System is the core of Windows.
-  It shares files and looks for other PCs on the network.
-  Blocking it stops Windows doing that on the internet.
+  It opens shared folders and looks for other PCs on the network.
+  Blocking it keeps Windows from reaching them, so shared folders may stop opening.
 
   Type y to do it anyway, or press Enter to leave it: 
 
 === A System rule in wfwc rules
     allowed   System
-              System
-              Windows itself, which shares files and looks for other PCs
+              Windows itself, which opens shared folders and looks for other PCs

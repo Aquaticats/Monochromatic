@@ -76,11 +76,12 @@ use crate::screen::question::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { programDisplayName, programFileName, sanitizedPath } from './rows.ts';
+/// import { programDisplayName, programFileName, programPlaceLine, sanitizedPath } from './rows.ts';
 /// ```
 use crate::screen::rows::{
     program_display_name,
     program_file_name,
+    program_place_line,
     sanitized_path,
 };
 /// What:
@@ -196,16 +197,14 @@ pub fn program_change_confirmation_screen(change: &ProgramChange) -> Screen {
         lines.push(Line::new(name_spans));
         // The second line says what Windows itself does on the network.
         lines.push(indented_line(
-            "It shares files and looks for other PCs on the network.",
+            "It opens shared folders and looks for other PCs on the network.",
         ));
         // The third line says what this answer lets Windows do or stops it doing.
         if is_allow {
-            lines.push(indented_line(
-                "Allowing it lets Windows do that on the internet.",
-            ));
+            lines.push(indented_line("Allowing it lets Windows reach them."));
         } else {
             lines.push(indented_line(
-                "Blocking it stops Windows doing that on the internet.",
+                "Blocking it keeps Windows from reaching them, so shared folders may stop opening.",
             ));
         }
         lines.push(Line::empty());
@@ -241,11 +240,7 @@ pub fn program_change_confirmation_screen(change: &ProgramChange) -> Screen {
         first_spans.push(Span::plain(" will not be able to use the internet."));
     }
     lines.push(Line::new(first_spans));
-    let path_spans: Vec<Span> = Vec::from([
-        Span::plain("  "),
-        Span::unbreakable(change.program.path.as_str()),
-    ]);
-    lines.push(Line::new(path_spans));
+    lines.push(program_place_line("  ", &change.program.path));
     // `Option<&BlockedFolder>` borrows the folder note when this program sits in a blocked folder.
     // `.as_ref()` lends the optional blocked folder as `Option<&BlockedFolder>` without moving it.
     let folder_note: Option<&crate::screen::values::BlockedFolder> = change.blocked_folder.as_ref();

@@ -373,7 +373,7 @@ fn stopped_list_shows_system_note_only_for_windows_itself() {
     let (code, output) = run_words(&mut env, &[]);
     assert_eq!(code, 0);
     assert!(
-        output.contains("Windows itself, which shares files and looks for other PCs"),
+        output.contains("Windows itself, which opens shared folders and looks for other PCs"),
         "{output}"
     );
     assert_eq!(env.last_shown.len(), 1);

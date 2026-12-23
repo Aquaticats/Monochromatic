@@ -143,9 +143,11 @@ fn allow_system_asks_with_its_own_words_and_stores_system_as_program() {
         "{output}"
     );
     assert!(
-        output.contains("Allowing it lets Windows do that on the internet."),
+        output.contains("Allowing it lets Windows reach them."),
         "{output}"
     );
+    // Nobody starts System, so nobody is told to try it again.
+    assert!(!output.contains("Try again"), "{output}");
     assert!(output.contains("Type y to do it anyway"), "{output}");
     assert_eq!(env.change_calls, 1);
     let recorded = &env.change_requests[0];
@@ -195,7 +197,7 @@ fn block_system_asks_with_its_own_words_and_anyway_question() {
         "{output}"
     );
     assert!(
-        output.contains("Blocking it stops Windows doing that on the internet."),
+        output.contains("Blocking it keeps Windows from reaching them"),
         "{output}"
     );
     assert!(output.contains("Type y to do it anyway"), "{output}");
@@ -217,7 +219,7 @@ fn rules_list_shows_system_note() {
     assert_eq!(code, 0);
     assert!(output.contains("System"), "{output}");
     assert!(
-        output.contains("Windows itself, which shares files and looks for other PCs"),
+        output.contains("Windows itself, which opens shared folders and looks for other PCs"),
         "{output}"
     );
 }

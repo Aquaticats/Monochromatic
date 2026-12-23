@@ -3,7 +3,7 @@
 //!     `svchost.exe`,
 //!     which runs many Windows services,
 //!     and `System`,
-//!     the core of Windows that shares files and looks for other PCs.
+//!     the core of Windows that opens shared folders and looks for other PCs.
 //! Why:
 //!     One place decides both names,
 //!     so every command,
