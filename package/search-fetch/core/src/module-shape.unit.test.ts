@@ -90,7 +90,6 @@ const UNCALLED = 0;
  */
 const MODULES_AWAITING_DECLARATION_ORDER: readonly string[] = [
   'client.ts',
-  'config-file.ts',
   'config-schema.ts',
   'config.ts',
   'deepseek-client.ts',
