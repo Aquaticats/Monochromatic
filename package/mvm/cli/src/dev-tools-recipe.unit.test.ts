@@ -23,6 +23,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  DEV_TOOLS_CACHYOS_PACKAGES,
   DEV_TOOLS_PACKAGES,
   devToolsPinsOf,
   devToolsRecipeOf,
@@ -33,6 +34,107 @@ import {
  Workspace root holding the lock the recipe is generated from.
  */
 const REPO_ROOT = await findRootCached({ marker: PNPM_WORKSPACE, },);
+
+/**
+ Digest the Ubuntu recipe returned for the fixed fixture lock before the
+ pacman split, captured from `devToolsRecipeOf` on 2026-12-23.
+ */
+const UBUNTU_FIXTURE_DIGEST = 'e31d3de0b987317a09ff7f5af608d6a4';
+
+/**
+ Sha256 of the Ubuntu script for that same fixture lock and moment, so a
+ change of one byte fails this test.
+ */
+const UBUNTU_FIXTURE_SCRIPT_SHA256 = '9dd41092c2530011a03eeb7190235df10f864d429c24578eea4e90ee4da3c602';
+
+/**
+ Writes a temporary lock root holding the fixed fixture lock.
+
+ @returns folder holding the fixture `chromapm.lock.json`
+
+ @example
+ ```ts
+ const root = await rootWithFixedLock();
+ ```
+ */
+async function rootWithFixedLock(): Promise<string> {
+  /**
+   Folder holding the fixed fixture lock.
+   */
+  const root = await mkdtemp(join(scratchRoot(), 'mvm-recipe-fixed-lock-',),);
+  /**
+   Fixed lock whose release fields the recipe copies. Its fake digests only
+   fill fields the toolchain lock reader requires; they name no archive.
+   */
+  const lock = {
+    tools: {
+      'android-sdk': {
+        artifacts: {
+          'linux-x64': {
+            sha256: '66'.repeat(32,),
+            url: 'https://example.invalid/android.zip',
+          },
+        },
+        version: '35.0.0',
+      },
+      'cargo:cargo-nextest': { version: '0.9.100', },
+      'cargo:monochromatic-lint': {
+        artifacts: {
+          'linux-x64': {
+            sha256: '44'.repeat(32,),
+            url: 'https://example.invalid/lint.tar.gz',
+          },
+        },
+        version: '1.4.5',
+      },
+      java: {
+        artifacts: {
+          'linux-x64': {
+            sha256: '55'.repeat(32,),
+            url: 'https://example.invalid/java.tar.gz',
+          },
+        },
+        version: '21.0.1',
+      },
+      node: {
+        artifacts: {
+          'linux-x64': {
+            sha256: '11'.repeat(32,),
+            url: 'https://example.invalid/node.tar.gz',
+          },
+        },
+        version: '22.1.0',
+      },
+      pants: {
+        artifacts: {
+          'linux-x64': {
+            sha256: '33'.repeat(32,),
+            url: 'https://example.invalid/pants',
+          },
+        },
+        version: '2.30.0',
+      },
+      pnpm: {
+        artifacts: {
+          'linux-x64': {
+            sha256: '22'.repeat(32,),
+            url: 'https://example.invalid/pnpm.tar.gz',
+          },
+        },
+        version: '10.2.3',
+      },
+      rust: {
+        options: { rustComponents: ['clippy', 'rustfmt',], },
+        version: 'nightly-2026-12-22',
+      },
+    },
+  };
+  await writeFile(
+    join(root, 'chromapm.lock.json',),
+    JSON.stringify(lock,),
+  );
+  return root;
+}
 
 /**
  Writes a temporary lock root whose Node release differs from the repository's.
@@ -119,6 +221,128 @@ await describe({
         expect(changed.digest,).not.toBe(first.digest,);
         expect(changed.script,).toContain('node 99.0.0',);
         expect(changed.script,).not.toBe(first.script,);
+      },
+    },),
+    it({
+      name: 'keeps the Ubuntu script and digest byte for byte for a fixed lock from before the pacman split',
+      fn: async () => {
+        /**
+         Folder holding the fixed fixture lock.
+         */
+        const root = await rootWithFixedLock();
+        /**
+         Ubuntu recipe built with the default system.
+         */
+        const recipe = await devToolsRecipeOf({ root, },);
+        /**
+         Ubuntu recipe named explicitly.
+         */
+        const explicit = await devToolsRecipeOf({ root, system: 'ubuntu', },);
+        expect(recipe.digest,).toBe(UBUNTU_FIXTURE_DIGEST,);
+        expect(
+          createHash('sha256',)
+            .update(recipe.script,)
+            .digest('hex',),
+        ).toBe(UBUNTU_FIXTURE_SCRIPT_SHA256,);
+        expect(explicit,).toEqual(recipe,);
+      },
+    },),
+    it({
+      name: 'builds the CachyOS script with pacman package names, the full upgrade install and pacman cache cleaning',
+      fn: async () => {
+        /**
+         Folder holding the fixed fixture lock.
+         */
+        const root = await rootWithFixedLock();
+        /**
+         Ubuntu recipe for the same lock.
+         */
+        const ubuntu = await devToolsRecipeOf({ root, },);
+        /**
+         CachyOS recipe for the same lock.
+         */
+        const cachyos = await devToolsRecipeOf({ root, system: 'cachyos', },);
+        expect(cachyos.digest,).not.toBe(ubuntu.digest,);
+        expect(cachyos.script,).toContain(
+          `for package in ${DEV_TOOLS_CACHYOS_PACKAGES.join(' ',)}; do`,
+        );
+        expect(cachyos.script,).toContain('echo "mvm dev tools: installing CachyOS packages$missing_packages"',);
+        expect(cachyos.script,).toContain(
+          'pacman --disable-sandbox --sync --refresh --sysupgrade --noconfirm --needed $missing_packages',
+        );
+        expect(cachyos.script,).toContain('pacman --sync --clean --clean --noconfirm',);
+        expect(cachyos.script,).toContain(`'packages=${DEV_TOOLS_CACHYOS_PACKAGES.join(' ',)}'`,);
+        expect(cachyos.script,).not.toContain('apt-get',);
+        expect(cachyos.script,).not.toContain('dpkg-query',);
+        expect(cachyos.script,).not.toContain('Ubuntu packages',);
+      },
+    },),
+    it({
+      name: 'never refreshes and installs a CachyOS package without upgrading the whole system',
+      fn: async () => {
+        /**
+         CachyOS script whose pacman sync lines are checked.
+         */
+        const { script, } = await devToolsRecipeOf({
+          root: await rootWithFixedLock(),
+          system: 'cachyos',
+        },);
+        /**
+         Lines that run a pacman sync operation.
+         */
+        const syncLines = script.split('\n',)
+          .filter(function isSyncLine(line,) {
+            return line.includes('pacman ',) && line.includes('--sync',);
+          },);
+        expect(syncLines.length,).toBeGreaterThan(0,);
+        for (const line of syncLines) {
+          if (line.includes('--clean',))
+            continue;
+          expect(line,).toContain('--refresh',);
+          expect(line,).toContain('--sysupgrade',);
+        }
+      },
+    },),
+    it({
+      name: 'keeps every lock-pinned release and shared line the same on both systems',
+      fn: async () => {
+        /**
+         Folder holding the fixed fixture lock.
+         */
+        const root = await rootWithFixedLock();
+        /**
+         Ubuntu recipe for the fixed lock.
+         */
+        const ubuntu = await devToolsRecipeOf({ root, },);
+        /**
+         CachyOS recipe for the fixed lock.
+         */
+        const cachyos = await devToolsRecipeOf({ root, system: 'cachyos', },);
+        /**
+         Pins both recipes share from the lock and recorded releases.
+         */
+        const pins = await devToolsPinsOf({ root, },);
+        for (const release of [pins.node, pins.pnpm, pins.pants, pins.linter, pins.nextest, pins.podman, pins.git, pins.gitManpages, pins.gitLfs, pins.openssh, pins.rustupInit,]) {
+          for (const needle of [release.url, release.sha256,]) {
+            expect(ubuntu.script,).toContain(needle,);
+            expect(cachyos.script,).toContain(needle,);
+          }
+        }
+        for (const line of [
+          `node=${pins.node.release}`,
+          `pnpm=${pins.pnpm.release}`,
+          `pants=${pins.pants.release}`,
+          `monochromatic-lint=${pins.linter.release}`,
+          `cargo-nextest=${pins.nextest.release}`,
+          `rust=${pins.rust.release}`,
+          `rustup-init=${pins.rustupInit.release}`,
+          `podman=${pins.podman.release}`,
+          `git=${pins.git.release}`,
+          `git-lfs=${pins.gitLfs.release}`,
+          `openssh=${pins.openssh.release}`,
+        ]) {
+          expect(cachyos.script,).toContain(`'${line}'`,);
+        }
       },
     },),
     it({
