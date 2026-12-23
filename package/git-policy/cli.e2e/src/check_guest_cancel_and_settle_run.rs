@@ -11,35 +11,278 @@
 //! ```ts
 //! async function run({ chosen }) { ... }
 //! ```
+/// Import the waiter that reads a detached script's last status line.
+///
+/// What:
+///     `complete_detached_with_runner` waits for a detached script through the injected runner
+///     and reads its completion status from its hosted status line;
+///     its sibling polling the guest by hand would repeat the shared waiting rules.
+/// Why:
+///     `await_detached` hands its wait and status reading to this shared helper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { completeDetachedWithRunner } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_execution_guest_cli_completion::complete_detached_with_runner;
+/// Import the shared helper that makes the guest's shared folder once.
+///
+/// What:
+///     `ensure_guest_shared_folder` makes the guest's shared folder through `PreparedGuests`;
+///     its sibling writing the folder command here would repeat the shared rules.
+/// Why:
+///     `start_detached` passes it as the shared-folder callback of the starter.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ensureGuestSharedFolder } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::ensure_guest_shared_folder;
+/// Import the snapshot pusher that copies the checkout into the guest.
+///
+/// What:
+///     `push_worktree_snapshot` archives the worktree at the package folder and hands it to the guest's shared folder;
+///     its sibling running a host copy would need the guest's filesystem present on the host.
+/// Why:
+///     the run step builds the pushed checkout inside the guest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { pushWorktreeSnapshot } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_execution_host_command::push_worktree_snapshot;
+/// Import the injectable process boundary the step commands run through.
+///
+/// What:
+///     `ProgramRunner` is the trait whose real implementation starts host processes and whose fake records them;
+///     its sibling calling the operating system directly would make the run step untestable without a guest.
+/// Why:
+///     every helper here takes a runner and borrows it into the shared callbacks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ProgramRunner } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunner;
+/// Import the visible,
+/// required and quiet step command wrappers.
+///
+/// What:
+///     `run_step_command` runs one logged step command and refuses a nonzero exit,
+///     `run_required_step_command` runs one that must succeed and keeps its output on failure,
+///     and `run_quiet_step_command` runs one whose output stays off the terminal;
+///     their sibling calling the process directly would skip the shared step logs.
+/// Why:
+///     the push,
+///     launcher and pull callbacks hand their commands to these wrappers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import {
+///   runQuietStepCommand, runRequiredStepCommand, runStepCommand,
+/// } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_execution_step_commands::{
     run_quiet_step_command,
     run_required_step_command,
     run_step_command,
 };
+/// Import the resolved backend record this run drives.
+///
+/// What:
+///     `GuestBackend` holds the chosen backend's record;
+///     its sibling the smaller script words record carries no backend record for the shared folder step.
+/// Why:
+///     the shared folder callback reads the backend record from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GuestBackend } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_options_backend::GuestBackend;
+/// Import the record of a guest's name and log folder.
+///
+/// What:
+///     `GuestFacts` holds the guest's `mvm` name and the host log folder its commands write to;
+///     its sibling passing the two strings separately would let them drift apart.
+/// Why:
+///     the snapshot push reads the guest facts from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GuestFacts } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts;
+/// Import the two checks the pulled arm log is judged by.
+///
+/// What:
+///     `holds_line_starting_with` says whether any line starts with a given word,
+///     and `require_markers` refuses a log that lacks an expected line;
+///     their sibling a substring search anywhere in the log would accept a marker in the wrong place.
+/// Why:
+///     the pulled arm log must hold its markers and must not hold a `SKIPPED` line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { holdsLineStartingWith, requireMarkers } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_script_arm_log::{
     holds_line_starting_with,
     require_markers,
 };
+/// Import the smaller backend-words record the script helpers consume.
+///
+/// What:
+///     `GuestScriptBackendWords` holds the `mvm` argument words,
+///     the guest shared folder and the hostname rule of the chosen backend;
+///     its sibling the full `GuestBackend` carries record fields the scripts never read.
+/// Why:
+///     the detached starters and waiters here read the backend words from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GuestScriptBackendWords } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_script_backend_words::GuestScriptBackendWords;
+/// Import the record of the guest name and log folder this run chose.
+///
+/// What:
+///     `GuestChosen` holds the guest's name and the folder its host logs go in;
+///     its sibling passing the two strings separately would let them drift apart.
+/// Why:
+///     every script helper and the snapshot push read the guest name and log folder from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GuestChosen } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
+/// Import the shared helper that pulls one guest log and reads its host copy.
+///
+/// What:
+///     `pull_guest_log` runs the `mvm pull` step and reads the pulled file;
+///     its sibling running `mvm pull` here would repeat the hold probe and step logging.
+/// Why:
+///     `pull_log` binds the shared puller to this file's runner callbacks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { pullGuestLog } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_script_detached_log_files::pull_guest_log;
+/// Import the shared starter of one detached guest script.
+///
+/// What:
+///     `start_detached_guest_script` writes the script into the guest's shared folder and starts it detached;
+///     its sibling waiting for the script here would hold the host command open.
+/// Why:
+///     `start_detached` hands the shared starter its runner callbacks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { startDetachedGuestScript } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_script_detached_start::start_detached_guest_script;
+/// Import the refusal type these steps answer on a failed step or a bad log.
+///
+/// What:
+///     `GuestScriptRefusal` carries the refusal's class name and its sentence;
+///     its sibling a bare `String` would lose the class name captured refusals compare.
+/// Why:
+///     the helpers' errors and the step's own refusals leave in that shared type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GuestScriptRefusal } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
+/// Import the choice of which guest script name check the starter runs.
+///
+/// What:
+///     `GuestNameCheck` names the check the starter runs on the guest's script name (`None`,
+///     `Launcher`);
+///     its sibling a boolean flag would not name which check is chosen.
+/// Why:
+///     the detached build and arm scripts start with the `None` check.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GuestNameCheck } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_script_script_text::GuestNameCheck;
+/// Import the shared-folder preparation state the detached starter hands on.
+///
+/// What:
+///     `PreparedGuests` records which guests already have a shared folder so it is made once;
+///     its sibling passing a fresh value each step would re-create the folder.
+/// Why:
+///     the detached starter makes the guest's shared folder only once through this state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PreparedGuests } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_script_shared_folder::PreparedGuests;
+/// Import the request records the sharing step commands take.
+///
+/// What:
+///     `GuestQuietCommandRequest` holds one command's program,
+///     argument words and timeout for a quiet run,
+///     and `GuestStepCommandRequest` the same for a logged required run;
+///     their sibling loose arguments would lose the logged step record.
+/// Why:
+///     the closures handed to the shared helpers receive these request records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GuestQuietCommandRequest, GuestStepCommandRequest } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_script_step_ending::{
     GuestQuietCommandRequest,
     GuestStepCommandRequest,
 };
+/// Import the interior-mutability cell that lets several closures share one runner.
+///
+/// What:
+///     `RefCell` is Rust's checked borrowed-value holder whose borrow is resolved at run time instead of compile time;
+///     its sibling `&mut Runner` would refuse a second borrow while the first closure still holds it.
+/// Why:
+///     the shared helpers call back several times with one runner borrowed through this cell.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let runner: Runner = ...; // one mutable binding the callbacks close over
+/// ```
 use std::cell::RefCell;
+/// Import the borrowed filesystem path type for the package folder.
+///
+/// What:
+///     `Path` is a borrowed filesystem path whose owned sibling is `PathBuf`;
+///     its sibling a `String` would keep the platform separator in the path text.
+/// Why:
+///     the snapshot push only lends the package folder path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// ```
 use std::path::Path;
 
+/// Import this driver's script timings,
+/// log names and expected markers.
+/// What:
+///     `ARM_FINISH_MARGIN_MS` and `BUILD_FINISH_MARGIN_MS` are the host's extra waits,
+///     `ARM_LOG`,
+/// `ARM_PULL_LOG`,
+/// `ARM_SHELL_LOG` and `BUILD_LOG` are the log file names,
+///     `ARM_TIMEOUT_MS` and `CRATE_BUILD_TIMEOUT_MS` the step bounds,
+///     `SKIP_WORD` the word a skipped arm prints,
+///     `arm_script` and `build_script` build the two guest scripts,
+///     and `expected_markers` the lines the arm log must hold;
+///     their sibling literals here would drift from the script helpers.
+/// Why:
+///     the run step starts both scripts,
+///     pulls those logs and judges the arm log by those markers.
 use crate::check_guest_cancel_and_settle_scripts::{
     ARM_FINISH_MARGIN_MS,
     ARM_LOG,
