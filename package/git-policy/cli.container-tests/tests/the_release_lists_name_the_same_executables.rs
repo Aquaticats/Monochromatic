@@ -79,6 +79,10 @@ fn workflow_bins(text: &str) -> Result<(Vec<String>, Vec<String>), String> {
     let mut packaged = Vec::new();
     for line in body.lines() {
         let trimmed = line.trim();
+        // A program the job runs to check the release is no part of it.
+        if trimmed.starts_with("run: cargo run ") {
+            continue;
+        }
         let mut takes_name = false;
         for word in trimmed.split(' ') {
             if word.is_empty() {

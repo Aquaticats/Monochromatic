@@ -43,13 +43,17 @@ pub const DEFAULT_RENTED_GATE_STEP: &str = "gate";
 /// What:
 ///  `DEFAULT_CHECKS_DEADLINE_SECONDS` is the deadline when the line names none.
 /// Why:
-///  The three checks use the task's own default of 900 seconds.
+///  The checks compile Rust on a machine that holds no build yet.
+///  On a rented machine with four processors `lint.types` took 1,126 seconds beside the tests on 2026-12-22,
+///  and the tests were still compiling after 1,434.
+///  2,700 seconds leave room above that,
+///  and below the hour a whole checks call may take.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export const DEFAULT_CHECKS_DEADLINE_SECONDS = 900;
+/// export const DEFAULT_CHECKS_DEADLINE_SECONDS = 2700;
 /// ```
-pub const DEFAULT_CHECKS_DEADLINE_SECONDS: u64 = 900;
+pub const DEFAULT_CHECKS_DEADLINE_SECONDS: u64 = 2_700;
 /// What:
 ///  `BACKEND_WORD` is the flag whose value is removed without being read.
 /// Why:
@@ -90,6 +94,17 @@ const PREFIX_WORD: &str = "--prefix";
 /// const CHECKS_DEADLINE_WORD = '--checks-deadline-seconds';
 /// ```
 const CHECKS_DEADLINE_WORD: &str = "--checks-deadline-seconds";
+/// What:
+///  `KEEP_MACHINE_WORD` is the bare flag that keeps the call's machine after its work.
+/// Why:
+///  A caller that will use the machine again at once asks for it with this word,
+///  because a rented machine bills until it is destroyed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const KEEP_MACHINE_WORD = '--keep-machine';
+/// ```
+const KEEP_MACHINE_WORD: &str = "--keep-machine";
 
 /// What:
 ///  `RentedGateStep` is one of the three accepted step words.
@@ -113,7 +128,7 @@ pub enum RentedGateStep {
     /// ```
     Gate,
     /// What:
-    ///  `Checks` runs the three checks on a standing machine.
+    ///  `Checks` runs the checks on a standing machine.
     /// Why:
     ///  It starts no gate and reads none of another run's report.
     ///
@@ -178,7 +193,8 @@ impl RentedGateStep {
 /// What:
 ///  `RentedGateOptions` is the parsed step,
 ///  machine name,
-///  optional flavor and checks deadline.
+///  optional flavor,
+///  checks deadline and whether the machine is kept.
 /// Why:
 ///  Every caller reads one typed record instead of indexing a raw argument list.
 ///
@@ -231,6 +247,17 @@ pub struct RentedGateOptions {
     /// readonly checksDeadlineSeconds: number;
     /// ```
     pub checks_deadline_seconds: f64,
+    /// What:
+    ///  `keep_machine: bool` records whether the line carried `--keep-machine`.
+    /// Why:
+    ///  A kept machine stays after the call for a caller that will use it again at once,
+    ///  while a call without it destroys its machine as soon as its logs are on this machine.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// readonly keepMachine: boolean;
+    /// ```
+    pub keep_machine: bool,
 }
 
 /// What:
@@ -523,6 +550,22 @@ fn quoted_words_of(words: &[String]) -> String {
 /// ```
 pub fn rented_gate_options_of(argv: &[String]) -> Result<RentedGateOptions, RentedMachineError> {
     let mut words: Vec<String> = argv.to_vec();
+    // What: `keep_machine` is true when any positional or flag scan word is `--keep-machine`.
+    // Why:  the bare flag asks the call to keep its machine and carries no value.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const keepMachine = words.includes('--keep-machine');
+    // ```
+    let keep_machine: bool = words.iter().any(|word| return word == KEEP_MACHINE_WORD);
+    // What: `.retain(...)` removes every `--keep-machine` word from the list.
+    // Why:  the remaining words are the flags with values, step and machine name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // words = words.filter((word) => word !== '--keep-machine');
+    // ```
+    words.retain(|word| return word != KEEP_MACHINE_WORD);
     let prefix: NamedValue = take_flag_value(&mut words, PREFIX_WORD)?;
     let flavor: NamedValue = take_flag_value(&mut words, FLAVOR_WORD)?;
     let deadline: NamedValue = take_flag_value(&mut words, CHECKS_DEADLINE_WORD)?;
@@ -668,6 +711,7 @@ pub fn rented_gate_options_of(argv: &[String]) -> Result<RentedGateOptions, Rent
         name,
         flavor: flavor_value,
         checks_deadline_seconds,
+        keep_machine,
     });
 }
 

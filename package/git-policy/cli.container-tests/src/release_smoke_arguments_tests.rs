@@ -11,9 +11,13 @@ fn fixture() -> Value {
     let path: PathBuf = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("fixtures/release-smoke-arguments/arguments.json");
     // `read` returns the fixture bytes or a panic explaining the path.
-    let bytes: Vec<u8> = std::fs::read(path.as_path()).expect("arguments fixture is readable");
-    // `from_slice` parses the fixture JSON.
-    return serde_json::from_slice(&bytes).expect("arguments fixture is valid JSON");
+    let text: String =
+        std::fs::read_to_string(path.as_path()).expect("arguments fixture is readable");
+    // Only the program's name in the usage line is translated.
+    // The recorded text stays as the TypeScript printed it.
+    let named: String = text.replace("usage: native-release-smoke.ts ", "usage: release_smoke ");
+    // `from_str` parses the fixture JSON.
+    return serde_json::from_str(named.as_str()).expect("arguments fixture is valid JSON");
 }
 
 /// Converts a JSON string array into the owned argument vector under test.
@@ -130,6 +134,6 @@ fn a_repeated_way_in_is_a_misuse_with_the_usage_line() {
             .contains("name one of --binary and --archive, and one only")
     );
     assert!(error.message().ends_with(
-        "usage: native-release-smoke.ts (--binary <path> | --archive <path>) [--version <release>]"
+        "usage: release_smoke (--binary <path> | --archive <path>) [--version <release>]"
     ));
 }

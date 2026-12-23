@@ -70,7 +70,8 @@ The rule of a source folder with one target is read from the moved tree too.
 That folder sends every file of it to its one target,
 so a file no row places and standing in a folder some source folder's one target names
 is placed in the folder it stands in.
-`bin/native-source-folder-placement.ts` reads the same rule for the move,
+`the_whole_folder_the_file_stands_in` in `package/git-policy/cli.container-tests/src/source_placement_reading_where_a_file_stands.rs`
+reads the same rule for the move,
 which is what makes a second sweep of a moved tree find such a folder's files at their target
 instead of refusing each one.
 
@@ -269,12 +270,12 @@ when a row holds no sentence of what its folder holds,
 and when that sentence is more than one sentence of one line,
 begins `To be named`,
 or only repeats the folder's name in other words.
-The check is `bin/the-group-of-each-target-folder.ts`,
-and its cases are in `bin/the-group-of-each-target-folder.unit.test.ts`,
+The check is `findings_of_the_group` in `package/git-policy/cli.container-tests/src/source_groups_group_check.rs`,
+and its cases are in
+`package/git-policy/cli.container-tests/tests/source_groups_corpus_support/source_groups_typescript_group_cases.rs`,
 whose eleven planted faults show each refusal by name.
 The command is:
-`pants --no-pantsd export-codegen //package/git-policy/cli:test.unit --`
-followed by `package/git-policy/cli/bin/the-group-of-each-target-folder.unit.test.ts`.
+`pants --no-pantsd run //package/git-policy/cli.container-tests:test.selected -- source_groups_reference_corpus`.
 
 The uses between the shelves this file makes,
 the shelves that use each other,
@@ -291,8 +292,9 @@ and a command naming it answers that it is not in this crate.
 A move keyed by the file reads the target folder from the file's own row in this data,
 never from a word typed at the command,
 so a move can disagree with no row.
-The task is `native:move:source-file`,
-and `bin/native-move-source-file.ts` is the tool behind it:
+The task is `native.move.source-file`,
+and `package/git-policy/cli.container-tests/src/bin/apply_source_move_source_file.rs` is the tool behind it
+(`package/git-policy/cli.container-tests/src/bin/apply_source_move_every_source_file.rs` for `native.move.every-source-file`):
 `--file <path under src/>` names the files of one folder,
 and `--every-file` moves every file that does not stand in the folder its row names,
 which is what a person runs after rows merge.
@@ -333,7 +335,7 @@ and where they differ:
   and the folders after it are left where they stand;
 - a line of the allow list whose ends the move does not carry is kept as it stands by both forms:
   the folders it names land where they landed,
-  and `bin/native-source-folder-move.ts`'s `lineMayStand` is that rule once for both.
+  and `line_may_stand` in `package/git-policy/cli.container-tests/src/source_move_allow_proof.rs` is that rule once for both.
 
 ## What reads these files
 

@@ -57,6 +57,43 @@ fn a_line_the_tool_cannot_read_refuses_the_whole_list() {
     run_tree_case("links", "write-unreadable-line-refuses-list");
 }
 
+/// The read error writes no link and leaves the fixture tree as it stood.
+#[test]
+fn a_line_the_tool_cannot_read_writes_no_link_and_the_tree_stands() {
+    // What: The captured case record.
+    // Why: It names the fixture tree and the request that refuses the list.
+    let case = super::source_groups_fixture_tree::read_case(
+        "links",
+        "write-unreadable-line-refuses-list",
+    );
+    // What: The disposable fixture tree.
+    // Why: The writer must leave every file and link of it unchanged.
+    let (_temporary, root) =
+        super::source_groups_fixture_tree::materialize_case(
+            "links",
+            "write-unreadable-line-refuses-list",
+            &case,
+        );
+    // What: The tree before the refused write.
+    // Why: The snapshot after the error must equal this one.
+    let before = super::source_groups_fixture_tree::snapshot_tree(&root);
+    // What: The read error of the unreadable list line.
+    // Why: The old case asserted its class name and that no link was written.
+    let error = git_policy_cli_container_tests::source_groups_write_uses_links::write_uses_links(
+        &root, None, false,
+    )
+    .expect_err("an unreadable list line refuses the whole list");
+    assert_eq!(error.name(), "FolderRuleListError");
+    // What: The tree after the refused write.
+    // Why: A refusal before any write leaves every file and link as it stood.
+    let after = super::source_groups_fixture_tree::snapshot_tree(&root);
+    assert_eq!(after, before, "the refused write leaves the tree as it stood");
+    assert!(
+        std::fs::symlink_metadata(root.join("src/native/alpha/uses")).is_err(),
+        "no uses link folder stands for alpha"
+    );
+}
+
 #[test]
 fn an_entry_whose_link_already_stands_has_its_line_closed() {
     run_tree_case("links", "write-desired-link-already-stands");

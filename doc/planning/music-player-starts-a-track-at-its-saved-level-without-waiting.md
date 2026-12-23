@@ -27,6 +27,12 @@ rechecked on 2026-12-22):
   "Every track,
   preferring what can start next,
   evicting at memory bonds."
+- On caching in general:
+  "We're supposed to measure and cache on disk and cache in memory aggressively and only evict what doesn't fit."
+- On the memory limit:
+  "Add a setting to the music player to allow users to tune the mem limit",
+  set with "Minus and plus buttons,
+  plus allow putting in a number."
 - On a gain that arrives after the start:
   "smooth out the level change so it's max 1dB/s".
 
@@ -112,6 +118,31 @@ The cache design measured one read of 4,500 tracks at 13 ms on a hard drive and 
 (`doc/planning/music-player-peak-cache-privacy-design.md:497`).
 It has not been measured on a phone.
 
+## The cache itself in memory
+
+Both apps also hold the cache's own records in memory:
+`Library::preload` runs at idle,
+after the first screen and the gains of the tracks that can start next.
+Neither app calls it today.
+
+- One read serves both:
+  the rest of the table is filled from the records `preload` brought in.
+- Later page reads,
+  Search results and the analysis then find their records in memory.
+- `preload` reads nothing today when the records do not all fit.
+  It changes to hold as many as fit.
+
+## The memory limit is a setting
+
+Settings on both apps lets people change the cap for the table and the cache together
+(`package/music-player/design/decisions.md`,
+D144).
+Automatic is the default and is the cap named in the section on the table.
+A change applies while the app runs:
+`truepeak-core` takes a new cap for an open cache and its table,
+evicts what no longer fits,
+and `preload` fills what a higher cap allows.
+
 ## How a late gain is applied
 
 The level moves in even steps of decibels,
@@ -134,16 +165,20 @@ One piece of code in `truepeak-core` does it for both apps.
 
 1.  `load` reads the table.
     It does not touch the gain of the track still playing.
-2.  On a miss it asks the cache for the saved gain while the file opens,
-    without measuring and without delaying anything.
+2.  On a miss it asks for the gain while the file opens,
+    without delaying anything:
+    the cache first,
+    and a measurement when the cache has nothing.
     An answer that is there by the native load is used.
+    Quick skips through unmeasured tracks may each start a measurement.
+    That is fine:
+    each result is saved,
+    and the analysis would do the same work later.
 3.  The starting gain travels with the load:
     `nativeEngineLoad`,
     `Engine::load` and `Command::Load` each take it.
     The worker stores it after it closes the old output and before it starts the new one.
-4.  When the start had no saved gain,
-    today's measuring call runs,
-    and its result goes through the same command queue as the load.
+4.  A gain that arrives after the native load goes through the same command queue as the load.
     Written directly,
     as today,
     it could land before the worker handles the load,
@@ -189,11 +224,10 @@ because samples already in the ring are not changed.
 - A lower start for unmeasured tracks (problem 5).
   Until then,
   an unmeasured track that peaks over full scale still passes the ceiling until it is measured.
-- Measuring the next track ahead of the others.
+- Moving the next track to the front of the analysis.
+  The analysis already measures every new file right after a library loads.
 - Drawing the shuffle pick early,
   which a table of every track makes unnecessary.
-- `Cache::preload` and the plan lines about it.
-  The table does not use them.
 - A release.
 
 ## Checks
@@ -208,6 +242,9 @@ because samples already in the ring are not changed.
   up or down and at every sample rate,
   it ends exactly at the measured gain,
   and a new track is not affected by the change of the one before.
+- `preload`:
+  a page read after it touches no file,
+  and records that do not all fit are held as far as they fit.
 - Android worker:
   a load's starting gain is in force before the first new sample,
   the old track's gain is unchanged until then,

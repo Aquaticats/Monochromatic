@@ -1,5 +1,5 @@
 //! What one rented gate's call answers: the whole gate's status and one line
-//! for each of the three checks, read from the checks' own log marks.
+//! for each of the checks, read from the checks' own log marks.
 
 use crate::remote_verdict_script_constants::{
     CHECK_END_MARK,
@@ -119,7 +119,7 @@ fn answer_line_of(
     };
 }
 
-/// The answer lines of all three checks and whether every one passed.
+/// The answer lines of every check and whether every one passed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChecksAnswerLines {
     /// The lines to print, in script order.

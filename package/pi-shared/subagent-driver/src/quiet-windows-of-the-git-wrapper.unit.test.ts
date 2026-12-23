@@ -101,8 +101,8 @@ function declarationOf({ name, }: { readonly name: string },): string {
 
  The wrapper's source folders hold `uses/` folders of links to the folders their code uses (`AGENTS.md` rules `LYD` and `LYL`), so a
  walk that followed a link would read one file again under every chain of them, and the sentence this control writes on a tree it
- cannot read would name files the tree does not hold. The wrapper's own walk, `sourceTreeFiles`, keeps the same rule for the same
- reason (`package/git-policy/cli/bin/source-tree-files.ts`).
+ cannot read would name files the tree does not hold. The wrapper's own walk, `source_tree_files`, keeps the same rule for the
+ same reason (`package/git-policy/cli.container-tests/src/source_placement_reading_the_source_tree.rs`).
 
  @param folder - absolute path of the folder to walk
 

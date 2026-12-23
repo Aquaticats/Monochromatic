@@ -236,11 +236,11 @@ fn refusal_messages_match_the_typescript_sentences() {
     // ```
     assert_eq!(
         BtrfsHostCommandError::Usage.message(),
-        String::from("usage: native-test-host-btrfs.ts <program> [words...]")
+        String::from("usage: run_btrfs_host_tests <program> [words...]")
     );
     assert_eq!(
         usage_message(),
-        "usage: native-test-host-btrfs.ts <program> [words...]"
+        "usage: run_btrfs_host_tests <program> [words...]"
     );
     // What: build a failed start from a missing-path operating system error.
     // Why:  Node reports the start refusal as `spawn <program> ENOENT`.

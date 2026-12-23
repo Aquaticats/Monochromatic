@@ -1,15 +1,17 @@
 //! What:
 //!  The expectations a check's task name gives,
-//!  the unit test files a package holds and the count of suite pass lines in a check's output.
+//!  the unit test files a package holds,
+//!  the count of suite pass lines in a check's output and the nextest summary lines a Rust package prints.
 //! Why:
 //!  A passing check prints what it ran,
-//!  and its task name decides which package's unit test files its output is held against.
+//!  and its task name decides which package's unit test files or nextest summary lines its output is held against.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! await expectationOfTask({ task, worktree });
 //! await unitTestFilesOf({ packageDirectory });
 //! suitePassCountOf({ output });
+//! nextestSummariesOf({ output });
 //! ```
 
 /// Import the marker search's path probe and kinds.
@@ -208,6 +210,18 @@ pub(crate) const STAMP_CLOSES: &str = "] ";
 /// const passTag = ' [PASS] ';
 /// ```
 const PASS_TAG: &str = " [PASS] ";
+/// The marker a nextest summary line opens with.
+///
+/// What:
+///     `NEXTEST_SUMMARY_MARK` is the borrowed text `Summary [`.
+/// Why:
+///     each nextest run prints this marker before its duration and test counts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const nextestSummaryMark = 'Summary [';
+/// ```
+const NEXTEST_SUMMARY_MARK: &str = "Summary [";
 /// The prefix that marks a task path inside the checkout.
 ///
 /// What:
@@ -657,4 +671,213 @@ pub fn suite_pass_count_of(output: &str) -> usize {
         }
     }
     return count;
+}
+
+/// The counts one nextest summary line reports for its run.
+///
+/// What:
+///     `NextestRunSummary` owns the number of tests a run started and the number it passed.
+///     Its sibling a tuple would hide which number is which.
+/// Why:
+///     a passing Rust package's unit test check must prove its nextest runs ran tests and passed them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type NextestRunSummary = { testsRun: number; passed: number };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct NextestRunSummary {
+    /// How many tests the run started.
+    pub tests_run: usize,
+    /// How many of those tests passed.
+    pub passed: usize,
+}
+
+/// Whether one package folder holds a Cargo manifest, which marks a Rust package.
+///
+/// What:
+///     joins `Cargo.toml` under the package directory and asks whether that path is present.
+/// Why:
+///     a Rust package's unit tests print nextest summaries, while a TypeScript package's print suite lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function packageHoldsRustManifest({ packageDirectory }): Promise<boolean> {
+///   return (await pathKindOf({ path: join(packageDirectory, 'Cargo.toml') })) !== 'missing';
+/// }
+/// ```
+pub fn package_holds_rust_manifest(package_directory: &str) -> Result<bool, NativeGateError> {
+    // What: `Path::new(...).join(...)` builds the manifest path below the package folder.
+    // Why:  Cargo writes its manifest under that fixed name.
+    let manifest_path: PathBuf = Path::new(package_directory).join("Cargo.toml");
+    // What: `path_kind_of` answers whether that manifest is there.
+    // Why:  a missing manifest leaves the package to the TypeScript unit test expectation.
+    let kind: PathKind = path_kind_of(manifest_path.as_path())?;
+    // What: `kind != PathKind::Missing` is true for any present manifest path.
+    // Why:  a Rust package prints nextest summaries.
+    return Ok(kind != PathKind::Missing);
+}
+
+/// Parse one whole-number count a nextest summary prints.
+///
+/// What:
+///     checks that the token holds only ASCII digits and parses it as a `usize`.
+///     Its sibling `u64` would need a cast to compare with slice lengths.
+/// Why:
+///     a count that is not a whole number is no evidence of a test run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function wholeCountOf({ text }): number | null {
+///   return /^\d+$/.test(text) ? Number(text) : null;
+/// }
+/// ```
+fn whole_count_of(text: &str) -> Option<usize> {
+    // What: `text.is_empty()` rejects an empty token.
+    // Why:  no digits means no count.
+    if text.is_empty() {
+        // What: `None` says this token is no whole count.
+        // Why:  an empty token cannot be a count.
+        return None;
+    }
+    // What: `text.chars().all(...)` checks every character is an ASCII digit.
+    // Why:  nextest prints counts as digits and nothing else.
+    if !text.chars().all(|character| return character.is_ascii_digit()) {
+        // What: `None` says this token is no whole count.
+        // Why:  only digits form a count.
+        return None;
+    }
+    // What: `.parse::<usize>()` converts the digits into a count and `.ok()` turns failure into `None`.
+    // Why:  a value too wide for the count type is no proof of a run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return Number.parseInt(text, 10);
+    // ```
+    return text.parse::<usize>().ok();
+}
+
+/// Read every whole nextest summary line one check's output holds.
+///
+/// What:
+///     for each line holding `Summary [`,
+///     reads the text after `] `,
+///     takes the count before ` test run:` or ` tests run:`,
+///     and the count before ` passed` after it,
+///     keeping one record per complete summary line.
+///     Its sibling a count alone would not say whether a run passed every test it started.
+/// Why:
+///     nextest prints one summary line per run, and a check's log must report the tests it ran.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function nextestSummariesOf({ output }): NextestRunSummary[] {
+///   const summaries = [];
+///   for (const line of output.split('\n')) {
+///     const summaryAt = line.indexOf('Summary [');
+///     if (summaryAt === -1) continue;
+///     const afterMark = line.slice(summaryAt + 'Summary ['.length);
+///     const bracketAt = afterMark.indexOf('] ');
+///     if (bracketAt === -1) continue;
+///     const counts = afterMark.slice(bracketAt + 2);
+///     const runAt = counts.indexOf(' run: ');
+///     if (runAt === -1) continue;
+///     const runWords = counts.slice(0, runAt).trim().split(/\s+/);
+///     if (runWords.length !== 2 || !['test', 'tests'].includes(runWords[1])) continue;
+///     const testsRun = wholeCountOf({ text: runWords[0] });
+///     if (testsRun === null) continue;
+///     const passedWords = counts.slice(runAt + ' run: '.length).trim().split(/\s+/);
+///     if (passedWords.length < 2 || passedWords[1].replace(/,+$/, '') !== 'passed') continue;
+///     const passed = wholeCountOf({ text: passedWords[0] });
+///     if (passed === null) continue;
+///     summaries.push({ testsRun, passed });
+///   }
+///   return summaries;
+/// }
+/// ```
+pub fn nextest_summaries_of(output: &str) -> Vec<NextestRunSummary> {
+    // What: `Vec::new` collects one summary record per complete nextest summary line.
+    // Why:  the caller checks every run and adds up the tests they report.
+    let mut summaries: Vec<NextestRunSummary> = Vec::new();
+    for line in output.split('\n') {
+        // What: `line.find(...)` locates nextest's summary marker in this line.
+        // Why:  ordinary check output holds other lines that are not summaries.
+        let Some(summary_at) = line.find(NEXTEST_SUMMARY_MARK) else {
+            // What: `continue` skips a line that holds no summary marker.
+            // Why:  only summary lines report the tests a run started and passed.
+            continue;
+        };
+        // What: slicing after the marker leaves the duration and counts.
+        // Why:  the counts follow the duration's closing bracket.
+        let after_mark: &str = &line[summary_at + NEXTEST_SUMMARY_MARK.len()..];
+        // What: `after_mark.find("] ")` finds where the duration closes.
+        // Why:  a line without that close holds no complete summary.
+        let Some(bracket_at) = after_mark.find("] ") else {
+            // What: `continue` skips a truncated summary line.
+            // Why:  no counts follow a missing duration close.
+            continue;
+        };
+        // What: `counts` is the text after the duration bracket.
+        // Why:  it begins with the tests-run count and then the passed count.
+        let counts: &str = &after_mark[bracket_at + "] ".len()..];
+        // What: `counts.find(" run: ")` splits the run count from what it reports.
+        // Why:  nextest writes `N test run: M passed` or `N tests run: M passed`.
+        let Some(run_at) = counts.find(" run: ") else {
+            // What: `continue` skips a summary line with no run count.
+            // Why:  a partial summary proves no run.
+            continue;
+        };
+        // What: `run_words` holds the words before ` run:`.
+        // Why:  `N test` or `N tests` is two words and the first is the count.
+        let run_words: Vec<&str> = counts[..run_at].split_whitespace().collect();
+        if run_words.len() != 2 {
+            // What: `continue` skips a run count of another shape.
+            // Why:  nextest's shape is one count word and one test word.
+            continue;
+        }
+        if run_words[1] != "test" && run_words[1] != "tests" {
+            // What: `continue` skips a count not followed by test or tests.
+            // Why:  only those words name a nextest test count.
+            continue;
+        }
+        // What: `whole_count_of` reads the number of tests the run started.
+        // Why:  a summary with no readable count is no proof of a run.
+        let Some(tests_run) = whole_count_of(run_words[0]) else {
+            // What: `continue` skips a summary whose run count is unreadable.
+            // Why:  a malformed count proves no run.
+            continue;
+        };
+        // What: `after_run` is the text following ` run: `.
+        // Why:  it begins with the passed count and the word `passed`.
+        let after_run: &str = &counts[run_at + " run: ".len()..];
+        // What: `passed_words` holds the words after ` run: `.
+        // Why:  the count and `passed` open the list of status counts.
+        let passed_words: Vec<&str> = after_run.split_whitespace().collect();
+        if passed_words.len() < 2 {
+            // What: `continue` skips a summary with no passed count.
+            // Why:  nextest's summary always opens with a passed count.
+            continue;
+        }
+        // What: `.trim_end_matches(',')` drops the comma nextest writes after the passed count when other counts follow.
+        // Why:  nextest writes `1 passed, 1531 skipped` for a run with skipped tests.
+        if passed_words[1].trim_end_matches(',') != "passed" {
+            // What: `continue` skips a summary not naming passed tests.
+            // Why:  the reader only compares a passed count with tests run.
+            continue;
+        }
+        // What: `whole_count_of` reads the number of tests the run passed.
+        // Why:  the caller compares it with the tests the run started.
+        let Some(passed) = whole_count_of(passed_words[0]) else {
+            // What: `continue` skips a summary whose passed count is unreadable.
+            // Why:  a malformed count proves no pass.
+            continue;
+        };
+        // What: `.push(NextestRunSummary { ... })` records this run's counts.
+        // Why:  the caller checks each summary and adds them up.
+        summaries.push(NextestRunSummary {
+            tests_run,
+            passed,
+        });
+    }
+    return summaries;
 }

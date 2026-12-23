@@ -245,7 +245,7 @@ and the new worktree's bytes equal Git's own checkout's.
 
 Arm one is the machine's own fixture root,
 which this preparation makes on a loop-backed btrfs image
-(`RENTED_BTRFS_ROOT` in `bin/native-rented-machine-prepare.ts`,
+(`RENTED_BTRFS_ROOT` in `package/git-policy/cli.container-tests/src/remote_prepare_machine_constants.rs`,
 exported to the action as `CLI_GIT_TEST_ROOT`):
 a root that can make subvolumes and can reflink a file.
 Arm two is a fixture root this round made on the machine,

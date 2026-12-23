@@ -3032,44 +3032,6 @@
         "version": "26.6.12"
       }
     },
-    "package/git-policy/cli": {
-      "@monochromatic-dev/async-time-core": {
-        "kind": "workspace",
-        "path": "package/async-time/core"
-      },
-      "@monochromatic-dev/caught-value-core": {
-        "kind": "workspace",
-        "path": "package/caught-value/core"
-      },
-      "@monochromatic-dev/config-typescript": {
-        "kind": "workspace",
-        "path": "package/config/typescript"
-      },
-      "@monochromatic-dev/mutation-test-cli-cargo-mutants": {
-        "kind": "workspace",
-        "path": "package/mutation-test/cli-cargo-mutants"
-      },
-      "@monochromatic-dev/test-container-core": {
-        "kind": "workspace",
-        "path": "package/test-container/core"
-      },
-      "@monochromatic-dev/test-harness-core": {
-        "kind": "workspace",
-        "path": "package/test-harness/core"
-      },
-      "@monochromatic-dev/test-harness-core-matrix": {
-        "kind": "workspace",
-        "path": "package/test-harness/core-matrix"
-      },
-      "@monochromatic-dev/type-guard-core": {
-        "kind": "workspace",
-        "path": "package/type-guard/core"
-      },
-      "@types/node": {
-        "kind": "store",
-        "version": "26.6.12"
-      }
-    },
     "package/hardware-error/watch": {
       "@monochromatic-dev/config-typescript": {
         "kind": "workspace",

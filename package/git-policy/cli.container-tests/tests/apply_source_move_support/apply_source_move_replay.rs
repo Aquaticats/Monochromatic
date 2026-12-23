@@ -208,7 +208,13 @@ fn run_case(
     let arguments: Vec<String> = resolved_arguments(&case, root.as_str(), strip_every_file);
     let mut command: Command = Command::new(binary);
     command.args(arguments.as_slice());
-    command.current_dir(fixture.path());
+    // What: The folder the command starts in.
+    // Why: One case starts below the repository root to prove the Git guard runs at the root.
+    let start_folder: PathBuf = match case.get("cwd").and_then(Value::as_str) {
+        Some(relative) => fixture.path().join(relative),
+        None => fixture.path().to_path_buf(),
+    };
+    command.current_dir(start_folder);
     // What: The isolated environment the command child receives.
     // Why: The stand-in Git is first on PATH while HOME,
     // runtime and bus are isolated from the user's session.
@@ -240,7 +246,10 @@ fn run_case(
             // command.env(key, value);
             // ```
             let text: &str = value.as_str().expect("case environment value is text");
-            command.env(key, text);
+            // What: The environment value with the disposable root substituted.
+            // Why: A case that names the fixture root must reach the materialized folder.
+            let resolved: String = text.replace("<root>", root.as_str());
+            command.env(key, resolved);
         }
     }
     // What: The finished command output.

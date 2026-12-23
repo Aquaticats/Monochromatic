@@ -52,55 +52,39 @@ Use a fresh run for verification because a running guard retains the source it c
 
 The [current Rust port](../planning/git-wrapper-rust-port-current-work.md) covers all of issue 6360.
 The [original answer](../decision/git-wrapper-typescript-port-and-current-scope.md) includes the recommended choices.
-The release list guard is on Rust.
-The fuzz commands,
-installation,
-gate verdicts,
-container tests,
-test images,
-the download control and the TypeScript checks run through Rust on main as of `3b83afcb318`.
-Ten of the fifteen guest checks passed in Rust on real guests,
-and the repairs the others need are on `test/git-policy-cli-repair-the-zfs-doctor-guest-tests`
-([results](../planning/git-wrapper-rust-port-current-work.md)).
-Switch a check's `e2e.*` task when its Rust run has passed.
-The rented check and Clippy,
-the gate launch,
-the main tip gate and the release host controls run through Rust on main as of `f9eb30e8786`.
-One whole gate has to pass through the Rust launch before its TypeScript goes:
-the first one ran to its end with five failing tests,
-which are repaired.
-The rented test,
-gate,
-branch and destroy commands start Rust on `refactor/git-policy-cli-run-the-rented-gate-in-rust`,
-which merges after a run on a real machine.
-Still started as TypeScript:
-the guest checks and the mutation commands.
-Issues 7217 and 7218 close when a release carries their fixes and the installed root handler is updated.
-`test-native-container.ts` stays until the rented gate moves,
-because a test compares their steps.
-Before deleting a script,
-search the whole repository for its path,
-and run `//package/git-policy/cli:test.unit` and `//package/monorepo-task/core-exec:test.unit` before a merge.
-All required TypeScript seeds have passing reference reports.
-The retained commit checks now cover branch reachability and its value at recovery.
-The self-contained Rust image passed all three seeds with 37 passing and two skipped in each.
-Check the remaining imports and map each test to its Rust counterpart before retiring the reference.
-Check every other caller against the current graph and both sets of fixtures before its old source goes.
+No TypeScript is left in `package/git-policy` on `main` since `cae6a8f3166`.
+[What went and what its runs found](../planning/git-wrapper-rust-port-current-work.md) stands in the plan.
+Release `0.6.1-alpha.136` carries the fixes for issues 7217,
+7218,
+7227 and 7242,
+which are closed.
+The owner's computer runs it for the account and as root handler since 2026-12-22.
+A whole rented run of the same shipped code passed all 14,641 tests,
+Clippy and the type check.
+Still open:
+
+- The `checks` call of the rented gate has to pass on a fresh machine.
+  Its machine lacked the crates,
+  then disk space and time;
+  `b1ad819d6ea` repairs the last two.
+- The push check of `main` has to pass with the Rust tests it runs now.
+- [Issue 7138](https://github.com/Aquaticats/Monochromatic/issues/7138):
+  a new worktree waits a minute or more while every file is recorded,
+  and a file a person saves before such a record ends can be lost when the add is interrupted.
+  `fix/git-policy-cli-compare-an-interrupted-add-with-a-fresh-copy` works on both
+  ([plan](../planning/cli-git-what-to-keep-when-a-zfs-add-stops-before-the-pointer-exchange.md)).
+  Its guest arms have to run before it merges.
+- [Issue 7249](https://github.com/Aquaticats/Monochromatic/issues/7249) in `mvm`:
+  `fix/mvm-cli-prove-the-libvirt-daemon-by-the-sockets-peer`.
+- [Issue 7197](https://github.com/Aquaticats/Monochromatic/issues/7197) closes when the commit service has backed up a linked worktree with a new LFS file.
+
+The next guest run of the checkout boot check should be one whole run,
+which also shows the repaired shutdown scene.
 Keep the separate mutation campaign hold and native platform holds.
-The Rust trace,
-placement,
-cycle,
-performance and concurrent commands reached main in `0b697af5a5f`.
-Finish checking the remaining command bindings against the programs their callers run.
-The integrated workload families in `d2cc40ed300` use a shared client and process tracker.
-The rebuilt Git image passed all three seeds in both languages.
-Each checker reproduced the findings in all 111 observations from the other consumer.
+The four mutation tasks start Rust and have not started a container from there yet.
 Keep the unexplained service timeout separate from the retained scratch files.
 Keep the reference cases byte-exact,
 including the line endings in the recorded manifests.
-`package/linter/monochromatic-lint` imports TypeScript from the wrapper's `bin` folder.
-When those imports go,
-keep `asset/readme/*.ts` in the `include` list of its `tsconfig.json`.
 When issue 6360 is done,
 tell the session that [records the README terminals](readme-terminal-recordings.md),
 which records `package/git-policy/cli` only after that.

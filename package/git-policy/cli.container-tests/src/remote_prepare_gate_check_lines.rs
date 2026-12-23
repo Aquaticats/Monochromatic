@@ -108,7 +108,7 @@ pub fn mark_line_of(mark: &str) -> String {
 }
 
 /// What:
-///  `checks_start_lines_of` returns the lines starting the three checks detached inside the script.
+///  `checks_start_lines_of` returns the lines starting the checks detached inside the script.
 /// Why:
 ///  The gate runs beside the checks,
 ///  and each check's own caught status prints its mark even when red.

@@ -24,6 +24,23 @@
 /// ```
 use git_policy_cli_container_tests::fresh_build_command::parse_build_fresh_words;
 
+/// Import the rented action words and builders.
+///
+/// What:
+///     `RentedAction`, `cargo_words_of` and `action_words_line_of`
+///     build the cargo lines the local BUILD tasks repeat.
+/// Why:
+///     the BUILD targets and the rented actions must name one cargo line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RentedAction, cargoWordsOf, actionWordsLineOf } from './native-rented-machine-command.ts';
+/// ```
+use git_policy_cli_container_tests::remote_machine_action_words::{
+    RentedAction,
+    cargo_words_of,
+};
+
 /// Import the supervisor's bounded captured run for the CLI binary.
 ///
 /// What:
@@ -139,6 +156,33 @@ fn target_words_of(target_name: &str) -> Vec<String> {
         Some(index) => &lines[start..index],
         None => &lines[start..],
     };
+    // `command_line` is a `run_shell_command` target's command field.
+    let command_line: Option<&&str> = block
+        .iter()
+        .find(|line| return line.trim().starts_with("command="));
+    if let Some(found) = command_line {
+        // `raw_command` is the JSON string after `command=`, trimmed.
+        let raw_command: &str = found
+            .split_once("command=")
+            .expect("command line holds command=")
+            .1
+            .trim();
+        // `command_text` drops the Pants trailing comma.
+        let command_text: &str = raw_command.strip_suffix(',').unwrap_or(raw_command);
+        // `command` is the parsed shell command string.
+        let command: String = serde_json::from_str(command_text).expect("command is JSON string");
+        // `after_exec` drops the leading `exec ` when present.
+        let after_exec: &str = command.strip_prefix("exec ").unwrap_or(command.as_str());
+        // `words` splits the command text on single spaces.
+        let mut words: Vec<String> = after_exec
+            .split(' ')
+            .map(|word| return word.to_owned())
+            .collect();
+        if words.last().map(String::as_str) == Some("\"$@\"") {
+            let _dropped = words.pop();
+        }
+        return words;
+    }
     // `runnable_line` is the target's runnable line.
     let runnable_line: &&str = block
         .iter()
@@ -330,4 +374,163 @@ fn build_task_words_and_proof_step_order_match_captured_cases() {
             );
         }
     }
+}
+
+/// What:
+///  Checks each local crate task's BUILD words equal the rented action's cargo words.
+/// Why:
+///  a drifted copy would make a rented machine check something the local task does not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(targetWordsOf('native.check')[0]).toBe('cargo');
+/// expect(cargoWordsOf('check')).toEqual(targetWordsOf('native.check'));
+/// ```
+#[test]
+fn local_cargo_tasks_match_the_rented_actions_cargo_words() {
+    for (target, action) in [
+        ("native.check", RentedAction::Check),
+        ("native.clippy", RentedAction::Clippy),
+        ("native.test.host", RentedAction::Test),
+        ("native.test.binary.host", RentedAction::TestBinary),
+    ] {
+        // `local` is the BUILD target's runnable and arguments.
+        let local: Vec<String> = target_words_of(target);
+        assert_eq!(local.first().map(String::as_str), Some("cargo"), "{target}");
+        assert_eq!(local, cargo_words_of(action, &[]), "{target}");
+    }
+}
+
+/// What:
+///  Checks each rented BUILD task starts cargo with the Rust program and its action word.
+/// Why:
+///  a task that hands a different action word runs the wrong thing on the machine.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(taskRunWordsOf({ task: 'native:rented:test' })).toEqual([...WORDS_THAT_START_THE_RUST_PROGRAM, 'test']);
+/// ```
+#[test]
+fn rented_build_tasks_run_the_manage_remote_machine_program_with_their_action() {
+    // `program_words` are the cargo command words before the action word.
+    let program_words: [&str; 10] = [
+        "cargo",
+        "run",
+        "--locked",
+        "--offline",
+        "--quiet",
+        "--manifest-path",
+        "../cli.container-tests/Cargo.toml",
+        "--bin",
+        "manage_remote_machine",
+        "--",
+    ];
+    for (target, action) in [
+        ("native.rented.check", "check"),
+        ("native.rented.clippy", "clippy"),
+        ("native.rented.test", "test"),
+        ("native.rented.test.binary", "test-binary"),
+        ("native.rented.destroy", "destroy"),
+    ] {
+        // `actual` is the BUILD target's command words.
+        let actual: Vec<String> = target_words_of(target);
+        // `expected` is the fixed program words followed by the action word.
+        let mut expected: Vec<String> = program_words
+            .iter()
+            .map(|word| return (*word).to_owned())
+            .collect();
+        expected.push(action.to_owned());
+        assert_eq!(actual, expected, "{target}");
+    }
+}
+
+/// What:
+///  Returns the target-selection flags and named targets of a cargo line.
+/// Why:
+///  two lines run the same population only when their selected targets agree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function targetSelectionOf(words) { ... }
+/// ```
+fn target_selection_of(words: &[String]) -> Vec<String> {
+    // `flags` names every target-selection word cargo nextest accepts.
+    let flags: [&str; 10] = [
+        "--all-targets", "--bench", "--benches", "--bin", "--bins", "--example", "--examples",
+        "--lib", "--test", "--tests",
+    ];
+    // `named_flags` are the selection flags followed by one target name.
+    let named_flags: [&str; 4] = ["--bench", "--bin", "--example", "--test"];
+    // `selection` collects the target-selection words in line order.
+    let mut selection: Vec<String> = Vec::new();
+    for (index, word) in words.iter().enumerate() {
+        if !flags.contains(&word.as_str()) {
+            continue;
+        }
+        selection.push(word.clone());
+        if !named_flags.contains(&word.as_str()) {
+            continue;
+        }
+        if let Some(name) = words.get(index.saturating_add(1)) {
+            selection.push(name.clone());
+        }
+    }
+    return selection;
+}
+
+/// What:
+///  Returns the words a shell task hands the command after its first `--`.
+/// Why:
+///  the btrfs host task runs a Rust runner whose own cargo line is after that separator.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function commandAfterTheRunner(words) { return words.slice(words.indexOf('--') + 1); }
+/// ```
+fn command_after_the_runner(words: &[String]) -> Vec<String> {
+    // `at` is the position of the first `--` separator.
+    let at: usize = words
+        .iter()
+        .position(|word| return word == "--")
+        .expect("line starts a command after --");
+    return words[at.saturating_add(1)..].to_vec();
+}
+
+/// What:
+///  Checks the guest archive selects every target the btrfs host task runs.
+/// Why:
+///  a narrower archive would leave the executable's controls out of a guest while the host runs them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(targetSelectionOf(taskRunWordsOf({ task: 'native:test:archive' }))).toEqual(targetSelectionOf(commandAfterTheRunner(taskRunWordsOf({ task: 'native:test:host:btrfs' }))));
+/// ```
+#[test]
+fn guest_archive_selects_the_same_targets_as_the_btrfs_host_task() {
+    // `archive_words` are the archive task's cargo words.
+    let archive_words: Vec<String> = target_words_of("native.test.archive");
+    // `btrfs_words` are the btrfs host task's shell command words.
+    let btrfs_words: Vec<String> = target_words_of("native.test.host.btrfs");
+    // `runner_words` are the cargo words after the Rust runner separator.
+    let runner_words: Vec<String> = command_after_the_runner(btrfs_words.as_slice());
+    assert_eq!(
+        target_selection_of(archive_words.as_slice()),
+        target_selection_of(runner_words.as_slice())
+    );
+}
+
+/// What:
+///  Checks the container step target runs the test container program name.
+/// Why:
+///  the gate's second step must invoke the container runner, not another binary.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(targetArgsOf({ target: '_native.test.container_step_1' })).toContain('run_test_container');
+/// ```
+#[test]
+fn container_step_target_runs_the_test_container_program() {
+    // `words` are the container step target's cargo words.
+    let words: Vec<String> = target_words_of("_native.test.container_step_1");
+    assert!(words.iter().any(|word| return word == "run_test_container"), "{words:?}");
 }

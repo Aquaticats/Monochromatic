@@ -4,7 +4,7 @@
 
  The versions and digests come from `chromapm.lock.json`, which owns the
  repository's tool pins, except the static `podman` release that
- `package/git-policy/cli/bin/native-rented-machine-preparation-downloaded-releases.ts`
+ `package/git-policy/cli.container-tests/src/remote_prepare_machine_constants.rs`
  already installs on its rented machines. Nothing here invents a version or
  a digest.
 

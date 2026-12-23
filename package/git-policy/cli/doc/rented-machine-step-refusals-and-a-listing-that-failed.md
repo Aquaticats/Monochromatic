@@ -68,11 +68,12 @@ and it offers these shapes:
 The names below are the record's.
 Since `bc6ca95ab1` (2026-12-01T21:01:50-05:00),
 each call names its own logs with a word of its own,
-`rented-action-<action>-<token>.log` and `rented-prepare-<token>.log` (`bin/native-rented-machine.ts`),
+`rented-action-<action>-<token>.log` and `rented-prepare-<token>.log`
+(`package/git-policy/cli.container-tests/src/remote_machine_log_names.rs`),
 so a `guest-push-<log>.log` carries that word too,
 and two calls of one machine share no name at all (issue 6863).
 
-- `bin/native-rented-machine-worktree-snapshot.ts` pushes the worktree's snapshot under `guest-push.log` (the `mvm push` step of `pushTheWorktreeSnapshot`).
+- `package/git-policy/cli.container-tests/src/remote_prepare_worktree_snapshot.rs` pushes the worktree's snapshot under `guest-push.log` (the `mvm push` step of `push_the_worktree_snapshot`).
 - `bin/mvm-guest-detached-script.ts` passes `guest-push-${log}.log` **twice** in one call,
   for the step file and for the launch file (`pushIntoSharedFolder`),
   and the file's own comment says both writes share it.
@@ -84,16 +85,15 @@ and two calls of one machine share no name at all (issue 6863).
   the `e2e/*-guest.ts` drivers pass `host-mvm-list.log`,
   `host-tar.log` and the like.
 - Across **calls** of the same task every one of those names is the same again:
-  the folder is `target/rented-machine-logs` (`DEFAULT_LOG_DIR`,
-  `bin/native-rented-machine.ts`),
+  the folder is `target/rented-machine-logs` (`default_log_dir` in
+  `package/git-policy/cli.container-tests/src/remote_machine_options.rs`),
   fixed for the worktree,
   so a later call of `native:rented:*` truncates every log an earlier call wrote.
 - No host log name is used by two different steps of one call except the two pushes of one detached script.
 
 ### Every caller that asks whether a machine is listed, and what it does with "not listed"
 
-- `bin/native-rented-machine.ts`,
-  `machineIsListed` (before this round):
+- before this round `machineIsListed` answered
   a boolean from `captureHostCommand({ command: 'mvm', args: [...backend, 'list'] })`,
   i.e. from standard output alone,
   so a listing whose command failed answered empty text and read as "not listed".
@@ -101,10 +101,11 @@ and two calls of one machine share no name at all (issue 6863).
   which on "not listed" printed `git-policy rented machine: making '<name>'` and ran the guest recipe's `create`;
   `main` is the caller of that,
   and nothing else in this package called it.
-  Since this round the question is `machineListing` in `bin/native-rented-machine-listing.ts` (section 4).
-- `e2e/doctor-zfs-route-guest.ts` (`create`),
-  `e2e/shutdown-unmount-guest.ts` (`create`) and `e2e/sanoid-coverage-guest.ts` (`create`,
-  through `runGateCommand`'s `stdout`) asked the same question their own way until issue 6848:
+  Since this round the question is `machine_listing` in
+  `package/git-policy/cli.container-tests/src/remote_machine_listing.rs` (section 4).
+- the doctor,
+  shutdown-unmount and sanoid guest drivers' `create` steps asked the same question their own way until issue 6848,
+  through `runGateCommand`'s `stdout` for the sanoid driver:
   each read the listing's standard output alone,
   each treated empty text as "not listed",
   and each then ran the recipe's `create`.
@@ -113,13 +114,18 @@ and two calls of one machine share no name at all (issue 6863).
   its tests and the record,
   so mending them was open work,
   and the shape `bin/` uses is what they adopted.
-  Since issue 6848 each of the three asks `machineListing({ chosen, backend })` in the same module,
+  Since issue 6848 each of the three asks `machine_listing` in the same module,
   and a listing that could not be read makes the step create nothing,
   refusing in the error class that driver already throws
   (`package/git-policy/cli/doc/what-a-guest-driver-does-with-a-listing-that-failed.md`).
-  `e2e/guest-drivers-ask-whether-their-guest-is-listed.unit.test.ts` holds the three answers of each driver,
-  against the package's stand-in `mvm`.
-- `bin/native-rented-machine-log-follow.ts` (`aPageOfTheLog`) and `peakMemoryOfTheMachine` also use `captureHostCommand`,
+  `package/git-policy/cli.e2e/tests/check_guest_doctor_cli_tests.rs`,
+  `package/git-policy/cli.e2e/tests/check_guest_shutdown_unmount_support/case_comparison.rs`
+  and `package/git-policy/cli.e2e/tests/guest_snapshot_schedule_cases/cli_create.rs`
+  hold the three answers of each driver,
+  against the native stand-ins under `package/git-policy/cli.e2e/src/bin/`.
+- `package/git-policy/cli.container-tests/src/remote_machine_log_follow.rs`
+  (`log_page_of` and `follow_guest_log`) and `package/git-policy/cli.container-tests/src/remote_machine_peak_memory.rs`
+  (`peak_memory_of_the_machine`) also read a host command's text,
   but ask what a command printed rather than which machines are listed.
 
 ## 2. The reproduction, made before the change
@@ -131,7 +137,10 @@ with no provider,
 machine or network reached.
 Kept whole in `keep/reproduction-before-the-change.txt`;
 the script is reproduced in `keep/reproduce-6829.ts`,
-and the two stand-ins are `package/git-policy/cli/bin/stand-in-mvm-for-tests.ts`.
+and the two stand-ins are the TypeScript stand-ins of that round,
+kept in that scratch folder;
+the Rust controls replay the cases with a scripted runner in
+`package/git-policy/cli.container-tests/tests/remote_machine_reference_cases/remote_machine_reference_support.rs`.
 
 The stand-in's failing answers are the record's own lines,
 copied out of its "Symptom" section:
@@ -239,19 +248,18 @@ which the per-call name would not.
 ## 4. The listing's three answers and what each caller does
 
 Rest on:
-`bin/native-rented-machine-listing.ts`,
-`bin/native-rented-machine.ts`,
+`package/git-policy/cli.container-tests/src/remote_machine_listing.rs`,
+`package/git-policy/cli.container-tests/src/remote_machine_create.rs`,
 and the controls of section 5.
 
-`machineListing({ chosen, backend })` asks the listing with `answerOfHostCommand` and answers one of:
+`machine_listing` in `package/git-policy/cli.container-tests/src/remote_machine_listing.rs`
+asks the listing through the program runner and answers one of:
 
-- `listed`:
+- `Listed`:
   the command exited 0 and a line of its standard output begins with the machine's name.
-  `makeTheMachineWhenNoneIsListed` prints `'<name>' is listed already, so this call uses it` and makes nothing.
-- `not-listed`:
+- `NotListed`:
   the command exited 0 and no line names it.
-  `makeTheMachineWhenNoneIsListed` prints `making '<name>'` and runs the recipe's `create`.
-- `unreadable`:
+- `Unreadable`:
   the command exited nonzero (or its bound stopped it,
   or it never ran).
   It carries the command as a person would type it (`mvm --backend ovh list`) and the last lines the command wrote,
@@ -259,7 +267,13 @@ and the controls of section 5.
   a silent failure is named as that (`it exited 1 and wrote nothing`,
   `it was stopped at its 120000 ms bound and wrote nothing`,
   `it never ran: …`).
-  `makeTheMachineWhenNoneIsListed` throws a `RentedMachineError` that reads
+
+`make_the_machine_when_none_is_listed` in `package/git-policy/cli.container-tests/src/remote_machine_create.rs`
+asks the machines of the round's prefix through `machines_of_the_prefix_listed`:
+
+- when the listing could not be read it refuses with a `RentedMachineError` built by
+  `refusal_of_a_listing_that_could_not_be_read`,
+  which reads
 
   ```text
   could not read whether 'zh-r1' stands, so this call created nothing: mvm --backend ovh list failed and said:
@@ -267,15 +281,21 @@ and the controls of section 5.
   Run the same call again when that listing answers: it makes the machine only when the listing was read and names none of that name.
   ```
 
-  and **no** `create` is started.
-  `main` awaits that call before anything else that reaches a machine,
-  so the whole call ends there;
-  the entry point prints the refusal and sets status 1.
+  and **no** `create` is started;
+- when its own name is listed it prints
+  `git-policy rented machine: '<name>' is listed already on the <backend> backend, so this call uses it` and makes nothing;
+- when another machine of the prefix stands it refuses with the sentence
+  `refusal_of_a_machine_of_the_prefix_standing` in
+  `package/git-policy/cli.container-tests/src/remote_machine_machines_of_a_round.rs`;
+- otherwise it prints `git-policy rented machine: making '<name>' on the <backend> backend`
+  and runs the recipe's `create`.
 
-The only caller this round had is `makeTheMachineWhenNoneIsListed`;
-the three `e2e` drivers of section 1 asked the same question another way and were left open.
-Since issue 6848 they ask this same question,
-and each of them throws the sentence of the `unreadable` case above,
+`main` waits for that call before anything else that reaches a machine,
+so the whole call ends there;
+the entry point prints the refusal and sets status 1.
+
+The three `e2e` drivers of section 1 ask `machine_listing` themselves
+and each throws the sentence of the `Unreadable` case above,
 in the error class it already throws,
 naming no `RentedMachineError` of their own.
 Which sentence each throws is written in
@@ -286,12 +306,17 @@ So a listing that could not be read makes all four callers create nothing.
 ## 5. Controls, red and green
 
 Rest on:
-`bin/mvm-guest-step-command.unit.test.ts` and `bin/native-rented-machine.unit.test.ts`,
-run with `mise run //package/git-policy/cli:test:unit -- <file>`,
-and on the stand-in `mvm` (and the stand-in `node` that stands for the recipe's `create` step) of `bin/stand-in-mvm-for-tests.ts`.
+`package/git-policy/cli.container-tests/tests/guest_script_cases/step_command.rs`
+and `package/git-policy/cli.container-tests/tests/remote_machine_reference_corpus.rs`,
+run with `pants --no-pantsd run //package/git-policy/cli.container-tests:test.selected -- <test filter>`,
+and on the scripted program runner in
+`package/git-policy/cli.container-tests/tests/remote_machine_reference_cases/remote_machine_reference_support.rs`
+(whose stand-in answers both `mvm` and the recipe's `node`).
 
-Each case runs its subject in a child whose `PATH` holds the stand-ins first and whose environment names no session place of this account,
-because the subject starts `mvm` itself and neither `PATH` nor the environment may be changed in the test's own process.
+Each Rust case replays its subject in process through the scripted program runner in
+`package/git-policy/cli.container-tests/tests/remote_machine_reference_cases/remote_machine_reference_support.rs`
+or the request closure in `guest_script_cases/step_command.rs`,
+so no test changes `PATH` or the environment of its own process.
 
 Added cases:
 
@@ -375,7 +400,7 @@ Rest on:
   no `error TS` line;
   `package/monorepo-task/core-exec`'s `tsc-filter --build` (now `tsrs-filter --build` since 2026-12-17) reports no file count (the type checker gives none without `--extendedDiagnostics`).
 - `mise run //package/git-policy/cli:lint:oxlint` — `Found 0 warnings and 0 errors.` over 402 files.
-- `mise run //package/git-policy/cli:test:unit -- package/git-policy/cli/bin/mvm-guest-step-command.unit.test.ts package/git-policy/cli/bin/native-rented-machine.unit.test.ts` — the suites named in section 5 pass;
+- the two suites of section 5 — the suites named there pass;
   the run's failing arm is the kept red log of that section.
 - `mise run //package/git-policy/cli:test:unit` over the whole package:
   the task ended 0,
@@ -430,9 +455,9 @@ Rest on:
 
 - **Where the listing's three answers live:**
   its own module,
-  `bin/native-rented-machine-listing.ts`,
-  rather than `native-rented-machine.ts`,
-  which the repository linter refuses past 300 code lines.
+  `package/git-policy/cli.container-tests/src/remote_machine_listing.rs`,
+  beside `package/git-policy/cli.container-tests/src/remote_machine_create.rs`,
+  which holds the create call's own refusals.
   Way not taken:
   keeping it in the driver and splitting something else;
   that would have moved code this round has no reason to touch.

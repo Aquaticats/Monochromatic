@@ -16,6 +16,8 @@ use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
+/// Import `Duration` for the delayed Clippy failure's wait.
+use std::time::Duration;
 
 use serde_json::Value;
 use tokio::sync::Notify;
@@ -60,6 +62,13 @@ pub(crate) enum ClippyAction {
     Fail {
         /// The thrown message.
         message: String,
+    },
+    /// Wait past the deadline but inside the grace, then throw this message.
+    DelayedFail {
+        /// The thrown message.
+        message: String,
+        /// How long the check lasts before throwing.
+        delay_milliseconds: u64,
     },
     /// Never settle.
     WaitForever,
@@ -152,6 +161,13 @@ impl GateCheckRunLayers for FakeLayers {
                 ClippyAction::Fail {
                     message,
                 } => {
+                    return Err(CaughtCheckValue::error(message));
+                }
+                ClippyAction::DelayedFail {
+                    message,
+                    delay_milliseconds,
+                } => {
+                    tokio::time::sleep(Duration::from_millis(delay_milliseconds)).await;
                     return Err(CaughtCheckValue::error(message));
                 }
                 ClippyAction::WaitForever => {

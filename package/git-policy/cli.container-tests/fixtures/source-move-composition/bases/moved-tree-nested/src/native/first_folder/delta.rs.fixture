@@ -1,0 +1,7 @@
+//! The file that makes a folder no move has made.
+use crate::first_folder::{the_name_one, the_name_two};
+use crate::testing::test_support::fixture;
+/// The delta value.
+pub fn delta() {
+    let _ = (fixture(), the_name_one, the_name_two);
+}

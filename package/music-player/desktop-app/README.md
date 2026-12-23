@@ -113,7 +113,9 @@ a single watched Source Root and broad codec coverage.
    and a quiet track is never boosted (which would risk a sudden loud level).
    A hard clamp to the valid range backstops measurement error and any residual overshoot.
 - Peak cache:
-   true-peak decisions are kept in an encrypted cache under `config_dir/peak-cache/`,
+   the rule is to measure and cache on disk and cache in memory aggressively,
+   and only evict what doesn't fit.
+   True-peak decisions are kept in an encrypted cache under `config_dir/peak-cache/`,
    sealed by the operating system keystore and by time and Opus locks built from the music files.
    The cache stores no readable track names,
    paths or tags.

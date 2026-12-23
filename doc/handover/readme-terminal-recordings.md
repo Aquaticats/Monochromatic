@@ -8,14 +8,15 @@ The design and the whole list are in
 
 ## Held now
 
-These packages each have a branch `docs/<name>-readme-recordings`.
+This package has a branch `docs/<name>-readme-recordings`.
 Until it is merged,
-their `README.md`,
+its `README.md`,
 `asset/readme/`,
 `package.json` and `tsconfig.json` are being edited there:
 
+- `package/git-policy/cli`.
 
-The branches also add entries to `pnpm-lock.yaml` and `sandbox-deps.json`,
+The branch also adds entries to `pnpm-lock.yaml` and `sandbox-deps.json`,
 and may change `package/terminal-recording`.
 
 ## Recorded and merged
@@ -93,9 +94,6 @@ A moved entry file or build command also needs a change in the package's `asset/
 A package that another session is rebuilding is recorded after that work lands.
 Known now:
 
-- `package/git-policy/cli` waits for issue 6360,
-  which moves its tooling to Rust and edits its `README.md`,
-  `package.json` and `tsconfig.json` over several rounds.
 - `package/windows-firewall/cli` is not recorded:
   the new package `package/windows-firewall/command-app` replaces it,
   on branch `feat/windows-firewall-commands`.

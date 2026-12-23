@@ -45,11 +45,111 @@ use git_policy_cli_container_tests::remote_machine_layout::{
 use git_policy_cli_container_tests::remote_machine_error::RentedMachineError;
 use git_policy_cli_container_tests::rented_options_timeline::MemoryPeak;
 use serde_json::Value;
-use std::path::Path;
+use std::collections::BTreeSet;
+use std::fs;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 fn listed_kind_of(word: &str) -> GuestBackend {
     let kind = kind_of(word).unwrap_or_else(|| panic!("known backend kind {word}"));
     return guest_backend_of(kind);
+}
+
+/// What:
+///  Collects every machine-shaped word in one page of text.
+/// Why:
+///  a pasted example must use a sample name the prefix check refuses,
+///  and no page may quietly keep an older round-shaped example beside it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const word of text.match(/[A-Za-z0-9_<>-]+/g) ?? []) if (carriesAMachineCounter(word)) names.push(word);
+/// ```
+fn machine_names_in_a_page(text: &str) -> Vec<String> {
+    // `name_characters` lists the characters a machine-shaped word may hold in prose and examples.
+    let name_characters: &str = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_<>-";
+    // `names` collects every word ending in `-r` and a digit run.
+    let mut names: Vec<String> = Vec::new();
+    // `current` builds one run of name characters as the scan advances.
+    let mut current: String = String::new();
+    for character in text.chars().chain(std::iter::once(' ')) {
+        if name_characters.contains(character) {
+            current.push(character);
+            continue;
+        }
+        if current.is_empty() {
+            continue;
+        }
+        // `word` is the completed run of name characters.
+        let word: String = std::mem::take(&mut current);
+        // `digits` counts the trailing decimal digits of the word.
+        let digits: usize = word
+            .chars()
+            .rev()
+            .take_while(|digit| return digit.is_ascii_digit())
+            .count();
+        if digits == 0 || digits == word.chars().count() {
+            continue;
+        }
+        // `counter_start` is the character offset where the trailing digit run begins.
+        let counter_start: usize = word.chars().count().saturating_sub(digits);
+        // `prefix_before_counter` is the two characters before the counter.
+        let before: String = word.chars().take(counter_start).collect();
+        if before.ends_with("-r") {
+            names.push(word);
+        }
+    }
+    return names;
+}
+
+/// What:
+///  Checks every documented machine-shaped name is the sample and refused by the prefix check.
+/// Why:
+///  a page's copyable command line must reach no provider, and all pages must use the one sample.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(namesOfEachPage).toContain('sample-r1');
+/// expect([...shown].sort()).toEqual(['sample-r1']);
+/// expect(() => prefixOfTheMachinesName({ name })).toThrow(RentedMachineError);
+/// ```
+#[test]
+fn documented_machine_names_are_the_sample_and_refused_by_the_prefix_check() {
+    // `root` is the repository root above this sidecar crate.
+    let root: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .ancestors()
+        .nth(3)
+        .expect("repository root")
+        .to_path_buf();
+    // `pages` names every documentation page a person types a rented machine command from.
+    let pages: [&str; 2] = [
+        "package/git-policy/cli/README.md",
+        "package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md",
+    ];
+    // `shown` collects every machine-shaped word across the pages.
+    let mut shown: BTreeSet<String> = BTreeSet::new();
+    for page in pages {
+        // `text` is the page's whole text.
+        let text: String = fs::read_to_string(root.join(page))
+            .unwrap_or_else(|error| panic!("page {page} reads: {error}"));
+        // `names` are the machine-shaped words in this page.
+        let names: Vec<String> = machine_names_in_a_page(text.as_str());
+        assert!(
+            names.iter().any(|name| return name == "sample-r1"),
+            "page {page} shows sample-r1 in {names:?}"
+        );
+        for name in names {
+            shown.insert(name);
+        }
+    }
+    assert_eq!(shown.into_iter().collect::<Vec<String>>(), vec![String::from("sample-r1")]);
+    for name in ["sample-r1"] {
+        let refusal = prefix_of_the_machines_name(name)
+            .expect_err("a documented sample name must be refused");
+        assert_eq!(refusal.name(), RentedMachineError::NAME);
+    }
 }
 
 fn peak_value(peak: MemoryPeak) -> Value {

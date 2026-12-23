@@ -191,6 +191,20 @@
           "message": "the test run failed: the suite named one failing test\nClippy failed: Clippy had still not answered 25 ms after the 40 ms bound every gate check is given, so the gate stopped waiting for it: a check that never ends must not hold a release open, and a check that stops at its own bound removes the container it started."
         }
       }
+    },
+    {
+      "name": "rejected-clippy-stopped-itself-past-its-bound",
+      "input": {
+        "deadlineMilliseconds": 40,
+        "stopGraceMilliseconds": 25
+      },
+      "outcome": {
+        "rejected": true,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Clippy failed: Clippy stopped itself past its bound"
+        }
+      }
     }
   ]
 }

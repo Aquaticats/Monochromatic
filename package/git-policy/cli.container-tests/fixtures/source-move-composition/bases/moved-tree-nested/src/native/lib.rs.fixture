@@ -1,0 +1,15 @@
+//! The fixture's crate root.
+/// The fixture's folder that loses a file.
+pub mod first_folder;
+
+/// The fixture's folder that gains a file.
+pub mod second_folder;
+
+/// The fixture's folder whose one file leaves it.
+pub mod last_folder;
+
+/// The fixture's folder of files that name a module by a path.
+pub mod reader;
+
+/// The fixture's folder that uses the nested folder through its own index.
+pub mod other;

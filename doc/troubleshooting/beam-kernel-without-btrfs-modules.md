@@ -118,7 +118,7 @@ with the running release from `uname -r`:
   `btrfs subvolume create`,
   `btrfs subvolume list` and `btrfs subvolume delete` worked on it.
 
-The preparation (`package/git-policy/cli/bin/native-rented-machine-prepare.ts`) does this
+The preparation (`package/git-policy/cli.container-tests/src/remote_prepare_prepare_script.rs`) does this
 automatically on a machine whose `/proc/filesystems` does not list `btrfs`:
 
 - it reads the running release from `uname -r` and the series from the release's first number,
@@ -147,7 +147,7 @@ The person then runs the btrfs controls on a machine whose kernel has btrfs buil
 
 ```sh
 CLI_GIT_TEST_ROOT=<folder on that filesystem that Git may write to> \
-  mise run //package/git-policy/cli:native:test:host:btrfs -- btrfs
+  pants --no-pantsd run //package/git-policy/cli:native.test.host.btrfs -- btrfs
 ```
 
 On an AppArmor-confined host such as the project's workstation,

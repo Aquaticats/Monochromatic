@@ -65,6 +65,21 @@ The only replacements applied to captured values are:
 `scratchFolderOf` records only path shape and directory status,
 never the random suffix or operating-system error text.
 
+Since 2026-12-22 the gate and checks lifecycle tests expect the call to destroy its machine
+once its logs are on the host,
+because a rented machine bills until it is destroyed,
+while the recorded pure cases stay as captured.
+
+## The check list without `lint.oxlint`
+
+On 2026-12-22 the package `package/git-policy/cli` held no TypeScript any more,
+so its task `lint.oxlint` was removed.
+`cases.json` was edited over its parsed JSON, not recaptured:
+`rentedGateCheckTasks` lost its third task,
+and every check-mark case lists the two remaining tasks in its `checksText` input and expected lines.
+The case `reads a mark that follows other text on a stamped line` kept its meaning by moving its mark
+from `lint.oxlint` to `lint.types`.
+
 ## Limitations and gaps
 
 - Run cases use a disposable fake `mvm` program in scratch.

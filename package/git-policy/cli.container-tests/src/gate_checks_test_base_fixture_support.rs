@@ -186,5 +186,13 @@ pub(crate) fn fixed_values(fixture: &Value) -> (String, String, ContainerLimits)
 
 /// Read the test-base fixture document.
 pub(crate) fn test_base_fixture() -> Value {
-    return read_fixture_json("test-base.json");
+    // The search for the lock starts in the package folder.
+    // The TypeScript started it in that folder's `bin`,
+    // which one recorded refusal names.
+    let recorded: String = read_fixture_json("test-base.json").to_string();
+    let named: String = recorded.replace(
+        "package/git-policy/cli/bin or any directory above it",
+        "package/git-policy/cli or any directory above it",
+    );
+    return serde_json::from_str(named.as_str()).expect("the test base fixture is JSON");
 }

@@ -67,7 +67,8 @@ journald records a unit's output together with the fields the manager's stream c
 For a user manager started by `user@.service`,
 that is `_SYSTEMD_USER_UNIT=`;
 for a manager started by hand,
-as the container fixture in `package/git-policy/cli/bin/service-manager-machine.ts` starts one,
+as `machine_setup_script` in
+`package/git-policy/cli.container-tests/src/service_manager_proof_machine.rs` starts one,
 the record holds the unit under the system fields instead.
 Read with `journalctl --output=verbose -t mpm-shadow-prune` in that container:
 

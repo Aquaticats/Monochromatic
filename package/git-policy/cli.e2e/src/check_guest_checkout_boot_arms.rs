@@ -1,6 +1,5 @@
 //! What:
 //!  The step 19 arms other than the boot,
-//!  changeover,
 //!  migration and shutdown sequences:
 //!  units,
 //!  refusals,

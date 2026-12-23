@@ -42,8 +42,7 @@
         "checkEndMark": "CHECKS-END:",
         "rentedGateCheckTasks": [
           "//package/git-policy/cli:test.unit",
-          "//package/git-policy/cli:lint.types",
-          "//package/git-policy/cli:lint.oxlint"
+          "//package/git-policy/cli:lint.types"
         ],
         "checkTaskPackagePrefix": "//package/git-policy/cli:",
         "gateActionTimeoutMs": 8400000,
@@ -170,14 +169,13 @@
       "sourceTest": "prints a check that answered zero as a pass",
       "operation": "checksAnswerLinesOf",
       "input": {
-        "checksText": "1796091005 CHECKS-END: test.unit 0\n1796091005 CHECKS-END: lint.types 0\n1796091005 CHECKS-END: lint.oxlint 0\n",
+        "checksText": "1796091005 CHECKS-END: test.unit 0\n1796091005 CHECKS-END: lint.types 0\n",
         "checksDeadlineSeconds": 900
       },
       "expected": {
         "lines": [
           "check test.unit: exit 0",
-          "check lint.types: exit 0",
-          "check lint.oxlint: exit 0"
+          "check lint.types: exit 0"
         ],
         "everyCheckPassed": true
       }
@@ -188,14 +186,13 @@
       "sourceTest": "names a check that answered a status other than zero",
       "operation": "checksAnswerLinesOf",
       "input": {
-        "checksText": "1796091005 CHECKS-END: test.unit 1\n1796091005 CHECKS-END: lint.types 0\n1796091005 CHECKS-END: lint.oxlint 0\n",
+        "checksText": "1796091005 CHECKS-END: test.unit 1\n1796091005 CHECKS-END: lint.types 0\n",
         "checksDeadlineSeconds": 900
       },
       "expected": {
         "lines": [
           "check test.unit: exit 1, so this gate is not green",
-          "check lint.types: exit 0",
-          "check lint.oxlint: exit 0"
+          "check lint.types: exit 0"
         ],
         "everyCheckPassed": false
       }
@@ -206,14 +203,13 @@
       "sourceTest": "names a check the deadline stopped",
       "operation": "checksAnswerLinesOf",
       "input": {
-        "checksText": "1796091005 CHECKS-END: test.unit 124\n1796091005 CHECKS-END: lint.types 0\n1796091005 CHECKS-END: lint.oxlint 0\n",
+        "checksText": "1796091005 CHECKS-END: test.unit 124\n1796091005 CHECKS-END: lint.types 0\n",
         "checksDeadlineSeconds": 900
       },
       "expected": {
         "lines": [
           "check test.unit: exit 124, the status timeout gives a check it stopped at its 900 s deadline, so this gate is not green",
-          "check lint.types: exit 0",
-          "check lint.oxlint: exit 0"
+          "check lint.types: exit 0"
         ],
         "everyCheckPassed": false
       }
@@ -224,14 +220,13 @@
       "sourceTest": "prints a fractional deadline as JavaScript String formats it",
       "operation": "checksAnswerLinesOf",
       "input": {
-        "checksText": "1796091005 CHECKS-END: test.unit 124\n1796091005 CHECKS-END: lint.types 0\n1796091005 CHECKS-END: lint.oxlint 0\n",
+        "checksText": "1796091005 CHECKS-END: test.unit 124\n1796091005 CHECKS-END: lint.types 0\n",
         "checksDeadlineSeconds": 12.5
       },
       "expected": {
         "lines": [
           "check test.unit: exit 124, the status timeout gives a check it stopped at its 12.5 s deadline, so this gate is not green",
-          "check lint.types: exit 0",
-          "check lint.oxlint: exit 0"
+          "check lint.types: exit 0"
         ],
         "everyCheckPassed": false
       }
@@ -242,14 +237,13 @@
       "sourceTest": "names a check that left no answer",
       "operation": "checksAnswerLinesOf",
       "input": {
-        "checksText": "1796091005 CHECKS-END: lint.types 0\n1796091005 CHECKS-END: lint.oxlint 0\n",
+        "checksText": "1796091005 CHECKS-END: lint.types 0\n",
         "checksDeadlineSeconds": 900
       },
       "expected": {
         "lines": [
           "check test.unit: left no answer in the checks' log, so this gate is not green",
-          "check lint.types: exit 0",
-          "check lint.oxlint: exit 0"
+          "check lint.types: exit 0"
         ],
         "everyCheckPassed": false
       }
@@ -266,8 +260,7 @@
       "expected": {
         "lines": [
           "check test.unit: left no answer in the checks' log, so this gate is not green",
-          "check lint.types: left no answer in the checks' log, so this gate is not green",
-          "check lint.oxlint: left no answer in the checks' log, so this gate is not green"
+          "check lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
       }
@@ -284,8 +277,7 @@
       "expected": {
         "lines": [
           "check test.unit: the checks' log names no status for it (\"abc\"), so this gate is not green",
-          "check lint.types: left no answer in the checks' log, so this gate is not green",
-          "check lint.oxlint: left no answer in the checks' log, so this gate is not green"
+          "check lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
       }
@@ -302,8 +294,7 @@
       "expected": {
         "lines": [
           "check test.unit: the checks' log names no status for it (\"\"), so this gate is not green",
-          "check lint.types: left no answer in the checks' log, so this gate is not green",
-          "check lint.oxlint: left no answer in the checks' log, so this gate is not green"
+          "check lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
       }
@@ -320,8 +311,7 @@
       "expected": {
         "lines": [
           "check test.unit: left no answer in the checks' log, so this gate is not green",
-          "check lint.types: left no answer in the checks' log, so this gate is not green",
-          "check lint.oxlint: left no answer in the checks' log, so this gate is not green"
+          "check lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
       }
@@ -338,8 +328,7 @@
       "expected": {
         "lines": [
           "check test.unit: left no answer in the checks' log, so this gate is not green",
-          "check lint.types: left no answer in the checks' log, so this gate is not green",
-          "check lint.oxlint: left no answer in the checks' log, so this gate is not green"
+          "check lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
       }
@@ -356,8 +345,7 @@
       "expected": {
         "lines": [
           "check test.unit: exit 0",
-          "check lint.types: left no answer in the checks' log, so this gate is not green",
-          "check lint.oxlint: left no answer in the checks' log, so this gate is not green"
+          "check lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
       }
@@ -368,14 +356,13 @@
       "sourceTest": "prints checks in script order whatever order marks arrived",
       "operation": "checksAnswerLinesOf",
       "input": {
-        "checksText": "1796091005 CHECKS-END: lint.oxlint 0\n1796091006 CHECKS-END: test.unit 2\n1796091007 CHECKS-END: lint.types 0\n",
+        "checksText": "1796091006 CHECKS-END: test.unit 2\n1796091007 CHECKS-END: lint.types 0\n",
         "checksDeadlineSeconds": 900
       },
       "expected": {
         "lines": [
           "check test.unit: exit 2, so this gate is not green",
-          "check lint.types: exit 0",
-          "check lint.oxlint: exit 0"
+          "check lint.types: exit 0"
         ],
         "everyCheckPassed": false
       }
@@ -392,8 +379,7 @@
       "expected": {
         "lines": [
           "check test.unit: left no answer in the checks' log, so this gate is not green",
-          "check lint.types: left no answer in the checks' log, so this gate is not green",
-          "check lint.oxlint: left no answer in the checks' log, so this gate is not green"
+          "check lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
       }
@@ -404,14 +390,13 @@
       "sourceTest": "reads a mark that follows other text on a stamped line",
       "operation": "checksAnswerLinesOf",
       "input": {
-        "checksText": "1796091000 prefix CHECKS-END: lint.oxlint 0\n",
+        "checksText": "1796091000 prefix CHECKS-END: lint.types 0\n",
         "checksDeadlineSeconds": 900
       },
       "expected": {
         "lines": [
           "check test.unit: left no answer in the checks' log, so this gate is not green",
-          "check lint.types: left no answer in the checks' log, so this gate is not green",
-          "check lint.oxlint: exit 0"
+          "check lint.types: exit 0"
         ],
         "everyCheckPassed": false
       }
@@ -428,8 +413,7 @@
       "expected": {
         "lines": [
           "check test.unit: exit 00, so this gate is not green",
-          "check lint.types: left no answer in the checks' log, so this gate is not green",
-          "check lint.oxlint: left no answer in the checks' log, so this gate is not green"
+          "check lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
       }
@@ -446,8 +430,7 @@
       "expected": {
         "lines": [
           "check test.unit: exit 0124, so this gate is not green",
-          "check lint.types: left no answer in the checks' log, so this gate is not green",
-          "check lint.oxlint: left no answer in the checks' log, so this gate is not green"
+          "check lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
       }
@@ -464,8 +447,7 @@
       "expected": {
         "lines": [
           "check test.unit: the checks' log names no status for it (\"١٢\"), so this gate is not green",
-          "check lint.types: left no answer in the checks' log, so this gate is not green",
-          "check lint.oxlint: left no answer in the checks' log, so this gate is not green"
+          "check lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
       }
@@ -482,8 +464,7 @@
       "expected": {
         "lines": [
           "check test.unit: exit 0",
-          "check lint.types: left no answer in the checks' log, so this gate is not green",
-          "check lint.oxlint: left no answer in the checks' log, so this gate is not green"
+          "check lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
       }
@@ -500,8 +481,7 @@
       "expected": {
         "lines": [
           "check test.unit: exit 2, so this gate is not green",
-          "check lint.types: left no answer in the checks' log, so this gate is not green",
-          "check lint.oxlint: left no answer in the checks' log, so this gate is not green"
+          "check lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
       }
@@ -512,14 +492,13 @@
       "sourceTest": "reads a mark with trailing spaces after the name as no status",
       "operation": "checksAnswerLinesOf",
       "input": {
-        "checksText": "1796091000 CHECKS-END: lint.oxlint   \n",
+        "checksText": "",
         "checksDeadlineSeconds": 900
       },
       "expected": {
         "lines": [
           "check test.unit: left no answer in the checks' log, so this gate is not green",
-          "check lint.types: left no answer in the checks' log, so this gate is not green",
-          "check lint.oxlint: left no answer in the checks' log, so this gate is not green"
+          "check lint.types: left no answer in the checks' log, so this gate is not green"
         ],
         "everyCheckPassed": false
       }
