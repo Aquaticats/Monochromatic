@@ -18,6 +18,7 @@
 use std::collections::{
     HashMap,
     HashSet,
+    VecDeque,
 };
 /// Import borrowed and owned path types for track lookups.
 use std::path::{
@@ -199,13 +200,14 @@ pub(super) struct ActorState {
     /// What:
     ///     `queued_relocks` holds relock requests that arrived while one job was already pending.
     /// Why:
-    ///     no request may overwrite another's paths or vanish.
+    ///     no request may overwrite another's paths or vanish,
+    ///     and requests must start in arrival order so an older path list never runs after a newer one.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// queuedRelocks: string[][];
+    /// queuedRelocks: VecDeque<string[]>;
     /// ```
-    pub(super) queued_relocks: Vec<Vec<PathBuf>>,
+    pub(super) queued_relocks: VecDeque<Vec<PathBuf>>,
     /// Ordering and idle flags of the gain-table fill.
     pub(super) gain_fill: GainFillState,
     /// What:
@@ -310,7 +312,7 @@ impl ActorState {
             refreshed_listings: HashMap::new(),
             relock_changed: HashSet::new(),
             pending_relock: None,
-            queued_relocks: Vec::new(),
+            queued_relocks: VecDeque::new(),
             memory_cap,
             #[cfg(test)]
             path_lookups: 0,

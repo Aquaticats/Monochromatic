@@ -260,7 +260,7 @@ impl ActorState {
     /// ```ts
     /// startRelockUnit(paths: string[]): void {
     ///   if (paths.length === 0) return;
-    ///   if (this.pendingRelock) { this.queuedRelocks.push(paths); return; }
+    ///   if (this.pendingRelock) { this.queuedRelocks.pushBack(paths); return; }
     ///   this.beginRelockJob(paths);
     /// }
     /// ```
@@ -283,10 +283,10 @@ impl ActorState {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (this.pendingRelock) { this.queuedRelocks.push(paths); return; }
+        // if (this.pendingRelock) { this.queuedRelocks.pushBack(paths); return; }
         // ```
         if self.pending_relock.is_some() {
-            self.queued_relocks.push(paths);
+            self.queued_relocks.push_back(paths);
             return;
         }
         // What:     Begin the sliced job now. Tail call.
@@ -741,15 +741,21 @@ impl ActorState {
     /// startNextQueuedRelock(): void { const next = this.queuedRelocks.shift(); if (next) this.beginRelockJob(next); }
     /// ```
     fn start_next_queued_relock(&mut self) {
-        // What:     Take one queued request and begin its sliced job when there is one.
-        // Why:      an empty queue leaves pending_relock as None so the scheduler stops returning slices.
+        // What:     Take the oldest queued request and begin its sliced job when there is one.
+        // Why:      arrival order keeps an older path list from running after a newer one and rebuilding from stale rows;
+        //           an empty queue leaves pending_relock as None so the scheduler stops returning slices.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const next = this.queuedRelocks.pop(); if (next) this.beginRelockJob(next);
+        // const next = this.queuedRelocks.popFront(); if (next) this.beginRelockJob(next);
         // ```
-        if let Some(next) = self.queued_relocks.pop() {
+        if let Some(next) = self.queued_relocks.pop_front() {
             self.begin_relock_job(next);
         }
     }
 }
+
+/// Unit tests for sliced relock request ordering.
+#[cfg(test)]
+#[path = "actor_relock_tests.rs"]
+mod tests;
