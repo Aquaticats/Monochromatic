@@ -25,6 +25,8 @@ use std::sync::atomic::{
     AtomicBool,
     Ordering,
 };
+/// Import the shared ownership,
+/// condition variable and mutex used between the handle and actor thread.
 use std::sync::{
     Arc,
     Condvar,
@@ -56,6 +58,11 @@ mod handle_memory;
 /// Handle methods that queue page reads for the actor.
 #[path = "service_handle_pages.rs"]
 mod handle_pages;
+/// Handle methods that queue view,
+/// track,
+/// selection and flush requests for the actor.
+#[path = "service_handle_requests.rs"]
+mod handle_requests;
 
 /// One page answer:
 /// the per-row cached decisions

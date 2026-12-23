@@ -3,8 +3,7 @@
 //!     its one-decibel-per-second limit,
 //!     its exact arrival and degenerate inputs.
 //! Why:
-//!     The Android realtime audio callback relies on this state to move a late gain without
-//!     jumps,
+//!     The Android realtime audio callback relies on this state to move a late gain without jumps,
 //!     allocations or locks,
 //!     and the design's checks require the limit up and down at every listed sample rate.
 //!
@@ -61,8 +60,7 @@ fn max_second_ratio() -> f64 {
 /// What:
 ///     `per_frame_ratio` turns the per-frame share of the named limit into a linear ratio.
 /// Why:
-///     Tests check that each frame advances by one even decibel step derived from rate and
-///     limit,
+///     Tests check that each frame advances by one even decibel step derived from rate and limit,
 ///     never a typed result.
 ///
 /// In TS you'd write (pseudocode):
@@ -79,8 +77,7 @@ fn per_frame_ratio(rate: u32) -> f64 {
 /// up or down,
 /// at every listed rate.
 /// What:
-///     `no_one_second_window_exceeds_the_limit` runs a ramp through one-second sliding windows
-///     at 8000,
+///     `no_one_second_window_exceeds_the_limit` runs a ramp through one-second sliding windows at 8000,
 /// 44100,
 /// 48000,
 /// 96000 and 192000 frames per second in both directions.
@@ -359,8 +356,7 @@ fn new_track_starts_at_its_gain_without_movement() {
 ///     `paused_output_holds_the_level` feeds an empty buffer between moving frames and checks
 ///     that the level and the next applied gain stay put.
 /// Why:
-///     The design says the level stands still while playback is paused and advances only by
-///     the frames it is given.
+///     The design says the level stands still while playback is paused and advances only by the frames it is given.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -424,11 +420,9 @@ fn mono_and_stereo_share_one_gain_per_frame() {
 
 /// User volume applies at once and is not limited to one decibel per second.
 /// What:
-///     `user_volume_is_not_rate_limited` checks a doubled volume while settled and while the
-///     track gain is moving.
+///     `user_volume_is_not_rate_limited` checks a doubled volume while settled and while the track gain is moving.
 /// Why:
-///     The design says the late gain applies only to the track gain and never touches the
-///     volume control.
+///     The design says the late gain applies only to the track gain and never touches the volume control.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -460,8 +454,7 @@ fn user_volume_is_not_rate_limited() {
 ///     `unity_gain_and_volume_leave_samples_bit_identical` scales a set of finite samples with
 ///     gain 1.0 and volume 1.0 in both settled situations.
 /// Why:
-///     The design and brief require unity gain plus unity volume to pass samples through
-///     unchanged to the last bit.
+///     The design and brief require unity gain plus unity volume to pass samples through unchanged to the last bit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -823,7 +816,8 @@ fn a_gain_measured_after_the_first_frame_moves_the_level_slowly() {
     assert_eq!(change.target_gain().to_bits(), 0.5_f32.to_bits());
 }
 
-/// A block without one whole frame makes no sound, and an unusable gain changes nothing.
+/// A block without one whole frame makes no sound,
+/// and an unusable gain changes nothing.
 #[test]
 fn an_empty_block_is_no_sound_and_an_unusable_measurement_changes_nothing() {
     let mut change = LateGainChange::new(48_000, 2, CEILING);
@@ -834,7 +828,8 @@ fn an_empty_block_is_no_sound_and_an_unusable_measurement_changes_nothing() {
     assert_eq!(change.current_gain().to_bits(), 0.5_f32.to_bits());
 }
 
-/// A new track has not been heard, however much of the track before it was.
+/// A new track has not been heard,
+/// however much of the track before it was.
 #[test]
 fn a_new_track_takes_a_measured_gain_at_once_again() {
     let mut change = LateGainChange::new(48_000, 2, CEILING);

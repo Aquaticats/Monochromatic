@@ -39,8 +39,7 @@ pub(crate) trait NormalizationGainTarget {
     ///  A method storing a new track's starting gain as both its current level and its target.
     ///  `gain: f32` is the 32-bit float the new track's first sample uses.
     /// Why:
-    ///       A new track begins at its own gain at once even in the middle of the previous track's
-    ///  movement,
+    ///       A new track begins at its own gain at once even in the middle of the previous track's movement,
     ///      so the starting gain resets the published level as well as the target.
     ///
     /// In TS you'd write (pseudocode):
@@ -107,8 +106,7 @@ pub(crate) trait LoadOutput {
     ///  `&mut self` is an exclusive borrow because closing changes the worker's output state.
     /// Why:
     ///       The old track must stop before the new starting gain is stored,
-    ///      so its gain stays untouched while it
-    ///           still sounds.
+    ///      so its gain stays untouched while it still sounds.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -138,8 +136,7 @@ pub(crate) trait LoadOutput {
     ///  `Result` is Rust's success-or-failure container.
     /// Why:
     ///       A file that cannot be opened or has no usable format never reaches the output start,
-    ///      and the worker
-    ///           reports the failed load instead.
+    ///      and the worker reports the failed load instead.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -153,8 +150,7 @@ pub(crate) trait LoadOutput {
     ///  returning success with the empty unit type `()` or the failure to abandon the load with.
     /// Why:
     ///       Starting the output is the step whose first callback reads the starting gain,
-    ///      so it comes after the
-    ///           gain store.
+    ///      so it comes after the gain store.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

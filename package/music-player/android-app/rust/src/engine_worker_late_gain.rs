@@ -1,8 +1,7 @@
 //! The audio callback's gain state while a late measured gain moves the level.
 //!
 //! What:
-//! `CallbackGain` owns one `LateGainChange` from `truepeak-core` and the target bits it already handed
-//! to that state.
+//! `CallbackGain` owns one `LateGainChange` from `truepeak-core` and the target bits it already handed to that state.
 //! Why:
 //! A gain that lands after a track started must move at most one decibel per second without allocating,
 //! locking,
@@ -15,8 +14,7 @@
 /// What:
 ///     `LateGainChange` holds the current level,
 /// the target gain,
-/// and the per-frame multiplier that
-///     moves one toward the other.
+/// and the per-frame multiplier that moves one toward the other.
 ///     Its siblings in `truepeak-core` are the plain gain math (a single multiplication) and the meter;
 ///     `LateGainChange` is the one piece that keeps state between audio frames.
 /// Why:
@@ -115,8 +113,7 @@ pub(crate) struct TrackGain {
     ///     this flag marks only whether any sound of the current track was heard.
     /// Why:
     ///     Before the first heard sample a late gain snaps to its value,
-    ///     while after it the gain moves
-    ///     slowly,
+    ///     while after it the gain moves slowly,
     ///     and a rebuilt output needs the same answer without a lock.
     ///
     /// In TS you'd write (pseudocode):
@@ -346,8 +343,7 @@ impl TrackGain {
     ///     `sample_rate` and `channels` describe the new output's frames.
     /// Why:
     ///     A load and a seek both rebuild the output through the same seeding,
-    ///     so a rebuilt callback knows
-    ///     both where the heard level was and whether the track has been heard at all.
+    ///     so a rebuilt callback knows both where the heard level was and whether the track has been heard at all.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -448,11 +444,9 @@ impl TrackGain {
 }
 
 /// What:
-///     `pub(crate) struct CallbackGain { ... }` is the audio callback's owned gain state for one output
-///     stream.
+///     `pub(crate) struct CallbackGain { ... }` is the audio callback's owned gain state for one output stream.
 ///     It holds the shared `LateGainChange` plus the target bits last given to it,
-///     so an unchanged
-///     target costs no call,
+///     so an unchanged target costs no call,
 ///     the stream's sample rate and channels for a snap before the first sample,
 ///     and whether a complete frame has played.
 ///     Its sibling a reader might expect is a bare `LateGainChange` alone;
@@ -546,8 +540,7 @@ impl CallbackGain {
     ///     `current_level` is the linear gain the first frame uses;
     ///     `target_gain` is the gain the level moves toward;
     ///     `heard` says whether any sample of the track has already played.
-    ///     `f32` here (siblings `f64` and `u32`) matches the control block's stored gain bits and the
-    ///     sample width.
+    ///     `f32` here (siblings `f64` and `u32`) matches the control block's stored gain bits and the sample width.
     /// Why:
     ///     `reconfigure_output` seeds every new callback from the control block's published level,
     ///     target and heard flag:
@@ -750,12 +743,10 @@ impl CallbackGain {
     /// What:
     ///     `pub(crate) fn current_gain(&self) -> f32` reports the linear gain the next played frame uses.
     ///     `&self` borrows read-only;
-    ///     `f32` (sibling `f64`) matches the level the audio callback publishes and the gain the engine
-    ///     reports.
+    ///     `f32` (sibling `f64`) matches the level the audio callback publishes and the gain the engine reports.
     /// Why:
     ///     After each processed block the callback stores this into the control block,
-    ///     so a rebuilt
-    ///     output for the same track starts from the level playback actually reached.
+    ///     so a rebuilt output for the same track starts from the level playback actually reached.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

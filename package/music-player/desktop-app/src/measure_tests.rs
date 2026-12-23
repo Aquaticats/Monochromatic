@@ -947,8 +947,7 @@ fn wait_for_decisions(
     }
 }
 
-/// A start and a rescan of thousands of cached tracks unchanged
-/// must stat no track and open no music file.
+/// A start and a rescan of thousands of cached tracks unchanged must stat no track and open no music file.
 #[cfg(target_os = "linux")]
 #[test]
 fn a_start_and_an_unchanged_rescan_stat_and_open_no_cached_track() {
@@ -1026,8 +1025,7 @@ fn a_start_and_an_unchanged_rescan_stat_and_open_no_cached_track() {
 }
 
 /// A start and a rescan with three changed,
-/// three new and three removed cached tracks
-/// must open and stat at most the changed and new tracks.
+/// three new and three removed cached tracks must open and stat at most the changed and new tracks.
 #[cfg(target_os = "linux")]
 #[test]
 fn a_start_and_a_rescan_with_a_few_changes_touch_at_most_those_files() {

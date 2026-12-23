@@ -247,6 +247,88 @@ impl RelockJob {
     }
 }
 
+/// What:
+///     `fn content_of_relocked_row(row: &RelockedRow) -> Option<u128>` reads one relock snapshot's stored content ID.
+/// Why:
+///     a named function replaces the closure that copied this field per gathered row,
+///     so lookup and gather code can share it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const contentOfRelockedRow = (row: RelockedRow): bigint | null => row.content;
+/// ```
+fn content_of_relocked_row(row: &RelockedRow) -> Option<u128> {
+    // What:     Copy the optional content ID out of the snapshot. Tail expression.
+    // Why:      The caller compares it with the cache's current content or keeps it for a skipped lookup.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return row.content;
+    // ```
+    return row.content;
+}
+
+/// What:
+///     `fn row_content_missing(row: &RelockedRow) -> bool` reports whether a relock snapshot has no content ID yet.
+/// Why:
+///     a named function replaces the closure that checked this per gathered row,
+///     so an Opus row with unknown content still asks the cache.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rowContentMissing = (row: RelockedRow): boolean => row.content === null;
+/// ```
+fn row_content_missing(row: &RelockedRow) -> bool {
+    // What:     Return true when the snapshot stores no content ID. Tail expression.
+    // Why:      Only an Opus row with a changed listing or missing content needs a cache lookup.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return row.content === null;
+    // ```
+    return row.content.is_none();
+}
+
+/// What:
+///     `fn fresh_row(value: &bool) -> bool` reads one row's freshness flag from the parallel fresh vector.
+/// Why:
+///     a named function replaces the closure that inspected each freshness flag after gathering.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const freshRow = (value: boolean): boolean => value;
+/// ```
+fn fresh_row(value: &bool) -> bool {
+    // What:     Copy the bool out of the borrowed flag. Tail expression.
+    // Why:      An unchanged unit with no fresh rows and no lookup does nothing at all.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return value;
+    // ```
+    return *value;
+}
+
+/// What:
+///     `fn copied_listing(row: &RelockRow) -> PrivacyCacheListed` clones one gathered row's listing for the final relock.
+/// Why:
+///     a named function replaces the closure that cloned each listing before the core lock rebuild.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const copiedListing = (row: RelockRow): PrivacyCacheListed => ({ ...row.listed });
+/// ```
+fn copied_listing(row: &RelockRow) -> PrivacyCacheListed {
+    // What:     Clone the row's listing. Tail expression.
+    // Why:      The core relock call takes its own owned view of every gathered listing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { ...row.listed };
+    // ```
+    return row.listed.clone();
+}
+
 /// Sliced lock rebuilding over the actor state.
 impl ActorState {
     /// Queue one whole-unit lock rebuild from the actor loop.
@@ -351,7 +433,7 @@ impl ActorState {
         return self
             .pending_relock
             .as_ref()
-            .is_some_and(|job| return job.wants_work());
+            .is_some_and(RelockJob::wants_work);
     }
 
     /// Run one bounded slice of the pending lock rebuild.
@@ -440,7 +522,10 @@ impl ActorState {
                 // ```ts
                 // const listingChanged = previous !== undefined && !previous.sameListing(listed);
                 // ```
-                let listing_changed: bool = previous.is_some_and(|row| return !row.same_listing(&listed));
+                let listing_changed: bool = match previous {
+                    Some(row) => !row.same_listing(&listed),
+                    None => false,
+                };
                 // What:     Mark a row fresh when the watcher named it or its listing changed.
                 // Why:      core relock rebuilds only folders with fresh rows when a unit is not rebuilt whole.
                 //
@@ -460,7 +545,7 @@ impl ActorState {
                 let is_opus: bool = ContentFormat::from_name(&listed.name) == ContentFormat::Opus;
                 let row_needs_lookup: bool = !was_known
                     || (is_opus
-                        && (force_fresh || previous.is_some_and(|row| return row.content.is_none())));
+                        && (force_fresh || previous.is_some_and(row_content_missing)));
                 // What:     Keep the previous content ID for a row that skips lookup.
                 // Why:      its snapshot keeps that content for the next change comparison.
                 //
@@ -468,7 +553,7 @@ impl ActorState {
                 // ```ts
                 // const keptContent = previous?.content ?? null;
                 // ```
-                let kept_content: Option<u128> = previous.and_then(|row| return row.content);
+                let kept_content: Option<u128> = previous.and_then(content_of_relocked_row);
                 // What:     Record that any row will need a lookup.
                 // Why:      the actor skips lookup entirely when no gathered row needs one.
                 //
@@ -518,7 +603,7 @@ impl ActorState {
             // const anyFresh = job.fresh.some(Boolean);
             // if (!job.needsLookup && !anyFresh) { this.startNextQueuedRelock(); return; }
             // ```
-            let any_fresh: bool = job.fresh.iter().any(|value| return *value);
+            let any_fresh: bool = job.fresh.iter().any(fresh_row);
             if job.rows.is_empty() || (!job.needs_lookup && !any_fresh) {
                 self.start_next_queued_relock();
                 return;
@@ -630,9 +715,10 @@ impl ActorState {
                         // ```ts
                         // const content = tracks[position]?.content ?? null;
                         // ```
-                        let content: Option<u128> = tracks
-                            .get(position)
-                            .and_then(|track| return track.map(|track_row| return track_row.content));
+                        let content: Option<u128> = match tracks.get(position) {
+                            Some(Some(track_row)) => Some(track_row.content),
+                            _ => None,
+                        };
                         // What:     Read the snapshot's previous content ID.
                         // Why:      a content change after a measurement must mark the Opus lock fresh.
                         //
@@ -643,7 +729,7 @@ impl ActorState {
                         let previous_content: Option<u128> = self
                             .relocked_rows
                             .get(&job.rows[*index].path)
-                            .and_then(|row| return row.content);
+                            .and_then(content_of_relocked_row);
                         // What:     Mark a row the cache still does not know or whose content changed.
                         // Why:      its folder's Opus lock must follow when its content first arrives or changes.
                         //
@@ -685,7 +771,7 @@ impl ActorState {
         // ```ts
         // const listed = job.rows.map((row) => row.listed);
         // ```
-        let listed: Vec<PrivacyCacheListed> = job.rows.iter().map(|row| return row.listed.clone()).collect();
+        let listed: Vec<PrivacyCacheListed> = job.rows.iter().map(copied_listing).collect();
         // What:     Rebuild the unit locks from listings, freshness and content IDs.
         // Why:      core builds the records without opening a single music file.
         //

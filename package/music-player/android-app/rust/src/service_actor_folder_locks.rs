@@ -122,15 +122,23 @@ impl ActorState {
         unit: &str,
         walk_follows: bool,
     ) -> Option<Vec<PrivacyCacheListed>> {
-        let held: Option<PendingWalk> = self
-            .pending_walk
-            .take()
-            .filter(|walk| return walk.unit == unit);
+        let taken: Option<PendingWalk> = self.pending_walk.take();
+        let held: Option<PendingWalk> = match taken {
+            Some(walk) if walk.unit == unit => Some(walk),
+            _ => None,
+        };
         if walk_follows {
-            self.pending_walk = Some(held.unwrap_or_else(|| return PendingWalk::new(unit.to_owned())));
+            let walk: PendingWalk = match held {
+                Some(walk) => walk,
+                None => PendingWalk::new(unit.to_owned()),
+            };
+            self.pending_walk = Some(walk);
             return None;
         }
-        return held.map(|walk| return walk.rows);
+        return match held {
+            Some(walk) => Some(walk.rows),
+            None => None,
+        };
     }
 
     /// Stop waiting for the walk of `unit` and return the files it reported,
@@ -139,10 +147,17 @@ impl ActorState {
         &mut self,
         unit: &str,
     ) -> Option<Vec<PrivacyCacheListed>> {
-        if !self.pending_walk.as_ref().is_some_and(|walk| return walk.unit == unit) {
+        let matches: bool = match self.pending_walk.as_ref() {
+            Some(walk) => walk.unit == unit,
+            None => false,
+        };
+        if !matches {
             return None;
         }
-        return self.pending_walk.take().map(|walk| return walk.rows);
+        return match self.pending_walk.take() {
+            Some(walk) => Some(walk.rows),
+            None => None,
+        };
     }
 
     /// What:
