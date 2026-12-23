@@ -2146,3 +2146,48 @@ and the `xdg-user-dir` fallback is compiled out entirely (it is gated `#[cfg(uni
   "Keep only the Rust one (Recommended)".
   So `analysis/flac-bones.mjs` was removed,
   and the bench's `--bones` mode writes the profile side file through `truepeak_core::flac_bones_profile`.
+
+## Why a folder cannot be written
+
+`src/folder_write_failure.rs` gives the situation and the design's text after a real write to a folder failed.
+Nothing calls it yet;
+showing the notice is a later task.
+It writes nothing itself and never calls `access`,
+because the design says only a real write decides whether a folder can be written.
+
+The module has a pure decision and a Linux fact gatherer:
+
+- `gather_folder_write_failure_facts(folder, error, earlier_write_worked)` reads the file system and connection flags from `/proc/self/mountinfo`,
+the device flags from `/sys/dev/block`,
+the btrfs subvolume read-only flag,
+the folder's owner,
+the system's own error message and the class of the write error.
+`/proc/self/mountinfo` octal escapes are decoded,
+the deepest matching mount wins with the later line on top when two mounts stack on one point,
+and a folder that vanished leaves its signs unknown.
+- `decide_folder_write_failure(facts)` is the pure decision.
+Every row of the Linux measurement is a test of this function in `src/folder_write_failure_tests.rs`.
+It says only what the signs settle and falls back to `FolderWriteFailureSituation::AnythingElse` with the system's own reason when they do not.
+The caller supplies `earlier_write_worked`,
+which the three change situations need.
+- `folder_write_failure_notice(folder, error, earlier_write_worked)` gathers the facts and decides the notice in one call.
+- `FolderWriteFailureSituation::text(system_reason)` returns the design's words for a situation,
+with the system's reason filled into the anything-else text.
+
+The Linux texts that were produced on a real system are present:
+snapshot,
+disk image,
+shared folder,
+drive connected read-only,
+another account's folder,
+anything else,
+drive that turned read-only while in use,
+folder that could be written before and a full drive.
+The texts for a disc and for a card with its lock on stay out because a real disc and a real card were not produced;
+those situations and the Android ones can be added to `FolderWriteFailureSituation` and `decide_folder_write_failure`.
+On macOS and Windows the gatherer returns no platform signs and the decision gives the anything-else text with the system's reason,
+so their situations can be added in the same shape.
+
+Unapproved and non-final:
+an agent round wrote this section,
+and it stands open until the owner has checked it.

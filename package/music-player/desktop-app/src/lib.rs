@@ -1236,3 +1236,14 @@ pub mod music_folder_cache;
 /// placed in the build directory instead of `/tmp`.
 #[cfg(test)]
 mod test_scratch;
+
+/// What:
+/// `pub mod folder_write_failure;` explains why a folder cannot be written (`src/folder_write_failure.rs`).
+/// Why:
+/// the desktop app needs the situation and the design's text after a real write fails.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as folderWriteFailure from "./folder_write_failure";
+/// ```
+pub mod folder_write_failure;
