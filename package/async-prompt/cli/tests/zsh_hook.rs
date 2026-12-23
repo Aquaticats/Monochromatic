@@ -114,6 +114,30 @@ const BEFORE_ENTER_RULES: &str = r#"{
 }"#;
 
 /// What:
+/// The column count the window-size test starts its zsh pseudo-terminal at.
+/// `u16` is the whole-number type a terminal's column count uses (siblings: `u32`, `usize`).
+/// Why:
+/// A narrow resize below this width shows that the hook rendered at the new width.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const INITIAL_WINDOW_COLUMNS = 240;
+/// ```
+const INITIAL_WINDOW_COLUMNS: u16 = 240;
+
+/// What:
+/// The column count the window-size test resizes its zsh pseudo-terminal to.
+/// `u16` is used for the same reason as `INITIAL_WINDOW_COLUMNS`.
+/// Why:
+/// The hook's paint after the resize must name this narrow width in its render call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RESIZED_WINDOW_COLUMNS = 80;
+/// ```
+const RESIZED_WINDOW_COLUMNS: u16 = 80;
+
+/// What:
 /// Starts real interactive zsh and sources the async-prompt hook, waiting for its first rendered prompt.
 /// `scratch` is borrowed; the returned `InteractiveZsh` owns the session.
 /// Why:
@@ -875,4 +899,111 @@ fn both_hooks_work_in_either_loading_order() {
             || return runtime_is_empty(scratch.runtime()),
         );
     }
+}
+
+/// What:
+/// Resizes a running zsh pseudo-terminal after the hook loads and checks two things:
+/// the hook renders the prompt again at the new width and an earlier `TRAPWINCH` handler still runs.
+/// Why:
+/// `emulate -L zsh` inside the load function once dropped the hook's `TRAPWINCH` when it returned,
+/// so only a real window-size change on a real interactive zsh proves the handler survives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a window size change repaints the prompt and calls an earlier handler', () => {});
+/// ```
+#[test]
+fn a_window_size_change_repaints_the_prompt_and_calls_an_earlier_handler() {
+    // `scratch` owns this test's disposable folders.
+    let mut scratch: ZshHookScratch = ZshHookScratch::new("window-resize");
+    // `call_log` is the file the wrapper writes each `async-prompt` invocation to.
+    let call_log: PathBuf = scratch.root().join("calls.log");
+    scratch.set_variable(
+        "ASYNC_PROMPT_TEST_CALL_LOG",
+        call_log.to_str().expect("call log path is UTF-8"),
+    );
+    // `winch_log` is the file the person's earlier `TRAPWINCH` handler appends to.
+    let winch_log: PathBuf = scratch.root().join("winch.log");
+    scratch.set_variable(
+        "ASYNC_PROMPT_TEST_WINCH_LOG",
+        winch_log.to_str().expect("winch log path is UTF-8"),
+    );
+    // The wrapper logs arguments and then runs the real built program.
+    scratch.wrap_with_argument_log();
+    // `zsh` starts before the hook is sourced.
+    let mut zsh: InteractiveZsh = scratch.start_zsh(INITIAL_WINDOW_COLUMNS);
+    zsh.wait_for_bytes(
+        "initial zsh prompt",
+        INITIAL_PROMPT.as_bytes(),
+        Duration::from_secs(5),
+    );
+    // The person defines their own window-size handler before the hook loads.
+    let setup_mark: usize = zsh.collected().len();
+    zsh.send_line(
+        "TRAPWINCH() { print -r -- \"person-winch $COLUMNS\" >> \"$ASYNC_PROMPT_TEST_WINCH_LOG\" }",
+    );
+    zsh.wait_for_bytes_after(
+        "prompt after defining TRAPWINCH",
+        setup_mark,
+        INITIAL_PROMPT.as_bytes(),
+        Duration::from_secs(5),
+    );
+    // `source_mark` is the output offset before sourcing the hook.
+    let source_mark: usize = zsh.collected().len();
+    zsh.send_line(&format!(". {}", quote_path(scratch.hook_file())));
+    // The hook's rendered prompt shows the working folder's name.
+    zsh.wait_for_bytes_after(
+        "first hook prompt",
+        source_mark,
+        WORK_FOLDER_NAME.as_bytes(),
+        Duration::from_secs(5),
+    );
+    // Wait for the first prompt's render call at the starting width.
+    wait_until(
+        "initial render call logged at the starting width",
+        Duration::from_secs(5),
+        || {
+            let text: String = fs::read_to_string(&call_log).unwrap_or_default();
+            return text.lines().any(|line| {
+                return line.starts_with("render ")
+                    && line.contains(&format!("--window-width {INITIAL_WINDOW_COLUMNS}"));
+            });
+        },
+    );
+    // `resize_mark` is the output offset before the window-size change.
+    let resize_mark: usize = zsh.collected().len();
+    // Changing the terminal's size makes the kernel send `SIGWINCH` to zsh.
+    zsh.resize(RESIZED_WINDOW_COLUMNS, 24);
+    // The hook's window-size handler must render the prompt at the new width.
+    wait_until(
+        "render call after resize at the new width",
+        Duration::from_secs(5),
+        || {
+            let text: String = fs::read_to_string(&call_log).unwrap_or_default();
+            return text.lines().any(|line| {
+                return line.starts_with("render ")
+                    && line.contains(&format!("--window-width {RESIZED_WINDOW_COLUMNS}"));
+            });
+        },
+    );
+    // The earlier `TRAPWINCH` handler must still run and see the new width too.
+    wait_until(
+        "earlier TRAPWINCH handler logged the new width",
+        Duration::from_secs(5),
+        || {
+            let text: String = fs::read_to_string(&winch_log).unwrap_or_default();
+            return text
+                .lines()
+                .any(|line| return line.contains(&format!("person-winch {RESIZED_WINDOW_COLUMNS}")));
+        },
+    );
+    // The resized prompt was redrawn on the terminal.
+    wait_for_rendered_prompt(&mut zsh, resize_mark, "repainted prompt after resize");
+    // Exiting ends the last worker and cleans the runtime folder.
+    let _output: Vec<u8> = zsh.finish();
+    wait_until(
+        "runtime folder empty after shell exit",
+        Duration::from_secs(5),
+        || return runtime_is_empty(scratch.runtime()),
+    );
 }

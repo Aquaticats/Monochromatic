@@ -1183,6 +1183,37 @@ impl InteractiveZsh {
         self.send(&text);
     }
 
+    /// What:
+    /// Changes the pseudo-terminal's window size to the given row and column counts.
+    /// `columns` and `rows` are copied; `u16` is the whole-number type `Winsize` fields use (siblings: `u32`, `usize`).
+    /// Why:
+    /// The kernel sends `SIGWINCH` to the shell's foreground process group when the size changes,
+    /// as a person resizing their terminal window causes.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function resize(self: InteractiveZsh, columns: number, rows: number): void
+    /// ```
+    pub fn resize(
+        &mut self,
+        columns: u16,
+        rows: u16,
+    ) {
+        // `let Some(writer) = self.writer.as_ref()` borrows the open master file or panics after finish.
+        let Some(writer) = self.writer.as_ref() else {
+            panic!("resize a finished zsh session");
+        };
+        // `Winsize { ... }` is the structure `tcsetwinsize` reads; the pixel fields stay zero.
+        let winsize: Winsize = Winsize {
+            ws_row: rows,
+            ws_col: columns,
+            ws_xpixel: 0,
+            ws_ypixel: 0,
+        };
+        // `tcsetwinsize(writer, winsize)` writes the new size to the terminal and makes the kernel signal `SIGWINCH`.
+        tcsetwinsize(writer, winsize).expect("set pseudo-terminal size");
+    }
+
     /// Waits until the terminal bytes after `start` contain `needle` and returns the index after it.
     pub fn wait_for_bytes_after(
         &mut self,
