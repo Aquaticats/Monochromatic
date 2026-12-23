@@ -27,8 +27,10 @@ use sysinfo::{
 pub const CAP_MAX: usize = 100 << 20;
 
 /// What:
-///     `CAP_MIN` is the smallest memory cap a person may choose: one MB,
-///     where MB means 1,048,576 bytes (1 << 20), the same unit as `CAP_MAX`'s 100.
+///     `CAP_MIN` is the smallest memory cap a person may choose:
+///     one MB,
+///     where MB means 1,048,576 bytes (1 << 20),
+///     the same unit as `CAP_MAX`'s 100.
 ///     `usize` (sibling `u64`) indexes byte buffers on this platform without casts;
 ///     `u64` is the type `sysinfo` reports memory sizes in.
 /// Why:
@@ -74,7 +76,9 @@ pub fn transient_for(
 ///     or `None` after logging a warning when it fails.
 ///     `Option<(u64, u64)>` (sibling returning a sentinel tuple) distinguishes a failed read from a real size.
 /// Why:
-///     The automatic cap, the largest chosen size, and the transient budget all need the same one memory snapshot.
+///     The automatic cap,
+/// the largest chosen size,
+/// and the transient budget all need the same one memory snapshot.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -142,7 +146,8 @@ pub fn current() -> (usize, usize) {
 /// Compute the automatic cap for a machine whose total RAM read may have failed.
 /// What:
 ///     `automatic_cap_for(Some(total))` is `cap_for(total)`;
-///     `automatic_cap_for(None)` is today's fallback cap, `cap_for(2 GiB)`.
+///     `automatic_cap_for(None)` is today's fallback cap,
+/// `cap_for(2 GiB)`.
 /// Why:
 ///     Separating the failed-read case from the OS query lets tests check the fallback without a failing system.
 ///
@@ -161,7 +166,8 @@ pub(crate) fn automatic_cap_for(total_ram: Option<u64>) -> usize {
 
 /// What:
 ///     `pub fn automatic_cap() -> usize` is the automatic memory cap for this device:
-///     `min(100 MB, total RAM / 128)`, or today's fallback cap when the system does not answer.
+///     `min(100 MB, total RAM / 128)`,
+///     or today's fallback cap when the system does not answer.
 ///     `usize` (sibling `u64`) is the byte-count type the cap consumers use.
 /// Why:
 ///     The settings screen shows Automatic as the default and needs the same number the cache opens with.
@@ -176,7 +182,8 @@ pub fn automatic_cap() -> usize {
 
 /// What:
 ///     `pub fn chosen_cap(megabytes: usize) -> usize` converts a person's whole-MB choice to bytes.
-///     MB means 1,048,576 bytes (1 << 20), the unit `CAP_MAX` means by its 100;
+///     MB means 1,048,576 bytes (1 << 20),
+///     the unit `CAP_MAX` means by its 100;
 ///     the smallest choice is 1 MB and the result is not limited to `CAP_MAX`.
 ///     `usize` (sibling `u64`) is the byte-count type callers pass to the library cap setter.
 /// Why:
@@ -208,7 +215,8 @@ pub fn chosen_cap(megabytes: usize) -> usize {
 /// Compute the largest chosen cap from a total RAM read that may have failed.
 /// What:
 ///     `largest_chosen_cap_for(Some(total))` is `total` bytes;
-///     `largest_chosen_cap_for(None)` is the fallback memory, 2 GiB.
+///     `largest_chosen_cap_for(None)` is the fallback memory,
+/// 2 GiB.
 /// Why:
 ///     The settings screen limits the typed number to the device's memory without repeating the fallback rule.
 ///
@@ -242,7 +250,8 @@ pub(crate) fn largest_chosen_cap_for(total_ram: Option<u64>) -> usize {
 ///     the device's total memory read from the system at run time,
 ///     or the fallback memory when the system does not answer.
 /// Why:
-///     The settings control clamps typed MB values against the device's own memory, not `CAP_MAX`.
+///     The settings control clamps typed MB values against the device's own memory,
+///     not `CAP_MAX`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -28,7 +28,9 @@
 /// ```
 use crate::cache_budget;
 
-/// A whole-MB chosen size converts to bytes, has a one-MB minimum, and is not limited to `CAP_MAX`.
+/// A whole-MB chosen size converts to bytes,
+/// has a one-MB minimum,
+/// and is not limited to `CAP_MAX`.
 /// What:
 ///     `chosen_cap_converts_whole_megabytes_and_is_not_limited_to_cap_max` checks zero and small choices,
 ///     the 100 MB boundary,

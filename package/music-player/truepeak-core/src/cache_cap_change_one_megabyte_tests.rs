@@ -2,7 +2,10 @@
 //!
 //! What:
 //! This test saves several batches into a one-megabyte library so a merge runs,
-//! then relocks, reads a page, preloads all records in slices, and checks a later lookup reads no file.
+//! then relocks,
+//! reads a page,
+//! preloads all records in slices,
+//! and checks a later lookup reads no file.
 //! Why:
 //! One MB is the smallest size a person may choose and every cache operation must still work.
 //!
@@ -74,7 +77,10 @@ use crate::cache_library::{
 };
 /// Import the preload outcome type.
 /// What:
-///     `PreloadOutcome` names all-held, budget-full, more-left, and locked results.
+///     `PreloadOutcome` names all-held,
+/// budget-full,
+/// more-left,
+/// and locked results.
 /// Why:
 ///     The test loops preload until all records are held.
 ///
@@ -85,7 +91,11 @@ use crate::cache_library::{
 use crate::cache_store::PreloadOutcome;
 
 
-/// A one-megabyte cap supports page reads, lookups, saves, merges, and preload.
+/// A one-megabyte cap supports page reads,
+/// lookups,
+/// saves,
+/// merges,
+/// and preload.
 /// What:
 ///     `one_megabyte_cap_supports_page_reads_lookups_saves_merges_and_preload` saves ten batches into a
 ///     one-MB library so a merge runs,

@@ -83,7 +83,10 @@ use crate::cache_library::{
 };
 /// Import the preload outcome type.
 /// What:
-///     `PreloadOutcome` names all-held, budget-full, more-left, and locked results.
+///     `PreloadOutcome` names all-held,
+/// budget-full,
+/// more-left,
+/// and locked results.
 /// Why:
 ///     The tests loop preload until all-held and check budget-full.
 ///
@@ -94,7 +97,9 @@ use crate::cache_library::{
 use crate::cache_store::PreloadOutcome;
 
 
-/// Lowering then raising the cap with an open page evicts, keeps the page working, and refills.
+/// Lowering then raising the cap with an open page evicts,
+/// keeps the page working,
+/// and refills.
 /// What:
 ///     `lowering_then_raising_the_cap_with_an_open_page_evicts_and_refills` opens a page,
 ///     lowers the cap below the page's room,
@@ -103,7 +108,8 @@ use crate::cache_store::PreloadOutcome;
 ///     preloads all records,
 ///     and checks the page lookup afterwards reads no file.
 /// Why:
-///     An open page must stay usable across a lower cap, and a higher cap must fill on preload.
+///     An open page must stay usable across a lower cap,
+/// and a higher cap must fill on preload.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

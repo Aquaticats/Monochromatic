@@ -1,4 +1,6 @@
-//! Cap-change tests for unsaved records, older generations, and a locked cache (behind `service`).
+//! Cap-change tests for unsaved records,
+//! older generations,
+//! and a locked cache (behind `service`).
 //!
 //! What:
 //! These tests lower and raise the cap with queued unsaved records,
@@ -90,7 +92,10 @@ use crate::cache_library::{
 };
 /// Import the preload outcome type.
 /// What:
-///     `PreloadOutcome` names all-held, budget-full, more-left, and locked results.
+///     `PreloadOutcome` names all-held,
+/// budget-full,
+/// more-left,
+/// and locked results.
 /// Why:
 ///     The locked-cache test checks preload still reports locked after a cap change.
 ///
@@ -107,7 +112,8 @@ use crate::cache_store::PreloadOutcome;
 ///     lowers the cap below their new unsaved share,
 ///     and checks they were saved and resolve from a fresh reopen.
 /// Why:
-///     A lower cap must not lose unsaved records; it saves them when they no longer fit the new share.
+///     A lower cap must not lose unsaved records;
+/// it saves them when they no longer fit the new share.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

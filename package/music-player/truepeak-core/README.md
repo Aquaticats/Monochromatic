@@ -141,8 +141,10 @@ so playback cannot overflow the converter.
   the shared keystore answer,
   and `PrivacyCacheLibrary::set_cap(cap, transient)` to change the open library's cap and transient budget.
   `cache_budget` gives `automatic_cap` for this device,
-  `chosen_cap` for a whole-MB choice from one MB upward (not limited to `CAP_MAX`; MB means 1 << 20 bytes),
-  and `largest_chosen_cap`, the device's total memory or the fallback memory.
+  `chosen_cap` for a whole-MB choice from one MB upward (not limited to `CAP_MAX`;
+   MB means 1 << 20 bytes),
+  and `largest_chosen_cap`,
+   the device's total memory or the fallback memory.
   The cache public modules (`cache_derive`,
   `cache_budget`,
   `cache_record`,
@@ -169,7 +171,8 @@ so playback cannot overflow the converter.
    puts the entries of tracks that can start next ahead of others when its share of the cache cap fills,
    writes one measurement by copying only the affected part and the part-pointer list,
    and writes a slice of measurements with `record_batch` by merging them into the sorted parts once and publishing one snapshot.
-   `set_budget` changes the open table's byte budget: a lower budget evicts entries of tracks that cannot start next first in one snapshot,
+   `set_budget` changes the open table's byte budget:
+   a lower budget evicts entries of tracks that cannot start next first in one snapshot,
    a higher one evicts nothing,
    and `entry_capacity` on the writer and on `GainsOfTracksReader` reports the capacity carried by the current snapshot.
    At the bound a non-startable batch stops adding when the table is full instead of churning other non-startable entries,

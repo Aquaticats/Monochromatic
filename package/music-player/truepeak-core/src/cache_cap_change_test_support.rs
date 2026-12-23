@@ -1,10 +1,16 @@
 //! Shared fixtures and checks for the cache cap-change tests (behind `service`).
 //!
 //! What:
-//! These helpers create disposable libraries with saved records, queue records,
+//! These helpers create disposable libraries with saved records,
+//! queue records,
 //! and check each generation's split and the library cap total.
 //! Why:
-//! The open-page, preload, unsaved, older-generation, locked, and one-megabyte tests share one fixture path.
+//! The open-page,
+//! preload,
+//! unsaved,
+//! older-generation,
+//! locked,
+//! and one-megabyte tests share one fixture path.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -70,7 +76,10 @@ use crate::decision::{
 };
 /// Import the cache identity type keying the synthetic stores.
 /// What:
-///     `CacheIdentity` is the tuple of policy, meter, decoder, and schema identifiers.
+///     `CacheIdentity` is the tuple of policy,
+/// meter,
+/// decoder,
+/// and schema identifiers.
 /// Why:
 ///     Every seeded store uses one fixed identity.
 ///
@@ -119,7 +128,8 @@ use std::path::{
 /// Import the atomic counter that makes each fixture folder name unique.
 /// What:
 ///     `AtomicU64` is a shared integer updated atomically;
-///     `Ordering` states the memory ordering, relaxed being enough for a unique number.
+///     `Ordering` states the memory ordering,
+/// relaxed being enough for a unique number.
 /// Why:
 ///     Tests in one process run as threads and must not share a fixture folder.
 ///
@@ -134,9 +144,13 @@ use std::sync::atomic::{
 
 /// The fixed cache identity every fixture store uses.
 /// What:
-///     `TEST_ID` is one policy, meter, decoder, and schema identity tuple.
+///     `TEST_ID` is one policy,
+/// meter,
+/// decoder,
+/// and schema identity tuple.
 /// Why:
-///     The tests care about caps and records, not policy identity changes.
+///     The tests care about caps and records,
+/// not policy identity changes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -178,7 +192,9 @@ pub(crate) struct ScratchDir(PathBuf);
 impl ScratchDir {
     /// Create a unique empty fixture directory for `label`.
     /// What:
-    ///     `ScratchDir::new` combines the scratch root with the label, process id, and sequence number.
+    ///     `ScratchDir::new` combines the scratch root with the label,
+    /// process id,
+    /// and sequence number.
     /// Why:
     ///     Two tests with the same label still get separate folders.
     ///
@@ -292,7 +308,9 @@ impl Drop for ScratchDir {
     }
 }
 
-/// Build listing rows in one folder with distinct names, sizes, and timestamps.
+/// Build listing rows in one folder with distinct names,
+/// sizes,
+/// and timestamps.
 /// What:
 ///     `rows` returns `count` synthetic `Listed` files starting at `first` index.
 ///     `usize` (sibling `u32`) holds the row count and index without casts.
@@ -355,7 +373,9 @@ pub(crate) fn decision() -> Decision {
     };
 }
 
-/// Enqueue name, measurement, and stat records for every row.
+/// Enqueue name,
+/// measurement,
+/// and stat records for every row.
 /// What:
 ///     `enqueue_records` calls `resolve` and `put_measurement` for each listed row,
 ///     then optionally relocks the whole folder,
@@ -451,7 +471,10 @@ pub(crate) fn enqueue_records(
     return contents;
 }
 
-/// Open a seeded cache, unlock it with a fixed secret, save its records, and drop it.
+/// Open a seeded cache,
+/// unlock it with a fixed secret,
+/// save its records,
+/// and drop it.
 /// What:
 ///     `seed_generation` writes saved records for `view` into a fresh library root and relocks it.
 /// Why:
@@ -599,7 +622,8 @@ pub(crate) fn assert_cache_within_split(
 ///     `assert_library_within_cap` checks each generation against its split and sums held plus unsaved
 ///     bytes across all generations against `cap`.
 /// Why:
-///     The brief requires the total never to exceed the cap after each change, for both generations too.
+///     The brief requires the total never to exceed the cap after each change,
+/// for both generations too.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -14,7 +14,10 @@
 //! // gains_of_tracks_held_in_memory_cap.unit.test.ts
 //! ```
 
-/// Import the table, its reader, its key type, and private helpers from the parent module.
+/// Import the table,
+/// its reader,
+/// its key type,
+/// and private helpers from the parent module.
 /// What:
 ///     `super::*` brings `GainsOfTracksHeldInMemory`,
 ///     `GainsOfTracksReader`,
@@ -281,13 +284,16 @@ fn lowering_below_the_number_of_startable_tracks_keeps_only_startable_entries() 
     }
 }
 
-/// Raising the budget evicts nothing, updates capacity, and keeps existing readers valid.
+/// Raising the budget evicts nothing,
+/// updates capacity,
+/// and keeps existing readers valid.
 /// What:
 ///     `raising_the_budget_evicts_nothing_and_updates_capacity_for_readers` fills three entries in a four-entry table,
 ///     raises the budget to eight entries,
 ///     and checks every entry and shared part stayed while capacity grew.
 /// Why:
-///     A higher limit must only make room for later writes; it never drops a stored gain.
+///     A higher limit must only make room for later writes;
+/// it never drops a stored gain.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

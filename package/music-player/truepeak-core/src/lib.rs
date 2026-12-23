@@ -166,7 +166,9 @@ mod cache_cap_change_test_support;
 mod cache_cap_change_open_page_preload_tests;
 
 /// What:
-///     `mod cache_cap_change_unsaved_older_locked_tests` attaches the unsaved, older-generation, and locked cap tests.
+///     `mod cache_cap_change_unsaved_older_locked_tests` attaches the unsaved,
+///     older-generation,
+///     and locked cap tests.
 /// Why:
 ///     Those tests stay in their own sidecar under the code-line limit.
 ///
@@ -190,7 +192,9 @@ mod cache_cap_change_unsaved_older_locked_tests;
 mod cache_cap_change_one_megabyte_tests;
 
 /// What:
-///     `mod cache_budget_tests` attaches the sidecar tests for the automatic, chosen, and largest caps.
+///     `mod cache_budget_tests` attaches the sidecar tests for the automatic,
+///     chosen,
+///     and largest caps.
 /// Why:
 ///     The budget helper tests live beside the cache tests but stay separate from database fixtures.
 ///
