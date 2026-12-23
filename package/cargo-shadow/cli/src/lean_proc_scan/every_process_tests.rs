@@ -1,11 +1,13 @@
 //! The controls of the walk over every process by several threads:
 //! several are read at once,
 //! every one is read and their uses keep the order of the list,
-//! and a deadline that passes part way answers nothing.
+//! a deadline that passes part way answers nothing,
+//! and a thread that panics answers that the table was not read.
 
 use std::{
     path::PathBuf,
     sync::atomic::{
+        AtomicBool,
         AtomicUsize,
         Ordering,
     },
@@ -68,7 +70,8 @@ fn every_process_is_read_and_the_uses_keep_the_order_of_the_list() {
                 path: PathBuf::new(),
             });
         })
-        .expect("the deadline did not pass");
+        .expect("the deadline did not pass")
+        .expect("every thread read");
     assert_eq!(report.scanned, LISTED as usize);
     let pids: Vec<i32> = report.uses.iter().map(|used| return used.pid).collect();
     assert_eq!(pids, (0..LISTED).collect::<Vec<i32>>());
@@ -76,11 +79,22 @@ fn every_process_is_read_and_the_uses_keep_the_order_of_the_list() {
 
 #[test]
 fn a_deadline_that_passes_part_way_answers_nothing() {
-    let deadline: Deadline = Deadline::after(Duration::from_millis(200));
-    let report = read_every_process(&listed(), &deadline, |_, _| {
-        while !deadline.passed() {
-            std::thread::sleep(Duration::from_millis(5));
-        }
+    static TIME_IS_UP: AtomicBool = AtomicBool::new(false);
+    let report = read_every_process(&listed(), &Deadline::passing_when(&TIME_IS_UP), |_, _| {
+        TIME_IS_UP.store(true, Ordering::SeqCst);
     });
     assert_eq!(report, None);
+}
+
+#[test]
+fn a_reading_thread_that_panics_answers_an_unread_table_and_no_shorter_report() {
+    let answer = read_every_process(&listed(), &Deadline::after(Duration::from_secs(60)), |report, one| {
+        assert!(one.0 != 7, "a planted failure of one reading");
+        report.scanned += 1;
+    });
+    let unread = match answer {
+        Some(Err(unread)) => unread,
+        other => panic!("not an unread table: {other:?}"),
+    };
+    assert!(unread.why.contains("a reading thread failed"), "{}", unread.why);
 }

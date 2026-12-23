@@ -27,6 +27,19 @@
 /// ```
 use super::ScanReport;
 /// What:
+///     `UnreadTable` says the process table was not read whole.
+///     It is the error side of the reading's `Result`,
+///     the sibling of `ScanReport`.
+/// Why:
+///     A reading thread that failed leaves processes unread,
+///     which no report may stand for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { UnreadTable } from '../lean-proc-scan';
+/// ```
+use super::UnreadTable;
+/// What:
 ///     The run's deadline.
 /// Why:
 ///     Every thread asks it before each process.
@@ -114,26 +127,32 @@ fn add(
 }
 
 /// What:
-///     `pub(super) fn read_every_process<F>(processes: &[Listed], deadline: &Deadline, read_one: F) -> Option<ScanReport>`
+///     `pub(super) fn read_every_process<F>(processes: &[Listed], deadline: &Deadline, read_one: F) -> Option<Result<ScanReport, UnreadTable>>`
 ///     calls `read_one` once for every listed process,
 ///     from several threads,
 ///     and adds the answers up in the order of the list.
 ///     `F` stands for the type of the function handed in;
 ///     `Fn` says it may be called many times and `Sync` that several threads may call it at once.
-///     `Option` is "a report or nothing".
+///     `Option` is "an answer or nothing",
+///     and the answer,
+///     a `Result`,
+///     is either a report or the refusal `UnreadTable`.
 /// Why:
 ///     Nothing is answered when the deadline passed before every process was read,
 ///     since a report of a part of the table would count an unread use as no use.
+///     For the same reason a thread that could not be started,
+///     or panicked,
+///     makes the answer `UnreadTable`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function readEveryProcess(processes: Listed[], deadline: Deadline, readOne: (report: ScanReport, p: Listed) => void): ScanReport | undefined
+/// function readEveryProcess(processes: Listed[], deadline: Deadline, readOne: (report: ScanReport, p: Listed) => void): ScanReport | UnreadTable | undefined
 /// ```
 pub(super) fn read_every_process<F>(
     processes: &[Listed],
     deadline: &Deadline,
     read_one: F,
-) -> Option<ScanReport>
+) -> Option<Result<ScanReport, UnreadTable>>
 where
     F: Fn(&mut ScanReport, &Listed) + Sync,
 {
@@ -203,32 +222,59 @@ where
         }
     };
     // What: `std::thread::scope` starts threads that may borrow from this function and waits for all of them.
-    // `spawn(&reader)` starts one that runs the closure; `join()` waits and answers what it returned,
-    // and `expect` ends the program with that text if the thread panicked.
-    // Why: the list and the counter are borrowed, not copied, and no thread outlives the reading.
+    // `Builder::new().spawn_scoped(scope, &reader)` starts one that runs the closure and answers an error, not a panic,
+    // when the system has no thread to give; `and_then` then waits with `join()`, which answers an error when the thread
+    // panicked, and `map_err` words both errors.
+    // Why: a thread that did not read leaves processes unread, so its failure has to reach the answer.
     // Gotcha: the first `collect` starts every thread before the second joins any.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const answers = await Promise.all(Array.from({ length: readers }, reader))
+    // const answers = await Promise.allSettled(Array.from({ length: readers }, reader))
     // ```
-    let answers: Vec<Option<Seen>> = std::thread::scope(|scope| {
-        let started: Vec<_> = (0..readers).map(|_| return scope.spawn(&reader)).collect();
+    let answers: Vec<Result<Option<Seen>, String>> = std::thread::scope(|scope| {
+        let started: Vec<_> = (0..readers)
+            .map(|_| return std::thread::Builder::new().spawn_scoped(scope, &reader))
+            .collect();
         return started
             .into_iter()
-            .map(|thread| return thread.join().expect("a reader of the process table"))
+            .map(|spawned| {
+                return spawned
+                    .map_err(|error| return format!("it could not be started: {error}"))
+                    .and_then(|thread| {
+                        return thread
+                            .join()
+                            .map_err(|_| return String::from("it stopped with a panic"));
+                    });
+            })
             .collect();
     });
     let mut every: Seen = Vec::with_capacity(processes.len());
     for answer in answers {
+        // What: `match` takes the two sides of one thread's answer; `Some(Err(..))` is "the reading answered,
+        // and its answer is that the table was not read".
+        // Why: a failed thread must never end in a shorter report.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (answer.status === 'rejected') return new UnreadTable(...)
+        // ```
+        let read: Option<Seen> = match answer {
+            Ok(found) => found,
+            Err(why) => {
+                return Some(Err(UnreadTable {
+                    why: format!("the process table could be read only in part (a reading thread failed: {why})"),
+                }));
+            }
+        };
         // What: `?` on an `Option` returns `None` from this function at once when the thread answered nothing.
         // Why: one thread that stopped at the deadline makes the whole reading no proof.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (answer === undefined) return undefined
+        // if (read === undefined) return undefined
         // ```
-        every.append(&mut answer?);
+        every.append(&mut read?);
     }
     // What: `sort_by_key` orders the pairs by their first element, the place in the list.
     // Why: which use is named for a kept folder does not depend on which thread was faster.
@@ -242,12 +288,12 @@ where
     for (_, one) in every {
         add(&mut total, one);
     }
-    // What: `Some(total)` is the "there is a report" variant, returned because it is the last line without `;`.
+    // What: `Some(Ok(total))` is the "there is a report" variant, returned because it is the last line without `;`.
     // Why: every listed process was read.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // return total
     // ```
-    return Some(total);
+    return Some(Ok(total));
 }

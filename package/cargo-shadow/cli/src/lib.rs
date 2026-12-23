@@ -586,6 +586,11 @@ mod wait_bound_tests;
 #[cfg(test)]
 pub mod failpoints;
 
+/// The controls of a process table that cannot be read,
+/// over every step that asks it.
+#[cfg(test)]
+mod lean_unread_process_table_tests;
+
 /// The device and inode of an entry,
 /// the clock and the deadline of the lean-folder tools.
 pub mod lean_identity;

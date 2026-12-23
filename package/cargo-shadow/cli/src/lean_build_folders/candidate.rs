@@ -42,6 +42,17 @@ use super::verdicts::{
 use crate::lean_guard::GuardEnvironment;
 /// The process scan.
 use crate::lean_proc_scan::ScanReport;
+/// What:
+///     `UnreadTable` says the process table was not read whole.
+/// Why:
+///     It is the other side of the scan's `Result`,
+///     which this judgement has to open.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type UnreadTable } from '../lean-proc-scan.ts'
+/// ```
+use crate::lean_proc_scan::UnreadTable;
 /// The deadline.
 use crate::lean_identity::Deadline;
 /// The path type.
@@ -110,7 +121,7 @@ pub struct ClaimCandidateRequest<'a> {
     /// The guard environment.
     pub environment: &'a GuardEnvironment,
     /// The process scan for this pass.
-    pub scan: &'a ScanReport,
+    pub scan: &'a Result<ScanReport, UnreadTable>,
     /// Whether free room was below the bound when this candidate was reached.
     pub room_below: bool,
     /// Whether this is a dry run.
@@ -212,7 +223,7 @@ fn kept_for_age_error(error: AgeUnknown) -> ClaimAttempt {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function claimCandidate(req: ClaimCandidateRequest): ClaimAttempt { const seen = readFolderAge(req.folder); const held = lockFolderProfiles(seen.profiles, req.environment.lockTable); if (!('held' in held)) return lockRefusal(held); if (req.deadline.passed()) return { cut: true }; if (req.scan.tableNotRead) return keep('other', ...); const used = req.scan.blocks(req.folder); if (used) return keep('running-program', ...); const reading = readFolderAge(req.folder); if (!sameList(reading.profiles, seen.profiles) || reading.newestSeconds > req.surveyedNewest) return keep('changed-since-surveyed', ...); const older = req.now - reading.newestSeconds > req.ageBarSeconds; if (!older && !req.roomBelow) return keep('within-a-day', ...); const reason = older ? 'older-than-a-day' : 'room-below-bound'; if (req.dryRun) return { removed: { reason } }; const claim = claimFolder({ folder: req.folder, reason, trash: req.trash, serial: req.serial, proof: locksProof(held.held), scan: req.scan }); return { removed: { reason, claim } }; }
+/// export function claimCandidate(req: ClaimCandidateRequest): ClaimAttempt { const seen = readFolderAge(req.folder); const held = lockFolderProfiles(seen.profiles, req.environment.lockTable); if (!('held' in held)) return lockRefusal(held); if (req.deadline.passed()) return { cut: true }; if (req.scan instanceof UnreadTable) return keep('process-table-unread', ...); const used = req.scan.blocks(req.folder); if (used) return keep('running-program', ...); const reading = readFolderAge(req.folder); if (!sameList(reading.profiles, seen.profiles) || reading.newestSeconds > req.surveyedNewest) return keep('changed-since-surveyed', ...); const older = req.now - reading.newestSeconds > req.ageBarSeconds; if (!older && !req.roomBelow) return keep('within-a-day', ...); const reason = older ? 'older-than-a-day' : 'room-below-bound'; if (req.dryRun) return { removed: { reason } }; const claim = claimFolder({ folder: req.folder, reason, trash: req.trash, serial: req.serial, proof: locksProof(held.held), scan }); return { removed: { reason, claim } }; }
 /// ```
 pub fn claim_candidate(request: ClaimCandidateRequest<'_>) -> ClaimAttempt {
     // What: `match read_folder_age(...)` takes the reading,
@@ -255,15 +266,23 @@ pub fn claim_candidate(request: ClaimCandidateRequest<'_>) -> ClaimAttempt {
     if request.deadline.passed() {
         return ClaimAttempt::Cut;
     }
-    if request.scan.table_not_read {
-        return keep(
-            FolderKeepCause::Other,
-            String::from(
-                "the process table could not be listed, so no running program could be ruled out",
-            ),
-        );
-    }
-    if let Some(used) = request.scan.blocks(request.folder) {
+    // What: `match` opens the scan's `Result`: the report, or the reason there is none.
+    // Why: without a report nothing shows the folder unused, and the cause of its own lets the report say so once.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (req.scan instanceof UnreadTable) return keep('process-table-unread', ...)
+    // ```
+    let scan: &ScanReport = match request.scan {
+        Ok(found) => found,
+        Err(unread) => {
+            return keep(
+                FolderKeepCause::ProcessTableUnread,
+                format!("{}, so no running program could be ruled out", unread.why),
+            );
+        }
+    };
+    if let Some(used) = scan.blocks(request.folder) {
         return keep(
             FolderKeepCause::RunningProgram,
             format!(
@@ -351,7 +370,7 @@ pub fn claim_candidate(request: ClaimCandidateRequest<'_>) -> ClaimAttempt {
         trash: request.trash,
         serial: request.serial,
         proof,
-        scan: request.scan,
+        scan,
     }) {
         Ok(claim) => ClaimAttempt::Removed {
             reason,

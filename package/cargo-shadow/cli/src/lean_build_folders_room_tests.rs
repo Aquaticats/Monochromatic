@@ -29,7 +29,6 @@ use std::{
         },
     },
     thread::JoinHandle,
-    time::Duration,
 };
 
 use rustix::fs::{
@@ -493,14 +492,13 @@ fn what_the_deadline_stopped_from_being_deleted_stays_claimed_for_the_next_run()
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let folders: Vec<PathBuf> = young_folders(&base, 2);
-    let deadline: Deadline = Deadline::after(Duration::from_secs(3));
+    static TIME_IS_UP: AtomicBool = AtomicBool::new(false);
+    let deadline: Deadline = Deadline::passing_when(&TIME_IS_UP);
     // The deadline passes while the process table is read for the second folder,
     // after the first was claimed and before its deletion started.
     let processes: ScriptedProcesses = ScriptedProcesses::start(root.path(), move |reading| {
         if reading == READING_FOR_THE_SECOND_FOLDER {
-            while !deadline.passed() {
-                std::thread::sleep(Duration::from_millis(5));
-            }
+            TIME_IS_UP.store(true, Ordering::SeqCst);
         }
         return b"idle\0".to_vec();
     });

@@ -326,6 +326,7 @@ fn a_kernel_thread_and_an_ended_process_cannot_hold_an_entry() {
         -1,
         &a_deadline_that_does_not_pass(),
     )
+    .expect("a scan the deadline did not stop")
     .expect("a fixture procfs is read whole");
 
     assert_eq!((report.inert, report.unreadable), (2, 0), "{report:?}");
@@ -359,6 +360,7 @@ fn a_process_of_this_user_that_cannot_be_read_is_the_residue_the_proof_names() {
         -1,
         &a_deadline_that_does_not_pass(),
     )
+    .expect("a scan the deadline did not stop")
     .expect("a fixture procfs is read whole");
 
     assert_eq!(
@@ -402,6 +404,7 @@ fn a_process_of_another_user_that_can_reach_the_entry_is_counted_and_named() {
         -1,
         &a_deadline_that_does_not_pass(),
     )
+    .expect("a scan the deadline did not stop")
     .expect("a fixture procfs is read whole");
 
     assert_eq!(
@@ -442,6 +445,7 @@ fn a_process_of_another_user_the_path_denies_is_not_counted_as_reaching_it() {
         -1,
         &a_deadline_that_does_not_pass(),
     )
+    .expect("a scan the deadline did not stop")
     .expect("a fixture procfs is read whole");
 
     assert!(
@@ -485,6 +489,7 @@ fn a_process_working_under_the_entry_still_blocks_it() {
         -1,
         &a_deadline_that_does_not_pass(),
     )
+    .expect("a scan the deadline did not stop")
     .expect("a fixture procfs is read whole");
 
     let blocker: &ProcessUse = report
@@ -662,6 +667,7 @@ fn a_root_spelled_through_a_symbolic_link_holds_the_program_a_process_runs_under
         -1,
         &a_deadline_that_does_not_pass(),
     )
+    .expect("a scan the deadline did not stop")
     .expect("a fixture procfs is read whole");
 
     let blocker: &ProcessUse = report
@@ -699,6 +705,7 @@ fn a_program_run_in_another_mount_namespace_blocks_the_root_spelled_the_same_way
         -1,
         &a_deadline_that_does_not_pass(),
     )
+    .expect("a scan the deadline did not stop")
     .expect("a fixture procfs is read whole");
 
     assert_eq!(report.foreign_namespace, 1, "{report:?}");
@@ -741,6 +748,7 @@ fn a_process_in_another_mount_namespace_holding_a_build_lock_blocks_every_entry_
         -1,
         &a_deadline_that_does_not_pass(),
     )
+    .expect("a scan the deadline did not stop")
     .expect("a fixture procfs is read whole");
 
     let blocker: &ProcessUse = report
@@ -769,7 +777,7 @@ fn a_scan_the_deadline_stopped_answers_nothing_at_all() {
         31,
         &status_text("S (sleeping)", own_uid(), false),
     );
-    let stopped: Option<ScanReport> = scan_processes(
+    let stopped: Option<Result<ScanReport, crate::lean_proc_scan::UnreadTable>> = scan_processes(
         &proc_root,
         &[root.as_path()],
         &[],
@@ -788,6 +796,7 @@ fn a_scan_the_deadline_stopped_answers_nothing_at_all() {
         -1,
         &a_deadline_that_does_not_pass(),
     )
+    .expect("a scan the deadline did not stop")
     .expect("a fixture procfs is read whole");
     assert_eq!(whole.unreadable, 1, "{whole:?}");
 }

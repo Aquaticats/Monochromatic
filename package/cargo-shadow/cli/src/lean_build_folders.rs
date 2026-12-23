@@ -170,6 +170,38 @@ mod lean_build_folders_tests;
 #[path = "lean_build_folders_removal_tests.rs"]
 mod lean_build_folders_removal_tests;
 
+/// One run of the step over listed folders,
+/// which several controls share.
+#[cfg(test)]
+#[path = "lean_build_folders_collect_fixture.rs"]
+mod lean_build_folders_collect_fixture;
+
+/// The controls of what the step does with a walk that did not finish,
+/// a spent deadline and a folder that went away.
+#[cfg(test)]
+#[path = "lean_build_folders_walk_answers_tests.rs"]
+mod lean_build_folders_walk_answers_tests;
+
+/// The control of a running program reached through a link to the base.
+#[cfg(test)]
+#[path = "lean_build_folders_running_program_tests.rs"]
+mod lean_build_folders_running_program_tests;
+
+/// The control that a dry run judges as a real run does.
+#[cfg(test)]
+#[path = "lean_build_folders_dry_run_tests.rs"]
+mod lean_build_folders_dry_run_tests;
+
+/// The control that a named pipe inside the base does not hold the step.
+#[cfg(test)]
+#[path = "lean_build_folders_pipes_tests.rs"]
+mod lean_build_folders_pipes_tests;
+
+/// The control that the counted keep causes leave none out.
+#[cfg(test)]
+#[path = "lean_build_folders_keep_causes_tests.rs"]
+mod lean_build_folders_keep_causes_tests;
+
 /// The controls of the free-room rule deleting a batch at a time.
 #[cfg(test)]
 #[path = "lean_build_folders_room_tests.rs"]
