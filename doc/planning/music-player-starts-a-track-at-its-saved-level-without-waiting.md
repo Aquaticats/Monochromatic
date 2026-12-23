@@ -27,6 +27,8 @@ rechecked on 2026-12-22):
   "Every track,
   preferring what can start next,
   evicting at memory bonds."
+- On caching in general:
+  "We're supposed to measure and cache on disk and cache in memory aggressively and only evict what doesn't fit."
 - On a gain that arrives after the start:
   "smooth out the level change so it's max 1dB/s".
 
@@ -112,6 +114,20 @@ The cache design measured one read of 4,500 tracks at 13 ms on a hard drive and 
 (`doc/planning/music-player-peak-cache-privacy-design.md:497`).
 It has not been measured on a phone.
 
+## The cache itself in memory
+
+Both apps also hold the cache's own records in memory:
+`Library::preload` runs at idle,
+after the first screen and the gains of the tracks that can start next.
+Neither app calls it today.
+
+- One read serves both:
+  the rest of the table is filled from the records `preload` brought in.
+- Later page reads,
+  Search results and the analysis then find their records in memory.
+- `preload` reads nothing today when the records do not all fit.
+  It changes to hold as many as fit.
+
 ## How a late gain is applied
 
 The level moves in even steps of decibels,
@@ -193,11 +209,10 @@ because samples already in the ring are not changed.
 - A lower start for unmeasured tracks (problem 5).
   Until then,
   an unmeasured track that peaks over full scale still passes the ceiling until it is measured.
-- Measuring the next track ahead of the others.
+- Moving the next track to the front of the analysis.
+  The analysis already measures every new file right after a library loads.
 - Drawing the shuffle pick early,
   which a table of every track makes unnecessary.
-- `Cache::preload` and the plan lines about it.
-  The table does not use them.
 - A release.
 
 ## Checks
@@ -212,6 +227,9 @@ because samples already in the ring are not changed.
   up or down and at every sample rate,
   it ends exactly at the measured gain,
   and a new track is not affected by the change of the one before.
+- `preload`:
+  a page read after it touches no file,
+  and records that do not all fit are held as far as they fit.
 - Android worker:
   a load's starting gain is in force before the first new sample,
   the old track's gain is unchanged until then,
