@@ -144,6 +144,17 @@ This page says in what order, and how each piece is shown to work.
     so whatever they showed there has to be shown again with the mended service.
   - The record of an unfinished take-over was believed without checking who wrote it.
   - A restart of the PC in the middle would have started the older service again.
+- Signing `wfwc.exe` is settled by [the decision for the desktop app](../decision/desktop-app-code-signing.md):
+  as the registered organization, never with the maintainer's name, with the certificate bought later,
+  and with the signing setup that `package/music-player/desktop-app` has.
+  One certificate serves both programs. Until then `wfwc` goes out unsigned, as the desktop app does,
+  and its README says why Windows calls the publisher unknown.
+  An option that decision does not mention, read on 2026-12-23:
+  [SignPath Foundation](https://signpath.org/terms.html) signs open source programs for free,
+  and Windows then names "SignPath Foundation" as the publisher, so no personal name shows either.
+  It asks for a program that is released already, built from its source by an automated build,
+  a manual yes for each release, a page about the signing, and a way to uninstall.
+- `wfwc` has no way to uninstall it yet.
 - The README of `wfwc` gets a true video of its window and commands,
   made by the session that records every README:
   [Terminal recordings in every CLI README](terminal-recordings-in-every-cli-readme.md).
