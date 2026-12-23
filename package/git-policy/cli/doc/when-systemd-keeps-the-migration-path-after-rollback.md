@@ -87,7 +87,7 @@ That target is an `adhoc_tool`, so `export-codegen` runs it:
 
 ```sh
 # package/git-policy/cli
-MVM_BACKEND=ovh pants --no-pantsd export-codegen //package/git-policy/cli:e2e.zfs-checkout-boot
+MVM_BACKEND=ovh pants --no-pantsd run //package/git-policy/cli:e2e.zfs-checkout-boot
 ```
 
 The step word and the `--name` and `--log-dir` flags are those of `e2e/zfs-step-19-guest.ts`,

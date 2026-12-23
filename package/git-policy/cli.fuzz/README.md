@@ -1,7 +1,7 @@
 # git-policy-cli-fuzz
 
 Coverage-guided checks for the native monochromatic-git-policy-cli wrapper's pure boundaries.
-The subject is `package/git-policy/cli/src/native`;
+The subject is `package/git-policy/cli/src`;
 nothing here starts Git or touches a repository.
 
 ## Targets
@@ -189,7 +189,7 @@ names,
 records and stat lines built from the input.
 A copy's journal,
 stage claim and temporary file name their owner in the file name
-(`package/git-policy/cli/src/native/worktree_copying/worktree_copy_owner.rs`),
+(`package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/the_failure_and_the_item_names_of_ignored_file_copies/worktree_copy_owner.rs`),
 which replaced the owner lock record that commit `ee30d244f6` removed with the settlement lock.
 A built owner is restated by the subject's token encoder
 and then edited once by one of a fixed list of field edits
@@ -267,7 +267,7 @@ and a state carries no space.
 
 Runs `decode`,
 the reader of a single-owner claim file
-(`package/git-policy/cli/src/native/lock/single_owner_claim_record.rs`),
+(`package/git-policy/cli/src/converting_the_main_checkout/single_owner_claim_record.rs`),
 over raw text and over claim files built from the input.
 A built file chooses its first line
 (the current folder spelling,
@@ -500,13 +500,13 @@ A sidecar links the subject by path,
 so it resolves the subject's whole dependency graph,
 and a dependency the subject gains,
 drops or moves makes this lock stale.
-The subject's `lint:sidecar-locks`
-(`package/git-policy/cli/bin/native-sidecar-lock-check.ts`) fails on a lock that fell behind,
+The subject's `lint.sidecar-locks`
+(`package/git-policy/cli.container-tests/src/bin/check_sidecar_locks.rs`) fails on a lock that fell behind,
 and the subject's container gate runs the same check before it builds anything;
 the root `lint` still reaches this package's own `lint`,
 which compiles the targets against the subject,
-and the subject's own `lint` compiles this package with `lint:sidecar-compiles`
-(`package/git-policy/cli/bin/native-sidecar-compile-check.ts`),
+and the subject's own `lint` compiles this package with `lint.sidecar-compiles`
+(`package/git-policy/cli.container-tests/src/bin/check_sidecar_builds.rs`),
 so a type the subject publishes that moves fails the subject's own lint in the run that moved it
 (issue 6683:
 two fields moved and this package did not compile on `main` for two days,
@@ -524,20 +524,23 @@ and the `forced_act_since` field of `ClaimRecord` at `47a3eef288`,
 until the round that mended it on 2026-12-04,
 while every check of the subject stayed green.
 Now the rented check action compiles this package after the subject's own cargo line,
-with the first command of this package's `lint:types` task,
-and `package/git-policy/cli/bin/native-rented-machine-command.ts` holds those words beside its own;
+with the first command of this package's `lint.types` task,
+and `package/git-policy/cli.container-tests/src/remote_prepare_sidecar_check.rs`
+(`sidecar_check_lines_of`,
+over `SIDECAR_CHECK_WORDS`) holds those words beside its own;
 the action's snapshot carries this package's manifest,
 lock,
 sources,
 targets,
 example and seeds
-(`sidecarEntriesOf` in `package/git-policy/cli/bin/native-rented-machine-worktree-snapshot.ts`),
-and `package/git-policy/cli/bin/native-rented-machine-sidecar-check.unit.test.ts` fails when the check action stops
+(`sidecar_entries_of` in `package/git-policy/cli.container-tests/src/remote_prepare_snapshot_entries.rs`),
+and `sidecar_words_and_action_lines_match_the_flag_terms` in
+`package/git-policy/cli.container-tests/tests/remote_prepare_sidecar_terms_tests.rs` fails when the check action stops
 naming this package,
 when the words drift from this package's task,
 or when the snapshot stops carrying the files its compile reads.
 `pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:lock.members` records the versions again,
-and `lock:subject` seeds this lock from the subject's,
+and `lock.subject` seeds this lock from the subject's,
 so both lock the same registry versions.
 
 `.github/workflows/git-policy-cli-fuzz.yml` compiles this package against the subject
@@ -551,8 +554,8 @@ when anything under this package,
 a crate it links by path,
 or a shared input changed,
 and on a day the scheduled run covers,),
-by running `lint:types` through the Pants target CI uses
-(`//package/git-policy/cli.fuzz:lint:types`).
+by running `lint.types` through the Pants target CI uses
+(`//package/git-policy/cli.fuzz:lint.types`).
 So a stale lock and a subject change that moved a public type both fail CI before a campaign would have hit them;
 the failure was measured in `doc/planning/catching-a-stale-fuzz-sidecar-lockfile.md`,
 and the local path stays the root `lint` and this package's `lint`.

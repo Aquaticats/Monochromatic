@@ -972,7 +972,8 @@ adhoc_tool(
 )
 
 # task //package/git-policy/cli:buildAndLint:types
-# Workspace: Cargo reads and writes its target folder and records it in the checkoutadhoc_tool(
+# Workspace: Cargo reads and writes its target folder and records it in the checkout
+adhoc_tool(
     name="buildAndLint.types",
     runnable="//:node",
     args=["-e", ""],

@@ -33,7 +33,7 @@ default threads,
 guest arms skipped) and name the run's `test result` line.
 Run also the module of every control that asserts the answer or the words you changed,
 wherever it lives:
-search `src/native` for the sentence or for the step's call with `rg`,
+search `src` for the sentence or for the step's call with `rg`,
 and run each module the search finds beside the modules you touched,
 whatever type the commit carries.
 On 2026-11-28 a change to what an unforced removal answers left controls of another folder,
@@ -43,8 +43,8 @@ because the round that made it ran only the modules whose files it had edited;
 and a commit typed as documentation rewrote a sentence the release prints,
 which a control of that sentence's own module pinned.
 The `test-only-switches` feature is what lets a control arm a `CLI_GIT_TEST_ONLY_*` variable,
-which a build without it never reads (`foundation/test_only_switches.rs`);
-`native:test:host` and the gate pass it,
+which a build without it never reads (`src/waits_logs_names_and_checksums_used_everywhere/the_one_read_every_test_only_switch_of_the_program_goes_through/test_only_switches.rs`);
+`native.test.host` and the gate pass it,
 and the one control that proves a release ignores the switches,
 `testing::no_switch_is_read_without_its_feature`,
 runs in a build without it.
@@ -61,8 +61,8 @@ so a round runs the modules it touched and the whole container gate stands in fo
 A combined run's output can also carry a `panicked at` line from a thread named `git-policy-worker`
 that is not a failure of the run:
 the fault-limit controls start the wrapper or the service as a child process on purpose
-(`binary/binary_fault_limits_tests.rs`),
-and that child's runtime thread carries the name (`foundation/lazy_runtime.rs`).
+(`src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_fault_limits_tests.rs`),
+and that child's runtime thread carries the name (`package/parallel-work-within-a-budget/core-rust/src/running_independent_jobs_side_by_side/lazy_runtime.rs`).
 Read the test's own result line before counting such a line as a failure.
 
 ## Nothing a test changes may be process-wide
@@ -82,7 +82,7 @@ keep them out.
 A file that appears in the package folder after a run is a shell line's slip,
 not a control's write:
 no source of this crate writes a path relative to the process's directory,
-and `src/native/source_guard/no_test_changes_the_process_directory_tests.rs` fails on `set_current_dir(`,
+and `src/checking_the_source_tree_against_the_rules/no_test_changes_the_process_directory_tests.rs` fails on `set_current_dir(`,
 the only call that would make one
 (issue 6649,
 a file of 17 bytes named `add_route` that a round of 2026-11-28 met and could not trace;
@@ -96,13 +96,13 @@ and `0664` on one whose mask is `002`,
 so one control proved the reader's ordinary refusal on one machine,
 its group-writable refusal on the next,
 and named neither (issue 6904).
-`testing/a_fixture_configuration_only_this_account_may_write.rs` states a configuration's mode,
+`src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc/a_fixture_configuration_only_this_account_may_write.rs` states a configuration's mode,
 and the two unreadable record fixtures state a binding record's with the crate's own routine,
 `protect_path(path, PRIVATE_FILE_MODE)`,
-in `invocation/entry_slot_refusals_read_every_spelling_tests.rs` and
-`worktree_copying/worktree_removal_of_a_bound_clone_tests.rs`:
+in `src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/entry_slot_refusals_read_every_spelling_tests.rs` and
+`src/extra_working_folders_for_one_project/copying_ignored_files_around_one_git_command/worktree_removal_of_a_bound_clone_tests.rs`:
 the crate's rule for a record is `0600`,
-`src/native/worktree_clone_binding_record/registration_home.rs`.
+`src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/registration_home.rs`.
 
 A signal's disposition is one of those facts,
 and the standard library hands the test process its first one:
@@ -118,19 +118,19 @@ leave `SIGPIPE` at its default when the program is missing or the start is refus
 and every later write to a broken pipe ends every thread of the run
 (issue 6604:
 a threaded run of ten library modules ended with `signal: 13` after 2,985 of its 7,764 tests,
-and the two controls that ran such a start were `invocation/forwarding_tests.rs`'s `unstartable_program_is_an_error`
-and `push/start_retry_tests.rs`'s `a_failed_exec_returns_its_error_at_once`,
-which is `a_failed_exec_returns_its_error_and_puts_the_signal_action_back` since 2026-11-27;
+and the two controls that ran such a start were `src/running_the_real_git_program/running_a_git_command_reading_its_answers_and_naming_git_processes/starting_git_with_the_callers_arguments_tests.rs`'s `unstartable_program_is_an_error`
+and `package/starting-and-watching-programs/core-rust/src/a_start_that_is_tried_again_and_output_that_outlives_the_command/start_retry_tests.rs`'s `a_failed_exec_returns_its_error_and_puts_the_signal_action_back`,
+which bore its earlier name until 2026-11-27;
 the measurement is in `doc/troubleshooting/rust-exec-leaves-sigpipe-at-its-default-in-the-calling-process.md`).
 So a control that runs one of those starts,
 or a body that ends the process by a signal
 (`forwarding::end_as_git_ended`,
-`landing/service_commit_input_notes_and_embedded_commit.rs`'s `print_summary`,
-`process/stop_of_the_service_noticed_by_its_children.rs`'s `end_by_the_signal`),
-runs its body in a child of its own (`testing/process_wide_state_child_test_support.rs`),
+`src/asking_the_commit_service_to_save_a_commit/what_one_commit_is_made_of_and_the_record_of_its_attempt/service_commit_input_notes_and_embedded_commit.rs`'s `print_summary`,
+`package/starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/stop_of_the_service_noticed_by_its_children.rs`'s `end_by_the_signal`),
+runs its body in a child of its own (`package/parallel-work-within-a-budget/core-rust/src/running_independent_jobs_side_by_side/process_wide_state_child_test_support.rs`),
 reads the action in place before and after with `sigaction` and a null new action
 (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/signal_disposition_of_the_process.rs`),
-and `source_guard/no_control_leaves_sigpipe_at_its_default_tests.rs` refuses a control that does not.
+and `src/checking_the_source_tree_against_the_rules/no_control_leaves_sigpipe_at_its_default_tests.rs` refuses a control that does not.
 A control that only reads an action changes nothing,
 so it may run in the run's own process.
 
@@ -140,7 +140,7 @@ so a control that judges the run's own figures runs its reading in a helper proc
 (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/helper_process_test_support.rs`),
 as issue 6478's descriptor-room control and the `run_progress` controls of issue 6486 do.
 The pack decode count is one of them too:
-`DECODED_TOTAL` (`repo_read/repo_read_pack.rs`) adds up every entry every pack of this process decoded,
+`DECODED_TOTAL` (`src/reading_what_git_saved_on_disk/reading_saved_commits_and_files/reading_a_pack_file.rs`) adds up every entry every pack of this process decoded,
 so a control that counts the decodes of its own answer runs its body in a child of its own,
 as `repo_read::repo_read_tree_cached::tests::the_directories_the_cache_tree_proves_equal_are_not_read`
 and `repo_read::repo_read_query::tests::the_changes_of_a_commit_are_found_without_reading_the_unchanged_directories` do
@@ -161,7 +161,7 @@ so a threaded run of `service::service_review::tests` failed seven of its sixtee
 while the gate starts each test in a process of its own and never showed it (issue 6499).
 A control declares `static OWN: Containment`
 and calls `review_item_in(&OWN, ..)`,
-and `source_guard/no_control_takes_the_production_runner_tests.rs` refuses a test-only source that takes the
+and `src/checking_the_source_tree_against_the_rules/no_control_takes_the_production_runner_tests.rs` refuses a test-only source that takes the
 production runner instead.
 A control that reviews through the service's real handlers reaches the same runner without naming any of those calls:
 `GitHandlers::review` and `GitHandlers::review_awaiting` run their job in it,
@@ -177,7 +177,7 @@ and `2 passed; 0 failed` after the change).
 A control that gives this process room for blocking jobs,
 holds its bound on them,
 or sets any other fact that belongs to the whole process runs its body in a child of its own
-(`testing/process_wide_state_child_test_support.rs`):
+(`package/parallel-work-within-a-budget/core-rust/src/running_independent_jobs_side_by_side/process_wide_state_child_test_support.rs`):
 the room and the bound are made once for a process,
 so two controls of a threaded run cannot both have theirs,
 and a run that shares one process left eight of them deadlocked holding each other's places (issue 6487).
@@ -194,13 +194,13 @@ in the same file,
 which adds the variables the control states and removes the ones it names.
 The route a hand-over finds the commit service by reads two facts of the session,
 and a test build reads them from one place only,
-`foundation/session_runtime_directory_and_bus_address.rs`:
+`src/what_the_wrapper_and_the_commit_helper_say_to_each_other/reaching_the_service_of_a_worktree/session_runtime_directory_and_bus_address.rs`:
 an inherited `XDG_RUNTIME_DIR` or `DBUS_SESSION_BUS_ADDRESS` is not read at all,
 and the control hands its own in through
 `CLI_GIT_TEST_ONLY_SESSION_RUNTIME_DIRECTORY` and `CLI_GIT_TEST_ONLY_SESSION_BUS_ADDRESS`,
 which that file reads in place of the inherited pair.
 So a body whose control hands in nothing has no route,
-and `source_guard/no_release_read_of_the_session_places_tests.rs` refuses any other read of either name.
+and `src/checking_the_source_tree_against_the_rules/no_release_read_of_the_session_places_tests.rs` refuses any other read of either name.
 A build made for tests also offers the manager no program of its own:
 the executable a process remembers is not compiled there,
 because in a test process it is the test binary
@@ -219,17 +219,17 @@ a runtime directory whose name is not UTF-8 is used where it was ignored,
 an empty bus address is passed on and treated as before,
 and an empty `XDG_RUNTIME_DIR` on the ZFS add route is refused as not set.
 A control whose subject is a route with a program in it passes one to `choose_route` itself,
-and `landing/service_route_tests.rs` holds both kinds.
+and `src/asking_the_commit_service_to_save_a_commit/sending_a_commit_request_to_the_service_and_starting_it/service_route_tests.rs` holds both kinds.
 A child also inherits the records its parent holds,
 so a control whose body reads the chain record closes the record it inherited before it makes its own
-(`invocation/started_as_git_tests.rs`,
+(`src/waits_logs_names_and_checksums_used_everywhere/the_chain_of_starts_and_the_cached_git_version/started_as_git_tests.rs`,
 issue 6514):
 the lookup answers with the first descriptor of that name in `/proc/self/fd`,
 and a process holding two read the test process's record rather than the one the control wrote.
 A control's child that asks about the chain closes the record it inherited before it asks,
 because a marker in that record names a live process above the child,
 and the guard reads that start as the child's own chain
-(`invocation/forwarded_git_failed_start_tests.rs`,
+(`src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/forwarded_git_failed_start_tests.rs`,
 issue 6665):
 the threaded run of the module met it twice on 2026-11-28,
 once through a read of the repository and once through a child a test process waited for,
@@ -240,11 +240,11 @@ it belongs to the process,
 so a control that sets it runs its body in a child,
 and without that a control that proves a sync was refused fails by which test ran first
 (issue 6498,
-`foundation/private_storage_syncs_test_support.rs`).
+`src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/private_storage_syncs_test_support.rs`).
 A stand-in for a runtime that refused every thread,
 or for a build that outlasted its deadline,
 is one too
-(`foundation/lazy_runtime.rs`):
+(`package/parallel-work-within-a-budget/core-rust/src/running_independent_jobs_side_by_side/lazy_runtime.rs`):
 `tasks_can_run` and `built_flavor` answer for the whole process,
 so a control that arms one runs its body in a child,
 and both setters refuse outside it (issue 6511).
@@ -254,7 +254,7 @@ and an advisory kernel lock lasts until every copy of its open file description 
 a child another test's thread starts between the control's `open` and its `close` keeps the control's `flock`
 after the control dropped its own descriptor,
 so the older-release conversion control runs its body in a child of its own
-(`worktree/worktree_convert_ownership_tests.rs`,
+(`src/extra_working_folders_for_one_project/converting_a_linked_worktree/worktree_convert_ownership_tests.rs`,
 issue 6536).
 Measured 2026-11-26 by planting that fork in the control:
 the forked child held a copy of the control's descriptor naming `cli-git-convert.lock`,
@@ -265,7 +265,7 @@ where the standard library's close-on-exec flag closes the copy,
 and a host under load stretches it.
 The journal's lock of the fold of an earlier log is one more of those,
 and its copy outlives the fork:
-`foundation/earlier_log_lines_added_to_current_log.rs` takes an `flock` on the journal for one fold and drops it as the
+`src/waits_logs_names_and_checksums_used_everywhere/adding_the_lines_of_an_earlier_log_to_the_current_log/earlier_log_lines_added_to_current_log.rs` takes an `flock` on the journal for one fold and drops it as the
 fold answers,
 and a child forked while it was held keeps it without an `exec` to close anything,
 so a control that folds one log twice met `LogFold::Busy` where it asserts `LogFold::Folded`.
@@ -274,42 +274,42 @@ Measured 2026-11-27 by planting that fork in the control of a log that keeps gro
 the next fold answered `left: Busy` against `right: Folded`,
 and the same fold answered `Folded` once the planted process was ended.
 So every control of that file that folds one log twice runs its body in a child of its own,
-and `source_guard/no_control_folds_a_log_twice_in_the_run_tests.rs` refuses one that does not
+and `src/checking_the_source_tree_against_the_rules/no_control_folds_a_log_twice_in_the_run_tests.rs` refuses one that does not
 (issue 6602).
 The preparation's named steps are one ledger of the whole process too
-(`commit/prepare_work_spans.rs`):
+(`src/reading_what_a_commit_would_save/building_the_private_index_keeping_the_timing_figures_and_making_the_message/prepare_work_spans.rs`):
 every preparation notes into it and every timing record empties it,
 so a control that counts them runs its body in a child of its own,
 and a control that names the ledger without one fails
-`source_guard/no_control_reads_the_preparation_steps_in_the_run_tests.rs`
+`src/checking_the_source_tree_against_the_rules/no_control_reads_the_preparation_steps_in_the_run_tests.rs`
 (issue 6507).
 The commit's four figure ledgers are the same shape
-(`commit/commit_index_builds.rs`,
-`commit/commit_prepare_part_durations.rs`,
-`commit/commit_build_part_durations.rs` and `transaction/transaction_step_durations.rs`,
+(`src/reading_what_a_commit_would_save/building_the_private_index_keeping_the_timing_figures_and_making_the_message/commit_index_builds.rs`,
+`src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_prepare_part_durations.rs`,
+`src/reading_what_a_commit_would_save/building_the_private_index_keeping_the_timing_figures_and_making_the_message/commit_build_part_durations.rs` and `src/running_the_real_git_program/the_decisions_records_and_answer_of_one_git_step/transaction_step_durations.rs`,
 which `step_time_between` reads while a stretch is open),
 so a control that counts its own command's figures runs its body in a child of its own,
-and one that names any of them without one fails `source_guard/no_control_reads_the_commit_ledgers_in_the_run_tests.rs`
+and one that names any of them without one fails `src/checking_the_source_tree_against_the_rules/no_control_reads_the_commit_ledgers_in_the_run_tests.rs`
 (issue 6509).
 The add timing record is one list of the whole process as well
-(`worktree/add_timing_steps.rs`:
+(`src/waits_logs_names_and_checksums_used_everywhere/recording_where_worktree_add_spent_its_time/add_timing_steps.rs`:
 `begin` replaces its empty list and `finish` takes it),
 and beginning a recording also publishes the step the add's standing notice names,
 so a control that begins one runs its body in a child of its own
-(`worktree/add_timing_tests.rs`),
+(`src/waits_logs_names_and_checksums_used_everywhere/recording_where_worktree_add_spent_its_time/add_standing_notice_tests.rs`),
 and a control that ran its body beside another's recording read a line holding none of its own work
 (issue 6532).
 No `source_guard` ban covers that record yet:
 the scan such a ban is built on reads every test-only source,
 and seven controls of four other files still begin a recording in the run's own process
-(`worktree/add_standing_notice_tests.rs` is issue 6533's,
-`worktree/worktree_clone_tests.rs`,
-`worktree/worktree_ladder_finish_tests.rs` and `worktree/worktree_ladder_target_tree_skip_tests.rs`).
+(`src/waits_logs_names_and_checksums_used_everywhere/recording_where_worktree_add_spent_its_time/add_standing_notice_tests.rs` is issue 6533's,
+`src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_clone_tests.rs`,
+`src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_ladder_finish_tests.rs` and `src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_ladder_target_tree_skip_tests.rs`).
 The two windows a notice reads are one window for the process as well,
 so a control that steps a notice takes them before it starts
-(`take_the_windows_a_notice_control_reads` in `commit/native_commit_waiting_notice_tests.rs`),
+(`take_the_windows_a_notice_control_reads` in `src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/native_commit_waiting_notice_tests.rs`),
 and a control that names `step_started(` without a window of its own fails
-`source_guard/notice_controls_take_their_window_tests.rs`
+`src/checking_the_source_tree_against_the_rules/notice_controls_take_their_window_tests.rs`
 (issue 6509).
 A control that asserts this process has no descendant left owns a child for the same reason:
 every other test's child is a descendant of the same process.
@@ -319,12 +319,12 @@ A threaded run moves those counters on other tests' threads,
 and the comparison then fails on a figure the control never named
 (issues 6511 and 6545).
 The four share one comparison,
-`the_figures_did_not_move` in `testing/run_progress_tests.rs`,
+`the_figures_did_not_move` in `package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/run_progress_tests.rs`,
 which refuses a look where a task that is not the control's own moved between two looks
 and says which helper runs the body alone.
 The thread count of the process is one of those figures,
 so `renewals_running_at_once_start_no_thread_each` reads it in a child of its own
-(`testing/process_wide_state_child_test_support.rs`).
+(`package/parallel-work-within-a-budget/core-rust/src/running_independent_jobs_side_by_side/process_wide_state_child_test_support.rs`).
 And the same rule covers a count of the tasks a control started:
 the renewal makes the count of its one task's ending and hands the control a share of it
 (`service_claim_renewal_running.rs`,
@@ -332,7 +332,7 @@ the renewal makes the count of its one task's ending and hands the control a sha
 so a control reads the endings of the task it made and never a count the whole test process shares
 (issue 6526).
 And a control that asserts how many workers a run's budget allows names the host that budget is derived from,
-as `A_HOST_THAT_BOUNDS_NO_WORKER` in `worktree/worktree_clone_slices.rs` does,
+as `A_HOST_THAT_BOUNDS_NO_WORKER` in `src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_clone_slices.rs` does,
 because `HostResources::read` answers the live machine:
 the threads it reports are the smaller of the affinity mask and the control group's CPU quota,
 so a run in a scope capped below two processors answers one worker,
@@ -347,40 +347,40 @@ and the page cache a build wrote inside that group is charged to it,
 so a run in a capped scope reads no headroom at all and every batch runs one item at a time
 (measured for issue 6567:
 a threaded `landing::` run whose build filled a 10 GB cap read `memory_available: Some(0)`,
-and both side-by-side controls of `landing/service_work_items_side_by_side_tests.rs` then saw one item inside the
+and both side-by-side controls of `src/the_background_commit_helper/after_commit_work_of_the_service/service_work_items_side_by_side_tests.rs` then saw one item inside the
 handler;
 the same run with a warm build read 23.5 GB free and passed,
 `doc/troubleshooting/cgroup-free-memory-counts-the-page-cache-a-build-wrote.md`).
 So the batches are sized by a host the caller states:
 `drain_pending_awaiting` and `drain_the_slow_work_awaiting` take where the host comes from
 (`TheHostOfABatch`,
-`foundation/parallel_budget.rs`),
+`package/parallel-work-within-a-budget/core-rust/src/running_independent_jobs_side_by_side/how_many_jobs_may_run_together.rs`),
 the shipped round and the slow lane name the machine itself,
 so each batch reads it where the batch is sized and not before the round's earlier work ran,
 and a control that needs two items beside each other states a host of its own
 (`TheHostOfABatch::Stated(A_HOST_THAT_BOUNDS_NO_BATCH)`),
 as a control whose subject is a batch that keeps its turn states one that puts a single item at a time
 (`TheHostOfABatch::Stated(A_HOST_THAT_RUNS_ONE_ITEM_AT_A_TIME)`),
-both hosts in `landing/service_work_items_side_by_side.rs`.
+both hosts in `src/the_background_commit_helper/after_commit_work_of_the_service/service_work_items_side_by_side.rs`.
 A control counts those readings (`machine_reads_for_a_control`) to prove a batch reads where it is sized,
 and a count of the whole process is read in a child of the control's own.
 A width a control states for the whole process
 (`hold_the_width_to`,
-`landing/service_work_items_side_by_side.rs`) is a measurement's alone,
+`src/the_background_commit_helper/after_commit_work_of_the_service/service_work_items_side_by_side.rs`) is a measurement's alone,
 because every other test of the run reads it too:
 that value was held at one by `a_round_starts_no_housekeeping_item_of_a_batch_after_its_slice_is_spent`
 while the side-by-side controls of the same process read it (issue 6567).
 
 The service's stop is one such fact
-(`process/stop_of_the_service_noticed_by_its_children.rs`):
+(`package/starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/stop_of_the_service_noticed_by_its_children.rs`):
 the signal the handler recorded,
 the pipe it wakes the shutdown through,
 the level every waiter reads and the count of unfinished work are statics of the whole test process,
 so a control that records a stop,
 prepares to notice one or reads them runs its body in a child of its own
-(`testing/process_wide_state_child_test_support.rs`),
+(`package/parallel-work-within-a-budget/core-rust/src/running_independent_jobs_side_by_side/process_wide_state_child_test_support.rs`),
 and so does a control that starts a step a recorded stop would refuse
-(`process/signal_relay_tests.rs`).
+(`package/starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/passing_signals_to_the_child_tests.rs`).
 A threaded `push::` run failed 110 of its 600 tests and a threaded `process::` run failed eleven on 2026-11-26
 (issues 6530 and 6531),
 because the stop one control recorded was the stop every other control then read.
@@ -434,17 +434,18 @@ the round that writes one measures it there before it reports.
 
 ## One fixture folder per test
 
-A test takes its folder from `testing/test_support.rs`.
+A test takes its folder from `src/the_real_git_and_the_stand_ins_a_control_starts/git_fixtures_shared_by_the_controls.rs` (`fixture`),
+over `package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/disposable_test_folders.rs` (`fixture_with_prefix`).
 `fixture(name)` names the folder `native-unit-<process id>-<the number this call took>-<name>`,
 so every call gets a folder of its own:
 before the number was there,
 two tests that passed one name shared one folder in one process,
 and each deleted the other's live folder:
 `lock::index_writer_forward`'s two signal tests did,
-failing with `DirectoryNotEmpty` and with a `create_dir` panic at `test_support.rs:332`.
+failing with `DirectoryNotEmpty` and with a `create_dir` panic.
 The binary test target's own helper names its folders the same way
 (`native-binary-<process id>-<the number this call took>-<name>`,
-`binary/binary_support_fixture_directories.rs`).
+`src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_support_fixture_directories.rs`).
 Never write a fixed path outside the fixture root (no `/tmp`,
 no shared name under the build folder).
 
@@ -486,7 +487,7 @@ and it reads none another session made (issue 6571).
 A service whose work runs in the test process reads those facts through `for_context`,
 which builds them from the process's variables with the context's overlay over them,
 and a control that hands the writing code no place of its own writes the person's home cache:
-`testing/test_support_tests.rs`'s `the_cache_place_a_fixture_hands_its_work_is_a_folder_of_its_fixture`
+`src/the_real_git_and_the_stand_ins_a_control_starts/git_fixtures_shared_by_the_controls_tests.rs`'s `the_cache_place_a_fixture_hands_its_work_is_a_folder_of_its_fixture`
 starts that code and refuses a place outside the fixture root.
 
 The service's own removal of a whole worktree is the other route,
@@ -510,14 +511,13 @@ a control that needs either place names both through `run_the_body_with_an_envir
 
 ## A scenario fixture keeps its own arrangement
 
-Each `scenario-*-fixture.ts` under `e2e/` keeps its own repository declaration,
-its own seeding and its own run body,
-and copies the arrangement from the fixture beside it rather than sharing it:
-the two rename projections still disagree,
-`changeIds` feeding a range check in `commit-shape-trace-fixture.ts`
-and `selectedPaths` filling a set in `trace-replay-fixture.ts`,
-so the order they disagree about cannot change a scenario's outcome,
-and what the copying costs is the next author's time.
+Each scenario's fixture modules under `package/git-policy/cli.e2e/src/` keep that scenario's own recipe and expected outcomes,
+such as `scenario_kept_evidence_git_fixture.rs` and `scenario_claim_settlement_fixture.rs`,
+rather than one shared declaration.
+A rename source is a selected path for the trace replay's planned operations
+(`trace_replay_planning.rs`,
+`trace_replay_execution.rs`) and a removed path as well,
+so a fixture that names both keeps them in first-seen order.
 
 ## A control of a migrated tree expects the program's own record folder to change
 
@@ -551,15 +551,15 @@ which hands a commit to the commit service of the checkout it runs in,
 has this account's user manager start one for that checkout,
 and points the shared program link at itself as it does.
 Measured 2026-11-27 (issue 6620):
-`mise run //package/git-policy/cli:native:ts-checks` committed in four fixture checkouts,
+the package's TypeScript checks task (then run through `mise`,
+now `pants --no-pantsd run //package/git-policy/cli:native.ts-checks`) committed in four fixture checkouts,
 each at `~/temp/agent/git-policy-gate-main-tip-<random>/repo`,
 through that wrapper;
 the manager started four `monochromatic-git-policy-cli@<instance>` services for them at 14:31:32,
 and the link named release `0.6.1-alpha.44` until another wrapper command pointed it back at 14:33:15.
-The TypeScript unit tests are not a test build:
-they start a released wrapper,
-so the test-only switches the Rust controls read
-(`foundation/session_runtime_directory_and_bus_address.rs`) are in no TypeScript fixture's reach.
+The Rust controls read the test-only switches
+(`src/what_the_wrapper_and_the_commit_helper_say_to_each_other/reaching_the_service_of_a_worktree/session_runtime_directory_and_bus_address.rs`),
+and a released wrapper has none of them.
 
 The issue's first suggestion,
 a fixture handing its child a runtime directory of its own and no bus address,
@@ -571,31 +571,31 @@ because the service is the only writer of a commit.
 So a fixture that commits starts the standing Git and never the wrapper,
 in an environment that names neither `DBUS_SESSION_BUS_ADDRESS` nor `XDG_RUNTIME_DIR`,
 and that gives a runtime directory of the fixture's own where the fixture has one to name.
-`bin/fixture-git-environment-for-tests.ts` re-exports the one definition of it,
-`package/test-harness/core/src/git-fixture-environment-for-tests.ts`,
+The one definition of it for TypeScript is `package/test-harness/core/src/git-fixture-environment-for-tests.ts`,
 which every package's tests can import at `@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts`;
 that module is the shared answer,
-as `foundation/session_runtime_directory_and_bus_address.rs` is for the controls.
+as `src/what_the_wrapper_and_the_commit_helper_say_to_each_other/reaching_the_service_of_a_worktree/session_runtime_directory_and_bus_address.rs` is for the controls.
 A wrapper that found its way back onto a fixture's `PATH` then has no route to this account's manager,
 and refuses the commit in the open instead of handing it to a service the manager started for the fixture.
 
-`bin/stand-in-git-that-records-its-environment-for-tests.ts` holds it:
+`package/git-policy/cli.container-tests/src/bin/gate_scope_recording_git_stand_in.rs` holds it:
 it records whether a bus address reached it and which runtime directory it was given,
 and then runs the standing Git,
 so the fixture still makes the commits it asked for.
-`bin/native-gate-main-tip.unit.test.ts` gives its fixture and the command it relaunches that environment,
+`throwaway_checkout_git_calls_use_the_standing_git_with_no_session_place`
+(`package/git-policy/cli.container-tests/tests/gate_scope_corpus/gate_scope_main_tip_cli_cases.rs`)
+gives its fixture and the command it relaunches that environment,
 puts the stand-in first on the fixture's search path,
 and reads that no bus address reached the fixture's `git`,
 that every call was given the fixture's own runtime directory,
 and that a `git --version` of the fixture names no wrapper.
-The stand-in programs of the gate,
-the scope and the install fixtures hand their children
-`environmentAFixtureChildMayInherit()` rather than `process.env`,
-so no child of those fixtures inherits either place.
+The gate scope and install fixtures give their children an `XDG_RUNTIME_DIR` of the fixture's own and no `DBUS_SESSION_BUS_ADDRESS`
+(`fixture_environment` in `package/git-policy/cli.container-tests/tests/gate_scope_corpus/gate_scope_fixture_support.rs`,
+`installation_file_operation_cases.rs` under `package/git-policy/cli.container-tests/tests/installation_steps_fixture_cases/`).
 
 ## A plan a control plants comes from the removal's writer
 
-A control that needs a removal's destruction plan plants it through `testing/the_destruction_plan_a_control_plants.rs`,
+A control that needs a removal's destruction plan plants it through `src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/the_destruction_plan_a_control_plants.rs`,
 which builds the plan a removal's first write leaves and publishes it with `PlanFolder::publish`:
 the writer holds every field the grammar holds,
 and `publish` reads the record back through the grammar's parser before it lands,
@@ -604,7 +604,7 @@ That file is included by `#[path]` in both test targets,
 and the files that plant a plan name the writer's items at the modules they stand in,
 `worktree_clone_removal_proof_and_plan::plan_record` and `...::plan_words`,
 because the index that re-exported them was removed on 2026-12-08 (`1b61e2b2dd`);
-`testing/a_planted_plans_snapshot_line.rs` adds the lines of a later history and stays in the library,
+`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/a_planted_plans_snapshot_line.rs` adds the lines of a later history and stays in the library,
 because the binary controls plant a first write and nothing else.
 
 Write a plan's text by hand only where the text is the control's subject:
@@ -618,7 +618,7 @@ and when that reader began to require `head=` on 2026-11-25 (`fbd0d43d89`) the
 slot-state guest arm planted a plan the reader refused,
 so every assertion after its `pending-add` marker read `cannot be proved`
 (issue 6595).
-`testing/the_destruction_plan_a_control_plants_tests.rs` is the host control that would have caught it:
+`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/the_destruction_plan_a_control_plants_tests.rs` is the host control that would have caught it:
 it plants a plan and asks the add's reader and the grammar's reader what they make of it,
 for the first write,
 for each of the five head words,
@@ -634,7 +634,7 @@ whose child is ended with the test thread's fixtures however the test ends,
 so a failing assertion cannot leave it running.
 A control that needs a signal sent to the wrapper runs the wrapper in such a helper process
 and signals only `helper.id()`,
-as `process/signal_relay_tests.rs` does:
+as `package/starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/passing_signals_to_the_child_tests.rs` does:
 `lfs::lfs_upload`'s signal control once sent `libc::kill(libc::getpid(), libc::SIGTERM)`,
 and `getpid()` is the test binary,
 whose signal handlers are process-wide,
@@ -669,7 +669,7 @@ Such a helper waits for its own end:
 `sleep` with a hold the control states,
 `cat` on a pipe the control holds,
 or a child the control forked that waits on a pipe whose only writing end is the control's own
-(`start_probe/probe_processes_tests.rs`,
+(`src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_start_probe/probe_processes_tests.rs`,
 `a_process_group_is_made_and_its_kill_is_a_signal`).
 The control closes that end after the call that must end the child,
 and the group's number goes to the test thread's owner,
@@ -691,18 +691,18 @@ and the owner refuses `0` as well as a number whose group holds no process,
 so a control that owned the wrong number fails at that line instead of at the run's end.
 Without any of it the control returned with the `sleep` the child had started holding its stream,
 and the container gate counted the test as one that leaks (issue 6501,
-`source_guard/relay_controls_own_the_child_s_group_tests.rs`).
+`src/checking_the_source_tree_against_the_rules/relay_controls_own_the_child_s_group_tests.rs`).
 
 A service a fixture starts is a child of that kind,
 and its streams are the ones the run was given unless the start sets its own:
 a service whose standard error is the journal's stream sends every line there,
 so `doc/troubleshooting/git-policy-cli-test-services-write-into-the-user-journal.md` holds the account of 2026-11-14,
 and the support every fixture's service is started through answers both halves
-(`binary/binary_support_fixture_service_start.rs`).
+(`src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_support_fixture_service_start.rs`).
 A control that reads what its service said gives it a stream of its own,
 a file or the fixture's kept pipe (`binary_support_fixture_service_log.rs`),
 and never the run's:
-`source_guard/no_test_service_is_handed_the_runs_streams_tests.rs` refuses the token in every other test source.
+`src/checking_the_source_tree_against_the_rules/no_test_service_is_handed_the_runs_streams_tests.rs` refuses the token in every other test source.
 
 A child that is this test binary running one named test goes through `package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/child_test_process.rs`
 and nowhere else:
@@ -725,7 +725,7 @@ and a lazy runtime's body built the runtime the whole run shares (issue 6503).
 The setters still refuse outside the child and name the starter,
 so a body that reached the wrong process fails at its own first line,
 which is what the two refusals in `package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/no_threads_child_test_support.rs` and
-`subvolume/subvolume_file_write_steps_sync_counts_test_support.rs` are for.
+`src/converting_the_main_checkout/subvolume_file_write_steps_sync_counts_test_support.rs` are for.
 A child whose ending is the assertion,
 such as one that dies by a signal,
 takes `finished`
@@ -745,7 +745,7 @@ issue 6518).
 A fixture's registration is the one Git's own `worktree add --no-checkout --lock` makes,
 and a control whose subject is that registration runs the housekeeping itself,
 proving it keeps the registration Git made while removing one made by hand
-(`worktree_clone_add_route/add_index_tests.rs`).
+(`src/making_and_mounting_a_worktree_clone/making_a_clone_of_a_worktree_with_zfs/add_index_tests.rs`).
 
 ## A control names only a process it started
 
@@ -769,10 +769,10 @@ so a signal that left the fixture is a list of changes rather than a silent pass
 
 A driver's step command runs in a process group of its own,
 so a signal that ends the driver does not reach it,
-and `bin/mvm-guest-live-steps.ts` keeps a watch that stops every step the driver still has running,
+and `package/git-policy/cli.container-tests/src/guest_execution_live_steps.rs` keeps a watch that stops every step the driver still has running,
 says which command in which group it stopped,
 and ends the driver the way the signal ends a program
-(`bin/mvm-guest-step-command.unit.test.ts` guards it).
+(`live_steps_interrupt_cases_match_signal_outcomes` in `package/git-policy/cli.container-tests/tests/guest_execution_cases/live_steps.rs` guards it).
 The kernel lists a command from the moment it is forked,
 while `spawn` answers its caller only once the command has been exec'd:
 in two arms measured 2026-11-29 that took 2.2 ms and 7.8 ms after the module's last line before it,
@@ -841,7 +841,7 @@ the landing twins' `copy_beside`,
 the index reset scene's `copy_of`,
 the repository layout control's copy of a `.git`,
 and the index-files control's copy of a checkout.
-`rg -n '"cp"' src/native` and `rg -n '/usr/bin/cp' src/native` list what is left as of 2026-11-28:
+`rg -n '"cp"' src` and `rg -n '/usr/bin/cp' src` list what is left as of 2026-11-28:
 the wrapper's own bytes (`copy_executable`),
 a `node_modules` tree,
 a package's `target` and `crates` folders,
@@ -858,8 +858,8 @@ and that run takes and gives up `<object database>/maintenance.lock` after the c
 (`doc/troubleshooting/git-automatic-maintenance-lock-under-a-copy.md`).
 The control that asserts the doctor wrote nothing takes that lock itself before the listing it compares,
 and it compares the two listings taken after the run gave the lock up,
-which is `health/doctor_tests.rs`'s control of issue 6351.
-`stale_ref_locks_tests.rs`'s `leftovers` lists every lock below a fixture's Git directory for the same reason.
+which is `src/extra_working_folders_for_one_project/running_the_doctor_command_and_deciding_its_exit_status/doctor_tests.rs`'s control of issue 6351.
+`src/running_the_real_git_program/clearing_leftover_reference_locks/clearing_all_stale_reference_locks_tests.rs`'s `leftovers` lists every lock below a fixture's Git directory for the same reason.
 A control whose subject is what such a run does keeps `repository()`,
 whose configuration is exactly what a person's Git writes.
 
@@ -914,10 +914,10 @@ which a quarter of a four-second bound did not clear on the gate of 2026-11-25).
 A fixture's read of native Git runs under the bound the wrapped commands run under,
 and the guard behind that bound watches it:
 `NATIVE_GIT_BOUND_SECONDS` is `TIME_BOUND_SECONDS`
-(`binary/binary_support_program_names_and_time_bound.rs`),
+(`src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_support_program_names_and_time_bound.rs`),
 so its line is the shared one (`binary_supervisor.rs`),
 and `native_git_output` waits on the child's own exit and claims the guard's kill
-(`binary/binary_support_native_git_command.rs`).
+(`src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_support_native_git_command.rs`).
 Sixty seconds of wall clock stood there until 2026-11-30,
 and the whole gate on `main` at `2005f92347` met it with a fixture's first `git config` write (issue 6479).
 A commit the wrapper lands keeps `COMMIT_BOUND_SECONDS`,
@@ -928,14 +928,14 @@ the kernel wakes the caller at the deadline,
 and the thread that wakes costs the scope almost no processor time.
 Measured 2026-11-30 on the control of the review's ceiling
 (`the_runner_stops_waiting_for_a_job_at_its_ceiling`,
-`package/git-policy/cli/src/native/standards_review/standards_review_run_tests.rs`):
+`package/git-policy/cli/src/reviewing_landed_commits_against_standards/running_a_review_end_to_end_tests.rs`):
 twelve runs in scopes under a `CPUQuota` of 3%,
 1% and 0.2% ended their wait between 600.249 ms and 612.430 ms
 for a ceiling of 600 ms,
 while the process around them took 8.5 s to 9.5 s at 0.2% against 0.61 s unstarved.
 So the multiple such an assertion states over the code's own bound is slack the quota cannot spend,
 and the window that fails on a starved host is the one over work the quota pays for
-(`src/native/standards_review/standards_review_client_tests.rs` records eight of the client's controls
+(`src/reviewing_landed_commits_against_standards/the_one_https_call_of_a_review_tests.rs` records eight of the client's controls
 failing that way at 400 ms).
 A fixture's own pipe is waited for at the pipe,
 not at the thread of this process that reads it
@@ -949,7 +949,7 @@ Measured on 2026-11-27 at this host's load average of 86.0 to 142.5:
 over 15398 hand-overs of one query's standard output in one threaded module run,
 the median came 0.003 ms after the pipe's end and the worst 110.4 ms,
 which the window cleared by 2.3 times.
-The window is asked of the pipe itself now (`has_ended_within` in `testing/fixture_git_pipes_read_beside_the_query.rs`:
+The window is asked of the pipe itself now (`has_ended_within` in `src/the_real_git_and_the_stand_ins_a_control_starts/fixture_git_pipes_read_beside_the_query.rs`:
 the kernel reports a pipe's end the instant its last writing end closes and keeps that news until it is read),
 and the reader's hand-over of the bytes is bounded by `REPORTING_THE_END`,
 sixty seconds,
@@ -959,15 +959,15 @@ A control's own bound then rests on a promise the test's own threads do not have
 A control of a step the kernel holds states both of the facts such a hold gives the wait.
 One is the kernel's answer about the process's state,
 which `the_kernel_holds` states
-(`commit/scratch_step_look_below_control_window.rs`).
+(`src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/scratch_step_look_below_control_window.rs`).
 The other is the step's end not collected until the control lets it go,
 which `hold_the_reap` states
-(`process/wait_after_the_stop_saying_the_kernel_holds_it_control_window.rs`).
+(`package/starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/wait_after_the_stop_saying_the_kernel_holds_it_control_window.rs`).
 One without the other tests a wait that never lasts:
 the step acts on the `SIGKILL` at once,
 the wait after the stop returns before its first look,
 and the control passes on a wait it never made.
-On 2026-11-27 the never-released control of `commit/commit_preparation_tests.rs` stated only the state,
+On 2026-11-27 the never-released control of `src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_preparation_tests.rs` stated only the state,
 passed alone in 1.41 s,
 and then failed a gate run in 31.9 s,
 because a loaded host's own disk wait held the real step and the control allowed the command twenty seconds
@@ -991,7 +991,7 @@ within a multiple of the wait's own `AFTER_THE_STOP` pause.
 
 A control whose subject is a notice said to a waiting client reads what the client has said while it still waits,
 and reads it before the client ends
-(`Told` in `landing/service_land_hung_write_tests.rs`):
+(`Told` in `src/the_background_commit_helper/landing_commits/service_land_hung_write_tests.rs`):
 the text a client ends with cannot tell a person told when the write started from one told as it gave up,
 and the control sizes that wait as a multiple of the notice's own bound,
 because issue 6524's control waited one ceiling away from a notice due at one second,
@@ -999,7 +999,7 @@ and a journal read that waited on storage carried the words past the client's ce
 so it counted none.
 A control whose subject is a notice a client says asserts only what holds in either order of the messages that decide it,
 and holds the answer away with a seam of its own when that notice must be said to a wait that is still on
-(`on_objects_written` in `landing/service_land_hung_write_tests.rs`):
+(`on_objects_written` in `src/the_background_commit_helper/landing_commits/service_land_hung_write_tests.rs`):
 the line saying the service has not said where a commit stands is said by a look that found nothing already here,
 so a control that demands it asserts which message the host let arrive first,
 and it failed that way in one threaded module run of five (issue 6564).
@@ -1039,7 +1039,7 @@ where sleeping three cadences expected a starved notice thread to have offered o
 A control whose finding is that one piece of work went out beside another still under way
 holds the other work open from the control's own answer and reads the state then,
 never a clock over the work it is measuring:
-`landing/service_work_items_side_by_side_tests.rs`'s
+`src/the_background_commit_helper/after_commit_work_of_the_service/service_work_items_side_by_side_tests.rs`'s
 `a_push_goes_out_while_a_review_and_a_trash_are_held_claimed` holds its slow review and trash on a
 semaphore it releases after the round has answered,
 and asserts how many slow items were still inside their hold at that instant and where the remote stood.
@@ -1097,7 +1097,7 @@ never from a clock:
 the credit is the span between the looks that found the program,
 one interval for each look after the first,
 and a window of wall clock holds fewer of them on a host whose threads wake late.
-`until_looks_find_the_step` (`commit/native_commit_waiting_notice_control_window.rs`)
+`until_looks_find_the_step` (`src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/native_commit_waiting_notice_control_window.rs`)
 waits for a count of looks that found the step,
 and `a_look_of_this_step_waits` in the same file plants the stretch a loaded host put between two of them.
 Measured on 2026-11-27:
@@ -1121,7 +1121,9 @@ and 100 ms of delay planted between the start and the arm reproduced it in a run
 
 ## Write less code
 
-Reuse what `testing/test_support.rs` and the package's modules already have before writing a helper
+Reuse what the package's shared fixture and helper modules already have before writing a helper,
+such as `package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/helper_process_test_support.rs`
+and `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_support.rs`
 (`AGENTS.md`'s UTL),
 and move a helper you need twice into the shared module instead of copying it.
 Return no more than the caller reads (issue 6412).
@@ -1160,7 +1162,7 @@ The library target is a published surface,
 and release `0.6.1-alpha.48` widened it by 31 names a split wrote bare `pub` for,
 seven of them private before the split,
 with no commit that said it published anything
-(`source_guard/nothing_becomes_nameable_from_outside_tests.rs`).
+(`src/checking_the_source_tree_against_the_rules/nothing_becomes_nameable_from_outside_tests.rs`).
 
 A round that moves or publishes an item runs the whole `source_guard` module before it reports
 (the section "Run the whole `source_guard` module before you report" gives the task and its flags),
@@ -1170,19 +1172,20 @@ that compares it with the list.
 Gate:
 a new `mod` line carries the `#[cfg(...)]` of the file it left,
 and a struct or a trait a split made out of one gated function carries the gate itself where the file also holds an
-ungated neighbour (`AddPlan` and `RemovePlan` in `worktree/worktree_command_facts.rs` are gated while `CopyFacts` in
+ungated neighbour (`AddPlan` and `RemovePlan` in `src/running_the_real_git_program/the_repository_locations_and_worktree_command_plans_of_one_command/worktree_command_facts.rs` are gated while `CopyFacts` in
 the same file is not).
 A gate that goes moves items into the build of a target that never had them,
 and nothing here reports it:
-the gate's Clippy step and the test suite build the host's own target (`bin/test-native-container.ts`),
-and `native:clippy:windows` is the one task that type-checks another target,
+the gate's Clippy step and the test suite build the host's own target (`package/git-policy/cli.container-tests/src/test_container_workflow.rs`),
+and `native.clippy.windows` is the one task that type-checks another target,
 which no gate runs.
 
 The gates do not make a build for another target work either,
 so say only what the source shows:
-`worktree/worktree_remove_around.rs` names `finish`,
+`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_remove_around.rs` names `finish`,
 declared in `worktree_remove_clears_the_registration`,
-and that module is `#[cfg(target_os = "linux")]` (`worktree/mod.rs`).
+and that module is `#[cfg(target_os = "linux")]`
+(`src/extra_working_folders_for_one_project/removing_a_linked_worktree/mod.rs`).
 
 A merge can take a gate away with no textual conflict,
 and one did on 2026-11-27:
@@ -1196,7 +1199,7 @@ and one tag constant went from 141 copies to 123 with every value the same.
 
 ## A published name takes a line in the list beside the surface control
 
-`source_guard/nothing_becomes_nameable_from_outside_tests.rs` holds the library target's published surface to
+`src/checking_the_source_tree_against_the_rules/nothing_becomes_nameable_from_outside_tests.rs` holds the library target's published surface to
 `source_guard/items_nameable_from_outside_release.txt`:
 a name another crate can reach without a line fails,
 a line whose name is no longer reachable fails,
@@ -1247,7 +1250,7 @@ a method,
 and a `pub use` written over several lines.
 
 After each of two structure branches merges,
-`native:check` runs on the merged tree before the next merge:
+`native.check` runs on the merged tree before the next merge:
 a narrowed item or a changed excuse can break the build through a merge with no textual conflict.
 
 Two facts of the reading are decisions a reader has to see in the list:
@@ -1289,10 +1292,10 @@ A green run counts only when its output names the expected tests (TRV).
 
 The two rules above are enforced,
 not only written down:
-`source_guard/lists_are_slices_tests.rs` fails on a `const` whose element type names a text reference
+`src/checking_the_source_tree_against_the_rules/lists_are_slices_tests.rs` fails on a `const` whose element type names a text reference
 and whose length is a number,
 whatever layout the declaration uses,
-`source_guard/test_children_owned_tests.rs` fails on a test file that starts a child
+`src/checking_the_source_tree_against_the_rules/test_children_owned_tests.rs` fails on a test file that starts a child
 which neither `spawn_owned` nor `own_group` owns,
 and on any signal whose target is `getpid()`,
 `getpgrp()`,
@@ -1303,7 +1306,7 @@ so moving a site means deleting its line there,
 and a new site fails until it is moved or entered with its reason.
 
 The section "Every wait has a deadline" is enforced for test sources the same way:
-`source_guard/every_test_wait_is_bounded_tests.rs` fails on a test source's `.output()`,
+`src/checking_the_source_tree_against_the_rules/every_test_wait_is_bounded_tests.rs` fails on a test source's `.output()`,
 `.status()`,
 `.wait()` or `.wait_with_output()` that is given no bound,
 which it reads in the argument list the wait is given:
@@ -1332,14 +1335,14 @@ so a fixture helper given no bound of its own needs one of those two lists to pa
 
 Some controls read another module's file with `include_str!` and assert on its text,
 and then that file's own module tests are not the ones a change to it breaks:
-`foundation/notice_stream_that_does_not_hold_its_writer_tests.rs` reads `landing/service_commit_waiting_notices.rs`,
-and `service/wait_ceilings_tests.rs` reads `landing/service_commit.rs`.
-`source_guard/hook_self_invocation_tests.rs` read that file as well until the alpha.48 splits;
+`src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/notice_stream_that_does_not_hold_its_writer_tests.rs` reads `src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/service_commit_waiting_notices.rs`,
+and `src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits_tests.rs` reads `src/the_commit_command/running_the_commit_command_and_saying_what_the_service_answered/service_commit.rs`.
+`src/checking_the_source_tree_against_the_rules/hook_self_invocation_tests.rs` read that file as well until the alpha.48 splits;
 it reads every release source of the commit path through the shared scan now,
-and the one file it still pins with `include_str!` is `src/native/main.rs`.
+and the one file it still pins with `include_str!` is `src/main.rs`.
 Before a merge,
 name every file the change touches and run the module of each test that reads it
-(`rg 'include_str!' src/native` lists them),
+(`rg 'include_str!' src` lists them),
 beside the module of the file you changed.
 The fix for issue 6421 (`700a6e4c02`) rewrote the line that starts the commit's notice stream
 and left `the_commit_command_hands_its_waiting_notices_to_this_stream` asserting the line it replaced,
@@ -1347,23 +1350,23 @@ so the whole container gate on `main` at `132843d9d1` failed in a module that fi
 
 The search a merge owes is wider than that grep:
 a control may also read a source file while it runs
-(`std::fs::read_to_string` of a path under `src/native`),
+(`std::fs::read_to_string` of a path under `src`),
 and the guards that read a part of the tree do it through the shared scan of
-`source_guard/source_scan_banned_lines_tests.rs`,
+`src/checking_the_source_tree_against_the_rules/source_scan_banned_lines_tests.rs`,
 or,
 where a guard lists the tree itself,
-through `source_guard/source_scan_tests.rs`.
-`rg 'read_to_string' src/native --glob '*_tests.rs'` lists the ones outside `source_guard`.
+through `src/checking_the_source_tree_against_the_rules/source_scan_tests.rs`.
+`rg 'read_to_string' src --glob '*_tests.rs'` lists the ones outside `source_guard`.
 
 A call a control requires belongs to the folder that asks it and not to one file of that folder
 because a split moves the call into a sibling file and leaves behind the file it left.
-The round for issue 6540 moved `output_of_within_bound` out of `repo_read/git_system_config.rs`
-into `repo_read/git_system_config_asking.rs` (`e58254244d`).
+The round for issue 6540 moved `output_of_within_bound` out of `src/reading_what_git_saved_on_disk/asking_the_real_git_which_settings_files_it_reads/git_system_config.rs`
+into `src/reading_what_git_saved_on_disk/asking_the_real_git_which_settings_files_it_reads/git_system_config_asking.rs` (`e58254244d`).
 A control that still named the file it left failed the whole gate on `main` (issue 6573).
-`process/captured_child_run_to_its_end_callers_tests.rs` finds the call across the module now:
-`source_root()` and `real_roots()` and `classified_sources()` of `source_guard/source_scan_tests.rs`
-list the files the build itself reaches.
-The control requires the call in one of the folder's release files
+`src/checking_the_source_tree_against_the_rules/the_one_shot_git_questions_are_asked_through_the_captured_run_tests.rs` finds the call across the module now:
+`release_sources_holding` and `modules_the_scope_no_longer_reads`
+read the files the build itself reaches.
+The control requires the call in one of the module's release files
 and refuses `Command::output` in any of them.
 That fails when the call leaves the folder or a caller goes back to `Command::output`
 and passes when a split moves the call between the folder's files.
@@ -1375,7 +1378,7 @@ and so a scan cannot tell a pin over source from an assertion about a running pr
 The search of 2026-11-27 that guessed from literal needles found 58 places where a required
 literal was absent from the file read and every one of those modules passes.
 Reading the splits of 2026-11-26 and 2026-11-27 against every control that reads a source file found one stale control.
-The files that `include_str!` one are what `rg 'include_str!' src/native` prints,
+The files that `include_str!` one are what `rg 'include_str!' src` prints,
 the files outside `source_guard` that read one at run time are what the search above prints,
 and the rest are in `source_guard`,
 whose whole module runs.
@@ -1384,7 +1387,7 @@ and only the control above was stale.
 
 ## A guard over part of the tree states its scope, its excuses and its anchor
 
-`source_guard/source_scan_banned_lines_tests.rs` answers four questions for a ban over part of the release tree:
+`src/checking_the_source_tree_against_the_rules/source_scan_banned_lines_tests.rs` answers four questions for a ban over part of the release tree:
 which release sources the ban covers,
 which of their code lines hold what it forbids,
 which entries excuse one,
@@ -1394,10 +1397,10 @@ A guard that states its scope as prefixes reads the tree through it
 `release_sources_holding`),
 so a file a split makes inside a scope is covered the day it lands (issue 6599).
 Not every guard does:
-some list the tree themselves with `release_sources_in` or `classified_sources` of `source_guard/source_scan_tests.rs`,
+some list the tree themselves with `release_sources_in` or `classified_sources` of `src/checking_the_source_tree_against_the_rules/source_scan_tests.rs`,
 some read a few files with `include_str!`,
-and one walks `src/native` with its own `files_below`
-(`source_guard/no_start_at_login_tests.rs`),
+and one walks `src` with its own `files_below`
+(`src/checking_the_source_tree_against_the_rules/no_start_at_login_tests.rs`),
 and each of those says in its own doc what its reading covers.
 
 Scope.
@@ -1510,7 +1513,7 @@ the note guard reads `eprintln!`,
 `/dev/stderr`,
 `/dev/fd/2` and `/proc/self/fd/2`,
 and `eprintln!` is refused in every release source by the door's own guard
-(`source_guard/diagnostic_door_tests.rs`) besides;
+(`src/checking_the_source_tree_against_the_rules/diagnostic_door_tests.rs`) besides;
 and the login guard reads the import that renames the type and a literal on the line after its `(`.
 The read of alpha.53 found `dbg!` read by nothing while it writes standard error on the caller's own thread,
 so the note guard reads it now (that read's L5),
@@ -1522,21 +1525,17 @@ so that reading answers one finding per start (its L6).
 Every source folder holds a `uses/` folder of links to the folders its code uses,
 so a read that follows a link reaches the same module once per chain of links above it.
 Measured 2026-11-27:
-a recursive read of `src/native` returned 165,978 entries and 163,498 `.rs` names
+a recursive read of the source tree returned 165,978 entries and 163,498 `.rs` names
 where the tree holds 4,234 entries and 3,905 Rust sources,
 and joining that much text ended the planted-controls unit test with `RangeError: Invalid string length`
 (issue 6580).
-A TypeScript script or test of this package that reads the sources walks them through
-`bin/source-tree-files.ts` (`sourceTreeFiles`),
+A Rust reader of this package that reads the sources walks them through
+`package/git-policy/cli.container-tests/src/source_layout_source_tree.rs` (`source_tree_files`),
 which enters each folder once,
 never descends a link,
 and gives the files in code unit order.
-A fixture folder a script makes itself is not the source tree,
-so a reader of one may list it directly:
-one reader of this package lists a folder recursively and follows a link it meets,
-`e2e/observation-fixture.ts` (a fixture repository's common directory),
-and its fixture holds no link as of 2026-11-27,
-because no script of the package makes one there.
+A fixture folder a reader makes itself is not the source tree,
+so a reader of one may list it directly.
 
 A Rust test that reads this crate's sources walks them through the shared scan of `source_guard`:
 `source_scan_tests::discover` lists every `.rs` file under a root once,
@@ -1546,7 +1545,7 @@ and `source_scan_tests::source_text` reads one listed file.
 reads nothing through a symbolic link,
 skips a `uses` link that names a folder below the root and refuses every other link,
 and its control `the_walk_reaches_a_linked_back_source_once_where_a_recursive_read_reaches_it_again`
-(`source_guard/source_scan_walk_tests.rs`) holds a fixture of one source file and one link back into the tree:
+(`src/checking_the_source_tree_against_the_rules/source_scan_walk_tests.rs`) holds a fixture of one source file and one link back into the tree:
 the walk lists that file once and the `read_dir` recursion the walk replaces reaches it once per link above it.
 No test of this crate lists a source folder with a `read_dir` recursion of its own,
 and every walk of one asks an entry's own type with `entry.file_type()`,
@@ -1562,13 +1561,13 @@ the same control reads one file at a time now,
 in 0.8 to 7.7 s and 27.2 to 28.0 MiB.
 A control that builds a tree from the sources reads them the same way,
 because a walk that descends one link builds that tree forty times over:
-`binary/binary_worktree_clone_zfs_measurement_tests.rs` read 163,706 files and 1,658,426,907 bytes of `src`
+`src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_worktree_clone_zfs_measurement_tests.rs` read 163,706 files and 1,658,426,907 bytes of `src`
 where the tree held 4,110 files and 49,829,839 bytes.
 
 A test that needs one Rust file by the module that declares it goes through
-`bin/rust-source-file-of-module.ts` (`rustSourceFileOfModule`):
+`package/git-policy/cli.container-tests/src/source_layout_rust_module.rs` (`rust_source_file_of_module`):
 it reads the module tree of every target `Cargo.toml` declares,
-through the shared `scanTargetModules` of `@monochromatic-dev/mutation-test-cli-cargo-mutants`,
+through `scan_target_modules` of `package/mutation-test/cli-cargo-mutants/src/rust_module_target_scan.rs`,
 and answers the one file whose module carries the name asked for,
 with the module path that names it.
 A `uses` link is no `mod` declaration and is never read,
@@ -1589,7 +1588,7 @@ A planted control names one file and one needle in it,
 and a needle goes stale without anything renaming it:
 a split moves the guard into a sibling file,
 or `cargo fmt` reflows the expression onto other lines.
-`bin/native-planted-controls.unit.test.ts` is what reports that,
+`package/git-policy/cli.mutation/src/planted_guards_stale_check.rs` (`stale_reasons`) is what reports that,
 so it names the control and the file whose text no longer occurs exactly once;
 seven controls were stale on 2026-11-27 and the source walk's crash hid every one of them;
 four of the seven had moved with a split,
@@ -1598,7 +1597,7 @@ A control whose guard moved names the file that holds the guard now,
 and one whose text was reflowed carries the text as the file holds it,
 with a comment saying which commit moved what.
 A needle that compiles is not the same as a needle a campaign notices:
-`mise run //package/git-policy/cli:native:mutation:planted` is what proves that.
+`pants --no-pantsd export-codegen //package/git-policy/cli:native.mutation.planted` is what proves that.
 
 ## A filtered run counts only when it ran the tests you meant
 
@@ -1617,10 +1616,10 @@ A fenced block inside a Rust doc comment holds TypeScript pseudocode under `In T
 as every other doc fence in this crate does,
 and never a Rust example.
 The gate's test step runs `cargo nextest`
-(`bin/native-test-containerfile.ts`,
-`runArguments`),
+(`package/git-policy/cli.container-tests/src/container_image_containerfile.rs`,
+`RUN_ARGUMENTS`),
 which runs no doc test,
-and no task in this package's `mise.toml` passes `--doc`,
+and no task in `package/git-policy/cli/BUILD` passes `--doc`,
 so a Rust example in a fence is compiled by nothing the gate runs.
 An assertion a doc example states belongs in a control beside the code,
 where the gate runs it.
@@ -1637,7 +1636,7 @@ CommonMark runs an unterminated fence to the end of its container,
 so the lines after it are code to every Markdown rule,
 and a fix has nothing to say about the missing closing line.
 The repository's configuration and `monochromatic-lint` `0.5.2-alpha.24`
-reported nothing for the `//!` fence with the info string `ts` in `policy/policy_forbidden_strings.rs`,
+reported nothing for the `//!` fence with the info string `ts` in `src/running_every_check_in_order/the_built_in_policies/policy_forbidden_strings.rs`,
 which stayed open from `8ac11438b8` (2026-11-26T19:44:23-05:00) until this round closed it,
 while a break planted in the same source was reported in the same run (2026-11-27).
 So count the file's doc fence lines before a commit:
@@ -1660,10 +1659,10 @@ The root `rustfmt.toml` sets the layout,
 and this crate was formatted by it in `00b6a940b4` (2026-11-26).
 Run `cargo fmt` in the crate before each commit,
 and end with `cargo fmt --check` printing nothing.
-The package's `format:rust` task is where that runs,
+The package's `format.rust` task is where that runs,
 so no round spells the tool itself:
-`mise run //package/git-policy/cli:format:rust` formats,
-and `mise run //package/git-policy/cli:format:rust -- --check` is the check.
+`pants --no-pantsd export-codegen //package/git-policy/cli:format.rust` formats,
+and `pants --no-pantsd export-codegen //package/git-policy/cli:format.rust -- --check` is the check.
 The root `rustfmt.toml` sets two unstable options,
 so the toolchain is the nightly `rustfmt` that `chromapm.lock.json` pins.
 Nothing but a round's own habit ran that check before this task existed,
@@ -1674,18 +1673,18 @@ and seventeen files of this crate drifted that way
 
 After adding or renaming a Rust source file under `package/git-policy/cli/src/`,
 and before committing it,
-run `mise run //package/git-policy/cli:test:unit` naming
-`bin/the-two-readers-of-the-placement-data-place-every-file-alike.unit.test.ts`.
+run `pants --no-pantsd run //package/git-policy/cli.container-tests:test.selected` naming
+`live_tree_reader_no_tree_reader_and_mover_agree_for_every_source_file`.
 The placement data is a record a merge cannot update for a file it brings,
 so the writer runs this test before the commit;
 the push check runs this suite after a push changes what it reads,
 and a new file left unplaced would make that check red.
-When it lists a module with no placement or one naming another folder,
-its failure prints the decided row to add,
-word for word,
-to a file under `package/git-policy/cli/layout-placement/decided/`,
+When the placement reader in `package/git-policy/cli.container-tests/src/source_placement_the_row_of_a_files_own_module.rs` lists a module with no placement or one naming another folder,
+it refuses a file with no row of the planning data,
+no module of its folder whose name it begins,
+no one target for its folder and no row under `package/git-policy/cli/layout-placement/decided/`.
+Add the decided row to a file under `package/git-policy/cli/layout-placement/decided/`,
 keyed by the path with the data's `native/` level in front.
-Paste the row into the file the failure names,
 and sharpen its `why` when the file's reason is narrower than the folder's sentence.
 Add no row for a sidecar,
 which follows its subject,
@@ -1697,7 +1696,7 @@ because a planning row records a move and is never rewritten after it.
 ## Run the source checks before reporting
 
 After changing the package's Rust sources,
-run `mise run //package/git-policy/cli:native:test:host -- checking_the_source_tree_against_the_rules`.
+run `pants --no-pantsd run //package/git-policy/cli:native.test.host -- checking_the_source_tree_against_the_rules`.
 Check that Nextest lists the source tests by name and report its `Summary` line.
 The filter `source_guard` became stale when the module moved on 2026-12-10T02:07:25-05:00.
 A successful run selecting no tests proves nothing.
@@ -1772,13 +1771,13 @@ and the controls its brief asks for,
 red and green,
 and says in its report which checks ran and which did not.
 A round that adds or renames a file naming `podman` or `docker` as a program also runs
-`mise run //package/container-limit/core:test:unit`,
-whose `src/container-start-sites.unit.test.ts` lists every such tracked file:
+`pants --no-pantsd export-codegen //package/container-limit/core:test.unit`,
+whose `package/container-limit/core/src/container-start-sites.unit.test.ts` lists every such tracked file:
 it fails until the new path is listed with the role it plays,
 and the `advisory-core` workflow that runs it does so only when its admission gate lets a push to `main` through,
 so a merge can land without it (issue 6588).
 
-A round that changes any Rust of this package runs the plain `mise run //package/git-policy/cli:native:clippy`,
+A round that changes any Rust of this package runs the plain `pants --no-pantsd export-codegen //package/git-policy/cli:native.clippy`,
 and every feature variant whose lines it touched,
 before it ends.
 Every finding that task reports is a shape the compiler accepts,
@@ -1789,28 +1788,30 @@ ended `gate-exit-status=1` on eleven findings once its 12,873 tests passed:
 ten bindings that shadowed another or did not need their box in the library,
 and a `return` its tests left out (issue 6705).
 
-A round that writes or moves a line behind a feature name runs that feature's
-`mise run //package/git-policy/cli:native:clippy:<feature>`
-as well as the plain `mise run //package/git-policy/cli:native:clippy`
+A round that writes or moves a line behind a feature name runs that feature's task
+(`native.clippy.test-only-switches`,
+`native.clippy.start-probe-raised-deadline`,
+`native.clippy.measurement` or `native.clippy.without-zfs-retry` in `package/git-policy/cli/BUILD`)
+as well as the plain `pants --no-pantsd export-codegen //package/git-policy/cli:native.clippy`
 (`cargo clippy --locked --offline --all-targets -- -D warnings`),
 because the gate's Clippy step and every plain run compile without a feature
-(`bin/test-native-container.ts`),
+(`package/git-policy/cli.container-tests/src/test_container_workflow.rs`),
 so nothing else lints a line only that build has.
-The controls' test-only switches take `mise run //package/git-policy/cli:native:clippy:test-only-switches`
+The controls' test-only switches take `pants --no-pantsd export-codegen //package/git-policy/cli:native.clippy.test-only-switches`
 (`cargo clippy --locked --offline --all-targets --features test-only-switches -- -D warnings`),
-the start probe's raised deadline takes `mise run //package/git-policy/cli:native:clippy:start-probe-raised-deadline`
+the start probe's raised deadline takes `pants --no-pantsd export-codegen //package/git-policy/cli:native.clippy.start-probe-raised-deadline`
 (`cargo clippy --locked --offline --all-targets --features start-probe-raised-deadline -- -D warnings`),
-and the fence's measurement routes take `mise run //package/git-policy/cli:native:clippy:measurement`
+and the fence's measurement routes take `pants --no-pantsd export-codegen //package/git-policy/cli:native.clippy.measurement`
 (`cargo clippy --locked --offline --all-targets --features measurement-routes -- -D warnings`).
-On 2026-11-27 the switch task failed alone on an unused re-export in `foundation/lazy_runtime.rs`,
+On 2026-11-27 the switch task failed alone on an unused re-export in `package/parallel-work-within-a-budget/core-rust/src/running_independent_jobs_side_by_side/lazy_runtime.rs`,
 whose only namer,
-`testing/no_switch_is_read_without_its_feature_tests`,
+`src/waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/no_switch_is_read_without_its_feature_tests`,
 is compiled out where the feature is on (issue 6570);
 the raised-deadline task,
 added the same day,
 failed alone on a test-only import
 and a test-only constant that a build with the feature names nowhere
-(`start_probe/probe_deadline_tests.rs`,
+(`src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_start_probe/probe_deadline_tests.rs`,
 issue 6575),
 and the measurement task was green with nothing to fix.
 
@@ -1831,17 +1832,18 @@ spot first,
 and on demand when spot has none.
 Nothing is made on OVHcloud any more;
 the measurements further down name its size `c3-16-flex` because they were taken there.
-`bin/native-rented-machine.ts` is that script,
-and the five tasks beside the local ones are `native:rented:check`,
-`native:rented:clippy`,
-`native:rented:test`,
-`native:rented:test:binary`
-and `native:rented:destroy`.
+`package/git-policy/cli.container-tests/src/bin/manage_remote_machine.rs` runs that script,
+over `remote_machine_main.rs`,
+and the five tasks beside the local ones are `native.rented.check`,
+`native.rented.clippy`,
+`native.rented.test`,
+`native.rented.test.binary`
+and `native.rented.destroy`.
 The crate has two test targets and a local task for each,
 so each has its own action:
-`test` runs the words of `native:test:host`,
+`test` runs the words of `native.test.host`,
 the library's controls,
-and `test:binary` the words of `native:test:binary:host`,
+and `test.binary` the words of `native.test.binary.host`,
 the ones that start the built executable as a program.
 
 A round types these,
@@ -1855,7 +1857,7 @@ because a released branch frees its label,
 and a machine any earlier round left standing under the same two letters would then be destroyed with this round's machines.
 Every machine whose name begins those two letters and the hyphen is this round's,
 which is the rule `package/mvm/cli/src/machines-of-round.ts` states,
-and `bin/native-rented-machine.ts` reads the prefix from the machine's own name,
+and `remote_machine_machines_of_a_round.rs` reads the prefix from the machine's own name,
 so every command line below keeps the shape it has.
 The machine these pages show is `sample-r1`:
 the tool refuses a name that does not begin with two lowercase Latin letters and a hyphen,
@@ -1866,12 +1868,12 @@ and a round types its own two letters where the sample has four letters and no h
 # package/git-policy/cli: the backend, for every call below
 export MVM_BACKEND=beam
 # package/git-policy/cli: the first call makes the machine, prepares it and builds
-mise run //package/git-policy/cli:native:rented:check -- sample-r1
-mise run //package/git-policy/cli:native:rented:clippy -- sample-r1
-mise run //package/git-policy/cli:native:rented:test -- sample-r1 '<test name filter>'
-mise run //package/git-policy/cli:native:rented:test:binary -- sample-r1 '<test name filter>'
+pants --no-pantsd run //package/git-policy/cli:native.rented.check -- sample-r1
+pants --no-pantsd run //package/git-policy/cli:native.rented.clippy -- sample-r1
+pants --no-pantsd run //package/git-policy/cli:native.rented.test -- sample-r1 '<test name filter>'
+pants --no-pantsd run //package/git-policy/cli:native.rented.test.binary -- sample-r1 '<test name filter>'
 # package/git-policy/cli: and this ends every machine of the prefix
-mise run //package/git-policy/cli:native:rented:destroy -- sample-r1
+pants --no-pantsd run //package/git-policy/cli:native.rented.destroy -- sample-r1
 ```
 
 The backend is named the way every guest task of this package names it:
@@ -1899,7 +1901,7 @@ never leaving a plain directory.
 Every action that makes a machine asks for 8 vCPUs and 16 GiB on libvirt and OVHcloud and 4 vCPUs and 16 GiB on Beam,
 Google Cloud and the virtual provider,
 as the gate does
-(`bin/native-rented-gate-machine-size.ts`),
+(`gate_machine_size_words` in `package/git-policy/cli.container-tests/src/rented_options_machine_size.rs`),
 because a whole-library run had 8,952 MiB in use at its highest
 and Beam's smallest machine has 8 GiB.
 Eight vCPUs built one driver's tests in 267 to 311 seconds,
@@ -1928,16 +1930,15 @@ fetches that full commit from its anonymous public remote on the machine,
 refuses a commit that is not pushed here with the command that pushes it before a machine is made,
 pushes this worktree's snapshot as before with one line saying so when the remote does not answer,
 and runs the action's cargo line.
-The four cargo lines are the local tasks' own,
-word for word,
-and `bin/native-rented-machine-command.unit.test.ts` holds each of them to its `mise.toml` task:
+The four cargo lines are `RentedAction::words` in `package/git-policy/cli.container-tests/src/remote_machine_action_words.rs`,
+the same words the local tasks in `package/git-policy/cli/BUILD` run:
 
 - `check` runs `cargo check --locked --offline --all-targets`;
 - `clippy` runs `cargo clippy --locked --offline --all-targets -- -D warnings`;
 - `test` runs `cargo nextest run --locked --offline --lib --features test-only-switches --no-fail-fast`,
   and then whatever filter words the call gave,
   each of which reaches `cargo` as one word whatever it holds;
-- `test:binary` runs
+- `test-binary` runs
   `cargo nextest run --locked --offline --test native_binary --features test-only-switches --no-fail-fast`,
   and then whatever filter words the call gave.
 
@@ -1946,23 +1947,23 @@ and a person who wants the stop gives `--fail-fast` after the machine's name,
 which stands in that word's place (the section "A whole run of the executable's target" gives the control that holds
 it).
 
-A `check` call runs one line more than `native:check` does,
+A `check` call runs one line more than `native.check` does,
 and it is the only task a round runs that compiles the fuzz
 sidecar beside this package (`package/git-policy/cli.fuzz`):
 `cargo check --all-targets --locked --offline` in the sidecar's own folder,
-which is the first command of the sidecar's `lint:types` task,
+which is the first command of the sidecar's `lint.types` task,
 after a `cargo fetch --locked` of the sidecar's own lock so that line reaches no network.
 The sidecar links this crate by path,
 so a trait item or a record this crate moves is a compile error there;
 no other check of this package compiles it,
 and the sidecar did not compile from 2026-12-02 to 2026-12-04 while every check of this crate stayed green.
-`bin/native-rented-machine-command.ts` holds those words beside the four action lines,
-`bin/native-rented-machine-worktree-snapshot.ts` puts the sidecar's manifest,
+`cargo_words_of` and `sidecar_check_lines_of` in `remote_machine_action_words.rs` hold those words beside the four action lines,
+`rented_snapshot_entries` in `package/git-policy/cli.container-tests/src/remote_prepare_snapshot_entries.rs` puts the sidecar's manifest,
 lock,
 sources,
 targets,
 example and seeds into the snapshot the machine unpacks,
-and `bin/native-rented-machine-sidecar-check.unit.test.ts` fails when the check action stops naming the sidecar,
+and `sidecar_words_and_action_lines_match_the_flag_terms` and `sidecar_entries_and_manifest_match_the_snapshot_terms` in `package/git-policy/cli.container-tests/tests/remote_prepare_sidecar_terms_tests.rs` fail when the check action stops naming the sidecar,
 when its words drift from the sidecar's own task,
 or when the snapshot stops carrying what its compile reads.
 Measured on one `c3-16-flex` machine on 2026-12-04,
@@ -1981,7 +1982,7 @@ the tree is replaced whole from the worktree,
 and the crate's build folder sits outside it,
 so only what changed compiles.
 Measured on 2026-11-30 on one `c3-16-flex` machine this round made for the proof,
-each pair a first call and a second one after one added comment line in `src/native/foundation/iso_time.rs`:
+each pair a first call and a second one after one added comment line in a source file:
 
 - `check`:
   287 seconds for the whole first call,
@@ -2020,7 +2021,7 @@ which every call prints as its own last line:
 
 Measured on 2026-11-30 on one `c3-16-flex` machine the same round made for the executable's own target,
 after those four calls above had left their build folder there,
-with nothing added to `mise.toml` since:
+with no build setting changed since:
 
 - `check`,
   122 seconds,
@@ -2034,7 +2035,7 @@ with nothing added to `mise.toml` since:
   163 seconds,
   whose test build took 1m 38s and whose run started 7 tests in 0.026 seconds with 11,877 skipped,
   and 7,828 MiB;
-- `test:binary` with the filter `abort_during_an_operation`,
+- `test-binary` with the filter `abort_during_an_operation`,
   90 seconds,
   whose build was already up to date and whose run started 32 tests in 2.867 seconds with 1,408 skipped,
   and 775 MiB.
@@ -2057,7 +2058,7 @@ git-policy rented machine: SIGTERM ended this call, so 'sample-r1' stands; delet
 
 The machine keeps its build folder until it is destroyed,
 and it bills by the second until then,
-so a round ends with `native:rented:destroy`.
+so a round ends with `native.rented.destroy`.
 A machine an interrupted call left behind is deleted by the same task,
 whose line the call printed.
 
@@ -2069,7 +2070,7 @@ and the owner's answer in
 `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 "Rented machines that share a name").
 It lists the round's machines with the word `mvm` reads for a listing,
-`mise exec -- mvm --backend beam list --prefix <the round's prefix>`,
+`launcher exec -- mvm --backend beam list --prefix <the round's prefix>`,
 runs the guest recipe's destroy step once for each name that listing holds,
 and lists the prefix again.
 Its last line says nothing of the prefix is left standing only once that second listing named none;
@@ -2088,7 +2089,7 @@ ends the call nonzero in the destroy's own words:
 it names the listing command and the lines it wrote,
 says that nothing is known about which machines stand,
 and asks for the same call again.
-`bin/native-rented-machine-destroy-of-the-round.ts` is those steps.
+`package/git-policy/cli.container-tests/src/remote_machine_destroy.rs` (`destroy_the_machines_of_the_round`) is those steps.
 
 A call that would make a machine lists the round's prefix before it asks a provider for anything.
 The machine of this call's own name listed is the machine the call uses,
@@ -2104,7 +2105,7 @@ A machine name that does not begin with two lowercase Latin letters and a hyphen
 provider,
 because those three characters are what say which machines the call may end,
 and a name written in another case would name machines no round's listing holds.
-`bin/native-rented-machine-machines-of-a-round.ts` reads the prefix and writes those lines.
+`remote_machine_machines_of_a_round.rs` reads the prefix and writes those lines.
 
 ### Two calls on one machine at once, and what they share
 
@@ -2117,13 +2118,13 @@ and no call waits for another.
 
 Each call's log on the machine is its own.
 Every call makes a word of its own,
-128 random bits written as hex (`callTokenOf` in `bin/native-rented-machine.ts`),
+128 random bits written as hex (`call_token_of` in `package/git-policy/cli.container-tests/src/remote_machine_log_names.rs`),
 and names its two logs with it:
 
 - the action's log is `rented-action-<action>-<token>.log` in the machine's `/mnt/shared`,
-  so a reader knows which action wrote the file and which call it belongs to (`actionLogOf`);
+  so a reader knows which action wrote the file and which call it belongs to (`action_log_of`);
 - the shared preparation's log is `rented-prepare-<token>.log`,
-  because the preparation runs for every call rather than once per machine (`prepareLogOf`).
+  because the preparation runs for every call rather than once per machine (`prepare_log_of`).
 
 A call prints both names as it starts,
 so a failure's log is found without a second command:
@@ -2140,12 +2141,12 @@ So one call's `mvm push` cannot replace the step file another call's launcher is
 A call reads its log's end and its exit status like this:
 the step file runs the action's words with both streams written into that call's own log,
 and appends one status line when they end,
-`DONE=<status>` (`bin/mvm-guest-command-line.ts`,
-`detachedScriptFiles`).
+`DONE=<status>` (`package/git-policy/cli.container-tests/src/guest_script_script_text.rs`,
+`detached_script_files`).
 The follower asks the machine for the lines it has not printed yet,
 a page at a time (`tail --lines=+<n>`),
 and the first whole line of a page that is `DONE=` followed by digits ends the wait
-and is answered as the action's exit status (`logPageOf` and `doneStatusOf`).
+and is answered as the action's exit status (`log_page_of` in `package/git-policy/cli.container-tests/src/remote_machine_log_follow.rs` and `done_status_of`).
 Every line before it is printed and every line after it is dropped,
 because a script's own child may still write after the launcher marked the script's end.
 A page that ends in the middle of a line is asked for again from that line's beginning,
@@ -2164,12 +2165,12 @@ and what that means for a round:
   not the rest of what a call does;
 - **the tree folder**,
   `~/git-policy-cli-rented/repository`,
-  which every call replaces whole before it builds (`treeStepsLinesOf`).
+  which every call replaces whole before it builds (`tree_steps_lines_of`).
   A call started while another is building replaces the sources under it,
   so two calls at once compile the worktree's tree twice in turn,
   never two trees;
 - **the tree comparison of one action**,
-  its manifest files (`treeManifestFilesOf`),
+  its manifest files (`tree_manifest_files_of` in `package/git-policy/cli.container-tests/src/remote_machine_script.rs`),
   which are keyed by action and not by call.
   Two calls of one action at once adopt each other's comparison;
   two different actions keep one each;
@@ -2183,7 +2184,7 @@ and what that means for a round:
 
 Nothing removes a call's three files from `/mnt/shared`,
 so a machine that outlives many calls keeps a few KiB per call there
-until `native:rented:destroy` takes the machine away.
+until `native.rented.destroy` takes the machine away.
 That is the price of a name no other call can be at,
 and it is why a call never reads what another call left:
 the path it opens is one the machine held nothing of before its own step wrote it,
@@ -2192,7 +2193,7 @@ and a log another call left beside it is left exactly as that call left it.
 ### What a call gives the files it unpacks, and the one line that says which
 
 `tar --extract` gives each file the modification time the round's worktree last wrote it,
-in `treeStepsLinesOf` (`bin/native-rented-machine-command.ts`).
+in `tree_steps_lines_of` (`package/git-policy/cli.container-tests/src/remote_machine_script.rs`).
 Cargo compiles a source only when that time is after the dep-info file the last build wrote,
 as the record of the trap walks through with Cargo's own source:
 [the record of the trap][issue-6838-record].
@@ -2206,7 +2207,7 @@ Every other file keeps the time the archive gave it.
 The comparison is kept per action because Cargo keeps a fingerprint per unit:
 an action's build answer is no answer about another action's units.
 A call adopts its own comparison only once its `cargo` line ended zero
-(`treeManifestAdoptionLineOf`),
+(`tree_manifest_adoption_line_of`),
 so a build that failed or was interrupted leaves the changed files to be given a time again.
 A machine that holds a build folder and no manifest for that action cannot tell the two apart,
 so it gives every file the time of its unpack,
@@ -2221,7 +2222,7 @@ Every call prints one line about it,
 and a round reads that line in its kept log:
 
 ```text
-RENTED-MACHINE: sources changed since the last unpack: package/git-policy/cli/src/native/foundation/iso_time.rs (given the time of this unpack)
+RENTED-MACHINE: sources changed since the last unpack: package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript/utc_time_stamps_like_javascript.rs (given the time of this unpack)
 RENTED-MACHINE: sources changed since the last unpack: none (every file keeps the time the last call gave it)
 RENTED-MACHINE: sources changed since the last unpack: every file, because this machine holds no tree from an earlier call
 ```
@@ -2306,8 +2307,7 @@ and it replaces an answer that came from another action's build.
 The preparation installs the packages both test targets' controls use,
 the SSH programs a real SSH question needs,
 the releases `chromapm.lock.json` already pins,
-which it reads out of that file rather than typing them into the script,
-and its own pinned `mise` release:
+which it reads out of that file rather than typing them into the script:
 
 - `build-essential`,
   for the C code `aws-lc-sys` compiles and for the linker;
@@ -2333,17 +2333,14 @@ and its own pinned `mise` release:
   `tools.cargo:cargo-nextest`'s release,
   `tools.pnpm`'s release,
   which the repair control starts,
-  and the pinned `mise` release (`RENTED_MISE_RELEASE`),
-  which a merge's built-file task and a package task without a `task.ts` start.
-  That release is pinned in the preparation with its digest,
-  checked with `gh api /repos/jdx/mise/releases/tags/v2026.12.10 --jq '.assets[] | "\(.name) \(.size) \(.digest)"'`,
-  rather than in the toolchain lock,
-  so this computer's own `mise` stays the only one on its path.
+  the Pants release the lock's `pants` row pins (`pants_lines_of` in `package/git-policy/cli.container-tests/src/remote_prepare_downloaded_release_lines.rs`),
+  and the environment launcher command at `/usr/local/bin/launcher` (`launcher_lines_of`),
+  which runs the unpacked tree's own built launcher (`RENTED_ENVIRONMENT_LAUNCHER_ENTRY` in `remote_prepare_downloaded_release_constants.rs`).
 
 Every call asks whether each piece is there and installs only what is missing,
 so the first call installs and a later call costs a few answers.
 Measured on a Beam machine on 2026-12-17,
-the mise download,
+the then-pinned release download,
 digest check and extraction took 4.7 s,
 the Git manual-pages download,
 digest check and extraction 0.12 s,
@@ -2429,7 +2426,7 @@ The mount needs the option `user_subvol_rm_allowed`:
 
 ```sh
 CLI_GIT_TEST_ROOT=<a folder on that filesystem that Git may write to> \
-  mise run //package/git-policy/cli:native:test:host:btrfs -- btrfs
+  pants --no-pantsd run //package/git-policy/cli:native.test.host.btrfs -- btrfs
 ```
 
 Where AppArmor confines Git,
@@ -2471,7 +2468,7 @@ so each count below is the controls one fact removed from that figure:
   so the path now holds the built release as one file.
   One control answered its own panic,
   `process {} never became {REAL_GIT}` with the number and path filled in
-  (`src/native/binary/binary_forwarding_tests.rs`,
+  (`src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_forwarding_tests.rs`,
   `wait_until_git`).
 - **a `git-lfs` as new as the crate's own expected bytes.**
   Ubuntu ships 3.4.1,
@@ -2491,14 +2488,18 @@ so each count below is the controls one fact removed from that figure:
   No Node is installed beside it,
   because that tarball carries the runtime it needs.
 
-- **a `mise` a built-file task can start.**
-  Four controls rebuild conflicted built files by running a `mise` task in a separate folder,
-  and a package task without a `task.ts` is handed to `mise` too;
-  the machine installs the release the preparation pins (`RENTED_MISE_RELEASE`),
-  checked against the digest its own preparation records,
-  and links it at `/usr/local/bin/mise` and `/usr/bin/mise`.
-  The release is pinned in the preparation and not in `chromapm.lock.json`,
-  so this computer's own `mise` is still the one a task starts here.
+- **a `pants` and a `launcher` a task can start.**
+  The built-file conflict controls rebuild conflicted files by running a configured task in a separate folder
+  (`binary_built_files_in_conflict_tests.rs`,
+  whose fixture stands in a `pants` program),
+  and the package's tasks start `pants` and,
+  on the gate machine,
+  `launcher`.
+  The shared preparation installs the Pants release `chromapm.lock.json` pins
+  (`pants_lines_of` in `package/git-policy/cli.container-tests/src/remote_prepare_downloaded_release_lines.rs`),
+  links it at `/usr/local/bin/pants` and `/usr/bin/pants`,
+  and writes the environment launcher command at `/usr/local/bin/launcher` (`launcher_lines_of`)
+  that runs the unpacked tree's own built launcher (`RENTED_ENVIRONMENT_LAUNCHER_ENTRY` in `remote_prepare_downloaded_release_constants.rs`).
 - **a `man` that shows a page.**
   The minimised image diverts `/usr/bin/man` to a script that prints a notice,
   and the source release carries no manual pages,
@@ -2545,9 +2546,9 @@ so one control of the library's target cannot do its work there:
   which asks for a ZFS fixture root.
 
 The action's own script states the absence
-(`bin/native-rented-machine-command.ts` exports `CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1` beside the fixture root),
+(`package/git-policy/cli.container-tests/src/remote_machine_script.rs` exports `CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1` beside the fixture root),
 because the root a rented machine prepares is its own btrfs filesystem and never a ZFS dataset,
-as `native:test:host:btrfs` states it for its btrfs root.
+as `native.test.host.btrfs` states it for its btrfs root.
 So the control prints one `ZFS CONTROL NOT RUN: ...` line and passes there,
 and a run that stated nothing would fail it with the filesystem it found.
 The whole-library run recorded below failed it because that run stated nothing.
@@ -2581,9 +2582,9 @@ because the recipe's own image boots the kernel that answers no id:
 
 ```sh
 # package/git-policy/cli: the ZFS control a rented machine cannot run, and the walk's controls, here
-mise run //package/git-policy/cli:native:test:host -- subvolume::fs_kind::tests::zfs_a_real_mount_answers_with_its_kind
-mise run //package/git-policy/cli:native:test:host -- worktree_clone_forced_removal::taskless_namespace_walk::tests::a_tasks_namespace_answers_its_id_or_this_kernel_has_none
-mise run //package/git-policy/cli:native:test:host -- worktree_clone_forced_removal::taskless_namespace_walk::tests::a_table_with_no_task_answers_no_id
+pants --no-pantsd run //package/git-policy/cli:native.test.host -- subvolume::fs_kind::tests::zfs_a_real_mount_answers_with_its_kind
+pants --no-pantsd run //package/git-policy/cli:native.test.host -- worktree_clone_forced_removal::taskless_namespace_walk::tests::a_tasks_namespace_answers_its_id_or_this_kernel_has_none
+pants --no-pantsd run //package/git-policy/cli:native.test.host -- worktree_clone_forced_removal::taskless_namespace_walk::tests::a_table_with_no_task_answers_no_id
 ```
 
 The executable's own target has eight such controls on the same machine:
@@ -2613,7 +2614,7 @@ which is what lets a machine run them at all.
 
 The ZFS eight cannot run on this workstation either,
 and the guard that stops them there is `on_zfs_or_acknowledged`
-(`src/native/binary/binary_support_zfs_controls.rs`):
+(`src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_support_zfs_controls.rs`):
 it panics unless `CLI_GIT_ZFS_FIXTURE_GUEST` names the throwaway guest whose datasets may change,
 so the controls belong to the ZFS guest recipe's arms,
 which is where the recipe sets it.
@@ -2621,8 +2622,8 @@ A round names each group by its own filter:
 
 ```sh
 # package/git-policy/cli: the executable's two groups of controls, where each belongs
-mise run //package/git-policy/cli:native:test:binary:host -- worktree_clone_zfs:: worktree_clone_zfs_measurement::
-mise run //package/git-policy/cli:native:test:binary:host -- ssh_terminal::
+pants --no-pantsd run //package/git-policy/cli:native.test.binary.host -- worktree_clone_zfs:: worktree_clone_zfs_measurement::
+pants --no-pantsd run //package/git-policy/cli:native.test.binary.host -- ssh_terminal::
 ```
 
 The first of those two lines is the command a guest with a ZFS fixture root runs;
@@ -2751,7 +2752,7 @@ Each of those is its own module's question and was left as it stands.
 
 ### A whole run of the executable's target
 
-`native:rented:test:binary` with no filter at all is a whole run of that target,
+`native.rented.test.binary` with no filter at all is a whole run of that target,
 and a round types that when it changed something every control there touches.
 Measured on 2026-11-30 on one `c3-16-flex` machine this round made for it,
 with `origin/main` at `4835c2d650` merged into the branch,
@@ -2784,14 +2785,13 @@ on 2026-12-04 a whole run of the library on `main`'s tip stopped at its 2,643rd 
 and four rounds of that day each reported such a run as a whole.
 So both test tasks of this package give the word themselves,
 and so do the two rented actions built from their lines
-(`native:test:host` and `native:test:binary:host` in `mise.toml`,
-held word for word to `RENTED_ACTION_WORDS` in `bin/native-rented-machine-command.ts`
-by `bin/native-rented-machine-command.unit.test.ts`).
+(`native.test.host` and `native.test.binary.host` in `package/git-policy/cli/BUILD`,
+and `RentedAction::words` in `package/git-policy/cli.container-tests/src/remote_machine_action_words.rs`).
 A round names no word and gets every failure:
 
 ```sh
 # package/git-policy/cli: every control of the executable's target, and every refusal
-mise run //package/git-policy/cli:native:rented:test:binary -- sample-r1
+pants --no-pantsd run //package/git-policy/cli:native.rented.test.binary -- sample-r1
 ```
 
 A person who wants the stop gives the word for it after the machine's name,
@@ -2799,10 +2799,10 @@ and it stands where the default stood rather than beside it:
 
 ```sh
 # package/git-policy/cli: stop at the first failure, as nextest does when told nothing
-mise run //package/git-policy/cli:native:rented:test -- sample-r1 --fail-fast
+pants --no-pantsd run //package/git-policy/cli:native.rented.test -- sample-r1 --fail-fast
 ```
 
-`cargoWordsOf` (`bin/native-rented-machine-command.ts`) swaps the one word for the other,
+`cargo_words_of` (`package/git-policy/cli.container-tests/src/remote_machine_action_words.rs`) swaps the one word for the other,
 because the runner reads an option among the line's own words and never after a positional filter.
 Every other word after the machine's name stays a test-name filter,
 in the order given,
@@ -2891,35 +2891,54 @@ prepares it,
 checks out the pushed commit from its anonymous public remote on the machine
 (or pushes the worktree snapshot with one line when the remote does not answer),
 and runs the gate's own steps there
-(`bin/native-rented-gate.ts`,
-`native:rented:gate`,
+(`package/git-policy/cli.container-tests/src/bin/run_remote_gate.rs` over `remote_verdict_gate.rs`,
+`native.rented.gate`,
 which `package/git-policy/cli/README.md` lists under "The gate on a rented machine").
 
 ```sh
 # package/git-policy/cli: one command per run, from the repository top level; the sample name and the sample prefix
 # word are refused on purpose, so a pasted example reaches no provider. Beam first, where the gate asks Beam for the
 # eight vCPUs and sixteen gibibytes its work needs.
-mise run //package/git-policy/cli:native:rented:gate -- --backend beam --prefix sample sample-r1
-mise run //package/git-policy/cli:native:rented:gate -- --backend beam --prefix sample checks sample-r1
-mise run //package/git-policy/cli:native:rented:gate -- --backend beam --prefix sample destroy sample-r1
+pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample sample-r1
+# Add --keep-machine when the next call will use the machine at once;
+# without it the call destroys the machine at its end.
+pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- \
+  --backend beam --prefix sample --keep-machine checks sample-r1
+pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample checks sample-r1
+pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample destroy sample-r1
 ```
+
+A gate call destroys its machine once the verdict is known and the logs are copied off,
+for a green call,
+a red call and a call that stops with an error after the machine was made or found,
+because a rented machine bills by the second until it is destroyed.
+`--keep-machine` keeps it for a caller that will use it again at once,
+and the call's last line says it is billed until it is destroyed.
+A log whose pull fails twice keeps the machine because it holds the only copy,
+and the call prints how to fetch the logs and destroy it and ends nonzero.
+A destroy that cannot be proved gone leaves the gate's verdict as printed,
+says the machine may still be billed with the command that destroys it,
+and ends the call nonzero;
+a machine already gone counts as destroyed
+(`finish_the_machine` in
+`package/git-policy/cli.container-tests/src/remote_verdict_gate_report.rs`).
 
 A whole gate's call ends with the status of three parts,
 and zero means all three answered zero.
 The three are the gate's own program,
 the four controls of a PID namespace its suite's container cannot run,
-and the package's three TypeScript checks.
+and the package's two checks.
 Each check's answer is the mark its own subshell writes as it ends.
 So a check that ended non-zero,
 one the deadline stopped,
 or one that left no mark is printed by name,
-as `check test:unit: exit 1, so this gate is not green`,
+as `check test.unit: exit 1, so this gate is not green`,
 and leaves the call red,
-as `bin/native-rented-gate-verdict.ts` decides it.
+as `checks_answer_lines_of` and `gate_verdict_of` in `package/git-policy/cli.container-tests/src/remote_verdict_verdict.rs` decide it.
 A call's report prints the run's status whenever the log holds the end mark the script stamped,
 and otherwise names the log's last line and the last step the timeline marked.
 A call that stopped early says what ended it that way,
-as `gateStatusLineOf` in `bin/native-rented-gate-summary.ts` reads it.
+as `gate_status_line_of` in `package/git-policy/cli.container-tests/src/rented_options_summary.rs` reads it.
 The four files a call reads are copied off the machine with `mvm pull`,
 because one command's standard output is captured with a bound on it,
 and a gate's log is the largest of the four;
@@ -2939,7 +2958,7 @@ because a longer word bounds no machine while the destroy ends every machine of 
 and a name outside the prefix the call gave is refused too.
 The word is `mvm`'s own for a listing,
 so a round reads one word for one thing on both command lines:
-`mise exec -- mvm --backend beam list --prefix <the round's two letters>`.
+`launcher exec -- mvm --backend beam list --prefix <the round's two letters>`.
 
 The gate's `destroy <machine>` is the four everyday actions' own destroy:
 it ends every machine of the round's prefix,
@@ -2969,24 +2988,24 @@ as they are in the gate's script:
 root unpacking the tree,
 or installing the workspace's dependencies with the account's home in `HOME`,
 leaves files under that home that the account's own tools cannot write,
-and each of the three checks then answers,
+and each of the two checks then answers,
 rather than running,
 `failed create_dir_all: ~/.local/state/mise/trusted-configs` and `Permission denied (os error 13)`.
 The other way the defect could have been answered is a refusal that names the call which prepares the machine,
 which costs a round a whole gate,
 whose suite alone took 963.1 seconds in the run of 2026-11-30T18:07:39-05:00,
-for a round that wants to mend one TypeScript check.
+for a round that wants to mend one check.
 
 A call asks for the size its work needs,
 eight vCPUs and sixteen gibibytes on OVHcloud and libvirt and four vCPUs and sixteen gibibytes on Beam,
 Google Cloud and the virtual provider:
 OVHcloud through the catalogue flavor `c3-16-flex`,
 which `--flavor <size>` may replace
-(`mise exec -- mvm --backend ovh sizes` prints the catalogue's words with the whole hour each is billed at),
+(`launcher exec -- mvm --backend ovh sizes` prints the catalogue's words with the whole hour each is billed at),
 and Beam,
 Google Cloud,
 the virtual provider and libvirt through `mvm create --vcpus <count> --memory 16`
-(`bin/native-rented-gate-machine-size.ts`).
+(`gate_machine_size_words` in `package/git-policy/cli.container-tests/src/rented_options_machine_size.rs`).
 Beam's account limits concurrent vCPUs,
 Google Cloud's global CPU quota is close to Beam's plan,
 and the virtual provider may land on Beam,
@@ -2996,11 +3015,11 @@ libvirt asks for eight.
 Google Cloud,
 the virtual provider or libvirt is refused before anything reaches a provider,
 with the words saying what to type instead:
-`mise exec -- mvm --backend <kind> sizes --vcpus <count> --memory 16`.
+`launcher exec -- mvm --backend <kind> sizes --vcpus <count> --memory 16`.
 
 On OVHcloud the machine is made from the provider's catalogue image `Ubuntu 26.04`,
 and that is a choice the gate makes for what its controls ask of a kernel
-(`bin/native-rented-gate-machine-image.ts`).
+(`gate_machine_create_words` in `package/git-policy/cli.container-tests/src/rented_options_machine_image.rs`).
 Beam and libvirt boot their own default Ubuntu 24.04 image,
 Google Cloud boots `mvm`'s default `ubuntu-2404-lts-amd64` family from `ubuntu-os-cloud`,
 and the virtual provider boots the Ubuntu 24.04 image of whichever provider its create landed on,
@@ -3074,7 +3093,8 @@ a `checks` call as the first call on a fresh machine,
 its timeline's four marks,
 and the prefix a `gate` call gave its machine.
 
-The gate's two containers are started by `bin/native-rented-gate-program.ts`.
+The gate's two containers are started by `package/git-policy/cli.container-tests/src/bin/run_remote_verification_program.rs`,
+over `run_the_gate_program` in `remote_verdict_program.rs`.
 Their bounds are the gate's own measured ones
 plus one option the machine's engine needs:
 `--security-opt apparmor=unconfined`.
@@ -3092,10 +3112,10 @@ holds the source lines and the four arrangements measured on a rented machine.
 ### What a gate's machine is prepared with
 
 A gate's steps are the gate's own modules,
-in the order `native:test:container` runs them,
+in the order `native.test.container` runs them,
 and each needs a program the four everyday actions never start:
 
-- the CachyOS base is pulled and the derived base built by `bin/native-test-base.ts`,
+- the CachyOS base is pulled and the derived base built by `ensure_test_base` in `package/git-policy/cli.container-tests/src/base_image_command_derived.rs`,
   so the machine needs a container engine.
   Ubuntu 24.04's own `podman` has no `--policy` on `pull`,
   which the gate's first step names,
@@ -3103,11 +3123,15 @@ and each needs a program the four everyday actions never start:
   (both answered `podman version 6.2.1` on 2026-12-01),
   and copies its own seccomp profile to `/usr/share/containers/seccomp.json`,
   which is the file the gate's containers derive theirs from.
-- the three TypeScript checks are the workspace's tasks,
-  started by `mise run` and run by Node,
-  so the machine needs the Node release `chromapm.lock.json` pins,
+- the two checks are the workspace's tasks,
+  started by `pants --no-pantsd` through the environment launcher:
+  `test.unit` runs the Rust tests of `cli.container-tests`,
+  `cli.e2e` and `cli.mutation`,
+  and `lint.types` runs `cargo check`.
+  Two of those tests start Node programs of this repository,
+  so the machine needs the Node release `chromapm.lock.json` pins (`node_lines` in `package/git-policy/cli.container-tests/src/remote_prepare_gate_prepare_script.rs`),
   the `pnpm` release that lock pins (the same tarball the shared preparation already unpacks),
-  and the `mise` release the shared preparation pins (which it already installs).
+  and the Pants release and environment launcher the shared preparation already installs.
   The tree the call pushes holds no `node_modules`,
   so the gate's script runs `pnpm install --frozen-lockfile` from the tree's own lockfile before it starts anything.
 - the crate's registry sources are vendored into the image build out of the machine's own Cargo cache,
@@ -3120,7 +3144,7 @@ so a second call costs a few answers.
 Nothing is prepared for the confinement of the gate's containers:
 the engine's container profile is turned off at the container's own start
 (`--security-opt apparmor=unconfined`,
-`bin/native-rented-gate-images.ts`),
+`container_bounds_of` in `package/git-policy/cli.container-tests/src/remote_prepare_gate_images_bounds.rs`),
 so one line of a start decides it and a machine needs nothing re-prepared to change its mind.
 The three ways round the profile were measured on a rented machine on 2026-12-01,
 and each costs more than the start line:
@@ -3148,15 +3172,15 @@ with `crun: open io.weight for writing: No such file or directory`.
   and they are the ones this workstation measured.
 - The gate's own verdict line.
   That line is the gate's systemd unit writing its exit status as the log's last line
-  (`bin/native-gate-unit.ts`),
+  (`package/git-policy/cli.container-tests/src/gate_scope_unit.rs`),
   and a rented run has no unit around it:
   the call's own exit status is the gate's,
-  and `native:gate:verdict` reads a log a unit wrote.
-- `native:release:host-controls`,
+  and `native.gate.verdict` reads a log a unit wrote.
+- `native.release.host-controls`,
   which runs on this workstation's btrfs filesystem and never in a container.
 - The suite's two acknowledgements are the image's and not the machine's.
   The gate's image states that its fixture root is neither btrfs nor ZFS
-  (`bin/native-test-containerfile.ts`),
+  (`package/git-policy/cli.container-tests/src/container_image_containerfile.rs`),
   so the controls that need one print a line naming themselves and pass,
   on a rented machine exactly as here.
 - AppArmor confinement of the gate's own containers.
@@ -3170,7 +3194,7 @@ with `crun: open io.weight for writing: No such file or directory`.
   `--network=none`,
   and its four bounds,
   each read back from inside a running container
-  (`bin/native-rented-gate-images.ts`).
+  (`container_bounds_of` in `package/git-policy/cli.container-tests/src/remote_prepare_gate_images_bounds.rs`).
 - A procfs of a control's own,
   on a machine whose kernel predates the exemption `subset=pid` has.
   Four controls mount a restricted procfs in a PID namespace of their own:
@@ -3192,12 +3216,12 @@ with `crun: open io.weight for writing: No such file or directory`.
   Instead the gate's own program runs exactly those four on the machine itself,
   outside the containers,
   as its first step
-  (`bin/native-rented-gate-pid-namespace-controls.ts`),
+  (`run_the_pid_namespace_controls` in `package/git-policy/cli.container-tests/src/remote_prepare_pid_controls.rs`),
   and the suite's image states that they ran there
   (`CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE`,
   `package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/pid_namespace_controls_that_ran_elsewhere.rs`).
   A round that writes such a control runs it in the gate to see the step's `PASS` line,
-  and runs it threaded on the machine with `native:rented:test` as it runs any other control.
+  and runs it threaded on the machine with `native.rented.test` as it runs any other control.
 
 ## The size budget, and cutting as you go
 
