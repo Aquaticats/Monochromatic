@@ -76,6 +76,24 @@ import androidx.compose.foundation.layout.fillMaxWidth
 // ```
 import androidx.compose.foundation.layout.height
 
+// What:     `import androidx.compose.foundation.layout.padding` reserves room inside the notice's container.
+// Why:      The notice keeps the player's 16 dp edge inset in both placements.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { padding } from "compose/foundation/layout";
+// ```
+import androidx.compose.foundation.layout.padding
+
+// What:     `import androidx.compose.ui.Alignment` names the corners the notice aligns to.
+// Why:      The floating placement sits at the bottom center of the list area.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Alignment } from "compose/ui";
+// ```
+import androidx.compose.ui.Alignment
+
 // What:     `import androidx.compose.material3.MaterialTheme` reads the theme colors for the light canvas and seams.
 // Why:      The light canvas and the hairlines come from documented Material roles.
 //
@@ -134,7 +152,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalDensity
 import dev.monochromatic.musicplayer.core.CREASE_FLOOR_WIDTH_PX
 import dev.monochromatic.musicplayer.core.PlayerContentModel
+import dev.monochromatic.musicplayer.core.ReadOnlyFolderNotice
 import dev.monochromatic.musicplayer.core.TabletopBand
+import dev.monochromatic.musicplayer.core.TrackListEntry
 import dev.monochromatic.musicplayer.core.leftPaneClearance
 import dev.monochromatic.musicplayer.core.rightPaneClearance
 import dev.monochromatic.musicplayer.core.tabletopDodgeBand
@@ -258,6 +278,10 @@ fun playerContent(
     creaseWidthPx: Float? = null,
     tabletopBandPx: TabletopBand? = null,
     onDeckHeight: (Dp) -> Unit = { },
+    readOnlyFolderNotice: ReadOnlyFolderNotice? = null,
+    readOnlyFolderNoticePlacement: ReadOnlyFolderNoticePlacement = ReadOnlyFolderNoticePlacement.TAKES_ROOM,
+    onDismissReadOnlyFolderNotice: () -> Unit = { },
+    onLearnMoreReadOnlyFolder: (String) -> Unit = { },
 ) {
     /** Whether the player is in dark mode, which selects the true-black canvas and the black seams. */
     val dark: Boolean = isPlayerInDarkTheme()
@@ -281,6 +305,10 @@ fun playerContent(
                     actions = actions,
                     dark = dark,
                     onDeckHeight = onDeckHeight,
+                    readOnlyFolderNotice = readOnlyFolderNotice,
+                    readOnlyFolderNoticePlacement = readOnlyFolderNoticePlacement,
+                    onDismissReadOnlyFolderNotice = onDismissReadOnlyFolderNotice,
+                    onLearnMoreReadOnlyFolder = onLearnMoreReadOnlyFolder,
                 )
             } else {
                 unfoldedLayout(
@@ -289,6 +317,10 @@ fun playerContent(
                     canvas = canvas,
                     creaseWidthPx = creaseWidthPx,
                     onDeckHeight = onDeckHeight,
+                    readOnlyFolderNotice = readOnlyFolderNotice,
+                    readOnlyFolderNoticePlacement = readOnlyFolderNoticePlacement,
+                    onDismissReadOnlyFolderNotice = onDismissReadOnlyFolderNotice,
+                    onLearnMoreReadOnlyFolder = onLearnMoreReadOnlyFolder,
                 )
             }
         }
@@ -320,6 +352,10 @@ private fun coverLayout(
     actions: PlayerContentActions,
     dark: Boolean,
     onDeckHeight: (Dp) -> Unit,
+    readOnlyFolderNotice: ReadOnlyFolderNotice?,
+    readOnlyFolderNoticePlacement: ReadOnlyFolderNoticePlacement,
+    onDismissReadOnlyFolderNotice: () -> Unit,
+    onLearnMoreReadOnlyFolder: (String) -> Unit,
 ) {
     BackHandler(enabled = pickerOpen) { actions.onToggleFolderPicker() }
     /** Seam color for the dark or light theme. */
@@ -342,9 +378,13 @@ private fun coverLayout(
                 modifier = Modifier.weight(1f),
             )
         } else {
-            trackListPane(
+            trackListArea(
                 entries = model.entries,
                 onPlay = actions.onPlay,
+                notice = readOnlyFolderNotice,
+                placement = readOnlyFolderNoticePlacement,
+                onDismissNotice = onDismissReadOnlyFolderNotice,
+                onLearnMore = onLearnMoreReadOnlyFolder,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -395,6 +435,10 @@ private fun unfoldedLayout(
     canvas: Color,
     creaseWidthPx: Float?,
     onDeckHeight: (Dp) -> Unit,
+    readOnlyFolderNotice: ReadOnlyFolderNotice?,
+    readOnlyFolderNoticePlacement: ReadOnlyFolderNoticePlacement,
+    onDismissReadOnlyFolderNotice: () -> Unit,
+    onLearnMoreReadOnlyFolder: (String) -> Unit,
 ) {
     /** Physical pixels per dp, which converts the physical crease clearance to dp. */
     val density: Float = LocalDensity.current.density
@@ -428,12 +472,143 @@ private fun unfoldedLayout(
                     onSettings = actions.onSettings,
                     onSearch = actions.onSearch,
                 )
-                trackListPane(
+                trackListArea(
                     entries = model.entries,
                     onPlay = actions.onPlay,
+                    notice = readOnlyFolderNotice,
+                    placement = readOnlyFolderNoticePlacement,
+                    onDismissNotice = onDismissReadOnlyFolderNotice,
+                    onLearnMore = onLearnMoreReadOnlyFolder,
                     modifier = Modifier.weight(1f),
                 )
             }
+        }
+    }
+}
+
+// What:     `@Composable private fun trackListArea(...)` draws the track list and, when a notice is
+//           given, places it either above the list or floating over the list's end.
+// Why:      Both layouts show the same track list, so one helper holds the two notice placements: the
+//           taking-room placement moves the list down, while the floating placement leaves the list
+//           at its size and stays usable and visible beneath the notice.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function TrackListArea(props: {
+//   entries; onPlay; notice?: ReadOnlyFolderNotice; placement; onDismissNotice; onLearnMore; modifier?: Modifier;
+// }): UIElement {
+//   if (!notice) return <TrackListPane ... />;
+//   if (placement === "TAKES_ROOM") return <Column><Notice /><TrackListPane /></Column>;
+//   return <Box><TrackListPane /><Box align="bottomCenter"><Notice /></Box></Box>;
+// }
+// ```
+/**
+ * Draws the track list and, when a notice is given, places it above the list or floating over the list's end.
+ *
+ * @param entries rows and subfolder headers of the shown folder
+ * @param onPlay receives the library index of a tapped row
+ * @param notice the read-only folder notice to draw, or null for the bare list
+ * @param placement whether the notice takes room from the list or floats over its end
+ * @param onDismissNotice called when the notice's OK action is pressed
+ * @param onLearnMore receives the notice's help page address when Learn more is pressed
+ * @param modifier modifier applied to the list area
+ */
+@Composable
+private fun trackListArea(
+    entries: List<TrackListEntry>,
+    onPlay: (Int) -> Unit,
+    notice: ReadOnlyFolderNotice?,
+    placement: ReadOnlyFolderNoticePlacement,
+    onDismissNotice: () -> Unit,
+    onLearnMore: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // What:     A null notice draws the track list alone, exactly as before.
+    // Why:      Nothing in the app opens the notice yet, so every existing screen keeps its own layout.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!notice) { return <TrackListPane entries={entries} onPlay={onPlay} modifier={modifier} />; }
+    // ```
+    if (notice == null) {
+        trackListPane(
+            entries = entries,
+            onPlay = onPlay,
+            modifier = modifier,
+        )
+        return
+    }
+    // What:     `if (placement == TAKES_ROOM)` draws the notice above the list in a column.
+    // Why:      The notice takes its room from the list, so the list moves down and stays fully
+    //           visible and usable.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (placement === "TAKES_ROOM") {
+    //   return <Column style={modifier}>
+    //     <div style={{ padding: "8px 16px" }}><ReadOnlyFolderNotice ... /></div>
+    //     <TrackListPane style={{ flex: 1 }} />
+    //   </Column>;
+    // }
+    // ```
+    if (placement == ReadOnlyFolderNoticePlacement.TAKES_ROOM) {
+        Column(modifier = modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        start = READ_ONLY_FOLDER_NOTICE_EDGE_INSET,
+                        end = READ_ONLY_FOLDER_NOTICE_EDGE_INSET,
+                        top = 8.dp,
+                        bottom = 8.dp,
+                    ),
+            ) {
+                readOnlyFolderNotice(
+                    notice = notice,
+                    onDismiss = onDismissNotice,
+                    onLearnMore = onLearnMore,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            trackListPane(
+                entries = entries,
+                onPlay = onPlay,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        return
+    }
+    // What:     The remaining placement draws the list at its full size and floats the notice over the
+    //           list's end, above the player's controls.
+    // Why:      The owner asked that nothing ever blocks showing the tracks: the list stays visible and
+    //           usable, and the notice reserves no room in it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return <Box style={modifier}>
+    //   <TrackListPane style={{ fill: "100%" }} />
+    //   <div style={{ position: "absolute", bottom: 16, left: 16, right: 16 }}>
+    //     <ReadOnlyFolderNotice ... />
+    //   </div>
+    // </Box>;
+    // ```
+    Box(modifier = modifier.fillMaxWidth()) {
+        trackListPane(
+            entries = entries,
+            onPlay = onPlay,
+            modifier = Modifier.fillMaxSize(),
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(READ_ONLY_FOLDER_NOTICE_EDGE_INSET),
+        ) {
+            readOnlyFolderNotice(
+                notice = notice,
+                onDismiss = onDismissNotice,
+                onLearnMore = onLearnMore,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }
