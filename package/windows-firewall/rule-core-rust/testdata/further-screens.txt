@@ -89,7 +89,7 @@
 === How long an answer still lasts, in wfwc rules
     blocked   LenovoVantageService.exe
               C:\Program Files (x86)\Lenovo\VantageService\5.1.2610.78\LenovoVantageService.exe
-              until the PC restarts, nobody answered
+              until the PC restarts
     allowed   ShareX.exe
               C:\Program Files\ShareX\ShareX.exe
               for 12 more minutes
@@ -361,3 +361,41 @@
       Left alone: Older wfwc skipped some files. Use wfwc allow or block.
 
   To change or delete a rule:  wfwc rules <words from its name>
+# Added for the own decisions first rules list
+
+=== wfwc rules with own answers and programs nobody answered about (3 unanswered)
+  What you decided:
+
+    1  blocked   C:\Program Files\Adobe  267 programs, 1 new today
+    2  allowed   cargo.exe
+                 C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe
+
+  Nobody answered the pop-up about these, so they are blocked until the PC restarts:
+
+    3  C:\wfwc-build8\app10.exe
+    4  C:\wfwc-build8\app9.exe
+    5  C:\wfwc-build8\app8.exe
+
+  To find one in the list:  wfwc rules <words from its path>
+
+  Type a number to change or delete one, or press Enter to leave: 
+
+=== wfwc rules with forty programs nobody answered about
+  What you decided:
+
+    1  blocked   C:\Program Files\Adobe  267 programs, 1 new today
+    2  allowed   cargo.exe
+                 C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe
+
+  Nobody answered the pop-up about these, so they are blocked until the PC restarts:
+
+    3  C:\wfwc-build8\app40.exe
+    4  C:\wfwc-build8\app39.exe
+    5  C:\wfwc-build8\app38.exe
+    6  C:\wfwc-build8\app37.exe
+    7  C:\wfwc-build8\app36.exe
+  35 older ones are blocked the same way.
+
+  To find one of them:  wfwc rules <words from its path>
+
+  Type a number to change or delete one, or press Enter to leave: 

@@ -527,7 +527,7 @@ pub struct LastChangeView {
 /// Why:
 ///     A caller shows whether the service runs,
 ///     whether refusals are recorded,
-///     and reports older `wfwc` rules left alone for piece 7.
+///     and how many rules of an older `wfwc` are still there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

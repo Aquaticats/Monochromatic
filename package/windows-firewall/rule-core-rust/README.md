@@ -226,6 +226,12 @@ so the command loop needs no words of its own.
 `Change` or `NewPort { port }`,
 and Enter alone always returns `Leave`.
 A lasting answer in the rules list shows no duration.
+The rules list puts the person's own answers first.
+Answers nobody gave follow in one compact group with one sentence saying they are blocked until the PC restarts,
+and each row shows its full path on one line.
+The newest `MAX_UNANSWERED_SHOWN` of them are listed,
+the newest on top;
+a line names how many older ones exist and `wfwc rules <words>` finds them.
 
 Counts and times read like speech:
 `once`,
@@ -318,8 +324,12 @@ The answer and emphasis helpers are `Question::interpret`,
   `not_program_screen(path)`,
   `not_a_port_screen(typed)` and `unknown_command_screen(typed, suggestion)`:
   lookup and typing problems.
+- `shown_rule_positions(nobody_answered)` and `hidden_unanswered_count(nobody_answered)`:
+  the shown positions with the person's own answers first and at most `MAX_UNANSWERED_SHOWN` unanswered answers,
+  and how many unanswered answers stay off the screen.
 - `rules_list_screen(list, now)` and `rules_empty_screen()`:
-  the person's stored rules or the empty-list line.
+  the person's stored rules with own answers first and the compact unanswered group,
+  or the empty-list line.
 - `rule_choices_screen(list)`,
   `rule_action_screen()` and `delete_rule_confirmation_screen(deletion)`:
   choosing and deleting one existing rule.

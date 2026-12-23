@@ -284,6 +284,7 @@ pub fn inspect_setup() -> Result<SetupState, String> {
             on_path: false,
             firewall_off: false,
             firewall_kept_off_by_policy: false,
+            install_entry_present: true,
         });
     }
     let programs_ok: bool = marker_ok && programs_present();
@@ -314,6 +315,7 @@ pub fn inspect_setup() -> Result<SetupState, String> {
             firewall_off = true;
         }
     }
+    let install_entry_present: bool = crate::win::installed_apps::install_entry_is_current();
     return Ok(SetupState {
         older_version: false,
         programs_present: programs_ok,
@@ -323,6 +325,7 @@ pub fn inspect_setup() -> Result<SetupState, String> {
         on_path,
         firewall_off,
         firewall_kept_off_by_policy: firewall.local_rules_overruled,
+        install_entry_present,
     });
 }
 

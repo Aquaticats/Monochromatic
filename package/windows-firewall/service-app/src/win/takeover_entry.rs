@@ -136,18 +136,19 @@ use crate::win::takeover_observe::{
     prepare_takeover,
 };
 /// What:
-///     `JournalLoad, load_takeover_record, UntrustedRecordAction, resolve_untrusted_record` load the trusted record and handle untrusted items.
+///     `JournalLoad, load_takeover_record, UntrustedRecordAction, plan_untrusted_record, resolve_untrusted_record` load the trusted record and handle untrusted items.
 /// Why:
 ///     An ordinary user can create a made-up record and only trusted records may drive takeover.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { JournalLoad, UntrustedRecordAction, load_takeover_record, resolve_untrusted_record } from 'crate::win::takeover_record';
+/// import { JournalLoad, UntrustedRecordAction, load_takeover_record, plan_untrusted_record, resolve_untrusted_record } from 'crate::win::takeover_record';
 /// ```
 use crate::win::takeover_record::{
     JournalLoad,
     UntrustedRecordAction,
     load_takeover_record,
+    plan_untrusted_record,
     resolve_untrusted_record,
 };
 /// What:
@@ -179,7 +180,7 @@ pub(crate) fn plan_command(
     match load_takeover_record(data.as_path(), journal_path.as_path())? {
         JournalLoad::Refused {
             problems,
-        } => match resolve_untrusted_record(
+        } => match plan_untrusted_record(
             current_exe,
             data.as_path(),
             journal_path.as_path(),

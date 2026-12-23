@@ -52,7 +52,6 @@ use crate::screen::layout::{
 /// import { maxIndexDigits, numberedPrefix, programFileName, sanitizedPath } from './rows.ts';
 /// ```
 use crate::screen::rows::{
-    max_index_digits,
     numbered_prefix,
     sanitized_path,
 };
@@ -254,21 +253,15 @@ fn rule_detail_text(
             unix_seconds,
         } => {
             let remaining: i64 = unix_seconds.saturating_sub(now_unix_seconds);
+            // `format_remaining` writes how long the answer still lasts.
             let spoken: String = format_remaining(remaining);
-            if entry.nobody_answered {
-                parts.push(format!("{spoken}, nobody answered"));
-            } else {
-                parts.push(spoken);
-            }
+            parts.push(spoken);
         }
         Expiry::UntilRestart {
             ..
         } => {
-            if entry.nobody_answered {
-                parts.push("until the PC restarts, nobody answered".to_string());
-            } else {
-                parts.push("until the PC restarts".to_string());
-            }
+            // The group sentence in the rules list carries the restart wording once.
+            parts.push("until the PC restarts".to_string());
         }
         Expiry::Forever => {}
     }
@@ -361,19 +354,24 @@ struct RowParts {
     update: Option<String>,
 }
 /// What:
-///     `rule_rows` builds rule rows with aligned action,
-///     target and detail columns and an optional update line under each.
+///     `rule_rows_from` builds rule rows with aligned action,
+///     target and detail columns and an optional update line under each,
+///     numbered from `first_index` with a shared `max_digits` width.
 /// Why:
-///     Both the numbered rules list and the unnumbered duration sample use the same row wording and alignment.
+///     Both the numbered rules list and the unnumbered duration sample use the same row wording and alignment,
+///     and the own group of the rules list shares its number width with the unanswered group that follows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function ruleRows(entries: RuleEntry[], now: number, numbered: boolean): Line[]
+/// function ruleRowsFrom(entries: RuleEntry[], now: number, numbered: boolean,
+///   firstIndex: number, maxDigits: number): Line[]
 /// ```
-pub(crate) fn rule_rows(
+pub(crate) fn rule_rows_from(
     entries: &[RuleEntry],
     now_unix_seconds: i64,
     numbered: bool,
+    first_index: usize,
+    max_digits: usize,
 ) -> Vec<Line> {
     let mut parts: Vec<RowParts> = Vec::new();
     for entry in entries {
@@ -430,7 +428,7 @@ pub(crate) fn rule_rows(
             update: rule_update_text(entry),
         });
     }
-    let max_digits: usize = max_index_digits(entries.len());
+    // `max_digits` is passed in so every row of one screen shares its number width.
     let prefix_width: usize = if numbered { 4 + max_digits + 2 } else { 4 };
     let mut max_action_width: usize = 0;
     for row in &parts {
@@ -445,7 +443,7 @@ pub(crate) fn rule_rows(
     let mut lines: Vec<Line> = Vec::new();
     for (zero_based, row) in parts.iter().enumerate() {
         let prefix: String = if numbered {
-            numbered_prefix(zero_based + 1, max_digits)
+            numbered_prefix(first_index + zero_based, max_digits)
         } else {
             "    ".to_string()
         };
@@ -485,4 +483,31 @@ pub(crate) fn rule_rows(
         }
     }
     return lines;
+}
+
+/// What:
+///     `rule_rows` builds rows numbered from one with the width of the whole list.
+///     `Vec<Line>` owns the row lines;
+///     its sibling `&[Line]` borrows another list.
+/// Why:
+///     The unnumbered duration sample and a rules list without unanswered answers call this simple form.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function ruleRows(entries: RuleEntry[], now: number, numbered: boolean): Line[] {
+///   return ruleRowsFrom(entries, now, numbered, 1, maxIndexDigits(entries.length));
+/// }
+/// ```
+#[cfg(test)]
+pub(crate) fn rule_rows(
+    entries: &[RuleEntry],
+    now_unix_seconds: i64,
+    numbered: bool,
+) -> Vec<Line> {
+    // The one-based first row and the widest number come from the list itself.
+    let first_index: usize = 1;
+    // The test-only wrapper names the shared width helper directly so normal builds need no import.
+    let max_digits: usize = crate::screen::rows::max_index_digits(entries.len());
+    // This tail expression forwards to the shared aligned row builder.
+    return rule_rows_from(entries, now_unix_seconds, numbered, first_index, max_digits);
 }

@@ -1,0 +1,239 @@
+//! What:
+//!     `wfwc uninstall`:
+//!     show how many decisions exist,
+//!     ask once where they go,
+//!     remove wfwc through one permission window,
+//!     and show what stayed and went.
+//! Why:
+//!     The command and the entry in Installed apps both end here,
+//!     and nothing is removed without the person saying what happens to the decisions.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! export function runUninstall(env: Environment, decisions: DecisionsChoice | undefined, yes: boolean): number
+//! ```
+
+/// What:
+///     `crate::environment` supplies the host trait and outcome kinds.
+/// Why:
+///     The command works through the environment so Linux tests cover every branch.
+use crate::environment::Environment;
+/// What:
+///     `crate::output::{ ask_question, confirm_screen, show_screen }` print screens and read answers.
+/// Why:
+///     Every question and screen goes through the same rules as other commands.
+use crate::output::{
+    ask_question,
+    confirm_screen,
+    show_screen,
+};
+/// What:
+///     `crate::uninstall_types::{ DecisionsChoice, UninstallInventory }` are the command's plain values.
+/// Why:
+///     The inventory drives the screens and the choice drives the raised removal.
+use crate::uninstall_types::{
+    DecisionsChoice,
+    UninstallInventory,
+    UninstallOutcome,
+};
+/// What:
+///     `wfwc_rule_core::screen::{ ... }` are the removal screens and shared outcomes.
+/// Why:
+///     No command writes words of its own.
+use wfwc_rule_core::screen::{
+    AnswerMeaning,
+    Screen,
+    UninstallDecisions,
+    change_failed_screen,
+    nothing_changed_screen,
+    permission_denied_screen,
+    uninstall_choice_confirmation_screen,
+    uninstall_done_screen,
+    uninstall_ending_only_question_screen,
+    uninstall_lines_only,
+    uninstall_nonterminal_screen,
+    uninstall_nothing_screen,
+    uninstall_question_screen,
+    uninstall_zero_question_screen,
+};
+
+/// What:
+///     `ask_decisions` turns the inventory into the person's choice of where decisions go.
+/// Why:
+///     One short question asks once,
+///     and Enter leaves wfwc installed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function askDecisions(env: Environment, inventory: UninstallInventory): DecisionsChoice | undefined
+/// ```
+fn ask_decisions(
+    env: &mut dyn Environment,
+    inventory: &UninstallInventory,
+) -> Option<DecisionsChoice> {
+    let counts: UninstallDecisions = UninstallDecisions {
+        total: inventory.decisions,
+        ending: inventory.ending,
+        outbound_blocked: inventory.outbound_blocked,
+    };
+    if inventory.ending == inventory.decisions {
+        // Nothing decided and nothing that can be kept both leave one question: remove wfwc or not.
+        let screen: Screen = if inventory.decisions == 0 {
+            uninstall_zero_question_screen()
+        } else {
+            uninstall_ending_only_question_screen(&counts)
+        };
+        let meaning: AnswerMeaning = ask_question(env, &screen);
+        if meaning != AnswerMeaning::Confirm {
+            let left: Screen = nothing_changed_screen();
+            show_screen(env, &left);
+            return None;
+        }
+        // `Some(...)` wraps the keep choice, which keeps nothing when every decision ends by itself.
+        return Some(DecisionsChoice::Keep);
+    }
+    let screen: Screen = uninstall_question_screen(&counts);
+    let meaning: AnswerMeaning = ask_question(env, &screen);
+    // `match` maps the three answers of the one question to the two choices or leaving.
+    return match meaning {
+        AnswerMeaning::Confirm => Some(DecisionsChoice::Keep),
+        AnswerMeaning::Delete => Some(DecisionsChoice::Delete),
+        _ => {
+            let left: Screen = nothing_changed_screen();
+            show_screen(env, &left);
+            None
+        }
+    };
+}
+
+/// What:
+///     `confirm_chosen_decisions` confirms removal when a terminal option already chose.
+/// Why:
+///     Enter never changes anything in a terminal,
+///     even when an option names the choices.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function confirmChosenDecisions(env: Environment, inventory: UninstallInventory, choice: DecisionsChoice, yes: boolean): boolean
+/// ```
+fn confirm_chosen_decisions(
+    env: &mut dyn Environment,
+    inventory: &UninstallInventory,
+    choice: DecisionsChoice,
+    yes: bool,
+) -> bool {
+    let counts: UninstallDecisions = UninstallDecisions {
+        total: inventory.decisions,
+        ending: inventory.ending,
+        outbound_blocked: inventory.outbound_blocked,
+    };
+    let keep: bool = choice == DecisionsChoice::Keep;
+    let screen: Screen = uninstall_choice_confirmation_screen(&counts, keep);
+    return confirm_screen(env, &screen, yes);
+}
+
+/// What:
+///     `show_outcome` prints the removal outcome and returns the exit code.
+/// Why:
+///     Done,
+///     refused permission and failure each have one outcome screen.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function showOutcome(env: Environment, outcome: UninstallOutcome): number
+/// ```
+fn show_outcome(
+    env: &mut dyn Environment,
+    outcome: UninstallOutcome,
+) -> i32 {
+    // `match` maps each outcome to its screen and exit code.
+    match outcome {
+        UninstallOutcome::Done(summary) => {
+            let screen: Screen = uninstall_done_screen(&summary);
+            show_screen(env, &screen);
+            return 0;
+        }
+        UninstallOutcome::PermissionDenied => {
+            let screen: Screen = permission_denied_screen();
+            show_screen(env, &screen);
+            return 1;
+        }
+        UninstallOutcome::Failed(message) => {
+            let screen: Screen = change_failed_screen(message.as_str());
+            show_screen(env, &screen);
+            return 1;
+        }
+    }
+}
+
+/// What:
+///     `run_uninstall` performs the whole removal command for a terminal or a script.
+/// Why:
+///     This is the one entry point of `wfwc uninstall`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runUninstall(env: Environment, decisions: DecisionsChoice | undefined, yes: boolean): number
+/// ```
+pub fn run_uninstall(
+    env: &mut dyn Environment,
+    decisions: Option<DecisionsChoice>,
+    yes: bool,
+) -> i32 {
+    let inventory: UninstallInventory = match env.uninstall_inventory() {
+        Ok(value) => value,
+        Err(message) => {
+            let screen: Screen = change_failed_screen(message.as_str());
+            show_screen(env, &screen);
+            return 1;
+        }
+    };
+    if !inventory.has_anything {
+        let screen: Screen = uninstall_nothing_screen();
+        show_screen(env, &screen);
+        return 0;
+    }
+    let chosen: DecisionsChoice = if !env.is_terminal() {
+        let Some(value) = decisions else {
+            let screen: Screen = uninstall_nonterminal_screen();
+            show_screen(env, &screen);
+            return 1;
+        };
+        if !yes {
+            let screen: Screen = uninstall_nonterminal_screen();
+            show_screen(env, &screen);
+            return 1;
+        }
+        let counts: UninstallDecisions = UninstallDecisions {
+            total: inventory.decisions,
+            ending: inventory.ending,
+            outbound_blocked: inventory.outbound_blocked,
+        };
+        let keep: bool = value == DecisionsChoice::Keep;
+        let screen: Screen = uninstall_choice_confirmation_screen(&counts, keep);
+        let lines: Screen = uninstall_lines_only(&screen);
+        show_screen(env, &lines);
+        value
+    } else if let Some(value) = decisions {
+        if !confirm_chosen_decisions(env, &inventory, value, yes) {
+            return 1;
+        }
+        value
+    } else {
+        let Some(value) = ask_decisions(env, &inventory) else {
+            return 1;
+        };
+        value
+    };
+    let keep: bool = chosen == DecisionsChoice::Keep;
+    if !env.is_elevated() {
+        let permission: Screen = wfwc_rule_core::screen::permission_window_screen();
+        show_screen(env, &permission);
+    }
+    let outcome: UninstallOutcome = env.perform_uninstall(keep);
+    let code: i32 = show_outcome(env, outcome);
+    if code == 0 {
+        env.remove_person_state();
+    }
+    return code;
+}

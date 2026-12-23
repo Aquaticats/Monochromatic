@@ -151,6 +151,8 @@ real path and signer are read again before anything changes;
 a file that changed meanwhile receives no change.
 A person's answer applies through the same changing path with the one-minute undo,
 while a countdown answer stores a block marked as decided by the countdown with no undo and never displaces a person's undo.
+Changing a countdown answer's action or duration through `wfwc rules` clears that mark,
+so it counts as the person's own answer.
 An undo record stores what the change added and what it replaced or removed,
 so taking it back removes only that rule and restores only those rules,
 leaving answers that arrived in between such as a countdown block.
@@ -246,7 +248,10 @@ A trusted record must name the installed service folder or `%ProgramFiles%\wfwc`
 An untrusted record is refused with its reasons when an older version exists,
 and the message tells the person to remove the untrusted record and data folder by hand or ask an administrator,
 then try again.
-Without an older version the untrusted record and folder are put aside like `repair_data_folder` does with old entries,
+Without an older version the plan only names what would be put aside in `put_aside` and exits 0;
+it changes no file and needs no rename permission.
+Install and takeover then put the untrusted record and folder aside with administrator rights,
+like `repair_data_folder` does with old entries,
 and setup goes on.
 `takeover-plan` prints JSON counts and kept reasons without changing anything.
 It refuses an older watch list or data folder that is a link or junction,
@@ -259,7 +264,8 @@ with `trusted: false` and one problem for each fault.
 When an ordinary user cannot open the service,
 planning falls back to the readable service registry key;
 anything else unreadable is named in `unreadable` instead of failing.
-Untrusted record items moved aside without an older version are named in `put_aside`.
+Untrusted record items a plan would put aside without an older version are named in `put_aside`;
+the plan itself changes nothing.
 The watch list is opened without following links and checked again after opening,
 and it must be valid version 1 JSON with readable watch and manual metadata.
 

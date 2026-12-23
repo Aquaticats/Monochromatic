@@ -45,6 +45,7 @@ use serde::{
 use wfwc_rule_core::screen::{
     SetupHolds,
     SetupStep,
+    UninstallSummary,
 };
 /// What:
 ///     `wfwc_rule_core::{ SetupHolds, SetupStep, Target, WindowsPath }` are the setup and answer target values.
@@ -100,6 +101,14 @@ pub enum ElevatedAction {
     },
     /// No further change follows the setup that just ran.
     Stop,
+    /// Remove wfwc and leave lasting decisions in Windows only when `keep_decisions` is true.
+    Uninstall {
+        /// Whether lasting answers stay in Windows Firewall.
+        keep_decisions: bool,
+        /// The invoking person's own wfwc folder under LocalAppData,
+        /// so the raised copy deletes it too.
+        person_folder: Option<String>,
+    },
 }
 
 /// What:
@@ -130,6 +139,17 @@ pub enum ElevatedResult {
         holds: Option<SetupHolds>,
         /// What went wrong,
         /// when setup failed before reporting holds.
+        error: Option<String>,
+    },
+    /// What removal reported:
+    /// what stayed and what went,
+    /// when removal ran.
+    Uninstall {
+        /// What the done screen states,
+        /// present when removal finished.
+        summary: Option<UninstallSummary>,
+        /// What failed,
+        /// when removal stopped before finishing.
         error: Option<String>,
     },
 }
@@ -179,6 +199,26 @@ pub fn target_matches_seen(
         ) => return port == seen_port && protocol == seen_protocol,
         _ => return false,
     }
+}
+
+/// What:
+///     `folder_is_person_wfwc_folder` accepts only a folder named wfwc under LocalAppData.
+/// Why:
+///     The raised part deletes that folder,
+///     so it must never be pointed anywhere else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function folderIsPersonWfwcFolder(folder: string): boolean
+/// ```
+fn folder_is_person_wfwc_folder(folder: &str) -> bool {
+    let cleaned: String = folder.trim_end_matches(['\\', '/']).replace('/', "\\");
+    let lower: String = cleaned.to_ascii_lowercase();
+    if !lower.ends_with(r"\appdata\local\wfwc") {
+        return false;
+    }
+    let prefix: &str = cleaned[..cleaned.len() - r"\appdata\local\wfwc".len()].trim();
+    return prefix.len() >= 2 && prefix.as_bytes()[1] == b':';
 }
 
 /// What:
@@ -271,10 +311,23 @@ pub fn validate_elevated_action(
             }
         }
         ElevatedAction::Stop => return None,
+        ElevatedAction::Uninstall {
+            person_folder,
+            ..
+        } => {
+            if let Some(folder) = person_folder
+                && !folder_is_person_wfwc_folder(folder.as_str())
+            {
+                return Some(
+                    "the removal names a folder other than the person's wfwc folder".to_string(),
+                );
+            }
+            return None;
+        }
         ElevatedAction::Setup {
             steps,
         } => {
-            if steps.len() > 6 {
+            if steps.len() > 7 {
                 return Some("there are more setup steps than setup has".to_string());
             }
             for step in steps {
@@ -299,7 +352,8 @@ pub fn validate_elevated_action(
                     | SetupStep::StartService
                     | SetupStep::SwitchOnRecording
                     | SetupStep::SwitchOnFirewall
-                    | SetupStep::TakeOverOlder => {}
+                    | SetupStep::TakeOverOlder
+                    | SetupStep::RegisterInstalledApp => {}
                 }
             }
             return None;

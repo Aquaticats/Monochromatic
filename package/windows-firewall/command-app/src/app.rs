@@ -65,6 +65,11 @@ use crate::cmd_stopped::run_stopped;
 ///     This file keeps its documentation beside the code.
 use crate::cmd_undo::run_undo;
 /// What:
+///     `crate::cmd_uninstall::run_uninstall` runs the removal command.
+/// Why:
+///     The dispatcher sends `wfwc uninstall` straight there before any setup offer.
+use crate::cmd_uninstall::run_uninstall;
+/// What:
 ///     This item carries the names and behaviour this file uses.
 /// Why:
 ///     This file keeps its documentation beside the code.
@@ -93,6 +98,7 @@ use wfwc_rule_core::screen::{
     refusals_not_recorded_screen,
     setup_nonterminal_screen,
     terminal_word_missing_screen,
+    uninstall_pending_screen,
 };
 
 /// What:
@@ -162,6 +168,9 @@ fn dispatch_command(
         }
         Some(CommandArgs::Undo) => return run_undo(env, cli.yes),
         Some(CommandArgs::Doctor) => return run_doctor(env),
+        Some(CommandArgs::Uninstall {
+            decisions,
+        }) => return run_uninstall(env, decisions, cli.yes),
     }
 }
 
@@ -193,6 +202,17 @@ pub fn run_command_line(
         ParsedLine::Command(cli) => {
             if matches!(cli.command, Some(CommandArgs::Doctor)) {
                 return run_doctor(env);
+            }
+            if let Some(CommandArgs::Uninstall {
+                decisions,
+            }) = cli.command
+            {
+                return run_uninstall(env, decisions, cli.yes);
+            }
+            if env.uninstall_in_progress() {
+                let screen: Screen = uninstall_pending_screen();
+                show_screen(env, &screen);
+                return 1;
             }
             let state = env.inspect_setup().ok();
             if let Some(current) = state {

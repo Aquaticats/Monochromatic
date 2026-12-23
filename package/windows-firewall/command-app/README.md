@@ -16,8 +16,12 @@ with their decisions kept apart from everything that touches Windows.
 - `wfwc block <what>` keeps a program,
   a folder or a numbered line of the last shown list off the internet.
 - `wfwc open <port>` lets friends at home reach a server on this PC and names the rule that still blocks it.
-- `wfwc rules [words]` shows your own answers,
-  or finds a rule of Windows or another program to change or delete.
+- `wfwc rules [words]` shows your own answers first,
+  then the newest blocked answers nobody gave in one compact group with one sentence that says they end when the PC restarts.
+  A row names how many older ones exist,
+  and `wfwc rules <words>` finds both kinds;
+  without answers nobody gave,
+  the screen is unchanged.
   A rule or folder the take-over left alone shows one short line with the reason,
   and the end of `wfwc rules` says how many there are and names `wfwc rules left alone`.
 - `wfwc undo` takes back your last change,
@@ -74,6 +78,11 @@ Taking it over comes in a later piece.
 - A number means the line the person last saw,
   even when the list changed since;
   the last list is kept per person.
+- The rules list numbers only the lines it shows;
+  unanswered answers kept off the screen are found by words from their path.
+- Changing an answer nobody gave,
+  its action or its duration,
+  makes it the person's own answer again.
 - Looking needs no permission window.
 - A change opens Windows' own permission window once,
   for the confirmed change only.

@@ -66,8 +66,12 @@
 //!   aligned numbered rows for stopped programs and program choices.
 //! - `screen/rule_choices.rs`:
 //!   descriptions and rows for existing firewall rule choices.
+//! - `screen/rule_order.rs`:
+//!   which stored answers the rules list shows first and the cap on unanswered answers.
 //! - `screen/rule_rows.rs`:
 //!   aligned stored rule rows and their details.
+//! - `screen/unanswered_group.rs`:
+//!   the compact group of answers nobody gave.
 //! - `screen/rule_changes.rs`:
 //!   changing an existing rule,
 //!   its duration,

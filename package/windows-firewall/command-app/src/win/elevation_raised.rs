@@ -35,6 +35,11 @@ use crate::environment::{
     ConfirmedChange,
 };
 /// What:
+///     `crate::uninstall_types::UninstallOutcome` is what the Windows removal returned.
+/// Why:
+///     The raised copy reports the removal summary or failure as structured data.
+use crate::uninstall_types::UninstallOutcome;
+/// What:
 ///     `crate::win::elevation_apply::apply_confirmed_change` sends one confirmed change to the service.
 /// Why:
 ///     The raised part applies the change through the one sender.
@@ -128,6 +133,17 @@ pub fn run_elevated_file(
                     return 0;
                 }
             }
+            ElevatedAction::Uninstall {
+                keep_decisions,
+                person_folder,
+            } => {
+                let result: ElevatedResult = uninstall_result(keep_decisions);
+                write_result(&mut stream, &result);
+                if let Some(saved_lists) = person_folder {
+                    crate::win::uninstall_files::remove_person_folder_at(saved_lists.as_str());
+                }
+                return 0;
+            }
         }
     }
 }
@@ -174,6 +190,39 @@ fn apply_change_result(change: &ConfirmedChange) -> ElevatedResult {
             }
         }),
     };
+}
+
+/// What:
+///     `uninstall_result` performs the removal and wraps its outcome as an elevated result.
+/// Why:
+///     The console reads what stayed and went from the waiting raised copy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function uninstallResult(keepDecisions: boolean): ElevatedResult
+/// ```
+fn uninstall_result(keep_decisions: bool) -> ElevatedResult {
+    // `match` wraps a done summary or the failure text as the uninstall result.
+    match crate::win::uninstall::perform_uninstall(keep_decisions) {
+        UninstallOutcome::Done(summary) => {
+            return ElevatedResult::Uninstall {
+                summary: Some(summary),
+                error: None,
+            };
+        }
+        UninstallOutcome::Failed(message) => {
+            return ElevatedResult::Uninstall {
+                summary: None,
+                error: Some(message),
+            };
+        }
+        UninstallOutcome::PermissionDenied => {
+            return ElevatedResult::Uninstall {
+                summary: None,
+                error: Some("Windows did not give permission".to_string()),
+            };
+        }
+    }
 }
 
 /// What:

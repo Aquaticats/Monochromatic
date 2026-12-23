@@ -41,6 +41,10 @@ use crate::environment::{
 };
 use crate::saved::SavedRulesList;
 use crate::setup_plan::SetupState;
+use crate::uninstall_types::{
+    UninstallInventory,
+    UninstallOutcome,
+};
 
 /// A scripted environment that records output and replays scripted answers.
 pub struct FakeEnvironment {
@@ -53,6 +57,8 @@ pub struct FakeEnvironment {
     pub now: i64,
     pub boot_id: u32,
     pub last_shown: Vec<RefusedProgram>,
+    /// The stopped list the last word lookup received.
+    pub resolved_last_shown: Vec<RefusedProgram>,
     pub rules_list: Option<SavedRulesList>,
     pub descriptions: BTreeMap<String, ProgramDescription>,
     pub folder_count: Result<usize, String>,
@@ -87,6 +93,18 @@ pub struct FakeEnvironment {
     pub change_calls: usize,
     /// Every confirmed change the command asked the environment to perform.
     pub change_requests: Vec<ConfirmedChange>,
+    /// The removal inventory this fake answers with.
+    pub uninstall_inventory_answer: Result<UninstallInventory, String>,
+    /// The outcome of a removal this fake answers with.
+    pub uninstall_outcome: UninstallOutcome,
+    /// Whether an earlier removal is marked as unfinished.
+    pub uninstall_pending: bool,
+    /// The decisions choices removal was called with.
+    pub uninstall_calls: Vec<bool>,
+    /// Whether wfwc is listed in Installed apps.
+    pub install_entry: Result<bool, String>,
+    /// Whether the person's state folder was removed.
+    pub person_state_removed: bool,
 }
 
 impl FakeEnvironment {
@@ -136,6 +154,7 @@ impl FakeEnvironment {
             now: 1_000_000,
             boot_id: 7,
             last_shown: Vec::new(),
+            resolved_last_shown: Vec::new(),
             rules_list: None,
             descriptions: BTreeMap::new(),
             folder_count: Ok(0),
@@ -156,6 +175,7 @@ impl FakeEnvironment {
                 on_path: true,
                 firewall_off: false,
                 firewall_kept_off_by_policy: false,
+                install_entry_present: true,
             }),
             setup_outcome: SetupOutcome::Done(SetupHolds {
                 folder: WindowsPath::new(r"C:\Program Files\wfwc"),
@@ -173,6 +193,19 @@ impl FakeEnvironment {
             setup_session_open: false,
             change_calls: 0,
             change_requests: Vec::new(),
+            uninstall_inventory_answer: Ok(UninstallInventory {
+                decisions: 0,
+                ending: 0,
+                outbound_blocked: false,
+                has_anything: false,
+            }),
+            uninstall_outcome: UninstallOutcome::Done(
+                wfwc_rule_core::screen::UninstallSummary::default(),
+            ),
+            uninstall_pending: false,
+            uninstall_calls: Vec::new(),
+            install_entry: Ok(true),
+            person_state_removed: false,
         };
     }
 
@@ -451,8 +484,9 @@ impl Environment for FakeEnvironment {
     fn service_resolve(
         &mut self,
         _word: &str,
-        _last_shown: Vec<RefusedProgram>,
+        last_shown: Vec<RefusedProgram>,
     ) -> ReadAnswer<ResolvedWord> {
+        self.resolved_last_shown = last_shown;
         return self.service_resolve_answer.clone();
     }
     fn service_takeover_kept(&mut self) -> ReadAnswer<TakeoverKeptView> {
@@ -463,6 +497,28 @@ impl Environment for FakeEnvironment {
     }
     fn raised_change_ready(&self) -> bool {
         return !self.elevated && self.setup_session_open;
+    }
+    fn uninstall_inventory(&mut self) -> Result<UninstallInventory, String> {
+        return self.uninstall_inventory_answer.clone();
+    }
+    fn perform_uninstall(
+        &mut self,
+        keep_decisions: bool,
+    ) -> UninstallOutcome {
+        self.uninstall_calls.push(keep_decisions);
+        if !self.elevated {
+            self.permission_windows += 1;
+        }
+        return self.uninstall_outcome.clone();
+    }
+    fn uninstall_in_progress(&mut self) -> bool {
+        return self.uninstall_pending;
+    }
+    fn install_entry_present(&mut self) -> Result<bool, String> {
+        return self.install_entry.clone();
+    }
+    fn remove_person_state(&mut self) {
+        self.person_state_removed = true;
     }
 }
 

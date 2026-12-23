@@ -127,7 +127,8 @@ pub fn has_other_missing(state: &SetupState) -> bool {
     return !state.recording
         || !state.on_path
         || state.firewall_off
-        || state.firewall_kept_off_by_policy;
+        || state.firewall_kept_off_by_policy
+        || !state.install_entry_present;
 }
 
 /// What:

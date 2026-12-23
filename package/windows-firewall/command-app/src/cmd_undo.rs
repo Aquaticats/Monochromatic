@@ -152,26 +152,20 @@ fn read_last_change(env: &mut dyn Environment) -> Result<ServiceStateView, i32> 
     // `match` maps the service state answer to a value or one shown failure.
     match answer {
         ReadAnswer::Value(value) => {
-            return {
-                // `Ok(...)` wraps the service state carrying the last change.
-                Ok(value)
-            };
+            // `Ok(...)` wraps the service state carrying the last change.
+            return Ok(value);
         }
         ReadAnswer::Refused(reason) => {
             let screen: Screen = change_failed_screen(reason.as_str());
             show_screen(env, &screen);
-            return {
-                // `Err(...)` carries the failure exit code out of this helper.
-                Err(1)
-            };
+            // `Err(...)` carries the failure exit code out of this helper.
+            return Err(1);
         }
         ReadAnswer::NoAnswer => {
             let screen: Screen = service_not_running_screen();
             show_screen(env, &screen);
-            return {
-                // `Err(...)` carries the failure exit code out of this helper.
-                Err(1)
-            };
+            // `Err(...)` carries the failure exit code out of this helper.
+            return Err(1);
         }
     }
 }

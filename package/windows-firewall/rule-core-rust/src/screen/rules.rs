@@ -59,6 +59,16 @@ use crate::screen::question::{
     rule_choice_question,
 };
 /// What:
+///     `crate::screen::rows::max_index_digits` gives one number width for every visible row.
+/// Why:
+///     Own and unanswered rows share one column so a number reads clearly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { maxIndexDigits } from './rows.ts';
+/// ```
+use crate::screen::rows::max_index_digits;
+/// What:
 ///     `crate::screen::rule_choices::rule_choice_rows` and
 ///     `crate::screen::rule_rows::rule_rows` lay out the rows of the rules screens.
 /// Why:
@@ -70,15 +80,29 @@ use crate::screen::question::{
 /// ```
 use crate::screen::rule_choices::rule_choice_rows;
 /// What:
-///     `crate::screen::rule_rows::rule_rows` lays out the person's rule rows.
+///     `crate::screen::rule_order::{ hidden_unanswered_count, shown_rule_positions }` order the list
+///     and count the hidden unanswered answers.
 /// Why:
-///     `wfwc rules` uses the same aligned rule rows as the duration sample.
+///     Own answers come first and the cap keeps the screen usable while naming the rest.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ruleRows } from './rule_rows.ts';
+/// import { hiddenUnansweredCount, shownRulePositions } from './rule_order.ts';
 /// ```
-use crate::screen::rule_rows::rule_rows;
+use crate::screen::rule_order::{
+    hidden_unanswered_count,
+    shown_rule_positions,
+};
+/// What:
+///     `crate::screen::rule_rows::rule_rows_from` lays out the person's own rule rows with one shared number width.
+/// Why:
+///     `wfwc rules` uses the aligned rule rows and keeps own numbers lining up with the unanswered group below.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ruleRowsFrom } from './rule_rows.ts';
+/// ```
+use crate::screen::rule_rows::rule_rows_from;
 /// What:
 ///     `crate::screen::stopped::{ command_line, notice_lines }` build command hints
 ///     and the first status notices.
@@ -108,6 +132,16 @@ use crate::screen::text::{
     sanitize_external,
 };
 /// What:
+///     `crate::screen::unanswered_group::unanswered_group_lines` writes the group sentence and compact rows.
+/// Why:
+///     Answers nobody gave sit together below the person's own decisions without repeating the restart phrase.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { unansweredGroupLines } from './unanswered_group.ts';
+/// ```
+use crate::screen::unanswered_group::unanswered_group_lines;
+/// What:
 ///     `crate::screen::values` holds the rule list,
 ///     rule choice and deletion values.
 /// Why:
@@ -121,6 +155,7 @@ use crate::screen::values::{
     RuleChoice,
     RuleChoiceList,
     RuleDeletion,
+    RuleEntry,
     RulesList,
 };
 /// What:
@@ -202,21 +237,66 @@ pub fn rules_list_screen(
         }
         return Screen::new(lines, None);
     }
-    let heading_spans: Vec<Span> = Vec::from([
-        Span::plain("  "),
-        Span::styled("What you decided:", Emphasis::Heading),
-    ]);
-    lines.push(Line::new(heading_spans));
-    lines.push(Line::empty());
-    for row_line in rule_rows(&list.entries, now_unix_seconds, true) {
-        lines.push(row_line);
+    // `Vec::new()` starts the answered-by flags empty; `bool` says whether nobody answered one answer.
+    let mut unanswered_flags: Vec<bool> = Vec::new();
+    for entry in &list.entries {
+        unanswered_flags.push(entry.nobody_answered);
+    }
+    let shown_positions: Vec<usize> = shown_rule_positions(unanswered_flags.as_slice());
+    let hidden: usize = hidden_unanswered_count(unanswered_flags.as_slice());
+    // Collect shown entries in display order; `Vec::new()` starts both groups empty.
+    let mut own_entries: Vec<RuleEntry> = Vec::new();
+    let mut unanswered_entries: Vec<RuleEntry> = Vec::new();
+    for position in &shown_positions {
+        // `*position` copies the zero-based index out of the borrow for the slice lookup.
+        let entry: &RuleEntry = &list.entries[*position];
+        if entry.nobody_answered {
+            unanswered_entries.push(entry.clone());
+            continue;
+        }
+        own_entries.push(entry.clone());
+    }
+    let total_shown: usize = shown_positions.len();
+    let max_digits: usize = max_index_digits(total_shown);
+    if !own_entries.is_empty() {
+        let heading_spans: Vec<Span> = Vec::from([
+            Span::plain("  "),
+            Span::styled("What you decided:", Emphasis::Heading),
+        ]);
+        lines.push(Line::new(heading_spans));
+        lines.push(Line::empty());
+        for row_line in rule_rows_from(&own_entries, now_unix_seconds, true, 1, max_digits) {
+            lines.push(row_line);
+        }
+    }
+    if !unanswered_entries.is_empty() {
+        if !own_entries.is_empty() {
+            lines.push(Line::empty());
+        }
+        let first_unanswered: usize = own_entries.len() + 1;
+        for group_line in unanswered_group_lines(
+            unanswered_entries.as_slice(),
+            now_unix_seconds,
+            first_unanswered,
+            max_digits,
+            hidden,
+        ) {
+            lines.push(group_line);
+        }
     }
     lines.push(Line::empty());
-    lines.push(command_line(
-        "  To find one in the list:  ",
-        "wfwc rules <words from its path>",
-        "",
-    ));
+    if hidden > 0 {
+        lines.push(command_line(
+            "  To find one of them:  ",
+            "wfwc rules <words from its path>",
+            "",
+        ));
+    } else {
+        lines.push(command_line(
+            "  To find one in the list:  ",
+            "wfwc rules <words from its path>",
+            "",
+        ));
     if list.left_alone_count > 0 {
         lines.push(Line::empty());
         for summary_line in left_alone_summary_lines(list.left_alone_count) {
@@ -224,7 +304,7 @@ pub fn rules_list_screen(
         }
     }
     lines.push(Line::empty());
-    return Screen::new(lines, Some(rule_choice_question(list.entries.len())));
+    return Screen::new(lines, Some(rule_choice_question(total_shown)));
 }
 
 /// What:
