@@ -855,7 +855,7 @@ class PlaybackService : MediaSessionService() {
     // In TS you'd write (pseudocode):
     // ```ts
     // override onStartCommand(intent, flags, startId): number {
-    //   promoteMediaButtonStart(this, intent, () => brainPlayer.currentMediaItem !== null) {
+    //   promoteMediaButtonStart(this, intent, () => session?.player.currentMediaItem != null) {
     //     mediaButtonForegroundPromoted = true;
     //   };
     //   return super.onStartCommand(intent, flags, startId);
@@ -864,20 +864,21 @@ class PlaybackService : MediaSessionService() {
     /** Promotes an empty-player media-button start to the foreground, then lets media3 handle the start command. */
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // What:     `promoteMediaButtonStart(service = this, intent = intent, hasLoadedTrack = { ... }) { ... }` asks
-        //           whether the player's media3 state has a current item and promotes only when it has none.
+        //           whether the session's player has a current item and promotes only when it has none.
+        //           The question goes through media3's stable `Player`; on `brainPlayer` itself it is an unstable API.
         // Why:      only an empty player can wait for the cache in playback resumption; a loaded track is handled by
         //           media3's play path with its own notification.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // promoteMediaButtonStart(this, intent, () => brainPlayer.currentMediaItem !== null) {
+        // promoteMediaButtonStart(this, intent, () => session?.player.currentMediaItem != null) {
         //   mediaButtonForegroundPromoted = true;
         // }
         // ```
         promoteMediaButtonStart(
             service = this,
             intent = intent,
-            hasLoadedTrack = { brainPlayer.currentMediaItem != null },
+            hasLoadedTrack = { session?.player?.currentMediaItem != null },
         ) {
             mediaButtonForegroundPromoted = true
         }
