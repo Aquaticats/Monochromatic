@@ -35,6 +35,15 @@ import android.net.Uri
 // ```
 import dev.monochromatic.musicplayer.core.FolderWalkResult
 
+// What:     `FolderPlace` is the last track and position of a folder.
+// Why:      The folder's answer carries one and the owner hands it to whoever asks.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { FolderPlace } from "./core/LastPlace";
+// ```
+import dev.monochromatic.musicplayer.core.FolderPlace
+
 /** Code the native answer gives the event of an opened folder. */
 private const val OPENED_EVENT_KIND: Int = 1
 
@@ -67,6 +76,11 @@ internal class MusicFolderCacheFacade(
     /** Hands one walk on. */
     override fun look(walk: FolderWalkResult) {
         cache.look(walk)
+    }
+
+    /** Sends the last track and position into the folder's file. */
+    override fun keepPlace(trackUri: String, positionSecs: Double, writtenAtNanos: Long) {
+        cache.writeListeningState(trackUri, positionSecs, writtenAtNanos)
     }
 
     /** Address of the track at [path] below the folder. */
@@ -103,11 +117,23 @@ internal fun answerOf(event: MusicFolderEventResult): MusicFolderAnswer {
         }
     }
     if (event.kind == OPENED_EVENT_KIND) {
+        // What:     `?.let { }` runs the block only when the value is not null, and answers null otherwise.
+        // Why:      A folder without a listening state has no last path.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const lastPlace = event.lastPath === null ? null : { path: event.lastPath, ... };
+        // ```
+        /** The folder's last place, its track named by path, or null when it has none. */
+        val lastPlace: FolderPlace? = event.lastPath?.let { path ->
+            FolderPlace(null, path, event.lastPositionSeconds, event.lastWrittenAtNanos)
+        }
         return MusicFolderAnswer.Opened(
             paths = event.paths.toList(),
             levels = levels,
             seconds = secondsByPath(event.paths, event.durations),
             failed = event.errorCode != MUSIC_FOLDER_ERROR_NONE,
+            lastPlace = lastPlace,
         )
     }
     /** The failed write with what the message about it needs, or null after one that worked. */

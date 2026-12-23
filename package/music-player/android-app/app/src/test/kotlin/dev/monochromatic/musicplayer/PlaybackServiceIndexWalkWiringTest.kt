@@ -219,7 +219,7 @@ class PlaybackServiceIndexWalkWiringTest {
         val walk: String = service.substringAfter("private fun startBackgroundWalk(").substringBefore("private val localBinder")
         assertTrue(
             "the save asks the controller whether a stored selection stays",
-            service.contains("controller.keepStoredSelectionWhenSaving(selectionStayedLocked)"),
+            service.contains("controller.keepStoredSelectionWhenSaving(selectionStayedLocked || lastPlaces.awaiting)"),
         )
         assertTrue(
             "the finished walk drops a saved track it did not list",

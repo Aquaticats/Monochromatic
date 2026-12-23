@@ -38,6 +38,15 @@ import org.junit.Assert.assertEquals
 // ```
 import org.junit.Test
 
+// What:     `FolderPlace` is the last track and position of a folder.
+// Why:      The opened answer carries one.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { FolderPlace } from "./core/LastPlace";
+// ```
+import dev.monochromatic.musicplayer.core.FolderPlace
+
 
 /** Code of an answer to a look or a write. */
 private const val REPORT_EVENT_KIND: Int = 2
@@ -104,5 +113,17 @@ class MusicFolderCacheFacadeTest {
             ),
             answerOf(event),
         )
+    }
+
+    @Test
+    fun anOpenedFolderCarriesItsLastPlace() {
+        val event = MusicFolderEventResult().apply {
+            kind = OPENED_KIND
+            lastPath = "A/1.flac"
+            lastPositionSeconds = 61.0
+            lastWrittenAtNanos = 12L
+        }
+        val opened = answerOf(event) as MusicFolderAnswer.Opened
+        assertEquals(FolderPlace(null, "A/1.flac", 61.0, 12L), opened.lastPlace)
     }
 }

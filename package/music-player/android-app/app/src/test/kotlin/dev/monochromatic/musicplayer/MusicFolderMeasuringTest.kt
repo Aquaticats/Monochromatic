@@ -57,6 +57,8 @@ private class Library(private val hang: CountDownLatch? = null) : MusicFolderFac
         flushes += 1
     }
 
+    override fun keepPlace(trackUri: String, positionSecs: Double, writtenAtNanos: Long) = Unit
+
     override fun close() {
         hang?.await()
     }

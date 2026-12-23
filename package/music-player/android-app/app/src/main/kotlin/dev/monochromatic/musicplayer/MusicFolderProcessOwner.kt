@@ -71,6 +71,15 @@ import androidx.core.net.toUri
 // ```
 import dev.monochromatic.musicplayer.core.FolderWalkResult
 
+// What:     `FolderPlace` is the last track and position of a folder.
+// Why:      The folder's answer carries one and the owner hands it to whoever asks.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { FolderPlace } from "./core/LastPlace";
+// ```
+import dev.monochromatic.musicplayer.core.FolderPlace
+
 // What:     `Executors` makes thread pools.
 // Why:      folder switches run one after another on one thread.
 //
@@ -218,5 +227,13 @@ object MusicFolderProcessOwner {
     /** Hands a walk of [folder] to the library when it is the remembered folder. Returns at once. */
     fun walked(context: Context, folder: String, walk: FolderWalkResult) {
         of(context).offerWalk(folder, walk) { LibraryRoot.rememberedRoot(context)?.toString() }
+    }
+
+    /** The last track and position the folder's file holds, resolved once it answered. */
+    fun lastPlaceOf(context: Context, folder: String): Deferred<FolderPlace?> = of(context).lastPlaceOf(folder)
+
+    /** Writes the last track and position into the folder when it is the open one. Returns at once. */
+    fun keepPlace(context: Context, folder: String, trackUri: String, positionSecs: Double, writtenAtNanos: Long) {
+        of(context).keepPlace(folder, trackUri, positionSecs, writtenAtNanos)
     }
 }

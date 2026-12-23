@@ -18,6 +18,15 @@ package dev.monochromatic.musicplayer
 // ```
 import dev.monochromatic.musicplayer.core.FolderWalkResult
 
+// What:     `FolderPlace` is the last track and position of a folder.
+// Why:      The folder's answer carries one and the owner hands it to whoever asks.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { FolderPlace } from "./core/LastPlace";
+// ```
+import dev.monochromatic.musicplayer.core.FolderPlace
+
 // What:     `Executor` runs tasks handed to it, here one after another on one thread.
 // Why:      folder switches and walks arrive from several threads and are taken in the order they came.
 //
@@ -92,6 +101,12 @@ private class OpenFolder(
 ) {
     /** Track URIs and paths of the folder's list; empty when there is none. */
     val list: CompletableDeferred<List<Pair<String, String>>> = CompletableDeferred()
+
+    /** The place this device's file held when the folder opened; null when it has none. */
+    val place: CompletableDeferred<FolderPlace?> = CompletableDeferred()
+
+    /** The place last sent to the folder since it opened, which is newer than [place]. */
+    var sent: FolderPlace? = null
 }
 
 /**
@@ -178,6 +193,43 @@ internal class MusicFolderOwner(
         return answer
     }
 
+    /**
+     * Last track and position of [folder], resolved once the folder answered.
+     * It stays unresolved while the folder hangs, so nothing may wait for it alone.
+     */
+    fun lastPlaceOf(folder: String): Deferred<FolderPlace?> {
+        /** Answer for this caller. */
+        val answer: CompletableDeferred<FolderPlace?> = CompletableDeferred()
+        control.execute {
+            use(folder)
+            /** The folder just opened. */
+            val current: OpenFolder? = synchronized(lock) { open }
+            /** What this process already sent there, which the file's first answer does not hold. */
+            val sent: FolderPlace? = current?.sent
+            if (current == null || sent != null) {
+                answer.complete(sent)
+                return@execute
+            }
+            current.place.invokeOnCompletion { answer.complete(current.place.getCompleted()) }
+        }
+        return answer
+    }
+
+    /**
+     * Writes the last track and position into [folder] when it is the open one. Returns at once.
+     * A place of a folder that is no longer open is dropped here; the app's own storage holds it.
+     */
+    fun keepPlace(folder: String, trackUri: String, positionSecs: Double, writtenAtNanos: Long) {
+        control.execute {
+            /** The open folder. */
+            val current: OpenFolder? = synchronized(lock) { open }
+            if (current != null && current.folder == folder) {
+                current.sent = FolderPlace(trackUri, "", positionSecs, writtenAtNanos)
+                current.facade.keepPlace(trackUri, positionSecs, writtenAtNanos)
+            }
+        }
+    }
+
     /** Runs [action] after every switch asked for before it. Returns at once. */
     fun afterFollowing(action: () -> Unit) {
         control.execute { action() }
@@ -215,6 +267,7 @@ internal class MusicFolderOwner(
         }
         previous?.facade?.close()
         previous?.list?.complete(emptyList())
+        previous?.place?.complete(null)
         if (next != null) {
             startAnswerThread { readAnswers(next) }
         }
@@ -236,6 +289,7 @@ internal class MusicFolderOwner(
             // No answer will come any more, so whoever waits for one goes on without the folder.
             known.ended(current.folder)
             current.list.complete(emptyList())
+            current.place.complete(null)
         }
     }
 
@@ -249,6 +303,9 @@ internal class MusicFolderOwner(
                 is MusicFolderAnswer.Opened -> {
                     setLevels(current, answer.levels)
                     known.opened(current.folder, tracksOf(current, answer.levels, answer.seconds), answer.failed)
+                    current.place.complete(
+                        answer.lastPlace?.let { place -> place.copy(trackUri = current.facade.trackUriOf(place.path)) },
+                    )
                     current.list.complete(
                         answer.paths.mapNotNull { path ->
                             current.facade.trackUriOf(path)?.let { uri -> uri to path }

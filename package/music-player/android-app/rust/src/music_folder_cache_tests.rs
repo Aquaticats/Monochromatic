@@ -883,6 +883,25 @@ fn closing_writes_what_waits() {
     assert_eq!(answer.levels.len(), 1);
 }
 
+/// The app takes every answer for the whole state of the levels.
+/// An answer about the last track and position without them would have the library measured again after each pause.
+#[test]
+fn the_answer_about_a_written_place_carries_every_level() {
+    let ops = StandIn::new(7);
+    seed_facts(&ops, vec![observed(b"A/1.flac", 10, 1_700_000_000_000_000_000)], 0.4);
+    let worker = start_worker(&ops, Vec::new());
+    opened(&worker);
+    worker.write_listening_state(Place {
+        track_uri: "track:A/1.flac".to_owned(),
+        position_secs: 42.0,
+        written_at_nanos: 1_766_500_000_000_000_000,
+    });
+    let answer = report(&worker);
+    assert_eq!(answer.written, 1);
+    assert_eq!(answer.levels.len(), 1);
+    assert_eq!(answer.levels[0].1.gain, 0.4);
+}
+
 /// The listening place lands in its own file with the caller's time,
 /// is kept when the write fails,
 /// and a flush writes it.
