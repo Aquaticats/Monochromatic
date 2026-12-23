@@ -7,15 +7,19 @@
 //!     These controls run on Linux with a scripted lookup so the resolver and cache are tested without Windows.
 
 /// What:
-///     `super::{ disk_case_path_with_cache, resolve_disk_case }` are the functions under test.
+///     `super::{ disk_case_path_with_cache, resolve_disk_case }` are the functions under test,
+///     `CaseCache` is what the first of them remembers in,
+///     and `MOST_REMEMBERED_PATHS` is where it starts again.
 /// Why:
 ///     The controls call the same resolver and cache the Windows lookup uses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { diskCasePathWithCache, resolveDiskCase } from './path_case.ts';
+/// import { MOST_REMEMBERED_PATHS, diskCasePathWithCache, resolveDiskCase } from './path_case.ts';
 /// ```
 use super::{
+    CaseCache,
+    MOST_REMEMBERED_PATHS,
     disk_case_path_with_cache,
     resolve_disk_case,
 };
@@ -108,7 +112,7 @@ fn resolve_disk_case_keeps_the_input_when_a_part_is_missing() {
 /// ```
 #[test]
 fn disk_case_path_with_cache_queries_one_program_once() {
-    let mut cache: std::collections::HashMap<String, String> = std::collections::HashMap::new();
+    let cache: CaseCache = CaseCache::default();
     let mut asked: Vec<String> = Vec::new();
     let entries = [
         (r"C:\Program Files", "Program Files"),
@@ -117,9 +121,9 @@ fn disk_case_path_with_cache_queries_one_program_once() {
     ];
     let mut lookup = |candidate: &str| return scripted_answer(&entries, &mut asked, candidate);
     let first: String =
-        disk_case_path_with_cache(r"c:\program files\app\APP.EXE", &mut lookup, &mut cache);
+        disk_case_path_with_cache(r"c:\program files\app\APP.EXE", &mut lookup, &cache);
     let second: String =
-        disk_case_path_with_cache(r"C:\PROGRAM FILES\App\app.exe", &mut lookup, &mut cache);
+        disk_case_path_with_cache(r"C:\PROGRAM FILES\App\app.exe", &mut lookup, &cache);
     drop(lookup);
     assert_eq!(first, r"C:\Program Files\App\app.exe");
     assert_eq!(second, first);
@@ -137,7 +141,7 @@ fn disk_case_path_with_cache_queries_one_program_once() {
 /// ```
 #[test]
 fn disk_case_path_with_cache_keeps_the_known_path_when_the_file_is_gone() {
-    let mut cache: std::collections::HashMap<String, String> = std::collections::HashMap::new();
+    let cache: CaseCache = CaseCache::default();
     let mut asked: Vec<String> = Vec::new();
     let entries = [
         (r"C:\Program Files", "Program Files"),
@@ -146,14 +150,14 @@ fn disk_case_path_with_cache_keeps_the_known_path_when_the_file_is_gone() {
     ];
     let mut lookup = |candidate: &str| return scripted_answer(&entries, &mut asked, candidate);
     let before: String =
-        disk_case_path_with_cache(r"C:\program files\app\app.exe", &mut lookup, &mut cache);
+        disk_case_path_with_cache(r"C:\program files\app\app.exe", &mut lookup, &cache);
     drop(lookup);
     let asked_before: usize = asked.len();
     // `gone_entries` empty simulates the file disappearing after Windows already named it.
     let gone_entries: [(&str, &str); 0] = [];
     let mut gone = |candidate: &str| return scripted_answer(&gone_entries, &mut asked, candidate);
     let after: String =
-        disk_case_path_with_cache(r"C:\program files\app\app.exe", &mut gone, &mut cache);
+        disk_case_path_with_cache(r"C:\program files\app\app.exe", &mut gone, &cache);
     drop(gone);
     assert_eq!(before, r"C:\Program Files\App\app.exe");
     assert_eq!(after, before);
@@ -171,13 +175,52 @@ fn disk_case_path_with_cache_keeps_the_known_path_when_the_file_is_gone() {
 /// ```
 #[test]
 fn disk_case_path_with_cache_keeps_a_gone_path_unchanged() {
-    let mut cache: std::collections::HashMap<String, String> = std::collections::HashMap::new();
+    let cache: CaseCache = CaseCache::default();
     let mut asked: Vec<String> = Vec::new();
     let entries: [(&str, &str); 0] = [];
     let mut lookup = |candidate: &str| return scripted_answer(&entries, &mut asked, candidate);
-    let resolved: String = disk_case_path_with_cache(r"C:\Gone\app.exe", &mut lookup, &mut cache);
+    let resolved: String = disk_case_path_with_cache(r"C:\Gone\app.exe", &mut lookup, &cache);
     drop(lookup);
     assert_eq!(resolved, r"C:\Gone\app.exe");
+}
+
+/// A path that was asked for before its program was installed is written as on disk afterwards,
+/// without a restart of the service.
+#[test]
+fn a_path_that_was_missing_is_asked_for_again() {
+    let cache: CaseCache = CaseCache::default();
+    let mut nothing = |_: &str| return None;
+    let before: String = disk_case_path_with_cache(r"C:\TOOLS\app.exe", &mut nothing, &cache);
+    assert_eq!(before, r"C:\TOOLS\app.exe");
+    let mut asked: Vec<String> = Vec::new();
+    let entries = [(r"C:\Tools", "Tools"), (r"C:\Tools\app.exe", "App.exe")];
+    let mut installed = |candidate: &str| return scripted_answer(&entries, &mut asked, candidate);
+    let after: String = disk_case_path_with_cache(r"C:\TOOLS\app.exe", &mut installed, &cache);
+    assert_eq!(after, r"C:\Tools\App.exe");
+}
+
+/// A program that starts under ever new names does not fill the memory of the service.
+#[test]
+fn the_remembered_paths_never_exceed_their_limit() {
+    let cache: CaseCache = CaseCache::default();
+    let mut as_asked = |candidate: &str| {
+        return candidate
+            .rsplit('\\')
+            .next()
+            .map(|name| return name.to_string());
+    };
+    for number in 0..=MOST_REMEMBERED_PATHS {
+        let path: String = format!(r"C:\{number}.exe");
+        assert_eq!(
+            disk_case_path_with_cache(path.as_str(), &mut as_asked, &cache),
+            path
+        );
+    }
+    let count: usize = cache.lock().expect("no thread stopped").len();
+    assert!(
+        count > 0 && count <= MOST_REMEMBERED_PATHS,
+        "{count} remembered"
+    );
 }
 
 /// What:
@@ -200,7 +243,8 @@ fn resolve_disk_case_does_not_follow_links() {
 }
 
 /// What:
-///     `resolve_disk_case_leaves_a_non_drive_path_unchanged` checks relative, UNC and verbatim paths keep their text.
+///     `resolve_disk_case_leaves_a_non_drive_path_unchanged` checks relative,
+///     UNC and verbatim paths keep their text.
 /// Why:
 ///     Only drive-letter paths have a drive root whose part names can be corrected this way.
 ///

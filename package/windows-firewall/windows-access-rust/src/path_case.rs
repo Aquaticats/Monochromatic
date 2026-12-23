@@ -2,7 +2,7 @@
 //!     Correcting the letter case of a Windows path to the case stored on disk,
 //!     component by component,
 //!     without following links,
-//!     and remembering each answer so one program is queried once.
+//!     and remembering what Windows answered so one program is queried once.
 //! Why:
 //!     Windows event 5157 reports program paths in lowercase,
 //!     while a person should see every path as Windows writes it on disk,
@@ -64,16 +64,45 @@ use windows::core::{
 };
 
 /// What:
+///     `CaseCache` is the map from lowercase input path to resolved path,
+///     behind the lock that lets several threads use it.
+/// Why:
+///     The lock is held for one look into the map or one entry,
+///     never while the disk is asked,
+///     so a slow disk holds up only whoever asked for that path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type CaseCache = Map<string, string>;
+/// ```
+type CaseCache = Mutex<HashMap<String, String>>;
+
+/// What:
+///     `MOST_REMEMBERED_PATHS` is how many paths are remembered before the map starts again empty.
+/// Why:
+///     The service runs for weeks,
+///     and a program that starts under ever new names would otherwise fill its memory.
+///     The largest older wfwc known had about 2000 rules,
+///     one program each,
+///     so this many hold all of them several times over in a few megabytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MOST_REMEMBERED_PATHS = 10_000;
+/// ```
+const MOST_REMEMBERED_PATHS: usize = 10_000;
+
+/// What:
 ///     `case_cache` returns the one process-wide map from lowercase input path to resolved path.
 /// Why:
 ///     Repeated lookups of one program reuse the first answer instead of querying disk again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function caseCache(): Map<string, string>
+/// function caseCache(): CaseCache
 /// ```
-fn case_cache() -> &'static Mutex<HashMap<String, String>> {
-    static CACHE: OnceLock<Mutex<HashMap<String, String>>> = OnceLock::new();
+fn case_cache() -> &'static CaseCache {
+    static CACHE: OnceLock<CaseCache> = OnceLock::new();
     // `get_or_init` builds the mutex once; the closure runs only on the first call.
     return CACHE.get_or_init(|| return Mutex::new(HashMap::new()));
 }
@@ -140,28 +169,55 @@ fn resolve_disk_case(
 
 /// What:
 ///     `disk_case_path_with_cache` resolves one path through a caller's lookup and cache.
+///     Only what Windows answered is remembered.
+///     A path that is not there is asked for again next time,
+///     since the program may be installed by then.
 /// Why:
 ///     Tests can count lookup calls and simulate a file that later disappears,
 ///     while the real caller uses the process-wide cache.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function diskCasePathWithCache(path: string, lookup: (candidate: string) => string | undefined, cache: Map<string, string>): string
+/// function diskCasePathWithCache(path: string, lookup: (candidate: string) => string | undefined, cache: CaseCache): string
 /// ```
 fn disk_case_path_with_cache(
     path: &str,
     lookup: &mut dyn FnMut(&str) -> Option<String>,
-    cache: &mut HashMap<String, String>,
+    cache: &CaseCache,
 ) -> String {
     let key: String = path.to_lowercase();
-    if let Some(known) = cache.get(key.as_str()) {
-        return known.clone();
+    // `.cloned()` copies the answer out, so the lock ends with this statement.
+    let known: Option<String> = remembered(cache).get(key.as_str()).cloned();
+    if let Some(answer) = known {
+        return answer;
     }
-    // `unwrap_or_else` takes the stored resolution or keeps the known input when a part is missing.
-    let resolved: String =
-        resolve_disk_case(path, lookup).unwrap_or_else(|| return path.to_string());
-    cache.insert(key, resolved.clone());
+    let Some(resolved) = resolve_disk_case(path, lookup) else {
+        return path.to_string();
+    };
+    let mut answers = remembered(cache);
+    if answers.len() >= MOST_REMEMBERED_PATHS {
+        answers.clear();
+    }
+    answers.insert(key, resolved.clone());
     return resolved;
+}
+
+/// What:
+///     `remembered` takes the lock of the cache.
+///     A lock is "poisoned" when a thread stopped by an error while it held it;
+///     the map inside is still whole,
+///     so it is used all the same.
+/// Why:
+///     How a path is written must not stop the service.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function remembered(cache: CaseCache): Map<string, string> { return cache; }
+/// ```
+fn remembered(cache: &CaseCache) -> std::sync::MutexGuard<'_, HashMap<String, String>> {
+    return cache
+        .lock()
+        .unwrap_or_else(|error| return error.into_inner());
 }
 
 /// What:
@@ -229,11 +285,7 @@ fn lookup_disk_name(_candidate: &str) -> Option<String> {
 /// function diskCasePath(path: string): string
 /// ```
 pub fn disk_case_path(path: &str) -> String {
-    // `lock` takes the one cache; a poisoned lock still holds the map, so recover it instead of panicking.
-    let mut guard = case_cache()
-        .lock()
-        .unwrap_or_else(|error| return error.into_inner());
-    return disk_case_path_with_cache(path, &mut lookup_disk_name, &mut guard);
+    return disk_case_path_with_cache(path, &mut lookup_disk_name, case_cache());
 }
 
 /// What:

@@ -261,7 +261,9 @@ mod netsh_result;
 ///     `mod path_case` declares the file `src/path_case.rs`,
 ///     which corrects a path's letter case to the case stored on disk and remembers each answer.
 /// Why:
-///     The lists, questions, pop-up and stored rules show every path as Windows writes it on disk.
+///     The lists,
+///     questions,
+///     pop-up and stored rules show every path as Windows writes it on disk.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -914,7 +916,8 @@ pub use event_log_windows::{
 pub use file_versions_windows::product_name;
 /// What:
 ///     `pub use firewall_policy_windows::{ FirewallPolicyState, FirewallSwitchOutcome, firewall_policy_state, switch_firewall_on }`
-///     passes the firewall profile state, switch outcome and switch-on call at the crate root.
+///     passes the firewall profile state,
+///     switch outcome and switch-on call at the crate root.
 /// Why:
 ///     Commands and setup call these names directly.
 ///
