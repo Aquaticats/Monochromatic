@@ -398,6 +398,27 @@ fn doctor_windows_rules_fine_trouble_and_unknown() {
     assert!(has(&output3, "not checked", "Windows rules", ""));
 }
 
+/// A decided folder without programs needs no Windows rule,
+/// so doctor promises no repair that never comes.
+/// The same folder with a program and no rule is a trouble.
+#[test]
+fn doctor_expects_no_windows_rule_for_a_folder_without_programs() {
+    for (count, expected_code) in [(0, 0), (1, 1)] {
+        let mut env = healthy();
+        let mut folder: AnswerView = folder_answer(r"C:\Games");
+        folder.folder_program_count = Some(count);
+        env.service_answers_answer = ReadAnswer::Value(answers(vec![folder]));
+        env.all_other_rules = Ok(Vec::new());
+        let (code, output) = run_words(&mut env, &["doctor"]);
+        assert_eq!(code, expected_code, "{count} programs, output: {output}");
+        assert_eq!(
+            output.contains("puts its rules back by itself"),
+            count > 0,
+            "{count} programs, output: {output}"
+        );
+    }
+}
+
 #[test]
 fn doctor_folders_fine_trouble_unknown_and_unplugged_drive() {
     let mut missing = healthy();

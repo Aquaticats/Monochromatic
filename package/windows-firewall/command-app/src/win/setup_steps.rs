@@ -431,6 +431,13 @@ pub fn perform_setup_steps(
             "cannot write the Installed apps entry: {message}"
         )));
     }
+    let writes_the_path: bool = steps
+        .iter()
+        .any(|step| return matches!(step, ScreenSetupStep::PutOnPath { .. }));
+    if !writes_the_path {
+        // The folder was on PATH already; the desktop may not have heard of it.
+        setup_registry::tell_windows_the_path_changed();
+    }
     let adopted: usize = crate::win::kept_answers::adopt_kept_answers();
     let probe_after = setup_system::service_probe();
     let after_firewall = wfwc_windows_access::firewall_policy_state()

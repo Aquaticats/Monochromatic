@@ -214,6 +214,45 @@ pub fn read_machine_path() -> Result<(String, REG_VALUE_TYPE), String> {
 }
 
 /// What:
+///     `tell_windows_the_path_changed` tells every open window that the settings for programs changed.
+///     The desktop reads them again and gives them to every terminal it opens from then on.
+/// Why:
+///     "The word wfwc works in every new terminal" is only so when the desktop knows.
+///     An older wfwc may have put its folder there without telling it,
+///     for example from a script that nobody was signed in for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function tellWindowsThePathChanged(): void
+/// ```
+pub fn tell_windows_the_path_changed() {
+    let environment: HSTRING = HSTRING::from("Environment");
+    // `usize` is the unsigned integer type sized for memory (its siblings are `u32` and `u64`);
+    // the broadcast call writes its result there.
+    let mut result: usize = 0;
+    // What:     `let _ = ...` discards the call's return value on purpose;
+    //           it is the broadcast message's result, which this call ignores.
+    // Why:      The PATH write already succeeded, and a window that does not answer
+    //           must not fail the whole setup step.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // SendMessageTimeoutW(HWND_BROADCAST, WM_SETTINGCHANGE, 0, environment, SMTO_ABORTIFHUNG, 5000, result);
+    // ```
+    let _ = unsafe {
+        SendMessageTimeoutW(
+            HWND_BROADCAST,
+            WM_SETTINGCHANGE,
+            windows::Win32::Foundation::WPARAM(0),
+            windows::Win32::Foundation::LPARAM(environment.as_ptr() as isize),
+            SMTO_ABORTIFHUNG,
+            5_000,
+            Some(&mut result),
+        )
+    };
+}
+
+/// What:
 ///     `write_machine_path` writes the machine PATH text back and tells Windows it changed.
 /// Why:
 ///     Setup adds the install folder to PATH without dropping any other folder.
@@ -277,30 +316,7 @@ pub fn write_machine_path(
     if written != ERROR_SUCCESS {
         return Err("cannot write the machine PATH setting".to_string());
     }
-    let environment: HSTRING = HSTRING::from("Environment");
-    // `usize` is the unsigned integer type sized for memory (its siblings are `u32` and `u64`);
-    // the broadcast call writes its result there.
-    let mut result: usize = 0;
-    // What:     `let _ = ...` discards the call's return value on purpose;
-    //           it is the broadcast message's result, which this call ignores.
-    // Why:      The PATH write already succeeded, and a window that does not answer
-    //           must not fail the whole setup step.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // SendMessageTimeoutW(HWND_BROADCAST, WM_SETTINGCHANGE, 0, environment, SMTO_ABORTIFHUNG, 5000, result);
-    // ```
-    let _ = unsafe {
-        SendMessageTimeoutW(
-            HWND_BROADCAST,
-            WM_SETTINGCHANGE,
-            windows::Win32::Foundation::WPARAM(0),
-            windows::Win32::Foundation::LPARAM(environment.as_ptr() as isize),
-            SMTO_ABORTIFHUNG,
-            5_000,
-            Some(&mut result),
-        )
-    };
+    tell_windows_the_path_changed();
     return Ok(());
 }
 /// What:

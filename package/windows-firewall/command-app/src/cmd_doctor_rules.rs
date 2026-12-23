@@ -170,6 +170,10 @@ pub(super) fn check_rules(
     // `Vec::new()` starts it empty before the loop fills it.
     let mut missing: Vec<String> = Vec::new();
     for view in &answers.answers {
+        if view.folder_program_count == Some(0) {
+            // A folder without programs, or one that is gone, needs no rule until a program appears in it.
+            continue;
+        }
         let id: &str = view.rule.id.as_str();
         // `|rule| return ...` is a closure, the same as a TS arrow function `rule => ...`.
         // `.any()` stops at the first rule whose name contains the answer id.
