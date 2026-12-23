@@ -305,6 +305,13 @@ export * from './branch-scan-report.ts';
 export * from './branch-scan-tree.ts';
 export * from './branch-scan-what-a-branch-adds.ts';
 export * from './branch-scan.ts';
+/**
+ The plain CachyOS Server Edition image and its per-level choice, exposed for
+ built-artifact verification.
+
+ @internal
+ */
+export * from './cachyos-server-edition.ts';
 export * from './clone.ts';
 /**
  The cloud-init user-data generators and the guest agent drop-in path, exposed

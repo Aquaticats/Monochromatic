@@ -123,22 +123,17 @@ export async function downloadResponse(url: string,): Promise<Response> {
 //region Match the selected file before taking its digest
 
 /**
- Identify a single Ubuntu image by basename in the checksum list beside it.
+ Identify a single image by basename in the SHA256SUMS file beside its address.
 
- @param url - selected cloud image, which can change in place
+ @param url - selected image address, which can change in place
 
  @returns exact image URL and its advertised digest
 
  @throws ImageVerificationError if a single intact matching line cannot be read
-
- @example
- ```ts
- const image = await currentUbuntuImage(url);
- ```
  */
-export async function currentUbuntuImage(url: string,): Promise<PublishedImage> {
+async function currentImageFromSha256Sums(url: string,): Promise<PublishedImage> {
   /**
-   Ubuntu publishes the file list alongside its current build.
+   The publisher places the checksum list beside the image it names.
    */
   const checksums = new URL(
     'SHA256SUMS',
@@ -182,6 +177,46 @@ export async function currentUbuntuImage(url: string,): Promise<PublishedImage> 
       source: checksums,
     },),
   };
+}
+
+/**
+ Identify a single Ubuntu image by basename in the checksum list beside it.
+
+ @param url - selected cloud image, which can change in place
+
+ @returns exact image URL and its advertised digest
+
+ @throws ImageVerificationError if a single intact matching line cannot be read
+
+ @example
+ ```ts
+ const image = await currentUbuntuImage(url);
+ ```
+ */
+export async function currentUbuntuImage(url: string,): Promise<PublishedImage> {
+  return await currentImageFromSha256Sums(url,);
+}
+
+/**
+ Identify a single CachyOS Server Edition image by basename in the release's
+ SHA256SUMS, which ships beside every asset of the release.
+
+ The list is signed with CachyOS's release key, which this check does not
+ verify; the digest it prints binds the download to the list alone.
+
+ @param url - selected Server Edition qcow2 address under the release assets
+
+ @returns exact image URL and its advertised digest
+
+ @throws ImageVerificationError if a single intact matching line cannot be read
+
+ @example
+ ```ts
+ const image = await currentCachyosServerImage(url);
+ ```
+ */
+export async function currentCachyosServerImage(url: string,): Promise<PublishedImage> {
+  return await currentImageFromSha256Sums(url,);
 }
 
 /**

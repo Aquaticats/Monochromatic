@@ -23,6 +23,18 @@ export {
   type DiskWeightSupport,
 } from './disk-weight-options.ts';
 export { diskWeightSupportOf, } from './disk-weight-support.ts';
+/**
+ The x86-64 CPU level that chooses a CachyOS image, shared with the container
+ matrix and mvm, exposed here for both.
+ */
+export {
+  type CachyosLevel,
+  type CachyosLevelLogger,
+  detectCachyosLevel,
+  type LevelDetection,
+  LoaderUnavailableError,
+  readLoaderOutput,
+} from './cachyos-level.ts';
 
 /**
  Lowest weight Podman accepts for a container's disk I/O (`podman run --blkio-weight` takes 10 to 1000).

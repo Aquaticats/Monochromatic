@@ -12,6 +12,7 @@ import { IMAGES_DIR, } from './config.ts';
 import { writeWithProgress, } from './download-progress.ts';
 import { pathExists, } from './path-exists.ts';
 import {
+  currentCachyosServerImage,
   currentUbuntuImage,
   currentWinFspInstaller,
   downloadResponse,
@@ -82,6 +83,8 @@ async function selectDownload({
       url,
       digest: integrity,
     };
+  if (integrity === 'cachyos-sha256sums')
+    return await currentCachyosServerImage(url,);
   if (integrity === 'ubuntu-sha256sums')
     return await currentUbuntuImage(url,);
   if (integrity === 'winfsp-release')
