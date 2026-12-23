@@ -206,7 +206,10 @@ pub(crate) fn wav_track(samples: &[i16]) -> std::fs::File {
     ///      Two tracks of one process get two names.
     static MADE: AtomicUsize = AtomicUsize::new(0);
     let number = MADE.fetch_add(1, Ordering::Relaxed);
-    let path = std::env::temp_dir().join(format!("musicplayer-native-{}-{number}.wav", std::process::id()));
+    // Under the build folder, as the crate's other tests are: what lies behind `/tmp` is unknown.
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target/test-scratch");
+    std::fs::create_dir_all(&folder).expect("the scratch folder is made");
+    let path = folder.join(format!("track-{}-{number}.wav", std::process::id()));
     let data_bytes = (samples.len() * size_of::<i16>()) as u32;
     let block_align = size_of::<i16>() as u16;
     let mut bytes: Vec<u8> = Vec::new();
