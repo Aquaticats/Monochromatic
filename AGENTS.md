@@ -1564,7 +1564,8 @@ A green test run counts only when its output contains the expected suite and tes
 
 MGN:
 Tests,
-code and docs never use magic numbers,
+code,
+docs and names (CLI flags too) never use magic numbers,
 magic lists or numbers as labels;
 derive values from the named constant,
 the input,

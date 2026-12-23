@@ -164,10 +164,18 @@ and how each piece is shown to work.
   The service is finished but for what the next two pieces add.
 - Joining the pop-up to the service is being built on branch `feat/windows-firewall-pop-up-in-service`,
   taking over the older version on `feat/windows-firewall-take-over-older`.
-- A visitor from outside getting through an opened port is not shown yet:
-  the test machine's network lets nobody in from outside.
-  The rule itself was right,
-  for the home network only.
+- `wfwc open` lets visitors in,
+  and only then:
+  shown on 2026-12-23 with a connection from outside the test machine.
+  It got in with the firewall off,
+  not before `wfwc open`,
+  in after it,
+  not on a public network,
+  and not after `wfwc undo` or after deleting the rule.
+  Found on the way,
+  being mended on `fix/windows-firewall-name-waiting-services`:
+  for a program of the system account `wfwc open` said that nothing was waiting,
+  because an ordinary person may not ask Windows for the name of such a program.
 - The commands are written on branch `feat/windows-firewall-commands` and ran on Windows Server 2025 in a raised console.
   They are being mended after looking at their pictures:
   they said "Done" while Windows Firewall was switched off,
@@ -198,8 +206,15 @@ and how each piece is shown to work.
   Shown again on a machine that never had `wfwc`,
   and by an ordinary person with an administrator's password.
   The commands are finished at `d932f3e715c` until the parts are joined.
-- The commands and the window are being joined on branch `feat/windows-firewall-joined-wfwc` since 2026-12-23;
-  taking over is merged into it afterwards.
+- The commands,
+  the window and the service's own taking over are in one tree
+  on branch `feat/windows-firewall-joined-wfwc` since 2026-12-23.
+  Seen on the test machine with `C:\` as Windows sets it:
+  the first run,
+  a question answered in the window,
+  `wfwc undo` taking that answer back and the program being asked about again,
+  undo typed after 57 seconds with the permission window in between,
+  and `wfwc doctor` noticing a missing `wfwc-popup.exe`.
   `wfwc doctor` is added:
   it checks everything `wfwc` depends on,
   changes nothing,
@@ -243,17 +258,24 @@ and how each piece is shown to work.
   and counts the minute until the person typed `wfwc undo`.
   Both are in the service on that branch;
   the command has to send that moment.
-- To do when the parts are joined:
-  - `wfwc undo` has to take back an answer given in the window too.
-    The command knows only its own last change today,
-    so the service has to say what the last change was.
-  - `wfwc.exe` needs the hidden words `--confirm-popup-question <number>` with the exit codes 0 (answered),
-    2 (the person said no) and 3 (failed).
-  - Everything shown on Windows is shown again with the rights on `C:\` as Windows sets them,
-    also locking,
-    signing out,
-    an ordinary person and a full-screen program,
-    which were shown before the last changes to the window's code.
+- Being tried on Windows again since 2026-12-23,
+  because the window's code changed after they were first seen:
+  locking,
+  signing out,
+  an ordinary person,
+  a full-screen program,
+  two programs at once and a stopped service.
+- Being built since 2026-12-23,
+  each on a branch of its own that starts from the joined one:
+  - `feat/windows-firewall-offer-the-take-over`:
+    `wfwc` says what it would keep from the older version and asks once.
+    Carrying it out from there,
+    with a line that counts on,
+    comes after it.
+  - `feat/windows-firewall-why-rules-were-left-alone`:
+    `wfwc rules` says why the taking over left an old rule alone.
+  `wfwc rules` shows the person's own decisions first since `547ef56f9f5`,
+  and what nobody answered as a short group with the newest on top.
 - A block stops visitors too,
   not only going out,
   because the person is told that the program cannot use the internet.
@@ -277,10 +299,11 @@ and how each piece is shown to work.
   on the same machine.
   That is soon enough for the pop-up,
   and it needs no repeated reading of the log.
-- Taking over is written on branch `feat/windows-firewall-take-over-older` and was sent back once.
+- Taking over is written on branch `feat/windows-firewall-take-over-older`,
+  was sent back twice,
+  and is finished at `718c222148c` until the parts are joined.
   Shown on the test machine:
   49 folders and 2013 old rules taken over in about 95 s,
-  an allowed program never lost its connection,
   a kill in each phase was taken up again,
   and going back works in 18 s.
   Found while reading it:
@@ -300,9 +323,14 @@ and how each piece is shown to work.
   The numbers come in under a second now,
     taking over takes 80 to 95 s,
     and going back 10 to 25 s.
-  A blocked program never got through meanwhile (361 tries).
-    An allowed one failed twice in 328 tries,
-    which is being explained.
+  A blocked program never got through meanwhile:
+    1933 tries during three take-overs and three ways back.
+  An allowed one reached a listener on the host in all of 1924 tries.
+  To an address on the internet it timed out in 4 of 1806 tries,
+    and in 8 of 1917 without any take-over,
+  so the taking over is not what fails there.
+  Looking at what a take-over would do changes nothing any more,
+    and an ordinary person may do it.
 - Signing `wfwc.exe` is settled by [the decision for the desktop app](../decision/desktop-app-code-signing.md):
   as the registered organization,
   never with the maintainer's name,
@@ -318,6 +346,17 @@ and how each piece is shown to work.
 - Removing `wfwc` is being built since 2026-12-23 on branch `feat/windows-firewall-uninstall`:
   an entry in Installed apps and the command `wfwc uninstall`,
   with one question about the decisions.
+  Both work on the test machine,
+  also for an ordinary person.
+  It is merged into the joined branch at `7f30d8d8699`.
+- Found on 2026-12-23 while reading the removal,
+  and being mended
+  on `fix/windows-firewall-believe-only-administrators` before anything goes to `main`:
+  the kept decisions and the mark of a removal that was cut off lie directly in `C:\ProgramData`,
+  where every user of the PC may create files.
+  An ordinary person could write decisions there that the next setting up puts into the firewall with an administrator's rights,
+  or stop `wfwc` for everybody with an empty file.
+  Nothing that runs with an administrator's rights may believe what an ordinary person could have written.
 - The README of `wfwc` gets a true video of its window and commands,
   made by the session that records every README:
   [Terminal recordings in every CLI README](terminal-recordings-in-every-cli-readme.md).

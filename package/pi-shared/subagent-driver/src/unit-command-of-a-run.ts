@@ -9,6 +9,10 @@
  @module
  */
 
+import {
+  isAboveTheTaskTimeLimit,
+  TASK_TIME_LIMIT_NOT_ENFORCED_WORD,
+} from './the-time-limit-of-one-task.ts';
 import { AGENT_WORK_SLICE, } from './agent-work-slice.ts';
 import {
   MILLISECONDS_PER_SECOND,
@@ -259,6 +263,9 @@ export function unitCommandOf(request: UnitCommandRequest,): {
       `--provider=${request.provider}`,
       `--model=${request.model}`,
       `--wall-seconds=${String(request.wallSeconds,)}`,
+      // The launcher has checked the caller's own limit. What passes the task's limit here is the time a slower pool was given for the same
+      // task, or a run whose caller named the exception.
+      ...(isAboveTheTaskTimeLimit(request.wallSeconds,) ? [TASK_TIME_LIMIT_NOT_ENFORCED_WORD,] : []),
       `--idle-seconds=${String(request.idleSeconds,)}`,
       `--turn-cap=${String(request.turnCap,)}`,
       ...((request.session === undefined) ? [] : [`--session=${request.session}`,]),

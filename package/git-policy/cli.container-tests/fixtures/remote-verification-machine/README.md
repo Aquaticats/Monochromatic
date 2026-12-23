@@ -55,7 +55,9 @@ Only these fields were normalized:
 - the disposable case folder is written as `<case>`;
 - the disposable snapshot root is written as `<snapshotRoot>`;
 - the repository checkout root is written as `<root>`;
-- the fixed preparation call token is written as `<callToken>`.
+- the fixed preparation call token is written as `<callToken>`;
+- the Rust release `chromapm.lock.json` pins is written as `<lockedRust>`,
+  because the daily toolchain update moves it.
 
 No clock reading,
 host name or absolute scratch path appears in `cases.json`.

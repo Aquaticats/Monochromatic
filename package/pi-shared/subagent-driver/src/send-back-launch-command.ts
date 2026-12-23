@@ -6,6 +6,7 @@
  */
 
 import { join, } from 'node:path';
+import { TASK_TIME_LIMIT_SECONDS, } from './the-time-limit-of-one-task.ts';
 
 /**
  The folder of this package inside a checkout, which the launch unit's working directory is.
@@ -52,9 +53,9 @@ export const RUN_UNIT_MEMORY = '6G';
 export const RUN_UNIT_TASK_COUNT = 2_048;
 
 /**
- How long the run itself may last, in seconds, as `send-back.py` gave it: six hours.
+ How long the run itself may last, in seconds: the time one agent's task has to fit in.
  */
-export const RUN_WALL_SECONDS = 21_600;
+export const RUN_WALL_SECONDS: number = TASK_TIME_LIMIT_SECONDS;
 
 /**
  The pool the sent-back run asks for, as `send-back.py` gave it.

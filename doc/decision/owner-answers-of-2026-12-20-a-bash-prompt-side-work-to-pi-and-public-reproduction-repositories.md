@@ -948,3 +948,15 @@ The options passed over were a Scoop manifest and `chromapm` on Windows.
 
 Asked the same day to use the installed `0.1.0-alpha.10` in a new OdyTTY terminal,
 the owner answered "Looks right".
+
+## Windows PowerShell 5.1
+
+Asked on 2026-12-23 whether async-prompt should also work in Windows PowerShell 5.1,
+which Windows ships and where `0.1.0-alpha.11` keeps the shell's own prompt and says PowerShell 7 is needed,
+the owner chose "PowerShell 7 only (Recommended)".
+The option's text:
+"Keep it as released.
+Pro: nothing more to build, and one PowerShell to test on Windows.
+Con: on a stock Windows machine you install PowerShell 7 first.
+First: the cost is one install, once."
+The option passed over was also supporting 5.1.

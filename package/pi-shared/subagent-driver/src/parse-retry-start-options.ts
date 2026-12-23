@@ -10,6 +10,7 @@ import {
   type RequiredOption,
   requiredSeconds,
 } from './required-option-values.ts';
+import { TASK_TIME_LIMIT_NOT_ENFORCED_OPTION, } from './the-time-limit-of-one-task.ts';
 
 /**
  The command's command line, for the error message.
@@ -209,6 +210,7 @@ export function parseRetryStartOptions(commandLine: readonly string[],): RetrySt
       memory: { type: 'string', },
       tasks: { type: 'string', },
       wall: { type: 'string', },
+      [TASK_TIME_LIMIT_NOT_ENFORCED_OPTION]: { type: 'boolean', },
       run: { type: 'string', },
       session: { type: 'string', },
       provider: { type: 'string', },

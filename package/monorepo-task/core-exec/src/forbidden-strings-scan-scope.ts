@@ -2,10 +2,14 @@
  Picks what a run scans and writes the changed-entry list the later steps read.
 
  The pull-request and merge-group arms scan the cumulative merge-base comparison `origin/main...HEAD`, which already
- survives a cancelled run. A push on `main` scans the tree-to-tree delta from a validated baseline (issue 993), and falls
+ survives a cancelled run. Every other run scans the tree-to-tree delta from a validated baseline (issue 993), and falls
  back to the current tree whenever no listed run may serve as one: the first marked run, a rewritten `main`, an
  unreadable run list, or a head outside this checkout's history. The current tree is the only coverage-safe answer when
  validation state is unknown, which is why every fallback chooses it.
+
+ The daily run and a run started by hand belong to the second kind, and the plan gives both the whole tree. Compared with
+ `main`, the daily run on `main` would find no change and pass without reading a file, and a branch started by hand has
+ no merge base in the runner's shallow checkout.
 
  `--raw` carries each entry's mode in the tree next to its path, which the file scan needs to tell a link from a file, and
  `--no-renames` keeps one record and one path per change, as `--name-only` did.
@@ -24,9 +28,12 @@ import { gitOutcome, } from './forbidden-strings-scan-git-baseline-questions.ts'
 import type { ScanStateFiles, } from './forbidden-strings-scan-state-files.ts';
 
 /**
- The event name GitHub gives a run started by a push to a branch.
+ The event names of the runs that propose a change to `main`, whose range is what they add to it.
  */
-const PUSH_EVENT = 'push';
+const PROPOSING_EVENTS: ReadonlySet<string> = new Set([
+  'pull_request',
+  'merge_group',
+],);
 
 /**
  The comparison the pull-request and merge-group arms scan against, which Git resolves to the merge base of the two.
@@ -114,9 +121,9 @@ function sayOnStandardError({ line, }: { readonly line: string; },): void {
  ```
  */
 export async function selectScanScope(request: ScopeRequest,): Promise<number> {
-  if (request.eventName === PUSH_EVENT)
-    return await scopePushRun({ request, },);
-  return await scopeMergeBaseRun({ request, },);
+  if (PROPOSING_EVENTS.has(request.eventName,))
+    return await scopeMergeBaseRun({ request, },);
+  return await scopeBaselineRun({ request, },);
 }
 
 /**
@@ -161,10 +168,10 @@ async function scopeMergeBaseRun({ request, }: { readonly request: ScopeRequest;
 
  @example
  ```ts
- const status = await scopePushRun({ request });
+ const status = await scopeBaselineRun({ request });
  ```
  */
-async function scopePushRun({ request, }: { readonly request: ScopeRequest; },): Promise<number> {
+async function scopeBaselineRun({ request, }: { readonly request: ScopeRequest; },): Promise<number> {
   /**
    The listed run heads, newest first; empty when the listing could not be read at all.
    */

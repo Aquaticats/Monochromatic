@@ -66,33 +66,74 @@ the type check and every test of `cli.container-tests`,
 `cli.e2e` and `cli.mutation`.
 Still open:
 
-- The push check of `main` is red for reasons that only its job "one status for this commit" names,
-  because the other jobs end as passed when a check inside them failed.
-  Of nine failing parts six were repaired on 2026-12-23
-  and wait for a finished run:
-  the wrapper's tests,
-  `container-limit`,
-  the linter's tests,
-  the plugin bundles,
-  the `pnpr` list and the Oxlint job.
-  `fix/cargo-shadow-cli-suite-passes-on-githubs-machines` and
-  `fix/packages-three-unit-suites-pass-on-githubs-machines` work on two more.
-  The ninth,
-  `lint`,
-  stays red until [issue 6267](https://github.com/Aquaticats/Monochromatic/issues/6267) is decided.
-- The wrapper's test packages lack about 5,170 descriptions the linter asks for.
-  Six writers work on `docs/git-policy-describe-every-item-of-the-test-packages`.
-  Afterwards the lint tasks of these packages have to start `monochromatic-lint`.
-- [Issue 7138](https://github.com/Aquaticats/Monochromatic/issues/7138):
-  a new worktree waits a minute or more while every file is recorded,
-  and a file a person saves before such a record ends can be lost when the add is interrupted.
-  `fix/git-policy-cli-compare-an-interrupted-add-with-a-fresh-copy` works on both
+- **The push check of `main`.**
+  Only its job "one status for this commit" names what failed.
+  Every failing part but `lint` is repaired on `main`;
+  a full check started by hand on `main` shows whether they pass together
+  (`gh workflow run push-checks.yml --ref main` has a queue of its own,
+  so no newer push replaces it).
+  The daily run and runs started by hand search the whole tree for forbidden strings since `d1076c8a88a`,
+  so the first of them can find something old.
+- **The repository linter at zero** ([issue 6267](https://github.com/Aquaticats/Monochromatic/issues/6267),
+  rule `LN0`,
+  [answers](../decision/owner-answers-of-2026-12-23-on-the-repository-linter.md)).
+  Everything outside `package/git-policy` is on
+  `refactor/git-policy-cli-remove-the-typescript-that-rust-replaced`
+  and waits for its last writer,
+  a run of the linter over the whole tree and the tests of the changed packages.
+  The wrapper's test packages are on `docs/git-policy-describe-every-item-of-the-test-packages`:
+  595 descriptions are left,
+  then a handful of files over the line limit and tests outside sidecars,
+  then `monochromatic-lint` joins the lint tasks of these packages.
+- **A commit sets missing line breaks** on `feat/git-policy-cli-the-commit-sets-missing-line-breaks`.
+  Left as tasks of their own:
+  the time of a commit with a large Rust file and with many files,
+  the wording of `SPEC.md` and `README.md`,
+  the release,
+  and then the rule in `monochromatic-git-policy-cli.config.jsonc`.
+- **[Issue 7138](https://github.com/Aquaticats/Monochromatic/issues/7138)**
+  on `fix/git-policy-cli-compare-an-interrupted-add-with-a-fresh-copy`
   ([plan](../planning/cli-git-what-to-keep-when-a-zfs-add-stops-before-the-pointer-exchange.md)).
-  Its guest arms have to run before it merges.
-- The default images of `mvm` get the repository's dev tools
+  A guest run of `361cf1064ee` passed 28 arms and failed 9.
+  Since then an unmounted clone is mounted before it is judged,
+  because written space does not count its intent log,
+  and an add without its first record is compared with its origin snapshot.
+  The nine failures had these causes,
+  read from the log and the code:
+  the root handler refuses to unmount the comparison clone,
+  because neither a staging claim nor a destruction plan stands for it
+  (`an_unmounted_settling_clone_keeps_its_registration_until_explicit_removal`,
+  the one defect of the program still open);
+  the arm of a kill at each phase used a stand-in that mounts only the named slot,
+  and the folder it left failed two arms after it;
+  an add without its first record,
+  repaired since;
+  the arm of withheld permissions blamed the refused add for snapshots of earlier arms;
+  two arms expected older words than the kept tree now prints;
+  the arm that measures early saves waited for its hold without serving the handler.
+  The repairs of these arms are written and not yet committed,
+  because the branch has a writer on the handler's refusal.
+  Then a guest run from a detached worktree at the new commit,
+  the review,
+  the release and a new measurement of a worktree's creation.
+- **The default images of `mvm` carry the dev tools**
   ([plan](../planning/mvm-default-images-carry-the-repositorys-dev-tools.md)).
-  `feat/mvm-cli-bake-the-dev-tools-into-the-default-images` builds the recipe and the local images;
-  the cloud images and the jobs that use them follow.
+  They merge in this order:
+  `feat/mvm-cli-bake-the-dev-tools-into-the-default-images` (Oxlint errors,
+  its files in the list of `container-limit`,
+  a real run of each local image,
+  README),
+  `feat/mvm-cli-bake-the-dev-tools-into-the-windows-images` (done but for the whole test run and its measurements),
+  `feat/mvm-cli-keep-a-days-dev-tools-image-in-google-cloud` (done and proven live),
+  `feat/mvm-cli-keep-a-days-dev-tools-template-on-beam` (done and proven live),
+  `feat/packages-use-the-dev-tools-an-mvm-image-brings` (done).
+  Then a rented check is timed with both images against the 565 seconds before its first check.
+- **One start path for Pi agents.**
+  The owner,
+  2026-12-23:
+  "This is a good opportunity to de-dup start paths too."
+  A map with a proposal comes first,
+  then one agent for each step.
 - [Issue 7197](https://github.com/Aquaticats/Monochromatic/issues/7197) closes when the commit service has backed up a linked worktree with a new LFS file.
 
 The next guest run of the checkout boot check should be one whole run,

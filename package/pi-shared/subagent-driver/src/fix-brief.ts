@@ -8,6 +8,7 @@
  @module
  */
 
+import { TASK_TIME_LIMIT_SECONDS, } from './the-time-limit-of-one-task.ts';
 import { FIX_THE_DEFECTS_A_REVIEW_FOUND_TEMPLATE, } from './briefs/fix-the-defects-a-review-found-template.ts';
 import { worktreeFolderOf, } from './parse-worktree-launcher-options.ts';
 import {
@@ -306,8 +307,7 @@ export function placeholdersInTheFixBrief(): readonly string[] {
 }
 
 /**
- Seconds a fix agent's run may last, which is what the scratch brief writers gave one: a fix reproduces each defect on a
- disposable fixture, writes the test that fails first, and runs the package's tests, so it lasts longer than the review it
- answers.
+ Seconds a fix agent's run may last: the time one agent's task has to fit in. A review whose defects need more is answered by more
+ than one agent.
  */
-export const FIX_BRIEF_WALL_SECONDS = 21_600;
+export const FIX_BRIEF_WALL_SECONDS: number = TASK_TIME_LIMIT_SECONDS;
