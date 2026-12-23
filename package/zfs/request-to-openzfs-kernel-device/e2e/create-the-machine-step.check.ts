@@ -332,7 +332,7 @@ hold({
 
 /**
  What a run of the recipe's own `create` asked `mvm` for, when its caller says when the provider deletes the machine.
- The words travel through `run-fixture.ts`, which reads each option by name and drops one it does not know.
+ The words travel through `run-fixture.ts`, which has to know each option it hands on.
  */
 const endedRun = await runTheGuestRecipe({
   scenario: {
@@ -349,6 +349,23 @@ hold({
     return call.startsWith('--backend gcloud create ',)
       && call.endsWith(' --vcpus 8 --memory 32 --delete-after 27840s guest-a',);
   },),
+},);
+
+/**
+ What a run of the recipe's own `create` did with an option it does not know.
+ */
+const unknownOptionRun = await runTheGuestRecipe({
+  scenario: {
+    name: 'a create with an option the recipe does not know',
+    backend: 'gcloud',
+    controls: { 'create-records-machine': 'yes', },
+  },
+  step: 'create',
+  extraArguments: ['--an-option-nobody-knows', '1',],
+},);
+hold({
+  claim: 'the recipe names an option it does not know and asks mvm for nothing',
+  holds: unknownOptionRun.said.includes('--an-option-nobody-knows',) && (unknownOptionRun.calls.length === 0),
 },);
 
 //endregion A create that works
