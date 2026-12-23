@@ -38,7 +38,7 @@ if (usageWasAsked({
 }
 
 /**
- What reading the launcher's options came to: its options and words, or the sentence refusing them.
+ What reading the launcher's options came to: its options, or the sentence refusing them.
  */
 const read = await worktreeLauncherOptionsInTheCheckout({
   words: argv.slice(2,),
@@ -63,9 +63,5 @@ const {
 } = await startAPiRunInAWorktree({
   options,
   ...(session === undefined ? {} : { session, }),
-  launcher: {
-    entry: argv[1] ?? '',
-    commandLine: read.commandLine,
-  },
 },);
 process.exitCode = status;

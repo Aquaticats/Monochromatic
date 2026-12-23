@@ -1,7 +1,8 @@
 /**
  Trying one Google Cloud create option until it makes the machine, moves to the
- next priced option on capacity or one family-and-region quota refusal, or is
- interrupted; recording family quota refusals and removing what failures left.
+ next priced option on capacity or one family-and-region quota refusal carrying
+ the refusal for the pass, or is interrupted; recording family quota refusals
+ and removing what failures left.
 
  @module
  */
@@ -36,6 +37,7 @@ import {
   isZoneCapacityRefusal,
   NO_OPTION_QUOTA_REFUSAL,
   optionQuotaRefusalOf,
+  type GcloudRegionQuotaRefusal,
 } from './failure.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import {
@@ -71,8 +73,18 @@ export type GcloudCreateOptionAnswer =
     | {
       readonly kind: 'next-option';
       readonly quota?: {
+        /**
+         Answer that refused the option.
+         */
         readonly answer: GcloudAnswer;
+        /**
+         Provisioning model that was refused.
+         */
         readonly model: GcloudProvisioningModel;
+        /**
+         Metric and region the refusal named.
+         */
+        readonly refusal: GcloudRegionQuotaRefusal;
       };
     };
 
@@ -311,6 +323,7 @@ export async function tryGcloudCreateOption({
         quota: {
           answer,
           model,
+          refusal: regionQuota,
         },
       };
     }

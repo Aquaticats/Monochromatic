@@ -54,7 +54,6 @@ import {
   SessionFileUnreadableError,
   sessionFileOfRun,
 } from './session-file-of-a-run.ts';
-import { siblingCommandEntry, } from './sibling-command-entry.ts';
 import { startRequestOfThePoolGate, } from './start-request-of-the-pool-gate.ts';
 import { startAPiRunInAWorktree, } from './starting-a-pi-run-in-a-worktree.ts';
 import { usageWasAsked, } from './usage-of-a-command.ts';
@@ -252,19 +251,9 @@ if (outcome.action !== 'start') {
 }
 if (outcome.action === 'start') {
   /**
-   The launcher this package ships beside this command, which a wake of this run starts again.
-   */
-  const launcherEntry = await siblingCommandEntry({
-    folder: import.meta.dirname,
-    command: 'start-pi-run-in-a-worktree',
-  },);
-  /**
    What reading the launcher's words came to: the run's typed start request, or the refusal of its words.
    */
-  const read = await startRequestOfThePoolGate({
-    outcome,
-    launcherEntry,
-  },);
+  const read = await startRequestOfThePoolGate({ outcome, },);
   if ('refusal' in read) {
     console.error(read.refusal,);
     process.exit(1,);

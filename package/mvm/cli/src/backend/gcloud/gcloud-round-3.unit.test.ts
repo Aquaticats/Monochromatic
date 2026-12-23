@@ -816,12 +816,145 @@ await describe({
       timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
     },),
     it({
-      name: 'waits and retries every option when every option is refused by one family and region quota',
+      name: 'asks one full family-and-region quota once in a pass, leaves its other options there out, and says how many',
       fn: async () => {
         await using sandbox = await createSandbox({},);
         /**
-         State directory whose one machine type has spot and standard options
-         both refused by C3_CPUS in us-central1 before the retry succeeds.
+         State directory with four C3 options of 22 vCPUs in us-central1 across
+         three zones and two sizes, one C3 option in Europe, and a full C3_CPUS
+         quota in us-central1.
+         */
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            familyQuotaRefusals: [{ limit: 24, metric: 'C3_CPUS', region: 'us-central1', },],
+            machineTypes: [
+              { guestCpus: 22, memoryMb: 45_056, name: 'c3-highcpu-22', zone: 'us-central1-a', },
+              { guestCpus: 22, memoryMb: 45_056, name: 'c3-highcpu-22', zone: 'us-central1-b', },
+              { guestCpus: 22, memoryMb: 45_056, name: 'c3-highcpu-22', zone: 'us-central1-c', },
+              { guestCpus: 22, memoryMb: 90_112, name: 'c3-standard-22', zone: 'us-central1-a', },
+              { guestCpus: 22, memoryMb: 45_056, name: 'c3-highcpu-22', zone: 'europe-west1-a', },
+            ],
+            zones: [
+              { name: 'us-central1-a', region: 'us-central1', status: 'UP', },
+              { name: 'us-central1-b', region: 'us-central1', status: 'UP', },
+              { name: 'us-central1-c', region: 'us-central1', status: 'UP', },
+              { name: 'europe-west1-a', region: 'europe-west1', status: 'UP', },
+            ],
+          },
+        },);
+        const result = await runGcloudCli({
+          args: ['create', 'dev', '--location', 'us-central1-a,us-central1-b,us-central1-c,europe-west1-a', '--quota-wait-seconds', '0',],
+          env: {
+            ...gcloudEnv({ state, }),
+            ...await hostKeyEnv({ sandbox, }),
+          },
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toContain('left out 3 other options',);
+        const creates = (await gcloudCalls({ state, },)).filter(function isCreate(call,) {
+          return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'create');
+        },);
+        expect(creates,).toHaveLength(2,);
+        expect(creates.at(0,)?.join(' ',),).toContain('--zone=us-central1-',);
+        expect(creates.at(0,)?.join(' ',),).toContain('--machine-type=c3-',);
+        expect(creates.at(1,)?.join(' ',),).toContain('--zone=europe-west1-a',);
+        expect(creates.at(1,)?.join(' ',),).toContain('--machine-type=c3-highcpu-22',);
+      },
+      timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
+    },),
+    it({
+      name: 'asks a smaller size of the refused family in the same region when it would fit under the limit',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory whose larger C3 option is refused by C3_CPUS in
+         us-central1 and whose 8-vCPU C3 option is dearer only because its
+         stand-in memory makes it later in price order.
+         */
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            familyQuotaRefusals: [{ limit: 24, metric: 'C3_CPUS', region: 'us-central1', },],
+            machineTypes: [
+              { guestCpus: 22, memoryMb: 45_056, name: 'c3-highcpu-22', zone: 'us-central1-a', },
+              { guestCpus: 8, memoryMb: 262_144, name: 'c3-highcpu-8', zone: 'us-central1-a', },
+            ],
+            zones: [{ name: 'us-central1-a', region: 'us-central1', status: 'UP', },],
+          },
+        },);
+        const result = await runGcloudCli({
+          args: ['create', 'dev', '--location', 'us-central1-a', '--quota-wait-seconds', '0',],
+          env: {
+            ...gcloudEnv({ state, }),
+            ...await hostKeyEnv({ sandbox, }),
+          },
+          sandbox,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        const creates = (await gcloudCalls({ state, },)).filter(function isCreate(call,) {
+          return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'create');
+        },);
+        expect(creates,).toHaveLength(2,);
+        expect(creates.at(0,)?.join(' ',),).toContain('--machine-type=c3-highcpu-22',);
+        expect(creates.at(1,)?.join(' ',),).toContain('--machine-type=c3-highcpu-8',);
+      },
+      timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
+    },),
+    it({
+      name: 'asks options left out of the previous pass again after the wait',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory whose first C3 option is refused once by C3_CPUS in
+         us-central1, so the other zone is left out of that pass, and whose
+         first zone refuses spot capacity on the next pass so the second zone
+         is asked again after the wait.
+         */
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            familyQuotaRefusals: [{ limit: 24, metric: 'C3_CPUS', region: 'us-central1', times: 1, },],
+            machineTypes: [
+              { guestCpus: 22, memoryMb: 45_056, name: 'c3-highcpu-22', zone: 'us-central1-a', },
+              { guestCpus: 22, memoryMb: 45_056, name: 'c3-highcpu-22', zone: 'us-central1-b', },
+            ],
+            spotCapacityZones: ['us-central1-a',],
+            zones: [
+              { name: 'us-central1-a', region: 'us-central1', status: 'UP', },
+              { name: 'us-central1-b', region: 'us-central1', status: 'UP', },
+            ],
+          },
+        },);
+        const result = await runGcloudCli({
+          args: ['create', 'dev', '--server-type', 'c3-highcpu-22', '--location', 'us-central1-a,us-central1-b', '--quota-wait-seconds', '5',],
+          env: {
+            ...gcloudEnv({ state, }),
+            ...await hostKeyEnv({ sandbox, }),
+          },
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toContain('waiting for room on Google Cloud',);
+        const creates = (await gcloudCalls({ state, },)).filter(function isCreate(call,) {
+          return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'create');
+        },);
+        expect(creates,).toHaveLength(3,);
+        expect(creates.at(0,)?.join(' ',),).toContain('--zone=us-central1-a',);
+        expect(creates.at(1,)?.join(' ',),).toContain('--zone=us-central1-a',);
+        expect(creates.at(2,)?.join(' ',),).toContain('--zone=us-central1-b',);
+      },
+      timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
+    },),
+    it({
+      name: 'waits and retries a refused family option and leaves the same family option out until the quota clears',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory whose one machine type is refused by C3_CPUS in
+         us-central1 twice before the retry succeeds, with its standard option
+         left out of each pass.
          */
         const state = await prepareGcloudWorld({
           sandbox,
@@ -850,18 +983,19 @@ await describe({
         },);
         expect(creates,).toHaveLength(3,);
         expect(creates.at(0,),).toContain('--provisioning-model=SPOT',);
-        expect(creates.at(1,),).toContain('--provisioning-model=STANDARD',);
+        expect(creates.at(1,),).toContain('--provisioning-model=SPOT',);
         expect(creates.at(2,),).toContain('--provisioning-model=SPOT',);
         expect((await readGcloudWorld({ state, },)).instances,).toHaveLength(1,);
       },
       timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
     },),
     it({
-      name: 'refuses at once on every option refused by one family and region quota at zero, with the present message',
+      name: 'refuses at once at zero when a family and region quota refuses the first option, with the present message',
       fn: async () => {
         await using sandbox = await createSandbox({},);
         /**
-         State directory whose every option is refused by C3_CPUS in us-central1.
+         State directory whose first C3 option is refused by C3_CPUS in
+         us-central1 and whose standard option is then left out.
          */
         const state = await prepareGcloudWorld({
           sandbox,
@@ -887,10 +1021,11 @@ await describe({
         expect(result.stderr,).toContain("Quota 'C3_CPUS' exceeded",);
         expect(result.stderr,).toContain('The wait was zero seconds',);
         expect(result.stderr,).toContain('quota read:',);
+        expect(result.stdout,).toContain('left out 1 other option',);
         const creates = (await gcloudCalls({ state, },)).filter(function isCreate(call,) {
           return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'create');
         },);
-        expect(creates,).toHaveLength(2,);
+        expect(creates,).toHaveLength(1,);
         expect((await readGcloudWorld({ state, },)).instances ?? [],).toEqual([],);
       },
       timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
@@ -984,10 +1119,11 @@ await describe({
         expect(result.stderr,).toContain("Quota 'C3_CPUS' exceeded",);
         expect(result.stderr,).toContain('The wait was zero seconds',);
         expect(result.stdout,).not.toContain('waiting for room on Google Cloud',);
+        expect(result.stdout,).toContain('left out 1 other option',);
         const creates = (await gcloudCalls({ state, },)).filter(function isCreate(call,) {
           return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'create');
         },);
-        expect(creates,).toHaveLength(4,);
+        expect(creates,).toHaveLength(3,);
         expect((await readGcloudWorld({ state, },)).instances ?? [],).toEqual([],);
       },
       timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,

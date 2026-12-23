@@ -16,6 +16,7 @@ import {
   isZoneCapacityRefusal,
   NO_OPTION_QUOTA_REFUSAL,
   optionQuotaRefusalOf,
+  type GcloudRegionQuotaRefusal,
 } from './failure.ts';
 import type {
   GcloudLog, } from './machine-presence.ts';
@@ -89,7 +90,14 @@ export type GcloudRunCommitOptionAnswer =
     | {
       readonly kind: 'next-option';
       readonly quota?: {
+        /**
+         Answer that refused the option.
+         */
         readonly answer: GcloudAnswer;
+        /**
+         Metric and region the refusal named.
+         */
+        readonly refusal: GcloudRegionQuotaRefusal;
       };
     };
 
@@ -333,6 +341,7 @@ export async function tryGcloudRunCommitOption({
         kind: 'next-option',
         quota: {
           answer,
+          refusal: regionQuota,
         },
       };
     }

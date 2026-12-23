@@ -78,7 +78,7 @@ export function swapCapOf({ memory, }: { readonly memory: string },): string {
 /**
  One option of a systemd user unit that belongs before the unit's properties, written in the order a recorded unit carries it.
  */
-export type UnitLeadingOption = 'slice' | 'wait' | 'unit' | 'collect' | 'expand';
+export type UnitLeadingOption = 'slice' | 'quiet' | 'wait' | 'unit' | 'collect' | 'expand';
 
 /**
  The caps one systemd user unit carries.
@@ -100,9 +100,9 @@ export type UnitLimits = {
   readonly taskCount: number;
 
   /**
-   The weight the unit's input and output get against other units'.
+   The weight the unit's input and output get against other units', when the unit carries one.
    */
-  readonly ioWeight: number;
+  readonly ioWeight?: number;
 };
 
 /**
@@ -150,6 +150,11 @@ export type UnitWordsRequest = {
   readonly limits: UnitLimits;
 
   /**
+   Extra `--property=` words written after the caps, for a unit whose own properties its caller builds.
+   */
+  readonly extraProperties?: readonly string[];
+
+  /**
    The OOM policy of the unit, when the unit carries one.
    */
   readonly oomPolicy?: string;
@@ -178,6 +183,16 @@ export type UnitWordsRequest = {
   readonly standardError?: UnitOutput | 'inherit';
 
   /**
+   Option words written after the unit's properties and before its environment, such as a wait and a pipe.
+   */
+  readonly optionsAfterProperties?: readonly string[];
+
+  /**
+   The `--setenv` words of a unit whose caller fixes them, replacing the `PATH`, `HOME`, pool limits and runtime directory words.
+   */
+  readonly setenvWords?: readonly string[];
+
+  /**
    The `PATH` the unit's program gets.
    */
   readonly pathOfSession: string;
@@ -203,15 +218,81 @@ export type UnitWordsRequest = {
   readonly node: string;
 
   /**
-   The program's entry.
+   The program's entry, when the program takes one.
    */
-  readonly entry: string;
+  readonly entry?: string;
 
   /**
    The words the program is given, after its entry.
    */
   readonly arguments: readonly string[];
 };
+
+/**
+ What one unit's property words are built from.
+ */
+export type UnitPropertyRequest = Pick<
+  UnitWordsRequest,
+  | 'runtimeMaxSeconds'
+    | 'limits'
+    | 'extraProperties'
+    | 'oomPolicy'
+    | 'workingDirectory'
+    | 'fileSystem'
+    | 'standardOutput'
+    | 'standardError'
+  >;
+
+/**
+ Writes the property words of one systemd user unit: its bound, its caps and the properties its caller adds.
+
+ @param request - the unit's bound, caps, mounts, streams and extra properties
+
+ @returns one `--property=` word per property
+
+ @example
+ ```ts
+ const words = unitPropertyWordsOf({ limits: { cpuPercent: 800, memory: '12G', taskCount: 3_000 }, },);
+ ```
+ */
+export function unitPropertyWordsOf(request: UnitPropertyRequest,): readonly string[] {
+  /**
+   The caps the unit carries.
+   */
+  const { limits, } = request;
+  /**
+   The folder the unit works in, when it names one.
+   */
+  const { workingDirectory, } = request;
+  /**
+   Where standard output goes, when a file takes it.
+   */
+  const { standardOutput, } = request;
+  /**
+   Where standard error goes, when it is not inherited.
+   */
+  const { standardError, } = request;
+  /**
+   The standard error word, which inherits unless a file takes it.
+   */
+  const standardErrorWord = (standardError === undefined)
+    ? undefined
+    : ((standardError === 'inherit') ? 'inherit' : `${standardError.mode}:${standardError.file}`);
+  return [
+    ...((request.runtimeMaxSeconds === undefined) ? [] : [`--property=RuntimeMaxSec=${String(request.runtimeMaxSeconds,)}`,]),
+    `--property=MemoryMax=${limits.memory}`,
+    `--property=MemorySwapMax=${swapCapOf({ memory: limits.memory, },)}`,
+    `--property=CPUQuota=${String(limits.cpuPercent,)}%`,
+    `--property=TasksMax=${String(limits.taskCount,)}`,
+    ...((limits.ioWeight === undefined) ? [] : [`--property=IOWeight=${String(limits.ioWeight,)}`,]),
+    ...request.extraProperties ?? [],
+    ...((request.oomPolicy === undefined) ? [] : [`--property=OOMPolicy=${request.oomPolicy}`,]),
+    ...((workingDirectory?.style === 'property') ? [`--property=WorkingDirectory=${workingDirectory.path}`,] : []),
+    ...((request.fileSystem === undefined) ? [] : fileSystemPropertiesOf(request.fileSystem,)),
+    ...((standardOutput === undefined) ? [] : [`--property=StandardOutput=${standardOutput.mode}:${standardOutput.file}`,]),
+    ...((standardErrorWord === undefined) ? [] : [`--property=StandardError=${standardErrorWord}`,]),
+  ];
+}
 
 /**
  The leading options every unit of this package carries, in the order the launcher's and batch's units carry them.
@@ -246,32 +327,26 @@ export function unitWordsOf(request: UnitWordsRequest,): readonly string[] {
    */
   const wait = request.wait === true;
   /**
-   The caps the unit carries.
-   */
-  const { limits, } = request;
-  /**
    The folder the unit works in, when it names one.
    */
   const { workingDirectory, } = request;
   /**
-   Where standard output goes, when a file takes it.
+   The environment words of the unit: its caller's, or the run's PATH, HOME, pool limits and runtime directory.
    */
-  const { standardOutput, } = request;
-  /**
-   Where standard error goes, when it is not inherited.
-   */
-  const { standardError, } = request;
-  /**
-   The standard error word, which inherits unless a file takes it.
-   */
-  const standardErrorWord = (standardError === undefined)
-    ? undefined
-    : ((standardError === 'inherit') ? 'inherit' : `${standardError.mode}:${standardError.file}`);
+  const setenvWords = request.setenvWords ?? [
+    `--setenv=PATH=${request.pathOfSession}`,
+    `--setenv=HOME=${request.home}`,
+    ...((request.poolLimits === undefined) ? [] : [`--setenv=${POOL_LIMITS_VARIABLE}=${request.poolLimits}`,]),
+    ...((request.runtimeDirectory === undefined) ? [] : [`--setenv=XDG_RUNTIME_DIR=${request.runtimeDirectory}`,]),
+  ];
   return [
     '--user',
     ...leading.flatMap(function optionWords(option,) {
       if (option === 'slice') {
         return [`--slice=${AGENT_WORK_SLICE}`,];
+      }
+      if (option === 'quiet') {
+        return ['--quiet',];
       }
       if (option === 'wait') {
         return wait ? ['--wait',] : [];
@@ -284,24 +359,12 @@ export function unitWordsOf(request: UnitWordsRequest,): readonly string[] {
       }
       return ['--expand-environment=no',];
     },),
-    ...((request.runtimeMaxSeconds === undefined) ? [] : [`--property=RuntimeMaxSec=${String(request.runtimeMaxSeconds,)}`,]),
-    `--property=MemoryMax=${limits.memory}`,
-    `--property=MemorySwapMax=${swapCapOf({ memory: limits.memory, },)}`,
-    `--property=CPUQuota=${String(limits.cpuPercent,)}%`,
-    `--property=TasksMax=${String(limits.taskCount,)}`,
-    `--property=IOWeight=${String(limits.ioWeight,)}`,
-    ...((request.oomPolicy === undefined) ? [] : [`--property=OOMPolicy=${request.oomPolicy}`,]),
-    ...((workingDirectory?.style === 'property') ? [`--property=WorkingDirectory=${workingDirectory.path}`,] : []),
-    ...((request.fileSystem === undefined) ? [] : fileSystemPropertiesOf(request.fileSystem,)),
-    ...((standardOutput === undefined) ? [] : [`--property=StandardOutput=${standardOutput.mode}:${standardOutput.file}`,]),
-    ...((standardErrorWord === undefined) ? [] : [`--property=StandardError=${standardErrorWord}`,]),
-    `--setenv=PATH=${request.pathOfSession}`,
-    `--setenv=HOME=${request.home}`,
-    ...((request.poolLimits === undefined) ? [] : [`--setenv=${POOL_LIMITS_VARIABLE}=${request.poolLimits}`,]),
-    ...((request.runtimeDirectory === undefined) ? [] : [`--setenv=XDG_RUNTIME_DIR=${request.runtimeDirectory}`,]),
+    ...unitPropertyWordsOf(request,),
+    ...request.optionsAfterProperties ?? [],
+    ...setenvWords,
     ...((workingDirectory?.style === 'option') ? [`--working-directory=${workingDirectory.path}`,] : []),
     request.node,
-    request.entry,
+    ...((request.entry === undefined) ? [] : [request.entry]),
     ...request.arguments,
   ];
 }
