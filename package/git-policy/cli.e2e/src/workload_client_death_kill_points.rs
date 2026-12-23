@@ -30,6 +30,11 @@ use crate::concurrent_leftovers_barrier::{
 /// import { pathExists } from './process-fixture.ts';
 /// ```
 use crate::commit_helper_marker_barrier::marker_path;
+/// What:
+/// `path_exists` says whether a marker path is present on disk.
+/// Why:
+/// the workload polls the same marker files the hook and editor helpers write,
+/// and an absent one means the point has not been reached yet.
 use crate::concurrent_process_markers::path_exists;
 /// Import expectation and observation records.
 use crate::commit_invariants_observation::ExpectationObservation;
@@ -43,6 +48,10 @@ use crate::concurrent_catalog_scenario_queue::{
 };
 /// Import the real-Git read target and landed commit lookup.
 use crate::concurrent_git_read_target::GitReadTarget;
+/// What:
+/// `landed_commit` reads the commit a wrapper push landed from the target's Git.
+/// Why:
+/// the kill scenario looks up which commit landed before it kills the client.
 use crate::concurrent_git_read_landed_commit::landed_commit;
 /// Import the scenario repository record.
 use crate::concurrent_repository_model::ScenarioRepository;
@@ -50,6 +59,11 @@ use crate::concurrent_repository_model::ScenarioRepository;
 use crate::concurrent_worker_process::ConcurrentWorkerProcess;
 /// Import the attempt launch and attempt mode.
 use crate::concurrent_report_ledger_model::AttemptMode;
+/// What:
+/// `StartedAttempt` is one launched wrapper commit with its token and process handle,
+/// and `start_attempt` launches it.
+/// Why:
+/// the workload starts its victim and bystander attempts through this helper and reads their attempt mode as explicit.
 use crate::concurrent_worker_attempt_launch::{
     StartedAttempt,
     start_attempt,
@@ -61,9 +75,19 @@ use crate::concurrent_report_work_record::{
     WorkRecordRepository,
     read_branch_tip,
 };
+/// What:
+/// `kill_when_landed` kills the victim at the moment its commit lands on the branch.
+/// Why:
+/// the task-pinned kill point lands a commit and then stops the client.
 use crate::scenario_arrival_barrier_landing_kill::kill_when_landed;
 /// Import seeded schedule and text synthesis.
 use crate::seeded_random::SeededRandom;
+/// What:
+/// `plan_fault_offset` draws a seeded fault offset inside a window,
+/// and `synthesize_text` builds seeded file bytes.
+/// Why:
+/// the kill offset and the attempt files come from the scenario's seeded source,
+/// so one seed replays the same schedule and content.
 use crate::seeded_schedule::plan_fault_offset;
 use crate::trace_replay_content::synthesize_text;
 /// Import the real-Git runner over the process boundary.
@@ -82,6 +106,13 @@ use super::service::ClientDeathService;
 /// const KILL_WINDOW = { minMs: 20, maxMs: 600 };
 /// ```
 const KILL_WINDOW_MIN_MS: f64 = 20.0;
+/// What:
+/// `KILL_WINDOW_MAX_MS` is the upper end of the seeded kill window,
+/// `600` milliseconds,
+/// drawn as `f64` because the offset is fractional.
+/// Why:
+/// the TypeScript `KILL_WINDOW` draws an inclusive offset from 20 through 600,
+/// and this bound closes that interval.
 const KILL_WINDOW_MAX_MS: f64 = 600.0;
 
 /// What:
