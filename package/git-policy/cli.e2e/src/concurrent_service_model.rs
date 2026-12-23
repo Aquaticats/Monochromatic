@@ -197,6 +197,12 @@ pub struct ScenarioServiceTiming {
 /// const DEFAULT_TIMING = { startDeadline: 30_000, stopDeadline: 5_000, poll: 10 };
 /// ```
 impl Default for ScenarioServiceTiming {
+    /// What:
+    ///  `default` builds the captured timing defaults:
+    ///  a 30 second start deadline,
+    ///  a 5 second stop deadline and a 10 millisecond poll interval.
+    /// Why:
+    ///  callers that do not override timing get the same waits the TypeScript fixture used.
     fn default() -> Self {
         // What:     `Duration::from_millis` builds a span from whole milliseconds.
         // Why:      The fixture constants are stated in milliseconds.
