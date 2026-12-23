@@ -393,6 +393,7 @@ The answer and emphasis helpers are `Question::interpret`,
   `takeover_still_working_screen(last)`,
   `setup_step_progress_screen(step, position, total)`,
   `takeover_failure_phrase(what)`,
+  `takeover_safely_phrase()`,
   `takeover_done_screen(plan)`,
   `takeover_run_failed_screen(report, plan)`,
   `takeover_plan_changed_screen()`,
@@ -412,7 +413,9 @@ The answer and emphasis helpers are `Question::interpret`,
 - `FileFingerprint`,
   `fingerprint_bytes` and `fingerprint_file`:
   the checked length and hash of a program file,
-  with `INSTALL_LAYOUT_MARKER_FILE` and `INSTALL_LAYOUT_MARKER_TEXT` naming the install marker.
+  with `INSTALL_LAYOUT_MARKER_FILE`,
+  `INSTALL_LAYOUT_MARKER_TEXT` and `KEPT_OLDER_SUFFIX`
+  naming the install marker and kept older files.
 - `takeover_duration_phrase(rules)` and `classify_takeover_alerts(messages)`:
   the measured duration scaled to the rules at hand and the plain alert kinds.
 - `OlderTakeover` and `Alert`:

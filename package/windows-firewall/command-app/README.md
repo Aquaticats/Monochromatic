@@ -100,7 +100,7 @@ the checked bytes of `wfwc-svc.exe` and the setup steps that follow it.
 The whole boosted run uses one Windows permission window.
 The raised part refuses when `takeover-plan` no longer matches the numbers the person saw,
 when the service program's bytes differ from the checked fingerprint,
-or when the service program cannot be locked read-only against replacement.
+or when it cannot hold the service program read-only or start the child in a kill-on-close job.
 The raised part runs `wfwc-svc.exe takeover --yes --progress json` from the locked program path,
 with no input and its output parsed line by line.
 With a terminal one line counts in place in the person's words,
@@ -111,7 +111,8 @@ The done screen names what is kept,
 what is left alone and what the person can type now,
 then what was typed goes on.
 A failure names what failed and says whether the older version is running again,
-looked up from the service and the kept `.older-wfwc` file rather than assumed;
+looked up from the running service,
+its program bytes and the kept `.older-wfwc` file rather than assumed;
 when going back failed too the screen says what to do.
 Closing the terminal,
 pressing Ctrl+C or losing the raised part leaves the service journal resumable:
@@ -123,8 +124,10 @@ Kept decisions and the unfinished-removal mark live only in the Windows registry
 `HKEY_LOCAL_MACHINE\SOFTWARE\wfwc`,
 which ordinary users cannot change;
 files with wfwc names written directly in `C:\ProgramData` by an ordinary user are ignored.
-Windows itself names `ProgramData` and Program Files through its known-folder calls,
-never through the `ProgramData` or `ProgramFiles` environment variables.
+Windows itself names `ProgramData`,
+Program Files and LocalAppData through its known-folder calls,
+never through environment variables;
+the take-over lookup and its lock check ask Windows for Program Files the same way.
 
 ## What the person can rely on
 
