@@ -68,7 +68,7 @@ open class MusicPlayerApplication : Application() {
                 expectedFailure,
             )
         }
-        // What:     `if (nativeLoaded) { startCacheService() }` creates the cache service right after the library loads.
+        // What:     `if (nativeLoaded) { startCacheService() }` creates the cache service after the library loads.
         // Why:      the cache unlocks and fills its gain table as early as the process allows, all on this worker.
         //
         // In TS you'd write (pseudocode):

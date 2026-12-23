@@ -270,7 +270,7 @@ object SessionStore {
         //   ? [prefs.getString("selected", null), prefs.getString("selected_display", null)]
         //   : [null, null];
         // ```
-        /** Legacy plaintext selected track and display path, or two nulls when a sealed selection exists or none is set. */
+        /** Legacy plaintext selected track and display path, or two nulls when sealed bytes exist or none is set. */
         val legacyPair: Pair<String?, String?> = if (sealedText == null) {
             preferences.getString(KEY_SELECTED, null) to preferences.getString(KEY_SELECTED_DISPLAY, null)
         } else {
@@ -344,7 +344,8 @@ object SessionStore {
      * @param opened plaintext bytes opened from the sealed selection, or null when none opened
      */
     internal fun withOpenedSelection(session: Session, opened: ByteArray?): Session {
-        // What:     `val pair = opened?.let(::parseSelection) ?: (null to null)` parses the selection or takes two nulls.
+        // What:     `val pair = opened?.let(::parseSelection) ?: (null to null)` parses the selection or takes two
+        //           nulls.
         // Why:      an unopened selection leaves the session without a selected track, as before.
         //
         // In TS you'd write (pseudocode):

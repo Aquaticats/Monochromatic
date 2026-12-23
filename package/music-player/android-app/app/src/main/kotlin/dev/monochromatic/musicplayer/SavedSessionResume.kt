@@ -406,7 +406,7 @@ class SavedSessionResume(
         /** Read of the saved session values and sealed selection bytes. */
         val read: StoredSessionRead = try {
             source.read()
-        } catch (failure: Exception) {
+        } catch (expectedFailure: Exception) {
             // What:     Log a failed preference read and answer nothing.
             // Why:      a failed read must not hang media3's future.
             //
@@ -414,7 +414,7 @@ class SavedSessionResume(
             // ```ts
             // console.warn(`[${TAG}] could not read the saved session`, failure); return Promise.resolve(NothingSaved);
             // ```
-            Log.w(TAG, "could not read the saved session", failure)
+            Log.w(TAG, "could not read the saved session", expectedFailure)
             result.set(Resumption.NothingSaved)
             return result
         }
@@ -438,7 +438,10 @@ class SavedSessionResume(
         // ```ts
         // waitScope.launch {
         //   let open = source.openNow(sealed);
-        //   if (open.kind === "locked") { log("play request waits ..."); open = await source.openAwaitingUnlock(sealed); }
+        //   if (open.kind === "locked") {
+        //     console.info(`[${TAG}] play request waits for the cached selection to unlock`);
+        //     open = await source.openAwaitingUnlock(sealed);
+        //   }
         //   onMain(() => result.set(applyOpen(read, open, startPlayback, number, epoch)));
         // };
         // ```
@@ -453,13 +456,14 @@ class SavedSessionResume(
             /** Opening answer before any wait for the unlock. */
             var open: SelectionOpen = try {
                 source.openNow(sealed)
-            } catch (failure: Exception) {
-                Log.w(TAG, "could not open the saved selection", failure)
+            } catch (expectedFailure: Exception) {
+                Log.w(TAG, "could not open the saved selection", expectedFailure)
                 SelectionOpen.Unusable
             }
             // What:     `if (open is SelectionOpen.Locked) { Log.i(...); open = source.openAwaitingUnlock(sealed) }`
             //           waits for the unlock only when the selection is locked.
-            // Why:      the wait ends when the cache unlocks or the keystore gives its final answer or retry window end.
+            // Why:      the wait ends when the cache unlocks or the keystore gives its final answer or retry window
+            //           ends.
             //
             // In TS you'd write (pseudocode):
             // ```ts
@@ -472,8 +476,8 @@ class SavedSessionResume(
                 Log.i(TAG, "play request waits for the cached selection to unlock")
                 open = try {
                     source.openAwaitingUnlock(sealed)
-                } catch (failure: Exception) {
-                    Log.w(TAG, "could not open the saved selection while waiting", failure)
+                } catch (expectedFailure: Exception) {
+                    Log.w(TAG, "could not open the saved selection while waiting", expectedFailure)
                     SelectionOpen.Unusable
                 }
             }
@@ -532,7 +536,9 @@ class SavedSessionResume(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (number !== requestNumbers.get() || epoch !== controller.requestNumber) { log("superseded"); return NothingSaved; }
+        // if (number !== requestNumbers.get() || epoch !== controller.requestNumber) {
+        //   log("superseded"); return NothingSaved;
+        // }
         // ```
         if (number != requestNumbers.get() || epoch != controller.requestNumber) {
             Log.i(TAG, "play request superseded while waiting for the cached selection")
@@ -590,7 +596,7 @@ class SavedSessionResume(
     // ```ts
     // function deliver(session: Session, startPlayback: boolean): Resumption { /* resumptionFor, log, resumeTrack */ }
     // ```
-    /** Applies the pure resumption rule to [session], logs the line for each case, and restores the track when asked. */
+    /** Applies the pure resumption rule to [session], logs each case, and restores the track when asked. */
     private fun deliver(
         session: Session,
         startPlayback: Boolean,

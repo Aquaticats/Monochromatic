@@ -952,7 +952,8 @@ class PlaybackService : MediaSessionService() {
         } else {
             KeystoreNotices.folderOpened()
         }
-        // What:     `val read: StoredSessionRead = SessionStore.read(this)` reads the persisted session's plain values and
+        // What:     `val read: StoredSessionRead = SessionStore.read(this)` reads the persisted session's plain
+        //           values and
         //           its sealed selection bytes, synchronously on the main thread, without opening the sealed bytes.
         // Why:      the saved settings apply before any repaint, while the selection opens off the main thread so a
         //           locked cache neither blocks the main thread nor looks like a store with nothing saved.
@@ -1022,7 +1023,8 @@ class PlaybackService : MediaSessionService() {
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const opening = read.sealedSelection === null ? null : async(Dispatchers.IO, () => sessionForLoad(read, ...));
+            // const opening = read.sealedSelection === null ? null
+            //   : async(Dispatchers.IO, () => sessionForLoad(read, ...));
             // ```
             /** Deferred session as the cache opens it, or null when the store keeps no sealed selection. */
             val opening: Deferred<SessionForLoad>? = if (read.sealedSelection != null) {
@@ -1087,13 +1089,15 @@ class PlaybackService : MediaSessionService() {
             // ```ts
             // const result = this.controller.finishLoad(tracks, session);
             // ```
-            // What:     `val resolved: SessionForLoad = opening?.await() ?: SessionForLoad(session, false, false)` waits
+            // What:     `val resolved: SessionForLoad = opening?.await() ?: SessionForLoad(session, false, false)`
+            //           waits
             //           for the selection's opening answer and records whether the cache stayed locked.
             // Why:      a locked cache keeps the stored selection saved instead of overwriting it with none.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const resolved = opening === null ? { session, selectionLocked: false, selectionUnusable: false } : await opening;
+            // const resolved = opening === null ? { session, selectionLocked: false,
+            //   selectionUnusable: false } : await opening;
             // selectionStayedLocked = resolved.selectionLocked;
             // ```
             /** Session to restore, with whether its selection stayed locked or could not be opened. */
@@ -1560,7 +1564,8 @@ class PlaybackService : MediaSessionService() {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // SessionStore.save(this, this.controller.currentSession(), { keepLockedSelection: this.selectionStayedLocked });
+        // SessionStore.save(this, this.controller.currentSession(),
+        //   { keepLockedSelection: this.selectionStayedLocked });
         // ```
         SessionStore.save(this, controller.currentSession(), keepLockedSelection = selectionStayedLocked)
     }

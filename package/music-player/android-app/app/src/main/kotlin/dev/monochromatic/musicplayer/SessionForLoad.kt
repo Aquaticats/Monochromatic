@@ -52,7 +52,8 @@ internal suspend fun sessionForLoad(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (read.sealedSelection === null) return { session: read.session, selectionLocked: false, selectionUnusable: false };
+    // if (read.sealedSelection === null)
+    //   return { session: read.session, selectionLocked: false, selectionUnusable: false };
     // ```
     /** Sealed selection bytes the store holds. */
     val sealed: ByteArray = read.sealedSelection
@@ -81,7 +82,9 @@ internal suspend fun sessionForLoad(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (open.kind === "opened") return { session: withOpenedSelection(read.session, open.plaintext), selectionLocked: false, selectionUnusable: false };
+    // if (open.kind === "opened")
+    //   return { session: withOpenedSelection(read.session, open.plaintext), selectionLocked: false,
+    //     selectionUnusable: false };
     // if (open.kind === "locked") return { session: read.session, selectionLocked: true, selectionUnusable: false };
     // return { session: read.session, selectionLocked: false, selectionUnusable: true };
     // ```

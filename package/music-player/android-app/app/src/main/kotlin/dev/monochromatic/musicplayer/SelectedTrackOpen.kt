@@ -117,10 +117,11 @@ sealed interface SelectionOpen {
 //   awaitingUnlockBlocking: (context, sealed) => openSelectionAwaitingUnlockThroughNative(context, sealed),
 // };
 // ```
+/** Holds the two opening functions host tests may replace with scripted answers. */
 internal object SelectionOpenCalls {
     /** Opens sealed bytes at once without waiting for unlock; production calls the native cache service. */
     @Volatile
-    internal var now: (Context, ByteArray) -> SelectionOpen = ::openSelectionNowThroughNative
+    internal var now: (Context, ByteArray) -> SelectionOpen = { _, sealed -> openSelectionNowThroughNative(sealed) }
 
     /** Opens sealed bytes on a worker thread, waiting for unlock; production calls the native cache service. */
     @Volatile
@@ -178,7 +179,6 @@ internal suspend fun openSelectionAwaitingUnlock(
 // ```
 /** Opens [sealed] through the existing native service handle, reporting a not-yet-created service as locked. */
 private fun openSelectionNowThroughNative(
-    context: Context,
     sealed: ByteArray,
 ): SelectionOpen {
     // What:     `val h: Long = TruePeakGain.currentHandle()` reads the existing handle without creating the service.
@@ -188,6 +188,7 @@ private fun openSelectionNowThroughNative(
     // ```ts
     // const h = TruePeakGain.currentHandle();
     // ```
+    /** Shared native service handle as it existed at this call, or zero when not created yet. */
     val h: Long = TruePeakGain.currentHandle()
     // What:     `if (h == 0L) return SelectionOpen.Locked` reports a cache that is not there yet as locked for now.
     // Why:      the caller waits for the service to start and unlock instead of forgetting the saved selection.
@@ -206,6 +207,7 @@ private fun openSelectionNowThroughNative(
     // ```ts
     // const tagged = NativeBridge.nativeOpenSelectedState(h, sealed, false);
     // ```
+    /** Tagged three-way answer bytes from the native open call, or null when the call returned nothing. */
     val tagged: ByteArray? = NativeBridge.nativeOpenSelectedState(
         handle = h,
         sealed = sealed,
@@ -245,13 +247,17 @@ private fun openSelectionAwaitingUnlockThroughNative(
     // ```ts
     // const h = TruePeakGain.handle(context);
     // ```
+    /** Shared native service handle this waiting open uses, or zero when creation failed. */
     val h: Long = TruePeakGain.handle(context)
     // What:     `if (h == 0L) { Log.w(...); return SelectionOpen.Unusable }` handles a service that cannot exist.
     // Why:      the caller must end instead of waiting for an answer no service will send.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (h === 0n) { console.warn("cache service could not be created while waiting for the saved selection"); return { kind: "unusable" }; }
+    // if (h === 0n) {
+    //   console.warn("cache service could not be created while waiting for the saved selection");
+    //   return { kind: "unusable" };
+    // }
     // ```
     if (h == 0L) {
         Log.w(TAG, "cache service could not be created while waiting for the saved selection")
@@ -264,6 +270,7 @@ private fun openSelectionAwaitingUnlockThroughNative(
     // ```ts
     // const tagged = NativeBridge.nativeOpenSelectedState(h, sealed, true);
     // ```
+    /** Tagged three-way answer bytes from the native waiting open, or null when the call returned nothing. */
     val tagged: ByteArray? = NativeBridge.nativeOpenSelectedState(
         handle = h,
         sealed = sealed,
@@ -302,13 +309,17 @@ private fun decodeSelectedOpen(
     // ```ts
     // const bytes = tagged ?? new Uint8Array(0);
     // ```
+    /** Tagged answer bytes, or an empty array when the native call returned nothing. */
     val bytes: ByteArray = tagged ?: ByteArray(0)
     // What:     `if (bytes.isEmpty()) { Log.w(...); return SelectionOpen.Unusable }` answers a missing reply.
     // Why:      a JNI failure opens nothing, and the warning names the service rather than a track.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (bytes.length === 0) { console.warn("cache service returned no selected-track answer"); return { kind: "unusable" }; }
+    // if (bytes.length === 0) {
+    //   console.warn("cache service returned no selected-track answer");
+    //   return { kind: "unusable" };
+    // }
     // ```
     if (bytes.isEmpty()) {
         Log.w(TAG, "cache service returned no selected-track answer")

@@ -361,9 +361,11 @@ class PeakSweepService : Service() {
             val sourceReadable: Boolean = hasAudioPermission(context) || LibraryRoot.heldRoot(context) != null
             /** Read of the stored sweep ledger, which is locked when the cache stayed locked. */
             val ledgerRead: SweepLedgerRead = readSweepLedger(context)
-            // What:     `val ledger: SweepLedger = ledgerRead.ledgerOrNull() ?: run { Log.i(...); return }` stops starting
+            // What:     `val ledger: SweepLedger = ledgerRead.ledgerOrNull() ?: run { Log.i(...); return }`
+            //           stops starting
             //           a sweep when the cache stayed locked.
-            // Why:      planning from an empty ledger would treat every track as new and later overwrite the stored ledger.
+            // Why:      planning from an empty ledger would treat every track as new and later overwrite the stored
+            //           ledger.
             //
             // In TS you'd write (pseudocode):
             // ```ts

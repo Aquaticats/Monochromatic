@@ -916,7 +916,8 @@ class RustEngine(context: Context) : AudioEngine {
     //           the main thread and posts the answer back to the main thread.
     // Why:      The lookup runs concurrent with the descriptor open, so an answer that arrives before the native
     //           load becomes that load's starting gain; a later answer is queued for the loaded track through the
-    //           engine's command queue. It runs on the IO pool because its native call may wait for the cache to unlock.
+    //           engine's command queue. It runs on the IO pool because its native call may wait for the cache to
+    //           unlock.
     //
     // In TS you'd write (pseudocode):
     // ```ts

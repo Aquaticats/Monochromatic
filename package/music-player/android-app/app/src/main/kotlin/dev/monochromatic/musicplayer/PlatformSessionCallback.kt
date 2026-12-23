@@ -297,8 +297,8 @@ class PlatformSessionCallback(private val savedSession: SavedSessionResumption) 
         // console.info(`[${TAG}] onPlaybackResumption playback=${isForPlayback}`);
         // ```
         Log.i(TAG, "onPlaybackResumption playback=$isForPlayback")
-        // What:     `Futures.transform(answerFuture, Function { answer -> startPositionFor(answer) }, directExecutor())`
-        //           turns the future answer into media3's item list when it completes.
+        // What:     `Futures.transform(answerFuture, Function { answer -> startPositionFor(answer) },
+        //           directExecutor())` turns the future answer into media3's item list when it completes.
         // Why:      media3 waits for the item list, so the wait for a locked cache passes through this future.
         //
         // In TS you'd write (pseudocode):
@@ -323,7 +323,8 @@ class PlatformSessionCallback(private val savedSession: SavedSessionResumption) 
 // In TS you'd write (pseudocode):
 // ```ts
 // function mediaItemsForResumption(answer: Resumption) {
-//   return answer.kind === "resume" ? startPositionFor(answer) : { mediaItems: [markerItem], startIndex: 0, startPositionMs: 0 };
+//   return answer.kind === "resume" ? startPositionFor(answer)
+//     : { mediaItems: [markerItem], startIndex: 0, startPositionMs: 0 };
 // }
 // ```
 @OptIn(UnstableApi::class)

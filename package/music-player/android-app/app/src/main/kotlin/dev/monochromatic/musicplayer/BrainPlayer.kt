@@ -621,7 +621,8 @@ class BrainPlayer(
 
     // What:     `private var ignorePlayAfterNoResumption: Boolean = false` records that the offered playlist was the
     //           marker item of an empty resumption, so the play media3 sends right after it must not start anything.
-    // Why:      a saved-session resume that was superseded or resumed nothing still gets a `play()` from media3; a pause
+    // Why:      a saved-session resume that was superseded or resumed nothing still gets a `play()` from media3;
+    //           a pause
     //           or tap that arrived while the resume waited must win over that play.
     //
     // In TS you'd write (pseudocode):
