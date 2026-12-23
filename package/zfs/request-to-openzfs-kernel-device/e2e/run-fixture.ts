@@ -22,6 +22,7 @@
 //          zfs-attach-pool|zfs-attach-arm|zfs-gate-arm|zfs-gate-version-arm|zfs-gate-change-arm|
 //          zfs-protocol-pool|zfs-protocol-arm|zfs-protocol-teardown|zfs-protocol-record|
 //          zfs-batch-pool|zfs-batch-arm|zfs-batch-teardown|zfs-batch-record|
+//          zfs-sweep-pool|zfs-sweep-arm|
 //          zfs-add-build|zfs-add-pool|zfs-add-arm|zfs-add-arm-account|zfs-add-boot-before|zfs-add-boot-reboot|
 //          zfs-add-boot-plant|zfs-add-boot-after|zfs-add-power-before|zfs-add-power-after|zfs-add-log-draft-before|
 //          zfs-add-log-draft-after|zfs-add-teardown|zfs-add-record|zfs-add>
@@ -29,9 +30,10 @@
 //          [--add-tests-build-dir <dir>]
 //          --backend <beam|gcloud|libvirt|local-beam-gcloud|ovh> [--guest-image <name>] [--image <template>]
 //          [--vcpus <count>] [--memory <gib>] [--kernel-release <release>]
-// `--add-tests-build-dir` names the directory `zfs-add-build` writes the wrapper and its add test program into, built
-// once in an Ubuntu 24.04 container; every `zfs-add-*` arm step reads that directory and runs the nextest archive
-// without a compiler in the guest. A run that names no build keeps building inside the guest.
+// `--add-tests-build-dir` names the directory `zfs-add-build` writes the wrapper and its `native_binary` test program
+// into, built once in an Ubuntu 24.04 container; every `zfs-add-*` and `zfs-sweep-*` arm step reads that directory and
+// runs the nextest archive without a compiler in the guest. A run that names no build keeps building inside the guest
+// for the add arms.
 // The backend comes from one place (e2e/guest-backend.ts): `--backend`, then the
 // `MVM_BACKEND` environment variable `mvm` itself reads; a run that names neither is refused
 // there, before any step reaches a guest. A step whose
@@ -109,8 +111,12 @@ import {
   addPool,
   batchPool,
   removeGuestPool,
+  sweepPool,
 } from './fixture.remove-the-guests-own-pool.ts';
 import { batchTestSteps, } from './fixture.run-the-zfs-snapshot-batch-tests.ts';
+import {
+  sweepTestSteps,
+} from './fixture.run-the-zfs-sweep-guest-tests.ts';
 import {
   ubuntuGuestBtfLines,
   ubuntuGuestBuildLines,
@@ -787,8 +793,7 @@ function step3Environment(options: Options): string {
 
  @returns shell lines checking the expected module before the first pool command
  */
-function worktreeAddModuleStep(options: Options,): readonly string[] {
-  const label = 'step 10';
+function worktreeAddModuleStep(options: Options, label: string = 'step 10',): readonly string[] {
   if (options.image !== undefined)
     return loadTheTemplateModuleStep({ label, release: OPENZFS_RELEASE, },);
   return loadTheBuiltModuleStep({ label, },);
@@ -1782,9 +1787,11 @@ function buildZfsAddTestsOutsideTheGuest(options: Options,): void {
 
  @param options - guest, backend and the prebuilt build folder
 
+ @param logPrefix - the prefix of the three install logs this step writes
+
  @throws Error when the build folder is incomplete or the guest install fails
  */
-function installZfsAddTestsBuild(options: Options,): void {
+function installZfsAddTestsBuild(options: Options, logPrefix: string = 'step10',): void {
   /**
    The host build folder named on the command line.
    */
@@ -1805,7 +1812,7 @@ function installZfsAddTestsBuild(options: Options,): void {
   const installed = guestCapture({
     options,
     script: zfsAddTestsGuestInstalledDigestScript(),
-    log: 'step10-add-tests-check.log',
+    log: `${logPrefix}-add-tests-check.log`,
     timeout: RECORD_TIMEOUT_MS,
   },)
     .trim();
@@ -1816,7 +1823,7 @@ function installZfsAddTestsBuild(options: Options,): void {
       options,
       command: 'mvm',
       args: [...options.backend.mvmArgumentWords, 'push', options.name, file.localPath, options.backend.pushDestinationOf(file.sharedName),],
-      log: `step10-add-tests-push-${file.sharedName.replaceAll('.', '-')}.log`,
+      log: `${logPrefix}-add-tests-push-${file.sharedName.replaceAll('.', '-')}.log`,
       timeoutMs: ZFS_ADD_TESTS_PUSH_TIMEOUT_MS,
     },);
   }
@@ -1827,7 +1834,7 @@ function installZfsAddTestsBuild(options: Options,): void {
       digest,
     },)
       .join('\n',),
-    log: 'step10-add-tests-install.log',
+    log: `${logPrefix}-add-tests-install.log`,
     timeout: RECORD_TIMEOUT_MS,
   },);
 }
@@ -2678,6 +2685,65 @@ function step16(options: Options): void {
 
 //endregion The step 16 arm: the snapshot batch over a real clone
 
+//region The root sweep's guest tests on a prepared pool
+
+/** The sweep tests' checkout path, which the recipe makes as an empty folder each pool step. */
+const SWEEP_CHECKOUT_PATH = '/root/sweep-checkout';
+
+/** The environment the sweep tests read inside the guest. */
+function sweepGuestEnvironment(options: Options): string {
+  return `CLI_GIT_ZFS_SWEEP_GUEST=${options.backend.hostnameOf(options.name)} ` +
+    `CLI_GIT_ZFS_SWEEP_POOL=${sweepPool.pool} ` +
+    `CLI_GIT_ZFS_SWEEP_SBIN=${OPENZFS_PREFIX}/sbin ` +
+    `CLI_GIT_ZFS_SWEEP_CHECKOUT=${SWEEP_CHECKOUT_PATH}`;
+}
+
+/**
+ Make the plain pool the root sweep's guest tests build their encrypted and plain layouts on.
+ The tests make and destroy their own datasets below it; this step only removes any earlier fixture and makes the pool.
+ */
+function sweepGuestPool(options: Options): void {
+  const script = [
+    'set -eu',
+    `export ${STEP10_OPENZFS_PREBUILT}`,
+    ...worktreeAddModuleStep(options, 'step 8 sweep',),
+    ...removeGuestPool(sweepPool,),
+    `mkdir --parents ${sweepPool.root}`,
+    `chmod 0755 ${sweepPool.root}`,
+    `truncate --size 1G ${sweepPool.root}/pool.img`,
+    `zpool create -f -O mountpoint=none ${sweepPool.pool} ${sweepPool.root}/pool.img`,
+    `rm --recursive --force ${SWEEP_CHECKOUT_PATH} /root/sweep-encrypted-checkout /root/sweep-stale-checkout /root/sweep-slot-files-checkout /root/sweep-test-fixtures`,
+    `mkdir --parents ${SWEEP_CHECKOUT_PATH}`,
+    'rm --force /var/lib/git-policy-cli-second-pool.img',
+    'rm --recursive --force /var/lib/second-checkout /etc/monochromatic-git-policy-cli /var/lib/monochromatic-git-policy-cli /run/git-worktree-clone-mount-probe /run/git-worktree-clone-mount-results',
+    `zfs list -o name,mountpoint,mounted,canmount -r ${sweepPool.pool}`,
+  ].join('\n');
+  guest({ options, script, log: 'step8-sweep-pool.log', timeout: RECORD_TIMEOUT_MS });
+}
+
+/**
+ Install the prebuilt wrapper and test archive and run every `zfs_sweep_guest` test on the prepared pool.
+ The step refuses a run that names no build folder, because `prepare-zfs` leaves no Rust toolchain in the guest.
+ */
+function sweepGuestArm(options: Options): void {
+  if (options.addTestsBuildDir === undefined)
+    throw new Error(`step 'zfs-sweep-arm' needs --add-tests-build-dir <directory> holding the build 'zfs-add-build' wrote`);
+  installZfsAddTestsBuild(options, 'step8-sweep',);
+  const runner = zfsAddTestsNextestRunCommand();
+  const script = [
+    'set -eu',
+    `cd ${ZFS_ADD_TESTS_GUEST_FOLDER}/${ZFS_ADD_TESTS_WORKSPACE_NAME}`,
+    'export HOME=/root',
+    `export ${STEP10_OPENZFS_PREBUILT}`,
+    `export ${sweepGuestEnvironment(options)}`,
+    'export CLI_GIT_TEST_ROOT=/root/sweep-test-fixtures',
+    ...sweepTestSteps(runner,),
+  ].join('\n');
+  guest({ options, script, log: 'step8-sweep-suite.log', timeout: SUITE_TIMEOUT_MS });
+}
+
+//endregion The root sweep's guest tests on a prepared pool
+
 /**
  The arguments selecting this guest and its work.
  */
@@ -2735,6 +2801,15 @@ const step16Steps: Record<string, (checked: Options) => void> = {
   'zfs-batch-record': step16Record,
 };
 /**
+ The root sweep's guest test steps, in one place of their own so a branch that adds other steps merges beside it.
+ `zfs-sweep-pool` makes the plain pool the tests build their layouts on, and `zfs-sweep-arm` installs the prebuilt
+ archive and runs every `zfs_sweep_guest` test against it.
+ */
+const sweepSteps: Record<string, (checked: Options) => void> = {
+  'zfs-sweep-pool': sweepGuestPool,
+  'zfs-sweep-arm': sweepGuestArm,
+};
+/**
  Select every step through the same list.
  A Map also keeps inherited names such as constructor out of the command line.
  */
@@ -2744,6 +2819,7 @@ const commands: ReadonlyMap<string, (checked: Options) => void> = new Map(Object
   ...gateSteps,
   ...step7Steps,
   ...step16Steps,
+  ...sweepSteps,
   'zfs-add-build': buildZfsAddTestsOutsideTheGuest,
   'zfs-add': step10,
   'zfs-add-arm': step10Arms,
