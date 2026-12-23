@@ -597,8 +597,7 @@ fn break_long_path_line(
         let piece: &str = &path[start..end];
         let piece_width: usize = display_width(piece);
         if current_width > 0 && current_width + piece_width > max_text {
-            chunks.push(current);
-            current.clear();
+            chunks.push(std::mem::take(&mut current));
             current_width = 0;
         }
         current.push_str(piece);
@@ -609,8 +608,7 @@ fn break_long_path_line(
         let piece: &str = &path[start..];
         let piece_width: usize = display_width(piece);
         if current_width > 0 && current_width + piece_width > max_text {
-            chunks.push(current);
-            current.clear();
+            chunks.push(std::mem::take(&mut current));
         }
         current.push_str(piece);
     }
