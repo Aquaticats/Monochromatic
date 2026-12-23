@@ -218,7 +218,7 @@ fun readOnlyFolderNotice(
         ReadOnlyFolderSituation.SHARED_FOLDER -> ReadOnlyFolderNotice(
             situation = situation,
             title = "This shared folder is read-only for you.",
-            body = "Track levels and your place stay in this app, on this computer. " +
+            body = "Track levels and your place stay in this app, on this phone. " +
                 "If whoever shares it lets you add files, the levels are kept with the music, " +
                 "for everyone who plays from it.",
             isChange = false,

@@ -1071,9 +1071,13 @@ The player screen draws it in two placements through the optional parameters of 
 while `OVER_LIST_END` floats it over the end of the list,
 above the player's controls,
 without resizing the list.
+The list then keeps as much room at its end as the notice covers,
+so the last track can be scrolled clear of it and played.
 Nothing in the app opens the notice yet;
 the only entries that show it are `ReadOnlyFolderNoticeWiringTest` and the preview parameters of `playerContent`.
-Settings shows one line with the notice's title and the same link while it is true.
+Settings shows one line with the notice's title and the same link while it is true,
+on a neutral surface and in normal weight,
+because it is information and no setting.
 `ReadOnlyFolderNoticeTest` compares every Android text,
 change flag and address with the design,
 and `ReadOnlyFolderNoticeWiringTest` renders both placements and the Settings line under Robolectric,

@@ -114,6 +114,33 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 
+// What:     `import androidx.compose.runtime.MutableIntState` is a cell that holds one whole number and redraws its readers.
+// Why:      The measured height of the notice is such a number.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type MutableIntState = { intValue: number };
+// ```
+import androidx.compose.runtime.MutableIntState
+
+// What:     `import androidx.compose.runtime.mutableIntStateOf` makes such a cell with its first value.
+// Why:      The height is not known before the notice was laid out once.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const [height, setHeight] = useState(0);
+// ```
+import androidx.compose.runtime.mutableIntStateOf
+
+// What:     `import androidx.compose.runtime.remember` keeps a value from one drawing to the next.
+// Why:      The measured height must outlive the drawing that measured it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // useState and useRef keep their value the same way
+// ```
+import androidx.compose.runtime.remember
+
 // What:     `import androidx.compose.ui.Modifier` is the chain that sizes, paints, and places each pane.
 // Why:      Every composable here takes a modifier, and the panes set their size and background through it.
 //
@@ -149,6 +176,15 @@ import androidx.compose.ui.unit.dp
 // ```ts
 // import type { PlayerContentModel } from "dev.monochromatic.musicplayer/core/PlayerContentModel";
 // ```
+// What:     `import androidx.compose.ui.layout.onSizeChanged` calls back with the size an element was given.
+// Why:      The list has to know how much of its end the notice covers.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// new ResizeObserver(([entry]) => setHeight(entry.contentRect.height));
+// ```
+import androidx.compose.ui.layout.onSizeChanged
+
 import androidx.compose.ui.platform.LocalDensity
 import dev.monochromatic.musicplayer.core.CREASE_FLOOR_WIDTH_PX
 import dev.monochromatic.musicplayer.core.PlayerContentModel
@@ -586,21 +622,25 @@ private fun trackListArea(
     // In TS you'd write (pseudocode):
     // ```ts
     // return <Box style={modifier}>
-    //   <TrackListPane style={{ fill: "100%" }} />
+    //   <TrackListPane roomAtEnd={noticeHeight} style={{ fill: "100%" }} />
     //   <div style={{ position: "absolute", bottom: 16, left: 16, right: 16 }}>
     //     <ReadOnlyFolderNotice ... />
     //   </div>
     // </Box>;
     // ```
+    /** Height in pixels that the notice and its margins cover at the list's end, or zero before the first layout. */
+    val coveredHeightPx: MutableIntState = remember { mutableIntStateOf(0) }
     Box(modifier = modifier.fillMaxWidth()) {
         trackListPane(
             entries = entries,
             onPlay = onPlay,
+            roomAtEnd = with(LocalDensity.current) { coveredHeightPx.intValue.toDp() },
             modifier = Modifier.fillMaxSize(),
         )
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
+                .onSizeChanged { size -> coveredHeightPx.intValue = size.height }
                 .padding(READ_ONLY_FOLDER_NOTICE_EDGE_INSET),
         ) {
             readOnlyFolderNotice(

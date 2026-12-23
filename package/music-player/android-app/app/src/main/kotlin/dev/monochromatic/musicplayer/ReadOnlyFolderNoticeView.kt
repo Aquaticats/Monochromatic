@@ -133,8 +133,19 @@ internal val READ_ONLY_FOLDER_NOTICE_EDGE_INSET: Dp = 16.dp
 // ```ts
 // const READ_ONLY_FOLDER_NOTICE_PADDING = 16;
 // ```
-/** Padding between the notice's surface edge and its text and actions. */
+/** Padding between the notice's surface edge and its text. */
 internal val READ_ONLY_FOLDER_NOTICE_PADDING: Dp = 16.dp
+
+// What:     `internal val READ_ONLY_FOLDER_NOTICE_PADDING_BELOW_ACTIONS: Dp = 8.dp` is the padding under the actions.
+// Why:      A 48 dp action has empty room of its own above and below its word. With the full padding below it, the
+//           notice looked empty at its end, so this one is smaller and the two ends look alike.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const READ_ONLY_FOLDER_NOTICE_PADDING_BELOW_ACTIONS = 8;
+// ```
+/** Padding between the notice's actions, which have empty room of their own, and its lower edge. */
+internal val READ_ONLY_FOLDER_NOTICE_PADDING_BELOW_ACTIONS: Dp = 8.dp
 
 // What:     `internal val READ_ONLY_FOLDER_NOTICE_ACTION_TARGET: Dp = 48.dp` is the smallest width
 //           and height of OK and Learn more.
@@ -309,14 +320,19 @@ fun readOnlyFolderNotice(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // <div style={{ display: "flex", flexDirection: "column", padding: 16 }}>
+        // <div style={{ display: "flex", flexDirection: "column", padding: "16px 16px 8px" }}>
         //   <strong>{notice.title}</strong>
         //   <p>{notice.body}</p>
         //   <div style={{ display: "flex", justifyContent: "flex-end" }}>...</div>
         // </div>
         // ```
         Column(
-            modifier = Modifier.padding(READ_ONLY_FOLDER_NOTICE_PADDING),
+            modifier = Modifier.padding(
+                start = READ_ONLY_FOLDER_NOTICE_PADDING,
+                end = READ_ONLY_FOLDER_NOTICE_PADDING,
+                top = READ_ONLY_FOLDER_NOTICE_PADDING,
+                bottom = READ_ONLY_FOLDER_NOTICE_PADDING_BELOW_ACTIONS,
+            ),
         ) {
             // What:     `Text(notice.title, ...)` draws the bold first line with no line cap.
             // Why:      The design's first words must be readable whole at every window and text
@@ -472,13 +488,13 @@ internal fun settingsReadOnlyFolderNoticeRow(
     // ```
     /** Rounded corner shape of the Settings line. */
     val shape: RoundedCornerShape = RoundedCornerShape(SETTINGS_GROUP_RADIUS_DP.dp)
-    // What:     `Row(...)` draws the title and the Learn more action on the secondary container fill.
-    // Why:      The row states the situation without a warning sign or warning colour, and its
-    //           Learn more action keeps the 48 dp by 48 dp target.
+    // What:     `Row(...)` draws the title and the Learn more action on the notice's own neutral fill.
+    // Why:      The row states the situation without a warning sign or warning colour, and stays quieter than the
+    //           settings around it. Its Learn more action keeps the 48 dp by 48 dp target.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // <div style={{ display: "flex", alignItems: "center", background: scheme.secondaryContainer,
+    // <div style={{ display: "flex", alignItems: "center", background: scheme.surfaceContainerHigh,
     //   borderRadius: 16, padding: [12, 16] }}>
     //   <span style={{ flex: 1 }}>{notice.title}</span>
     //   <button style={{ minWidth: 48, minHeight: 48 }}
@@ -490,7 +506,7 @@ internal fun settingsReadOnlyFolderNoticeRow(
             .padding(horizontal = READ_ONLY_FOLDER_NOTICE_EDGE_INSET)
             .defaultMinSize(minHeight = READ_ONLY_FOLDER_NOTICE_ACTION_TARGET)
             .testTag(SETTINGS_READ_ONLY_FOLDER_NOTICE_TAG)
-            .background(color = MaterialTheme.colorScheme.secondaryContainer, shape = shape)
+            .background(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = shape)
             .padding(
                 start = READ_ONLY_FOLDER_NOTICE_EDGE_INSET,
                 end = 8.dp,
@@ -505,13 +521,12 @@ internal fun settingsReadOnlyFolderNoticeRow(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // <span style={{ flex: 1, fontWeight: "bold" }}>{notice.title}</span>
+        // <span style={{ flex: 1 }}>{notice.title}</span>
         // ```
         Text(
             text = notice.title,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Bold,
             modifier = Modifier.weight(1f).then(textBounds),
         )
         // What:     `Spacer(Modifier.width(8.dp))` separates the line's text from its action.

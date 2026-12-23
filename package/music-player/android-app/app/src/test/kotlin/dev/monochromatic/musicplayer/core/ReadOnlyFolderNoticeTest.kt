@@ -165,7 +165,7 @@ class ReadOnlyFolderNoticeTest {
         )
         assertEquals("This shared folder is read-only for you.", shared.title)
         assertEquals(
-            "Track levels and your place stay in this app, on this computer. " +
+            "Track levels and your place stay in this app, on this phone. " +
                 "If whoever shares it lets you add files, the levels are kept with the music, " +
                 "for everyone who plays from it.",
             shared.body,

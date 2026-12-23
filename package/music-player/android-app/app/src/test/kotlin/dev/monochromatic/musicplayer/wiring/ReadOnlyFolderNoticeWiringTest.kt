@@ -50,6 +50,15 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+
+// What:     `import androidx.compose.ui.test.performScrollToIndex` scrolls a list until the row of a position shows.
+// Why:      The last row starts below the window.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// await list.scrollToIndex(8);
+// ```
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
@@ -137,6 +146,16 @@ private const val BUILD_VERSION: String = "0.1.21"
 // ```
 /** Largest system text scale the notice's whole readability is checked at. */
 private const val LARGE_TEXT_SCALE: Float = 2f
+
+// What:     `private const val PAGE_TRACK_COUNT: Int = 9` is how many tracks the invented folder has.
+// Why:      With a notice over its end the list is then longer than its window, so it has to scroll.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const PAGE_TRACK_COUNT = 9;
+// ```
+/** Count of tracks in the invented folder, enough to reach below a notice over the list's end. */
+private const val PAGE_TRACK_COUNT: Int = 9
 
 // What:     `private const val EDGE_SLACK_DP: Float = 0.5f` is the rounding slack for a dp edge.
 // Why:      A pixel boundary rounded to dp can differ by under one pixel.
@@ -259,7 +278,7 @@ class ReadOnlyFolderNoticeWiringTest {
                     ) {
                         Box(modifier = Modifier.fillMaxSize()) {
                             playerContent(
-                                model = screenModel(entries = flatPage(count = 9)),
+                                model = screenModel(entries = flatPage(count = PAGE_TRACK_COUNT)),
                                 pickerOpen = false,
                                 actions = screenActions(onPlay = { index -> playerPlaySink.value(index) }),
                                 readOnlyFolderNotice = playerNoticeState.value,
@@ -423,6 +442,39 @@ class ReadOnlyFolderNoticeWiringTest {
         composeTestRule.onNode(hasText(titleOf(0))).performClick()
         composeTestRule.waitForIdle()
         assertEquals("a row under the floating notice still reports its tap", listOf(libraryIndexOf(0)), taps)
+    }
+
+    /** The last track can be scrolled clear of the floating notice and played while the notice is open. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theLastTrackScrollsClearOfTheFloatingNotice() {
+        /** Notice the floating placement draws over the list's end. */
+        val notice: ReadOnlyFolderNotice = readOnlyFolderNotice(
+            situation = ReadOnlyFolderSituation.DRIVE_BECAME_READ_ONLY,
+            versionName = BUILD_VERSION,
+        )
+        /** Position of the last row of the page. */
+        val last: Int = PAGE_TRACK_COUNT - 1
+        /** Row taps the screen reports. */
+        val taps: MutableList<Int> = mutableListOf()
+        showPlayer(
+            notice = notice,
+            placement = ReadOnlyFolderNoticePlacement.OVER_LIST_END,
+            onPlay = { index -> taps += index },
+        )
+        composeTestRule.onNodeWithTag(TRACK_LIST_TAG).performScrollToIndex(last)
+        composeTestRule.waitForIdle()
+        /** Bounds of the last row, in dp. */
+        val row: DpRect = composeTestRule.onNode(hasText(titleOf(last))).getUnclippedBoundsInRoot()
+        /** Bounds of the notice surface, in dp. */
+        val surface: DpRect = composeTestRule.onNodeWithTag(READ_ONLY_FOLDER_NOTICE_TAG, useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        assertTrue(
+            "the last row ends above the notice: row bottom ${row.bottom} notice top ${surface.top}",
+            row.bottom.value <= surface.top.value + EDGE_SLACK_DP,
+        )
+        composeTestRule.onNode(hasText(titleOf(last))).performClick()
+        composeTestRule.waitForIdle()
+        assertEquals("the last row plays while the notice is open", listOf(libraryIndexOf(last)), taps)
     }
 
     /** Every placement shows the shortest and longest texts whole at the narrow cover and the largest text size. */
