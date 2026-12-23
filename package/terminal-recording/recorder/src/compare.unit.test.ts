@@ -18,6 +18,7 @@ import {
   LOG_FILE_MASK,
   parseCast,
   PROCESS_MASK,
+  SPAWN_ID_MASK,
   stagedCommandPositionMask,
   VERSION_MASK,
   type TextMask,
@@ -124,6 +125,11 @@ function maskCases(): readonly MaskCase[] {
       left: '/proc\tf-fsid_f700000000\truntime\tno fs-uuid: findmnt printed no UUID for this filesystem',
       right: '/proc\tf-fsid_1b00000000\truntime\tno fs-uuid: findmnt printed no UUID for this filesystem',
     },
+    {
+      mask: SPAWN_ID_MASK,
+      left: '{"spawnId":"11111111-1111-4111-8111-111111111111"}',
+      right: '{"spawnId":"22222222-2222-4222-8222-222222222222"}',
+    },
   ];
 }
 
@@ -193,8 +199,9 @@ await describe({
               'version',
               'process',
               'fs-id',
+              'spawn-id',
             ],);
-            expect(COMPARISON_MASKS,).toHaveLength(6,);
+            expect(COMPARISON_MASKS,).toHaveLength(7,);
           },
         },),
         ...maskCases().map(function makeMaskTest(entry,) {
@@ -331,6 +338,28 @@ await describe({
             for (const text of ['my-f-fsid_f700000000', 'xfs-uuid_1234', 'f-fsid_', 'F-FSID_f700000000']) {
               expect(FS_ID_MASK.apply(text,),).toBe(text,);
             }
+          },
+        },),
+        it({
+          name: 'masks generated spawn identifiers after their contexts and keeps the label',
+          fn: async () => {
+            const identifier = 'c68d140b-74e4-4445-aaa7-471588baa617';
+            expect(SPAWN_ID_MASK.apply(`{"spawnId":"${identifier}"}`),).toBe(
+              '{"spawnId":"<spawn-id>"}',
+            );
+            expect(SPAWN_ID_MASK.apply(`CLAUDE_SPAWN_ID=${identifier}`),).toBe(
+              'CLAUDE_SPAWN_ID=<spawn-id>',
+            );
+            expect(
+              SPAWN_ID_MASK.apply(`/home/recorder/.claude/spawn-results/spawns/${identifier}.json`),
+            ).toBe('/home/recorder/.claude/spawn-results/spawns/<spawn-id>.json');
+          },
+        },),
+        it({
+          name: 'leaves a UUID alone outside a spawn identifier context',
+          fn: async () => {
+            const text = 'drive uuid 1234abcd-0000-4000-8000-000000000001';
+            expect(SPAWN_ID_MASK.apply(text),).toBe(text,);
           },
         },),
         it({

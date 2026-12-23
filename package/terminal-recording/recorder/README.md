@@ -586,6 +586,11 @@ It then applies these declared masks to both sides:
   a mechanism name from `monochromatic-fs-id` and the value after its
   underscore replaced by `<fs-id>`,
   keeping the mechanism name.
+- `spawn-id`:
+  a generated spawn identifier after a `spawnId` field,
+  a `SPAWN_ID` setting such as `CLAUDE_SPAWN_ID=` or
+  the spawns folder path,
+  replaced by `<spawn-id>` while the label stays.
 - `staged-command-position`:
   line and column numbers in `<file>:<line>` or `<file>:<line>:<column>`,
   only after the path of a staged command file,
