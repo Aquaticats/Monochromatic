@@ -13,9 +13,6 @@
 import { execFile, } from 'node:child_process';
 import {
   mkdir,
-  mkdtemp,
-  realpath,
-  rm,
   writeFile,
 } from 'node:fs/promises';
 import { basename, join, } from 'node:path';
@@ -25,21 +22,21 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import {
-  fixtureGitEnvironment,
-  standingGitProgram,
-} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 import {
   ENTRIES_A_RUN_NEVER_WRITES,
   GitFolderAboveTheCheckoutError,
+  type CommandOutput,
+  type GitRunner,
   fileSystemOfARun,
   fileSystemPropertiesOf,
   foldersAToolMakesIn,
   gitFoldersOf,
   makeTheFoldersAToolMakesIn,
 } from '../dist/final/node/index.mjs';
-import { fixtureGit, } from './git-of-a-throwaway-repository-fixture.ts';
+import {
+  type ThrowawayGitFolder,
+  makeThrowawayGitFolder,
+} from './throwaway-git-folder-fixture.ts';
 
 /**
  `execFile` with a promise result, typed through Node's own adapter contract.
@@ -50,14 +47,6 @@ const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promis
  Runs a program without a shell and waits for it to end.
  */
 const execFileAsync: typeof execFile.__promisify__ = promisifyExecFile(execFile,);
-
-/**
- The variables git is asked with, so a fixture never waits for a prompt.
- */
-const GIT_ENVIRONMENT: Readonly<Record<string, string>> = {
-  GIT_ASKPASS: '',
-  GIT_TERMINAL_PROMPT: '0',
-};
 
 /**
  How long a real unit's command may run before systemd ends it: long enough for a commit on a loaded host (the old 30 s bound
@@ -93,55 +82,71 @@ function nextUnitNameOf(role: string,): string {
 }
 
 /**
- How this test asks git a question: the standing Git with the shared fixture environment, from the folder asked about.
+ Every folder fixture this test file has made, so a Git question asked in a folder finds the fixture that owns it.
  */
-const git = fixtureGit;
+const fixtures: ThrowawayGitFolder[] = [];
 
 /**
- A folder a test may write in, removed when the test ends.
- */
-type AThrowawayFolder = {
-  /**
-   The folder's path.
-   */
-  readonly path: string;
+ A folder a test may write in, with its own home and runtime directory, removed when the test ends along with every commit service
+ the wrapper started in it.
 
-  /**
-   Removes the folder and everything under it.
-   */
-  readonly [Symbol.asyncDispose]: () => Promise<void>;
-};
-
-/**
- A folder a test may write in, removed when the test ends.
-
- @returns the folder, whose path is its real path
+ @returns the folder fixture
 
  @example
  ```ts
  await using folder = await makeFolder();
  ```
  */
-async function makeFolder(): Promise<AThrowawayFolder> {
+async function makeFolder(): Promise<ThrowawayGitFolder> {
   /**
-   The folder's path, with symbolic links resolved so that Git's answers and this package's compare equal.
+   The folder fixture this test made.
    */
-  const path = await realpath(
-    await mkdtemp(join(scratchRoot(), 'pi-git-layout-',),),
-  );
-  return {
-    path,
-    async [Symbol.asyncDispose]() {
-      // A notice the wrapper's commit service writes into a fixture's Git directory can land while the folder is removed, so
-      // the removal is retried, as Node does for ENOTEMPTY when it is asked to.
-      await rm(path, {
-        recursive: true,
-        force: true,
-        maxRetries: 5,
-        retryDelay: 200,
-      },);
-    },
-  };
+  const fixture = await makeThrowawayGitFolder({ prefix: 'pi-git-layout-', },);
+  fixtures.push(fixture,);
+  return fixture;
+}
+
+/**
+ Finds the folder fixture a path lies in.
+
+ @param folder - a folder under one fixture made by {@link makeFolder}
+
+ @returns the fixture that owns it
+
+ @throws Error when no fixture this test file made holds the folder
+
+ @example
+ ```ts
+ const fixture = fixtureOwning('/fixture/checkout');
+ ```
+ */
+function fixtureOwning(folder: string,): ThrowawayGitFolder {
+  /**
+   The fixture whose root is the folder itself or holds it.
+   */
+  const owner = fixtures.find(function holdsFolder(fixture,) {
+    return (folder === fixture.path) || folder.startsWith(`${fixture.path}/`);
+  },);
+  if (owner === undefined) {
+    throw new Error(`no folder fixture of this test file holds ${folder}`,);
+  }
+  return owner;
+}
+
+/**
+ How this test asks git a question through the fixture that owns the folder.
+
+ @param request - the git words, the folder and any variables on top of the fixture's
+
+ @returns what git answered
+
+ @example
+ ```ts
+ const answered = await git({ folder: '/repo', words: ['status',], });
+ ```
+ */
+async function git(request: Parameters<GitRunner>[0],): Promise<CommandOutput> {
+  return await fixtureOwning(request.folder,).git(request,);
 }
 
 /**
@@ -163,13 +168,13 @@ function isAncestor({ folder, other, }: { readonly folder: string; readonly othe
 }
 
 /**
- Runs one git command in a folder and answers what it printed.
+ Runs one git command in a folder of a fixture and answers what it printed.
 
  @param folder - where git runs
 
  @param words - its arguments
 
- @param environment - variables it gets on top of this test's
+ @param environment - variables it gets on top of the fixture's
 
  @returns its standard output, trimmed
 
@@ -192,17 +197,14 @@ async function gitIn({
   /**
    What git answered.
    */
-  const answered = await execFileAsync(standingGitProgram, [...words,], {
-    cwd: folder,
-    env: {
-      ...fixtureGitEnvironment(),
-      ...GIT_ENVIRONMENT,
-      ...environment,
-    },
-    encoding: 'utf8',
-    timeout: 60_000,
-    killSignal: 'SIGKILL',
+  const answered = await fixtureOwning(folder,).git({
+    folder,
+    words,
+    environment,
   },);
+  if (answered.status !== 0) {
+    throw new Error(`git ${words.join(' ',)} in ${folder} ended with status ${String(answered.status,)}: ${answered.stderr}`,);
+  }
   return answered.stdout.trim();
 }
 
@@ -218,8 +220,8 @@ async function gitIn({
  */
 async function makeRepository({ folder, }: { readonly folder: string },): Promise<void> {
   await mkdir(folder, { recursive: true, },);
-  await gitIn({ folder, words: ['init', '--initial-branch=main',], });
-  await gitIn({ folder, words: ['-c', 'user.name=Disposable', '-c', 'user.email=disposable@example.invalid', 'commit', '--allow-empty', '--message', 'base',], });
+  await gitIn({ folder, words: ['init', '--initial-branch=main',], },);
+  await gitIn({ folder, words: ['-c', 'user.name=Disposable', '-c', 'user.email=disposable@example.invalid', 'commit', '--allow-empty', '--message', 'base',], },);
 }
 
 /**
@@ -428,6 +430,10 @@ async function inAUnitOfTheRun({
   readonly fileSystem: Awaited<ReturnType<typeof fileSystemOfARun>>;
   readonly words: readonly string[];
 },): Promise<{ readonly status: number; readonly output: string }> {
+  /**
+   The folder fixture whose root the unit's home is.
+   */
+  const fixture = fixtureOwning(home,);
   try {
     /**
      What the unit printed.
@@ -445,7 +451,9 @@ async function inAUnitOfTheRun({
       '--property=TasksMax=64',
       ...fileSystemPropertiesOf(fileSystem,),
       '--setenv=PATH=/usr/bin:/bin',
-      `--setenv=HOME=${home}`,
+      `--setenv=HOME=${fixture.home}`,
+      `--setenv=XDG_RUNTIME_DIR=${fixture.runtimeDirectory}`,
+      '--setenv=DBUS_SESSION_BUS_ADDRESS=',
       '--setenv=GIT_CONFIG_GLOBAL=/dev/null',
       '--setenv=GIT_CONFIG_NOSYSTEM=1',
       '--setenv=GIT_ASKPASS=',
@@ -660,7 +668,7 @@ await describe({
             try {
               await fileSystemOfARun({
                 git: async function answeredByThisTest(request,) {
-                  return await fixtureGit({
+                  return await fixtureOwning(request.folder,).git({
                     words: request.words,
                     folder: request.folder,
                     environment: { GIT_DIR: folder.path, },
