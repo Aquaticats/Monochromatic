@@ -1021,7 +1021,7 @@ class PlayerController(private val engine: AudioEngine) {
     // async reconcileFromScan(tracks: readonly Track[]): Promise<void> { /* compare, build off thread, install */ }
     // ```
     /** Reconciles with [tracks], building off the main thread and skipping the swap when nothing changed. */
-    suspend fun reconcileFromScan(tracks: List<Track>) {
+    suspend fun reconcileFromScan(tracks: List<Track>, followCurrent: Boolean = true) {
         /** URIs of the library now, read before the comparison runs on a worker thread. */
         val currentUris: List<String> = uris
         /** Raw display paths of the library now, read before the comparison runs on a worker thread. */
@@ -1033,10 +1033,18 @@ class PlayerController(private val engine: AudioEngine) {
             if (sameLibrary(tracks, currentUris, currentPaths)) null else buildLibrary(tracks, playingUri)
         }
         if (built == null) {
-            refresh(followCurrent = true)
-        } else {
-            reconcileBuilt(built, feedSearch = true)
+            // What:     `return` ends the reconcile without rebuilding the snapshot, so an unchanged library leaves the
+            //           screen exactly as it was.
+            // Why:      a foreground return or the unseen folder walk that found the same tracks must change nothing on
+            //           screen: no page move, no repaint and no session save.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return;
+            // ```
+            return
         }
+        reconcileBuilt(built, feedSearch = true, followCurrent = followCurrent)
     }
 
     // What:     `fun reconcileBuilt(built: BuiltLibrary, feedSearch: Boolean)` reconciles with a built library.
@@ -1050,7 +1058,7 @@ class PlayerController(private val engine: AudioEngine) {
     // }
     // ```
     /** Reconciles with a library that was built off the main thread; see [reconcileLibrary]. */
-    fun reconcileBuilt(built: BuiltLibrary, feedSearch: Boolean) {
+    fun reconcileBuilt(built: BuiltLibrary, feedSearch: Boolean, followCurrent: Boolean = true) {
         /** URI of the loaded track before the swap. */
         val playingUri: String? = loadedUri
         installParts(built)
@@ -1086,7 +1094,7 @@ class PlayerController(private val engine: AudioEngine) {
             forgetLoadedTrack()
             queue.clearSelection()
         }
-        refresh(followCurrent = true)
+        refresh(followCurrent = followCurrent)
     }
 
     // What:     `fun playIndex(index: Int) { ... }` declares a public method taking a

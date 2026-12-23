@@ -109,6 +109,8 @@ import android.util.Log
 // ```
 import dev.monochromatic.musicplayer.core.LibraryDeltaGate
 import dev.monochromatic.musicplayer.core.TrackSignatures
+import dev.monochromatic.musicplayer.core.wholeSecondMillis
+import dev.monochromatic.musicplayer.core.wholeSecondNanos
 
 // What:     `import dev.monochromatic.musicplayer.core.LIBRARY_BATCH_SIZE` imports the
 //           app's own top-level `Int` constant (the shared streaming threshold, around
@@ -647,7 +649,7 @@ object SafTreeSource {
             mimeType = cursor.getString(mimeColumn),
             size = size,
             modifiedMs = modifiedMs,
-            signature = TrackSignatures.signatureOf(sizeBytes = size, modifiedMs = modifiedMs),
+            signature = TrackSignatures.signatureOf(sizeBytes = size, modifiedMs = wholeSecondMillis(modifiedMs)),
         )
     }
 
@@ -656,7 +658,7 @@ object SafTreeSource {
      *
      * @param treeUri granted folder tree URI
      */
-    private fun treeFolderNameOf(treeUri: Uri): String {
+    internal fun treeFolderNameOf(treeUri: Uri): String {
         /** Document id naming the picked folder, for example `primary:Music/Albums`. */
         val documentId: String = DocumentsContract.getTreeDocumentId(treeUri)
         /** Path part below the volume prefix, trimmed of trailing separators. */
@@ -1021,7 +1023,7 @@ object SafTreeSource {
                                 folder = parentFolder,
                                 name = child.name,
                                 size = child.size,
-                                mtimeNs = child.modifiedMs * NANOS_PER_MILLI,
+                                mtimeNs = wholeSecondNanos(child.modifiedMs),
                                 unit = treeUri.toString(),
                             ),
                         )
