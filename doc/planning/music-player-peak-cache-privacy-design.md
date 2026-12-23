@@ -1587,13 +1587,27 @@ so the same switch re-measures everything.
 The same lock machinery over a folder's Opus files only,
 with salt `salt ^ 0x6f707573`,
 and member digest `XXH3-128(content ID u128 LE | size u64 LE | "opus-lock")`.
-Built from content IDs the cache already knows.
+Built from content IDs the cache already knows,
+and from nothing else:
+building or renewing a lock opens no music file.
+The owner,
+2026-12-23,
+after both apps had been found opening the library's files one by one to renew the locks
+(Android every Opus file,
+desktop every file):
+"That might have been a bad fix in the cache privacy section.
+It should never enumerate all files (or files of a kind) one by one during normal (non-big-lib switch,
+change) operation."
+So a start,
+a rescan or a listing where nothing or a few files changed opens at most the new and changed files,
+and those only when they are opened to be measured anyway.
 Opening reads the content IDs of a folder's Opus files (2 small reads each),
 deepest folders first,
 and stops at the first lock that opens.
 Ranking uses sizes alone,
-so a port could read only each lock's 10 candidates;
-the reference reads the whole folder.
+so the apps read only each lock's 10 candidates;
+the reference reads the whole folder,
+which the owner's rule rules out for them.
 Measured:
 about 10 files read where 9,846 tracks were re-measured before,
 for copies with new times and no keystore.
