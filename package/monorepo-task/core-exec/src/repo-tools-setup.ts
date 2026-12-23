@@ -200,7 +200,12 @@ async function installOneTool(
     archiveLabel: tool,
     // Zig's archive keeps `lib` beside `zig` and prints its version with the `version` subcommand rather than
     // `--version`, so its whole top folder stays together.
-    ...(tool === 'zig' ? { versionArguments: ['version',], extractWholeFolder: true, } : {}),
+    ...(tool === 'zig'
+      ? {
+        versionArguments: ['version',],
+        extractWholeFolder: true,
+      }
+      : {}),
   },);
   return binDirectory;
 }

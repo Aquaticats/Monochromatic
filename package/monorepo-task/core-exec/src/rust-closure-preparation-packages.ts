@@ -105,7 +105,8 @@ export async function prepareGhosttyOfflineInputs({
   /**
    The Zig version `zig` on `PATH` printed.
    */
-  const printedVersion = zigAnswer.stdout.trim();
+  const printedVersion = zigAnswer.stdout
+    .trim();
   if (printedVersion !== zigVersion) {
     throw new Error(`Preparing ${folder}: zig on PATH reports ${printedVersion === '' ? '(nothing)' : printedVersion}, but chromapm.lock.json pins ${zigVersion}. ${INSTALL_ZIG_HINT}`,);
   }
