@@ -7,6 +7,7 @@
 //!     so a folder rule that ignored links would cover nothing there.
 //!     But a link to `C:\Windows` in a blocked folder would block Windows' own programs,
 //!     and every program that may write to the folder can make such a link.
+//!     What was measured stands in `doc/decision/links-in-folders-are-followed.md`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
