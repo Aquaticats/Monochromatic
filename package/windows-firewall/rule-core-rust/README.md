@@ -47,7 +47,8 @@ The boot id grows by one on each restart and does not move with clock correction
 
 ## Which answers apply
 
-[`answers_for_file`](src/precedence.rs) returns every active answer for one present file.
+[`answers_for_program`](src/precedence.rs) returns every active answer for one program,
+with all places it is found in.
 Every program answer that matches its path,
 or follows its signed update,
 applies.
@@ -114,9 +115,12 @@ In that case the block is kept,
 the allow is not emitted,
 and the result names both rules in a `RuleConflict` for a screen to explain.
 The same real file found twice gives one rule.
-Two answers that reach one real file through different folders also decide together:
+All paths that lead to one real file are decided together.
+An answer about the program or about an inner folder then holds for all of them.
+Where two unrelated folders lead to it,
 a block wins over an allow,
-and the clash is returned as a `RuleConflict`.
+and the clash is returned as a `RuleConflict`
+([why](doc/decision/an-inner-folder-wins.md)).
 
 A program's unlimited allow inside a blocked folder replaces that file's folder block,
 so the program's own rule survives any number of later checks.
