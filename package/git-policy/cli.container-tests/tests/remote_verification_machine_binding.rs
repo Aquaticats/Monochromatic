@@ -405,11 +405,11 @@ git-policy rented machine: nothing of the prefix 'zh-' is left standing on the l
         gate_machine_kernel_line_of(release.as_str()),
         "git-policy rented gate: the machine boots kernel 7.0.0-28-generic, which is the kernel its containers run on and the one the gate's controls ask"
     );
-    let kernel_calls = read_calls(&kernel_paths);
-    assert_eq!(kernel_calls.len(), 1);
-    assert_eq!(kernel_calls[0]["program"], "mvm");
+    let ovh_kernel_calls = read_calls(&kernel_paths);
+    assert_eq!(ovh_kernel_calls.len(), 1);
+    assert_eq!(ovh_kernel_calls[0]["program"], "mvm");
     assert_eq!(
-        args_of(&kernel_calls[0]),
+        args_of(&ovh_kernel_calls[0]),
         vec![
             "--backend",
             "ovh",
@@ -525,12 +525,12 @@ git-policy rented machine: nothing of the prefix 'zh-' is left standing on the l
     assert_eq!(args_of(&beam_calls[0]), vec!["--backend", "beam", "list", "--prefix", "zb-"]);
     assert_eq!(beam_calls[1]["program"], "node");
     let beam_node_args: Vec<String> = args_of(&beam_calls[1]);
-    for pair in [["--vcpus", "4"], ["--memory", "16"]] {
-        let at: usize = beam_node_args
+    for beam_pair in [["--vcpus", "4"], ["--memory", "16"]] {
+        let beam_at: usize = beam_node_args
             .iter()
-            .position(|word| return word == pair[0])
+            .position(|word| return word == beam_pair[0])
             .expect("beam size word");
-        assert_eq!(beam_node_args.get(at.saturating_add(1)).map(String::as_str), Some(pair[1]));
+        assert_eq!(beam_node_args.get(beam_at.saturating_add(1)).map(String::as_str), Some(beam_pair[1]));
     }
     assert!(!beam_node_args.iter().any(|word| return word == "--guest-image"));
     assert!(!beam_node_args.iter().any(|word| return word == "--image"));
@@ -559,7 +559,7 @@ git-policy rented machine: nothing of the prefix 'zh-' is left standing on the l
             )]),
         );
         standin_env::activate_standins(&paths);
-        let (machine, captured) = machine_with_outputs(&paths);
+        let (libvirt_machine, libvirt_captured) = machine_with_outputs(&paths);
         let call_root: PathBuf = paths.root.path().join("worktree");
         fs::create_dir_all(call_root.as_path()).expect("libvirt worktree root is made");
         let argv_owned: Vec<String> = argv.iter().map(|word| return (*word).to_owned()).collect();
@@ -576,36 +576,36 @@ git-policy rented machine: nothing of the prefix 'zh-' is left standing on the l
                 provider_records_directory: paths.root.path().join("provider-records"),
             },
         };
-        let mut console: RecordingConsole = RecordingConsole::default();
-        let error = remote_gate_main(&machine, &call, &mut console)
+        let mut libvirt_console: RecordingConsole = RecordingConsole::default();
+        let error = remote_gate_main(&libvirt_machine, &call, &mut libvirt_console)
             .expect_err("libvirt create failure refuses the call");
         assert!(error.message().contains("the guest recipe's create step exited 1"), "{}", error.message());
-        let (_, report) = captured.text();
+        let (_, libvirt_report) = libvirt_captured.text();
         assert_eq!(
-            report,
+            libvirt_report,
             format!("git-policy rented machine: making '{expected_name}' on the libvirt backend\n")
         );
-        let calls = read_calls(&paths);
-        assert_eq!(calls.len(), 2);
-        assert_eq!(calls[0]["program"], "mvm");
+        let libvirt_calls = read_calls(&paths);
+        assert_eq!(libvirt_calls.len(), 2);
+        assert_eq!(libvirt_calls[0]["program"], "mvm");
         let expected_prefix: &str = if expected_name == "zb-r1" { "zb-" } else { "zh-" };
         assert_eq!(
-            args_of(&calls[0]),
+            args_of(&libvirt_calls[0]),
             vec!["--backend", "libvirt", "list", "--prefix", expected_prefix]
         );
-        assert_eq!(calls[1]["program"], "node");
-        let node_args: Vec<String> = args_of(&calls[1]);
+        assert_eq!(libvirt_calls[1]["program"], "node");
+        let node_args: Vec<String> = args_of(&libvirt_calls[1]);
         let backend_at: usize = node_args
             .iter()
             .position(|word| return word == "--backend")
             .expect("recipe names its backend");
         assert_eq!(node_args.get(backend_at.saturating_add(1)).map(String::as_str), Some("libvirt"));
-        for pair in [["--vcpus", "8"], ["--memory", "16"]] {
-            let at: usize = node_args
+        for libvirt_pair in [["--vcpus", "8"], ["--memory", "16"]] {
+            let libvirt_at: usize = node_args
                 .iter()
-                .position(|word| return word == pair[0])
+                .position(|word| return word == libvirt_pair[0])
                 .expect("libvirt size word");
-            assert_eq!(node_args.get(at.saturating_add(1)).map(String::as_str), Some(pair[1]));
+            assert_eq!(node_args.get(libvirt_at.saturating_add(1)).map(String::as_str), Some(libvirt_pair[1]));
         }
         assert!(!node_args.iter().any(|word| return word == "--guest-image"));
     }
