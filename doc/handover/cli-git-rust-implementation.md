@@ -55,23 +55,26 @@ The [original answer](../decision/git-wrapper-typescript-port-and-current-scope.
 No TypeScript is left in `package/git-policy` on `refactor/git-policy-cli-remove-the-typescript-that-rust-replaced`,
 which has not reached `main`.
 [What went and what its runs found](../planning/git-wrapper-rust-port-current-work.md) stands in the plan.
+Release `0.6.1-alpha.136` carries the fixes for issues 7217,
+7218,
+7227 and 7242,
+which are closed.
+The owner's computer runs it for the account and as root handler since 2026-12-22.
 Still to do,
 in this order:
 
-1.  Merge `test/git-policy-cli-recordings-without-the-typescript-lint` and
-    `docs/git-policy-cli-readmes-name-the-rust-programs` into it.
-2.  Run the suites on a fresh machine as an ordinary user with the workspace packages installed,
-    then every check once,
-    and merge to `main`.
+1.  Pass the `checks` call of the rented gate on a fresh machine,
+    then merge to `main`.
     The main checkout then needs `pnpm install --offline --frozen-lockfile`.
-3.  Pass one whole gate from `main`.
-    It also has to show that the gate destroys its rented machine.
-4.  Release,
-    and update the installed root handler.
-    Issues 7217,
-    7218,
-    7227 and 7242 close after that,
-    7227 once a removal has cleared the old empty staging folders.
+2.  Pass one whole gate.
+    Its suite may run on the branch,
+    because the shipped code there is that of the release.
+3.  Build a cheaper proof for [issue 7138](https://github.com/Aquaticats/Monochromatic/issues/7138):
+    a new worktree waits a minute or more while every file is recorded.
+    A [measurement](../planning/cli-git-what-to-keep-when-a-zfs-add-stops-before-the-pointer-exchange.md)
+    shows that a snapshot could take the place of that walk.
+    The root handler would have to take it,
+    which the owner has to decide.
 
 The next guest run of the checkout boot check should be one whole run,
 which also shows the repaired shutdown scene.
