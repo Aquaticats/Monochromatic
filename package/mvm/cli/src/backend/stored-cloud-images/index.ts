@@ -9,6 +9,7 @@
  @module
  */
 
+export * from './expired-images-that-stayed.ts';
 export * from './stored-image-bake-cleanup.ts';
 export * from './stored-image-bake-lock.ts';
 export * from './stored-image-lifetime.ts';
