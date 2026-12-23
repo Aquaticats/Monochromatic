@@ -896,6 +896,49 @@ await describe({
       timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
     },),
     it({
+      name: 'stops without waiting when options are refused by a family quota and by capacity',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory whose first family is quota-refused in us-central1 and
+         whose second family has no capacity in Montreal.
+         */
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            familyQuotaRefusals: [{ limit: 24, metric: 'C3_CPUS', region: 'us-central1', },],
+            machineTypes: [
+              { guestCpus: 4, memoryMb: 8_192, name: 'c3-highcpu-4', zone: 'us-central1-a', },
+              { guestCpus: 4, memoryMb: 16_384, name: 'e2-standard-4', zone: 'northamerica-northeast1-a', },
+            ],
+            project: 'blue-example-project',
+            spotCapacityZones: ['northamerica-northeast1-a',],
+            standardCapacityZones: ['northamerica-northeast1-a',],
+            zones: [
+              { name: 'us-central1-a', region: 'us-central1', status: 'UP', },
+              { name: 'northamerica-northeast1-a', region: 'northamerica-northeast1', status: 'UP', },
+            ],
+          },
+        },);
+        const result = await runGcloudCli({
+          args: ['create', 'dev', '--location', 'us-central1-a,northamerica-northeast1-a', '--quota-wait-seconds', '5',],
+          env: {
+            ...gcloudEnv({ state, }),
+            ...await hostKeyEnv({ sandbox, }),
+          },
+          sandbox,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        expect(result.stderr,).toContain("Quota 'C3_CPUS' is full in region us-central1",);
+        expect(result.stdout,).not.toContain('waiting for room on Google Cloud',);
+        const creates = (await gcloudCalls({ state, },)).filter(function isCreate(call,) {
+          return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'create');
+        },);
+        expect(creates,).toHaveLength(4,);
+      },
+      timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
+    },),
+    it({
       name: 'stops at once without walking the list on a whole-project all-processors quota refusal',
       fn: async () => {
         await using sandbox = await createSandbox({},);
