@@ -250,6 +250,9 @@ fn read_channel_sddl_grants_no_append_data() {
     assert!(!READ_CHANNEL_SDDL.contains("GA;;;AU"));
 }
 
+/// How long an honest client may wait while others hold as many connections as they can.
+const HONEST_CLIENT_LIMIT: std::time::Duration = std::time::Duration::from_secs(1);
+
 /// Forty dynamic-tracking and forty anonymous-level held connections leave an honest client answered within a second.
 #[test]
 fn hidden_identity_flood_leaves_room_for_honest_client() {
@@ -293,7 +296,7 @@ fn hidden_identity_flood_leaves_room_for_honest_client() {
     }
     assert!(reply.is_ok(), "honest client must be served: {reply:?}");
     assert!(
-        elapsed < std::time::Duration::from_secs(1),
+        elapsed < HONEST_CLIENT_LIMIT,
         "honest client waited {elapsed:?}"
     );
 }
@@ -318,20 +321,33 @@ fn honest_call_on_pipe(name: &str) -> Result<wfwc_service_messages::Reply, Strin
         windows::Win32::Storage::FileSystem::SECURITY_SQOS_PRESENT.0
             | windows::Win32::Storage::FileSystem::SECURITY_IDENTIFICATION.0,
     );
-    // SAFETY: the wide name and flags are valid; the handle is owned by the File below.
-    let opened = unsafe {
-        windows::Win32::Storage::FileSystem::CreateFileW(
-            windows::core::PCWSTR(wide.as_ptr()),
-            windows::Win32::Storage::FileSystem::FILE_READ_DATA.0
-                | windows::Win32::Storage::FileSystem::FILE_WRITE_DATA.0,
-            windows::Win32::Storage::FileSystem::FILE_SHARE_NONE,
-            None,
-            windows::Win32::Storage::FileSystem::OPEN_EXISTING,
-            flags,
-            None,
-        )
+    let started: PipeInstant = PipeInstant::now();
+    // The real client waits as well while the service makes the next instance of the pipe.
+    let handle = loop {
+        // SAFETY: the wide name and flags are valid; the handle is owned by the File below.
+        let opened = unsafe {
+            windows::Win32::Storage::FileSystem::CreateFileW(
+                windows::core::PCWSTR(wide.as_ptr()),
+                windows::Win32::Storage::FileSystem::FILE_READ_DATA.0
+                    | windows::Win32::Storage::FileSystem::FILE_WRITE_DATA.0,
+                windows::Win32::Storage::FileSystem::FILE_SHARE_NONE,
+                None,
+                windows::Win32::Storage::FileSystem::OPEN_EXISTING,
+                flags,
+                None,
+            )
+        };
+        match opened {
+            Ok(handle) => break handle,
+            Err(error)
+                if error.code() == windows::Win32::Foundation::ERROR_PIPE_BUSY.to_hresult()
+                    && started.elapsed() < HONEST_CLIENT_LIMIT =>
+            {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            Err(error) => return Err(format!("open honest client: {error}")),
+        }
     };
-    let handle = opened.map_err(|error| return format!("open honest client: {error}"))?;
     // SAFETY: the handle came from CreateFileW and is owned once by this File.
     let mut file = unsafe { std::fs::File::from_raw_handle(handle.0) };
     let message = ClientMessage {
