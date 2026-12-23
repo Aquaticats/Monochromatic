@@ -12,19 +12,20 @@
 //! ```
 
 /// What:
-///     `wfwc_rule_core::screen::{ Screen, SetupStep, setup_step_progress_screen, takeover_starting_screen }`
+///     `wfwc_rule_core::screen::{ Screen, SetupStep, setup_step_progress_screen, takeover_put_back_starting_screen, takeover_starting_screen }`
 ///     are the screen builders and setup step values this view paints.
 /// Why:
 ///     Every word a person reads comes from rule-core and the view only chooses when to show it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Screen, SetupStep, setupStepProgressScreen, takeoverStartingScreen } from 'wfwc_rule_core';
+/// import { Screen, SetupStep, setupStepProgressScreen, takeoverPutBackStartingScreen, takeoverStartingScreen } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::screen::{
     Screen,
     SetupStep,
     setup_step_progress_screen,
+    takeover_put_back_starting_screen,
     takeover_starting_screen,
 };
 /// What:
@@ -98,6 +99,8 @@ pub enum ShownProgress {
 pub struct TakeoverProgressView {
     /// Whether the console has a real terminal and can update one line.
     terminal: bool,
+    /// Whether this run puts the older version back from its first line.
+    putting_back: bool,
     /// The shared progress state that maps words and remembers rollback.
     state: TakeoverProgressState,
     /// The last plain rule line printed,
@@ -130,7 +133,34 @@ impl TakeoverProgressView {
         // `Self { ... }` builds a fresh view with no printed milestone yet.
         return Self {
             terminal,
+            putting_back: false,
             state: TakeoverProgressState::new(),
+            last_plain: None,
+        };
+    }
+
+    /// What:
+    ///     `for_put_back` starts a view for finishing putting the older version back.
+    /// Why:
+    ///     The starting and still-working lines and rule words name the put-back from the first frame.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static forPutBack(terminal: boolean): TakeoverProgressView {
+    ///   const view = new TakeoverProgressView(terminal);
+    ///   view.puttingBack = true;
+    ///   view.state.beginRollback();
+    ///   return view;
+    /// }
+    /// ```
+    pub fn for_put_back(terminal: bool) -> Self {
+        // `TakeoverProgressState::new` starts the state before the put-back begins.
+        let mut state: TakeoverProgressState = TakeoverProgressState::new();
+        state.begin_rollback();
+        return Self {
+            terminal,
+            putting_back: true,
+            state,
             last_plain: None,
         };
     }
@@ -148,8 +178,12 @@ impl TakeoverProgressView {
     /// }
     /// ```
     pub fn start(&self) -> ShownProgress {
-        // `takeover_starting_screen` writes the starting words from rule-core.
-        let screen: Screen = takeover_starting_screen();
+        // `takeover_put_back_starting_screen` names the put-back while other runs start a take-over.
+        let screen: Screen = if self.putting_back {
+            takeover_put_back_starting_screen()
+        } else {
+            takeover_starting_screen()
+        };
         if self.terminal {
             // `ShownProgress::InPlace` updates the one progress line on a terminal.
             return ShownProgress::InPlace(screen);

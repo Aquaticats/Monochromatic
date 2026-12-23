@@ -368,6 +368,11 @@ pub use super::takeover_outcomes::{
     takeover_half_done_doctor_reason,
     takeover_no_older_screen,
     takeover_nonterminal_screen,
+    takeover_put_back_declined_screen,
+    takeover_put_back_doctor_detail,
+    takeover_put_back_doctor_reason,
+    takeover_put_back_nonterminal_screen,
+    takeover_put_back_screen,
 };
 /// What:
 ///     The refusal and unreadable builders re-exported from their sibling file.
@@ -393,6 +398,8 @@ pub use super::takeover_run_screens::{
     takeover_interrupted_screen,
     takeover_plan_changed_screen,
     takeover_progress_screen,
+    takeover_put_back_done_screen,
+    takeover_put_back_starting_screen,
     takeover_reading_plan_phrase,
     takeover_reading_service_program_phrase,
     takeover_rolled_back_detail,

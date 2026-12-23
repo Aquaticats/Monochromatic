@@ -78,19 +78,21 @@ use crate::win::service_configuration::restore_service_configuration;
 /// ```
 use crate::win::takeover_acl::apply_old_data_acl;
 /// What:
-///     `restore_binaries, restore_old_data_files` stage,
+///     `restore_binaries, restore_old_data_files, write_layout_marker` stage,
 ///     swap,
-///     keep and restore the takeover program and data files.
+///     keep and restore the takeover program and data files,
+///     and mark a folder whose rollback is in progress.
 /// Why:
 ///     Every file move is idempotent so a killed phase resumes or rolls back safely.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { restore_binaries, restore_old_data_files } from 'crate::win::takeover_files_windows';
+/// import { restore_binaries, restore_old_data_files, write_layout_marker } from 'crate::win::takeover_files_windows';
 /// ```
 use crate::win::takeover_files_windows::{
     restore_binaries,
     restore_old_data_files,
+    write_layout_marker,
 };
 /// What:
 ///     `rollback_takeover_rules` apply takeover rule additions and removals with progress and roll them back.
@@ -180,6 +182,10 @@ pub(crate) fn rollback_journal(
     let program_folder: PathBuf = PathBuf::from(journal.program_folder.as_str());
     let data_folder: PathBuf = PathBuf::from(journal.data_folder.as_str());
     progress("rolling_back", 1, 1);
+    // A missing program folder has no marker to write and nothing to take over yet.
+    if program_folder.is_dir() {
+        write_layout_marker(program_folder.as_path())?;
+    }
     stop_new_service_if_running(program_folder.as_path())?;
     rollback_takeover_rules(journal, progress)?;
     restore_old_data_files(data_folder.as_path())?;

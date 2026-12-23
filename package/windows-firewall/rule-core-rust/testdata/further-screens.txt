@@ -526,6 +526,30 @@
 
   Type y to go on now, or press Enter for no: 
 
+=== A take-over was cut off, asking to finish putting the older version back
+  A take-over was cut off and the older version is still being put back.
+  Finishing puts it back as it was.
+
+  Type y to finish putting the older version back, or press Enter for no: 
+
+=== A take-over was cut off, asking an ordinary person to finish putting the older version back
+  A take-over was cut off and the older version is still being put back.
+  Finishing puts it back as it was.
+
+  An administrator is needed to put it back. Windows asks for permission next.
+
+  Type y to finish putting the older version back, or press Enter for no: 
+
+=== Putting the older version back without a terminal
+  Nothing was asked because this is not a terminal.
+  wfwc --yes finishes putting the older version back.
+  Nothing was changed.
+
+=== Leaving the older version still being put back
+  Nothing was changed.
+  The older version is still being put back.
+  wfwc will ask again next time.
+
 === An older wfwc offer for an ordinary person
   An older version of wfwc is on this PC. This one can take its place.
 
@@ -610,6 +634,12 @@
 === Taking the older version's place, starting
   Taking the older version's place ...
 
+=== Putting the older version back, starting
+  Putting the older version back ...
+
+=== Putting the older version back, still working
+  Still putting the older version back ...
+
 === Taking the older version's place, prepared
   Getting ready to take over: 1 of 8
 
@@ -664,6 +694,11 @@
 === Taking the older version's place, another setup step
   Setting up: 2 of 4: remember what Windows stops, so wfwc can list it and ask about it
 
+=== Taking the older version's place, after putting the older version back
+  Putting the older version back finished.
+  The older version is running again.
+  wfwc now asks about taking its place.
+
 === Taking the older version's place, at the end
   The older wfwc has been taken over.
 
@@ -683,30 +718,26 @@
   Taking over the older wfwc failed.
   What failed: starting the new background service
   The older version is not running again.
-  Type wfwc again to finish putting it back, or ask an administrator to run wfwc-svc.exe
-  takeover-rollback --yes.
+  Type wfwc again to finish putting it back.
 
 === Taking the older version's place, failed and going back failed too
   Taking over the older wfwc failed.
   What failed: moving your rules
   Putting the older version back failed too.
   The older version is not running again.
-  Ask an administrator to run wfwc-svc.exe takeover-rollback --yes in an administrator
-  terminal, then type wfwc again.
+  Type wfwc again to finish putting it back.
 
 === Taking the older version's place, failed and another program runs
   Taking over the older wfwc failed.
   What failed: moving your rules
   The service is running another program, not the older version.
-  Type wfwc again to finish putting it back, or ask an administrator to run wfwc-svc.exe
-  takeover-rollback --yes.
+  Type wfwc again to finish putting it back.
 
 === Taking the older version's place, failed and the service could not be checked
   Taking over the older wfwc failed.
   What failed: moving your rules
   wfwc could not check whether the older version is running again.
-  Type wfwc again to finish putting it back, or ask an administrator to run wfwc-svc.exe
-  takeover-rollback --yes.
+  Type wfwc again to finish putting it back.
 
 === Taking the older version's place, failed before starting safely
   Taking over the older wfwc failed.
@@ -718,8 +749,7 @@
   Taking over the older wfwc failed.
   wfwc could not tell how taking over ended.
   wfwc could not check whether the older version is running again.
-  Type wfwc to check what is left, or ask an administrator to run wfwc-svc.exe
-  takeover-rollback --yes.
+  Type wfwc to check what is left and go on.
 
 === Taking the older version's place, plan changed
   wfwc will not take over the older version.

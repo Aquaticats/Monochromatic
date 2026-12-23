@@ -10,6 +10,7 @@ fn sample_offer() -> OlderTakeover {
         trusted: true,
         older: true,
         half_done: false,
+        rolling_back: false,
         problems: Vec::new(),
         unreadable: Vec::new(),
         folders: 49,
@@ -81,6 +82,36 @@ fn takeover_side_screens_match_the_file() {
     );
 }
 
+/// A failed plan read never guesses a put-back from the words of its detail.
+#[test]
+fn failed_plan_screen_does_not_infer_put_back_from_words() {
+    assert_screen_matches_section(
+        &takeover_failed_screen("a rollback is in progress"),
+        "Could not plan taking the older wfwc's place",
+    );
+}
+
+/// The cut-off take-over screen asks once to finish putting the older version back.
+#[test]
+fn put_back_screens_match_the_file() {
+    assert_screen_matches_section(
+        &takeover_put_back_screen(true),
+        "A take-over was cut off, asking to finish putting the older version back",
+    );
+    assert_screen_matches_section(
+        &takeover_put_back_screen(false),
+        "A take-over was cut off, asking an ordinary person to finish putting the older version back",
+    );
+    assert_screen_matches_section(
+        &takeover_put_back_nonterminal_screen(),
+        "Putting the older version back without a terminal",
+    );
+    assert_screen_matches_section(
+        &takeover_put_back_declined_screen(),
+        "Leaving the older version still being put back",
+    );
+}
+
 #[test]
 fn refusal_and_unreadable_screens_match_the_file() {
     let mut watch: OlderTakeover = sample_offer();
@@ -132,7 +163,7 @@ fn takeover_screens_hold_no_words_from_inside_the_program() {
         takeover_nonterminal_screen(),
         takeover_declined_screen(),
         takeover_no_older_screen(),
-        takeover_failed_screen("a rollback is in progress"),
+        takeover_failed_screen("cannot find the program path"),
     ]);
     let mut watch: OlderTakeover = sample_offer();
     watch.trusted = false;
@@ -161,5 +192,18 @@ fn takeover_duration_grows_with_the_number_of_rules() {
     assert_eq!(
         takeover_duration_phrase(500),
         "about 30 seconds for the 500 rules on this PC"
+    );
+}
+
+/// Doctor names the put-back state and asks for wfwc.
+#[test]
+fn put_back_doctor_words_name_wfwc() {
+    assert_eq!(
+        takeover_put_back_doctor_reason(),
+        "the older version is still being put back"
+    );
+    assert_eq!(
+        takeover_put_back_doctor_detail(),
+        "Run wfwc to ask about finishing putting the older version back."
     );
 }

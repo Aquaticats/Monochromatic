@@ -95,9 +95,13 @@ pub struct FakeEnvironment {
     pub setup_state: Result<SetupState, String>,
     /// What the fake returns for the takeover plan report.
     pub takeover_plan: Result<TakeoverPlan, String>,
+    /// Later takeover plans the fake returns before falling back to the first one.
+    pub takeover_plans: VecDeque<Result<TakeoverPlan, String>>,
     /// The fingerprint returned for the wfwc-svc.exe beside wfwc.
     pub takeover_service_fingerprint: Result<FileFingerprint, String>,
     pub setup_outcome: SetupOutcome,
+    /// Later setup outcomes the fake returns before falling back to the first one.
+    pub setup_outcomes: VecDeque<SetupOutcome>,
     pub setup_steps_seen: Vec<Vec<SetupStep>>,
     pub new_ids: u64,
     /// How many Windows permission windows a non-raised run opened.
@@ -181,6 +185,7 @@ impl FakeEnvironment {
             service_answers_answer: ReadAnswer::Value(answers),
             service_resolve_answer: ReadAnswer::Value(ResolvedWord::NoMatch),
             takeover_plan: Ok(TakeoverPlan::default()),
+            takeover_plans: VecDeque::new(),
             takeover_service_fingerprint: Ok(FileFingerprint {
                 length: 3,
                 hash: [9u8; 32],
@@ -197,6 +202,7 @@ impl FakeEnvironment {
                 firewall_kept_off_by_policy: false,
                 install_entry_present: true,
             }),
+            setup_outcomes: VecDeque::new(),
             setup_outcome: SetupOutcome::Done(SetupHolds {
                 folder: WindowsPath::new(r"C:\Program Files\wfwc"),
                 programs_present: true,
@@ -482,7 +488,10 @@ impl Environment for FakeEnvironment {
         return self.setup_state.clone();
     }
     fn takeover_plan(&mut self) -> Result<TakeoverPlan, String> {
-        return self.takeover_plan.clone();
+        return match self.takeover_plans.pop_front() {
+            Some(next) => next,
+            None => self.takeover_plan.clone(),
+        };
     }
     fn takeover_service_fingerprint(&mut self) -> Result<FileFingerprint, String> {
         return self.takeover_service_fingerprint.clone();
@@ -492,13 +501,25 @@ impl Environment for FakeEnvironment {
         steps: &[SetupStep],
     ) -> SetupOutcome {
         self.setup_steps_seen.push(steps.to_vec());
+        // `next` is the scripted outcome for this call or the fallback outcome.
+        let next: SetupOutcome = match self.setup_outcomes.pop_front() {
+            Some(outcome) => outcome,
+            None => self.setup_outcome.clone(),
+        };
         if !self.elevated && !steps.is_empty() {
             self.permission_windows += 1;
-            if matches!(self.setup_outcome, SetupOutcome::Done(_)) {
+            if matches!(next, SetupOutcome::Done(_)) {
                 self.setup_session_open = true;
             }
         }
-        return self.setup_outcome.clone();
+        // A successful put-back makes the next plan read the ordinary offer.
+        if matches!(next, SetupOutcome::TakeoverPutBack { .. })
+            && let Ok(plan) = &mut self.takeover_plan
+        {
+            plan.rolling_back = false;
+            plan.unfinished = false;
+        }
+        return next;
     }
     fn service_state(&mut self) -> ReadAnswer<ServiceStateView> {
         return self.service_state_answer.clone();

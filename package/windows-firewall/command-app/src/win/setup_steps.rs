@@ -35,17 +35,19 @@ use wfwc_windows_access::refused_connections_recorded;
 /// ```
 use crate::setup_plan::has_takeover_step;
 /// What:
-///     `crate::setup_run::{ SetupProgressEvent, SetupRunFailure }` are the progress and failure shapes.
+///     `crate::setup_run::{ SetupProgressEvent, SetupRunFailure, SetupRunResult }` are the progress,
+///     failure and success shapes.
 /// Why:
 ///     The runner forwards progress and keeps take-over endings separate from ordinary step failures.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { SetupProgressEvent, SetupRunFailure } from '../setup_run.ts';
+/// import { SetupProgressEvent, SetupRunFailure, SetupRunResult } from '../setup_run.ts';
 /// ```
 use crate::setup_run::{
     SetupProgressEvent,
     SetupRunFailure,
+    SetupRunResult,
 };
 /// What:
 ///     This import brings the names used in this file.
@@ -88,12 +90,12 @@ use crate::win::takeover_run::run_takeover;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function performSetupSteps(steps: SetupStep[], progress: (event: SetupProgressEvent) => void): Result<SetupHolds, SetupRunFailure>
+/// function performSetupSteps(steps: SetupStep[], progress: (event: SetupProgressEvent) => void): Result<SetupRunResult, SetupRunFailure>
 /// ```
 pub fn perform_setup_steps(
     steps: &[ScreenSetupStep],
     progress: &mut dyn FnMut(SetupProgressEvent),
-) -> Result<ScreenSetupHolds, SetupRunFailure> {
+) -> Result<SetupRunResult, SetupRunFailure> {
     let folder: PathBuf = folder_path();
     let probe_before = setup_system::service_probe();
     let mut service_was_running: bool = probe_before.running;
@@ -150,7 +152,7 @@ pub fn perform_setup_steps(
                 firewall_still_off = true;
             }
         }
-        return Ok(ScreenSetupHolds {
+        return Ok(SetupRunResult::Holds(ScreenSetupHolds {
             folder: install_folder(),
             programs_present: programs_present(),
             service_installed: probe_before.installed,
@@ -162,7 +164,7 @@ pub fn perform_setup_steps(
             firewall_on: !firewall_still_off,
             firewall_kept_off_by_policy: after_empty.local_rules_overruled,
             adopted_decisions: 0,
-        });
+        }));
     }
     if let Err(error) = std::fs::create_dir_all(folder.as_path()) {
         // `SetupRunFailure::Message` carries the existing step failure lines.
@@ -179,12 +181,25 @@ pub fn perform_setup_steps(
         if let ScreenSetupStep::TakeOverOlder {
             plan,
             service_fingerprint,
+        }
+        | ScreenSetupStep::PutOlderBack {
+            plan,
+            service_fingerprint,
         } = step
         {
-            // `run_takeover` checks the program and plan again and runs the service takeover.
-            if let Err(takeover_failure) = run_takeover(plan, service_fingerprint, progress) {
-                // `SetupRunFailure::Takeover` hands the take-over ending to the console.
-                return Err(SetupRunFailure::Takeover(takeover_failure));
+            // `run_takeover` checks the program and plan again and runs the service takeover or put-back.
+            match run_takeover(plan, service_fingerprint, progress) {
+                Ok(Some(older)) => {
+                    // `SetupRunResult::PutBack` carries the looked-up older state back to the console.
+                    return Ok(SetupRunResult::PutBack {
+                        older,
+                    });
+                }
+                Ok(None) => {}
+                Err(takeover_failure) => {
+                    // `SetupRunFailure::Takeover` hands the take-over ending to the console.
+                    return Err(SetupRunFailure::Takeover(takeover_failure));
+                }
             }
             done.push(index);
             continue;
@@ -288,8 +303,11 @@ pub fn perform_setup_steps(
             })(),
             ScreenSetupStep::TakeOverOlder {
                 ..
+            }
+            | ScreenSetupStep::PutOlderBack {
+                ..
             } => {
-                // `TakeOverOlder` is handled above; this phrase comes from rule-core if it is ever reached.
+                // `TakeOverOlder` and `PutOlderBack` are handled above; this phrase comes from rule-core if it is ever reached.
                 let skipped: String = wfwc_rule_core::screen::takeover_failure_phrase(None);
                 return Err(SetupRunFailure::Message(failure(
                     index,
@@ -346,5 +364,5 @@ pub fn perform_setup_steps(
         firewall_kept_off_by_policy: after_firewall.local_rules_overruled,
         adopted_decisions: adopted,
     };
-    return Ok(holds);
+    return Ok(SetupRunResult::Holds(holds));
 }

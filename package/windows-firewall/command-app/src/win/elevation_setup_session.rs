@@ -25,17 +25,20 @@ use crate::confirmed_check::{
     SetupResource,
 };
 /// What:
-///     `crate::setup_plan::{ has_takeover_step, takeover_fingerprint_in_steps }` read the take-over step.
+///     `crate::setup_plan::{ has_takeover_step, takeover_fingerprint_in_steps, takeover_putting_back_in_steps }`
+///     read the take-over step and whether it puts the older version back.
 /// Why:
-///     Only a setup with a take-over sends plan and checked service resources.
+///     Only a setup with a take-over sends plan and checked service resources,
+///     and a put-back setup names its own progress words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { hasTakeoverStep, takeoverFingerprintInSteps } from '../setup_plan.ts';
+/// import { hasTakeoverStep, takeoverFingerprintInSteps, takeoverPuttingBackInSteps } from '../setup_plan.ts';
 /// ```
 use crate::setup_plan::{
     has_takeover_step,
     takeover_fingerprint_in_steps,
+    takeover_putting_back_in_steps,
 };
 /// What:
 ///     `crate::setup_run::SetupProgressEvent` is one progress event painted on the console.
@@ -69,6 +72,7 @@ use crate::takeover_progress_view::TakeoverProgressView;
 /// ```
 use crate::win::elevation::{
     OpenStart,
+    RaisedError,
     RaisedSetup,
     finish_session,
     open_raised,
@@ -90,6 +94,7 @@ use crate::win::elevation::{
 ///   | { kind: 'started'; session: RaisedSetup; result: ElevatedResult }
 ///   | { kind: 'ended'; result: ElevatedResult }
 ///   | { kind: 'cancelled' }
+///   | { kind: 'no_answer' }
 ///   | { kind: 'failed'; message: string };
 /// ```
 pub enum SetupSessionStart {
@@ -109,7 +114,9 @@ pub enum SetupSessionStart {
     },
     /// Windows' permission window was answered No.
     Cancelled,
-    /// Windows did not open the window or the raised part did not answer.
+    /// The raised part closed its pipe without sending its setup result.
+    NoAnswer,
+    /// Windows did not open the window or the raised part failed.
     Failed(
         /// What failed.
         String,
@@ -146,12 +153,16 @@ pub fn launch_setup_session(steps: &[wfwc_rule_core::screen::SetupStep]) -> Setu
         steps: steps.to_vec(),
         resources,
     };
-    // `TakeoverProgressView::new` chooses in-place terminal lines or plain script lines.
-    let mut view: TakeoverProgressView =
-        TakeoverProgressView::new(crate::win::console::is_terminal());
+    // `TakeoverProgressView` chooses in-place terminal lines or plain script lines and names the put-back.
+    let mut view: TakeoverProgressView = if takeover_putting_back_in_steps(steps) {
+        TakeoverProgressView::for_put_back(crate::win::console::is_terminal())
+    } else {
+        TakeoverProgressView::new(crate::win::console::is_terminal())
+    };
     // `match` connects the raised part and reads its progress and final setup result.
     return match open_raised(&action) {
         OpenStart::Cancelled => SetupSessionStart::Cancelled,
+        OpenStart::NoAnswer => SetupSessionStart::NoAnswer,
         OpenStart::Failed(message) => SetupSessionStart::Failed(message),
         OpenStart::Opened(mut session) => {
             if has_takeover {
@@ -160,10 +171,21 @@ pub fn launch_setup_session(steps: &[wfwc_rule_core::screen::SetupStep]) -> Setu
             }
             loop {
                 // `read_message` waits for the next frame from the raised part.
-                let received: Result<ElevatedResult, String> = read_message(&mut session.stream);
+                let received: Result<ElevatedResult, RaisedError> =
+                    read_message(&mut session.stream);
                 let frame: ElevatedResult = match received {
                     Ok(value) => value,
-                    Err(error) => {
+                    Err(RaisedError::NoAnswer) => {
+                        finish_session(session);
+                        return SetupSessionStart::NoAnswer;
+                    }
+                    Err(RaisedError::Cancelled) => {
+                        finish_session(session);
+                        return SetupSessionStart::Failed(
+                            "the raised part cancelled its answer".to_string(),
+                        );
+                    }
+                    Err(RaisedError::Failed(error)) => {
                         finish_session(session);
                         return SetupSessionStart::Failed(error);
                     }

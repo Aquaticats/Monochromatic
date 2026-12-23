@@ -16,9 +16,19 @@
 //! ```
 
 /// What:
+///     `crate::screen::question::takeover_put_back_question` builds the yes-or-Enter question for putting back.
+/// Why:
+///     The put-back screen asks in the shared question words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { takeoverPutBackQuestion } from './question.ts';
+/// ```
+use super::question::takeover_put_back_question;
+/// What:
 ///     `crate::screen::takeover_refusals::warning_line` builds the emphasised warning heading.
 /// Why:
-///     Failure and not-built screens start with one warning line.
+///     Failure and cut-off screens start with one warning line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -68,32 +78,79 @@ pub fn takeover_no_older_screen() -> Screen {
 ///     `takeover_failed_screen` says planning could not read what the older version has.
 /// Why:
 ///     A failed plan read is reported plainly with what to do,
-///     including when a rollback was cut off.
+///     and the plan's own fields choose any other screen.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function takeoverFailedScreen(detail: string): Screen
 /// ```
-pub fn takeover_failed_screen(detail: &str) -> Screen {
-    let lower: String = detail.to_lowercase();
-    if lower.contains("rollback is in progress") {
-        let lines: Vec<Line> = Vec::from([
-            warning_line(
-                "  A take-over was cut off and the older version is still being put back.",
-            ),
-            Line::plain(
-                "  Ask an administrator to finish putting the older version back, then try again.",
-            ),
-            Line::plain("  Nothing was changed."),
-        ]);
-        return Screen::new(lines, None);
-    }
+pub fn takeover_failed_screen(_detail: &str) -> Screen {
     let lines: Vec<Line> = Vec::from([
         warning_line("  wfwc could not read what the older version has."),
         Line::plain(
             "  Try again from an administrator terminal, or ask an administrator to look at the older wfwc by hand.",
         ),
         Line::plain("  Nothing was changed."),
+    ]);
+    return Screen::new(lines, None);
+}
+
+/// What:
+///     `takeover_put_back_screen` says a take-over was cut off and asks whether to finish putting the older version back.
+/// Why:
+///     One question finishes the rollback through wfwc without sending the person to a service command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeoverPutBackScreen(elevated: boolean): Screen
+/// ```
+pub fn takeover_put_back_screen(elevated: bool) -> Screen {
+    let mut lines: Vec<Line> = Vec::from([
+        warning_line("  A take-over was cut off and the older version is still being put back."),
+        Line::plain("  Finishing puts it back as it was."),
+    ]);
+    if !elevated {
+        lines.push(Line::empty());
+        lines.push(Line::plain(
+            "  An administrator is needed to put it back. Windows asks for permission next.",
+        ));
+    }
+    lines.push(Line::empty());
+    return Screen::new(lines, Some(takeover_put_back_question()));
+}
+
+/// What:
+///     `takeover_put_back_nonterminal_screen` says what `wfwc --yes` would do for a cut-off take-over.
+/// Why:
+///     Without a terminal no question is asked and nothing changes unless `--yes` was given.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeoverPutBackNonterminalScreen(): Screen
+/// ```
+pub fn takeover_put_back_nonterminal_screen() -> Screen {
+    let lines: Vec<Line> = Vec::from([
+        Line::plain("  Nothing was asked because this is not a terminal."),
+        Line::plain("  wfwc --yes finishes putting the older version back."),
+        Line::plain("  Nothing was changed."),
+    ]);
+    return Screen::new(lines, None);
+}
+
+/// What:
+///     `takeover_put_back_declined_screen` says the older version is still only partly back and wfwc asks again.
+/// Why:
+///     Saying no leaves the rollback where it is without claiming the older version runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeoverPutBackDeclinedScreen(): Screen
+/// ```
+pub fn takeover_put_back_declined_screen() -> Screen {
+    let lines: Vec<Line> = Vec::from([
+        Line::plain("  Nothing was changed."),
+        Line::plain("  The older version is still being put back."),
+        Line::plain("  wfwc will ask again next time."),
     ]);
     return Screen::new(lines, None);
 }
@@ -171,4 +228,30 @@ pub fn takeover_half_done_doctor_reason() -> String {
 /// ```
 pub fn takeover_half_done_doctor_detail() -> String {
     return "Run wfwc to go on with taking the older version's place.".to_string();
+}
+
+/// What:
+///     `takeover_put_back_doctor_reason` is the doctor check's reason while the older version is being put back.
+/// Why:
+///     Doctor says plainly what is so without raw service words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeoverPutBackDoctorReason(): string
+/// ```
+pub fn takeover_put_back_doctor_reason() -> String {
+    return "the older version is still being put back".to_string();
+}
+
+/// What:
+///     `takeover_put_back_doctor_detail` tells what to do while the older version is being put back.
+/// Why:
+///     Doctor names wfwc to ask about finishing the put-back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeoverPutBackDoctorDetail(): string
+/// ```
+pub fn takeover_put_back_doctor_detail() -> String {
+    return "Run wfwc to ask about finishing putting the older version back.".to_string();
 }

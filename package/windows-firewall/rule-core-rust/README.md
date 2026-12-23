@@ -403,26 +403,35 @@ The answer and emphasis helpers are `Question::interpret`,
   `takeover_no_older_screen()` and `takeover_failed_screen(detail)`:
   leaving the older version in place,
   a non-terminal run and planner failures.
+- `takeover_put_back_screen(elevated)`,
+  `takeover_put_back_nonterminal_screen()`,
+  `takeover_put_back_declined_screen()`,
+  `takeover_put_back_doctor_reason()` and
+  `takeover_put_back_doctor_detail()`:
+  the cut-off take-over question that asks to finish putting the older version back,
+  its non-terminal and declined screens and doctor words.
 - `takeover_starting_screen()`,
+  `takeover_put_back_starting_screen()`,
   `takeover_progress_screen(line, rolling_back)`,
-  `takeover_still_working_screen(last)`,
+  `takeover_still_working_screen(last, rolling_back)`,
   `setup_step_progress_screen(step, position, total)`,
   `takeover_failure_phrase(what)`,
   `takeover_safely_phrase()`,
   `takeover_done_screen(plan)`,
+  `takeover_put_back_done_screen(older)`,
   `takeover_run_failed_screen(report, plan)`,
   `takeover_plan_changed_screen()`,
   `takeover_service_changed_screen()`,
   `takeover_interrupted_screen()` and
   `takeover_unknown_ending_screen(older)`:
-  the running take-over's progress and heartbeat lines,
-  the done screen,
+  the running take-over's and put-back's progress and heartbeat lines,
+  the done and put-back-finished screens,
   the failure screens with the looked-up older-version state,
   the refusals,
   the interruption and the screen saying the service gave no ending.
 - `TakeoverProgressLine` and `TakeoverProgressState`:
   one parsed service progress line and the screen state that counts in place,
-  rolls back wording and produces heartbeats.
+  begins rollback wording and produces heartbeats.
 - `OlderVersionState`,
   `TakeoverFailureReport` and `TakeoverResult`:
   the looked-up older-version state,
@@ -446,9 +455,10 @@ The answer and emphasis helpers are `Question::interpret`,
 - `takeover_duration_phrase(rules)` and `classify_takeover_alerts(messages)`:
   the measured duration scaled to the rules at hand and the plain alert kinds.
 - `OlderTakeover` and `Alert`:
-  the plain older-version plan value and the plain problem kinds.
-- `SetupStep::TakeOverOlder { plan, service_fingerprint }`:
-  the confirmed setup step that carries the numbers and checked service bytes the person saw.
+  the plain older-version plan value with its own `rolling_back` field and the plain problem kinds.
+- `SetupStep::TakeOverOlder { plan, service_fingerprint }` and
+  `SetupStep::PutOlderBack { plan, service_fingerprint }`:
+  the confirmed setup steps that carry the numbers and checked service bytes the person saw.
 - `permission_window_screen()`,
   `nothing_changed_screen()`,
   `permission_denied_screen()` and `change_failed_screen(message)`:

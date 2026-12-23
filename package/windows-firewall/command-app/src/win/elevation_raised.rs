@@ -35,17 +35,19 @@ use crate::environment::{
     ConfirmedChange,
 };
 /// What:
-///     `crate::setup_run::{ SetupProgressEvent, SetupRunFailure }` are the worker's progress and failures.
+///     `crate::setup_run::{ SetupProgressEvent, SetupRunFailure, SetupRunResult }` are the worker's progress,
+///     failures and success result.
 /// Why:
-///     The setup worker forwards progress and maps failure endings for the console.
+///     The setup worker forwards progress and maps failure endings and a put-back ending for the console.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { SetupProgressEvent, SetupRunFailure } from '../setup_run.ts';
+/// import { SetupProgressEvent, SetupRunFailure, SetupRunResult } from '../setup_run.ts';
 /// ```
 use crate::setup_run::{
     SetupProgressEvent,
     SetupRunFailure,
+    SetupRunResult,
     takeover_result_from_failure,
 };
 /// What:
@@ -369,12 +371,21 @@ fn setup_result(
 ) -> ElevatedResult {
     // `perform_setup_steps` runs the steps and reports progress through the callback.
     let outcome = crate::win::setup::perform_setup_steps(steps, progress);
-    // `match` wraps the setup holds, error or take-over ending as a setup result.
+    // `match` wraps the setup holds, put-back ending, error or take-over ending as a setup result.
     return match outcome {
-        Ok(holds) => ElevatedResult::Setup {
+        Ok(SetupRunResult::Holds(holds)) => ElevatedResult::Setup {
             holds: Some(holds),
             error: None,
             takeover: None,
+        },
+        Ok(SetupRunResult::PutBack {
+            older,
+        }) => ElevatedResult::Setup {
+            holds: None,
+            error: None,
+            takeover: Some(TakeoverResult::PutBack {
+                older,
+            }),
         },
         Err(SetupRunFailure::Message(message)) => ElevatedResult::Setup {
             holds: None,

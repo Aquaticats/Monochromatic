@@ -111,3 +111,33 @@ fn plain_mode_prints_milestones_phases_and_steps_only() {
     assert!(step.1.contains("Setting up: 2 of 4:"));
     assert_eq!(view.last_line().map(|line| return line.count), Some(1));
 }
+
+/// A put-back view names putting the older version back from its first line and heartbeat.
+#[test]
+fn put_back_view_starts_and_waits_with_its_own_words() {
+    let mut view: TakeoverProgressView = TakeoverProgressView::for_put_back(true);
+    let (in_place, start) = shown_text(view.start());
+    assert!(in_place);
+    assert_eq!(
+        start,
+        rendered(&screen::takeover_put_back_starting_screen())
+    );
+    let heartbeat: (bool, String) = shown_text(view.heartbeat().expect("a put-back heartbeat"));
+    assert!(heartbeat.0);
+    assert!(
+        heartbeat
+            .1
+            .contains("Still putting the older version back ..."),
+        "{}",
+        heartbeat.1
+    );
+    let old_rules: String = shown_text(view.line(line("added", 0, 153)).expect("old rules")).1;
+    assert!(
+        old_rules.contains("Putting your old rules back: 0 of 153"),
+        "{old_rules}"
+    );
+    let plain: TakeoverProgressView = TakeoverProgressView::for_put_back(false);
+    let (plain_in_place, plain_start) = shown_text(plain.start());
+    assert!(!plain_in_place);
+    assert!(plain_start.contains("Putting the older version back ..."));
+}

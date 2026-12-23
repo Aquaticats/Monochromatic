@@ -304,7 +304,7 @@ pub(crate) fn write_final_layout_marker(program_folder: &Path) -> Result<(), Str
 /// What:
 ///     `write_layout_marker_text` replaces the marker through a temporary file.
 /// Why:
-///     A cut during the write leaves the old marker or no marker instead of a half-written text.
+///     A cut during the write leaves the old marker instead of no marker or a half-written text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -325,14 +325,7 @@ fn write_layout_marker_text(
             temporary.display()
         );
     })?;
-    if path_exists(marker.as_path()) {
-        std::fs::remove_file(marker.as_path()).map_err(|error| {
-            return format!(
-                "cannot replace the setup marker {}: {error}",
-                marker.display()
-            );
-        })?;
-    }
+    // Windows rename replaces an existing marker, so a cut between two operations leaves the old marker.
     return std::fs::rename(temporary.as_path(), marker.as_path()).map_err(|error| {
         return format!(
             "cannot put the setup marker {} in place: {error}",
@@ -522,3 +515,16 @@ pub(crate) fn restore_old_data_files(data_folder: &Path) -> Result<(), String> {
     move_aside(report.as_path())?;
     return Ok(());
 }
+
+/// What:
+///     `mod tests` declares the sidecar marker file controls.
+/// Why:
+///     Replacing a marker is a Windows file operation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `takeover_files_windows_tests.rs` beside `takeover_files_windows.rs`.
+/// ```
+#[cfg(test)]
+#[path = "takeover_files_windows_tests.rs"]
+mod tests;

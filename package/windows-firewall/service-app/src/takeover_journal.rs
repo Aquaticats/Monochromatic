@@ -216,6 +216,52 @@ pub struct TakeoverJournal {
 }
 
 /// What:
+///     `PlanFlagsForPhase` is the two plan states `takeover-plan` gets from the journal phase and marker.
+/// Why:
+///     The plan says in its own field that the older version is being put back,
+///     and a done record with a non-final marker is still unfinished.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PlanFlagsForPhase = { unfinished: boolean; rolling_back: boolean };
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct PlanFlagsForPhase {
+    /// Whether a take-over was begun and has not finished.
+    pub unfinished: bool,
+    /// Whether the older version is being put back.
+    pub rolling_back: bool,
+}
+
+/// What:
+///     `plan_flags_for_phase` gives the plan's unfinished and putting-back fields for one phase and marker.
+/// Why:
+///     Every phase and marker text maps to one plan state tested together on Linux.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function planFlagsForPhase(phase: TakeoverPhase, marker: InstallMarker): PlanFlagsForPhase {
+///   if (phase === 'rolling_back') return { unfinished: false, rolling_back: true };
+///   return { unfinished: planUnfinishedForPhase(phase, marker), rolling_back: false };
+/// }
+/// ```
+pub fn plan_flags_for_phase(
+    phase: TakeoverPhase,
+    marker: wfwc_rule_core::InstallMarker,
+) -> PlanFlagsForPhase {
+    if phase == TakeoverPhase::RollingBack {
+        return PlanFlagsForPhase {
+            unfinished: false,
+            rolling_back: true,
+        };
+    }
+    return PlanFlagsForPhase {
+        unfinished: plan_unfinished_for_phase(phase, marker),
+        rolling_back: false,
+    };
+}
+
+/// What:
 ///     `plan_unfinished_for_phase` says whether `takeover-plan` must report a take-over as unfinished.
 /// Why:
 ///     A record that says done while the marker still names the take-over in progress must be finished,

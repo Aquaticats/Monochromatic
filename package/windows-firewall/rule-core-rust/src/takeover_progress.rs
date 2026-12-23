@@ -144,6 +144,19 @@ impl TakeoverProgressState {
     }
 
     /// What:
+    ///     `begin_rollback` marks the state as putting the older version back before any line arrives.
+    /// Why:
+    ///     A put-back run names its starting and still-working lines and rule words from the first frame.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// beginRollback(): void { this.rollingBack = true; }
+    /// ```
+    pub fn begin_rollback(&mut self) {
+        self.rolling_back = true;
+    }
+
+    /// What:
     ///     `rolling_back` says whether the service began putting the older version back.
     /// Why:
     ///     The final failure screen needs to know whether the attempt reached rollback.

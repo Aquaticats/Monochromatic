@@ -22,31 +22,36 @@ use crate::environment::{
     SetupOutcome,
 };
 /// What:
-///     `crate::setup_plan::has_takeover_step` says whether a setup includes taking over an older wfwc.
+///     `crate::setup_plan::{ has_takeover_step, takeover_putting_back_in_steps }` name take-over and put-back setups.
 /// Why:
-///     Only a take-over setup turns a missing raised answer into an interrupted take-over screen.
+///     Only a take-over setup turns a missing raised answer into an interrupted take-over screen,
+///     and a put-back setup names its own progress words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { hasTakeoverStep } from './setup_plan.ts';
+/// import { hasTakeoverStep, takeoverPuttingBackInSteps } from './setup_plan.ts';
 /// ```
-use crate::setup_plan::has_takeover_step;
+use crate::setup_plan::{
+    has_takeover_step,
+    takeover_putting_back_in_steps,
+};
 /// What:
 ///     `crate::uninstall_types::UninstallOutcome` is the command-side removal outcome.
 /// Why:
 ///     A non-raised removal reports the same outcome kinds as every other removal.
 use crate::uninstall_types::UninstallOutcome;
 /// What:
-///     `crate::win::elevation::{ RaisedSetup, SetupSessionStart, launch_for_change, launch_setup_session, launch_uninstall, send_change, stop }`
+///     `crate::win::elevation::{ RaisedError, RaisedSetup, SetupSessionStart, launch_for_change, launch_setup_session, launch_uninstall, send_change, stop }`
 ///     start and use the raised part.
 /// Why:
 ///     A session left waiting after setup takes the next confirmed change.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { RaisedSetup, SetupSessionStart, launchForChange, launchSetupSession, launchUninstall, sendChange, stop } from './elevation.ts';
+/// import { RaisedError, RaisedSetup, SetupSessionStart, launchForChange, launchSetupSession, launchUninstall, sendChange, stop } from './elevation.ts';
 /// ```
 use crate::win::elevation::{
+    RaisedError,
     RaisedSetup,
     SetupSessionStart,
     launch_for_change,
@@ -85,15 +90,11 @@ pub fn perform_raised_change(
         Ok(_) => ChangeAnswer::Refused {
             reason: "the raised part gave an answer for another action".to_string(),
         },
-        Err(message) => {
-            if message.contains("did not answer") {
-                ChangeAnswer::NoAnswer
-            } else {
-                ChangeAnswer::Refused {
-                    reason: message,
-                }
-            }
-        }
+        Err(RaisedError::NoAnswer) => ChangeAnswer::NoAnswer,
+        Err(RaisedError::Cancelled) => ChangeAnswer::PermissionDenied,
+        Err(RaisedError::Failed(message)) => ChangeAnswer::Refused {
+            reason: message,
+        },
     };
     return (answer, None);
 }
@@ -135,11 +136,17 @@ pub fn perform_environment_setup(
     if elevated || steps.is_empty() {
         // `has_takeover_step` decides whether this direct run paints take-over progress.
         let has_takeover: bool = crate::setup_plan::has_takeover_step(steps);
-        // `TakeoverProgressView::new` knows whether this console is a terminal.
+        // `TakeoverProgressView::for_put_back` names putting the older version back from the start.
         let mut view: crate::takeover_progress_view::TakeoverProgressView =
-            crate::takeover_progress_view::TakeoverProgressView::new(
-                crate::win::console::is_terminal(),
-            );
+            if takeover_putting_back_in_steps(steps) {
+                crate::takeover_progress_view::TakeoverProgressView::for_put_back(
+                    crate::win::console::is_terminal(),
+                )
+            } else {
+                crate::takeover_progress_view::TakeoverProgressView::new(
+                    crate::win::console::is_terminal(),
+                )
+            };
         if has_takeover {
             // `paint_start` shows the starting line before the first service progress line.
             crate::win::progress_console::paint_start(&view);
@@ -161,7 +168,12 @@ pub fn perform_environment_setup(
         // `match` maps the direct setup result into the outcome kinds.
         let outcome: SetupOutcome =
             match crate::win::setup_execution::run_setup_with_heartbeat(steps, &mut paint) {
-                Ok(holds) => SetupOutcome::Done(holds),
+                Ok(crate::setup_run::SetupRunResult::Holds(holds)) => SetupOutcome::Done(holds),
+                Ok(crate::setup_run::SetupRunResult::PutBack {
+                    older,
+                }) => SetupOutcome::TakeoverPutBack {
+                    older,
+                },
                 Err(failure) => crate::setup_run::setup_outcome_from_failure(failure),
             };
         return (outcome, session);
@@ -240,13 +252,17 @@ pub fn perform_raised_setup(
             }
         }
         SetupSessionStart::Cancelled => (SetupOutcome::PermissionDenied, None),
-        SetupSessionStart::Failed(message) => {
-            if has_takeover_step(steps) && message.contains("did not answer") {
+        SetupSessionStart::NoAnswer => {
+            if has_takeover_step(steps) {
                 // `TakeoverInterrupted` says the raised part died before saying how it ended.
                 return (SetupOutcome::TakeoverInterrupted, None);
             }
-            (SetupOutcome::Failed(message), None)
+            (
+                SetupOutcome::Failed("the raised part did not answer".to_string()),
+                None,
+            )
         }
+        SetupSessionStart::Failed(message) => (SetupOutcome::Failed(message), None),
     };
 }
 
@@ -279,12 +295,11 @@ pub fn perform_raised_uninstall(keep_decisions: bool) -> UninstallOutcome {
                 "the raised part gave an answer for another action".to_string(),
             );
         }
-        Err(message) => {
-            if message == "cancelled" {
-                return UninstallOutcome::PermissionDenied;
-            }
-            return UninstallOutcome::Failed(message);
+        Err(RaisedError::Cancelled) => return UninstallOutcome::PermissionDenied,
+        Err(RaisedError::NoAnswer) => {
+            return UninstallOutcome::Failed("the raised part did not answer".to_string());
         }
+        Err(RaisedError::Failed(message)) => return UninstallOutcome::Failed(message),
     }
 }
 

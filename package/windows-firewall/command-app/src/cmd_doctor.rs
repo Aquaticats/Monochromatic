@@ -23,6 +23,7 @@
 /// ```
 use crate::cmd_doctor_checks::{
     check_installed_apps,
+    check_older,
     check_path,
     check_programs,
     check_recording,
@@ -35,7 +36,6 @@ use crate::cmd_doctor_rules::{
     check_allowed_blocked,
     check_firewall,
     check_folders,
-    check_older,
     check_rules,
     check_service,
 };

@@ -109,6 +109,24 @@ pub fn takeover_starting_screen() -> Screen {
 }
 
 /// What:
+///     `takeover_put_back_starting_screen` says the console is waiting to put the older version back.
+/// Why:
+///     A resumed put-back names what it is doing before the first service progress line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeoverPutBackStartingScreen(): Screen {
+///   return oneLineScreen("  Putting the older version back ...");
+/// }
+/// ```
+pub fn takeover_put_back_starting_screen() -> Screen {
+    // `Line::plain` holds the starting sentence that fits on one line.
+    let lines: Vec<Line> = Vec::from([Line::plain("  Putting the older version back ...")]);
+    // `Screen::new` wraps the line without a question.
+    return Screen::new(lines, None);
+}
+
+/// What:
 ///     `takeover_progress_text` gives the person's words for one progress line,
 ///     without the indentation or wrapping.
 /// Why:
@@ -217,13 +235,19 @@ pub fn takeover_still_working_screen(
     last: Option<&TakeoverProgressLine>,
     rolling_back: bool,
 ) -> Screen {
-    // `match` repeats the last line with a reminder, or says it is still starting before any line.
+    // `starting` names the work before any progress line arrives.
+    let starting: &str = if rolling_back {
+        "Still putting the older version back ..."
+    } else {
+        "Still taking the older version's place ..."
+    };
+    // `match` repeats the last line with a reminder, or says what is still starting before any line.
     let text: String = match last {
         Some(line) => match takeover_progress_text(line, rolling_back) {
             Some(found) => format!("{found} (still working)"),
-            None => "Still taking the older version's place ...".to_string(),
+            None => starting.to_string(),
         },
-        None => "Still taking the older version's place ...".to_string(),
+        None => starting.to_string(),
     };
     // `format!` indents the still-working line like every progress line.
     let indented: String = format!("  {text}");
@@ -418,15 +442,11 @@ pub fn takeover_run_failed_screen(report: &TakeoverFailureReport) -> Screen {
     // `push_older_version_state` writes the honest state the lookup found for the older version.
     push_older_version_state(&mut lines, report.older);
     if report.going_back_failed {
-        lines.push(Line::plain(
-            "  Ask an administrator to run wfwc-svc.exe takeover-rollback --yes in an administrator terminal, then type wfwc again.",
-        ));
+        lines.push(Line::plain("  Type wfwc again to finish putting it back."));
     } else if report.older == OlderVersionState::RunningAgain {
         lines.push(Line::plain("  Type wfwc to try again."));
     } else {
-        lines.push(Line::plain(
-            "  Type wfwc again to finish putting it back, or ask an administrator to run wfwc-svc.exe takeover-rollback --yes.",
-        ));
+        lines.push(Line::plain("  Type wfwc again to finish putting it back."));
     }
     // `Screen::new` wraps the lines without a question.
     return Screen::new(lines, None);
@@ -467,6 +487,26 @@ fn push_older_version_state(
 }
 
 /// What:
+///     `takeover_put_back_done_screen` says putting the older version back finished and names its looked-up state.
+/// Why:
+///     A cut-off rollback finished through wfwc is a success and names what the lookup found.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeoverPutBackDoneScreen(older: OlderVersionState): Screen
+/// ```
+pub fn takeover_put_back_done_screen(older: OlderVersionState) -> Screen {
+    // `Vec::from` starts with the success line.
+    let mut lines: Vec<Line> =
+        Vec::from([Line::plain("  Putting the older version back finished.")]);
+    // `push_older_version_state` adds the honest line the lookup found.
+    push_older_version_state(&mut lines, older);
+    lines.push(Line::plain("  wfwc now asks about taking its place."));
+    // `Screen::new` wraps the lines without a question.
+    return Screen::new(lines, None);
+}
+
+/// What:
 ///     `takeover_unknown_ending_screen` says the service ended without saying how.
 /// Why:
 ///     A program that prints no ending line is not guessed to have finished or restored the older version.
@@ -483,9 +523,7 @@ pub fn takeover_unknown_ending_screen(older: OlderVersionState) -> Screen {
     ]);
     // `push_older_version_state` adds the line the older-version lookup found.
     push_older_version_state(&mut lines, older);
-    lines.push(Line::plain(
-        "  Type wfwc to check what is left, or ask an administrator to run wfwc-svc.exe takeover-rollback --yes.",
-    ));
+    lines.push(Line::plain("  Type wfwc to check what is left and go on."));
     // `Screen::new` wraps the lines without a question.
     return Screen::new(lines, None);
 }

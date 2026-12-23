@@ -76,6 +76,16 @@ use crate::win::acl::data_folder;
 /// ```
 use crate::win::takeover_apply::TakeoverOutcome;
 /// What:
+///     `write_layout_marker` marks the folder as being taken over while rollback can fail.
+/// Why:
+///     A failed rollback keeps the take-over marker text so the next wfwc reads the plan's putting-back field.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writeLayoutMarker } from './takeover_files_windows';
+/// ```
+use crate::win::takeover_files_windows::write_layout_marker;
+/// What:
 ///     `load_takeover_record, JournalLoad, UntrustedRecordAction, resolve_untrusted_record` check the record.
 /// Why:
 ///     Rollback refuses or puts aside a record ordinary users could have written.
@@ -166,6 +176,11 @@ pub(crate) fn rollback_command(
         let plan: TakeoverPlan = journal.plan.clone();
         if !confirm(&plan)? {
             return Ok(TakeoverOutcome::Declined);
+        }
+        let folder: PathBuf = PathBuf::from(journal.program_folder.as_str());
+        // A missing program folder has no marker to write and nothing to take over yet.
+        if folder.is_dir() {
+            write_layout_marker(folder.as_path()).map_err(TakeoverFailure::rollback_failed)?;
         }
         journal.phase = TakeoverPhase::RollingBack;
         write_journal(journal_path.as_path(), &journal)?;

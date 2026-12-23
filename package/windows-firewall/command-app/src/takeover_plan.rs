@@ -43,7 +43,7 @@ use wfwc_rule_core::screen::OlderTakeover;
 /// ```ts
 /// type TakeoverPlan = {
 ///   trusted: boolean; problems: string[]; unreadable: string[]; put_aside: string[];
-///   older: boolean; unfinished: boolean; folders: number; folder_answers: number;
+///   older: boolean; unfinished: boolean; rolling_back: boolean; folders: number; folder_answers: number;
 ///   folders_kept: number; single_programs: number; programs: number; answers: number;
 ///   old_rules: number; new_rules: number; rules_to_remove: number; rules_kept: number;
 /// };
@@ -65,6 +65,8 @@ pub struct TakeoverPlan {
     pub older: bool,
     /// Whether a recorded take-over was begun and has not finished.
     pub unfinished: bool,
+    /// Whether the older version is being put back after a take-over was cut off.
+    pub rolling_back: bool,
     /// How many folder rules the older watch list holds.
     pub folders: usize,
     /// How many folder rules become kept folder decisions.
@@ -102,6 +104,7 @@ pub fn to_older_takeover(plan: &TakeoverPlan) -> OlderTakeover {
         trusted: plan.trusted,
         older: plan.older,
         half_done: plan.unfinished,
+        rolling_back: plan.rolling_back,
         problems: plan.problems.clone(),
         unreadable: plan.unreadable.clone(),
         folders: plan.folders,
@@ -111,6 +114,21 @@ pub fn to_older_takeover(plan: &TakeoverPlan) -> OlderTakeover {
         old_rules: plan.old_rules,
         rules_kept: plan.rules_kept,
     };
+}
+
+/// What:
+///     `takeover_plan_needs_offer` says whether a plan calls for the take-over or put-back question.
+/// Why:
+///     Setup reads the plan's own fields instead of words in an error text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeoverPlanNeedsOffer(plan: TakeoverPlan): boolean {
+///   return plan.unfinished || plan.rolling_back;
+/// }
+/// ```
+pub fn takeover_plan_needs_offer(plan: &TakeoverPlan) -> bool {
+    return plan.unfinished || plan.rolling_back;
 }
 
 /// What:

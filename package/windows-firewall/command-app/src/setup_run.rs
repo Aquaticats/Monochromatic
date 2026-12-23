@@ -8,6 +8,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! export type SetupProgressEvent = { kind: 'takeover_line'; line: TakeoverProgressLine } | { kind: 'setup_step'; step: SetupStep; position: number; total: number };
+//! export type SetupRunResult = { kind: 'holds'; holds: SetupHolds } | { kind: 'put_back'; older: OlderVersionState };
 //! export type SetupRunFailure = { kind: 'message'; message: string } | { kind: 'takeover'; failure: TakeoverStepFailure };
 //! ```
 
@@ -34,6 +35,7 @@ use crate::environment::SetupOutcome;
 /// ```
 use wfwc_rule_core::screen::{
     OlderVersionState,
+    SetupHolds,
     SetupStep,
     TakeoverFailureReport,
     TakeoverResult,
@@ -53,6 +55,33 @@ use wfwc_rule_core::{
     TakeoverEnding,
     TakeoverProgressLine,
 };
+
+/// What:
+///     `SetupRunResult` is how setup succeeded:
+///     with what holds,
+///     or with the older version put back and its looked-up state.
+/// Why:
+///     Finishing a put-back is a success that continues to the ordinary offer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type SetupRunResult =
+///   | { kind: 'holds'; holds: SetupHolds }
+///   | { kind: 'put_back'; older: OlderVersionState };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum SetupRunResult {
+    /// Setup ran and reported what holds.
+    Holds(
+        /// What is true after setup ran.
+        SetupHolds,
+    ),
+    /// Putting the older version back finished with the looked-up state.
+    PutBack {
+        /// What looking up the older version found.
+        older: OlderVersionState,
+    },
+}
 
 /// What:
 ///     `SetupProgressEvent` is one thing the raised setup run reports while it works.
@@ -150,24 +179,43 @@ pub enum SetupRunFailure {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function takeoverStepResult(ending: TakeoverEnding | undefined, last: TakeoverProgressLine | undefined, older: OlderVersionState): TakeoverStepFailure | undefined
+/// function takeoverStepResult(ending: TakeoverEnding | undefined, last: TakeoverProgressLine | undefined, older: OlderVersionState, puttingBack: boolean): OlderVersionState | undefined | TakeoverStepFailure
 /// ```
 pub fn takeover_step_result(
     ending: Option<TakeoverEnding>,
     last: Option<&TakeoverProgressLine>,
     older: OlderVersionState,
-) -> Result<(), TakeoverStepFailure> {
+    putting_back: bool,
+) -> Result<Option<OlderVersionState>, TakeoverStepFailure> {
     // `match` maps each ending name to the one screen ending it means.
     return match ending {
-        Some(TakeoverEnding::Done) => Ok(()),
+        Some(TakeoverEnding::Done) => {
+            if putting_back {
+                // `Done` during put-back means the service did not put the older version back.
+                return Err(TakeoverStepFailure::Failed {
+                    report: TakeoverFailureReport {
+                        detail: takeover_failure_phrase(last),
+                        going_back_failed: false,
+                        older,
+                    },
+                });
+            }
+            Ok(None)
+        }
         Some(TakeoverEnding::Declined) => Err(TakeoverStepFailure::Declined),
-        Some(TakeoverEnding::RolledBack) => Err(TakeoverStepFailure::Failed {
-            report: TakeoverFailureReport {
-                detail: takeover_rolled_back_detail(),
-                going_back_failed: false,
-                older,
-            },
-        }),
+        Some(TakeoverEnding::RolledBack) => {
+            if putting_back {
+                // `Some(older)` says the put-back finished and carries the looked-up older state.
+                return Ok(Some(older));
+            }
+            Err(TakeoverStepFailure::Failed {
+                report: TakeoverFailureReport {
+                    detail: takeover_rolled_back_detail(),
+                    going_back_failed: false,
+                    older,
+                },
+            })
+        }
         Some(TakeoverEnding::PlanChanged) => Err(TakeoverStepFailure::PlanChanged),
         Some(TakeoverEnding::Failed) => Err(TakeoverStepFailure::Failed {
             report: TakeoverFailureReport {
@@ -280,6 +328,11 @@ pub fn setup_outcome_from_takeover_result(result: TakeoverResult) -> SetupOutcom
         TakeoverResult::ServiceChanged => SetupOutcome::TakeoverServiceChanged,
         TakeoverResult::Interrupted => SetupOutcome::TakeoverInterrupted,
         TakeoverResult::Declined => SetupOutcome::TakeoverDeclined,
+        TakeoverResult::PutBack {
+            older,
+        } => SetupOutcome::TakeoverPutBack {
+            older,
+        },
         TakeoverResult::UnknownEnding {
             older,
         } => SetupOutcome::TakeoverUnknownEnding {

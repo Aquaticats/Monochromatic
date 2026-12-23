@@ -37,6 +37,7 @@ fn sample_plan() -> TakeoverPlan {
         trusted: true,
         older: true,
         unfinished: false,
+        rolling_back: false,
         problems: Vec::new(),
         unreadable: Vec::new(),
         put_aside: Vec::new(),
@@ -163,6 +164,7 @@ fn yes_records_the_seen_plan_and_continues_with_what_was_typed() {
                 trusted: true,
                 older: true,
                 half_done: false,
+                rolling_back: false,
                 problems: Vec::new(),
                 unreadable: Vec::new(),
                 folders: 49,
@@ -211,6 +213,7 @@ fn setup_plan_for_older_holds_the_step_the_person_saw() {
         trusted: true,
         older: true,
         half_done: false,
+        rolling_back: false,
         problems: Vec::new(),
         unreadable: Vec::new(),
         folders: 49,
@@ -405,6 +408,7 @@ fn plan_json_parses_problems_unfinished_and_counts() {
         "put_aside": [],
         "older": true,
         "unfinished": true,
+        "rolling_back": true,
         "folders": 49,
         "folder_answers": 46,
         "folders_kept": 3,
@@ -419,6 +423,7 @@ fn plan_json_parses_problems_unfinished_and_counts() {
     let plan: TakeoverPlan = crate::takeover_plan::parse_takeover_plan(text).expect("parsed plan");
     assert!(!plan.trusted);
     assert!(plan.unfinished);
+    assert!(plan.rolling_back);
     assert_eq!(plan.folder_answers, 46);
     assert_eq!(plan.problems.len(), 1);
 }
@@ -430,6 +435,7 @@ fn raised_setup_accepts_and_checks_the_takeover_plan() {
         trusted: true,
         older: true,
         half_done: false,
+        rolling_back: false,
         problems: Vec::new(),
         unreadable: Vec::new(),
         folders: 49,
@@ -588,7 +594,7 @@ fn failed_takeover_screens_name_what_failed_and_the_legacy_state() {
                 older: OlderVersionState::NotRunning,
             },
             "The older version is not running again.",
-            "wfwc-svc.exe takeover-rollback --yes",
+            "Type wfwc again to finish putting it back.",
         ),
         (
             TakeoverFailureReport {
@@ -597,7 +603,7 @@ fn failed_takeover_screens_name_what_failed_and_the_legacy_state() {
                 older: OlderVersionState::NotRunning,
             },
             "Putting the older version back failed too.",
-            "Ask an administrator to run wfwc-svc.exe takeover-rollback --yes",
+            "Type wfwc again to finish putting it back.",
         ),
     ]);
     for (report, state_line, action) in cases {
@@ -702,6 +708,7 @@ fn plan_matches_seen_only_when_every_kept_number_is_the_same() {
         trusted: true,
         older: true,
         half_done: false,
+        rolling_back: false,
         problems: Vec::new(),
         unreadable: Vec::new(),
         folders: 49,
@@ -718,7 +725,303 @@ fn plan_matches_seen_only_when_every_kept_number_is_the_same() {
     let mut half = offer.clone();
     half.half_done = true;
     assert!(!crate::takeover_plan::plan_matches_seen(&offer, &half));
+    let mut putting_back = offer.clone();
+    putting_back.rolling_back = true;
+    assert!(!crate::takeover_plan::plan_matches_seen(
+        &offer,
+        &putting_back
+    ));
     let mut untrusted = offer.clone();
     untrusted.trusted = false;
     assert!(!crate::takeover_plan::plan_matches_seen(&offer, &untrusted));
+}
+
+/// Every plan flag state shows its own one question and never sends to service rollback.
+#[test]
+fn every_plan_flag_state_shows_one_question() {
+    for rolling_back in [false, true] {
+        for unfinished in [false, true] {
+            let mut plan: TakeoverPlan = sample_plan();
+            plan.rolling_back = rolling_back;
+            plan.unfinished = unfinished;
+            let mut env = older_env(plan).with_input("");
+            env.elevated = true;
+            let (code, output) = run_words(&mut env, &["rules"]);
+            assert_eq!(code, 1, "output: {output}");
+            assert_eq!(
+                output.matches("Type y to").count(),
+                1,
+                "one question for rolling_back {rolling_back}, unfinished {unfinished}: {output}"
+            );
+            assert!(
+                !output.contains("takeover-rollback"),
+                "no service rollback command in screen: {output}"
+            );
+            if rolling_back {
+                assert!(
+                    collapse(&output).contains(
+                        "A take-over was cut off and the older version is still being put back."
+                    ),
+                    "output: {output}"
+                );
+                assert!(
+                    output.contains("Type y to finish putting the older version back"),
+                    "output: {output}"
+                );
+                assert!(
+                    !output.contains("This one can take its place."),
+                    "output: {output}"
+                );
+            } else if unfinished {
+                assert!(collapse(&output).contains("half done"), "output: {output}");
+                assert!(output.contains("Type y to go on now"), "output: {output}");
+            } else {
+                assert!(
+                    collapse(&output).contains("This one can take its place."),
+                    "output: {output}"
+                );
+                assert!(
+                    output.contains("Type y to take its place now"),
+                    "output: {output}"
+                );
+            }
+        }
+    }
+}
+
+/// The cut-off take-over screen reaches every command that would offer takeover.
+#[test]
+fn cut_off_takeover_asks_the_same_question_from_every_command() {
+    let words: Vec<Vec<&str>> = Vec::from([
+        Vec::new(),
+        vec!["allow", "cargo"],
+        vec!["block", "cargo"],
+        vec!["open", "25565"],
+        vec!["rules"],
+        vec!["rules", "file"],
+        vec!["undo"],
+    ]);
+    for command in words {
+        let mut plan: TakeoverPlan = sample_plan();
+        plan.rolling_back = true;
+        let mut env = older_env(plan).with_input("");
+        env.elevated = true;
+        let (code, output) = run_words(&mut env, command.as_slice());
+        assert_eq!(code, 1, "words {command:?}: {output}");
+        assert!(
+            collapse(&output)
+                .contains("A take-over was cut off and the older version is still being put back."),
+            "words {command:?}: {output}"
+        );
+        assert_eq!(
+            output.matches("Type y to").count(),
+            1,
+            "words {command:?}: {output}"
+        );
+        assert!(
+            !output.contains("takeover-rollback"),
+            "words {command:?}: {output}"
+        );
+        assert!(env.setup_steps_seen.is_empty());
+    }
+}
+
+/// An ordinary person sees that an administrator is needed to finish putting the older version back.
+#[test]
+fn ordinary_person_put_back_screen_names_administrator() {
+    let mut plan: TakeoverPlan = sample_plan();
+    plan.rolling_back = true;
+    let mut env = older_env(plan).with_input("");
+    assert!(!env.elevated);
+    let (code, output) = run_words(&mut env, &["rules"]);
+    assert_eq!(code, 1, "output: {output}");
+    assert!(
+        collapse(&output).contains(
+            "An administrator is needed to put it back. Windows asks for permission next."
+        ),
+        "output: {output}"
+    );
+    assert!(output.contains("Type y to finish putting the older version back"));
+}
+
+/// Yes finishes putting the older version back with one window and success,
+/// then makes the ordinary offer.
+#[test]
+fn put_back_yes_finishes_then_makes_the_ordinary_offer() {
+    let mut plan: TakeoverPlan = sample_plan();
+    plan.rolling_back = true;
+    let mut env = older_env(plan).with_inputs(&["y", ""]);
+    env.setup_outcomes.push_back(SetupOutcome::TakeoverPutBack {
+        older: OlderVersionState::RunningAgain,
+    });
+    let (code, output) = run_words(&mut env, &["rules"]);
+    assert_eq!(code, 1, "output: {output}");
+    assert_eq!(env.permission_windows, 1, "one window for the put-back");
+    assert_eq!(env.setup_steps_seen.len(), 1);
+    let steps: &Vec<SetupStep> = &env.setup_steps_seen[0];
+    assert!(matches!(
+        &steps[0],
+        SetupStep::PutOlderBack {
+            plan: OlderTakeover {
+                rolling_back: true,
+                ..
+            },
+            ..
+        }
+    ));
+    let collapsed: String = collapse(&output);
+    assert!(
+        collapsed.contains("Putting the older version back finished."),
+        "output: {output}"
+    );
+    assert!(
+        collapsed.contains("The older version is running again."),
+        "output: {output}"
+    );
+    assert!(
+        collapsed.contains("wfwc now asks about taking its place."),
+        "output: {output}"
+    );
+    assert!(
+        collapsed.contains("An older version of wfwc is on this PC. This one can take its place."),
+        "the ordinary offer follows: {output}"
+    );
+    assert!(
+        output.contains("Type y to take its place now"),
+        "ordinary offer asks: {output}"
+    );
+    assert!(
+        !collapsed.contains("Taking over the older wfwc failed."),
+        "put-back is no failure: {output}"
+    );
+    assert!(!output.contains("takeover-rollback"), "output: {output}");
+}
+
+/// A put-back success uses the looked-up state and never claims the older version runs when it does not.
+#[test]
+fn put_back_success_screen_names_a_not_running_older_version() {
+    let mut plan: TakeoverPlan = sample_plan();
+    plan.rolling_back = true;
+    let mut env = older_env(plan).with_inputs(&["y", ""]);
+    env.setup_outcomes.push_back(SetupOutcome::TakeoverPutBack {
+        older: OlderVersionState::NotRunning,
+    });
+    let (code, output) = run_words(&mut env, &["rules"]);
+    assert_eq!(code, 1, "output: {output}");
+    let collapsed: String = collapse(&output);
+    assert!(
+        collapsed.contains("Putting the older version back finished."),
+        "output: {output}"
+    );
+    assert!(
+        collapsed.contains("The older version is not running again."),
+        "output: {output}"
+    );
+    assert!(
+        !collapsed.to_lowercase().contains("failed"),
+        "no failure: {output}"
+    );
+}
+
+/// Declining the put-back leaves the older version still being put back.
+#[test]
+fn declined_put_back_says_the_older_version_is_still_being_put_back() {
+    let mut plan: TakeoverPlan = sample_plan();
+    plan.rolling_back = true;
+    let mut env = older_env(plan).with_input("");
+    let (code, output) = run_words(&mut env, &["rules"]);
+    assert_eq!(code, 1, "output: {output}");
+    let collapsed: String = collapse(&output);
+    assert!(
+        collapsed.contains("Nothing was changed."),
+        "output: {output}"
+    );
+    assert!(
+        collapsed.contains("The older version is still being put back."),
+        "output: {output}"
+    );
+    assert!(
+        collapsed.contains("wfwc will ask again next time."),
+        "output: {output}"
+    );
+    assert!(env.setup_steps_seen.is_empty());
+}
+
+/// Without a terminal the put-back says what yes would do and asks nothing.
+#[test]
+fn put_back_without_terminal_says_what_yes_would_do() {
+    let mut plan: TakeoverPlan = sample_plan();
+    plan.rolling_back = true;
+    let mut env = older_env(plan);
+    env.terminal = false;
+    let (code, output) = run_words(&mut env, &["rules"]);
+    assert_eq!(code, 1, "output: {output}");
+    let collapsed: String = collapse(&output);
+    assert!(
+        collapsed.contains("Nothing was asked because this is not a terminal."),
+        "output: {output}"
+    );
+    assert!(
+        collapsed.contains("wfwc --yes finishes putting the older version back."),
+        "output: {output}"
+    );
+    assert!(
+        collapsed.contains("Nothing was changed."),
+        "output: {output}"
+    );
+    assert!(!output.contains("Type y to"), "no question: {output}");
+    assert!(env.setup_steps_seen.is_empty());
+}
+
+/// Without a terminal yes finishes the put-back and then takes over with no question.
+#[test]
+fn put_back_without_terminal_yes_finishes_then_takes_over() {
+    let mut plan: TakeoverPlan = sample_plan();
+    plan.rolling_back = true;
+    let mut env = older_env(plan);
+    env.terminal = false;
+    env.setup_outcomes.push_back(SetupOutcome::TakeoverPutBack {
+        older: OlderVersionState::RunningAgain,
+    });
+    let (code, output) = run_words(&mut env, &["rules", "--yes"]);
+    assert_eq!(code, 0, "output: {output}");
+    assert!(!output.contains("Type y to"), "no question: {output}");
+    let collapsed: String = collapse(&output);
+    assert!(
+        collapsed.contains("Putting the older version back finished."),
+        "output: {output}"
+    );
+    assert!(
+        collapsed.contains("The older wfwc has been taken over."),
+        "ordinary takeover follows: {output}"
+    );
+    assert_eq!(env.setup_steps_seen.len(), 2);
+    assert!(matches!(
+        env.setup_steps_seen[0][0],
+        SetupStep::PutOlderBack { .. }
+    ));
+    assert!(matches!(
+        env.setup_steps_seen[1][0],
+        SetupStep::TakeOverOlder { .. }
+    ));
+}
+
+/// Doctor names the putting-back state and types wfwc to ask about finishing it.
+#[test]
+fn doctor_says_the_older_version_is_being_put_back() {
+    let mut plan: TakeoverPlan = sample_plan();
+    plan.rolling_back = true;
+    let mut env = older_env(plan);
+    env.service_state_answer = ReadAnswer::Value(FakeEnvironment::state(true, 1_000_000));
+    let (code, output) = run_words(&mut env, &["doctor"]);
+    assert_eq!(code, 1, "output: {output}");
+    assert!(
+        output.contains("Older wfwc: the older version is still being put back"),
+        "output: {output}"
+    );
+    assert!(
+        output.contains("Run wfwc to ask about finishing putting the older version back."),
+        "output: {output}"
+    );
+    assert!(output.contains("Type: wfwc"), "output: {output}");
 }

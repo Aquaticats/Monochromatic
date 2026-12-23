@@ -219,3 +219,51 @@ fn plan_unfinished_follows_the_record_and_marker_cuts() {
         InstallMarker::Missing
     ));
 }
+
+/// Every journal phase and marker text names its plan fields without reading error words.
+#[test]
+fn plan_flags_for_phase_cover_every_phase_and_marker() {
+    use crate::takeover_journal::{
+        PlanFlagsForPhase,
+        plan_flags_for_phase,
+        plan_unfinished_for_phase,
+    };
+    use wfwc_rule_core::InstallMarker;
+    let phases: [TakeoverPhase; 10] = [
+        TakeoverPhase::Prepared,
+        TakeoverPhase::Staged,
+        TakeoverPhase::Stopped,
+        TakeoverPhase::RulesApplied,
+        TakeoverPhase::BinariesSwapped,
+        TakeoverPhase::ServiceConfigured,
+        TakeoverPhase::FilesKept,
+        TakeoverPhase::Done,
+        TakeoverPhase::RollingBack,
+        TakeoverPhase::RolledBack,
+    ];
+    let markers: [InstallMarker; 4] = [
+        InstallMarker::Missing,
+        InstallMarker::TakingOver,
+        InstallMarker::Final,
+        InstallMarker::Other,
+    ];
+    for phase in phases {
+        for marker in markers {
+            let flags: PlanFlagsForPhase = plan_flags_for_phase(phase, marker);
+            assert_eq!(
+                flags.rolling_back,
+                phase == TakeoverPhase::RollingBack,
+                "{phase:?} with {marker:?} putting-back flag"
+            );
+            let expected_unfinished: bool = if phase == TakeoverPhase::RollingBack {
+                false
+            } else {
+                plan_unfinished_for_phase(phase, marker)
+            };
+            assert_eq!(
+                flags.unfinished, expected_unfinished,
+                "{phase:?} with {marker:?} unfinished flag"
+            );
+        }
+    }
+}

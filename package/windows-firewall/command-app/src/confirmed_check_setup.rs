@@ -196,6 +196,10 @@ pub fn validate_setup_action(
             SetupStep::TakeOverOlder {
                 plan,
                 service_fingerprint,
+            }
+            | SetupStep::PutOlderBack {
+                plan,
+                service_fingerprint,
             } => {
                 if has_takeover {
                     return Some("setup names more than one take-over step".to_string());
@@ -213,6 +217,12 @@ pub fn validate_setup_action(
                 if service_fingerprint.length == 0 {
                     return Some(
                         "taking over names an empty service program fingerprint".to_string(),
+                    );
+                }
+                let putting_back: bool = matches!(step, SetupStep::PutOlderBack { .. });
+                if plan.rolling_back != putting_back {
+                    return Some(
+                        "the take-over step and its putting-back field disagree".to_string(),
                     );
                 }
             }

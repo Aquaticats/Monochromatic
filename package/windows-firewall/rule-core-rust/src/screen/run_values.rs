@@ -88,6 +88,7 @@ pub struct TakeoverFailureReport {
 ///   | { kind: 'service_changed' }
 ///   | { kind: 'interrupted' }
 ///   | { kind: 'declined' }
+///   | { kind: 'put_back'; older: OlderVersionState }
 ///   | { kind: 'unknown_ending'; older: OlderVersionState }
 ///   | { kind: 'failed'; detail: string; going_back_failed: boolean; older: OlderVersionState };
 /// ```
@@ -102,6 +103,12 @@ pub enum TakeoverResult {
     Interrupted,
     /// The service answered no confirmation and changed nothing.
     Declined,
+    /// Putting the older version back finished,
+    /// with what looking up the older version found.
+    PutBack {
+        /// What looking up the older version found.
+        older: OlderVersionState,
+    },
     /// The service ended without an ending line,
     /// so how it ended is unknown.
     UnknownEnding {

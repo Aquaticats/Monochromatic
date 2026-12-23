@@ -172,7 +172,7 @@ pub(crate) fn run_takeover(
     plan: &OlderTakeover,
     fingerprint: &FileFingerprint,
     progress: &mut dyn FnMut(SetupProgressEvent),
-) -> Result<(), TakeoverStepFailure> {
+) -> Result<Option<OlderVersionState>, TakeoverStepFailure> {
     // `service_program_path` gives the fixed program beside wfwc.
     let program_path: PathBuf = match service_program_path() {
         Ok(value) => value,
@@ -198,7 +198,7 @@ pub(crate) fn run_takeover(
             }
         };
     check_plan_again(&locked, plan, fingerprint)?;
-    return run_takeover_process(&locked, fingerprint, progress);
+    return run_takeover_process(&locked, fingerprint, progress, plan.rolling_back);
 }
 
 /// What:
@@ -288,13 +288,14 @@ fn check_plan_again(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runTakeoverProcess(program: LockedProgram, progress: (event: SetupProgressEvent) => void): TakeoverStepFailure | undefined
+/// function runTakeoverProcess(program: LockedProgram, fingerprint: FileFingerprint, progress: (event: SetupProgressEvent) => void, puttingBack: boolean): Result<OlderVersionState | undefined, TakeoverStepFailure>
 /// ```
 fn run_takeover_process(
     program: &LockedProgram,
     fingerprint: &FileFingerprint,
     progress: &mut dyn FnMut(SetupProgressEvent),
-) -> Result<(), TakeoverStepFailure> {
+    putting_back: bool,
+) -> Result<Option<OlderVersionState>, TakeoverStepFailure> {
     // `ChildJob::create` makes the job that kills the child when the raised part dies.
     let Some(job) = ChildJob::create() else {
         // `before_start` reports that no safe child could be started and changes nothing.
@@ -387,5 +388,6 @@ fn run_takeover_process(
         ending,
         failure_line.as_ref().or(last_line.as_ref()),
         older,
+        putting_back,
     );
 }
