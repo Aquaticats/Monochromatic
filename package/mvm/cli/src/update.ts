@@ -1,6 +1,7 @@
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { updatePodmanDevToolsImage, } from './backend/podman/default-image.ts';
+import { CACHYOS_IMAGE_NAME, } from './cachyos-image-name.ts';
 import {
   DATA_IMAGES_DIR,
   IMAGES_DIR,
@@ -10,6 +11,7 @@ import {
   refreshVirtioWin,
 } from './image.ts';
 import { moveImagesIntoTheCacheFolder, } from './move-images-into-the-cache-folder.ts';
+import { PLAIN_CACHYOS_IMAGE_NAME, } from './plain-cachyos-image-name.ts';
 import { installedReactosTemplates, } from './reactos-image-files.ts';
 import { reactosTemplateForCreate, } from './reactos-templates.ts';
 import {
@@ -21,11 +23,16 @@ import {
   VIRTIO_WIN_FILENAME,
   WINDOWS_PLAIN_IMAGES,
 } from './registry.ts';
+import {
+  type CachyosImageName,
+  renewTheCachyosImagesOfAnUpdate,
+} from './renew-the-cachyos-images-of-an-update.ts';
 import { refreshTemplate, } from './template.ts';
 import { updateEntriesOnlyWhatChanged, } from './update-only-what-changed.ts';
 import { refreshWindowsDevToolsTemplate, } from './windows-dev-tools-template.ts';
 
 export * from './plain-template-recipe.ts';
+export * from './renew-the-cachyos-images-of-an-update.ts';
 export * from './template-bake-record.ts';
 export * from './template-freshness.ts';
 export * from './windows-evaluation-expiry.ts';
@@ -113,6 +120,10 @@ async function renewPodmanDevToolsIfUbuntuSelected({
  registry, even those that were never previously used; the ReactOS template is
  renewed last, and only when one is already here (`renewReactosIfInstalled`).
 
+ CachyOS is renewed first, and only what of it already stands
+ (`renew-the-cachyos-images-of-an-update.ts`); its failure is held until every
+ other image had its turn.
+
  Old templates of an image are removed once no guest's disk names them as its
  backing file; a template a guest's disk names is kept without error, so an
  update always renews the image. A disk under the machines folder that cannot be
@@ -136,7 +147,8 @@ async function renewPodmanDevToolsIfUbuntuSelected({
  
  @throws Error when any download or template creation fails, leaving any
  previously cached files whole; a ReactOS failure is thrown after every other
- image is renewed
+ image is renewed, and so is a CachyOS failure unless a later image's failure
+ ends the update, whose log still names both
  
  @example
  ```ts
@@ -167,6 +179,42 @@ export async function update({ onlyWhatChanged = false, }: UpdateOptions = {},):
     dataImagesFolder: DATA_IMAGES_DIR,
   },);
 
+  /**
+   How the CachyOS renewal ended. It runs first, so a failure of a later image
+   does not keep it from its turn, and its own failure waits until the others
+   had theirs.
+   */
+  const [cachyos,] = await Promise.allSettled([
+    renewTheCachyosImagesOfAnUpdate({
+      names: cachyosImagesToRenew(),
+      onlyWhatChanged,
+    },),
+  ],);
+  await renewRegistryImages({
+    onlyWhatChanged,
+    rl,
+  },);
+  if (cachyos.status === 'rejected')
+    throw cachyos.reason;
+}
+
+/**
+ Renews every image the registry holds, the Podman dev-tools image built from
+ one of them, and the ReactOS template.
+
+ @param onlyWhatChanged - whether to renew only what changed
+
+ @param rl - logger of the update
+
+ @throws Error when a download, a build or a template creation fails
+ */
+async function renewRegistryImages({
+  onlyWhatChanged,
+  rl,
+}: {
+  readonly onlyWhatChanged: boolean;
+  readonly rl: { readonly info: (message: string,) => void; };
+},): Promise<void> {
   /**
    Materialised registry entries; iterated serially below and counted for the final summary.
    */
@@ -235,6 +283,46 @@ export async function update({ onlyWhatChanged = false, }: UpdateOptions = {},):
 }
 
 /**
+ The image names the test hook {@link UPDATE_ONLY_IMAGES_ENV} asks for.
+
+ @returns the names, empty when the hook is unset or names none
+ */
+function namesTheTestHookAsksFor(): readonly string[] {
+  return (process.env[UPDATE_ONLY_IMAGES_ENV] ?? '')
+    .split(',')
+    .map(function trimmed(name,) {
+      return name.trim();
+    },)
+    .filter(function named(name,) {
+      return name.length > 0;
+    },);
+}
+
+/**
+ The CachyOS images an update renews: both, or those the test hook names.
+
+ @returns the selected CachyOS names
+ */
+function cachyosImagesToRenew(): readonly CachyosImageName[] {
+  /**
+   Both names CachyOS is created by.
+   */
+  const every: readonly CachyosImageName[] = [
+    CACHYOS_IMAGE_NAME,
+    PLAIN_CACHYOS_IMAGE_NAME,
+  ];
+  /**
+   Names the test hook asks for.
+   */
+  const only = namesTheTestHookAsksFor();
+  if (only.length === 0)
+    return every;
+  return every.filter(function asked(name,) {
+    return only.includes(name,);
+  },);
+}
+
+/**
  The fixed-image entries an update renews: every entry, or the ones named in
  {@link UPDATE_ONLY_IMAGES_ENV} when the test hook is set.
 
@@ -242,7 +330,7 @@ export async function update({ onlyWhatChanged = false, }: UpdateOptions = {},):
 
  @returns the selected entries
 
- @throws Error when the hook names an image the registry has no fixed entry for
+ @throws Error when the hook names an image that is neither a fixed image nor CachyOS
 
  @example
  ```ts
@@ -253,17 +341,17 @@ function entriesToRenew(entries: readonly FixedImageEntry[],): readonly FixedIma
   /**
    Names the test hook asks for, empty when it is unset or names none.
    */
-  const only = (process.env[UPDATE_ONLY_IMAGES_ENV] ?? '')
-    .split(',')
-    .map(function trimmed(name,) {
-      return name.trim();
-    },)
-    .filter(function named(name,) {
-      return name.length > 0;
-    },);
+  const only = namesTheTestHookAsksFor();
   if (only.length === 0)
     return entries;
-  return only.map(function entryFor(name,): FixedImageEntry {
+  /**
+   Names of CachyOS, which has no fixed entry and its own renewal.
+   */
+  const cachyosNames: readonly string[] = cachyosImagesToRenew();
+  return only.filter(function isFixedName(name,) {
+    return !cachyosNames.includes(name,);
+  },)
+    .map(function entryFor(name,): FixedImageEntry {
     /**
      The matching fixed-image entry, absent when the hook names no fixed image.
      */
