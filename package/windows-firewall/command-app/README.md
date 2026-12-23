@@ -31,6 +31,11 @@ with their decisions kept apart from everything that touches Windows.
   from a command or from the pop-up window,
   from any terminal,
   for one minute.
+  Its confirmation says what truly follows:
+  the earlier decision with its action and how long it lasts again,
+  what Windows does when nobody has decided after removing an allow or a block,
+  what another rule still lets visitors in on an undone port,
+  while an older record says a sentence true in every case.
 - `wfwc doctor` checks that everything works and says what to do if not;
   it changes nothing and needs no raised rights.
 - `wfwc uninstall` removes wfwc and asks once whether your decisions stay in Windows Firewall or go too.
@@ -236,7 +241,8 @@ without following links or letting them block removal.
   the background service is installed by the offered setup.
 - The stopped list reads only today's refusals that Windows recorded while refusal recording was on.
 - Undo works for one minute after a change,
-  whether a command or the pop-up window made it.
+  whether a command or the pop-up window made it,
+  and both kinds of change record what undo brings back.
 - A rule owned by a company policy cannot be changed here;
   the command says so.
 - Taking over an older wfwc runs in the same permission window as the rest of setup,

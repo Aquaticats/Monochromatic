@@ -27,18 +27,20 @@
 /// ```
 use crate::left_alone::LeftAloneReason;
 /// What:
-///     `crate::rule::{ Action, Direction, Networks, Rule }` are the stored rule pieces the screen values describe.
+///     `crate::rule::{ Action, Direction, Expiry, Networks, Rule }` are the stored rule pieces the screen values describe.
 /// Why:
 ///     Rules shown to a person keep the crate's action,
-///     network and expiry values instead of loose strings.
+///     network and expiry values instead of loose strings,
+///     and undo needs the expiry to say how long a restored decision lasts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Action, Direction, Networks, Rule } from '../rule.ts';
+/// import { Action, Direction, Expiry, Networks, Rule } from '../rule.ts';
 /// ```
 use crate::rule::{
     Action,
     Direction,
+    Expiry,
     Networks,
     Rule,
 };
@@ -436,13 +438,22 @@ pub struct LeftAloneList {
 }
 
 /// What:
-///     `RuleDeletion` is one rule chosen for deletion and whether home still reaches the port.
+///     `RuleDeletion` is one rule chosen for deletion and the facts of what remains after it.
 /// Why:
-///     Deleting one of two port rules says that home still can reach it.
+///     Deleting a rule names another rule that still lets the same visitors in,
+///     whether home still can reach the port,
+///     and whether the deleted program rule leaves the program able to use the internet.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RuleDeletion = { rule: RuleChoice; home_still_reaches: boolean };
+/// type RuleDeletion = {
+///   rule: RuleChoice;
+///   home_still_reaches: boolean;
+///   other_visitors_rule?: string;
+///   other_allows_program?: string;
+///   other_blocks_program: boolean;
+///   windows_allows_programs_out?: boolean;
+/// };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RuleDeletion {
@@ -450,6 +461,17 @@ pub struct RuleDeletion {
     pub rule: RuleChoice,
     /// Whether another rule still lets the home network reach the same port.
     pub home_still_reaches: bool,
+    /// Another rule that still lets the deleted rule's visitors in on that port,
+    /// when one exists.
+    pub other_visitors_rule: Option<String>,
+    /// Another rule that still lets the deleted program use the internet,
+    /// when one exists.
+    pub other_allows_program: Option<String>,
+    /// Whether another rule still stops the deleted program.
+    pub other_blocks_program: bool,
+    /// Whether Windows lets programs out with no rule,
+    /// or `None` when the Windows firewall state could not be read.
+    pub windows_allows_programs_out: Option<bool>,
 }
 
 /// What:
@@ -501,6 +523,9 @@ pub struct OpenPortRequest {
     /// The rule that blocks the waiting program itself,
     /// when one exists.
     pub blocked_program_rule: Option<BlockingRule>,
+    /// Another rule that still lets visitors in on this port,
+    /// when one exists.
+    pub other_rule_letting_visitors_in: Option<String>,
 }
 
 /// What:
@@ -562,6 +587,8 @@ pub struct FolderBlockRequest {
     pub path: WindowsPath,
     /// How many programs the folder walk found.
     pub program_count: usize,
+    /// How many of those programs already have a decision of their own.
+    pub programs_with_own_decision: usize,
 }
 
 /// What:
@@ -579,6 +606,8 @@ pub struct FolderAllowRequest {
     pub path: WindowsPath,
     /// How many programs the folder walk found.
     pub program_count: usize,
+    /// How many of those programs already have a decision of their own.
+    pub programs_with_own_decision: usize,
 }
 
 /// What:
@@ -786,13 +815,122 @@ pub enum UndoneChange {
 }
 
 /// What:
+///     `UndoAfter` says what is true about the changed program or folder once undo removed the change.
+///     Its siblings are `UndoneChange`,
+///     which names the change itself,
+///     and `RuleChoice`,
+///     which describes a rule's fields without saying what happens after undo.
+/// Why:
+///     Undo must not guess the outcome from the kind of change alone:
+///     an earlier decision may return,
+///     nobody may have decided and Windows decides by its default,
+///     or an older record may not say which.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type UndoAfter =
+///   | { kind: 'earlier_decision'; action: Action; expiry: Expiry | null }
+///   | { kind: 'nobody_decided'; windows_allows: boolean }
+///   | { kind: 'port_visitors'; other_rule_name: string | null; rules_read_failed: boolean }
+///   | { kind: 'not_recorded' };
+/// ```
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum UndoAfter {
+    /// What:
+    ///     `EarlierDecision` says that one earlier decision of the person applies again.
+    /// Why:
+    ///     The sentence can name what came back and how long it lasts.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: 'earlier_decision'; action: Action; expiry: Expiry | null }
+    /// ```
+    EarlierDecision {
+        /// What:
+        ///     `action` is the allow or block decision that applies again.
+        /// Why:
+        ///     The sentence says whether the program is allowed or blocked again.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// action: Action
+        /// ```
+        action: Action,
+        /// What:
+        ///     `expiry` is how long that earlier answer lasts,
+        ///     or `None` for a rule of Windows or another program that keeps no stored end.
+        /// Why:
+        ///     A stored answer restored after a changed duration makes the person read its length again,
+        ///     while a foreign rule has no length to speak of.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// expiry: Expiry | null
+        /// ```
+        expiry: Option<Expiry>,
+    },
+    /// What:
+    ///     `NobodyDecided` says that no decision covers the changed program or folder after undo,
+    ///     and `windows_allows` says whether Windows lets such a program go out on this PC.
+    /// Why:
+    ///     The sentence must say what Windows does with a program nobody decided about,
+    ///     which differs between PCs.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: 'nobody_decided'; windows_allows: boolean }
+    /// ```
+    NobodyDecided {
+        /// What:
+        ///     `windows_allows` is true when Windows lets a program out without a rule on this PC.
+        /// Why:
+        ///     Windows blocks outgoing programs by default on the PC that showed the untrue undo sentence,
+        ///     while other PCs let them out.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// windows_allows: boolean
+        /// ```
+        windows_allows: bool,
+    },
+    /// What:
+    ///     `PortVisitors` says what the command found about other rules that let visitors in on an undone port.
+    /// Why:
+    ///     Undoing an opened port turns visitors away only when no other rule still lets them in.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: 'port_visitors'; other_rule_name: string | null; rules_read_failed: boolean }
+    /// ```
+    PortVisitors {
+        /// Another rule that still lets visitors in on the port,
+        /// when one could be read.
+        other_rule_name: Option<String>,
+        /// Whether reading the other rules failed.
+        rules_read_failed: bool,
+    },
+    /// What:
+    ///     `NotRecorded` says that an older record of the last change does not carry what undo brings back.
+    /// Why:
+    ///     Such a record must still print a sentence true in every case instead of breaking undo.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: 'not_recorded' }
+    /// ```
+    #[default]
+    NotRecorded,
+}
+
+/// What:
 ///     `UndoConfirmation` is the value for `wfwc undo` when there is a change to take back.
 /// Why:
 ///     The screen says how long ago the change happened and what undoing it will do.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type UndoConfirmation = { changed_at_unix_seconds: number; change: UndoneChange };
+/// type UndoConfirmation = { changed_at_unix_seconds: number; change: UndoneChange; after: UndoAfter };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct UndoConfirmation {
@@ -800,8 +938,27 @@ pub struct UndoConfirmation {
     /// `i64` matches stored rule times,
     /// where `u32` could not name earlier times.
     pub changed_at_unix_seconds: i64,
-    /// The last change that would be taken back.
+    /// What:
+    ///     `change` names the earlier command's kind and subject.
+    /// Why:
+    ///     The first sentence says what the person did and which program or folder it covered.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// change: UndoneChange
+    /// ```
     pub change: UndoneChange,
+    /// What:
+    ///     `after` says what will be so once undo took the change back.
+    /// Why:
+    ///     The service knows the earlier decision and Windows' default,
+    ///     so the screen never guesses the outcome from the change kind alone.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// after: UndoAfter
+    /// ```
+    pub after: UndoAfter,
 }
 
 /// What:
@@ -841,46 +998,55 @@ pub struct AnswerAlreadyHolds {
 }
 
 /// What:
-///     `OwnAnswerDeletion` is one answer the person stored that a delete screen will forget:
-///     a program answer,
-///     a folder answer or a port answer.
+///     `OwnAnswerDeletion` is one decision the person made that a delete screen will forget:
+///     a program decision,
+///     a folder decision or a port decision.
 /// Why:
-///     Deleting an own answer says what happens to the program,
-///     folder programs or port visitors after the answer is forgotten.
+///     Deleting one of the person's decisions says what happens to the program,
+///     folder programs or port visitors after that decision is forgotten.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type OwnAnswerDeletion =
-///   | { kind: 'program'; path: WindowsPath; programs_without_answer_may_use_internet: boolean;
+///   | { kind: 'program'; path: WindowsPath; programs_without_answer_may_use_internet: boolean | null;
 ///       wider_folder_action?: Action }
 ///   | { kind: 'folder'; path: WindowsPath; program_count: number;
-///       programs_without_answer_may_use_internet: boolean }
-///   | { kind: 'port'; port: number };
+///       programs_without_answer_may_use_internet: boolean | null; programs_with_own_decision: number }
+///   | { kind: 'port'; port: number; other_rule_name?: string; other_rules_read_failed: boolean };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum OwnAnswerDeletion {
-    /// Forgetting one program's answer.
+    /// Forgetting one program's decision.
     Program {
-        /// The program file whose answer is forgotten.
+        /// The program file whose decision is forgotten.
         path: WindowsPath,
-        /// Whether programs without an answer may use the internet on this PC.
-        programs_without_answer_may_use_internet: bool,
-        /// The folder answer that decides again,
-        /// when a wider folder answer takes over.
+        /// Whether programs without a decision may use the internet on this PC,
+        /// or `None` when that could not be read.
+        programs_without_answer_may_use_internet: Option<bool>,
+        /// The folder decision that counts again,
+        /// when a wider folder decision takes over.
         wider_folder_action: Option<Action>,
     },
-    /// Forgetting one folder's answer.
+    /// Forgetting one folder's decision.
     Folder {
-        /// The folder whose answer is forgotten.
+        /// The folder whose decision is forgotten.
         path: WindowsPath,
-        /// How many programs the folder answer covers.
+        /// How many programs the folder decision covers.
         program_count: usize,
-        /// Whether programs without an answer may use the internet on this PC.
-        programs_without_answer_may_use_internet: bool,
+        /// Whether programs without a decision may use the internet on this PC,
+        /// or `None` when that could not be read.
+        programs_without_answer_may_use_internet: Option<bool>,
+        /// How many programs in the folder have a decision of their own.
+        programs_with_own_decision: usize,
     },
-    /// Forgetting one port answer.
+    /// Forgetting one port decision.
     Port {
-        /// The incoming port the answer opened.
+        /// The incoming port the decision opened.
         port: u16,
+        /// Another rule that still lets visitors in on this port,
+        /// when one exists.
+        other_rule_name: Option<String>,
+        /// Whether reading the other rules failed.
+        other_rules_read_failed: bool,
     },
 }

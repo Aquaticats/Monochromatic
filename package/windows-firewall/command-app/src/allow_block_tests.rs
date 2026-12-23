@@ -504,3 +504,82 @@ fn deleting_a_block_says_it_may_use_the_internet_when_windows_allows_by_default(
         "output: {output}"
     );
 }
+
+/// A folder confirmation counts programs that already have their own decision.
+#[test]
+fn folder_confirmation_counts_programs_with_own_decisions() {
+    let folder = WindowsPath::new(r"C:\Program Files\Adobe");
+    let mut env = FakeEnvironment::new()
+        .with_input("y")
+        .with_change(ChangeAnswer::Changed {
+            undo_remaining_seconds: 60,
+            conflicts: Vec::new(),
+        });
+    env.folder_count = Ok(2);
+    env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Folder {
+        path: folder,
+    });
+    env.service_answers_answer = ReadAnswer::Value(answers_view(vec![AnswerView {
+        rule: program_rule(
+            r"C:\Program Files\Adobe\Acrobat DC\Acrobat\Acrobat.exe",
+            Action::Allow,
+        ),
+        remaining: Remaining::Forever,
+        folder_program_count: None,
+        decided_by: wfwc_service_messages::DecidedBy::Person,
+    }]));
+    let (code, output) = run_words(&mut env, &["block", r"C:\Program Files\Adobe"]);
+    assert_eq!(code, 0);
+    let flat: String = output.split_whitespace().collect::<Vec<&str>>().join(" ");
+    assert!(flat.contains(
+        "1 of them keeps what you decided about it. The rest will be stopped from using the internet."
+    ));
+}
+
+/// Programs in a decided folder inside the folder follow the closer decision.
+/// They are counted once,
+/// also when one of them or a folder deeper down has a decision too.
+#[test]
+fn folder_confirmation_counts_programs_of_decided_folders_inside() {
+    let folder_answer = |id: &str, path: &str, count: u32| -> AnswerView {
+        return AnswerView {
+            rule: Rule::new(
+                id,
+                Action::Allow,
+                wfwc_rule_core::Target::Folder {
+                    path: WindowsPath::new(path),
+                },
+                wfwc_rule_core::Expiry::Forever,
+            ),
+            remaining: Remaining::Forever,
+            folder_program_count: Some(count),
+            decided_by: wfwc_service_messages::DecidedBy::Person,
+        };
+    };
+    let program_answer = |path: &str| -> AnswerView {
+        return AnswerView {
+            rule: program_rule(path, Action::Allow),
+            remaining: Remaining::Forever,
+            folder_program_count: None,
+            decided_by: wfwc_service_messages::DecidedBy::Person,
+        };
+    };
+    let mut env = FakeEnvironment::new().with_input("");
+    env.folder_count = Ok(10);
+    env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Folder {
+        path: WindowsPath::new(r"C:\Games"),
+    });
+    env.service_answers_answer = ReadAnswer::Value(answers_view(vec![
+        folder_answer("inner", r"C:\Games\Steam", 3),
+        folder_answer("deeper", r"C:\Games\Steam\bin", 2),
+        folder_answer("elsewhere", r"C:\Games2", 7),
+        program_answer(r"C:\Games\Steam\steam.exe"),
+        program_answer(r"C:\Games\chess.exe"),
+    ]));
+    let (_, output) = run_words(&mut env, &["block", r"C:\Games"]);
+    let flat: String = output.split_whitespace().collect::<Vec<&str>>().join(" ");
+    assert!(
+        flat.contains("4 of them keep what you decided about them. The rest will be stopped from using the internet."),
+        "output: {output}"
+    );
+}

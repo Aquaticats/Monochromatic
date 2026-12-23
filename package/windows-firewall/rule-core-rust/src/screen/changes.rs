@@ -262,9 +262,30 @@ pub fn folder_block_confirmation_screen(request: &FolderBlockRequest) -> Screen 
             "Programs that appear in this folder later will be blocked, by themselves.",
         ));
     } else {
-        lines.push(indented_line(
-            "None of them will be able to use the internet.",
-        ));
+        let own: usize = request
+            .programs_with_own_decision
+            .min(request.program_count);
+        if own == 0 {
+            lines.push(indented_line(
+                "None of them will be able to use the internet.",
+            ));
+        } else {
+            let keep: String = if own == 1 {
+                "1 of them keeps what you decided about it.".to_string()
+            } else {
+                format!("{own} of them keep what you decided about them.")
+            };
+            let rest: usize = request.program_count.saturating_sub(own);
+            if rest == 0 {
+                lines.push(indented_line(&format!(
+                    "{keep} None of them follows this folder decision."
+                )));
+            } else {
+                lines.push(indented_line(&format!(
+                    "{keep} The rest will be stopped from using the internet."
+                )));
+            }
+        }
         lines.push(indented_line(
             "Programs that appear in this folder later are blocked too, by themselves.",
         ));
@@ -291,9 +312,30 @@ pub fn folder_allow_confirmation_screen(request: &FolderAllowRequest) -> Screen 
             "Programs that appear in this folder later will be allowed, by themselves.",
         ));
     } else {
-        lines.push(indented_line(
-            "All of them will be able to use the internet.",
-        ));
+        let own: usize = request
+            .programs_with_own_decision
+            .min(request.program_count);
+        if own == 0 {
+            lines.push(indented_line(
+                "All of them will be able to use the internet.",
+            ));
+        } else {
+            let keep: String = if own == 1 {
+                "1 of them keeps what you decided about it.".to_string()
+            } else {
+                format!("{own} of them keep what you decided about them.")
+            };
+            let rest: usize = request.program_count.saturating_sub(own);
+            if rest == 0 {
+                lines.push(indented_line(&format!(
+                    "{keep} None of them follows this folder decision."
+                )));
+            } else {
+                lines.push(indented_line(&format!(
+                    "{keep} The rest can use the internet."
+                )));
+            }
+        }
         lines.push(indented_line(
             "Programs that appear in this folder later are allowed too, by themselves.",
         ));
@@ -356,6 +398,12 @@ pub fn open_port_confirmation_screen(request: &OpenPortRequest) -> Screen {
         lines.push(indented_line(
             "This lets in people on your home network as soon as something does.",
         ));
+    }
+    if let Some(other_name) = &request.other_rule_letting_visitors_in {
+        let safe_name: String = sanitize_external(other_name);
+        lines.push(indented_line(&format!(
+            "The rule \"{safe_name}\" also lets visitors in on port {port}."
+        )));
     }
     lines.push(Line::empty());
     return Screen::new(lines, Some(confirmation_question()));

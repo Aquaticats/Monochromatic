@@ -312,6 +312,7 @@ impl ServiceCore {
             UndoAction::RulesEdit {
                 added,
                 removed,
+                after: _,
             } => {
                 apply_rules_edit(&mut self.data.rules, added.as_ref(), removed.as_slice());
                 self.prune_countdown_rule_ids();

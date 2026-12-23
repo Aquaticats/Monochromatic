@@ -175,6 +175,16 @@ pub use super::question::{
     Question,
 };
 /// What:
+///     The screen renderer re-exported here.
+/// Why:
+///     Callers render a screen through the one screen module path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { renderScreen } from './render.ts';
+/// ```
+pub use super::render::render_screen;
+/// What:
 ///     The rule-confirmation and refusal screen builders re-exported here.
 /// Why:
 ///     Callers import the confirmation and managed-rule refusal from the one `screen` module.
@@ -438,7 +448,7 @@ pub use super::uninstall_screens::{
 ///   ExpiryChoice, FolderAllowRequest, FolderBlockRequest, FolderSummary, OpenPortRequest,
 ///   OtherRuleChange, OwnRuleChange, ProgramChange, RuleChangeConfirmation, RuleChoice,
 ///   RuleChoiceList, RuleDeletion, RuleEntry, RulesList, StatusNotices, StoppedEntry, StoppedList,
-///   UndoConfirmation, UndoneChange, UpdateFollowed } from './values.ts';
+///   UndoAfter, UndoConfirmation, UndoneChange, UpdateFollowed } from './values.ts';
 /// ```
 pub use super::values::{
     AnswerAlreadyHolds,
@@ -467,6 +477,7 @@ pub use super::values::{
     StatusNotices,
     StoppedEntry,
     StoppedList,
+    UndoAfter,
     UndoConfirmation,
     UndoneChange,
     UpdateFollowed,

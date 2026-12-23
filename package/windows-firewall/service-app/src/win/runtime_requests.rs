@@ -465,7 +465,8 @@ fn switch_recording_on(runtime: &mut Runtime) -> Reply {
         };
     }
     let now: i64 = now_unix_seconds().unwrap_or(0);
+    let windows_lets: Option<bool> = crate::win::runtime_reads::windows_lets_programs_out();
     return Reply::ServiceState {
-        state: runtime.core.state_view(now, runtime.boot_id),
+        state: runtime.core.state_view(now, runtime.boot_id, windows_lets),
     };
 }

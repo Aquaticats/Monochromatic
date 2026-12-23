@@ -376,3 +376,18 @@ pub(super) fn assert_screen_matches_section(
         "screen matches further section {section_name}"
     );
 }
+
+/// Compares one screen with a further section whose long lines wrap at the screen width.
+pub(super) fn assert_wrapped_screen_matches_section(
+    screen: &Screen,
+    section_name: &str,
+) {
+    let section: String = further_section(section_name);
+    let fixture_lines: Vec<Line> = section.split('\n').map(Line::plain).collect();
+    let expected: String = rendered_block(&Screen::new(fixture_lines, None));
+    assert_eq!(
+        rendered_block(screen),
+        expected,
+        "wrapped screen matches further section {section_name}"
+    );
+}

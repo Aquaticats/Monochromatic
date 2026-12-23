@@ -14,19 +14,6 @@
 //! ```
 
 /// What:
-///     `crate::rule::{ Action, Direction }` are the stored rule's action and traffic direction.
-/// Why:
-///     The rule choice description and deletion consequence depend on direction and action.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Action, Direction } from '../rule.ts';
-/// ```
-use crate::rule::{
-    Action,
-    Direction,
-};
-/// What:
 ///     `crate::screen::left_alone::{ left_alone_folder_rows, left_alone_folders_screen, left_alone_summary_lines }`
 ///     write the summary and folder sections about rules the take-over left alone.
 /// Why:
@@ -79,6 +66,16 @@ use crate::screen::rows::max_index_digits;
 /// import { ruleChoiceRows } from './rule_choices.ts';
 /// ```
 use crate::screen::rule_choices::rule_choice_rows;
+/// What:
+///     `crate::screen::rule_deletion_text::deletion_consequence_text` writes what remains after deleting a rule.
+/// Why:
+///     The deletion confirmation names another rule that still lets visitors in or the program out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { deletionConsequenceText } from './rule_deletion_text.ts';
+/// ```
+use crate::screen::rule_deletion_text::deletion_consequence_text;
 /// What:
 ///     `crate::screen::rule_order::{ hidden_unanswered_count, shown_rule_positions }` order the list
 ///     and count the hidden unanswered answers.
@@ -149,10 +146,9 @@ use crate::screen::unanswered_group::unanswered_group_lines;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { RuleChoice, RuleChoiceList, RuleDeletion, RulesList } from './values.ts';
+/// import { RuleChoiceList, RuleDeletion, RulesList } from './values.ts';
 /// ```
 use crate::screen::values::{
-    RuleChoice,
     RuleChoiceList,
     RuleDeletion,
     RuleEntry,
@@ -385,71 +381,6 @@ pub fn rule_choices_screen(list: &RuleChoiceList) -> Screen {
 pub fn rule_action_screen() -> Screen {
     let lines: Vec<Line> = Vec::new();
     return Screen::new(lines, Some(rule_action_question()));
-}
-
-/// What:
-///     `people_network_phrase` names the people a visitors rule covers,
-///     such as `public networks` or `your home network`.
-/// Why:
-///     Deleting a port rule says which people can no longer reach the port.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function peopleNetworkPhrase(rule: RuleChoice): string
-/// ```
-fn people_network_phrase(rule: &RuleChoice) -> String {
-    if rule.networks.public && !rule.networks.private && !rule.networks.domain {
-        return "public networks".to_string();
-    }
-    if rule.networks.private && !rule.networks.public && !rule.networks.domain {
-        return "your home network".to_string();
-    }
-    if rule.networks.private && rule.networks.public && rule.networks.domain {
-        return "any network".to_string();
-    }
-    return crate::screen::rule_choices::network_phrase(&rule.networks);
-}
-
-/// What:
-///     `deletion_consequence_text` writes what changes when one existing rule is deleted.
-/// Why:
-///     Deleting a public port rule says public networks lose the port while home keeps it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function deletionConsequenceText(deletion: RuleDeletion): string
-/// ```
-fn deletion_consequence_text(deletion: &RuleDeletion) -> String {
-    let rule: &RuleChoice = &deletion.rule;
-    // `match` handles incoming visitors rules and outgoing program rules separately.
-    match rule.direction {
-        Direction::Incoming => {
-            let port_choice: Option<u16> = rule.local_port.or(rule.remote_port);
-            let Some(port_number) = port_choice else {
-                return "The rule no longer applies.".to_string();
-            };
-            let people: String = people_network_phrase(rule);
-            if rule.action == Action::Allow {
-                let base: String =
-                    format!("People on {people} will no longer reach port {port_number}.");
-                if deletion.home_still_reaches {
-                    return format!("{base} Home still can.");
-                }
-                return base;
-            }
-            return format!("People on {people} will be able to reach port {port_number} again.");
-        }
-        Direction::Outgoing => {
-            let name: String = match &rule.program_path {
-                Some(path) => crate::screen::rows::program_file_name(path),
-                None => "That program".to_string(),
-            };
-            if rule.action == Action::Allow {
-                return format!("{name} will no longer be able to use the internet.");
-            }
-            return format!("{name} will be able to use the internet again.");
-        }
-    }
 }
 
 /// What:

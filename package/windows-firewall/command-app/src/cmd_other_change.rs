@@ -24,6 +24,21 @@ use crate::change_flow::{
     perform_confirmed_change,
 };
 /// What:
+///     `crate::deletion_facts` reads other rules and Windows' outbound default.
+/// Why:
+///     Deleting a rule says when another rule still lets visitors in or the program out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { homeStillReaches, otherProgramRules, otherVisitorsRule, readableOutboundDefault } from './deletion_facts.ts';
+/// ```
+use crate::deletion_facts::{
+    home_still_reaches,
+    other_program_rules,
+    other_visitors_rule,
+    readable_outbound_default,
+};
+/// What:
 ///     `crate::environment::{ ConfirmedChange, Environment }` are the change and machine types.
 /// Why:
 ///     The confirmed change is sent as structured data.
@@ -103,45 +118,6 @@ use wfwc_rule_core::screen::{
 /// import { OtherRule } from 'wfwc_service_messages';
 /// ```
 use wfwc_service_messages::OtherRule;
-
-/// What:
-///     `home_still_reaches` says whether another rule still lets home visitors reach the same port.
-/// Why:
-///     Deleting the public File sharing rule says home still can reach port 445.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function homeStillReaches(group: OtherRule[], deleting: OtherRule, choice: RuleChoice): boolean
-/// ```
-fn home_still_reaches(
-    group: &[OtherRule],
-    deleting: &OtherRule,
-    choice: &RuleChoice,
-) -> bool {
-    let port: Option<u16> = choice.local_port.or(choice.remote_port);
-    let Some(target_port) = port else {
-        return false;
-    };
-    for rule in group {
-        if rule == deleting {
-            continue;
-        }
-        let candidate: RuleChoice = rule_choice_from_other(rule);
-        if candidate.action != wfwc_rule_core::Action::Allow {
-            continue;
-        }
-        if candidate.direction != wfwc_rule_core::Direction::Incoming {
-            continue;
-        }
-        if !candidate.networks.private {
-            continue;
-        }
-        if candidate.local_port == Some(target_port) {
-            return true;
-        }
-    }
-    return false;
-}
 
 /// What:
 ///     `confirm_other_change` confirms and applies one replacement of another rule.
@@ -281,12 +257,19 @@ fn delete_other_rule(
     _name: &str,
     other: &OtherRule,
     choice: RuleChoice,
-    home: bool,
+    group: &[OtherRule],
     yes: bool,
 ) -> i32 {
+    let home: bool = home_still_reaches(group, other, &choice);
+    let visitors: Option<String> = other_visitors_rule(group, other, &choice);
+    let (allows, blocks) = other_program_rules(group, other, &choice);
     let deletion: RuleDeletion = RuleDeletion {
         rule: choice.clone(),
         home_still_reaches: home,
+        other_visitors_rule: visitors,
+        other_allows_program: allows,
+        other_blocks_program: blocks,
+        windows_allows_programs_out: readable_outbound_default(env),
     };
     let screen: Screen = delete_rule_confirmation_screen(&deletion);
     if !confirm_screen(env, &screen, yes) {
@@ -320,8 +303,7 @@ pub fn run_other_rule(
     // `match` picks delete, change or leaving the rule alone.
     match action {
         AnswerMeaning::Delete => {
-            let home: bool = home_still_reaches(group, other, choice);
-            return delete_other_rule(env, name, other, choice.clone(), home, yes);
+            return delete_other_rule(env, name, other, choice.clone(), group, yes);
         }
         AnswerMeaning::Change => {
             let change: OtherRuleChange = OtherRuleChange {

@@ -108,8 +108,62 @@ fn put_program_answer_succeeds_and_plans_rule() {
     assert_eq!(core.data.present.len(), 1);
     assert_eq!(core.data.present[0].signer.company(), Some("Contoso"));
     assert!(core.data.undo.is_some());
+    match core.data.undo.as_ref().map(|record| return &record.action) {
+        Some(crate::data::UndoAction::RulesEdit {
+            after: crate::data::UndoEarlier::NobodyDecided,
+            ..
+        }) => {}
+        other => panic!("expected nobody decided, got {other:?}"),
+    }
     let plan: FirewallPlan = outcome.plan.expect("a plan exists");
     assert_eq!(plan.additions.len(), 2);
+}
+
+/// Putting a program answer inside a blocked folder records that folder's earlier decision.
+#[test]
+fn put_program_answer_records_folder_decision() {
+    let mut data: ServiceData = ServiceData::new();
+    data.rules.push(Rule::new(
+        "folder-1",
+        Action::Block,
+        Target::Folder {
+            path: WindowsPath::new(r"C:\Apps"),
+        },
+        Expiry::Forever,
+    ));
+    let mut core: ServiceCore = ServiceCore::new(data);
+    let answer: Rule = Rule::new(
+        "answer-1",
+        Action::Allow,
+        Target::Program {
+            path: WindowsPath::new(r"C:\Apps\ace.exe"),
+            signer: None,
+            limit: None,
+        },
+        Expiry::Forever,
+    );
+    let _outcome: ChangeOutcome = core.apply_change(
+        &Request::PutAnswer {
+            seen: seen_program(None),
+            answer,
+        },
+        &observed_program(None),
+        None,
+        &[],
+        100,
+        1,
+    );
+    match core.data.undo.as_ref().map(|record| return &record.action) {
+        Some(crate::data::UndoAction::RulesEdit {
+            after:
+                crate::data::UndoEarlier::EarlierDecision {
+                    action: Action::Block,
+                    expiry: Expiry::Forever,
+                },
+            ..
+        }) => {}
+        other => panic!("expected folder block, got {other:?}"),
+    }
 }
 
 /// A file whose signer changed since the person saw it is refused as not as seen.
@@ -325,6 +379,17 @@ fn delete_answer_and_undo_restores_exact_list() {
     );
     assert!(matches!(ok.reply, Reply::Changed { .. }));
     assert!(core.data.rules.is_empty());
+    match core.data.undo.as_ref().map(|record| return &record.action) {
+        Some(crate::data::UndoAction::RulesEdit {
+            after:
+                crate::data::UndoEarlier::EarlierDecision {
+                    action: Action::Block,
+                    expiry: Expiry::Forever,
+                },
+            ..
+        }) => {}
+        other => panic!("expected earlier block, got {other:?}"),
+    }
     let undo: ChangeOutcome = core.apply_change(
         &Request::Undo {
             asked_at_unix_seconds: 120,
@@ -370,6 +435,93 @@ fn change_answer_keeps_id_and_replaces() {
     assert_eq!(core.data.rules.len(), 1);
     assert_eq!(core.data.rules[0].id, "answer-1");
     assert_eq!(core.data.rules[0].action, Action::Allow);
+    match core.data.undo.as_ref().map(|record| return &record.action) {
+        Some(crate::data::UndoAction::RulesEdit {
+            after:
+                crate::data::UndoEarlier::EarlierDecision {
+                    action: Action::Block,
+                    expiry: Expiry::Forever,
+                },
+            ..
+        }) => {}
+        other => panic!("expected earlier block, got {other:?}"),
+    }
+}
+
+/// Changing a duration records the earlier end and undo restores it,
+/// so the undo sentence can speak its length again.
+#[test]
+fn change_duration_undo_restores_earlier_expiry() {
+    let old_expiry: Expiry = Expiry::At {
+        unix_seconds: 400,
+    };
+    let earlier: Rule = Rule::new(
+        "answer-1",
+        Action::Block,
+        Target::Program {
+            path: WindowsPath::new(r"C:\Apps\ace.exe"),
+            signer: None,
+            limit: None,
+        },
+        old_expiry,
+    );
+    let mut data: ServiceData = ServiceData::new();
+    data.rules.push(earlier.clone());
+    let mut core: ServiceCore = ServiceCore::new(data);
+    let mut replacement: Rule = earlier.clone();
+    replacement.expiry = Expiry::Forever;
+    let changed: ChangeOutcome = core.apply_change(
+        &Request::ChangeAnswer {
+            seen: earlier,
+            replacement,
+        },
+        &ObservedTarget::Missing,
+        None,
+        &[],
+        100,
+        1,
+    );
+    assert!(matches!(changed.reply, Reply::Changed { .. }));
+    match core.data.undo.as_ref().map(|record| return &record.action) {
+        Some(crate::data::UndoAction::RulesEdit {
+            after:
+                crate::data::UndoEarlier::EarlierDecision {
+                    action: Action::Block,
+                    expiry:
+                        Expiry::At {
+                            unix_seconds: 400,
+                        },
+                },
+            ..
+        }) => {}
+        other => panic!("expected earlier duration, got {other:?}"),
+    }
+    let view = core
+        .state_view(110, 1, Some(false))
+        .last_change
+        .expect("a last change exists");
+    assert_eq!(
+        view.after,
+        wfwc_rule_core::screen::UndoAfter::EarlierDecision {
+            action: Action::Block,
+            expiry: Some(Expiry::At {
+                unix_seconds: 400,
+            }),
+        },
+    );
+    let undone: ChangeOutcome = core.apply_change(
+        &Request::Undo {
+            asked_at_unix_seconds: 120,
+            seen_made_at_unix_seconds: 100,
+        },
+        &ObservedTarget::Missing,
+        None,
+        &[],
+        120,
+        1,
+    );
+    assert!(matches!(undone.reply, Reply::Undone));
+    assert_eq!(core.data.rules[0].expiry, old_expiry);
 }
 
 /// Undo before any change says nothing to undo.
@@ -400,6 +552,7 @@ fn undo_core() -> (ServiceCore, Rule) {
         action: crate::data::UndoAction::RulesEdit {
             added: Some(answer.clone()),
             removed: Vec::new(),
+            after: crate::data::UndoEarlier::NobodyDecided,
         },
     });
     return (ServiceCore::new(data), answer);
@@ -820,7 +973,7 @@ fn open_port_over_rule_undo_restores_block_and_removes_port() {
     );
     assert!(matches!(outcome.reply, Reply::Changed { .. }));
     core.finish_plan(&plan);
-    let state = core.state_view(110, 1);
+    let state = core.state_view(110, 1, None);
     let last = state.last_change.expect("a last change exists");
     assert!(last.can_undo);
     assert_eq!(
@@ -861,7 +1014,7 @@ fn open_port_over_rule_undo_restores_block_and_removes_port() {
     );
     assert!(matches!(undo.reply, Reply::Undone));
     assert!(core.data.undo.is_none());
-    assert!(core.state_view(162, 1).last_change.is_none());
+    assert!(core.state_view(162, 1, None).last_change.is_none());
 }
 
 /// Changing a countdown answer's duration makes it the person's own decision.

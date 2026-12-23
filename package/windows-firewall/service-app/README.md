@@ -99,7 +99,8 @@ so an ordinary user cannot make a further instance.
 - `\\.\pipe\wfwc-read` for whoever is signed in at this PC,
   answering state,
   recording state,
-  the last change with its time and whether undo can still take it,
+  the last change with its time,
+  whether undo can still take it and what undo brings back,
   stopped list,
   answers and word resolution.
 - `\\.\pipe\wfwc-change` for administrators with raised rights only,
@@ -157,6 +158,11 @@ so it counts as the person's own answer.
 An undo record stores what the change added and what it replaced or removed,
 so taking it back removes only that rule and restores only those rules,
 leaving answers that arrived in between such as a countdown block.
+An answer edit also stores what applied to its program,
+folder or port before the change,
+whether an earlier answer with its action and expiry or that nobody had decided,
+so the command says what undo truly brings back;
+older records without that part fall back to a sentence true in every case.
 A question with an answer is not asked again until that answer ends.
 A window that cannot be shown,
 fails or answers unusably is not an answer:
@@ -194,7 +200,13 @@ the `undo_made_at_unix_seconds` returned in the `Changed` reply of the change th
 `ReadState` gives the last change as `last_change`,
 with what changed,
 when it was made,
-and whether the one-minute window still allows undo.
+whether the one-minute window still allows undo,
+and what undo brings back.
+For an answer edit the service resolves the stored earlier decision or nobody-decided result
+against the PC's current Windows outbound setting,
+so an answer given in the pop-up window counts like one given with a command.
+An older record without that part is reported as not recorded,
+which the command renders as a sentence true in every case.
 The service accepts the undo when that typed moment lies within the minute after the change,
 is not in the future,
 is not older than five minutes,

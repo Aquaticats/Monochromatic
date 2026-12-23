@@ -159,6 +159,7 @@ fn questions_take_every_listed_answer_and_enter_leaves() {
         waiting_program: None,
         blocking_rule: None,
         blocked_program_rule: None,
+        other_rule_letting_visitors_in: None,
     });
     let question = screen.question.as_ref().expect("confirmation asks");
     assert_eq!(question.interpret(""), Some(AnswerMeaning::Leave));
@@ -176,6 +177,7 @@ fn ask_question_reasks_after_a_mistyped_answer_and_leaves_on_eof() {
         waiting_program: None,
         blocking_rule: None,
         blocked_program_rule: None,
+        other_rule_letting_visitors_in: None,
     });
     let meaning = ask_question(&mut env, &screen);
     assert_eq!(meaning, AnswerMeaning::Confirm);
@@ -192,6 +194,7 @@ fn confirm_screen_obeys_enter_yes_and_non_terminal_rules() {
         waiting_program: None,
         blocking_rule: None,
         blocked_program_rule: None,
+        other_rule_letting_visitors_in: None,
     });
     let mut enter_env = FakeEnvironment::new().with_input("");
     assert!(!confirm_screen(&mut enter_env, &screen, false));

@@ -65,7 +65,7 @@ fn state_reply_reports_counts() {
     data.older_rule_count = 2;
     data.recording = true;
     let mut core: ServiceCore = ServiceCore::new(data);
-    let reply: Reply = core.read_request(&Request::ReadState, LookupInput::default(), 100, 7);
+    let reply: Reply = core.read_request(&Request::ReadState, LookupInput::default(), 100, 7, None);
     let Reply::ServiceState {
         state,
     } = reply
@@ -85,7 +85,13 @@ fn state_reply_reports_counts() {
 #[test]
 fn read_takeover_kept_reports_stored_reasons_and_defaults_empty() {
     let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
-    let first_reply = core.read_request(&Request::ReadTakeoverKept, LookupInput::default(), 100, 7);
+    let first_reply = core.read_request(
+        &Request::ReadTakeoverKept,
+        LookupInput::default(),
+        100,
+        7,
+        None,
+    );
     let Reply::TakeoverKept {
         list: first_list,
     } = first_reply
@@ -107,8 +113,13 @@ fn read_takeover_kept_reports_stored_reasons_and_defaults_empty() {
             reason: wfwc_rule_core::left_alone::LeftAloneReason::FolderExceptions,
         }],
     };
-    let second_reply =
-        core.read_request(&Request::ReadTakeoverKept, LookupInput::default(), 100, 7);
+    let second_reply = core.read_request(
+        &Request::ReadTakeoverKept,
+        LookupInput::default(),
+        100,
+        7,
+        None,
+    );
     let Reply::TakeoverKept {
         list: second_list,
     } = second_reply
@@ -186,6 +197,7 @@ fn resolve_word_uses_passed_sources() {
         input,
         100,
         1,
+        None,
     );
     let Reply::Resolved {
         resolved,
@@ -208,6 +220,7 @@ fn non_read_request_on_read_path_is_refused() {
         LookupInput::default(),
         100,
         1,
+        None,
     );
     assert!(matches!(reply, Reply::Refused { .. }));
 }
@@ -276,7 +289,7 @@ fn plan_prepare_and_finish_manage_owned_names() {
 fn recording_setting_is_reported() {
     let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
     core.set_recording(true);
-    let view: ServiceStateView = core.state_view(100, 1);
+    let view: ServiceStateView = core.state_view(100, 1, None);
     assert!(view.recording);
     let path: WindowsPath = WindowsPath::new(r"C:\Apps");
     core.record_folder_checked(&path, 50);

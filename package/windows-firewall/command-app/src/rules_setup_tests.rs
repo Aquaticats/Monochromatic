@@ -160,13 +160,13 @@ fn delete_own_program_folder_and_port_answers_confirm_and_change() {
         (
             cargo_rule(),
             "d",
-            "This forgets your answer for cargo.exe.",
+            "This forgets what you decided about cargo.exe.",
             None,
         ),
         (
             adobe_folder_rule(),
             "d",
-            "This forgets your answer for C:\\Program Files\\Adobe",
+            "This forgets what you decided about C:\\Program Files\\Adobe",
             Some(267),
         ),
         (port_rule(), "d", "This closes port 25565 again.", None),
@@ -303,7 +303,11 @@ fn search_other_rules_finds_two_same_named_rules_and_deletes_one() {
     assert!(output.contains("Two rules are named \"File sharing\". Both came with Windows."));
     assert!(output.contains("lets in your home network"));
     assert!(output.contains("lets in any public network"));
-    assert!(output.contains("Home still can."));
+    let flat: String = output.split_whitespace().collect::<Vec<&str>>().join(" ");
+    assert!(
+        flat.contains("People on public networks will no longer reach port 445. Home still can."),
+        "output: {output}"
+    );
     assert!(output.contains("This rule came with Windows."));
     assert_eq!(
         env.rules_list
@@ -1087,5 +1091,154 @@ fn rules_words_find_own_answers_by_path_and_keep_number() {
             .as_ref()
             .map(|list| return list.own_rules.len()),
         Some(1)
+    );
+}
+
+/// Flattens line wraps in command output for one sentence comparison.
+fn flat_text(text: &str) -> String {
+    return text.split_whitespace().collect::<Vec<&str>>().join(" ");
+}
+
+/// Deleting an own program when the firewall report failed says only what is known.
+#[test]
+fn delete_own_program_unknown_firewall_says_could_not_be_read() {
+    let mut env = FakeEnvironment::new().with_inputs(&["1", "d", "n"]);
+    env.firewall_error = Some("cannot read firewall".to_string());
+    env.service_answers_answer = ReadAnswer::Value(answers(vec![AnswerView {
+        rule: cargo_rule(),
+        remaining: Remaining::Forever,
+        folder_program_count: None,
+        decided_by: wfwc_service_messages::DecidedBy::Person,
+    }]));
+    let (code, output) = run_words(&mut env, &["rules"]);
+    assert_eq!(code, 1);
+    let flat: String = flat_text(&output);
+    assert!(flat.contains(
+        "This forgets what you decided about cargo.exe. What Windows does with it then could not be read."
+    ));
+    assert!(!flat.contains("stopped again"));
+}
+
+/// Deleting an own port names another rule that still lets visitors in.
+#[test]
+fn delete_own_port_names_another_rule_or_unreadable_rules() {
+    let mut other = FakeEnvironment::new().with_inputs(&["1", "d", "n"]);
+    other.service_answers_answer = ReadAnswer::Value(answers(vec![AnswerView {
+        rule: port_rule(),
+        remaining: Remaining::Forever,
+        folder_program_count: None,
+        decided_by: wfwc_service_messages::DecidedBy::Person,
+    }]));
+    other.all_other_rules = Ok(vec![FakeEnvironment::other_rule(
+        "Java",
+        Action::Allow,
+        "25565",
+    )]);
+    let (code, output) = run_words(&mut other, &["rules"]);
+    assert_eq!(code, 1);
+    assert!(flat_text(&output).contains(
+        "This forgets what you decided about port 25565. The rule \"Java\" still lets them in."
+    ));
+
+    let mut unreadable = FakeEnvironment::new().with_inputs(&["1", "d", "n"]);
+    unreadable.service_answers_answer = ReadAnswer::Value(answers(vec![AnswerView {
+        rule: port_rule(),
+        remaining: Remaining::Forever,
+        folder_program_count: None,
+        decided_by: wfwc_service_messages::DecidedBy::Person,
+    }]));
+    unreadable.all_other_rules = Err("cannot read rules".to_string());
+    let (code2, output2) = run_words(&mut unreadable, &["rules"]);
+    assert_eq!(code2, 1);
+    assert!(flat_text(&output2).contains(
+        "This forgets what you decided about port 25565. What else lets visitors in could not be read."
+    ));
+}
+
+/// Deleting an own folder says how many programs keep their own decision.
+#[test]
+fn delete_own_folder_counts_programs_with_own_decisions() {
+    let mut env = FakeEnvironment::new().with_inputs(&["1", "d", "n"]);
+    env.firewall.outbound_allows_without_rule = true;
+    env.service_answers_answer = ReadAnswer::Value(answers(vec![
+        AnswerView {
+            rule: adobe_folder_rule(),
+            remaining: Remaining::Forever,
+            folder_program_count: Some(2),
+            decided_by: wfwc_service_messages::DecidedBy::Person,
+        },
+        AnswerView {
+            rule: Rule::new(
+                "id4",
+                Action::Block,
+                Target::Program {
+                    path: WindowsPath::new(
+                        r"C:\Program Files\Adobe\Acrobat DC\Acrobat\Acrobat.exe",
+                    ),
+                    signer: None,
+                    limit: None,
+                },
+                Expiry::Forever,
+            ),
+            remaining: Remaining::Forever,
+            folder_program_count: None,
+            decided_by: wfwc_service_messages::DecidedBy::Person,
+        },
+    ]));
+    let (code, output) = run_words(&mut env, &["rules"]);
+    assert_eq!(code, 1);
+    assert!(flat_text(&output).contains(
+        "1 program keeps what you decided about it. The other program can use the internet, like any program you did not decide on."
+    ));
+}
+
+/// Deleting a rule names another rule that still lets the same visitors in or the program out.
+#[test]
+fn other_rule_deletion_names_another_rule_that_still_lets_traffic_through() {
+    let mut public = FakeEnvironment::other_rule("File sharing", Action::Allow, "445");
+    public.networks = Networks {
+        domain: false,
+        private: false,
+        public: true,
+    };
+    let mut backup = FakeEnvironment::other_rule("File sharing", Action::Allow, "445");
+    backup.networks = Networks {
+        domain: false,
+        private: false,
+        public: true,
+    };
+    let mut env = FakeEnvironment::new()
+        .with_inputs(&["1", "d", "n"])
+        .with_change(ChangeAnswer::Changed {
+            undo_remaining_seconds: 60,
+            conflicts: Vec::new(),
+        });
+    env.all_other_rules = Ok(vec![public, backup]);
+    let (code, output) = run_words(&mut env, &["rules", "file", "sharing"]);
+    assert_eq!(code, 1);
+    let flat: String = flat_text(&output);
+    assert!(flat.contains(
+        "People on public networks will still reach port 445: the rule \"File sharing\" lets them in."
+    ), "output: {flat}");
+
+    let mut first = FakeEnvironment::other_rule("Ace allow", Action::Allow, "");
+    first.direction = wfwc_rule_core::Direction::Outgoing;
+    first.application_name = r"C:\Apps\ace.exe".to_string();
+    let mut second = FakeEnvironment::other_rule("Ace allow", Action::Allow, "");
+    second.direction = wfwc_rule_core::Direction::Outgoing;
+    second.application_name = r"C:\Apps\ace.exe".to_string();
+    let mut outgoing = FakeEnvironment::new()
+        .with_inputs(&["1", "d", "n"])
+        .with_change(ChangeAnswer::Changed {
+            undo_remaining_seconds: 60,
+            conflicts: Vec::new(),
+        });
+    outgoing.all_other_rules = Ok(vec![first, second]);
+    let (code2, output2) = run_words(&mut outgoing, &["rules", "ace"]);
+    assert_eq!(code2, 1);
+    assert!(
+        flat_text(&output2).contains(
+            "ace.exe can still use the internet: the rule \"Ace allow\" still lets it out."
+        )
     );
 }

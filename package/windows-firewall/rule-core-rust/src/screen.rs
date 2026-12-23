@@ -73,6 +73,11 @@ mod outcomes;
 ///     The command loop reads meanings instead of spelling prompt words again.
 mod question;
 /// What:
+///     `screen::render` builds and renders one screen into its final text.
+/// Why:
+///     Rendering lives in its own file under the repository code-line limit.
+mod render;
+/// What:
 ///     `screen::rows` lays out numbered rows and their aligned columns.
 /// Why:
 ///     Stopped lists,
@@ -96,6 +101,16 @@ mod rule_changes;
 /// Why:
 ///     Two same-named rules need their own descriptions and port details before either changes.
 mod rule_choices;
+/// What:
+///     `rule_deletion_text` writes what remains after one rule is deleted.
+/// Why:
+///     The rule deletion confirmation needs the sentence in a sibling module for the line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { deletionConsequenceText } from './rule_deletion_text.ts';
+/// ```
+mod rule_deletion_text;
 /// What:
 ///     `screen::rule_order` chooses which stored answers the rules list shows and in what order.
 /// Why:
@@ -248,94 +263,6 @@ pub struct Screen {
     /// The question at the end of the screen,
     /// or `None` when the screen only reports.
     pub question: Option<Question>,
-}
-
-/// Building and rendering one screen.
-impl Screen {
-    /// What:
-    ///     `Screen::new` wraps lines and an optional question into one screen.
-    /// Why:
-    ///     A screen always has the same shape:
-    ///     lines plus,
-    ///     where it asks,
-    ///     the question at the end.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// static new(lines: Line[], question?: Question): Screen
-    /// ```
-    pub fn new(
-        lines: Vec<Line>,
-        question: Option<Question>,
-    ) -> Self {
-        return Self {
-            lines,
-            question,
-        };
-    }
-
-    /// What:
-    ///     `Screen::render` lays this screen out at the options' width and colour and returns its whole text.
-    /// Why:
-    ///     A test compares one rendered screen with the accepted text,
-    ///     and the command loop prints the same text.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// render(options: RenderOptions): string { return renderScreen(this, options); }
-    /// ```
-    pub fn render(
-        &self,
-        options: RenderOptions,
-    ) -> String {
-        return render_screen(self, options);
-    }
-}
-
-/// What:
-///     `render_screen` wraps every line and the question prompt to the width,
-///     colours emphasis runs only when colour is on,
-///     and joins the lines with newlines and a final newline.
-/// Why:
-///     This is the very end where emphasis becomes weight and colour,
-///     so the same screen comes out plain without colour.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function renderScreen(screen: Screen, options: RenderOptions): string {
-///   const lines = [...screen.lines, ...(screen.question ? [screen.question.prompt] : [])];
-///   return lines.flatMap((line) => renderLine(line, options)).join('\n') + '\n';
-/// }
-/// ```
-pub fn render_screen(
-    screen: &Screen,
-    options: RenderOptions,
-) -> String {
-    let mut rendered_lines: Vec<String> = Vec::new();
-    for line in &screen.lines {
-        for wrapped in layout::render_line(line, options) {
-            rendered_lines.push(wrapped);
-        }
-    }
-    // `Option<Question>` is either the question at the end or nothing; `Some` borrows it read-only.
-    let question: Option<&Question> = screen.question.as_ref();
-    if let Some(ending) = question {
-        for wrapped in layout::render_line(&ending.prompt, options) {
-            rendered_lines.push(wrapped);
-        }
-    }
-    if rendered_lines.is_empty() {
-        return String::new();
-    }
-    let mut output: String = String::new();
-    for (position, rendered_line) in rendered_lines.iter().enumerate() {
-        if position > 0 {
-            output.push('\n');
-        }
-        output.push_str(rendered_line);
-    }
-    output.push('\n');
-    return output;
 }
 
 /// Added accepted screen controls,

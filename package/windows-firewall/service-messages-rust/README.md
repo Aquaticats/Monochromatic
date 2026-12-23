@@ -21,7 +21,10 @@ The read channel answers:
 - `ReadState`:
   whether the service runs,
   whether refusals are recorded,
-  the last change with its time and whether undo can still take it,
+  the last change with its time,
+  whether undo can still take it,
+  what changed and what undo brings back (`UndoAfter`,
+  defaulting to not recorded from an older service),
   and the count of rules and folders this `wfwc` left as they were for piece 7.
 - `ReadTakeoverKept` reads the kept rules and folders with their reason kinds over the read channel,
   as plain message values.

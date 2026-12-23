@@ -75,6 +75,7 @@ fn approved_open_port_matches_the_file() {
             came_with_windows: true,
         }),
         blocked_program_rule: None,
+        other_rule_letting_visitors_in: None,
     };
     let screens: Vec<Screen> = vec![
         open_port_confirmation_screen(&request),
@@ -90,6 +91,7 @@ fn approved_block_folder_matches_the_file() {
     let request: FolderBlockRequest = FolderBlockRequest {
         path: path(r"C:\Program Files\Adobe"),
         program_count: 266,
+        programs_with_own_decision: 0,
     };
     let screens: Vec<Screen> = vec![
         folder_block_confirmation_screen(&request),
@@ -130,6 +132,10 @@ fn approved_allow_in_folder_and_undo_match_the_file() {
         changed_at_unix_seconds: NOW - 20,
         change: UndoneChange::ProgramAllowed {
             path: path(acrobat_path),
+        },
+        after: UndoAfter::EarlierDecision {
+            action: Action::Block,
+            expiry: Some(Expiry::Forever),
         },
     };
     let screens: Vec<Screen> = vec![
@@ -262,6 +268,10 @@ fn approved_two_same_named_rules_and_delete_match_the_file() {
     let deletion: RuleDeletion = RuleDeletion {
         rule: public_rule,
         home_still_reaches: true,
+        other_visitors_rule: None,
+        other_allows_program: None,
+        other_blocks_program: false,
+        windows_allows_programs_out: Some(false),
     };
     let screens: Vec<Screen> = vec![
         rule_choices_screen(&list),

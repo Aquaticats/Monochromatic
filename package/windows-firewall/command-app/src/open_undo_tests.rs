@@ -1,9 +1,13 @@
 //! Controls for `wfwc open` and `wfwc undo`,
 //! their questions and every service reply.
 
-use wfwc_rule_core::screen::UndoneChange;
+use wfwc_rule_core::screen::{
+    UndoAfter,
+    UndoneChange,
+};
 use wfwc_rule_core::{
     Action,
+    Expiry,
     WindowsPath,
 };
 use wfwc_service_messages::{
@@ -21,9 +25,15 @@ use crate::fake_environment_tests::{
     run_words,
 };
 
+/// Normalizes output line wraps so one sentence can be matched as words.
+fn flat_text(text: &str) -> String {
+    return text.split_whitespace().collect::<Vec<&str>>().join(" ");
+}
+
 /// Builds a service state carrying one undoable last change.
 fn state_with_last_change(
     change: UndoneChange,
+    after: UndoAfter,
     made_at: i64,
     can_undo: bool,
     now: i64,
@@ -33,6 +43,7 @@ fn state_with_last_change(
         made_at_unix_seconds: made_at,
         can_undo,
         change,
+        after,
     });
     return state;
 }
@@ -45,6 +56,10 @@ fn last_allow_state(
     return state_with_last_change(
         UndoneChange::ProgramAllowed {
             path: WindowsPath::new(path),
+        },
+        UndoAfter::EarlierDecision {
+            action: Action::Block,
+            expiry: Some(Expiry::Forever),
         },
         1_000_000,
         now.saturating_sub(1_000_000) <= 60,
@@ -214,7 +229,10 @@ fn undo_within_a_minute_confirms_and_sends_the_moment_it_was_typed() {
     env.service_state_answer = ReadAnswer::Value(last_allow_state(path, 1_000_020));
     let (code, output) = run_words(&mut env, &["undo"]);
     assert_eq!(code, 0);
-    assert!(output.contains("20 seconds ago you allowed Acrobat.exe. It will be blocked again."));
+    assert!(
+        flat_text(&output)
+            .contains("20 seconds ago you allowed Acrobat.exe. It will be blocked again.")
+    );
     assert!(output.contains(path));
     assert!(output.contains("Type y to do it"));
     assert!(output.contains("Windows asks for your permission in its own window."));
@@ -226,6 +244,54 @@ fn undo_within_a_minute_confirms_and_sends_the_moment_it_was_typed() {
             asked_at_unix_seconds: 1_000_020,
             seen_made_at_unix_seconds: 1_000_000,
         }
+    );
+}
+
+/// Undo of a blocked program with nobody having decided says what Windows does on this PC.
+#[test]
+fn undo_of_nobody_decided_program_says_windows_blocks() {
+    let path = r"C:\Apps\app5.exe";
+    let mut env = FakeEnvironment::new().with_input("n");
+    env.now = 1_000_036;
+    env.service_state_answer = ReadAnswer::Value(state_with_last_change(
+        UndoneChange::ProgramBlocked {
+            path: WindowsPath::new(path),
+        },
+        UndoAfter::NobodyDecided {
+            windows_allows: false,
+        },
+        1_000_000,
+        true,
+        1_000_036,
+    ));
+    let (code, output) = run_words(&mut env, &["undo"]);
+    assert_eq!(code, 1);
+    assert!(flat_text(&output).contains(
+        "36 seconds ago you blocked app5.exe. Nobody has decided about it then, and Windows goes on stopping it."
+    ));
+    assert!(!output.contains("It will be allowed again."));
+}
+
+/// An older last change without the outcome part gives the sentence true in every case.
+#[test]
+fn undo_of_old_record_says_generic_sentence() {
+    let path = r"C:\Apps\app5.exe";
+    let mut env = FakeEnvironment::new().with_input("n");
+    env.now = 1_000_036;
+    env.service_state_answer = ReadAnswer::Value(state_with_last_change(
+        UndoneChange::ProgramBlocked {
+            path: WindowsPath::new(path),
+        },
+        UndoAfter::NotRecorded,
+        1_000_000,
+        true,
+        1_000_036,
+    ));
+    let (code, output) = run_words(&mut env, &["undo"]);
+    assert_eq!(code, 1);
+    assert!(
+        flat_text(&output)
+            .contains("36 seconds ago you blocked app5.exe. What you decided is taken back.")
     );
 }
 
@@ -357,6 +423,7 @@ fn undo_port_restores_rule_name_line() {
             port: 25565,
             restored_rule_name: Some("Java".to_string()),
         },
+        UndoAfter::NotRecorded,
         1_000_000,
         true,
         1_000_030,
@@ -406,4 +473,66 @@ fn open_port_names_a_block_on_the_waiting_program_and_wfwc_allow() {
         "output: {output}"
     );
     assert!(output.contains("wfwc allow java.exe"), "output: {output}");
+}
+
+/// Undo of an opened port says when another rule still lets visitors in.
+#[test]
+fn undo_port_names_another_rule_that_still_lets_visitors_in() {
+    let mut env = FakeEnvironment::new().with_input("n");
+    env.now = 1_000_030;
+    env.all_other_rules = Ok(vec![FakeEnvironment::other_rule(
+        "Java",
+        Action::Allow,
+        "25565",
+    )]);
+    env.service_state_answer = ReadAnswer::Value(state_with_last_change(
+        UndoneChange::PortOpened {
+            port: 25565,
+            restored_rule_name: None,
+        },
+        UndoAfter::NotRecorded,
+        1_000_000,
+        true,
+        1_000_030,
+    ));
+    let (code, output) = run_words(&mut env, &["undo"]);
+    assert_eq!(code, 1);
+    assert!(flat_text(&output).contains(
+        "30 seconds ago you let in visitors on port 25565. The rule \"Java\" still lets them in."
+    ));
+
+    let mut unreadable = FakeEnvironment::new().with_input("n");
+    unreadable.now = 1_000_030;
+    unreadable.all_other_rules = Err("cannot read rules".to_string());
+    unreadable.service_state_answer = ReadAnswer::Value(state_with_last_change(
+        UndoneChange::PortOpened {
+            port: 25565,
+            restored_rule_name: None,
+        },
+        UndoAfter::NotRecorded,
+        1_000_000,
+        true,
+        1_000_030,
+    ));
+    let (code2, output2) = run_words(&mut unreadable, &["undo"]);
+    assert_eq!(code2, 1);
+    assert!(flat_text(&output2).contains(
+        "30 seconds ago you let in visitors on port 25565. Other rules could not be read, so what happens to visitors now is unknown."
+    ));
+}
+
+/// Opening a port names another rule that also lets visitors in.
+#[test]
+fn open_port_names_another_rule_that_also_lets_visitors_in() {
+    let mut env = FakeEnvironment::new().with_input("n");
+    env.all_other_rules = Ok(vec![FakeEnvironment::other_rule(
+        "Java allow",
+        Action::Allow,
+        "25565",
+    )]);
+    let (code, output) = run_words(&mut env, &["open", "25565"]);
+    assert_eq!(code, 1);
+    assert!(
+        flat_text(&output).contains("The rule \"Java allow\" also lets visitors in on port 25565.")
+    );
 }

@@ -37,6 +37,16 @@ use crate::change_flow::{
 ///     Changing how long an answer lasts lives in its own small file.
 use crate::cmd_own_duration::change_duration;
 /// What:
+///     `crate::deletion_facts` reads other rules and folder program decisions.
+/// Why:
+///     An own port decision names another rule that still lets visitors in,
+///     and a folder decision counts programs keeping their own decision.
+use crate::deletion_facts::{
+    other_incoming_allow_on_port,
+    programs_with_own_decision,
+    readable_outbound_default,
+};
+/// What:
 ///     `crate::environment::{ ConfirmedChange, Environment }` are the machine and change types.
 /// Why:
 ///     The change is sent as structured data through the environment.
@@ -173,7 +183,8 @@ fn wider_folder_action(
 fn deletion_value(
     answers: &[AnswerView],
     rule: &Rule,
-    outbound_allows_without_rule: bool,
+    outbound_allows_without_rule: Option<bool>,
+    other_rules: &Result<Vec<wfwc_service_messages::OtherRule>, String>,
 ) -> OwnAnswerDeletion {
     // `match` picks the target kind and builds its deletion description.
     match &rule.target {
@@ -200,14 +211,21 @@ fn deletion_value(
                 path: path.clone(),
                 program_count: count,
                 programs_without_answer_may_use_internet: outbound_allows_without_rule,
+                programs_with_own_decision: programs_with_own_decision(answers, path),
             };
         }
         Target::Port {
             port,
             ..
         } => {
+            let (other_rule_name, other_rules_read_failed) = match other_rules {
+                Ok(rules) => (other_incoming_allow_on_port(rules, *port, true), false),
+                Err(_) => (None, true),
+            };
             return OwnAnswerDeletion::Port {
                 port: *port,
+                other_rule_name,
+                other_rules_read_failed,
             };
         }
     }
@@ -317,11 +335,16 @@ pub fn run_own_rule(
     // `match` picks delete, change or leaving the rule alone.
     match action {
         AnswerMeaning::Delete => {
-            let outbound_allows: bool = env
-                .firewall_report()
-                .map(|report| return report.outbound_allows_without_rule)
-                .unwrap_or(false);
-            let deletion: OwnAnswerDeletion = deletion_value(answers, rule, outbound_allows);
+            let outbound_allows: Option<bool> = readable_outbound_default(env);
+            let other_rules: Result<Vec<wfwc_service_messages::OtherRule>, String> =
+                match &rule.target {
+                    Target::Port {
+                        ..
+                    } => env.all_other_rules(),
+                    _ => Ok(Vec::new()),
+                };
+            let deletion: OwnAnswerDeletion =
+                deletion_value(answers, rule, outbound_allows, &other_rules);
             let screen: Screen = delete_own_answer_confirmation_screen(&deletion);
             if !confirm_screen(env, &screen, yes) {
                 return 1;

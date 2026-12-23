@@ -12,6 +12,16 @@
 //! ```
 
 /// What:
+///     `crate::deletion_facts::other_incoming_allow_on_port` finds another rule letting visitors in.
+/// Why:
+///     Undoing an opened port says when another rule still lets visitors in on that port.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { otherIncomingAllowOnPort } from './deletion_facts.ts';
+/// ```
+use crate::deletion_facts::other_incoming_allow_on_port;
+/// What:
 ///     `crate::environment::{ ChangeAnswer, ConfirmedChange, Environment, ReadAnswer }` are the undo change types.
 /// Why:
 ///     Undo is sent as one structured change through the environment after the service says what it holds.
@@ -50,7 +60,9 @@ use crate::output::{
 /// ```
 use wfwc_rule_core::screen::{
     Screen,
+    UndoAfter,
     UndoConfirmation,
+    UndoneChange,
     change_failed_screen,
     done_after_undo_screen,
     not_as_seen_screen,
@@ -207,9 +219,27 @@ pub fn run_undo(
     } else {
         asked_at_unix_seconds
     };
+    let mut after: UndoAfter = record.after;
+    if let UndoneChange::PortOpened {
+        port,
+        restored_rule_name: None,
+    } = &record.change
+    {
+        after = match env.all_other_rules() {
+            Ok(rules) => UndoAfter::PortVisitors {
+                other_rule_name: other_incoming_allow_on_port(rules.as_slice(), *port, true),
+                rules_read_failed: false,
+            },
+            Err(_) => UndoAfter::PortVisitors {
+                other_rule_name: None,
+                rules_read_failed: true,
+            },
+        };
+    }
     let confirmation: UndoConfirmation = UndoConfirmation {
         changed_at_unix_seconds: record.made_at_unix_seconds,
         change: record.change.clone(),
+        after,
     };
     let screen: Screen = undo_confirmation_screen(&confirmation, now);
     if !confirm_screen(env, &screen, yes) {
