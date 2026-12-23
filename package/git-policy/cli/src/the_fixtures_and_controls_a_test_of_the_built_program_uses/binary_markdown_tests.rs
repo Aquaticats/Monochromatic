@@ -585,6 +585,252 @@ fn a_semantic_commit_corrects_a_partly_staged_file_without_overwriting_its_workt
     remove(&fixture);
 }
 
+/// What:
+///  A file with a staged change in one paragraph and an unstaged change far from it:
+///  the commit lands the corrected staged bytes while the working copy keeps every unstaged byte.
+/// Why:
+///  Losing text a person wrote and did not stage is the worst thing this policy could do.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // staged = corrected(staged); worktree = worktree_before
+/// ```
+#[test]
+fn a_semantic_commit_keeps_a_far_apart_unstaged_hunk_and_commits_only_the_staged_correction() {
+    let fixture: Fixture = fixture("markdown-semantic-far-apart");
+    let path: OsString = plain_path(&fixture);
+    let repo: PathBuf = semantic_repository(&fixture, SEMANTIC_SETTING);
+    let base: &[u8] = b"# Title\n\nFirst paragraph.\n\nLast paragraph.\n";
+    let staged_bytes: &[u8] = b"# Title\n\nOne sentence. Two sentence.\n\nLast paragraph.\n";
+    let worktree_before: &[u8] =
+        b"# Title\n\nOne sentence. Two sentence.\n\nLast paragraph.\n\nUnstaged. Another sentence.\n";
+    let committed_bytes: &[u8] =
+        b"# Title\n\nOne sentence.\nTwo sentence.\n\nLast paragraph.\n";
+    std::fs::write(repo.join("a.md"), base).expect("base a.md");
+    git(&fixture, repo.as_path(), &["add", "--", "a.md"]);
+    git(&fixture, repo.as_path(), &["commit", "--quiet", "--message=base a.md"]);
+    std::fs::write(repo.join("a.md"), staged_bytes).expect("staged a.md");
+    git(&fixture, repo.as_path(), &["add", "--", "a.md"]);
+    std::fs::write(repo.join("a.md"), worktree_before).expect("worktree a.md");
+    let committed: Observed = run_commit_with(
+        &fixture,
+        &path,
+        &repo,
+        &["commit", "--no-only", "--quiet", "--message=far apart"],
+    );
+    assert_eq!(
+        committed.code,
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&committed.stderr)
+    );
+    assert_eq!(
+        git(&fixture, repo.as_path(), &["show", "HEAD:a.md"]).stdout,
+        committed_bytes,
+        "the committed file holds the corrected staged hunks"
+    );
+    assert_eq!(
+        std::fs::read(repo.join("a.md")).expect("worktree"),
+        worktree_before,
+        "the working copy keeps its unstaged hunk far from the staged change"
+    );
+    remove(&fixture);
+}
+
+/// What:
+///  An unstaged change inside the very paragraph whose line breaks the commit sets:
+///  the commit lands the corrected staged paragraph while the working copy keeps its own bytes.
+/// Why:
+///  A correction that reaches one paragraph must never reach the neighbouring unstaged text in that paragraph.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // staged = corrected(staged); worktree = worktree_before
+/// ```
+#[test]
+fn a_semantic_commit_keeps_an_unstaged_hunk_in_the_paragraph_it_breaks() {
+    let fixture: Fixture = fixture("markdown-semantic-same-paragraph");
+    let path: OsString = plain_path(&fixture);
+    let repo: PathBuf = semantic_repository(&fixture, SEMANTIC_SETTING);
+    let staged_bytes: &[u8] = b"# Title\n\nOne sentence. Two sentence.\n";
+    let worktree_before: &[u8] =
+        b"# Title\n\nOne sentence. Two sentence. Unstaged tail.\n";
+    let committed_bytes: &[u8] = b"# Title\n\nOne sentence.\nTwo sentence.\n";
+    std::fs::write(repo.join("a.md"), staged_bytes).expect("staged a.md");
+    git(&fixture, repo.as_path(), &["add", "--", "a.md"]);
+    std::fs::write(repo.join("a.md"), worktree_before).expect("worktree a.md");
+    let committed: Observed = run_commit_with(
+        &fixture,
+        &path,
+        &repo,
+        &["commit", "--no-only", "--quiet", "--message=same paragraph"],
+    );
+    assert_eq!(
+        committed.code,
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&committed.stderr)
+    );
+    assert_eq!(
+        git(&fixture, repo.as_path(), &["show", "HEAD:a.md"]).stdout,
+        committed_bytes,
+        "the committed file holds the corrected staged paragraph only"
+    );
+    assert_eq!(
+        std::fs::read(repo.join("a.md")).expect("worktree"),
+        worktree_before,
+        "the working copy keeps its unstaged text in the corrected paragraph"
+    );
+    remove(&fixture);
+}
+
+/// What:
+///  A commit that names a path stages the whole working file, sets its line breaks and keeps every word:
+///  the working copy and the committed file both hold the corrected whole file.
+/// Why:
+///  An explicit-path commit is defined by the bytes in the working copy, so its correction must keep those words too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // staged = corrected(worktree_before); worktree = corrected(worktree_before)
+/// ```
+#[test]
+fn a_semantic_path_commit_corrects_the_whole_worktree_file_and_keeps_its_text() {
+    let fixture: Fixture = fixture("markdown-semantic-with-path");
+    let path: OsString = plain_path(&fixture);
+    let repo: PathBuf = semantic_repository(&fixture, SEMANTIC_SETTING);
+    let base: &[u8] = b"# Title\n\nFirst paragraph.\n\nLast paragraph.\n";
+    let worktree_before: &[u8] =
+        b"# Title\n\nOne sentence. Two sentence.\n\nLast paragraph.\n\nUnstaged. Another sentence.\n";
+    let committed_bytes: &[u8] =
+        b"# Title\n\nOne sentence.\nTwo sentence.\n\nLast paragraph.\n\nUnstaged.\nAnother sentence.\n";
+    std::fs::write(repo.join("a.md"), base).expect("base a.md");
+    git(&fixture, repo.as_path(), &["add", "--", "a.md"]);
+    git(&fixture, repo.as_path(), &["commit", "--quiet", "--message=base a.md"]);
+    std::fs::write(repo.join("a.md"), worktree_before).expect("worktree a.md");
+    let committed: Observed = run_commit_with(
+        &fixture,
+        &path,
+        &repo,
+        &["commit", "--quiet", "--message=with path", "--", "a.md"],
+    );
+    assert_eq!(
+        committed.code,
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&committed.stderr)
+    );
+    assert_eq!(
+        git(&fixture, repo.as_path(), &["show", "HEAD:a.md"]).stdout,
+        committed_bytes,
+        "the committed file holds the corrected whole working file"
+    );
+    assert_eq!(
+        std::fs::read(repo.join("a.md")).expect("worktree"),
+        committed_bytes,
+        "the working copy holds the corrected whole file"
+    );
+    remove(&fixture);
+}
+
+/// What:
+///  A file staged with a changed long line and then deleted from the working folder:
+///  the commit lands the corrected staged bytes and the deletion in the working folder stays.
+/// Why:
+///  A commit must never recreate a working copy a person deleted, and must still correct what they staged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // missing before and after; HEAD holds corrected(staged)
+/// ```
+#[test]
+fn a_semantic_commit_keeps_a_file_deleted_from_the_worktree_deleted() {
+    let fixture: Fixture = fixture("markdown-semantic-deleted-worktree");
+    let path: OsString = plain_path(&fixture);
+    let repo: PathBuf = semantic_repository(&fixture, SEMANTIC_SETTING);
+    let staged_bytes: &[u8] = b"# Title\n\nOne sentence. Two sentence.\n";
+    let committed_bytes: &[u8] = b"# Title\n\nOne sentence.\nTwo sentence.\n";
+    std::fs::write(repo.join("a.md"), staged_bytes).expect("staged a.md");
+    git(&fixture, repo.as_path(), &["add", "--", "a.md"]);
+    std::fs::remove_file(repo.join("a.md")).expect("remove worktree a.md");
+    assert!(!repo.join("a.md").exists(), "the working copy starts deleted");
+    let committed: Observed = run_commit_with(
+        &fixture,
+        &path,
+        &repo,
+        &["commit", "--no-only", "--quiet", "--message=deleted worktree"],
+    );
+    assert_eq!(
+        committed.code,
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&committed.stderr)
+    );
+    assert_eq!(
+        git(&fixture, repo.as_path(), &["show", "HEAD:a.md"]).stdout,
+        committed_bytes,
+        "the committed file holds the corrected staged bytes"
+    );
+    assert!(
+        !repo.join("a.md").exists(),
+        "the working copy stays deleted after the commit"
+    );
+    remove(&fixture);
+}
+
+/// What:
+///  A commit naming a path whose worktree copy was deleted after staging records that deletion,
+///  and leaves the working copy deleted.
+/// Why:
+///  An explicit-path commit takes the working copy as it is, including a deletion.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // missing before and after; HEAD has no a.md
+/// ```
+#[test]
+fn a_semantic_path_commit_of_a_file_deleted_from_the_worktree_records_the_deletion() {
+    let fixture: Fixture = fixture("markdown-semantic-path-deleted-worktree");
+    let path: OsString = plain_path(&fixture);
+    let repo: PathBuf = semantic_repository(&fixture, SEMANTIC_SETTING);
+    std::fs::write(repo.join("a.md"), b"# Title\n\nOne sentence. Two sentence.\n")
+        .expect("base a.md");
+    git(&fixture, repo.as_path(), &["add", "--", "a.md"]);
+    git(&fixture, repo.as_path(), &["commit", "--quiet", "--message=base a.md"]);
+    std::fs::write(repo.join("a.md"), b"# Title\n\nOne sentence. Two sentence.\n")
+        .expect("staged a.md");
+    git(&fixture, repo.as_path(), &["add", "--", "a.md"]);
+    std::fs::remove_file(repo.join("a.md")).expect("remove worktree a.md");
+    assert!(!repo.join("a.md").exists(), "the working copy starts deleted");
+    let committed: Observed = run_commit_with(
+        &fixture,
+        &path,
+        &repo,
+        &["commit", "--quiet", "--message=path deletion", "--", "a.md"],
+    );
+    assert_eq!(
+        committed.code,
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&committed.stderr)
+    );
+    assert_eq!(
+        git(
+            &fixture,
+            repo.as_path(),
+            &["ls-tree", "--name-only", "HEAD", "--", "a.md"]
+        )
+        .stdout,
+        Vec::<u8>::new(),
+        "the commit records no a.md"
+    );
+    assert!(
+        !repo.join("a.md").exists(),
+        "the working copy stays deleted after the commit"
+    );
+    remove(&fixture);
+}
+
 /// A merge commit takes over the sides' bytes and corrects nothing,
 ///  as final-newline does on the isolated merge path.
 #[test]
