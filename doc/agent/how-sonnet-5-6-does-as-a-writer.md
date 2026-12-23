@@ -147,9 +147,15 @@ A run that went badly belongs here as much as one that went well.
   It named a fourth test of the kind.
 - **Found by the session:**
   nothing to send back.
-  The fourth test went to the same agent.
+  The fourth test went to the same agent,
+  with the request to search the package once more.
+  It found two others,
+  one of them a test that had been passing here without checking anything,
+  because this computer has no `dash`;
+  it proved that one in a container.
 - **Rounds:**
-  two.
+  two,
+  the second one 25 minutes.
 
 ### The lost tests of the tree listing come back, 2026-12-23
 
