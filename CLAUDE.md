@@ -443,6 +443,14 @@ if none can do it,
 run it locally anyway:
 work never waits for room.
 
+RNT:
+Destroy anything rented (machine,
+GPU,
+cloud service) as soon as it is idle,
+and rent again when work is ready:
+idle time is billed,
+and a spot machine's reclaim risk rises with time.
+
 BG1:
 Conserve every resource,
 free ones too:
