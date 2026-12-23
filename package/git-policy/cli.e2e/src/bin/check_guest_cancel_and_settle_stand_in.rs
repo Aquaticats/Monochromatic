@@ -14,8 +14,28 @@
 //! const role = path.basename(process.argv[1]);
 //! fs.appendFileSync(callsPath, JSON.stringify({ program: role, args }) + '\n');
 //! ```
+/// The sibling module holding this stand-in's answer rules,
+/// call records and counters.
 #[path = "check_guest_cancel_and_settle_stand_in/check_guest_cancel_and_settle_stand_in_answers.rs"]
 mod check_guest_cancel_and_settle_stand_in_answers;
+/// Import the stand-in's rule and call-record readers.
+///
+/// What:
+///     `StandInRule` is one scripted answer rule,
+///     `StandInSharedEntry` is one file a rule writes into the shared folder,
+///     `choose_rule` picks the first matching rule,
+///     `read_answers` reads the scripted rules,
+///     `record_call` appends one invocation to the call log,
+///     `read_counters` and `write_counters` read and write the call counters,
+///     and `write_readable_file` writes a shared-folder file a rule names;
+///     their sibling inlining them would bloat this program.
+/// Why:
+///     the stand-in replays the captured ordered answers and records every call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { chooseRule, readAnswers, recordCall, readCounters, writeCounters, writeReadableFile } from './check-guest-cancel-and-settle-stand-in-answers.ts';
+/// ```
 use self::check_guest_cancel_and_settle_stand_in_answers::{
     StandInRule,
     StandInSharedEntry,
@@ -26,17 +46,81 @@ use self::check_guest_cancel_and_settle_stand_in_answers::{
     write_counters,
     write_readable_file,
 };
+/// Import the forward-slash basename of a path.
+///
+/// What:
+///     `basename_posix` answers a path's last segment,
+///     splitting on `/` only;
+///     its sibling the standard library basename would split on the platform separator.
+/// Why:
+///     the stand-in decides its role from the program name the caller spells with slashes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { basenamePosix } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_script_host_paths::basename_posix;
+/// Import the filesystem calls the stand-in makes for its controls and shared folder.
+///
+/// What:
+///     `create_dir_all` makes a folder and its parents,
+///     `read_to_string` reads a whole text file,
+///     and `remove_file` deletes one file;
+///     their sibling `fs::write` would overwrite an existing shared file without notice.
+/// Why:
+///     the stand-in makes its state folder,
+///     reads its scripted answers and clears a marker.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { mkdirSync, readFileSync, rmSync } from 'node:fs';
+/// ```
 use std::fs::{
     create_dir_all,
     read_to_string,
     remove_file,
 };
+/// Import the `Write` trait that gives a file handle its writing methods.
+///
+/// What:
+///     `Write` is the trait with the writing methods of a byte sink;
+///     its sibling `BufWriter` would buffer the lines instead of writing each at once.
+/// Why:
+///     each traced invocation is written to the call log as one whole line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// fs.appendFileSync(callsPath, `${line}\n`);
+/// ```
 use std::io::Write;
+/// Import the borrowed and owned path types.
+///
+/// What:
+///     `Path` is a borrowed filesystem path and `PathBuf` its owned sibling;
+///     `PathBuf` holds the joined state and shared file paths the stand-in returns.
+/// Why:
+///     the stand-in joins folders with file names and reads them back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,
 };
+/// Import the function that ends the process with a status code.
+///
+/// What:
+///     `exit` ends the whole process at once with the code it is given;
+///     its sibling returning an `ExitCode` would only end the main function.
+/// Why:
+///     the stand-in answers a finished call as a program that exits with its status.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.exit(code);
+/// ```
 use std::process::exit;
 
 /// Write every shared-folder file a matched rule names.

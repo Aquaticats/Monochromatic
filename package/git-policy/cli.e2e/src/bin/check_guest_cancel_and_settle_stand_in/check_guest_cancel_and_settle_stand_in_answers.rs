@@ -5,17 +5,107 @@
 //!  The captured fixtures replay ordered stand-in answers and record every call.
 //!  Keeping these helpers beside the stand-in keeps its main program small and
 //!  avoids starting Node or shell programs in Rust tests.
+/// Import the serde derive that reads the scripted answer file.
+///
+/// What:
+///     `Deserialize` derives the JSON reader for a record type;
+///     its sibling `Serialize` writes JSON,
+///     which the reader does not need.
+/// Why:
+///     the stand-in reads its scripted rules and counters from JSON files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.parse(readFileSync(answersPath, 'utf8'));
+/// ```
 use serde::Deserialize;
+/// Import the serde derive that writes the stand-in's recorded calls as JSON.
+///
+/// What:
+///     `Serialize` derives the JSON writer for a record type;
+///     its sibling `Deserialize` reads JSON,
+///     which the writer does not need.
+/// Why:
+///     each recorded call and counter file is written as JSON.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.stringify(call);
+/// ```
 use serde::Serialize;
+/// Import the sorted map that keeps the call counters in a fixed order.
+///
+/// What:
+///     `BTreeMap` is a sorted map of owned keys to values;
+///     its sibling `HashMap` keeps no order and would make the counter file unstable.
+/// Why:
+///     the counters the stand-in writes and reads back are keyed by rule name in sorted order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const counters = new Map<string, number>();
+/// ```
 use std::collections::BTreeMap;
+/// Import the filesystem calls the stand-in makes for its rules and shared files.
+///
+/// What:
+///     `OpenOptions` opens a file with chosen create and append flags,
+///     `read_to_string` reads a whole text file,
+///     `set_permissions` sets a file's permission bits,
+///     and `write` writes a whole new file;
+///     their sibling `fs::write` would append nothing to the call log.
+/// Why:
+///     the stand-in appends its call log,
+///     reads its rules and writes its shared files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { appendFileSync, chmodSync, readFileSync, writeFileSync } from 'node:fs';
+/// ```
 use std::fs::{
     OpenOptions,
     read_to_string,
     set_permissions,
     write,
 };
+/// Import the `Write` trait that gives a file handle its writing methods.
+///
+/// What:
+///     `Write` is the trait with the writing methods of a byte sink;
+///     its sibling `BufWriter` would buffer the lines instead of writing each at once.
+/// Why:
+///     each recorded call is written to the call log as one whole line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// fs.appendFileSync(callsPath, `${line}\n`);
+/// ```
 use std::io::Write;
+/// Import the `PermissionsExt` trait that exposes permission bits as a number.
+///
+/// What:
+///     `PermissionsExt` adds `from_mode` to a file's permissions on Unix;
+///     its sibling the plain permissions type would take only the read-only flag.
+/// Why:
+///     a shared-folder file the rule names is written owner-readable the way the stand-in sets it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// chmodSync(file, 0o644);
+/// ```
 use std::os::unix::fs::PermissionsExt;
+/// Import the borrowed and owned path types.
+///
+/// What:
+///     `Path` is a borrowed filesystem path and `PathBuf` its owned sibling;
+///     `PathBuf` holds the joined state and shared file paths the reader returns.
+/// Why:
+///     the reader joins folders with file names and reads them back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,
