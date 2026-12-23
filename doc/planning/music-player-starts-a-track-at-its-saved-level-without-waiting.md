@@ -300,6 +300,32 @@ the app built from `4386d6ec1b0` of the branch `feat/music-player-track-starts-a
   the sealed saved track was read 4 to 12 ms before the cache unlocked.
   It dates from `c31335dacfc` (2026-12-19).
 
+### What the desktop app played on the same day
+
+The release build of the branch in a headless compositor,
+recorded from a private PipeWire null sink,
+five runs of each.
+
+- Measured tracks started at their own level and stayed there:
+  0.7130007 for a loud file in every window of 100 ms,
+  1.000 within 0.03 dB for a quiet one.
+- Unmeasured ones started at 0.89125 and moved at +1.004 (median) and -1.000 dB per second,
+  from 1.3 to 1.6 s after the click,
+  which is how long the probe of a long file takes.
+- Skips by click,
+  next,
+  previous and at the end of a track,
+  with the same and with another sample rate,
+  changed no track's level up to its last sample.
+- From the click to the first sample:
+  18 to 27 ms in the median.
+- After a restart,
+  the earliest click a script could make started at its own level in ten of ten launches,
+  508 to 796 ms after the launch.
+- A seek during a level change jumped by 0.80 to 1.87 dB,
+  because the level went on from the audio decoded ahead and not from what was heard.
+  This is being mended.
+
 The two gaps after a launch are being mended by opening the cache with the process.
 An emulator's times are not a phone's,
 and it has no hardware keystore,
