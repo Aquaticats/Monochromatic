@@ -162,6 +162,8 @@ const MAX_FOLDERS_SHOWN: usize = 5;
 /// }
 /// ```
 pub fn left_alone_none_screen() -> Screen {
+    // `Vec::from([...])` builds the owned line list from a fixed array;
+    // `None` is the absent variant of `Option`: this screen asks no question.
     let lines: Vec<Line> = Vec::from([
         Line::plain("  This wfwc left no rule or folder as it was."),
         Line::empty(),
@@ -186,6 +188,7 @@ pub fn left_alone_none_screen() -> Screen {
 /// }
 /// ```
 pub(super) fn left_alone_summary_lines(count: usize) -> Vec<Line> {
+    // `format_plural` returns the spoken count; `&str` borrows the chosen verb word.
     let counted: String = format_plural(count, "rule or folder", "rules or folders");
     let tail: &str = if count == 1 { "it was" } else { "they were" };
     let pronoun: &str = if count == 1 { "it" } else { "them" };
@@ -193,7 +196,9 @@ pub(super) fn left_alone_summary_lines(count: usize) -> Vec<Line> {
         "  This wfwc left {counted} from the older wfwc as {tail}."
     ));
     let lead: String = format!("  To see {pronoun}:  ");
+    // `.as_str()` lends the owned lead text as `&str` for `command_line`.
     let second: Line = command_line(lead.as_str(), LEFT_ALONE_SEARCH_COMMAND, "");
+    // `Vec::from([first, second])` turns the two built lines into an owned list.
     return Vec::from([first, second]);
 }
 
@@ -236,14 +241,21 @@ fn folder_command_line(
 /// }
 /// ```
 pub(super) fn left_alone_folder_rows(folders: &[LeftAloneFolder]) -> Vec<Line> {
+    // What: `Vec::new()` starts an empty owned list of `Line`;
+    //       `&[LeftAloneFolder]` is a borrowed slice of the folder rows.
+    // Why: Each folder adds its path, cause sentence and two decided commands.
     let mut lines: Vec<Line> = Vec::new();
+    // `.iter().enumerate()` pairs each folder with its zero-based index;
+    // `zero_based > 0` inserts a blank line before every folder after the first.
     for (zero_based, folder) in folders.iter().enumerate() {
         if zero_based > 0 {
             lines.push(Line::empty());
         }
+        // `.as_str()` lends the path text; `sanitize_external` copies it into owned safe text.
         let path_text: String = sanitize_external(folder.path.as_str());
         lines.push(Line::plain(&format!(
             "{}{path_text}",
+            // `.repeat` builds the indent `String` of the constant column count.
             " ".repeat(FOLDER_PATH_INDENT)
         )));
         lines.push(Line::plain(&format!(
@@ -326,15 +338,22 @@ pub(super) fn left_alone_folders_screen(folders: &[LeftAloneFolder]) -> Screen {
 /// }
 /// ```
 fn grouped_rule_indices(list: &LeftAloneList) -> Vec<(LeftAloneReason, Vec<usize>)> {
+    // What: `Vec::new()` starts the empty owned list of `(reason, indices)` groups;
+    //       the type shows a tuple of one reason enum and one owned list of positions.
+    // Why: Rules with the same reason are shown under one heading in first-seen order.
     let mut groups: Vec<(LeftAloneReason, Vec<usize>)> = Vec::new();
     for (zero_based, row) in list.rules.iter().enumerate() {
+        // `Option<usize>` is either the group's position or `None` when none matched yet.
         let mut found_group: Option<usize> = None;
         for (group_at, (reason, _)) in groups.iter().enumerate() {
+            // `*reason` copies the enum out of the borrowed group; `LeftAloneReason` is `Copy`.
             if *reason == row.reason {
                 found_group = Some(group_at);
                 break;
             }
         }
+        // `match found_group` adds the index to the existing group or starts a new one;
+        // `Vec::from([zero_based])` builds the one-element owned index list.
         match found_group {
             Some(group_at) => groups[group_at].1.push(zero_based),
             None => groups.push((row.reason, Vec::from([zero_based]))),
@@ -360,6 +379,7 @@ fn grouped_rule_indices(list: &LeftAloneList) -> Vec<(LeftAloneReason, Vec<usize
 /// }
 /// ```
 pub fn left_alone_shown_indices(list: &LeftAloneList) -> Vec<usize> {
+    // `Vec::new()` starts the empty owned list of shown positions.
     let mut shown: Vec<usize> = Vec::new();
     for (_, indices) in grouped_rule_indices(list) {
         for index in indices {
@@ -470,6 +490,8 @@ fn more_folders_line(hidden: usize) -> Line {
 /// function leftAloneScreen(list: LeftAloneList): Screen
 /// ```
 pub fn left_alone_screen(list: &LeftAloneList) -> Screen {
+    // What: `Vec::new()` starts an empty owned list of `Line`.
+    // Why: The left-alone report grows its heading, rows and summary line in order.
     let mut lines: Vec<Line> = Vec::new();
     let groups: Vec<(LeftAloneReason, Vec<usize>)> = grouped_rule_indices(list);
     let shown: Vec<usize> = left_alone_shown_indices(list);
@@ -513,6 +535,8 @@ pub fn left_alone_screen(list: &LeftAloneList) -> Screen {
             }
             lines.push(Line::empty());
         }
+        // `.saturating_sub` subtracts the shown count without going below zero;
+        // `.min` caps the shown folders at the limit.
         let hidden_rules: usize = list.rules.len().saturating_sub(shown.len());
         if hidden_rules > 0 {
             lines.push(more_rules_line(hidden_rules));
@@ -539,6 +563,9 @@ pub fn left_alone_screen(list: &LeftAloneList) -> Screen {
         ));
         lines.push(Line::empty());
     }
+    // What: `while matches!(lines.last(), Some(line) if line_is_empty(line))` runs while the last
+    //       line exists and is blank; `lines.pop()` removes that last owned line.
+    // Why: The full list drops trailing blank lines before its question.
     while matches!(lines.last(), Some(line) if line_is_empty(line)) {
         lines.pop();
     }
@@ -546,6 +573,9 @@ pub fn left_alone_screen(list: &LeftAloneList) -> Screen {
         return Screen::new(lines, None);
     }
     lines.push(Line::empty());
+    // What: `Some(rule_choice_question(shown.len()))` wraps the numbered question as the present
+    //       `Option` variant; `None` would mean the screen asks nothing.
+    // Why: Shown rules can be changed or deleted by their number.
     return Screen::new(lines, Some(rule_choice_question(shown.len())));
 }
 
