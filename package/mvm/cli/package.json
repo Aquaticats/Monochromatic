@@ -89,7 +89,7 @@
     "@optique/run": "catalog:",
     "type-fest": "catalog:"
   },
-  "version": "0.0.221",
+  "version": "0.0.222",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

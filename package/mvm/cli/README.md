@@ -112,6 +112,7 @@ and guest agent.
    asks for spot first with standard on capacity refusal,
    moves to the next priced option when one family's regional quota is full,
    leaving out the other options of that family in that region asking at least as many processors for the pass,
+   names the option it asks next or says none is left in the pass,
    waits for room when a pass makes no machine and at least one option was refused for a quota,
    and refuses at once at `--quota-wait-seconds 0` or when no option refused for a quota,
    runs an IAP tunnel with Cloud NAT by default and spends real money.
@@ -917,8 +918,9 @@ A stale copy names its old date and refresh failure,
 and an unreadable list names its fallback.
 Spot is asked for first with `--instance-termination-action=DELETE`;
 a capacity refusal moves to the next priced option,
-and a family-and-region quota refusal moves to the next priced option,
+and a family-and-region quota refusal moves to the next priced option it asks,
 leaves out the other options of that family in that region asking at least as many processors for the pass,
+names in one line the option it asks next or says none is left in the pass,
 and says in one line how many it left out;
 a preemptible quota refusal leaves out spot options only;
 when a pass over the priced options makes no machine and at least one was refused for a quota of its family and region,

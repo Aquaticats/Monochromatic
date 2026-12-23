@@ -32,7 +32,7 @@ import type { GcloudProject, } from './runner.ts';
 
  @param name - requested machine name without mvm's prefix
 
- @param nextOption - next priced option in the plan, or absent when none is left
+ @param nextOption - next priced option the pass asks, or absent when none is left in this pass
 
  @param project - project the commands run in
 

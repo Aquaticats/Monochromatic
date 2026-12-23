@@ -129,7 +129,7 @@ export async function waitForGcloudRunCommitQuota({
 
  @param name - requested machine name without mvm's prefix
 
- @param nextOption - next priced option, or absent when none is left
+ @param nextOption - next priced option the pass asks, or absent when none is left in this pass
 
  @param project - project the commands run in
 

@@ -1,0 +1,61 @@
+/**
+ Shapes one Google Cloud `run-commit` option attempt reads and returns: its
+ accumulated attempt state, candidate disk state, and the outcome of trying one
+ priced option.
+
+ @module
+ */
+
+import type { GcloudAnswer, } from './runner.ts';
+import type { GcloudCreateOption, } from './create-size.ts';
+import type { GcloudRegionQuotaRefusal, } from './failure.ts';
+
+//region Shapes
+
+/**
+ State accumulated across the create attempts.
+ */
+export type GcloudRunCommitAttemptState = {
+  readonly refusals: string[];
+  interrupted?: NodeJS.Signals;
+  made?: {
+    readonly line: string;
+    readonly option: GcloudCreateOption;
+  };
+};
+
+/**
+ Candidate disk this run created, when any.
+ */
+export type GcloudRunCommitCandidate = {
+  created: boolean;
+  diskName: string;
+  zone: string;
+};
+
+/**
+ Outcome of trying one priced `run-commit` option.
+ */
+export type GcloudRunCommitOptionAnswer =
+  | {
+    readonly kind: 'interrupted';
+  }
+    | {
+      readonly kind: 'made';
+      readonly line: string;
+    }
+    | {
+      readonly kind: 'next-option';
+      readonly quota?: {
+        /**
+         Answer that refused the option.
+         */
+        readonly answer: GcloudAnswer;
+        /**
+         Metric and region the refusal named.
+         */
+        readonly refusal: GcloudRegionQuotaRefusal;
+      };
+    };
+
+//endregion Shapes

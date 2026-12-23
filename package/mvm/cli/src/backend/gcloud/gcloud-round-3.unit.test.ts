@@ -816,7 +816,7 @@ await describe({
       timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
     },),
     it({
-      name: 'asks one full family-and-region quota once in a pass, leaves its other options there out, and says how many',
+      name: 'asks one full family-and-region quota once in a pass, leaves its other options there out, and names the option in the other region it asks next',
       fn: async () => {
         await using sandbox = await createSandbox({},);
         /**
@@ -853,6 +853,8 @@ await describe({
         },);
         expect(result.exitCode,).toBe(0,);
         expect(result.stdout,).toContain('left out 3 other options',);
+        expect(result.stdout,).toContain('trying the next priced option c3-highcpu-22 in europe-west1-a on SPOT',);
+        expect(result.stdout,).not.toContain('trying the next priced option c3-highcpu-22 in us-central1',);
         const creates = (await gcloudCalls({ state, },)).filter(function isCreate(call,) {
           return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'create');
         },);
@@ -990,7 +992,7 @@ await describe({
       timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
     },),
     it({
-      name: 'refuses at once at zero when a family and region quota refuses the first option, with the present message',
+      name: 'refuses at once at zero when a family and region quota refuses the first option and says none is left in the pass',
       fn: async () => {
         await using sandbox = await createSandbox({},);
         /**
@@ -1022,6 +1024,8 @@ await describe({
         expect(result.stderr,).toContain('The wait was zero seconds',);
         expect(result.stderr,).toContain('quota read:',);
         expect(result.stdout,).toContain('left out 1 other option',);
+        expect(result.stdout,).toContain('no priced option is left in this pass',);
+        expect(result.stdout,).not.toContain('trying the next priced option',);
         const creates = (await gcloudCalls({ state, },)).filter(function isCreate(call,) {
           return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'create');
         },);

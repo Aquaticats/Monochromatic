@@ -109,6 +109,32 @@ export function gcloudMachineFamilyOf(machineType: string,): string {
 }
 
 /**
+ Builds the refused family-and-region quota entry one refusal adds.
+
+ @param attempt - zone and machine type attempt that was refused
+
+ @param quota - quota metric and region the refusal named
+
+ @returns the refused quota entry
+ */
+function refusedFamilyQuotaOf({
+  attempt,
+  quota,
+}: {
+  readonly attempt: GcloudCreateAttempt;
+  readonly quota: GcloudRegionQuotaRefusal;
+},): GcloudRefusedFamilyQuota {
+  return {
+    family: gcloudMachineFamilyOf(attempt.machineType,),
+    region: (quota.region === '') ? attempt.region : quota.region,
+    spotOnly: quota.metric
+      .toLowerCase()
+      .includes('preemptible',),
+    vcpus: attempt.vcpus,
+  };
+}
+
+/**
  Records a family-and-region quota refusal against one pass.
 
  @param attempt - zone and machine type attempt that was refused
@@ -132,14 +158,10 @@ export function recordGcloudFamilyQuotaRefused({
   readonly quota: GcloudRegionQuotaRefusal;
 },): void {
   pass.refused
-    .push({
-      family: gcloudMachineFamilyOf(attempt.machineType,),
-      region: (quota.region === '') ? attempt.region : quota.region,
-      spotOnly: quota.metric
-        .toLowerCase()
-        .includes('preemptible',),
-      vcpus: attempt.vcpus,
-    },);
+    .push(refusedFamilyQuotaOf({
+      attempt,
+      quota,
+    },),);
 }
 
 /**
@@ -208,6 +230,66 @@ export function gcloudFamilyQuotaLeavesOptionOut({
         refused: refusedQuota,
       },);
     },);
+}
+
+/**
+ Finds the option one pass asks next after a family-and-region quota refusal,
+ skipping options that refusal and earlier refusals leave out.
+
+ @param option - option the quota refused
+
+ @param options - ordered options of the pass
+
+ @param pass - state of the current pass
+
+ @param quota - quota metric and region the refusal named
+
+ @returns next option the pass asks, or an empty object when none is left in
+ this pass
+
+ @throws Error when the refused option is not in the ordered options
+
+ @example
+ ```ts
+ const { nextOption, } = nextGcloudOptionAfterFamilyQuotaRefusal({ option, options, pass, quota });
+ ```
+ */
+export function nextGcloudOptionAfterFamilyQuotaRefusal({
+  option,
+  options,
+  pass,
+  quota,
+}: {
+  readonly option: GcloudCreateOption;
+  readonly options: readonly GcloudCreateOption[];
+  readonly pass: GcloudFamilyQuotaPass;
+  readonly quota: GcloudRegionQuotaRefusal;
+},): { readonly nextOption?: GcloudCreateOption; } {
+  /**
+   Position of the refused option in the ordered options.
+   */
+  const optionIndex = options.indexOf(option,);
+  if (optionIndex === (-1))
+    throw new Error('the refused option is not in the ordered options of this pass',);
+  /**
+   Quotas refused in this pass, including this refusal.
+   */
+  const refused = [
+    ...pass.refused,
+    refusedFamilyQuotaOf({
+      attempt: option.attempt,
+      quota,
+    },),
+  ];
+  for (const candidate of options.slice(optionIndex + 1,)) {
+    if (!gcloudFamilyQuotaLeavesOptionOut({
+      option: candidate,
+      refused,
+    },)) {
+      return { nextOption: candidate, };
+    }
+  }
+  return {};
 }
 
 //endregion Pass state

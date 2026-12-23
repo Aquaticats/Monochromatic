@@ -13,6 +13,10 @@ import { gcloudCreateArgs, } from './create-arguments.ts';
 import { handleGcloudCapacityRefusal, } from './create-attempt-capacity.ts';
 import { recordGcloudFamilyQuotaRefusal, } from './create-attempt-quota.ts';
 import {
+  nextGcloudOptionAfterFamilyQuotaRefusal,
+  type GcloudFamilyQuotaPass,
+} from './family-quota-pass.ts';
+import {
   createMayStandSentence,
   discardFailedCreateSentence,
   discardFailedGcloudCreate,
@@ -102,6 +106,8 @@ export type GcloudCreateOptionAnswer =
 
  @param detachSignals - removes this create's signal listeners before a throw
 
+ @param familyQuota - pass state whose refusals decide the next option asked
+
  @param fullName - full machine name with mvm's prefix
 
  @param labels - labels the machine and its disk carry
@@ -136,13 +142,14 @@ export type GcloudCreateOptionAnswer =
 
  @example
  ```ts
- const answer = await tryGcloudCreateOption({ abortSignal, bootImage, detachSignals, fullName: 'mvm-dev', labels: 'mvm=true', model: 'SPOT', name: 'dev', option, plan, project, publicKey, quotaWait, refusals: [], rl, route, zones });
+ const answer = await tryGcloudCreateOption({ abortSignal, bootImage, detachSignals, familyQuota, fullName: 'mvm-dev', labels: 'mvm=true', model: 'SPOT', name: 'dev', option, plan, project, publicKey, quotaWait, refusals: [], rl, route, zones });
  ```
  */
 export async function tryGcloudCreateOption({
   abortSignal,
   bootImage,
   detachSignals,
+  familyQuota,
   fullName,
   labels,
   model,
@@ -161,6 +168,7 @@ export async function tryGcloudCreateOption({
   readonly abortSignal: AbortSignal;
   readonly bootImage: GcloudBootImageState;
   readonly detachSignals: () => void;
+  readonly familyQuota: GcloudFamilyQuotaPass;
   readonly fullName: string;
   readonly labels: string;
   readonly model: GcloudProvisioningModel;
@@ -294,17 +302,15 @@ export async function tryGcloudCreateOption({
         continue;
       }
       /**
-       Options of the plan this option belongs to.
+       Next priced option this pass asks after the refusal, or absent when
+       none is left in this pass.
        */
-      const { options, } = plan;
-      /**
-       Position of this option in the plan.
-       */
-      const optionIndex = options.indexOf(option,);
-      /**
-       Next priced option in the plan, or absent when none is left.
-       */
-      const nextOption = options[optionIndex + 1];
+      const { nextOption, } = nextGcloudOptionAfterFamilyQuotaRefusal({
+        option,
+        options: plan.options,
+        pass: familyQuota,
+        quota: regionQuota,
+      },);
       // oxlint-disable-next-line no-await-in-loop -- one bounded removal and refusal line before the next priced option
       await recordGcloudFamilyQuotaRefusal({
         attempt,

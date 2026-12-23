@@ -18,6 +18,7 @@ import {
   gcloudFamilyQuotaLeavesOptionOut,
   gcloudFamilyQuotaLeftOutLine,
   gcloudMachineFamilyOf,
+  nextGcloudOptionAfterFamilyQuotaRefusal,
   optionIsLeftOutByGcloudFamilyQuota,
   recordGcloudFamilyQuotaRefused,
   type GcloudCreateOption,
@@ -238,6 +239,167 @@ await describe({
           option: standard,
           refused: pass.refused,
         },),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'returns the later option of another region after skipping options this refusal and earlier refusals leave out',
+      fn: async () => {
+        /**
+         Pass state holding an earlier refusal of the e2 family in us-central1.
+         */
+        const pass = emptyGcloudFamilyQuotaPass();
+        recordGcloudFamilyQuotaRefused({
+          attempt: optionOf({
+            machineType: 'e2-standard-22',
+            memoryGiB: 88,
+            model: 'SPOT',
+            region: 'us-central1',
+            vcpus: 22,
+            zone: 'us-central1-a',
+          },).attempt,
+          pass,
+          quota: {
+            metric: 'E2_CPUS',
+            region: 'us-central1',
+          },
+        },);
+        /**
+         The option the new C3_CPUS refusal stands for.
+         */
+        const refusedOption = optionOf({
+          machineType: 'c3-highcpu-22',
+          memoryGiB: 44,
+          model: 'SPOT',
+          region: 'us-central1',
+          vcpus: 22,
+          zone: 'us-central1-a',
+        },);
+        /**
+         Later options: one of the newly refused family, one of the earlier
+         refused family, then one in another region.
+         */
+        const options = [
+          refusedOption,
+          optionOf({
+            machineType: 'c3-standard-22',
+            memoryGiB: 88,
+            model: 'SPOT',
+            region: 'us-central1',
+            vcpus: 22,
+            zone: 'us-central1-b',
+          },),
+          optionOf({
+            machineType: 'e2-standard-22',
+            memoryGiB: 88,
+            model: 'SPOT',
+            region: 'us-central1',
+            vcpus: 22,
+            zone: 'us-central1-b',
+          },),
+          optionOf({
+            machineType: 'c3-highcpu-22',
+            memoryGiB: 44,
+            model: 'SPOT',
+            region: 'europe-west1',
+            vcpus: 22,
+            zone: 'europe-west1-a',
+          },),
+        ];
+        expect(nextGcloudOptionAfterFamilyQuotaRefusal({
+          option: refusedOption,
+          options,
+          pass,
+          quota: {
+            metric: 'C3_CPUS',
+            region: 'us-central1',
+          },
+        },).nextOption,).toBe(options.at(3,),);
+        expect(pass.refused,).toHaveLength(1,);
+      },
+    },),
+    it({
+      name: 'returns no next option when every later option is left out or none follows',
+      fn: async () => {
+        /**
+         Pass with no earlier refusal.
+         */
+        const pass = emptyGcloudFamilyQuotaPass();
+        /**
+         The option the C3_CPUS refusal stands for.
+         */
+        const refusedOption = optionOf({
+          machineType: 'c3-highcpu-22',
+          memoryGiB: 44,
+          model: 'SPOT',
+          region: 'us-central1',
+          vcpus: 22,
+          zone: 'us-central1-a',
+        },);
+        /**
+         Another option the same refusal leaves out.
+         */
+        const leftOut = optionOf({
+          machineType: 'c3-standard-22',
+          memoryGiB: 88,
+          model: 'STANDARD',
+          region: 'us-central1',
+          vcpus: 22,
+          zone: 'us-central1-b',
+        },);
+        expect(nextGcloudOptionAfterFamilyQuotaRefusal({
+          option: refusedOption,
+          options: [refusedOption, leftOut,],
+          pass,
+          quota: {
+            metric: 'C3_CPUS',
+            region: 'us-central1',
+          },
+        },).nextOption,).toBeUndefined();
+        expect(nextGcloudOptionAfterFamilyQuotaRefusal({
+          option: refusedOption,
+          options: [refusedOption,],
+          pass,
+          quota: {
+            metric: 'C3_CPUS',
+            region: 'us-central1',
+          },
+        },).nextOption,).toBeUndefined();
+      },
+    },),
+    it({
+      name: 'throws when the refused option is not in the ordered options',
+      fn: async () => {
+        /**
+         Pass with no earlier refusal.
+         */
+        const pass = emptyGcloudFamilyQuotaPass();
+        /**
+         Option absent from the ordered list.
+         */
+        const absent = optionOf({
+          machineType: 'c3-highcpu-22',
+          memoryGiB: 44,
+          model: 'SPOT',
+          region: 'us-central1',
+          vcpus: 22,
+          zone: 'us-central1-a',
+        },);
+        expect(() => nextGcloudOptionAfterFamilyQuotaRefusal({
+          option: absent,
+          options: [optionOf({
+            machineType: 'c3-highcpu-22',
+            memoryGiB: 44,
+            model: 'SPOT',
+            region: 'us-central1',
+            vcpus: 22,
+            zone: 'us-central1-b',
+          },),],
+          pass,
+          quota: {
+            metric: 'C3_CPUS',
+            region: 'us-central1',
+          },
+        },),).toThrow('the refused option is not in the ordered options of this pass',);
       },
     },),
     it({
