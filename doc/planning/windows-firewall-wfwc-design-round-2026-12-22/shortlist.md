@@ -63,6 +63,8 @@ Given 2026-12-22, after the recordings were shown.
   And are users going to painstakingly enumerate every name -> dir pair? No."
 - "We're not gonna ship lockdown/enable/disable."
   Read as the three commands `lockdown`, `enable` and `disable` of the current build.
+  On whether `wfwc setup` may switch Windows Firewall on when it is off: "Setup asks first (Recommended)".
+  There is no command for it, and `wfwc` never switches it off.
   This replaces the turn on and off part of the earlier "Full control + undo" answer;
   edit, delete and undo stay.
   A blocking rule in the way is removed, with undo, instead of switched off.

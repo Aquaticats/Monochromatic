@@ -68,7 +68,10 @@ This page says in what order, and how each piece is shown to work.
   and with 49 folders holding 2009 programs it used 1.7 percent of a core while idle. The goal is 0.3 percent or less.
 - A visitor from outside getting through an opened port is not shown yet:
   the test machine's network lets nobody in from outside. The rule itself was right, for the home network only.
-- The commands are being written on branch `feat/windows-firewall-commands`.
+- The commands are written on branch `feat/windows-firewall-commands` and ran on Windows Server 2025 in a raised console.
+  They are being mended after looking at their pictures: they said "Done" while Windows Firewall was switched off,
+  the list hid the file name behind the maker's product name, and some sentences were untrue where Windows lets programs out by default.
+  `wfwc setup` may switch the firewall on, after asking.
 - The window of piece 6 is written on branch `feat/windows-firewall-pop-up`: it opens in under 0.1 s, uses 19 MB,
   never took the keyboard, took real clicks and refused fake ones.
   It was sent back: its choices did not say which port or address they mean,
