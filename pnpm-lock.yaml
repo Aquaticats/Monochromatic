@@ -1218,6 +1218,9 @@ importers:
       '@monochromatic-dev/config-typescript':
         specifier: workspace:*
         version: link:../../config/typescript
+      '@monochromatic-dev/terminal-recording-recorder':
+        specifier: workspace:*
+        version: link:../../terminal-recording/recorder
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
@@ -1327,6 +1330,9 @@ importers:
       '@monochromatic-dev/container-limit-core':
         specifier: workspace:*
         version: link:../../container-limit/core
+      '@monochromatic-dev/terminal-recording-recorder':
+        specifier: workspace:*
+        version: link:../../terminal-recording/recorder
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -1888,6 +1894,15 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+
+  package/cpu-temperature/cli:
+    devDependencies:
+      '@monochromatic-dev/config-typescript':
+        specifier: workspace:*
+        version: link:../../config/typescript
+      '@monochromatic-dev/terminal-recording-recorder':
+        specifier: workspace:*
+        version: link:../../terminal-recording/recorder
 
   package/crate-release/cli:
     dependencies:
@@ -2664,6 +2679,9 @@ importers:
       '@monochromatic-dev/config-typescript':
         specifier: workspace:*
         version: link:../../config/typescript
+      '@monochromatic-dev/terminal-recording-recorder':
+        specifier: workspace:*
+        version: link:../../terminal-recording/recorder
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
@@ -3522,6 +3540,9 @@ importers:
       '@monochromatic-dev/config-typescript':
         specifier: workspace:*
         version: link:../../config/typescript
+      '@monochromatic-dev/terminal-recording-recorder':
+        specifier: workspace:*
+        version: link:../../terminal-recording/recorder
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
@@ -5162,6 +5183,9 @@ importers:
       '@monochromatic-dev/container-limit-core':
         specifier: workspace:*
         version: link:../../container-limit/core
+      '@monochromatic-dev/terminal-recording-recorder':
+        specifier: workspace:*
+        version: link:../../terminal-recording/recorder
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
@@ -5718,6 +5742,9 @@ importers:
       '@monochromatic-dev/container-limit-core':
         specifier: workspace:*
         version: link:../../container-limit/core
+      '@monochromatic-dev/upstream-fork-p-limit':
+        specifier: workspace:*
+        version: link:../../upstream-fork/p-limit
       node-pty:
         specifier: 'catalog:'
         version: 1.1.0
@@ -6667,6 +6694,9 @@ importers:
       '@monochromatic-dev/fs-path-core':
         specifier: workspace:*
         version: link:../../fs-path/core
+      '@monochromatic-dev/terminal-recording-recorder':
+        specifier: workspace:*
+        version: link:../../terminal-recording/recorder
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
@@ -6833,6 +6863,15 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+
+  package/wg/cli-quicker-exempt:
+    devDependencies:
+      '@monochromatic-dev/config-typescript':
+        specifier: workspace:*
+        version: link:../../config/typescript
+      '@monochromatic-dev/terminal-recording-recorder':
+        specifier: workspace:*
+        version: link:../../terminal-recording/recorder
 
   package/wg/core-allowedips:
     dependencies:

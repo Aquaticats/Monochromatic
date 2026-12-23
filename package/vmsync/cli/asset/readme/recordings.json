@@ -1,0 +1,18 @@
+{
+  "command": "vmsync",
+  "entry": "dist/readme-cli.mjs",
+  "build": [
+    {
+      "program": "./node_modules/.bin/rolldown",
+      "arguments": [
+        "package/vmsync/cli/src/cli.ts",
+        "--platform",
+        "node",
+        "--format",
+        "esm",
+        "--file",
+        "package/vmsync/cli/dist/readme-cli.mjs"
+      ]
+    }
+  ]
+}

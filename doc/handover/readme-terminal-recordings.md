@@ -14,16 +14,8 @@ their `README.md`,
 `asset/readme/`,
 `package.json` and `tsconfig.json` are being edited there:
 
-- `package/android-exempt-unused/cli`.
 - `package/config/opensnitch-ebpf-module-rebuild`.
-- `package/cpu-temperature/cli`.
-- `package/firewall/ivpn-ipv6-rule-repair`.
 - `package/mutation-test/cli`.
-- `package/repository-move/cli`.
-- `package/vmsync/cli`.
-- `package/wg/cli-quicker-exempt`.
-- `package/browserslist/core-rust`.
-- `package/monorepo-task/pants-build`.
 
 The branches also add entries to `pnpm-lock.yaml` and `sandbox-deps.json`,
 and may change `package/terminal-recording`.
@@ -61,7 +53,15 @@ and may change `package/terminal-recording`.
 `package/llm/image-diff`,
 `package/open-code-review-issue/cli`,
 `package/dependency-catalog/cli-cube`,
-`package/rgffplay/cli` and `package/deps-update/cli`.
+`package/rgffplay/cli`,
+`package/deps-update/cli`,
+`package/monorepo-task/pants-build`,
+`package/browserslist/core-rust`,
+`package/repository-move/cli`,
+`package/wg/cli-quicker-exempt`,
+`package/cpu-temperature/cli`,
+`package/firewall/ivpn-ipv6-rule-repair`,
+`package/android-exempt-unused/cli` and `package/vmsync/cli`.
 
 ## When you change the output of a recorded tool
 
@@ -80,6 +80,21 @@ node package/terminal-recording/recorder/dist/final/node/cli.mjs replay <package
 
 A moved entry file or build command also needs a change in the package's `asset/readme/recordings.json`.
 
+## Next group, not started
+
+These start after the present group is reviewed.
+To hold one back,
+write it here or tell the session:
+
+- `package/claude-code-plugin/source`.
+- `package/mutation-test/cli-cargo-mutants`.
+- `package/mvm/cli`.
+- `package/nested-wayland-session/cli`.
+- `package/pi-plugin/spawn`.
+- `package/crate-release/cli`.
+- `package/monorepo-task/core-exec`.
+- `package/pi-shared/subagent-driver`.
+
 ## Coming later
 
 A package that another session is rebuilding is recorded after that work lands.
@@ -88,8 +103,13 @@ Known now:
 - `package/git-policy/cli` waits for issue 6360,
   which moves its tooling to Rust and edits its `README.md`,
   `package.json` and `tsconfig.json` over several rounds.
-- `package/windows-firewall/cli` comes last,
-  after its session says that the commands have settled.
+- `package/windows-firewall/cli` is not recorded:
+  the new package `package/windows-firewall/command-app` replaces it,
+  on branch `feat/windows-firewall-commands`.
+  The new one is recorded after its session says that its output has settled and that it is on `main`.
+  It runs only on Windows,
+  so its recording needs a Windows machine,
+  which the recorder does not support yet.
   The `.cast` files in `doc/planning/windows-firewall-wfwc-design-round-2026-12-22/recording/` are mock-ups of designs
   and go into no README.
 

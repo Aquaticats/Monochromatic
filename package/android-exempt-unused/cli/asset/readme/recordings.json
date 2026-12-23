@@ -1,0 +1,14 @@
+{
+  "command": "android-exempt-unused",
+  "entry": "dist/final/node/index.published.mjs",
+  "build": [
+    {
+      "program": "pants",
+      "arguments": [
+        "--no-pantsd",
+        "export-codegen",
+        "//package/android-exempt-unused/cli:build"
+      ]
+    }
+  ]
+}

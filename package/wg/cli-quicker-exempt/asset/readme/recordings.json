@@ -1,0 +1,17 @@
+{
+  "command": "wg-quicker-exempt",
+  "entry": "target/release/wg-quicker-exempt",
+  "build": [
+    {
+      "program": "node",
+      "arguments": [
+        "package/linter/monochromatic-lint-closure/bin/cargo-with-lock-toolchain.ts",
+        "build",
+        "--locked",
+        "--release",
+        "--manifest-path",
+        "package/wg/cli-quicker-exempt/Cargo.toml"
+      ]
+    }
+  ]
+}

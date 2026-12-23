@@ -45,11 +45,15 @@ import {
 } from './recordings-issue.ts';
 import {
   describeReplayResult,
-} from './replay-result-description.ts';
+} from './replay-result.ts';
 import {
   replayRecordings,
   replayReportHasProblems,
 } from './recordings-replay.ts';
+import {
+  interruptedExitStatus,
+  replaySignalAbort,
+} from './replay-signal-abort.ts';
 import {
   runScenarioInContainer,
 } from './container-run.ts';
@@ -75,7 +79,7 @@ const HELP_LINES: readonly string[] = [
   '',
   'Usage:',
   '  terminal-recorder record <scenario.ts> --cli <built-cli> --name <command> [--alias <command>...] --out <asset/readme/name.cast> [--image <image>] [--staging-root <folder>]',
-  '  terminal-recorder replay [package-folder...] [--report <file>] [--update-issue]',
+  '  terminal-recorder replay [package-folder...] [--concurrency <count>] [--report <file>] [--update-issue]',
   '  terminal-recorder compare <left.cast> <right.cast>',
   '  terminal-recorder scan <cast...>',
   '',
@@ -94,6 +98,8 @@ const HELP_LINES: readonly string[] = [
   '',
   'Replay rebuilds each package program, replays every scenario and reports',
   'changed or unreplayable recordings; no package folder means all packages.',
+  '--concurrency <count> limits how many recordings replay at once; its default',
+  'is the number of processors Node reports.',
   'With --update-issue it opens, updates or closes the weekly GitHub issue.',
   '',
   'Compare prints a match or the first differing line; exit 1 means changed.',
@@ -150,18 +156,32 @@ async function runRecord(command: RecordCommand,): Promise<number> {
  */
 async function runReplay(command: ReplayCommand,): Promise<number> {
   /**
+   Signal handlers that stop running replays and clean them up.
+   */
+  using abort = replaySignalAbort();
+  /**
    Report produced by replaying the selected recordings.
    */
   const report = await replayRecordings({
     repositoryRoot: process.cwd(),
     packagePaths: command.packagePaths,
     recorderBundlePath: import.meta.filename,
+    ...command.concurrency === undefined ? {} : { concurrency: command.concurrency, },
+    signal: abort.signal,
   },);
   for (const result of report.results) {
     if (result.kind === 'match')
       console.log(describeReplayResult(result,),);
     else
       console.error(describeReplayResult(result,),);
+  }
+  /**
+   Signal that interrupted this run, when one did.
+   */
+  const { signalName: interruptedSignal, } = abort.interruption();
+  if (interruptedSignal !== undefined) {
+    console.error(`terminal-recorder: replay interrupted by ${interruptedSignal}`,);
+    return interruptedExitStatus(interruptedSignal,);
   }
   if (command.reportPath !== undefined) {
     /**
