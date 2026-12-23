@@ -59,6 +59,57 @@ The [loader setting](../search-core/uniffi.toml) selects the application loader 
 For the host tests run `./gradlew :app:testDebugUnitTest --no-daemon --console=plain` from this package.
 The Pants `test.unit` task covers the TypeScript runner.
 
+## The library at launch
+
+With a chosen folder on a volume Android's media index covers and `READ_MEDIA_AUDIO` granted,
+the launch lists the folder from the media index ([`FolderIndexSource.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FolderIndexSource.kt)),
+which answered in about a tenth of a second on the owner's Pixel 6 where the folder walk took about ten seconds for 4,414 tracks.
+The library stands on the screen as soon as the index has answered,
+with the same folders,
+rows,
+order,
+search,
+shuffle and saved track as after a walk.
+`LOADING_NOTICE_DELAY_MS` in [`MainActivity.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/MainActivity.kt)
+waits 500 ms before the "Loading your library…" notice appears,
+so a launch whose index answer arrives first never shows it,
+while the folder walk still shows it as today.
+The folder walk through the Storage Access Framework follows in the background,
+unseen,
+and reconciles what the index lacks (hidden folders,
+`.nomedia` folders,
+files not yet indexed) or still lists,
+without moving the viewed page,
+the selection or the playing track.
+
+Only rows below the chosen folder on its own volume count,
+compared as path parts,
+never as a text prefix.
+Pending and trashed rows,
+non-audio names and AppleDouble sidecars are dropped;
+names with percent signs,
+quotes,
+line breaks or other scripts keep their exact text.
+A grant from another provider,
+a missing audio permission,
+an empty index answer or a failed query keeps the walk as today.
+
+Every row becomes the same document URI,
+tree-relative display path,
+size and time key the walk gives the same file.
+Both sources cut a modification time to its whole second ([`core/FolderIndexPath.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/FolderIndexPath.kt)),
+because the media index reports whole seconds while the document provider may report milliseconds,
+so an unchanged library writes nothing to the encrypted cache at a launch and its time locks open.
+The first launch after this change finds the records and locks written under millisecond times do not match:
+the keystore opens the cache without a prompt,
+the records are rewritten once,
+and measurements are found by name,
+so nothing is re-measured.
+
+`FolderIndexSourceTest`,
+`FolderIndexPathTest`,
+`LoadingNoticeWiringTest` and `PlayerControllerBuiltTest` pin these cases.
+
 ## Prepare the Android toolchain
 
 Run commands from the repository root.
