@@ -2,11 +2,11 @@
 name: pi-as-subagent
 description: >-
   One agent gets one task and one hour: split the work before the start.
-  On starting or resuming work, send independent side tasks to Pi that turn when they benefit
+  On starting or resuming work, send independent side tasks to agents that turn when they benefit
   from parallel work. Keep decisions, integration and edits cheaper to check directly in the main session.
   Use also before starting any subagent, fork or Pi run, arranging a review or audit, or calling a review
-  independent. Use Pi over RPC for delegated writing, investigation, routing and brief-writing.
-  Reserve Claude subagents for a Sonnet gate, a writer Pi's pools cannot take or work only this session's context can do.
+  independent. A writer is a Claude subagent on Sonnet. Reviews, investigation, routing and brief-writing run on Pi over RPC.
+  Other Claude subagents are for work only this session's context can do.
 ---
 
 # Pi as a subagent
@@ -17,7 +17,7 @@ owner quotes and incidents behind this skill:
 
 Pi is a second subagent runtime here beside Claude Code native subagents;
 a rule saying "subagent" without naming a runtime binds it too.
-Drive `pi --mode rpc` through `package/pi-shared/subagent-driver` with the writer and reviewer models below,
+Drive `pi --mode rpc` through `package/pi-shared/subagent-driver` with the models named at "Who writes and who reviews",
 started in the repository where Pi loads `AGENTS.md` (from another folder rule `ATH` is not in its context).
 Real coding tasks always go through the driver;
 never `--print`.
@@ -127,7 +127,7 @@ even when the candidates share one report.
 
 SWK:
 On starting or resuming work,
-send independent side tasks to Pi that turn when they benefit from parallel work.
+send independent side tasks to agents that turn when they benefit from parallel work.
 Keep decisions,
 integration and edits cheaper to check directly in the main session.
 
@@ -162,10 +162,6 @@ Independent review means a reviewer from another model vendor than the author,
 or the user.
 A same-vendor subagent is a second pass:
 label it so.
-
-Three more rules are stated by the sections that carry them:
-`MXA` by "Agents at once",
-`XVW` and `LHZ` by "Who writes and who reviews".
 
 ## Agents at once
 
@@ -219,100 +215,87 @@ then has its hung process ended by process number.
 
 ## Who writes and who reviews
 
-Writers and reviewers both run through Pi and this driver:
-a writer on DeepSeek V4.1 Flash,
-a reviewer on the model named at "A review of a change".
-Standing owner instructions,
-until the owner lifts them:
-overflow a writer round to Claude Sonnet,
-and run no short reviews at all for now because capacity is limited.
+A writer runs on Claude Sonnet,
+and a reviewer runs on DeepSeek through Pi and this driver.
+This holds for every next launch;
+a run that is going ends on the model it started with.
+The owner's words and what they replaced:
+[Sonnet writes and DeepSeek reviews](../../../doc/decision/sonnet-writes-and-deepseek-reviews.md).
 
-A writer round the Pi pools cannot take runs on Claude Sonnet,
-where "cannot take" means the pool refuses it,
-never that a start had to wait its turn.
-Prefer Pi over Claude Code native subagents,
-because Sonnet draws way more quota.
-No short review is started,
-by a Pi run on the reviewer or by any other second reader:
-none is asked of a round,
-and no merge waits for one.
-Gate reviews and long-horizon audits stay on Claude Sonnet by whatever route the harness offers,
-outside Pi (rule `LHZ`);
-long means a review at a gate:
+### A writer
+
+A writer is a run that changes code or documents.
+Pi has no Claude provider,
+so it is a Claude Code subagent the session starts with the Agent tool,
+`subagent_type: "general-purpose"` and `model: "sonnet"`.
+
+- Its worktree is made for it under `.claude/worktrees/` before the start,
+  and no branch has two writers.
+- Its brief names `package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md` to be read whole,
+  and says in words what the driver enforces for a Pi run:
+  no printed environment,
+  no edit outside its worktree,
+  and no rented machine.
+- It has no `pi-` unit and no run folder,
+  so the session names it to the branch's merge owner when it starts and when it ends.
+- Nothing ends it at its hour:
+  start a one-hour wait beside it,
+  and when that ends first,
+  stop it,
+  read what it committed and split what is left.
+- It reads its whole context on every answer.
+  Start a fresh agent from a brief of at most 1,500 words
+  when the context read with an answer passes 250,000 tokens
+  (`pants --no-pantsd run //:node -- package/pi-shared/subagent-driver/src/report-or-wait-for-the-context-a-claude-subagent-reads-with-an-answer.ts --mark-tokens=250000 <transcript files>`).
+- When it has ended,
+  add a line to [how Sonnet 5.6 does as a writer](../../../doc/agent/how-sonnet-5-6-does-as-a-writer.md).
+
+A writer Sonnet refuses to run goes to Pi's virtual writer,
+`--provider=rate-limit-fallback --model=writer`,
+until Sonnet takes one again.
+
+### A reviewer
+
+A review belongs to a gate or to an audit:
 an integration pass before main,
 a release,
-or a design put to the owner.
-No read on Sonnet stands in for a paused short review.
-Pi's virtual writer stays a writer's first home,
-and a round the pool cut stays with the loop that resumes it,
-so no branch has two writers.
+a design put to the owner,
+or a long-horizon audit.
+A single change gets none:
+the session reads the diff itself before it merges.
+That holds for good
+([the owner's answer](../../../doc/decision/sonnet-writes-and-deepseek-reviews.md)).
 
-Pi has no Claude provider,
-so an overflow writer is a Claude Code subagent on Sonnet the coordinating session starts:
-in a worktree made for it under `.claude/worktrees/`,
-with the round's own brief and `package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`,
-renting no machine,
-named to its merge owner at its start and at its end because it has no `pi-` unit and no run folder,
-and counted among the Claude subagents the session runs at once.
-The driver's guards do not cover it,
-so its brief says in words what the driver enforces for a Pi run:
-no printed environment,
-and no edit outside its worktree.
-A change Sonnet wrote and a Sonnet gate then reads has had no reader from another vendor:
-label that read a second pass (rule `IRW`).
-A long-lived Claude subagent reads its whole context on every answer.
-Keep it on Sonnet with a small context:
-such an agent keeps a brief of at most 1,500 words that a successor can work from,
-and the session starts a fresh agent from that brief when the context read with an answer passes 250,000 tokens
-(`pants --no-pantsd run //:node -- package/pi-shared/subagent-driver/src/report-or-wait-for-the-context-a-claude-subagent-reads-with-an-answer.ts --mark-tokens=250000 <transcript files>` reads that figure from a transcript and starts the fresh agent).
-
-- **A writer**,
-  a run that changes code or documents,
-  runs on Pi's virtual writer,
-  `--provider=rate-limit-fallback --model=writer`,
-  whose router asks the reviewer's members in the reviewer's order.
-  The members and their order are written in one place,
-  `package/pi-shared/model-pool/src/models-the-pi-pools-run.ts`,
-  which the router and driver both read:
-  read that file for the model ids,
-  never a copy of them.
-  A launcher names the virtual writer rather than one pool.
-  A `429` before any output moves the request to the next member with the same transcript (`package/pi-plugin/rate-limit-fallback/README.md`,
-  "Order and refusal policy");
-  a member whose own window cannot hold the request is passed over for that request alone,
-  and the next member that can hold it answers.
-  The selection advertises its head member's window,
-  so a writer round may fill a million tokens before Pi compacts.
-  The driver counts such a run in no pool (`VIRTUAL_POOLS` in `package/pi-shared/subagent-driver/src/pool-limits.ts`):
-  the gate counts only runs pinned to one pool,
-  and no member's room bounds such a run.
-- **Standard Neuralwatt DeepSeek is closed**,
-  and no run names it.
-  A run that names no provider or model is a default run,
-  placed on the first open default pool with room.
-- **A review of a change** runs on the qwen plan's review pool,
-  `qwen-token-plan-individual/qwen4-max`,
-  read from the same model-pool file (`QWEN_PLAN_QWEN4_MAX_MODEL`).
-  The session that starts a run on the qwen plan watches it until it ends.
-- **The provider `deepseek` is never used**,
-  for any run.
-- **Gate reviews and long-horizon audits** stay on Claude Sonnet,
-  outside Pi (rule `LHZ`).
-
-Where a writer and its short reviewer are the same vendor,
-the short review is a second pass labelled so (rule `IRW`).
-Gate reviews and audits on Sonnet are independent of a writer on Pi.
-A review that ends on a Synthetic 429 moves to the next pool and resumes its session there with `--session=<session file>`;
-a run that names Synthetic itself belongs to no pool and is counted nowhere,
-so count such runs before starting more.
-The driver's pool table (`package/pi-shared/subagent-driver/src/pool-limits.ts`) and its model record (`package/pi-shared/model-pool/src/models-the-pi-pools-run.ts`) name the current pools,
-limits,
-members and order;
-read those files,
-not a copy.
-Closed pools take no new run;
-Kimi is closed.
+Every review runs on Pi's virtual reviewer,
+`--provider=rate-limit-fallback --model=reviewer`.
+`write-a-brief-for-a-review` writes the brief for a range of commits;
+its options are in `package/pi-shared/subagent-driver/README.md`,
+"Reviewing a change".
+No merge waits for a review
+([why](../../../doc/decision/wrapper-merges-and-publishes-do-not-wait-for-reviews-or-mutation-runs.md)).
 Rerun a reviewer's reproduction before believing a finding.
+
+A DeepSeek review of a change DeepSeek wrote is a second pass,
+labelled so.
+
+### Other work on Pi
+
+Investigation,
+routing and writing briefs stay on Pi's virtual writer.
+
+- The virtual writer and the virtual reviewer ask the same members in the same order.
+  `package/pi-shared/model-pool/src/models-the-pi-pools-run.ts` is the only place that names them:
+  read that file,
+  never a copy.
+- A `429` before any output moves the request to the next member with the same transcript
+  (`package/pi-plugin/rate-limit-fallback/README.md`,
+  "Order and refusal policy").
+  A member whose window cannot hold the request is passed over for that request alone.
+- The driver counts such a run in no pool,
+  and no member's room bounds it.
+- Never use the provider `deepseek`,
+  standard Neuralwatt or Kimi:
+  they are closed.
 
 ## Start a run
 
@@ -384,8 +367,8 @@ which `pants --no-pantsd run //:chromapm.install` makes.
     slice,
     caps and mount rules itself,
     so this recipe passes no `systemd-run` call and no unit properties.
-    The example starts a writer;
-    a reviewer names the provider and model its pool gives.
+    The example starts a reviewer;
+    work that is no review names `--model=writer`.
     `--name`,
     `--branch`,
     `--prompt`,
@@ -409,7 +392,7 @@ which `pants --no-pantsd run //:chromapm.install` makes.
       --name=<name> --branch=<branch, or none to work in the checkout> --prompt=<prompt-file> \
       --cpu-percent=<percent> --memory=<size> --tasks=<count> \
       --wall=<seconds, at most the time one task has to fit in> \
-      --provider=rate-limit-fallback --model=writer --turn-cap=<sized from past runs>
+      --provider=rate-limit-fallback --model=reviewer --turn-cap=<sized from past runs>
     ```
 
     Pass `--turn-cap` when you sized it from past runs,

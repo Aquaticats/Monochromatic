@@ -120,7 +120,8 @@ assets. The ${defaultWorkflow} run is the one that publishes the crate and build
 verdict comes from what a run says about itself, never from the exit status of a watcher. Exits 0 only when the release
 run ended with success, the publish run ended with success, crates.io has the version and the release holds every
 expected asset. A library crate has no GitHub release, so its wait checks no release assets and its result rests on the
-publish run and, when the version goes to crates.io, the crates.io line.
+publish run and, when the version goes to crates.io, the crates.io line. A run that failed only because GitHub had no
+machine for some of its jobs has those jobs started again (gh run rerun --failed) and is followed on.
 
 Required:
   --crate <name>             crate name on crates.io, as ${registryFileName} lists it

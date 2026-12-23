@@ -24,13 +24,17 @@
  @module
  */
 
-import { randomInt, } from 'node:crypto';
+import {
+  randomInt,
+  randomUUID,
+} from 'node:crypto';
 import {
   access,
   mkdir,
   open,
   readdir,
   readFile,
+  rename,
   rm,
   stat,
   writeFile,
@@ -330,12 +334,24 @@ async function storeHandle({
   readonly handle: number;
   readonly state: Handle;
 },): Promise<void> {
+  /**
+   Path of the handle state file.
+   */
+  const path = handlePath({
+    directory,
+    handle,
+  },);
+  /**
+   Temporary path beside the handle state file, renamed over it once whole.
+   */
+  const temporaryPath = `${path}.${randomUUID()}.tmp`;
   await writeFile(
-    handlePath({
-      directory,
-      handle,
-    },),
+    temporaryPath,
     JSON.stringify(state,),
+  );
+  await rename(
+    temporaryPath,
+    path,
   );
 }
 
