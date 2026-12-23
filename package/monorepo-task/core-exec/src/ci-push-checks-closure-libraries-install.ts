@@ -393,6 +393,12 @@ async function runBoundedAptCommand({
    The mirror index this command starts with.
    */
   const { index: startingIndex, } = progress;
+  /**
+   When the step gives up on a `sudo` that does not come back: after APT's own bound, its last grace and the margin.
+   */
+  const sudoBoundMilliseconds = plan.boundMilliseconds
+    + (APT_KILL_AFTER_SECONDS * MILLISECONDS_PER_SECOND)
+    + SUDO_MARGIN_MILLISECONDS;
   /* oxlint-disable eslint/no-await-in-loop -- one mirror is tried to its bound before the next, because the mirror list is rewritten between attempts. */
   for (let index = startingIndex; index < attemptLimit; index += 1) {
     /**
@@ -419,7 +425,7 @@ async function runBoundedAptCommand({
         ...args,
       ],
       cwd: process.cwd(),
-      boundMilliseconds: plan.boundMilliseconds + (APT_KILL_AFTER_SECONDS * MILLISECONDS_PER_SECOND) + SUDO_MARGIN_MILLISECONDS,
+      boundMilliseconds: sudoBoundMilliseconds,
     },);
     /**
      Whether apt-get did all it was asked to.
