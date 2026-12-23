@@ -87,7 +87,10 @@ pub enum BackendChoiceFailure {
     /// ```ts
     /// throw new Error(`unknown backend '${word}': ...`);
     /// ```
-    UnknownBackend(String),
+    UnknownBackend(
+        /// The backend word the person typed that names no backend this package can drive.
+        String,
+    ),
 }
 
 /// What:

@@ -1101,6 +1101,7 @@ pub(crate) fn hostname_from_machine_record(name: &str) -> String {
 
 /// Show which machine record could not be used without copying its contents into the log.
 fn provider_diagnostic(path: &Path, reason: &dyn std::fmt::Display) {
+    /// Import the `Write` trait anonymously so `writeln!` can print the provider diagnostic to locked standard error.
     use std::io::Write as _;
     let _reported = writeln!(
         std::io::stderr().lock(),

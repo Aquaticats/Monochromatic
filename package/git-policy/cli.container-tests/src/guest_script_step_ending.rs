@@ -14,12 +14,20 @@
 //! // import { stepTextOf, keepTheFailedStepsOutput, failedStepRefusal } from './mvm-guest-step-command-the-step-ending.ts';
 //! ```
 
+/// Import the POSIX join helper so the kept failed log path is built the captured way.
 use crate::guest_script_host_paths::join_posix;
+/// Import the guest driver refusal type that a failed or overdue step answers.
 use crate::guest_script_refusal::GuestScriptRefusal;
+/// Import the JavaScript-compatible trimmer so quoted output lines match what `trim()` left.
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::text_operations_like_javascript::trim_javascript;
+/// Import `OpenOptions` to open the kept failed-step log file for writing.
 use std::fs::OpenOptions;
+/// Import the standard I/O module whose error type a failed log write returns.
 use std::io;
+/// Import the `Write` trait:
+/// the kept failed output is written through its `write_all` method.
 use std::io::Write;
+/// Import the Unix extension that sets the kept log's owner-only mode when it is created.
 use std::os::unix::fs::OpenOptionsExt;
 
 /// The status a command that ended without exiting reports.

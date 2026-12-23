@@ -14,20 +14,36 @@
 //! // import { startDetachedGuestScript } from './mvm-guest-detached-script-the-guest-log-files.ts';
 //! ```
 
+/// Import the backend words record that spells the guest's shared folder and push destination for the two pushed files.
 use crate::guest_script_backend_words::GuestScriptBackendWords;
+/// Import the chosen guest record naming the guest and the host log folder the step-start record lands in.
 use crate::guest_script_chosen_run::GuestChosen;
+/// Import the argument-word builder that pushes one host file into the guest's shared folder.
 use crate::guest_script_detached_log_files::push_into_shared_folder_argument_words;
+/// Import the POSIX join helper so the host-side file paths are built the captured way.
 use crate::guest_script_host_paths::join_posix;
+/// Import the guest driver refusal type the start answers when a file write or a launcher status fails.
 use crate::guest_script_refusal::GuestScriptRefusal;
+/// Import the enum saying which of the two script files carries the guest-name check.
 use crate::guest_script_script_text::GuestNameCheck;
+/// Import the builder of the launcher and step file texts that the start writes and pushes.
 use crate::guest_script_script_text::detached_script_files;
+/// Import the path builder of the step-start record file that tells whether the step's shell started.
 use crate::guest_script_script_text::step_start_record_path_of;
+/// Import the quiet command request record the launcher start runs through the runner.
 use crate::guest_script_step_ending::GuestQuietCommandRequest;
+/// Import the logged step command request the file push runs through the runner.
 use crate::guest_script_step_ending::GuestStepCommandRequest;
+/// Import the host command bound the push and the launcher start run under.
 use crate::guest_script_time_bounds::HOST_COMMAND_TIMEOUT_MS;
+/// Import the status standing for a step whose shell never wrote its start record.
 use crate::guest_script_time_bounds::STEP_START_NEVER_RECORDED_STATUS;
+/// Import `OpenOptions` to create each script and step-start file with the mode stated below.
 use std::fs::OpenOptions;
+/// Import the `Write` trait:
+/// the script file and start record bytes are written through its `write_all` method.
 use std::io::Write;
+/// Import the Unix extension that sets the script file's owner-only mode when it is created.
 use std::os::unix::fs::OpenOptionsExt;
 
 /// The owner-only mode a detached script file has.

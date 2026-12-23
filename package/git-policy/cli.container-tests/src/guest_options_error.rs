@@ -117,7 +117,12 @@ pub enum CaughtGuestValue {
     /// ```ts
     /// if (Error.isError(caught)) return caught;
     /// ```
-    Error(GuestDriverError),
+    Error(
+        /// The guest driver refusal returned unchanged,
+        /// because it already carries the class,
+        /// message and cause.
+        GuestDriverError,
+    ),
     /// What:
     ///  A caught value that was not an error,
     ///  already rendered as text to its string conversion;
@@ -130,7 +135,11 @@ pub enum CaughtGuestValue {
     /// ```ts
     /// new GuestDriverError(caughtValueText(caught), { cause: caught });
     /// ```
-    NotAnError(String),
+    NotAnError(
+        /// The text the caught non-error value converted to,
+        /// kept as the refusal's cause.
+        String,
+    ),
 }
 
 /// What:

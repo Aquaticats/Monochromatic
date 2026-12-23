@@ -14,25 +14,28 @@
 //! await spawn(program, argumentWords, { detached: true, stdio: ['pipe', output.fd, output.fd] });
 //! ```
 
-// Import the settings for the shared output capture and bounded wait.
-// Why: The worker supervisor owns process start, output capture and timing.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { Capture, STEP_OUTPUT_LIMIT } from '@monochromatic-dev/starting-and-watching-programs';
-// ```
+/// Import the settings for the shared output capture and bounded wait.
+/// Why:
+/// The worker supervisor owns process start,
+/// output capture and timing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Capture, STEP_OUTPUT_LIMIT } from '@monochromatic-dev/starting-and-watching-programs';
+/// ```
 use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::output_capture::{
     Capture,
     STEP_OUTPUT_LIMIT,
 };
 
-// Import the retrying start so a refused start is retried by the supervisor.
-// Why: Starting a step through the supervisor keeps the `EAGAIN` retry contract.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { spawn } from 'node:child_process';
-// ```
+/// Import the retrying start so a refused start is retried by the supervisor.
+/// Why:
+/// Starting a step through the supervisor keeps the `EAGAIN` retry contract.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn } from 'node:child_process';
+/// ```
 use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::RetryStart;
 
 // Import the child that awaits its end through a pidfd.
@@ -44,36 +47,40 @@ use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_an
 // import { spawn } from 'node:child_process';
 // ```
 
-// Import how a finished child ended.
-// Why: A signaled child answers minus one, as Node's close event did,
-// while an exit keeps its status and a deadline keeps its refusal.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// child.once('close', (status, signal) => status ?? -1);
-// ```
+/// Import how a finished child ended.
+/// Why:
+/// A signaled child answers minus one,
+/// as Node's close event did,
+/// while an exit keeps its status and a deadline keeps its refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// child.once('close', (status, signal) => status ?? -1);
+/// ```
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::ChildOutcome;
 
-// Import the live-step holds so a signal stops a running group.
-// Why: A step that is bounded at minutes must not outlive an interrupted driver.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// using watching = keepTheWatchWhileAStepStarts();
-// using held = holdTheLiveStep({ child, step });
-// ```
+/// Import the live-step holds so a signal stops a running group.
+/// Why:
+/// A step that is bounded at minutes must not outlive an interrupted driver.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// using watching = keepTheWatchWhileAStepStarts();
+/// using held = holdTheLiveStep({ child, step });
+/// ```
 use crate::guest_execution_live_steps_process::{
     hold_the_live_step,
     keep_the_watch_while_a_step_starts,
 };
 
-// Import the existing step request and answer models.
-// Why: These typed records are the shared models every guest helper reads.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { GuestStepCommandRequest } from './mvm-guest-step-command-the-step-ending.ts';
-// ```
+/// Import the existing step request and answer models.
+/// Why:
+/// These typed records are the shared models every guest helper reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestStepCommandRequest } from './mvm-guest-step-command-the-step-ending.ts';
+/// ```
 use crate::guest_script_step_ending::{
     GuestHostCommandAnswer,
     GuestHostCommandRequest,
@@ -83,73 +90,83 @@ use crate::guest_script_step_ending::{
     timeout_refusal,
 };
 
-// Import the refusal used by every guest step helper.
-// Why: A refused start or wait carries the guest driver error name.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// throw refusalOf({ caught });
-// ```
+/// Import the refusal used by every guest step helper.
+/// Why:
+/// A refused start or wait carries the guest driver error name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw refusalOf({ caught });
+/// ```
 use crate::guest_script_refusal::GuestScriptRefusal;
 
-// Import the Node-compatible POSIX path join for log paths.
-// Why: Rust's `Path::join` would replace the folder on an absolute log name.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { join } from 'node:path';
-// ```
+/// Import the Node-compatible POSIX path join for log paths.
+/// Why:
+/// Rust's `Path::join` would replace the folder on an absolute log name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// ```
 use crate::guest_script_host_paths::join_posix;
 
-// Import the owner-only log mode shared with the guest helpers.
-// Why: A step log holds the guest's output and is readable by its owner alone.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { LOG_FILE_MODE } from './mvm-guest-bounds.ts';
-// ```
+/// Import the owner-only log mode shared with the guest helpers.
+/// Why:
+/// A step log holds the guest's output and is readable by its owner alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LOG_FILE_MODE } from './mvm-guest-bounds.ts';
+/// ```
 use crate::guest_options_bounds::LOG_FILE_MODE;
 
-// Import the process builder, its streams and its exit status.
-// Why: A command array is built with `Command` and starts with no shell.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { spawn } from 'node:child_process';
-// ```
+/// Import the process builder,
+/// its streams and its exit status.
+/// Why:
+/// A command array is built with `Command` and starts with no shell.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn } from 'node:child_process';
+/// ```
 use std::process::{
     Child,
     Command,
     Stdio,
 };
 
-// Import `CommandExt` for the child-only process-group setup.
-// Why: The `pre_exec` hook sets the child's own group before it execs.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// spawn(program, args, { detached: true });
-// ```
+/// Import `CommandExt` for the child-only process-group setup.
+/// Why:
+/// The `pre_exec` hook sets the child's own group before it execs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// spawn(program, args, { detached: true });
+/// ```
 use std::os::unix::process::CommandExt;
 
-// Import the owner-only mode option for opening a step log.
-// Why: `OpenOptionsExt::mode` states the mode a new log receives.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// open(path, 'w', LOG_FILE_MODE);
-// ```
+/// Import the owner-only mode option for opening a step log.
+/// Why:
+/// `OpenOptionsExt::mode` states the mode a new log receives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// open(path, 'w', LOG_FILE_MODE);
+/// ```
 use std::os::unix::fs::OpenOptionsExt;
 
-// Import file opening, reading and writing for step logs.
-// Why: Every step appends both streams to its own named log file.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { open } from 'node:fs/promises';
-// ```
+/// Import file opening,
+/// reading and writing for step logs.
+/// Why:
+/// Every step appends both streams to its own named log file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { open } from 'node:fs/promises';
+/// ```
 use std::fs::OpenOptions;
 
+/// Import the bounded wait and its result record so a step's child is awaited with its group stopped at the deadline.
 use crate::guest_execution_program_runner_wait::{
     StepEnd,
     wait_for_a_grouped_child,
@@ -185,6 +202,7 @@ pub struct GuestHostCommandOutcome {
     pub problem: Option<String>,
 }
 
+/// Converts the full host command outcome into the older answer record that carries only the status and standard output.
 impl GuestHostCommandOutcome {
     /// The older answer record carrying only the status and standard output.
     ///
@@ -266,6 +284,7 @@ pub struct SupervisorProgramRunner {
     environment: Option<Vec<(String, String)>>,
 }
 
+/// Builds the production runner whose children inherit this process's environment.
 impl SupervisorProgramRunner {
     /// Build the production runner,
     /// which inherits this process's environment.
@@ -429,6 +448,9 @@ fn status_of_grouped_wait(
     };
 }
 
+/// Runs each guest step,
+/// host query and quiet command as a real child under the shared supervisor,
+/// with both streams appended to its named log.
 impl ProgramRunner for SupervisorProgramRunner {
     /// Run one step with both streams appended to one owner-only log.
     ///
