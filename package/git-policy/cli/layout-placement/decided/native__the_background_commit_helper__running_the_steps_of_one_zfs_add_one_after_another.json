@@ -136,5 +136,191 @@
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",
     "file": "add_proof_tree_entry",
     "why": "It is one of the files the folder holds: Runs one ZFS clone add one step after another: the entry point that gates, preflights, claims and continues a resume, the steps that write each phase of the record, the fill that proves the clone, sets aside what the new worktree must not keep, restores it to the commit the caller asked for and checks the result, and the end that repairs the new worktree and hands its trash over."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/a_slot_that_already_has_a_root_record.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "a_slot_that_already_has_a_root_record",
+    "why": "Exclude a fresh clone that the recorded identities would prevent mounting."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_fill.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_fill",
+    "why": "The order the fill's steps hold: the proof, the marker, the index, the exchange and the end."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_fill_conversion_write.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_fill_conversion_write",
+    "why": "The paths a .gitattributes rule reaches, written through Git's own conversion."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_fill_leave_outs.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_fill_leave_outs",
+    "why": "The leave-out's trash and the record of what it holds."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_fill_post_restore_check.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_fill_post_restore_check",
+    "why": "Every path the restore wrote, compared with the entry Git recorded for it."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_fill_restore.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_fill_restore",
+    "why": "Whether the restore still runs, the reset of the clone, and the two steps after it."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_compare_clone_cleanup.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_compare_clone_cleanup",
+    "why": "Removing the compare clone and clearing its plan, claim, slot and record."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_compare_clone_cleanup_operations.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_compare_clone_cleanup_operations",
+    "why": "The operations a compare-clone cleanup makes, as a seam a control answers."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_compare_clone_plan.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_compare_clone_plan",
+    "why": "The destruction plan a compare clone carries before its unmount request."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_compare_clone_record.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_compare_clone_record",
+    "why": "The recovery's compare-clone record and the private slot it names."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_compare_clone_removal_cleanup.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_compare_clone_removal_cleanup",
+    "why": "The cleanup one whole removal asks for, over the same compare-clone cleanup."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_compare_clone_seams.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_compare_clone_seams",
+    "why": "The kill points a control stops the compare clone's cleanup at."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_compare_clone_unmount.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_compare_clone_unmount",
+    "why": "Unmounting a compare clone through the handler with its plan already standing."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_fresh_clone.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_fresh_clone",
+    "why": "Proving only the add's own changes touched the clone."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_fresh_clone_cleanup.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_fresh_clone_cleanup",
+    "why": "Setting up the private recovery slot."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_fresh_clone_cleanup_outcome.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_fresh_clone_cleanup_outcome",
+    "why": "Clearing what a comparison left before the kept-tree shortcut and naming both answers."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_kept_path.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_kept_path",
+    "why": "The one path that kept a tree and the shortcut that keeps it again."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_origin_changes.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_origin_changes",
+    "why": "Walking a mounted clone and a fresh copy of its origin snapshot and handing them to the comparison."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_origin_records.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_origin_records",
+    "why": "The left-out change record of one fill."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_origin_restore_records.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_origin_restore_records",
+    "why": "The restore change record of one fill."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_origin_trash_folder.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_origin_trash_folder",
+    "why": "Letting the add's own trash folders pass the fresh-copy comparison when the record names them."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_origin_tree_walk.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_origin_tree_walk",
+    "why": "Walking both trees for the fresh-copy comparison."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_recovery_slot_cleanup.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_recovery_slot_cleanup",
+    "why": "Removing the recovery slot folder after a served unmount."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_unmounted_clone.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_unmounted_clone",
+    "why": "Proving an unmounted clone through pool written space and a mount."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_route_report.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_route_report",
+    "why": "Time the phases and report only the route that answers."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_route_run.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_route_run",
+    "why": "The entry point, the claim and the phase machine."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_route_run_chosen_route.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_route_run_chosen_route",
+    "why": "The route one add runs with its gathered facts, and the managed-lock check the route makes."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_route_run_end.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_route_run_end",
+    "why": "The end of one add, repairing the new worktree and handing its trash over."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_route_steps.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_route_steps",
+    "why": "One step per phase, each reading what a kill left."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_route_steps_waiting.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_route_steps_waiting",
+    "why": "Waiting for the clone's mount and recording the verified mount."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/unfinished_add_rollback_tree.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "unfinished_add_rollback_tree",
+    "why": "The tree proof a retry or rollback makes before it may destroy the clone."
   }
 }
