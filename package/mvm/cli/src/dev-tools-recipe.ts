@@ -1,6 +1,7 @@
 /**
- The one recipe that prepares a plain Ubuntu 24.04 for the repository's dev
- tools: a shell script made from the pins and a digest that names the result.
+ The one recipe that prepares a plain Ubuntu 24.04 or plain CachyOS for the
+ repository's dev tools: a shell script made from the pins and a digest that
+ names the result.
 
  The recipe is the interface other image writers share: a cloud image or a
  template runs `script` as root and stores `digest` in the image's name and
@@ -13,10 +14,13 @@ import { createHash, } from 'node:crypto';
 
 import { DEV_TOOLS_DIGEST_PLACEHOLDER, } from './dev-tools-recipe-paths.ts';
 import {
-  DEV_TOOLS_PACKAGES,
   devToolsPinsOf,
 } from './dev-tools-recipe-pins.ts';
 import { devToolsRecipeTemplateOf, } from './dev-tools-recipe-shell-lines.ts';
+import {
+  devToolsPackagesOf,
+  type DevToolsSystem,
+} from './dev-tools-recipe-systems.ts';
 import { machineTracesRemovalLinesOf, } from './dev-tools-recipe-tool-lines.ts';
 
 //region Constants
@@ -44,7 +48,8 @@ export type DevToolsRecipe = {
    */
   readonly digest: string;
   /**
-   One POSIX shell script that prepares plain Ubuntu 24.04 when run as root.
+   One POSIX shell script that prepares plain Ubuntu 24.04 or plain CachyOS
+  when run as root.
    */
   readonly script: string;
 };
@@ -59,6 +64,8 @@ export type DevToolsRecipe = {
 
  @param root - folder holding `chromapm.lock.json`
 
+ @param system - system the script prepares, Ubuntu 24.04 when omitted
+
  @returns the recipe's digest and shell script, with the digest written into the
  script's marker
 
@@ -69,7 +76,13 @@ export type DevToolsRecipe = {
  const { digest, script } = await devToolsRecipeOf({ root: '/work/monochromatic' });
  ```
  */
-export async function devToolsRecipeOf({ root, }: { readonly root: string; },): Promise<DevToolsRecipe> {
+export async function devToolsRecipeOf({
+  root,
+  system = 'ubuntu',
+}: {
+  readonly root: string;
+  readonly system?: DevToolsSystem;
+},): Promise<DevToolsRecipe> {
   /**
    Every release and component the recipe holds.
    */
@@ -77,7 +90,11 @@ export async function devToolsRecipeOf({ root, }: { readonly root: string; },): 
   /**
    Script with the digest left as a placeholder so the digest covers every line.
    */
-  const template = devToolsRecipeTemplateOf(pins,);
+  const template = devToolsRecipeTemplateOf({ pins, system, },);
+  /**
+   Package names the script installs on this system.
+   */
+  const packages = devToolsPackagesOf(system,);
   /**
    Digest of the pins, the package list and the script before the digest is
    written into it.
@@ -85,7 +102,7 @@ export async function devToolsRecipeOf({ root, }: { readonly root: string; },): 
   const digest = createHash('sha256',)
     .update(JSON.stringify({
       cleanup: machineTracesRemovalScript(),
-      packages: DEV_TOOLS_PACKAGES,
+      packages,
       pins,
     },),)
     .update('\n',)

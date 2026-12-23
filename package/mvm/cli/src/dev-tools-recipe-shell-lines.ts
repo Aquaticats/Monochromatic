@@ -1,7 +1,8 @@
 /**
- The POSIX shell lines that prepare a plain Ubuntu 24.04 as root for the
- repository's dev tools: Ubuntu packages, the archives the lock file pins, and
- the script assembled from those steps and the tool builders.
+ The POSIX shell lines that prepare a plain Ubuntu 24.04 or plain CachyOS as
+ root for the repository's dev tools: the system's packages, the archives the
+ lock file pins, and the script assembled from those steps and the tool
+ builders.
 
  The digest is left as a placeholder so the caller can hash the script before
  writing the digest into the marker.
@@ -26,9 +27,13 @@ import {
   DEV_TOOLS_RUSTUP_INIT_PATH,
 } from './dev-tools-recipe-paths.ts';
 import {
-  DEV_TOOLS_PACKAGES,
   type DevToolsRecipePins,
 } from './dev-tools-recipe-pins.ts';
+import {
+  devToolsPackageCleanLinesOf,
+  devToolsPackageInstallLinesOf,
+  type DevToolsSystem,
+} from './dev-tools-recipe-systems.ts';
 import {
   gitBuildLinesOf,
   gitLfsLinesOf,
@@ -133,40 +138,6 @@ function binaryInstallLinesOf({
   ];
 }
 
-/**
- Lines that check which Ubuntu packages are missing and install only those.
-
- @param packages - package names
-
- @returns shell lines
-
- @example
- ```ts
- packagesLinesOf(DEV_TOOLS_PACKAGES);
- ```
- */
-function packagesLinesOf(packages: readonly string[],): readonly string[] {
-  return [
-    "missing_packages=''",
-    `for package in ${packages.join(' ',)}; do`,
-    "  if ! dpkg-query --list \"$package\" 2>/dev/null | grep --quiet '^ii'; then",
-    '    missing_packages="$missing_packages $package"',
-    '  fi',
-    'done',
-    "if test \"$missing_packages\" != ''; then",
-    '  echo "mvm dev tools: installing Ubuntu packages$missing_packages"',
-    '  if command -v systemctl >/dev/null 2>&1; then',
-    '    systemctl mask --now unattended-upgrades.service apt-daily.service apt-daily-upgrade.service apt-daily.timer apt-daily-upgrade.timer >/dev/null 2>&1 || true',
-    '  fi',
-    '  if command -v fuser >/dev/null 2>&1; then',
-    "    timeout 300 sh -c 'while fuser /var/lib/dpkg/lock-frontend >/dev/null 2>&1; do sleep 2; done' || true",
-    '  fi',
-    '  apt-get --option Acquire::Retries=2 update',
-    '  apt-get --option Acquire::Retries=2 --yes --no-install-recommends install $missing_packages',
-    'fi',
-  ];
-}
-
 //endregion Helpers
 
 //region Script
@@ -176,14 +147,22 @@ function packagesLinesOf(packages: readonly string[],): readonly string[] {
 
  @param pins - releases, packages and components the script installs
 
+ @param system - system whose package names, install command and cleaning differ
+
  @returns one POSIX shell script ending nonzero when a step fails
 
  @example
  ```ts
- const template = devToolsRecipeTemplateOf(pins);
+ const template = devToolsRecipeTemplateOf({ pins, system: 'ubuntu' });
  ```
  */
-export function devToolsRecipeTemplateOf(pins: DevToolsRecipePins,): string {
+export function devToolsRecipeTemplateOf({
+  pins,
+  system = 'ubuntu',
+}: {
+  readonly pins: DevToolsRecipePins;
+  readonly system?: DevToolsSystem;
+},): string {
   /**
    Toolchain's own executable folder.
    */
@@ -205,7 +184,7 @@ export function devToolsRecipeTemplateOf(pins: DevToolsRecipePins,): string {
     `mkdir --parents ${DEV_TOOLS_ROOT}`,
     'rm --recursive --force /opt/mvm-dev-tools/node /opt/mvm-dev-tools/pnpm /opt/mvm-dev-tools/pants /opt/mvm-dev-tools/linter /opt/mvm-dev-tools/podman /opt/mvm-dev-tools/git /opt/mvm-dev-tools/git-lfs /opt/mvm-dev-tools/openssh /opt/mvm-dev-tools/rustup /opt/mvm-dev-tools/rustup-cargo /opt/mvm-dev-tools/cargo-nextest /opt/mvm-dev-tools/bin',
     'rm --force /opt/mvm-dev-tools/manifest',
-    ...packagesLinesOf(DEV_TOOLS_PACKAGES,),
+    ...devToolsPackageInstallLinesOf(system,),
     `echo ${quotedWord(`mvm dev tools: installing node ${pins.node
       .release}`,)}`,
     `mkdir --parents ${DEV_TOOLS_NODE_DIR}`,
@@ -261,9 +240,8 @@ export function devToolsRecipeTemplateOf(pins: DevToolsRecipePins,): string {
     ...linksLinesOf(pins,),
     ...guestAccountLinesOf(),
     `rm --force ${DEV_TOOLS_DOWNLOAD_PATH} ${DEV_TOOLS_RUSTUP_INIT_PATH}`,
-    'apt-get --option Acquire::Retries=2 clean',
-    'rm --recursive --force /var/lib/apt/lists/*',
-    ...manifestLinesOf(pins,),
+    ...devToolsPackageCleanLinesOf(system,),
+    ...manifestLinesOf({ pins, system, }),
     `echo ${quotedWord(`mvm dev tools: prepared ${toolchainBin}`,)}`,
     '',
   ];
