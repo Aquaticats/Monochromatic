@@ -87,7 +87,9 @@ Inspect one running run:
 Four more commands start those runs:
 `start-pi-run-when-a-pool-has-room` counts the provider pools,
 chooses one and starts the run through the worktree launcher's own start sequence,
-`start-pi-run-in-a-worktree` is the one start path and makes the worktree, the run folder and the unit,
+`start-pi-run-in-a-worktree` is the one start path,
+makes the worktree,
+the run folder and the unit,
 `retry-pi-run-start-until-a-pool-has-room` waits for a slot,
 and `start-pi-runs-from-a-batch-list` starts a whole list of runs.
 
@@ -3551,8 +3553,9 @@ and never used when the run's branch already exists).
 An entry that names a field this command does not read refuses the whole list,
 with a message naming the field and the entry,
 so a field is never dropped silently.
-An entry that names none of `cpuPercent`, `memory`, `tasks` and `wall`
-gets the shared defaults in `src/run-settings-of-one-run.ts`.
+An entry that names none of `cpuPercent`,
+`memory`,
+`tasks` and `wall` gets the shared defaults in `src/run-settings-of-one-run.ts`.
 An entry whose `wall` is above the time one task has to fit in refuses the whole list
 unless its entry sets `noEnforceTaskTimeLimit` to `true`,
 which is for one task nobody can split.

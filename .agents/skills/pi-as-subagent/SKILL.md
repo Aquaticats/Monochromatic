@@ -332,8 +332,7 @@ which `pants --no-pantsd run //:chromapm.install` makes.
 1.  From `~/Monochromatic`,
     check that `./node_modules/.bin/launcher exec -- pi --version` prints a version.
 2.  Choose the run's name and branch.
-    `start-pi-run-in-a-worktree` makes the run folder
-    `<runs-folder>/<name>-<n>`,
+    `start-pi-run-in-a-worktree` makes the run folder `<runs-folder>/<name>-<n>`,
     which is `${HOME}/temp/agent/pi-runs/<name>-<n>` unless `--runs-folder` names another,
     and its scratch folder `${HOME}/temp/agent/<name>-scratch`,
     which it names to the run above the brief and clears beside `keep/` when the run ends.
@@ -373,17 +372,23 @@ which `pants --no-pantsd run //:chromapm.install` makes.
 4.  Start it with `start-pi-run-in-a-worktree`,
     the one start path,
     in the background.
-    It makes the worktree, the run folder and the scratch folder,
+    It makes the worktree,
+    the run folder and the scratch folder,
     runs the start's checks,
     starts the driver as its own capped unit,
     waits for the unit to end,
     prints what the start and the unit answered,
     and exits with the unit's status.
-    It sets the unit's `PATH`, `HOME`, slice, caps and mount rules itself,
+    It sets the unit's `PATH`,
+    `HOME`,
+    slice,
+    caps and mount rules itself,
     so this recipe passes no `systemd-run` call and no unit properties.
     The example starts a writer;
     a reviewer names the provider and model its pool gives.
-    `--cpu-percent`, `--memory`, `--tasks` and `--wall` are required:
+    `--cpu-percent`,
+    `--memory`,
+    `--tasks` and `--wall` are required:
     name each for the task.
     `--wall` stays at or under the time one task has to fit in,
     `TASK_TIME_LIMIT_SECONDS` in `package/pi-shared/subagent-driver/src/run-settings-of-one-run.ts`;

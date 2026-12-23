@@ -300,8 +300,7 @@ the owner declares completion.
 - The owner on `--idle-seconds`:
   "And shouldn't it be defaulted to 0?"
   (2026-11-18).
-- Until 2026-12-23 the skill's start step built its own `systemd-run` unit with
-  `RuntimeMaxSec=2500`,
+- Until 2026-12-23 the skill's start step built its own `systemd-run` unit with `RuntimeMaxSec=2500`,
   `MemoryMax=3G`,
   `CPUQuota=200%`,
   `TasksMax=300`,
