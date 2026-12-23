@@ -78,6 +78,17 @@ mod selection;
 /// Filling and maintaining the in-memory table of track gains.
 #[path = "service_actor_gain_table.rs"]
 mod gain_table;
+/// Priority fill steps for the in-memory table of track gains.
+#[path = "service_actor_gain_table_fill.rs"]
+mod gain_table_fill;
+/// Library slices,
+/// record preload and lock clearing for the in-memory table of track gains.
+#[path = "service_actor_gain_table_library.rs"]
+mod gain_table_library;
+/// Measurement updates,
+/// view maintenance and startable key derivation for the gain table.
+#[path = "service_actor_gain_table_updates.rs"]
+mod gain_table_updates;
 /// Attempting finished folders' time locks while Android lists the library.
 #[path = "service_actor_folder_locks.rs"]
 mod folder_locks;
