@@ -226,28 +226,6 @@ fn an_unreadable_place_keeps_its_programs() {
         20,
     );
     assert_eq!(core.data.present.len(), 2);
-    assert_eq!(
-        core.unseen_changes,
-        [path(r"C:\Games")],
-        "it is looked at again soon"
-    );
-}
-
-/// Windows reports nothing about a folder behind a link,
-/// so a decided folder with a link that leads out of it keeps coming early.
-#[test]
-fn a_folder_with_a_link_to_elsewhere_keeps_coming_early() {
-    let mut core: ServiceCore = service(&[r"C:\Large", r"C:\Links"], &[]);
-    core.apply_folder_check(&check(r"C:\Large", &[]), &found(&[], 20_000), 0);
-    let mut findings: FolderFindings = found(&[r"C:\Links\tool\one.exe"], 1);
-    findings.files[0].real_path = path(r"D:\Store\tool\one.exe");
-    for now in [0, FULL_FOLDER_CHECK_SECONDS] {
-        core.apply_folder_check(&check(r"C:\Links", &[]), &findings, now);
-        assert_eq!(
-            core.next_full_check(),
-            Some((path(r"C:\Links"), now + FULL_FOLDER_CHECK_SECONDS))
-        );
-    }
 }
 
 /// Full checks take turns,
@@ -268,38 +246,23 @@ fn full_checks_take_turns_and_wait_for_the_gap() {
     assert_eq!(core.next_folder_to_check(due_at), Some(first));
 }
 
-/// Long searches make long rests,
-/// so that all full checks together use the promised part of the processor and not more.
+/// A folder that takes long to search rests long,
+/// so that it uses the promised part of the processor and not more,
+/// and the others do not wait for it.
 #[test]
-fn full_checks_rest_for_the_time_they_took() {
+fn a_large_folder_rests_long_and_holds_nobody_up() {
     let mut core: ServiceCore = service(&[r"C:\Large", r"C:\Small"], &[]);
     let took: u64 = 20_000;
     core.apply_folder_check(&check(r"C:\Large", &[]), &found(&[], took), 0);
-    core.apply_folder_check(&check(r"C:\Small", &[]), &found(&[], 0), 0);
-    let (_, due_at): (WindowsPath, i64) = core.next_full_check().expect("folders are watched");
-    let rest: i64 =
-        i64::try_from(took / 1000 * REST_FOR_EACH_SECOND_OF_SEARCHING).expect("the rest is short");
-    assert_eq!(due_at, rest);
-    assert!(rest > FULL_FOLDER_CHECK_SECONDS);
-}
-
-/// A folder where something may have changed unseen does not wait for the rest of the others,
-/// and after its check it does again.
-#[test]
-fn unseen_changes_bring_one_folder_forward() {
-    let mut core: ServiceCore = service(&[r"C:\Large", r"C:\Small"], &[]);
-    core.apply_folder_check(&check(r"C:\Large", &[]), &found(&[], 20_000), 0);
     core.apply_folder_check(&check(r"C:\Small", &[]), &found(&[], 1), 0);
-    core.note_unseen_changes(&[path(r"C:\Small"), path(r"C:\Small")]);
     assert_eq!(
         core.next_full_check(),
         Some((path(r"C:\Small"), FULL_FOLDER_CHECK_SECONDS))
     );
-    let now: i64 = FULL_FOLDER_CHECK_SECONDS;
-    let early: FolderCheck = core.next_folder_to_check(now).expect("it is due");
-    core.apply_folder_check(&early, &found(&[], 1), now);
-    let (next, _): (WindowsPath, i64) = core.next_full_check().expect("folders are watched");
-    assert_eq!(next, path(r"C:\Large"));
+    let rest: i64 =
+        i64::try_from(took / 1000 * REST_FOR_EACH_SECOND_OF_SEARCHING).expect("the rest is short");
+    core.apply_folder_check(&check(r"C:\Small", &[]), &found(&[], 1), rest);
+    assert_eq!(core.next_full_check(), Some((path(r"C:\Large"), rest)));
 }
 
 /// A stopped program in a decided folder that nobody has seen there yet is looked at,
@@ -341,7 +304,6 @@ fn findings_for_another_decision_are_not_used() {
     core.apply_folder_check(&check(r"C:\Games", &[]), &findings, 20);
     assert_eq!(core.data.present.len(), 2);
     assert_eq!(core.last_folder_check(&path(r"C:\Games")), Some(10));
-    assert_eq!(core.unseen_changes, [path(r"C:\Games")]);
 }
 
 /// A folder watched for one program gets the findings for that program,

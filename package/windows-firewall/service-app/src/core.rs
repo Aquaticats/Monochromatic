@@ -141,7 +141,6 @@ use wfwc_windows_access::FirewallRule;
 ///   data: ServiceData;
 ///   open_question: UndecidedEvent | null;
 ///   noticeChecks: FolderCheck[];
-///   unseenChanges: WindowsPath[];
 /// }
 /// ```
 #[derive(Clone)]
@@ -161,9 +160,6 @@ pub struct ServiceCore {
     /// The places Windows named in recent folder notices,
     /// waiting for a look at each.
     pub notice_checks: Vec<FolderCheck>,
-    /// Watched folders where something may have changed without a notice,
-    /// so that their next full check comes early.
-    pub unseen_changes: Vec<WindowsPath>,
     /// The rules and folders the take-over left alone,
     /// as the read channel hands their reasons to the signed-in person.
     pub takeover_kept: TakeoverKeptView,
@@ -192,7 +188,6 @@ impl ServiceCore {
             pending_permission: None,
             quiet_questions: Vec::new(),
             notice_checks: Vec::new(),
-            unseen_changes: Vec::new(),
             takeover_kept: TakeoverKeptView::default(),
             refusal: crate::refusal_cause::RefusalCache::default(),
         };
@@ -282,8 +277,6 @@ impl ServiceCore {
         // `retain` keeps what the closure says yes to, like `filter` on the list itself.
         self.notice_checks
             .retain(|check| return roots.contains(&check.root));
-        self.unseen_changes
-            .retain(|root| return roots.contains(root));
         self.prune_countdown_rule_ids();
     }
 

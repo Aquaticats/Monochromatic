@@ -61,19 +61,14 @@ A trusted folder is left alone at every later install.
   notices about other files end at the watcher.
   A folder watched for a single program is not searched:
   only the program's own path and the folders of its other versions are looked at.
-- Checks every watched folder in full now and then,
+- Checks every watched folder in full every five minutes,
   one at a time,
-  because Windows can lose notices.
-  Full checks rest a hundred times as long as they took,
-  and at least five minutes (`REST_FOR_EACH_SECOND_OF_SEARCHING` and `FULL_FOLDER_CHECK_SECONDS` in `data.rs`),
-  so they use at most one percent of one processor core.
-  A folder where a change can go by unseen rests for its own time only:
-  Windows said that it lost notices,
-  the folder was not watched for a while,
-  a named place could not be read,
-  or a link in it leads elsewhere,
-  because Windows reports nothing about the folder behind a link.
+  because Windows can lose notices and reports nothing about a folder behind a link.
+  A folder whose search takes longer than three seconds rests a hundred times as long as it took,
+  so no folder uses more than one percent of one processor core
+  (`FULL_FOLDER_CHECK_SECONDS` and `REST_FOR_EACH_SECOND_OF_SEARCHING` in `data.rs`).
   A stopped program in a decided folder that has no rule yet is looked at after its first try.
+  A folder that was replaced by another one at the same path is watched anew.
   A folder on a missing drive keeps its rules,
   an unreadable subfolder is named and keeps what was known below it,
   and it is watched and checked again when the drive returns.

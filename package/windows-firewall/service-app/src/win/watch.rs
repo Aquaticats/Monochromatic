@@ -31,8 +31,8 @@ use notify::event::{
 ///     `WatchPathConfig` holds the settings of one watched folder,
 ///     with a number of our own that comes back with each notice.
 /// Why:
-///     When Windows loses notices it names no path,
-///     and the number then says which folder it was.
+///     An error names no path,
+///     and the number then says which folder is not watched any more.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -113,6 +113,20 @@ use crate::win::runtime::RuntimeEvent;
 /// import { WindowsPath } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::WindowsPath;
+/// What:
+///     `wfwc_windows_access::folder_identity_windows::{ FolderIdentity, folder_identity }` tell one folder
+///     from another at the same path.
+/// Why:
+///     A watch belongs to the folder and not to its path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FolderIdentity, folderIdentity } from 'wfwc_windows_access/folder_identity_windows';
+/// ```
+use wfwc_windows_access::folder_identity_windows::{
+    FolderIdentity,
+    folder_identity,
+};
 
 /// What:
 ///     `FolderWatcher` watches the folders that the decisions need.
@@ -122,7 +136,9 @@ use wfwc_rule_core::WindowsPath;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export class FolderWatcher { #watcher: FSWatcher; #folders: WatchedFolder[]; #active: boolean[] }
+/// export class FolderWatcher {
+///   #watcher: FSWatcher; #folders: WatchedFolder[]; #active: boolean[]; #identities: (FolderIdentity | undefined)[];
+/// }
 /// ```
 pub struct FolderWatcher {
     /// The watcher of the library,
@@ -133,6 +149,8 @@ pub struct FolderWatcher {
     /// Whether each of these folders is watched now.
     /// One on a missing drive is not.
     active: Vec<bool>,
+    /// Which folder was at each path when its watch began.
+    identities: Vec<Option<FolderIdentity>>,
 }
 
 /// What:
@@ -140,8 +158,11 @@ pub struct FolderWatcher {
 ///     `folders` are the watched folders,
 ///     and the number in the report is a position in them.
 /// Why:
-///     Lost notices,
-///     a watch that ended and a changed place need different reactions.
+///     A watch that ended is started again,
+///     and a changed place is looked at.
+///     Nothing is done when Windows lost notices:
+///     nobody knows what they said,
+///     and the next full check finds it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -171,11 +192,6 @@ fn runtime_events_for(
             }];
         }
     };
-    if event.need_rescan() {
-        return vec![RuntimeEvent::FolderNoticesLost {
-            folders: concerned(event.user_data()),
-        }];
-    }
     let adds_something: bool = matches!(
         event.kind,
         EventKind::Any
@@ -232,10 +248,12 @@ pub fn create_folder_watcher(
     let watcher: RecommendedWatcher = recommended_watcher(callback)
         .map_err(|error| return format!("cannot start the folder watcher: {error}"))?;
     let active: Vec<bool> = vec![false; folders.len()];
+    let identities: Vec<Option<FolderIdentity>> = vec![None; folders.len()];
     let mut created: FolderWatcher = FolderWatcher {
         watcher,
         folders,
         active,
+        identities,
     };
     created.watch_missing();
     return Ok(created);
@@ -291,18 +309,37 @@ impl FolderWatcher {
     }
 
     /// What:
-    ///     `watch_missing` tries to watch the folders that are not watched now,
-    ///     and returns those where it worked.
+    ///     `forget_replaced` finds folders where another one lies at the same path now,
+    ///     and counts them as not watched.
     /// Why:
-    ///     Something may have changed in them while nobody watched,
-    ///     so the caller has them checked.
+    ///     An installer can rename a folder and put a new one in its place.
+    ///     The old watch stays with the renamed one,
+    ///     and nothing would be reported from the new one.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// watchMissing(): WindowsPath[]
+    /// forgetReplaced(): void
     /// ```
-    pub fn watch_missing(&mut self) -> Vec<WindowsPath> {
-        let mut started: Vec<WindowsPath> = Vec::new();
+    pub fn forget_replaced(&mut self) {
+        for (index, folder) in self.folders.iter().enumerate() {
+            let text: String = openable_folder(&folder.path);
+            if folder_identity(Path::new(text.as_str())) != self.identities[index] {
+                self.active[index] = false;
+            }
+        }
+    }
+
+    /// What:
+    ///     `watch_missing` tries to watch the folders that are not watched now.
+    /// Why:
+    ///     A drive can come back,
+    ///     and a deleted folder can be made again.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// watchMissing(): void
+    /// ```
+    pub fn watch_missing(&mut self) {
         for (index, folder) in self.folders.iter().enumerate() {
             if self.active[index] {
                 continue;
@@ -316,16 +353,11 @@ impl FolderWatcher {
             let number: u64 = u64::try_from(index).unwrap_or(u64::MAX);
             let settings: WatchPathConfig = WatchPathConfig::new(mode).with_user_data(number);
             let text: String = openable_folder(&folder.path);
-            if self
-                .watcher
-                .watch_with(Path::new(text.as_str()), settings)
-                .is_ok()
-            {
-                self.active[index] = true;
-                started.push(folder.path.clone());
-            }
+            let path: &Path = Path::new(text.as_str());
+            // Asked before the watch begins: a folder that is replaced in between is found out next time.
+            self.identities[index] = folder_identity(path);
+            self.active[index] = self.watcher.watch_with(path, settings).is_ok();
         }
-        return started;
     }
 }
 

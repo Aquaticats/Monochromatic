@@ -7,8 +7,11 @@
 //!     browsers fill their caches.
 //!     Searching the whole folder after each change kept a third of a processor core busy
 //!     on a PC with 49 decided folders.
-//!     So a notice of Windows leads to a look at the place it names and nowhere else,
-//!     and the full checks behind it rest in proportion to the time they need.
+//!     So a notice of Windows leads to a look at the place it names and nowhere else.
+//!     Full checks find what no notice named:
+//!     Windows can lose notices,
+//!     and it reports nothing about a folder behind a link.
+//!     Each folder rests in proportion to the time its full check needs.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -41,20 +44,18 @@ use std::collections::HashSet;
 /// ```
 use crate::core::ServiceCore;
 /// What:
-///     `crate::data::{ FULL_FOLDER_CHECK_SECONDS, FolderCheckTime, REST_FOR_EACH_SECOND_OF_SEARCHING }`
-///     are the shortest gap between two full checks of a folder,
-///     when a folder was checked and how long that took,
+///     `crate::data::{ FULL_FOLDER_CHECK_SECONDS, REST_FOR_EACH_SECOND_OF_SEARCHING }`
+///     are the shortest gap between two full checks of a folder
 ///     and the rest that searching has to earn.
 /// Why:
 ///     Together they say when a folder is due.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { FULL_FOLDER_CHECK_SECONDS, FolderCheckTime, REST_FOR_EACH_SECOND_OF_SEARCHING } from './data.ts';
+/// import { FULL_FOLDER_CHECK_SECONDS, REST_FOR_EACH_SECOND_OF_SEARCHING } from './data.ts';
 /// ```
 use crate::data::{
     FULL_FOLDER_CHECK_SECONDS,
-    FolderCheckTime,
     REST_FOR_EACH_SECOND_OF_SEARCHING,
 };
 /// What:
@@ -202,11 +203,11 @@ pub fn notice_matters(
 }
 
 /// What:
-///     `rest_after` is how many seconds pass before the next full check
-///     when searching took `milliseconds`.
+///     `rest_after` is how many seconds pass before a folder is checked in full again
+///     when its last full check took `milliseconds`.
 /// Why:
-///     Large folders do not keep the PC busy then,
-///     and small ones are still checked every few minutes.
+///     A large folder does not keep the PC busy then,
+///     and all others are still checked every few minutes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -299,29 +300,6 @@ impl ServiceCore {
     }
 
     /// What:
-    ///     `note_unseen_changes` remembers folders where something may have changed without a notice:
-    ///     Windows had more changes than it could hand over,
-    ///     or the folder was not watched for a while.
-    /// Why:
-    ///     Such a folder is checked in full earlier than the others.
-    ///     Checking it at once would run again and again while an installer writes thousands of files.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// noteUnseenChanges(folders: WindowsPath[]): void
-    /// ```
-    pub fn note_unseen_changes(
-        &mut self,
-        folders: &[WindowsPath],
-    ) {
-        for folder in folders {
-            if !self.unseen_changes.contains(folder) {
-                self.unseen_changes.push(folder.clone());
-            }
-        }
-    }
-
-    /// What:
     ///     `next_folder_to_check` takes the look whose turn it is now,
     ///     or `None`.
     ///     What a notice asked for comes before the full checks.
@@ -363,27 +341,18 @@ impl ServiceCore {
     /// nextFullCheck(): [WindowsPath, number] | undefined
     /// ```
     pub fn next_full_check(&self) -> Option<(WindowsPath, i64)> {
-        let mut all_milliseconds: u64 = 0;
-        for time in &self.data.last_folder_checks {
-            all_milliseconds = all_milliseconds.saturating_add(time.took_milliseconds);
-        }
         let mut first: Option<(WindowsPath, i64)> = None;
         for root in all_watch_roots(self.data.rules.as_slice()) {
-            let last: Option<&FolderCheckTime> = self
+            let due_at: i64 = self
                 .data
                 .last_folder_checks
                 .iter()
-                .find(|time| return time.folder == root);
-            let due_at: i64 = match last {
-                None => 0,
-                // Only this folder comes early, so it rests for its own time and not for that of all.
-                Some(time) if self.unseen_changes.contains(&root) => time
-                    .checked_at_unix_seconds
-                    .saturating_add(rest_after(time.took_milliseconds)),
-                Some(time) => time
-                    .checked_at_unix_seconds
-                    .saturating_add(rest_after(all_milliseconds)),
-            };
+                .find(|time| return time.folder == root)
+                .map_or(0, |time| {
+                    return time
+                        .checked_at_unix_seconds
+                        .saturating_add(rest_after(time.took_milliseconds));
+                });
             let is_earlier: bool = first
                 .as_ref()
                 .is_none_or(|(_, earliest)| return due_at < *earliest);
@@ -432,7 +401,7 @@ impl ServiceCore {
         let root: &WindowsPath = &check.root;
         if findings.searched != self.is_decided_folder(root) {
             // Somebody decided about this folder while the look ran, so it answers the wrong question.
-            self.note_unseen_changes(std::slice::from_ref(root));
+            // The folder keeps its turn and is looked at again.
             return;
         }
         let files: &[PresentFile] = findings.files.as_slice();
@@ -441,25 +410,12 @@ impl ServiceCore {
             self.note_new_programs(root, files);
             if !check.is_full() {
                 self.replace_present_at(&check.places, files, unreadable);
-                if !unreadable.is_empty() {
-                    // Perhaps an installer still holds a file, and no other notice comes for it.
-                    self.note_unseen_changes(std::slice::from_ref(root));
-                }
                 return;
             }
             self.apply_folder_scan_parts(root, files, unreadable, now_unix_seconds);
         } else {
             self.apply_program_watch_scan_keeping(root, files, unreadable);
             self.record_folder_checked(root, now_unix_seconds);
-        }
-        self.unseen_changes.retain(|folder| return folder != root);
-        // Windows reports no change behind a link that leads out of the folder,
-        // so a folder with such a link never waits for the rest of the others.
-        let leads_elsewhere: bool = files
-            .iter()
-            .any(|file| return !file.real_path.is_in_folder(root));
-        if findings.searched && leads_elsewhere {
-            self.note_unseen_changes(std::slice::from_ref(root));
         }
         for time in &mut self.data.last_folder_checks {
             if time.folder == *root {

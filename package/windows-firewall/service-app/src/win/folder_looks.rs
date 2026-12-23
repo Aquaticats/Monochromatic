@@ -58,36 +58,30 @@ use std::time::Instant;
 /// ```
 use crate::core::ServiceCore;
 /// What:
-///     `crate::folder_checks::{ FolderCheck, FolderFindings, is_program }` are the order,
-///     the result and the question whether a name is that of a program.
+///     `crate::folder_checks::{ FolderCheck, FolderFindings }` are the order and the result.
 /// Why:
 ///     The order comes from there and the result goes back.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { FolderCheck, FolderFindings, isProgram } from '../folder_checks.ts';
+/// import { FolderCheck, FolderFindings } from '../folder_checks.ts';
 /// ```
 use crate::folder_checks::{
     FolderCheck,
     FolderFindings,
-    is_program,
 };
 /// What:
-///     `crate::paths::{ lies_at_or_below, openable_folder, parent_folder, watch_roots_for_rule }` answer
-///     where a path lies,
-///     how a folder is opened and which folders a decision watches.
+///     `crate::paths::{ openable_folder, watch_roots_for_rule }` say how a folder is opened
+///     and which folders a decision watches.
 /// Why:
-///     A place inside another one is looked at once,
-///     and a program is looked for when its folder's turn has come.
+///     A program is looked for when its folder's turn has come.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { liesAtOrBelow, openableFolder, parentFolder, watchRootsForRule } from '../paths.ts';
+/// import { openableFolder, watchRootsForRule } from '../paths.ts';
 /// ```
 use crate::paths::{
-    lies_at_or_below,
     openable_folder,
-    parent_folder,
     watch_roots_for_rule,
 };
 /// What:
@@ -151,95 +145,62 @@ pub(crate) fn look_at_folder(
         searched: core.is_decided_folder(&check.root),
         took_milliseconds: 0,
     };
-    if !findings.searched {
-        look_for_decided_programs(core, &check.root, &mut findings)?;
-    } else if check.is_full() {
-        search(core, &check.root, &mut findings)?;
+    if findings.searched {
+        let (files, unreadable): (Vec<PresentFile>, Vec<WindowsPath>) = if check.is_full() {
+            runtime_files::present_files_for_folder_with_progress(
+                core,
+                &check.root,
+                |_found| {},
+                &AtomicBool::new(false),
+            )?
+        } else {
+            runtime_files::present_files_at_places(core, &check.root, check.places.iter())?
+        };
+        findings.files = files;
+        findings.unreadable = unreadable;
     } else {
-        for place in &check.places {
-            let is_in_another_place: bool = parent_folder(place)
-                .is_some_and(|folder| return lies_at_or_below(&folder, &check.places));
-            if !is_in_another_place {
-                look_at_place(core, place, &mut findings);
-            }
-        }
+        look_for_decided_programs(core, &check.root, &mut findings)?;
     }
     findings.took_milliseconds = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
     return Ok(findings);
 }
 
 /// What:
-///     `search` adds every program in `folder` and below it to the findings.
+///     `look_at_program` adds the program at this very path to the findings,
+///     when it is there.
 /// Why:
-///     A decided folder covers all of them.
+///     Somebody decided on this path,
+///     so a link there is followed wherever it leads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function search(core: ServiceCore, folder: WindowsPath, findings: FolderFindings): void
+/// function lookAtProgram(core: ServiceCore, path: WindowsPath, findings: FolderFindings): void
 /// ```
-fn search(
+fn look_at_program(
     core: &mut ServiceCore,
-    folder: &WindowsPath,
-    findings: &mut FolderFindings,
-) -> Result<(), String> {
-    let (files, unreadable): (Vec<PresentFile>, Vec<WindowsPath>) =
-        runtime_files::present_files_for_folder_with_progress(
-            core,
-            folder,
-            |_found| {},
-            &AtomicBool::new(false),
-        )?;
-    findings.files.extend(files);
-    findings.unreadable.extend(unreadable);
-    return Ok(());
-}
-
-/// What:
-///     `look_at_place` adds what is at one path to the findings:
-///     a program,
-///     every program in a folder,
-///     or nothing when it is gone.
-/// Why:
-///     Windows named this place in a notice,
-///     and by now anything can be there.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function lookAtPlace(core: ServiceCore, place: WindowsPath, findings: FolderFindings): void
-/// ```
-fn look_at_place(
-    core: &mut ServiceCore,
-    place: &WindowsPath,
+    path: &WindowsPath,
     findings: &mut FolderFindings,
 ) {
-    let is_folder: bool = match std::fs::metadata(place.as_str()) {
-        Ok(metadata) => metadata.is_dir(),
+    match std::fs::metadata(path.as_str()) {
+        Ok(metadata) if metadata.is_file() => {}
+        Ok(_) => return,
         Err(error) if error.kind() == ErrorKind::NotFound => return,
         Err(_) => {
-            findings.unreadable.push(place.clone());
+            findings.unreadable.push(path.clone());
             return;
         }
-    };
-    if is_folder {
-        if search(core, place, findings).is_err() {
-            findings.unreadable.push(place.clone());
-        }
-        return;
     }
-    if !is_program(place.as_str()) {
-        return;
-    }
-    let Ok(real_path) = runtime_files::real_path_text(place.as_str()) else {
-        findings.unreadable.push(place.clone());
+    let Ok(real_path) = runtime_files::real_path_text(path.as_str()) else {
+        findings.unreadable.push(path.clone());
         return;
     };
-    let signer: Signature = if core.signature_might_be_needed(place) {
-        runtime_files::signer_with_cache(core, place).unwrap_or(Signature::Unsigned)
+    let signer: Signature = if core.signature_might_be_needed(path) {
+        runtime_files::signer_with_cache(core, path).unwrap_or(Signature::Unsigned)
     } else {
         Signature::Unchecked
     };
     findings.files.push(PresentFile {
-        path: place.clone(),
+        path: path.clone(),
         real_path: WindowsPath::new(real_path.as_str()),
         signer,
     });
@@ -284,7 +245,7 @@ fn look_for_decided_programs(
         }
     }
     for place in &places {
-        look_at_place(core, place, findings);
+        look_at_program(core, place, findings);
     }
     return Ok(());
 }

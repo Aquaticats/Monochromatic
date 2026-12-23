@@ -284,9 +284,6 @@ impl Runtime {
                     }
                 }
             }
-            RuntimeEvent::FolderNoticesLost {
-                folders,
-            } => self.core.note_unseen_changes(folders.as_slice()),
             RuntimeEvent::FolderWatchEnded {
                 folders,
             } => {
@@ -355,13 +352,15 @@ impl Runtime {
         if let Some(watcher) = &mut self.watcher
             && watcher.has_missing()
         {
-            let returned: Vec<WindowsPath> = watcher.watch_missing();
-            self.core.note_unseen_changes(returned.as_slice());
+            watcher.watch_missing();
         }
         if need_reconcile
             || now.saturating_sub(self.last_reconcile_unix) >= RECONCILE_INTERVAL_SECONDS
         {
             self.last_reconcile_unix = now;
+            if let Some(watcher) = &mut self.watcher {
+                watcher.forget_replaced();
+            }
             match self.sync_rules() {
                 Ok(()) => self.report_trouble("reconcile", None),
                 Err(error) => self.report_trouble("reconcile", Some(error.as_str())),

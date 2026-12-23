@@ -142,19 +142,42 @@ fn a_deleted_folder_is_watched_again_when_it_is_back() {
         }
     }
     assert!(watcher.has_missing());
-    assert_eq!(watcher.watch_missing(), [], "the folder is still gone");
+    watcher.watch_missing();
+    assert!(watcher.has_missing(), "the folder is still gone");
     std::fs::create_dir_all(folder.as_path()).expect("the folder is made again");
-    assert_eq!(watcher.watch_missing().len(), 1);
+    watcher.watch_missing();
+    assert!(!watcher.has_missing());
     std::fs::write(folder.join("last.exe"), "MZ").expect("a program is written");
     assert_eq!(names_until(&receiver, "last.exe"), ["last.exe"]);
     drop(watcher);
     std::fs::remove_dir_all(folder.as_path()).expect("the folder is removed");
 }
 
-/// Lost notices name the folder they belong to,
+/// When another folder takes the place of a watched one,
+/// the watch moves to the new one.
+#[test]
+fn a_replaced_folder_is_watched_anew() {
+    let (folder, mut watcher, receiver) = watched("replaced", true);
+    watcher.forget_replaced();
+    assert!(!watcher.has_missing(), "it is still the same folder");
+    let old: PathBuf = folder.with_extension("old");
+    std::fs::rename(folder.as_path(), old.as_path()).expect("the folder is renamed");
+    std::fs::create_dir_all(folder.as_path()).expect("a new folder is made");
+    watcher.forget_replaced();
+    assert!(watcher.has_missing());
+    watcher.watch_missing();
+    assert!(!watcher.has_missing());
+    std::fs::write(folder.join("last.exe"), "MZ").expect("a program is written");
+    assert_eq!(names_until(&receiver, "last.exe"), ["last.exe"]);
+    drop(watcher);
+    std::fs::remove_dir_all(folder.as_path()).expect("the new folder is removed");
+    std::fs::remove_dir_all(old.as_path()).expect("the old folder is removed");
+}
+
+/// An error names the folder it belongs to,
 /// or every folder when the library does not know.
 #[test]
-fn lost_notices_name_their_folder() {
+fn an_error_ends_the_watch_of_its_folder() {
     let folders: Vec<WatchedFolder> = [r"C:\One", r"C:\Two"]
         .iter()
         .map(|path| {
@@ -164,19 +187,24 @@ fn lost_notices_name_their_folder() {
             };
         })
         .collect();
-    let lost: Event = Event::new(EventKind::Other).set_flag(notify::event::Flag::Rescan);
-    for (event, expected) in [
-        (lost.clone().set_user_data(1), vec![r"C:\Two"]),
-        (lost, vec![r"C:\One", r"C:\Two"]),
+    for (error, expected) in [
+        (
+            notify::Error::generic("the drive is gone").set_user_data(1),
+            vec![r"C:\Two"],
+        ),
+        (
+            notify::Error::generic("nobody knows which"),
+            vec![r"C:\One", r"C:\Two"],
+        ),
     ] {
-        let hints: Vec<RuntimeEvent> = runtime_events_for(Ok(event), folders.as_slice());
+        let hints: Vec<RuntimeEvent> = runtime_events_for(Err(error), folders.as_slice());
         let [
-            RuntimeEvent::FolderNoticesLost {
+            RuntimeEvent::FolderWatchEnded {
                 folders: named,
             },
         ] = hints.as_slice()
         else {
-            panic!("one hint about lost notices was expected");
+            panic!("one hint about an ended watch was expected");
         };
         let named_paths: Vec<&str> = named.iter().map(|path| return path.as_str()).collect();
         assert_eq!(named_paths, expected);

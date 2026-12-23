@@ -86,11 +86,6 @@ pub enum RuntimeEvent {
         /// The Unix time the look was started at.
         now_unix_seconds: i64,
     },
-    /// Windows had more changes in these folders than it could report.
-    FolderNoticesLost {
-        /// The watched folders this concerns.
-        folders: Vec<wfwc_rule_core::WindowsPath>,
-    },
     /// These folders are not watched any more,
     /// because they were deleted or their drive is gone.
     FolderWatchEnded {

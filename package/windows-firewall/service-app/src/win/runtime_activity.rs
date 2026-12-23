@@ -379,25 +379,16 @@ impl Runtime {
     /// ```
     pub fn ensure_watcher(&mut self) {
         let folders: Vec<WatchedFolder> = watched_folders(self.core.data.rules.as_slice());
-        let watched_before: &[WatchedFolder] = match &self.watcher {
-            Some(watcher) => watcher.folders(),
-            None => &[],
-        };
-        if self.watcher.is_some() && watched_before == folders.as_slice() {
+        if let Some(watcher) = &self.watcher
+            && watcher.folders() == folders.as_slice()
+        {
             return;
         }
-        // Nobody saw what changed in a folder before its watch began.
-        let watched_newly: Vec<WindowsPath> = folders
-            .iter()
-            .filter(|folder| return !watched_before.contains(folder))
-            .map(|folder| return folder.path.clone())
-            .collect();
         match watch::create_folder_watcher(folders, self.sender.clone()) {
             // The new watcher works already when this drops the old one, so no change slips through.
             Ok(watcher) => self.watcher = Some(watcher),
             Err(error) => eventlog::error(&error),
         }
-        self.core.note_unseen_changes(watched_newly.as_slice());
     }
     /// What:
     ///     `save_state_now` writes the owned state atomically and applies the system-and-admin file ACL.
