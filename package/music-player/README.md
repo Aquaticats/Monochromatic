@@ -377,7 +377,7 @@ channel count and true peak.
 Tap **Close**,
 tap outside the popup or use Back to return to the list.
 
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/412ddd88837195a22d6e84b890d84f00912e16e4ec3e9dc99b8b432205635f75/package/music-player/asset/readme/android-details-fold-cover-light.avif" width="360" alt="File details on the cover display in the light theme"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/0177f7a807ff3212336c5fbf1f2b3d8a2cedf668ffe33297a04ebf1fdde2e312/package/music-player/asset/readme/android-details-fold-cover-dark.avif" width="360" alt="File details on the cover display in the dark theme">
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/88081d71161f669194420bd675b605e59aeff2bf5322d0049284686adcbb8ae4/package/music-player/asset/readme/android-details-fold-cover-light.avif" width="360" alt="File details on the cover display in the light theme"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/05b1c17a3cea524e913aff61dda650dbe00069f595dc8783ffb7671ea31615ab/package/music-player/asset/readme/android-details-fold-cover-dark.avif" width="360" alt="File details on the cover display in the dark theme">
 
 Move to trash asks the platform's own confirmation,
 then takes the row out of the folder and offers Undo.
