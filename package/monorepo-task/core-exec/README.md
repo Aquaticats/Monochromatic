@@ -573,8 +573,10 @@ idle;
 
 After the groups have committed,
 the update renews the mvm images and removes expired cloud images.
-For each image-keeping backend (`libvirt`, `podman`, `gcloud`, `beam`)
-that this machine can use,
+For each image-keeping backend (`libvirt`,
+`podman`,
+`gcloud`,
+`beam`) that this machine can use,
 it releases the checkout's run lock and starts
 `mvm --backend <kind> update --only-what-changed`
 in a transient user unit named `mvm-daily-image-update-<kind>.service`,
@@ -584,7 +586,8 @@ a four-hour `RuntimeMaxSec`,
 and the repository as its working directory.
 The unit runs `src/daily-update-image-unit.ts`
 and the daily update does not wait for it.
-A backend whose command, `/dev/kvm` or stored cloud credentials are absent
+A backend whose command,
+`/dev/kvm` or stored cloud credentials are absent
 is left out with one journal line,
 not an error.
 A failure to start a unit,
