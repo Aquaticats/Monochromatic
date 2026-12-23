@@ -4,7 +4,9 @@ The owner asked on 2026-12-23:
 "Make mvm default images come pre-baked with common dev tools this repo needs."
 This page says how,
 what it costs and in which order it is built.
-The design is the agent's;
+The owner also decided how long an image lives in a cloud
+([In a cloud, an image lives for 24 hours](#in-a-cloud-an-image-lives-for-24-hours)).
+The rest of the design is the agent's;
 the owner has not reviewed it.
 
 ## What a bare image costs today
@@ -64,16 +66,39 @@ Rust's toolchain is shared and each account keeps its own Cargo folder.
 
 The image is named after its date and a digest of the recipe,
 the pins and the base image.
-A create takes the newest image it finds and never waits for a new one.
-A job that needs a newer release installs the difference,
+A job that needs a newer release than the image holds installs the difference,
 as `run-commit` does today.
-The daily update of the toolchain locks bakes a new image after the locks moved.
+
+### In a cloud, an image lives for 24 hours
+
+The owner decided on 2026-12-23:
+"We make every such image expire in 24h - this is also to ensure the image never gets too stale."
+
+- Every image and template mvm stores in a cloud carries the time it was made.
+  From 24 hours on no create uses it,
+  whatever its digest says.
+- A create that finds no image it may use starts the plain one,
+  says so in one line and starts a bake beside it,
+  so the next create finds a fresh image.
+  Nothing is baked on a day nobody makes a machine.
+- mvm removes an expired image of its own when any of its commands meets one on that backend.
+  The daily update of the toolchain locks removes what is left,
+  because an expired image would otherwise stay stored until the next command.
+- One bake runs per backend at a time,
+  and a bake that fails leaves nothing behind.
+
+The templates `run-commit` keeps per worktree are not such images:
+they hold a worktree's own build folders,
+and their rules stay as they are.
+
+### On this workstation
+
+libvirt bakes the image on first use,
+as it does now,
+and Podman builds its image the same way.
+The daily update bakes a new one after the locks moved.
 The older image goes once the new one has started a guest and no guest uses the old one.
 
-When no image exists,
-libvirt bakes one on first use,
-as it does now.
-A cloud backend starts the plain image and says so in one line.
 `--image ubuntu-plain` asks for the plain image by name.
 
 ## What it costs
@@ -92,7 +117,11 @@ A cloud backend starts the plain image and says so in one line.
   ([record](../../package/mvm/cli/doc/what-a-paused-beam-machine-keeps-and-costs.md)).
 - Each bake in a cloud:
   one small machine for the minutes the recipe takes,
-  destroyed right after.
+  destroyed right after,
+  and at most one bake a day on each backend.
+
+An image that lives a day costs a thirtieth of its monthly price,
+far less than the machine time every job spends on installing the tools.
 
 ## In which order
 
@@ -103,7 +132,7 @@ A cloud backend starts the plain image and says so in one line.
 3.  The jobs that install these tools today look for them first:
     the rented gate and its checks,
     the ZFS guest recipe and `run-commit`.
-4.  The daily update bakes after the locks moved.
+4.  The daily update bakes the local images after the locks moved and removes expired cloud images.
 
 Cloud Run,
 Hetzner and OVHcloud follow only when a measured job there gains from it.
