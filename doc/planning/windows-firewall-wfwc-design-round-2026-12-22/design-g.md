@@ -12,6 +12,8 @@ G is F1's idea in D1's words, with the faults below repaired.
 Accepted by the owner on 2026-12-22: "Build it (Recommended)".
 On answering in the pop-up: "Follow OpenSnitch semantics."
 `wfwc doctor` was added by the owner later that day: "There should be a doctor command."
+The command `wfwc setup` was taken out the same day:
+"`setup` shouldn't be a dedicated command. It should offer setup on first run."
 
 ## Commands
 
@@ -23,7 +25,6 @@ wfwc block <what>      keep it off the internet
 wfwc open <port>       let in visitors, from the home network
 wfwc rules [words]     what you decided, or any rule on this PC; change or delete one
 wfwc undo              take back the last change, for one minute
-wfwc setup             install the background service, or repair it
 wfwc doctor            check that everything works, and say what to do if not
 ```
 
@@ -35,7 +36,10 @@ wfwc doctor            check that everything works, and say what to do if not
 - Enter never changes anything. A change needs `y`.
 - A number means the line the person last saw, even if the list has changed since.
 - The full path is shown before every change.
-- When the service is missing or refusals are not recorded, the first line says so and names `wfwc setup`.
+- When the service is missing or refusals are not recorded, the first line says so.
+- There is no command for setting up. When the service is missing, broken or of another version,
+  any command except `doctor` offers to set it up, and after a yes goes on with what was typed.
+  When something else is missing, `wfwc` alone offers to mend it, below its list.
 
 ## What the reviews found, and the answer
 
