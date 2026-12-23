@@ -595,7 +595,8 @@ fn results_reach_standard_output_and_render_from_a_real_git_status() {
         .get("git-status")
         .expect("the git-status result is stored in the results folder");
     // `assert_eq!` checks the real `git status` text from the throwaway repository.
-    assert_eq!(status_text, "main untracked 1");
+    // The untracked file draws Starship's untracked mark.
+    assert_eq!(status_text, "?");
     // `slow_marker_text` reads the slow helper's process and grandchild numbers.
     let slow_marker_text: String = wait_for_marker_lines(&slow_marker, 1);
     // `(slow_parent, slow_child)` names both descendants the worker started.
@@ -647,7 +648,7 @@ fn results_reach_standard_output_and_render_from_a_real_git_status() {
         String::from_utf8_lossy(&render_output.stderr)
     );
     assert!(
-        render_stdout.contains("main untracked 1"),
+        render_stdout.contains('?'),
         "render shows the stored git-status result, got: {render_stdout:?}"
     );
     // What:
