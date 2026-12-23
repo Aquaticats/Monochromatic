@@ -154,7 +154,7 @@ The existing checks on the guest agent and serial drivers still apply.
 ## Guest commands and Pi configuration at 2026-12-21T16:03:54-05:00
 
 Codex asked about [the sharing options][share-plan].
-The [guest commands issue][commands] concerns `mvm`,
+The [guest commands issue][guest-commands-issue] concerns `mvm`,
 `vmsync` and the mvm MCP server.
 
 The owner chose
@@ -186,7 +186,7 @@ The probes and existing behavior are in [the comparison][share-plan].
 Codex checked the built consumers and recorded the results in [the implementation record][share-plan].
 This decision records the scope and cites no acceptance of the implementation.
 
-[commands]: https://github.com/Aquaticats/Monochromatic/issues/645
+[guest-commands-issue]: https://github.com/Aquaticats/Monochromatic/issues/645
 [readers]: https://github.com/Aquaticats/Monochromatic/issues/624
 [share-plan]: ../planning/sharing-guest-operations-and-pi-configuration-across-commands.md
 
