@@ -42,7 +42,7 @@ use std::path::Path;
 /// type SlotFolderRefusal = { kind: 'unlistable'; reason: string } | { kind: 'foreign'; names: string[]; more: boolean } | { kind: 'pointer'; refusal: GitPointerRefusal };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub enum SlotFolderRefusal {
+pub(crate) enum SlotFolderRefusal {
     /// The slot folder was opened and could not be listed.
     Unlistable {
         /// What the system said.
@@ -76,7 +76,7 @@ pub enum SlotFolderRefusal {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const { names, more } = entryNamesUpTo(folder, SHARED_PATHS_NAMED);
-/// if (names.length === 0) return;
+/// if (names.length === 0 && !more) return;
 /// if (names.length !== 1 || more || names[0] !== '.git') throw foreign(names, more);
 /// readTheSlotGitPointer(folder, slotFolderPath, expectedRegistration, slot);
 /// ```
@@ -84,7 +84,7 @@ pub enum SlotFolderRefusal {
 /// # Errors
 /// The folder could not be listed,
 /// or it holds a foreign entry or a pointer that is not the expected one.
-pub fn check_the_slot_folder(
+pub(crate) fn check_the_slot_folder(
     folder: &std::fs::File,
     slot_folder_path: &Path,
     expected_registration: &Path,
@@ -99,7 +99,7 @@ pub fn check_the_slot_folder(
                 });
             }
         };
-    if names.is_empty() {
+    if names.is_empty() && !more {
         return Ok(());
     }
     if names.len() == 1 && !more && names[0].as_os_str() == OsStr::new(GIT_POINTER_NAME) {
@@ -132,7 +132,7 @@ pub fn check_the_slot_folder(
 /// ```ts
 /// const text = listedSlotEntriesText(['notes.txt', 'a\nb'], false); // '`notes.txt`, `"a\\nb"`'
 /// ```
-pub fn listed_slot_entries_text(
+pub(crate) fn listed_slot_entries_text(
     names: &[OsString],
     more: bool,
 ) -> String {

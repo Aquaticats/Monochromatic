@@ -284,7 +284,7 @@ pub use clone_slot_git_pointer::{
     the_registration_of,
 };
 /// What a slot folder may hold before an attach.
-pub use clone_slot_folder_contents::{
+pub(crate) use clone_slot_folder_contents::{
     SlotFolderRefusal,
     check_the_slot_folder,
     listed_slot_entries_text,

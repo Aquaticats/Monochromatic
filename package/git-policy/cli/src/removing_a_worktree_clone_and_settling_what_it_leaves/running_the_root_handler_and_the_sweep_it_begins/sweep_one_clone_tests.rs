@@ -3700,6 +3700,7 @@ fn a_slot_holding_foreign_entries_is_refused_with_a_receipt_with_and_without_its
                 "a recorded slot is walked and refused before any mount; an unrecorded one is refused by its first observation"
             );
             let line: String = outcome.line();
+            assert!(line.contains("slot=one"), "the report names the slot: {line}");
             assert!(line.contains("person-entry"), "the report names the entry: {line}");
             assert!(line.contains("Ways forward"), "the report names the way forward: {line}");
             let receipt: CloneMountReceipt = receipts

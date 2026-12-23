@@ -203,27 +203,27 @@ pub(super) fn refuse_a_slot_that_holds_other_entries(
             ));
         }
     };
-    let slot: String = record.slot_name().or_else(|| {
-        return slot_path
-            .file_name()
-            .map(|name| return name.to_string_lossy().into_owned());
-    }).unwrap_or_default();
-    let expected_registration: PathBuf = match record.registration_path().or_else(|| {
-        return Some(
-            record
-                .repository_path()?
+    let slot: String = match record.slot_name() {
+        Some(name) => name,
+        None => match slot_path.file_name() {
+            Some(name) => name.to_string_lossy().into_owned(),
+            None => String::new(),
+        },
+    };
+    let expected_registration: PathBuf = match record.registration_path() {
+        Some(path) => path,
+        None => match record.repository_path() {
+            Some(repository) => repository
                 .join("worktrees")
                 .join(slot.as_str()),
-        );
-    }) {
-        Some(path) => path,
-        None => {
-            return Err(format!(
-                "the add's record names no registration, so nothing proves the `.git` entry of the slot folder {} is this add's; the clone {} was not mounted over it and nothing in the folder was changed. Ways forward: inspect the record and the slot, then run the add again",
-                slot_path.display(),
-                record.clone_dataset
-            ));
-        }
+            None => {
+                return Err(format!(
+                    "the add's record names no registration, so nothing proves the `.git` entry of the slot folder {} is this add's; the clone {} was not mounted over it and nothing in the folder was changed. Ways forward: inspect the record and the slot, then run the add again",
+                    slot_path.display(),
+                    record.clone_dataset
+                ));
+            }
+        },
     };
     return match check_the_slot_folder(
         &folder,

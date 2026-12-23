@@ -8,7 +8,9 @@
 //!  and the first observation also checks what the slot holds:
 //!  a bounded,
 //! regular,
-//! no-follow read of its Git pointer
+//! no-follow read of its Git pointer,
+//!  absolute as an older Git wrote it or relative as today's Git writes it,
+//!  and the slot folder's contents checked before any attach
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Descriptor mount and unmount";
 //!  `doc/planning/cli-git-zfs-slot-identity-store-per-slot-files-design.md`,
@@ -136,7 +138,12 @@ pub(super) fn publish_the_first_observation(
         Err(refusal) => {
             let step: &'static str = match &refusal {
                 CloneSlotRefusal::Walk(walk)
-                    if walk.reason == WalkRefusalReason::SlotHoldsForeignEntries =>
+                    if matches!(
+                        walk.reason,
+                        WalkRefusalReason::SlotHoldsForeignEntries
+                            | WalkRefusalReason::PointerNotThisSlot
+                            | WalkRefusalReason::UnreadableEntries
+                    ) =>
                 {
                     SLOT_ENTRIES_STEP
                 }

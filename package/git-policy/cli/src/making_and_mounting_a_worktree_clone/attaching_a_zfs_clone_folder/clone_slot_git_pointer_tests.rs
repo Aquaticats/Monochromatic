@@ -226,6 +226,25 @@ fn a_pointer_with_a_parent_component_naming_another_registration_is_refused() {
     );
 }
 
+/// A pointer naming a path with a control character is reported with that name encoded.
+#[test]
+fn a_pointer_naming_an_escaped_path_is_refused_with_the_name_encoded() {
+    let fixture: Fixture = Fixture::new("escaped-path");
+    let text: String = String::from("gitdir: /elsewhere/\u{1b}[31mred\n");
+    let refusal: GitPointerRefusal = fixture
+        .with_pointer(text.as_bytes())
+        .read()
+        .expect_err("another registration is refused");
+    assert!(
+        matches!(refusal, GitPointerRefusal::AnotherRegistration { .. }),
+        "{refusal:?}"
+    );
+    let said: String = refusal.message();
+    assert!(said.contains("\\033[31mred"), "{said}");
+    assert!(!said.contains('\u{1b}'), "the report holds no raw escape: {said:?}");
+    assert!(!said.contains('\n'), "the report holds no raw line end: {said:?}");
+}
+
 /// A pointer naming another checkout or another slot is another registration.
 #[test]
 fn a_pointer_naming_another_registration_is_refused() {
@@ -263,11 +282,10 @@ fn a_pointer_longer_than_the_bound_is_refused() {
     );
 }
 
-/// The read resolves nothing:
-/// the path it answers is the text the file held,
-/// which the caller compares.
+/// The read answers the registration path the pointer names,
+/// resolved lexically against the slot folder without touching the filesystem.
 #[test]
-fn the_read_answers_the_text_and_resolves_nothing() {
+fn the_read_answers_the_resolved_registration_without_touching_the_filesystem() {
     let fixture: Fixture = Fixture::new("text");
     let wanted: PathBuf = fixture.registration();
     let text: String = format!("gitdir: {}\n", wanted.display());

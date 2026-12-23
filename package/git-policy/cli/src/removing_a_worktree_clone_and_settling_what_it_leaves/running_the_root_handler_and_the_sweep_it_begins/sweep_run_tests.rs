@@ -712,7 +712,9 @@ fn a_slot_holding_foreign_entries_does_not_stop_the_run() {
         report.contains("refused zpcachyos/nosnap/clones/mounting slot=mounting step=slot-entries"),
         "{report}"
     );
+    assert!(report.contains("slot=mounting"), "the refusal names the slot: {report}");
     assert!(report.contains("notes.txt"), "the refusal names the person's entry: {report}");
+    assert!(report.contains("Ways forward"), "the report names the way forward: {report}");
     assert!(
         report.contains("attached zpcachyos/nosnap/clones/after slot=after"),
         "the later clone's line is in the report: {report}"

@@ -31,10 +31,12 @@
 //!  an inherited intent authorizes nothing,
 //!  and a slot another sweep holds is left to that sweep rather than queued.
 //!  A refusal files no receipt,
-//!  except an unavailable key,
+//!  except an unavailable key's,
 //!  which files a `refused` receipt naming that step so the waiting command learns of it at once
 //!  (`doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
-//!  "Receipts for refusals").
+//!  "Receipts for refusals"),
+//!  and a slot folder holding other contents,
+//!  which files a `refused` receipt naming the `slot-entries` step so the waiting nudge stops.
 //!  The holder reads the intent again after it releases the claim,
 //!  so a request that arrived while it held the slot is acted on in a second turn rather than lost
 //!  (the same decision,

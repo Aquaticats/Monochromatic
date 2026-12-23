@@ -416,6 +416,53 @@ fn an_empty_slot_is_walked_and_reaches_the_steps_own_mount_call() {
     );
 }
 
+/// A slot holding only the `.git` pointer Git wrote is walked and reaches the step's own mount call.
+/// Why:
+///  A normal restart unmounts every worktree and leaves this pointer in its slot;
+///  it must be accepted exactly as an empty slot is.
+#[test]
+fn a_slot_holding_the_expected_pointer_is_walked_and_reaches_the_mount_call() {
+    if !in_a_root_namespace(
+        INSIDE,
+        "the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_attach_step::standing_tests::a_slot_holding_the_expected_pointer_is_walked_and_reaches_the_mount_call",
+    ) {
+        return;
+    }
+    let fixture: Fixture = Fixture::build("expected-pointer");
+    std::fs::write(
+        fixture.slot.join(".git"),
+        format!(
+            "gitdir: {}\n",
+            fixture
+                .checkout
+                .join(".git")
+                .join("worktrees")
+                .join("one")
+                .display()
+        ),
+    )
+    .expect("the expected pointer");
+    let standing: LiveStandingMounts = the_slots_mount_reads(CLONE, "/");
+    let asked: Cell<usize> = Cell::new(0);
+    let step = the_step(&standing, &asked);
+    let outcome: AttachStepOutcome = step.attach(&fixture.request());
+    assert_eq!(
+        asked.get(),
+        1,
+        "a slot holding the expected pointer reaches the step's own mount call"
+    );
+    let AttachStepOutcome::Refused {
+        step: ref refused_at,
+        ref errno,
+        ..
+    } = outcome
+    else {
+        panic!("the pointer slot is walked and attached rather than refused: {outcome:?}");
+    };
+    assert_eq!(refused_at, "move-mount", "the mount call's own step refused");
+    assert_eq!(errno.as_deref(), Some("EBUSY"), "{outcome:?}");
+}
+
 /// A slot holding a person's file is refused by the real walk before the mount call,
 /// and the entry stays as it was.
 #[test]

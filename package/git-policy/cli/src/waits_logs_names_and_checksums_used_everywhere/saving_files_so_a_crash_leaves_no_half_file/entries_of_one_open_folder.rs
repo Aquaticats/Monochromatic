@@ -197,7 +197,7 @@ pub fn entry_names(folder: &std::fs::File) -> std::io::Result<Vec<OsString>> {
 ///
 /// # Errors
 /// The system's own answer for a folder that cannot be listed.
-pub fn entry_names_up_to(
+pub(crate) fn entry_names_up_to(
     folder: &std::fs::File,
     bound: usize,
 ) -> std::io::Result<(Vec<OsString>, bool)> {

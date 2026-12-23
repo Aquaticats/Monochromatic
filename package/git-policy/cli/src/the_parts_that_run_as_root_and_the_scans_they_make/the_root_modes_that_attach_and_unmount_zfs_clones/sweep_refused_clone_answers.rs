@@ -1,12 +1,13 @@
 //! What:
 //!  The answer to a clone the checks refused,
-//!  and the one receipt a refusal files:
-//!  the `refused` receipt of an unavailable key.
+//!  and the `refused` receipts a refusal files:
+//!  an unavailable key's and a slot folder holding other contents'.
 //! Why:
-//!  The project's receipt rule is that a refusal files no receipt but an unavailable key's,
-//!  because that is the one a waiting command can act on
+//!  The project's receipt rule is that a refusal files no receipt but one a waiting command can act on
 //!  (`doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
-//!  "Receipts for refusals").
+//!  "Receipts for refusals"),
+//!  and a slot folder holding foreign entries is refused the same way on every sweep until someone moves them,
+//!  so its receipt carries the request's nonce and the `slot-entries` step to stop the waiting nudge.
 //!  A clone whose own mount already stands at its slot keeps the `done` receipt it filed,
 //!  because the key question is not the answer to the request that mount answered.
 //!  It is its own file so a reader of the turn's refusals need not read the receipts of its mounts

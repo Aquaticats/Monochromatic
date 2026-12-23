@@ -4,13 +4,14 @@
 //!  the answer of a mount that already stood at its slot,
 //!  the failure receipt of a rollback,
 //!  the retained mount that could not be taken down,
-//!  and the refusal that files nothing.
+//!  and the refusal that files no receipt except a slot-entries refusal's.
 //! Why:
 //!  A done mount files the mount identity a caller confirms,
 //!  a mount the rollback took down files the failed step,
 //!  a mount that could not be taken down is retained with both paths rather
 //!  than "nothing happened",
-//!  and a refusal files no receipt but an unavailable key's
+//!  and a refusal files no receipt except an unavailable key's or a slot folder holding other contents',
+//!  which files a `refused` receipt naming the `slot-entries` step so a waiting command stops nudging
 //!  (`doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
 //!  "Receipts for refusals").
 //!  It is its own file so a reader of the attach's answer need not read the unmount's or the first attach's

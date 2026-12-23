@@ -24,12 +24,14 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const registration = readSlotGitPointer(slotFolder, '~/Monochromatic', 'one'); // '~/Monochromatic/.git/worktrees/one'
+//! const registration = readTheSlotGitPointer(slotFolder, '/checkout/.claude/worktrees/one', '/checkout/.git/worktrees/one', 'one');
 //! ```
 
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_file_at;
 use crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_add_binding_registration_path::resolve_lexically;
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::quoted_path_text;
 use std::ffi::OsStr;
+use std::os::unix::ffi::OsStrExt;
 use std::io::Read;
 use std::os::unix::fs::FileTypeExt;
 use std::path::{
@@ -92,8 +94,7 @@ pub enum GitPointerRefusal {
         /// The bound.
         bound: usize,
     },
-    /// The file is no one `gitdir:` line with an absolute,
-    /// plain path.
+    /// The file is no one `gitdir:` line with a path this route accepts.
     NotAPointer {
         /// The slot's name.
         slot: String,
@@ -150,8 +151,8 @@ impl GitPointerRefusal {
                 wanted,
             } => format!(
                 "the slot `{slot}` holds a `.git` naming `{}`, and this checkout registers the slot at `{}`",
-                points_at.display(),
-                wanted.display()
+                quoted_path_text(points_at.as_os_str().as_bytes()),
+                quoted_path_text(wanted.as_os_str().as_bytes())
             ),
         };
         return format!(
