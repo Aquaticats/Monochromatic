@@ -570,6 +570,45 @@
       },
     },
   },
+  // Programs that measured something for a planning record stay as they ran, beside the figures they printed. They name
+  // source files by paths of a worktree that is gone, so nothing builds them and nobody could tell whether a changed
+  // copy still measures the same. The owner's way for text that must not change:
+  // doc/decision/owner-answers-of-2026-12-15-on-the-markdown-lint-sweep.md.
+  {
+    "name": "recorded-measuring-programs-stay-as-they-ran",
+    "files": [
+      "doc/planning/music-player-shared-search-index-without-concurrency-locks-evidence/measuring-program-of-the-first-round/**/*.rs",
+      "doc/planning/music-player-shared-search-index-without-concurrency-locks-evidence/measuring-program-of-the-second-round/**/*.rs",
+      "doc/planning/music-player-shared-search-parts-one-character-answers-and-merging-evidence/prototype/**/*.rs",
+    ],
+    "rules": {
+      "rust/avoidable-closure": {
+        "severity": "off",
+      },
+      "rust/max-lines": {
+        "severity": "off",
+      },
+      "rust/require-rustdoc": {
+        "severity": "off",
+      },
+    },
+  },
+  // The text of an issue for OpenSnitch keeps the headings of that project's own form, which begin at the third level
+  // and end with a colon.
+  {
+    "name": "issue-text-keeps-the-headings-of-the-target-form",
+    "files": [
+      "doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.filing-issue.md",
+    ],
+    "rules": {
+      "markdown/heading-increment": {
+        "severity": "off",
+      },
+      "markdown/no-trailing-punctuation": {
+        "severity": "off",
+      },
+    },
+  },
   // A license text is verbatim legal text: reflowing it ships bytes the license was not granted in.
   // package/music-player/desktop-app/bin/third-party-notices.mjs verifies the vendored Slint license against the
   // SHA-256 of the file every Slint crate ships, and the rewrap fixer broke that check twice: 5513294572 reflowed

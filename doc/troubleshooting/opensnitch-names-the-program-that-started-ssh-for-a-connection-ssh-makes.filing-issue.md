@@ -1,6 +1,6 @@
 # [Bug Report] eBPF exec table full: the daemon names a forked child as the program that forked it
 
-## Describe the bug
+### Describe the bug:
 
 Include the following information:
 - OpenSnitch version:
@@ -96,7 +96,7 @@ i386 and aarch64 ([the guard, lines 117 to 120](https://github.com/evilsocket/op
 arm and i386 ([its guard, lines 120 to 164](https://github.com/evilsocket/opensnitch/blob/b404c4c6316760fa7bc415509d3f8d747f7dc9cc/ebpf_prog/opensnitch-procs.c#L120-L164)).
 Every count here is x86_64.
 
-## To reproduce
+### To Reproduce:
 
 The shortest route is the public repository `Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction`.
 Its workflow,
@@ -290,7 +290,7 @@ and run the same program again:
 The log holds the child's path and the allow rule's verdict,
 and the connection is made.
 
-## Post error logs
+### Post error logs:
 
 The daemon's own two lines for one failing try,
 from run 17 of the workflow:
@@ -360,7 +360,7 @@ is:
 	* tracefs mount	 ✔
 ```
 
-## Expected behavior (optional)
+### Expected behavior (optional):
 
 When the table is full,
 a new program should evict an entry rather than have its insert refused,
@@ -374,12 +374,12 @@ and its exit event be sent,
 only when its program's last thread ends,
 whatever thread called `execve`.
 
-## Screenshots
+### Screenshots:
 
 None:
 the fault is read from the daemon's own log lines above.
 
-## Additional context
+### Additional context:
 
 The reproduction is [Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction](https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction),
 and the patch the `patched` job applies to the release's file is [patches/on-v1.8.0.patch](https://raw.githubusercontent.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/6cacdc920e6e92b7a29708117e7ef614cc2d436f/patches/on-v1.8.0.patch#:~:text=ends_thread_group).
