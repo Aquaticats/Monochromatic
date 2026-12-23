@@ -369,12 +369,13 @@ moved rules keep their codes there.
    The rule says only "prefer".
    And enhance the rule."
 - `RNT`:
-   A rented test machine stood idle for almost two hours on 2026-12-22,
-   kept because its images would shorten the next run.
-   The owner said that day:
-   "Destroy as soon as idle",
+   The Git wrapper's rented gate leaves its machine up after a run,
+   because its images shorten the next one.
+   The owner said on 2026-12-22:
+   "On rented machines:
+   Destroy as soon as idle",
    and "Spot's reclaim risk raises with time."
-   So a machine kept for later costs money and may be gone when it is needed.
+   A machine kept for later costs money and may be gone when it is needed.
 - `PVQ`:
    A summary reads as a placeholder left in the draft.
 - `QRX`:
