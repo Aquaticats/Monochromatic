@@ -86,8 +86,9 @@ await describe({
          Recipe built from the repository's lock and recorded releases.
          */
         const recipe = await devToolsRecipeOf({ root: REPO_ROOT, },);
+        // oxlint-disable-next-line no-restricted-syntax/no-regex -- a fixed-length lowercase hex digest, anchored over one short string with no nested quantifier.
         expect(recipe.digest,).toMatch(/^[0-9a-f]{32}$/u,);
-        expect(recipe.script,).toMatch(/^#!\/bin\/sh\nset -eu\n/u,);
+        expect(recipe.script.startsWith('#!/bin/sh\nset -eu\n',),).toBe(true,);
         expect(recipe.script,).toContain(`dev_tools_digest='${recipe.digest}'`,);
         expect(recipe.script,).toContain(`'digest=${recipe.digest}'`,);
         expect(recipe.script,).toContain('exit 0',);
@@ -217,7 +218,7 @@ await describe({
          Script image bakers run right before shutdown.
          */
         const script = machineTracesRemovalScript();
-        expect(script,).toMatch(/^#!\/bin\/sh\nset -eu\n/u,);
+        expect(script.startsWith('#!/bin/sh\nset -eu\n',),).toBe(true,);
         expect(script,).toContain(': > /etc/machine-id',);
         expect(script,).toContain('/var/lib/dbus/machine-id',);
         expect(script,).toContain('/var/lib/systemd/credential.secret',);

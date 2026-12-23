@@ -188,6 +188,38 @@ async function seedBaseImage(ctx: TestContext,): Promise<void> {
 
 //endregion Disposable home and stand-ins
 
+/**
+ Reads one file's text, or a fallback when the read fails.
+
+ @param fallback - text to answer when the file cannot be read
+
+ @param path - file path to read
+
+ @returns the file's text, or the fallback
+
+ @example
+ ```ts
+ await textOr({ fallback: 'removed', path: '/x/template.qcow2' });
+ ```
+ */
+async function textOr({
+  fallback,
+  path,
+}: {
+  readonly fallback: string;
+  readonly path: string;
+},): Promise<string> {
+  try {
+    return await readFile(path, 'utf8',);
+  }
+  catch (error) {
+    // A template an update removed holds no text to read back.
+    if (Error.isError(error,))
+      return fallback;
+    throw error;
+  }
+}
+
 await describe({
   name: 'dev-tools Ubuntu template',
   concurrency: 1,
@@ -242,7 +274,9 @@ await describe({
          Template path the plain fallback baked.
          */
         const plainTemplate = await ensureLinuxTemplate({ ...devToolsUbuntuSpec(), devTools: true, },);
+        // oxlint-disable-next-line no-restricted-syntax/no-regex -- one template file name tail with fixed dashes, digits and suffix; anchored with no nested quantifier over one short path.
         expect(plainTemplate,).toMatch(/template-ubuntu-\d{4}-\d{2}-\d{2}T[^/]+\.qcow2$/u,);
+        // oxlint-disable-next-line no-restricted-syntax/no-regex -- one digest suffix of a file name, anchored over one short path with no nested quantifier.
         expect(plainTemplate,).not.toMatch(/-[0-9a-f]{32}\.qcow2$/u,);
         expect(
           await readFile(plainSeed, 'latin1',),
@@ -289,7 +323,9 @@ await describe({
         const convertsAfterBake = (await readFile(qemuLog, 'utf8',)).trim()
           .split('\n',)
           .length;
-        expect(await refreshTemplate(devToolsUbuntuSpec(),),).toBe(lockedTemplate,);
+        expect(
+          await refreshTemplate(devToolsUbuntuSpec(),),
+        ).toBe(lockedTemplate,);
         expect(
           (await readFile(qemuLog, 'utf8',)).trim()
             .split('\n',)
@@ -317,9 +353,7 @@ await describe({
         expect(changedTemplate,).not.toBe(lockedTemplate,);
         expect(changedTemplate,).not.toContain(`-${choice.digest}.qcow2`,);
         expect(
-          await readFile(lockedTemplate, 'utf8',).catch(function absent() {
-            return 'removed';
-          },),
+          await textOr({ fallback: 'removed', path: lockedTemplate, },),
         ).not.toBe(WHOLE_TEMPLATE,);
       },
     },),

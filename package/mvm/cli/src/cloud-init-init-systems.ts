@@ -226,9 +226,12 @@ function templateRuncmdSystemd({
       ? []
       : [`/bin/sh ${devTools.scriptPath} > /root/mvm-dev-tools-bake.log 2>&1`,]),
     ...(machineTraces === undefined ? [] : [`/bin/sh ${machineTraces.scriptPath}`,]),
-    ...((devTools === undefined && machineTraces === undefined)
+    ...(((devTools === undefined) && (machineTraces === undefined))
       ? []
-      : ['(fstrim --all 2>/dev/null || true)', 'sync',]),
+      : [
+        '(fstrim --all 2>/dev/null || true)',
+        'sync',
+      ]),
     `rm --force ${GUEST_AGENT_BAKE_GATE_DROP_IN_PATH}`,
     'systemctl daemon-reload',
     'systemctl enable --now qemu-guest-agent',
@@ -353,10 +356,16 @@ export function templateRuncmd({
   initSystem,
   machineTraces,
 }: {
-  readonly devTools?: { readonly script: string; readonly scriptPath: string };
+  readonly devTools?: {
+    readonly script: string;
+    readonly scriptPath: string
+  };
   readonly guestAgentIsSelinuxConfined: boolean;
   readonly initSystem: InitSystem;
-  readonly machineTraces?: { readonly script: string; readonly scriptPath: string };
+  readonly machineTraces?: {
+    readonly script: string;
+    readonly scriptPath: string
+  };
 },): string {
   if (initSystem === 'openrc')
     return templateRuncmdOpenrc();

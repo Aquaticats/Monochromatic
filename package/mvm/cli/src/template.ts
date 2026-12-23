@@ -25,8 +25,8 @@ import {
   newestFixedImageTemplate,
   NO_DEV_TOOLS_DIGEST,
   NO_FIXED_IMAGE_TEMPLATE,
-  removeOldFixedImageTemplates,
 } from './fixed-image-templates.ts';
+import { removeOldFixedImageTemplates, } from './fixed-image-template-removal.ts';
 import { moveImagesIntoTheCacheFolder, } from './move-images-into-the-cache-folder.ts';
 import { reactosTemplateForCreate, } from './reactos-templates.ts';
 import { NO_LOCK_ROOT, } from './backend/run-commit/run-commit-work-needs.ts';
@@ -105,7 +105,10 @@ export async function ensureTemplate(spec: FixedImageSpec,): Promise<string> {
     const root = await devToolsLockRoot();
     if (root === NO_LOCK_ROOT) {
       rl.info(NO_LOCK_PLAIN_TEMPLATE_NOTE,);
-      return await plainTemplateFor({ rl, spec, },);
+      return await plainTemplateFor({
+        rl,
+        spec,
+      },);
     }
     /**
      Newest dev-tools template of this image, whatever digest it carries.
@@ -130,11 +133,17 @@ export async function ensureTemplate(spec: FixedImageSpec,): Promise<string> {
     /**
      Plain template the create boots at once while the dev-tools bake runs beside it.
      */
-    const plainPath = await plainTemplateFor({ rl, spec, },);
+    const plainPath = await plainTemplateFor({
+      rl,
+      spec,
+    },);
     /**
      Whether the background dev-tools bake unit started.
      */
-    const started = await startDevToolsTemplateBake({ rl, root, },);
+    const started = await startDevToolsTemplateBake({
+      rl,
+      root,
+    },);
     rl.info(devToolsPlainFallbackLine({
       plainTemplatePath: plainPath,
       root,
@@ -253,8 +262,11 @@ export async function refreshTemplate(spec: FixedImageSpec,): Promise<string> {
         name: basename(newest,),
         spec,
       },);
-      if ((newestDigest !== NO_DEV_TOOLS_DIGEST) && (newestDigest === choice.recipe.digest)) {
-        rl.info(`template ${newest} already holds dev-tools digest ${choice.recipe.digest}, so update leaves it`,);
+      if ((newestDigest !== NO_DEV_TOOLS_DIGEST) && (newestDigest
+        === choice.recipe
+          .digest)) {
+        rl.info(`template ${newest} already holds dev-tools digest ${choice.recipe
+          .digest}, so update leaves it`,);
         await removeOldFixedImageTemplates({
           keepPath: newest,
           spec,
@@ -262,7 +274,8 @@ export async function refreshTemplate(spec: FixedImageSpec,): Promise<string> {
         return newest;
       }
     }
-    rl.info(`rebuilding dev-tools template ${spec.templateFileName} for digest ${choice.recipe.digest}`,);
+    rl.info(`rebuilding dev-tools template ${spec.templateFileName} for digest ${choice.recipe
+      .digest}`,);
     /**
      Path of the new dated template bake just published.
      */

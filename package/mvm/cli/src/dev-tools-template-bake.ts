@@ -16,7 +16,10 @@ import {
   newestFixedImageTemplate,
   NO_FIXED_IMAGE_TEMPLATE,
 } from './fixed-image-templates.ts';
-import { IMAGES, type LinuxImageSpec, } from './registry.ts';
+import {
+  IMAGES,
+  type LinuxImageSpec,
+} from './registry.ts';
 import { ensureLinuxTemplate, } from './template-linux.ts';
 import { NO_LOCK_ROOT, } from './backend/run-commit/run-commit-work-needs.ts';
 
@@ -48,7 +51,8 @@ export function devToolsUbuntuSpecification(): LinuxImageSpec {
    Registry entry for the default Ubuntu image.
    */
   const spec = IMAGES.ubuntu;
-  if ((spec === undefined) || (spec.osFamily !== 'linux') || (spec.devTools !== true))
+  if ((spec === undefined) || (spec.osFamily !== 'linux')
+    || (spec.devTools !== true))
     throw new Error('the registry holds no dev-tools ubuntu entry any more',);
   return spec;
 }
@@ -72,7 +76,10 @@ export async function bakeDevToolsTemplate(): Promise<void> {
   /**
    Logger scoped to this call.
    */
-  const rl = tagged({ tag: bakeDevToolsTemplate.name, l, },);
+  const rl = tagged({
+    tag: bakeDevToolsTemplate.name,
+    l,
+  },);
   /**
    Folder holding the lock this bake reads, or the sentinel when none is found.
    */
@@ -105,7 +112,8 @@ export async function bakeDevToolsTemplate(): Promise<void> {
    New dev-tools template path.
    */
   const templatePath = await ensureLinuxTemplate(spec,);
-  rl.info(`baked the dev-tools template ${templatePath} for digest ${choice.recipe.digest}`,);
+  rl.info(`baked the dev-tools template ${templatePath} for digest ${choice.recipe
+    .digest}`,);
 }
 
 //endregion Baking

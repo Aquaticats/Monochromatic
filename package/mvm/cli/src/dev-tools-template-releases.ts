@@ -27,7 +27,7 @@ export const DEV_TOOLS_RELEASES_SIDECAR_SUFFIX = '.releases';
 /**
  Returned when no release-list file stands for a template or image.
  */
-export const NO_DEV_TOOLS_RELEASES: unique symbol = Symbol('NO_DEV_TOOLS_RELEASES',);
+export const NO_DEV_TOOLS_RELEASES: unique symbol = Symbol('no .releases sidecar file stands for this template or image',);
 
 /**
  Logger scoped to the sidecar reader.
@@ -66,17 +66,28 @@ export type DevToolsReleaseRows = Readonly<Record<string, string>>;
  */
 export function devToolsReleaseRowsOf(pins: DevToolsRecipePins,): DevToolsReleaseRows {
   return {
-    'cargo-nextest': pins.nextest.release,
-    'git': pins.git.release,
-    'git-lfs': pins.gitLfs.release,
-    'monochromatic-lint': pins.linter.release,
-    'node': pins.node.release,
-    'openssh': pins.openssh.release,
-    'pants': pins.pants.release,
-    'pnpm': pins.pnpm.release,
-    'podman': pins.podman.release,
-    'rust': pins.rust.release,
-    'rustup-init': pins.rustupInit.release,
+    'cargo-nextest': pins.nextest
+      .release,
+    'git': pins.git
+      .release,
+    'git-lfs': pins.gitLfs
+      .release,
+    'monochromatic-lint': pins.linter
+      .release,
+    'node': pins.node
+      .release,
+    'openssh': pins.openssh
+      .release,
+    'pants': pins.pants
+      .release,
+    'pnpm': pins.pnpm
+      .release,
+    'podman': pins.podman
+      .release,
+    'rust': pins.rust
+      .release,
+    'rustup-init': pins.rustupInit
+      .release,
   };
 }
 
@@ -208,14 +219,17 @@ export async function readDevToolsReleasesFile({
     /**
      Parsed sidecar text.
      */
-    const parsed: unknown = JSON.parse(await readFile(path, 'utf8',),);
-    if ((typeof parsed) !== 'object' || parsed === null)
+    const parsed: unknown = JSON.parse(await readFile(
+      path,
+      'utf8',
+    ),);
+    if (((typeof parsed) !== 'object') || (parsed === null))
       return NO_DEV_TOOLS_RELEASES;
     /**
      Release record the sidecar carries.
      */
-    const releases = (parsed as { releases?: unknown; }).releases;
-    if ((typeof releases) !== 'object' || releases === null)
+    const {releases} = (parsed as { releases?: unknown; });
+    if (((typeof releases) !== 'object') || (releases === null))
       return NO_DEV_TOOLS_RELEASES;
     /**
      Rows collected from the sidecar.
@@ -228,7 +242,10 @@ export async function readDevToolsReleasesFile({
     return rows;
   }
   catch (error: unknown) {
-    tagged({ tag: readDevToolsReleasesFile.name, l, },)
+    tagged({
+      tag: readDevToolsReleasesFile.name,
+      l,
+    },)
       .debug(`could not read the release sidecar ${path}: ${caughtValueText(error,)}`,);
     return NO_DEV_TOOLS_RELEASES;
   }
@@ -252,7 +269,7 @@ export async function readDevToolsTemplateReleases({
 }: {
   readonly templatePath: string;
 },): Promise<DevToolsReleaseRows | typeof NO_DEV_TOOLS_RELEASES> {
-  return readDevToolsReleasesFile({ path: devToolsReleasesSidecarPath(templatePath,), },);
+  return await readDevToolsReleasesFile({ path: devToolsReleasesSidecarPath(templatePath,), },);
 }
 
 //endregion Sidecar

@@ -104,6 +104,38 @@ process.env.PATH = `${FAKE_BIN}:${process.env.PATH ?? ''}`;
 //region Helpers
 
 /**
+ Reads one file's text, or a fallback when the read fails.
+
+ @param fallback - text to answer when the file cannot be read
+
+ @param path - file path to read
+
+ @returns the file's text, or the fallback
+
+ @example
+ ```ts
+ await textOr({ fallback: '', path: '/x/calls.jsonl' });
+ ```
+ */
+async function textOr({
+  fallback,
+  path,
+}: {
+  readonly fallback: string;
+  readonly path: string;
+},): Promise<string> {
+  try {
+    return await readFile(path, 'utf8',);
+  }
+  catch (error) {
+    // A stand-in that wrote no file yet answers with the fallback text.
+    if (Error.isError(error,))
+      return fallback;
+    throw error;
+  }
+}
+
+/**
  Reads the stand-in's recorded invocations.
 
  @returns one argument array per Podman call
@@ -117,9 +149,7 @@ async function podmanCalls(): Promise<readonly (readonly string[])[]> {
   /**
    Calls log text, empty before the first call.
    */
-  const text = await readFile(join(PODMAN_STATE, 'calls.jsonl',), 'utf8',).catch(function empty() {
-    return '';
-  },);
+  const text = await textOr({ fallback: '', path: join(PODMAN_STATE, 'calls.jsonl',), },);
   return text.split('\n',)
     .filter(function kept(line,) {
       return line !== '';
@@ -143,9 +173,7 @@ async function systemdRunCalls(): Promise<readonly (readonly string[])[]> {
   /**
    Log text, empty before the first start.
    */
-  const text = await readFile(SYSTEMD_RUN_LOG, 'utf8',).catch(function absent() {
-    return '';
-  },);
+  const text = await textOr({ fallback: '', path: SYSTEMD_RUN_LOG, },);
   return text.split('\n',)
     .filter(function kept(line,) {
       return line !== '';
@@ -171,11 +199,12 @@ async function unitCallOf(unit: string,): Promise<readonly string[]> {
   /**
    When this wait gives up unless the start arrived first.
    */
-  const deadline = Date.now() + 2000;
+  const deadline = Date.now() + 2_000;
   while (Date.now() < deadline) {
     /**
      Recorded calls so far.
      */
+    // oxlint-disable-next-line no-await-in-loop -- a short poll until the detached start arrives
     const calls = await systemdRunCalls();
     /**
      Call naming the unit, if one was recorded.
@@ -207,8 +236,9 @@ async function fakeImages(): Promise<readonly { RepoTags: string[] }[]> {
   /**
    State text written by the stand-in.
    */
-  const text = await readFile(join(PODMAN_STATE, 'state.json',), 'utf8',).catch(function empty() {
-    return '{"builds":[],"containers":[],"images":[]}';
+  const text = await textOr({
+    fallback: '{"builds":[],"containers":[],"images":[]}',
+    path: join(PODMAN_STATE, 'state.json',),
   },);
   return (JSON.parse(text,) as { images: { RepoTags: string[] }[] }).images;
 }

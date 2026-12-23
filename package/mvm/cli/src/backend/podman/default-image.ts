@@ -140,7 +140,8 @@ export function podmanDevToolsImagesOf(stdout: string,): readonly PodmanDevTools
   ) {
     if (a.created !== b.created)
       return b.created - a.created;
-    return b.reference.localeCompare(a.reference,);
+    return b.reference
+      .localeCompare(a.reference,);
   },);
 }
 
@@ -222,7 +223,10 @@ export async function ensureDefaultPodmanImage(): Promise<string> {
     /**
      Digest the chosen image's reference carries.
      */
-    const digest = newest.reference.slice(newest.reference.indexOf(':',) + 1,);
+    const digest = newest.reference
+      .slice(newest.reference
+        .indexOf(':',)
+        + 1,);
     /**
      Release rows the caller's lock and the chosen image name.
      */
@@ -242,8 +246,14 @@ export async function ensureDefaultPodmanImage(): Promise<string> {
   /**
    Whether the background build unit started.
    */
-  const started = await startPodmanDevToolsImageBake({ rl, root, },);
-  rl.info(podmanImagePlainFallbackLine({ root, started, },),);
+  const started = await startPodmanDevToolsImageBake({
+    rl,
+    root,
+  },);
+  rl.info(podmanImagePlainFallbackLine({
+    root,
+    started,
+  },),);
   return PODMAN_BASE_IMAGE;
 }
 
@@ -263,7 +273,10 @@ export async function bakePodmanDevToolsImage(): Promise<void> {
   /**
    Logger scoped to this call.
    */
-  const rl = tagged({ tag: bakePodmanDevToolsImage.name, l, },);
+  const rl = tagged({
+    tag: bakePodmanDevToolsImage.name,
+    l,
+  },);
   /**
    Folder holding the lock this build reads, or the sentinel when none is found.
    */
@@ -277,7 +290,9 @@ export async function bakePodmanDevToolsImage(): Promise<void> {
    */
   const existing = await listPodmanDevToolsImages();
   if (existing.length > 0) {
-    rl.info(`a dev-tools Podman image already stands at ${existing[0]?.reference ?? ''}, so no build runs`,);
+    rl.info(`a dev-tools Podman image already stands at ${existing[0]
+      ?.reference
+      ?? ''}, so no build runs`,);
     return;
   }
   /**
@@ -314,7 +329,10 @@ async function podmanImageInUse(reference: string,): Promise<boolean> {
   /**
    Logger scoped to this check.
    */
-  const rl = tagged({ tag: podmanImageInUse.name, l, },);
+  const rl = tagged({
+    tag: podmanImageInUse.name,
+    l,
+  },);
   /**
    Containers Podman lists for the reference.
    */
@@ -334,7 +352,8 @@ async function podmanImageInUse(reference: string,): Promise<boolean> {
   /**
    Trimmed listing text.
    */
-  const text = answer.stdout.trim();
+  const text = answer.stdout
+    .trim();
   if (text === '')
     return false;
   try {
@@ -369,7 +388,10 @@ export async function updatePodmanDevToolsImage(): Promise<string> {
   /**
    Logger scoped to this call.
    */
-  const rl = tagged({ tag: updatePodmanDevToolsImage.name, l, },);
+  const rl = tagged({
+    tag: updatePodmanDevToolsImage.name,
+    l,
+  },);
   /**
    Folder holding the repository's lock file, or the absent sentinel.
    */
@@ -415,10 +437,10 @@ export async function updatePodmanDevToolsImage(): Promise<string> {
       rl.info(`kept ${entry.reference} because a container uses it or that could not be read`,);
       continue;
     }
-    // oxlint-disable-next-line no-await-in-loop -- one old image at a time
     /**
      What `podman image rm` answered for the old image.
      */
+    // oxlint-disable-next-line no-await-in-loop -- one old image at a time
     const removed = await runPodman({
       args: [
         'image',
@@ -433,7 +455,10 @@ export async function updatePodmanDevToolsImage(): Promise<string> {
     }
     // oxlint-disable-next-line no-await-in-loop -- one old image at a time
     await rm(
-      podmanDevToolsReleasesPathOf(entry.reference.slice(entry.reference.indexOf(':',) + 1,),),
+      podmanDevToolsReleasesPathOf(entry.reference
+        .slice(entry.reference
+          .indexOf(':',)
+          + 1,),),
       { force: true, },
     );
     rl.info(`removed the old podman dev-tools image ${entry.reference}: no container names it`,);

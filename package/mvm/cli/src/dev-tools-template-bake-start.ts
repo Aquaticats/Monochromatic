@@ -8,7 +8,10 @@
 
 import { spawn as startProcess, } from 'node:child_process';
 import { access, } from 'node:fs/promises';
-import { delimiter, join, } from 'node:path';
+import {
+  delimiter,
+  join,
+} from 'node:path';
 
 import { VM_PREFIX, } from './config.ts';
 import { DEV_TOOLS_LOCK_ROOT_ENV, } from './dev-tools-image.ts';
@@ -60,13 +63,18 @@ const SYSTEMD_RUN_ENV = { LC_ALL: 'C', } as const;
  ```
  */
 async function executableOnPath(name: string,): Promise<string> {
-  for (const directory of (process.env.PATH ?? '').split(delimiter,)) {
+  for (const directory of (process.env
+    .PATH
+    ?? '').split(delimiter,)) {
     if (directory === '')
       continue;
     /**
      Candidate path in this `PATH` directory.
      */
-    const candidate = join(directory, name,);
+    const candidate = join(
+      directory,
+      name,
+    );
     try {
       // oxlint-disable-next-line no-await-in-loop -- one PATH entry checked at a time until the executable is found
       await access(candidate,);

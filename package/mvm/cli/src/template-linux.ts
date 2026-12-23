@@ -82,7 +82,7 @@ const DEV_TOOLS_TEMPLATE_AGENT_TIMEOUT_MS = 1_800_000;
 /**
  Sentinel for a plain bake with no dev-tools recipe.
  */
-const NO_DEV_TOOLS_RECIPE: unique symbol = Symbol('NO_DEV_TOOLS_RECIPE',);
+const NO_DEV_TOOLS_RECIPE: unique symbol = Symbol('a plain bake with no dev-tools recipe',);
 
 /**
  Creates a Linux template from a cloud image by booting a temporary VM
@@ -140,9 +140,11 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
       }
     }
     else {
-      recipe = choice.recipe;
-      effectiveSpec = choice.spec;
-      lockRoot = choice.root;
+      ({
+        recipe,
+        root: lockRoot,
+        spec: effectiveSpec,
+      } = choice);
     }
   }
   /**

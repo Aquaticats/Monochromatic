@@ -168,6 +168,38 @@ else if (args[0] === 'convert') {
 }
 
 /**
+ Reads one file's text, or a fallback when the read fails.
+
+ @param fallback - text to answer when the file cannot be read
+
+ @param path - file path to read
+
+ @returns the file's text, or the fallback
+
+ @example
+ ```ts
+ await textOr({ fallback: '', path: '/x/systemd-run-calls.jsonl' });
+ ```
+ */
+async function textOr({
+  fallback,
+  path,
+}: {
+  readonly fallback: string;
+  readonly path: string;
+},): Promise<string> {
+  try {
+    return await readFile(path, 'utf8',);
+  }
+  catch (error) {
+    // A stand-in that wrote no file yet answers with the fallback text.
+    if (Error.isError(error,))
+      return fallback;
+    throw error;
+  }
+}
+
+/**
  Reads the stand-in systemd-run's logged starts.
 
  @returns argument arrays, one per start
@@ -181,9 +213,7 @@ async function systemdRunCalls(): Promise<readonly (readonly string[])[]> {
   /**
    Log text, empty before the first start.
    */
-  const text = await readFile(join(home, 'systemd-run-calls.jsonl',), 'utf8',).catch(function absent() {
-    return '';
-  },);
+  const text = await textOr({ fallback: '', path: join(home, 'systemd-run-calls.jsonl',), },);
   return text.split('\n',)
     .filter(function kept(line,) {
       return line !== '';
@@ -209,11 +239,12 @@ async function unitCallOf(unit: string,): Promise<readonly string[]> {
   /**
    When this wait gives up unless the start arrived first.
    */
-  const deadline = Date.now() + 2000;
+  const deadline = Date.now() + 2_000;
   while (Date.now() < deadline) {
     /**
      Recorded calls so far.
      */
+    // oxlint-disable-next-line no-await-in-loop -- a short poll until the detached start arrives
     const calls = await systemdRunCalls();
     /**
      Call naming the unit, if one was recorded.
@@ -320,7 +351,9 @@ await describe({
          Template path the empty-folder create chose.
          */
         const chosen = await ensureTemplate(devToolsUbuntuSpec(),);
+        // oxlint-disable-next-line no-restricted-syntax/no-regex -- one template file name tail with fixed dashes, digits and suffix; anchored with no nested quantifier over one short path.
         expect(chosen,).toMatch(/template-ubuntu-\d{4}-\d{2}-\d{2}T[^/]+\.qcow2$/u,);
+        // oxlint-disable-next-line no-restricted-syntax/no-regex -- one digest suffix of a file name, anchored over one short path with no nested quantifier.
         expect(chosen,).not.toMatch(/-[0-9a-f]{32}\.qcow2$/u,);
         /**
          qemu-img conversions the create ran; one plain bake only.
@@ -437,9 +470,7 @@ appendFileSync(${JSON.stringify(join(sandbox.home, 'cli-systemd-run.jsonl',),)},
         expect(`${result.stdout}${result.stderr}`).toContain(
           `releases differing from ${lockRoot}/chromapm.lock.json: node 1.0.0 in the template, ${callerRows.node ?? ''} in the lock`,
         );
-        const systemdCalls = await readFile(join(sandbox.home, 'cli-systemd-run.jsonl',), 'utf8',).catch(function absent() {
-          return '';
-        },);
+        const systemdCalls = await textOr({ fallback: '', path: join(sandbox.home, 'cli-systemd-run.jsonl',), },);
         expect(systemdCalls,).toBe('',);
       },
     },),
@@ -462,6 +493,7 @@ appendFileSync(${JSON.stringify(join(sandbox.home, 'cli-systemd-run.jsonl',),)},
          Template path baked for lock root A.
          */
         const templateA = await ensureLinuxTemplate(devToolsUbuntuSpec(),);
+        // oxlint-disable-next-line no-restricted-syntax/no-regex -- one digest suffix of a baked template name, anchored over one short path with no nested quantifier.
         expect(templateA,).toMatch(/-[0-9a-f]{32}\.qcow2$/u,);
         /**
          Release rows recorded beside template A.

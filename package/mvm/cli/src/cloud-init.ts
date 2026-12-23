@@ -140,9 +140,15 @@ export function templateUserData(
     machineTraces,
     name,
   }: {
-    readonly devTools?: { readonly script: string; readonly scriptPath: string };
+    readonly devTools?: {
+      readonly script: string;
+      readonly scriptPath: string
+    };
     readonly guest: GuestConfig;
-    readonly machineTraces?: { readonly script: string; readonly scriptPath: string };
+    readonly machineTraces?: {
+      readonly script: string;
+      readonly scriptPath: string
+    };
     readonly name: string;
   },
 ): string {
@@ -210,9 +216,15 @@ export async function createSeedIso({
   template = false,
   vmDir,
 }: {
-  readonly devTools?: { readonly script: string; readonly scriptPath: string };
+  readonly devTools?: {
+    readonly script: string;
+    readonly scriptPath: string
+  };
   readonly guest: GuestConfig;
-  readonly machineTraces?: { readonly script: string; readonly scriptPath: string };
+  readonly machineTraces?: {
+    readonly script: string;
+    readonly scriptPath: string
+  };
   readonly name: string;
   readonly sharedMount?: boolean;
   readonly template?: boolean;

@@ -179,6 +179,38 @@ async function seedLockAndBaseImage(ctx: TestContext,): Promise<string> {
 
 //endregion Disposable home and stand-ins
 
+/**
+ Reads one file's text, or a fallback when the read fails.
+
+ @param fallback - text to answer when the file cannot be read
+
+ @param path - file path to read
+
+ @returns the file's text, or the fallback
+
+ @example
+ ```ts
+ await textOr({ fallback: 'removed', path: '/x/template.qcow2' });
+ ```
+ */
+async function textOr({
+  fallback,
+  path,
+}: {
+  readonly fallback: string;
+  readonly path: string;
+},): Promise<string> {
+  try {
+    return await readFile(path, 'utf8',);
+  }
+  catch (error) {
+    // A template an update removed holds no text to read back.
+    if (Error.isError(error,))
+      return fallback;
+    throw error;
+  }
+}
+
 await describe({
   name: 'dev-tools template removal',
   concurrency: 1,
@@ -224,22 +256,22 @@ await describe({
         /**
          A create uses the new template and leaves the old one alone.
          */
-        expect(await ensureTemplate(devToolsUbuntuSpec(),),).toBe(newTemplate,);
+        expect(
+          await ensureTemplate(devToolsUbuntuSpec(),),
+        ).toBe(newTemplate,);
         expect(await readFile(oldTemplate, 'utf8',)).toBe(WHOLE_TEMPLATE,);
         await rm(guestFolder, { force: true, recursive: true, },);
         /**
          Update with the same digest removes the old template once no disk names it.
          */
-        expect(await refreshTemplate(devToolsUbuntuSpec(),),).toBe(newTemplate,);
         expect(
-          await readFile(oldTemplate, 'utf8',).catch(function absent() {
-            return 'removed';
-          },),
+          await refreshTemplate(devToolsUbuntuSpec(),),
+        ).toBe(newTemplate,);
+        expect(
+          await textOr({ fallback: 'removed', path: oldTemplate, },),
         ).toBe('removed',);
         expect(
-          await readFile(devToolsReleasesSidecarPath(oldTemplate,), 'utf8',).catch(function absent() {
-            return 'removed';
-          },),
+          await textOr({ fallback: 'removed', path: devToolsReleasesSidecarPath(oldTemplate,), },),
         ).toBe('removed',);
       },
     },),

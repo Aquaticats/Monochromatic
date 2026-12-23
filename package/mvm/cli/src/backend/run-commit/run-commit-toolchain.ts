@@ -118,7 +118,8 @@ export async function runCommitPreparationScriptOf({
     `export PATH=/usr/local/bin:/opt/mvm-dev-tools/bin:/root/.local/bin:${RUN_COMMIT_REPOSITORY_DIR}/node_modules/.bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`,
     `echo ${quotedWord(`mvm run-commit: preparing dev tools from ${DEV_TOOLS_MANIFEST_PATH}${recipe.digest}`,)}`,
     `cat > ${RECIPE_SCRIPT_PATH} <<'${RECIPE_HEREDOC_END}'`,
-    ...recipe.script.trimEnd()
+    ...recipe.script
+      .trimEnd()
       .split('\n',),
     RECIPE_HEREDOC_END,
     `sh ${RECIPE_SCRIPT_PATH}`,
