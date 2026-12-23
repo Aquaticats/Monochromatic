@@ -27,12 +27,15 @@ import {
   argument,
   command,
   flag,
+  option,
 } from '@optique/core/primitives';
 // TODO: deprecate Optique
 import {
+  choice,
   string,
 } from '@optique/core/valueparser';
 
+import { DEV_TOOLS_SYSTEMS, } from './dev-tools-recipe-systems.ts';
 import type {
   MvmArgs,
   SubcommandParser,
@@ -189,9 +192,27 @@ export const bakeDevToolsTemplateCmd: SubcommandParser = command(
 export const bakeDevToolsImageCmd: SubcommandParser = command(
   'bake-dev-tools-image',
   map(
-    object({},),
-    function toBakeDevToolsImageArgs(): MvmArgs {
-      return { cmd: 'bakeDevToolsImage', };
+    object({
+      system: withDefault(
+        option(
+          '--system',
+          choice(
+            DEV_TOOLS_SYSTEMS,
+            { metavar: 'SYSTEM', },
+          ),
+          {
+            description:
+              message`System the baked image prepares: ubuntu, the default, or cachyos`,
+          },
+        ),
+        'ubuntu',
+      ),
+    },),
+    function toBakeDevToolsImageArgs(v,): MvmArgs {
+      return {
+        cmd: 'bakeDevToolsImage',
+        system: v.system,
+      };
     },
   ),
   {

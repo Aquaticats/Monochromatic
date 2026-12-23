@@ -4,9 +4,9 @@
 
  The stand-in starts nothing. It records its arguments and leaves a marker in
  the fake virsh's state directory, which stands for the session daemon's unit
- being up; the fake `virsh` answers once that marker exists. A second start of
- the same unit fails the way systemd fails it, so a test can watch two
- processes race for the one unit name.
+ being up; the fake `virsh` answers once that marker exists. Every other unit
+ leaves a marker of its own name. A second start of the same unit fails the way
+ systemd fails it, so a test can watch two processes race for the one unit name.
 
  A test that needs a start refused while the unit name is still loaded, and a
  later start accepted, writes the outcomes it wants into the state directory;
@@ -16,7 +16,7 @@
  */
 
 /**
- Name of the file in the fake virsh's state directory that stands for the started unit.
+ Name of the file in the fake virsh's state directory that stands for the session daemon's started unit.
  */
 export const SESSION_DAEMON_UNIT_MARKER = 'session-daemon-unit.json';
 
@@ -90,14 +90,16 @@ const HELD_START_MS = 15_000;
 /**
  JavaScript body of the stand-in, for `writeExecutable` in the CLI harness.
 
+ @param sessionDaemonUnit - name of the unit whose marker the fake `virsh` waits for
+
  @returns Program text, without the leading interpreter line
 
  @example
  ```ts
- await writeExecutable({ body: systemdRunBody(), name: 'systemd-run', sandbox });
+ await writeExecutable({ body: systemdRunBody({ sessionDaemonUnit: SESSION_DAEMON_UNIT, }), name: 'systemd-run', sandbox });
  ```
  */
-export function systemdRunBody(): string {
+export function systemdRunBody({ sessionDaemonUnit, }: { readonly sessionDaemonUnit: string; },): string {
   return [
     'const { appendFileSync, readFileSync, renameSync, writeFileSync } = require(\'node:fs\');',
     'const { join } = require(\'node:path\');',
@@ -113,11 +115,12 @@ export function systemdRunBody(): string {
     `const outcomesFile = join(directory, ${
       JSON.stringify(SYSTEMD_RUN_OUTCOMES_FILE,)
     });`,
-    `const markerFile = join(directory, ${
-      JSON.stringify(SESSION_DAEMON_UNIT_MARKER,)
-    });`,
     'const unitArgument = args.find((argument) => argument.startsWith(\'--unit=\'));',
     'const unit = unitArgument === undefined ? \'\' : unitArgument.slice(\'--unit=\'.length);',
+    // systemd refuses a second start of one unit name and never a start of another unit.
+    `const markerFile = join(directory, unit === ${JSON.stringify(sessionDaemonUnit,)} ? ${
+      JSON.stringify(SESSION_DAEMON_UNIT_MARKER,)
+    } : unit + '.loaded.json');`,
     // Every start waits here until the starts the caller named have arrived, so a case can hold two
     // processes' starts against the one unit name without assuming the host brings both up together.
     `const startsToMeet = Number(process.env[${JSON.stringify(STARTS_TO_MEET_ENV,)}] ?? 0);`,

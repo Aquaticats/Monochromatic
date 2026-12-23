@@ -27,10 +27,8 @@ import {
   podmanRun,
   podmanSizes,
 } from './lifecycle.ts';
-import {
-  bakePodmanDevToolsImage,
-  updatePodmanDevToolsImage,
-} from './default-image.ts';
+import { bakePodmanDevToolsImage, } from './default-image.ts';
+import { renewTheImagesOfAPodmanUpdate, } from './renew-the-images-of-a-podman-update.ts';
 
 /**
  Podman container route implementing the container part of the {@link Backend}
@@ -63,9 +61,7 @@ export const podmanBackend: Backend = {
   sizes: function sizes(args,) {
     return Promise.resolve(podmanSizes(args,),);
   },
-  update: async function update(): Promise<void> {
-    await updatePodmanDevToolsImage();
-  },
+  update: renewTheImagesOfAPodmanUpdate,
 };
 
 export {
@@ -81,19 +77,26 @@ export {
 export {
   bakePodmanDevToolsImage,
   ensureDefaultPodmanImage,
-  listPodmanDevToolsImages,
+  NO_LOCK_PODMAN_CACHYOS_IMAGE_NOTE,
   NO_LOCK_PODMAN_IMAGE_NOTE,
   PODMAN_DEV_TOOLS_BAKE_LOCK_IMAGE,
-  type PodmanDevToolsImageEntry,
-  podmanDevToolsImagesOf,
   updatePodmanDevToolsImage,
 } from './default-image.ts';
 export {
+  listPodmanDevToolsImages,
+  type PodmanDevToolsImageEntry,
+  podmanDevToolsImagesOf,
+} from './dev-tools-image-listing.ts';
+export {
   containerfileOf,
   ensurePodmanDevToolsImage,
-  podmanDevToolsReleasesPathOf,
+  PODMAN_DEV_TOOLS_CACHYOS_IMAGE_NAME,
   PODMAN_DEV_TOOLS_IMAGE_NAME,
   PODMAN_DEV_TOOLS_LABEL,
+  type PodmanCachyosImageOptions,
+  podmanBaseImageOf,
+  podmanDevToolsImageNameOf,
+  podmanDevToolsReleasesPathOf,
   type PodmanDevToolsImage,
 } from './dev-tools-image.ts';
 export {
