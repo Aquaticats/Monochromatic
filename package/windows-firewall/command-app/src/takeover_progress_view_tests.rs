@@ -171,7 +171,7 @@ fn put_back_view_starts_and_waits_with_its_own_words() {
     );
     let old_rules: String = shown_text(view.line(line("added", 0, 153)).expect("old rules")).1;
     assert!(
-        old_rules.contains("Step 1 of 1: Putting your old rules back: 0 of 153"),
+        old_rules.contains("Putting your old rules back: 0 of 153"),
         "{old_rules}"
     );
     let plain: TakeoverProgressView = TakeoverProgressView::for_put_back(false);

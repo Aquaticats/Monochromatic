@@ -250,7 +250,7 @@ fn older_cause_report(
     let older: DoctorCheck = DoctorCheck {
         name: "Older wfwc".to_string(),
         result: DoctorResult::Trouble,
-        reason: reason.clone(),
+        reason,
         details: Vec::from([detail]),
         mend_command: Some("wfwc".to_string()),
     };
@@ -275,7 +275,7 @@ fn older_cause_report(
         checks.push(DoctorCheck {
             name: name.to_string(),
             result: DoctorResult::CouldNotCheck,
-            reason: reason.clone(),
+            reason: takeover_waiting_doctor_reason(),
             details: Vec::new(),
             mend_command: None,
         });

@@ -108,7 +108,8 @@ fn assert_one_cause(
         "Installed apps",
     ] {
         let padding: String = " ".repeat(12usize.saturating_sub("not checked".len()));
-        let start: String = format!("  not checked{padding}  {name}: {reason}");
+        let waits: String = wfwc_rule_core::screen::takeover_waiting_doctor_reason();
+        let start: String = format!("  not checked{padding}  {name}: {waits}");
         assert!(
             output.lines().any(|line| return line == start),
             "expected not checked {name} with cause in: {output}"

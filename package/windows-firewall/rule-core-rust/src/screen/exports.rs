@@ -411,6 +411,7 @@ pub use super::takeover_outcomes::{
     takeover_put_back_screen,
     takeover_untouched_doctor_detail,
     takeover_untouched_doctor_reason,
+    takeover_waiting_doctor_reason,
 };
 /// What:
 ///     `super::takeover_refusals::takeover_refusal_screen` and `takeover_unreadable_screen`

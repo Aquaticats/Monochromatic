@@ -113,30 +113,24 @@ pub(crate) fn doctor_older_state(
 }
 
 /// What:
-///     `older_blocks_check` gives the cause reason that stops a dependent check,
-///     when one exists.
+///     `older_blocks_check` says why a check has to wait for the older wfwc,
+///     or `None` when it does not.
 /// Why:
-///     Dependent checks report `not checked` with the one cause instead of false trouble or service noise.
+///     Dependent checks report `not checked` instead of a trouble that goes away with the older version.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function olderBlocksCheck(state: DoctorOlderState): string | undefined
 /// ```
 pub(crate) fn older_blocks_check(state: DoctorOlderState) -> Option<String> {
-    // `match` maps each blocking cause to its shared reason and the other states to no block.
+    // `match` tells the states a check has to wait for from the others.
     return match state {
         DoctorOlderState::NotOlder | DoctorOlderState::UnknownSetup => None,
-        DoctorOlderState::Unreadable => {
-            Some(wfwc_rule_core::screen::takeover_doctor_unreadable_reason())
-        }
-        DoctorOlderState::Untouched => {
-            Some(wfwc_rule_core::screen::takeover_untouched_doctor_reason())
-        }
-        DoctorOlderState::HalfDone => {
-            Some(wfwc_rule_core::screen::takeover_half_done_doctor_reason())
-        }
-        DoctorOlderState::PutBack => {
-            Some(wfwc_rule_core::screen::takeover_put_back_doctor_reason())
+        DoctorOlderState::Unreadable
+        | DoctorOlderState::Untouched
+        | DoctorOlderState::HalfDone
+        | DoctorOlderState::PutBack => {
+            Some(wfwc_rule_core::screen::takeover_waiting_doctor_reason())
         }
     };
 }

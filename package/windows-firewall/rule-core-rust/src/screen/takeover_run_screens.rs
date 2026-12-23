@@ -187,28 +187,16 @@ const TAKEOVER_STEP_TOTAL: usize = 8;
 /// ```
 const TAKEOVER_RULES_STEP: usize = 4;
 /// What:
-///     `PUT_BACK_STEP_TOTAL` and `PUT_BACK_STEP` are the one put-back step.
+///     `step_line` prefixes a phase sentence with `Step N of M:`,
+///     and leaves the prefix out when there is only one step.
 /// Why:
-///     Rule counts during a put-back belong to that one step and say its number.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const PUT_BACK_STEP_TOTAL = 1;
-/// const PUT_BACK_STEP = 1;
-/// ```
-const PUT_BACK_STEP_TOTAL: usize = 1;
-/// The one put-back step number.
-const PUT_BACK_STEP: usize = 1;
-
-/// What:
-///     `step_line` prefixes a phase sentence with `Step N of M:`.
-/// Why:
-///     A count of steps never reads as a count of rules beside the rule progress lines.
+///     A count of steps never reads as a count of rules beside the rule progress lines,
+///     and "Step 1 of 1" tells a person nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function stepLine(count: number, of: number, label: string): string {
-///   return `Step ${count} of ${of}: ${label}`;
+///   return of <= 1 ? label : `Step ${count} of ${of}: ${label}`;
 /// }
 /// ```
 fn step_line(
@@ -216,6 +204,9 @@ fn step_line(
     of: usize,
     label: &str,
 ) -> String {
+    if of <= 1 {
+        return label.to_string();
+    }
     return format!("Step {count} of {of}: {label}");
 }
 
@@ -228,8 +219,8 @@ fn step_line(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function ruleStepLine(rollingBack: boolean, label: string, count: number, of: number): string {
-///   const step = rollingBack ? [1, 1] : [4, 8];
-///   return `Step ${step[0]} of ${step[1]}: ${label}: ${count} of ${of}`;
+///   const rules = `${label}: ${count} of ${of}`;
+///   return rollingBack ? rules : stepLine(4, 8, rules);
 /// }
 /// ```
 fn rule_step_line(
@@ -238,12 +229,12 @@ fn rule_step_line(
     count: usize,
     of: usize,
 ) -> String {
-    let (step, total): (usize, usize) = if rolling_back {
-        (PUT_BACK_STEP, PUT_BACK_STEP_TOTAL)
-    } else {
-        (TAKEOVER_RULES_STEP, TAKEOVER_STEP_TOTAL)
-    };
-    return format!("Step {step} of {total}: {label}: {count} of {of}");
+    let rules: String = format!("{label}: {count} of {of}");
+    if rolling_back {
+        // Putting the older version back is one step, so there is no other to count.
+        return rules;
+    }
+    return step_line(TAKEOVER_RULES_STEP, TAKEOVER_STEP_TOTAL, rules.as_str());
 }
 
 /// What:

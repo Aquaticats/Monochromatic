@@ -230,6 +230,20 @@ pub fn takeover_doctor_unreadable_reason() -> String {
 }
 
 /// What:
+///     `takeover_waiting_doctor_reason` is why a check has to wait while an older wfwc is on the PC.
+/// Why:
+///     The first line of the report names the cause and what to do,
+///     so the checks that wait for it need only a few words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeoverWaitingDoctorReason(): string
+/// ```
+pub fn takeover_waiting_doctor_reason() -> String {
+    return "comes after the older wfwc".to_string();
+}
+
+/// What:
 ///     `takeover_untouched_doctor_reason` is the doctor check's reason for an older wfwc not taken over.
 /// Why:
 ///     Doctor names the untouched older version as the one cause and leaves dependent checks unchecked.
