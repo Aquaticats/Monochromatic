@@ -113,11 +113,9 @@ pub(crate) fn wait_for_running(service: SC_HANDLE) -> Result<(), String> {
             return Ok(());
         }
         if status.dwCurrentState == SERVICE_STOPPED {
-            let recorded = crate::win::acl_data_folder::read_start_failure();
-            let path = crate::win::acl_data_folder::start_failure_path();
+            let recorded = crate::win::registry_start_failure::read_start_failure();
             return Err(crate::start_failure::describe_stopped_start(
                 recorded.as_deref(),
-                path.as_path(),
             ));
         }
         std::thread::sleep(Duration::from_millis(200));

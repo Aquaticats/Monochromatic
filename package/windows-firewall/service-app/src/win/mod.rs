@@ -138,6 +138,17 @@ mod pipe_listener;
 /// ```
 mod pipe_user_key;
 /// What:
+///     `mod registry_start_failure` declares the start failure registry record.
+/// Why:
+///     The reason lives in the protected service key,
+///     not the data folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as registry_start_failure from './registry_start_failure';
+/// ```
+mod registry_start_failure;
+/// What:
 ///     `pub mod runtime` declares the runtime event loop.
 /// Why:
 ///     The service and console entry both start it.

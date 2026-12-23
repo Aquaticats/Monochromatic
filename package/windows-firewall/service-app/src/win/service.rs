@@ -487,7 +487,7 @@ fn service_main() {
         Ok(handle) if !handle.is_invalid() => handle,
         _ => {
             error("the service could not register its control handler");
-            crate::win::acl_data_folder::record_start_failure(
+            crate::win::registry_start_failure::record_start_failure(
                 "the service could not register its control handler",
             );
             return;
@@ -521,11 +521,11 @@ fn service_main() {
                     match result {
                         Err(message) => {
                             error(&message);
-                            crate::win::acl_data_folder::record_start_failure(&message);
+                            crate::win::registry_start_failure::record_start_failure(&message);
                         }
                         Ok(()) => {
                             error("the service runtime ended before it was ready");
-                            crate::win::acl_data_folder::record_start_failure(
+                            crate::win::registry_start_failure::record_start_failure(
                                 "the service runtime ended before it was ready",
                             );
                         }
@@ -536,7 +536,7 @@ fn service_main() {
             }
             Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
                 error("the service runtime ended before it was ready");
-                crate::win::acl_data_folder::record_start_failure(
+                crate::win::registry_start_failure::record_start_failure(
                     "the service runtime ended before it was ready",
                 );
                 report_failed_start(status_handle);
@@ -544,14 +544,14 @@ fn service_main() {
             }
         }
     }
-    crate::win::acl_data_folder::clear_start_failure();
+    crate::win::registry_start_failure::clear_start_failure();
     report_status(status_handle, SERVICE_RUNNING, ERROR_SUCCESS.0, 0);
     let result: Result<(), String> = done_receiver
         .recv()
         .unwrap_or_else(|_| return Err("the service runtime ended unexpectedly".to_string()));
     if let Err(message) = result {
         error(&message);
-        crate::win::acl_data_folder::record_start_failure(&message);
+        crate::win::registry_start_failure::record_start_failure(&message);
         report_failed_start(status_handle);
     } else {
         report_status(status_handle, SERVICE_STOPPED, ERROR_SUCCESS.0, 0);

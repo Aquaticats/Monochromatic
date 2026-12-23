@@ -5,19 +5,8 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export function describeStoppedStart(recorded: string | null, path: string): string
+//! export function describeStoppedStart(recorded: string | null): string
 //! ```
-
-/// What:
-///     `std::path::Path` borrows the recorded failure file path for the message.
-/// Why:
-///     The message names where the last start reason is kept.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import path from 'node:path';
-/// ```
-use std::path::Path;
 
 /// What:
 ///     `describe_stopped_start` builds the plain message for a service that stopped before running.
@@ -27,20 +16,15 @@ use std::path::Path;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function describeStoppedStart(recorded: string | null, path: string): string
+/// function describeStoppedStart(recorded: string | null): string
 /// ```
-pub fn describe_stopped_start(
-    recorded: Option<&str>,
-    path: &Path,
-) -> String {
+pub fn describe_stopped_start(recorded: Option<&str>) -> String {
     return match recorded {
         Some(reason) => format!(
-            "the service stopped before it finished starting: {reason} (recorded in {})",
-            path.display()
+            "the service stopped before it finished starting: {reason} (recorded in the service registry key HKLM\\SYSTEM\\CurrentControlSet\\Services\\wfwc\\Parameters under LastStartFailure)"
         ),
-        None => format!(
-            "the service stopped before it finished starting; no reason was recorded in {}",
-            path.display()
+        None => String::from(
+            "the service stopped before it finished starting; no reason was recorded in the service registry key HKLM\\SYSTEM\\CurrentControlSet\\Services\\wfwc\\Parameters under LastStartFailure",
         ),
     };
 }
