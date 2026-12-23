@@ -340,7 +340,7 @@ function workspaceLinesOf(): readonly string[] {
 
  @param needsAndroidSdk - whether the Android SDK and JDK must be installed
 
- @param needsCCompiler - whether the C compiler and headers must be installed
+ @param needsCCompiler - whether the command itself needs the C compiler and headers, which the workspace needs in any case
 
  @param needsWorkspace - whether the workspace dependencies must be installed
 
@@ -369,16 +369,19 @@ export function runCommitPreparationScriptOf({
   readonly pins: ToolchainPins;
 },): readonly string[] {
   /**
-   The C compiler installation, present only for work that compiles C or Rust.
+   The compiler installation, present for work that compiles C or Rust and for work that installs the workspace.
+
+   The workspace's lockfile names packages that build an addon while they are installed: `node-pty` since 2026-12-22, whose
+   build is node-gyp's, so it takes a C++ compiler, `make` and Python. A container image may bring none of the three.
    */
-  const compilerLines = needsCCompiler
+  const compilerLines = (needsCCompiler || needsWorkspace)
     ? [
-      'if ! command -v cc >/dev/null 2>&1 || ! command -v make >/dev/null 2>&1; then',
+      'if ! command -v cc >/dev/null 2>&1 || ! command -v c++ >/dev/null 2>&1 || ! command -v make >/dev/null 2>&1 || ! command -v python3 >/dev/null 2>&1; then',
       '  export DEBIAN_FRONTEND=noninteractive',
       '  systemctl mask --now unattended-upgrades.service apt-daily.service apt-daily-upgrade.service apt-daily.timer apt-daily-upgrade.timer >/dev/null 2>&1 || true',
       '  timeout 120 sh -c \'while fuser /var/lib/dpkg/lock-frontend >/dev/null 2>&1; do sleep 2; done\' || true',
       '  apt-get --option Acquire::Retries=2 update',
-      '  apt-get --option Acquire::Retries=2 --yes --no-install-recommends --no-upgrade install gcc libc6-dev make',
+      '  apt-get --option Acquire::Retries=2 --yes --no-install-recommends --no-upgrade install g++ gcc libc6-dev make python3',
       'fi',
     ]
     : [];
