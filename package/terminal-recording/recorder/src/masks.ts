@@ -4,8 +4,8 @@
  The comparison applies every mask to both casts before it compares them.
  Each mask states what it covers so a reader can tell which differences a
  match ignores: clocks, generated logger file paths, durations, versions,
- process numbers and filesystem identities. The cast header's wall-clock
- timestamp is handled beside the header comparison in `compare.ts`.
+ process numbers, filesystem identities and generated UUIDs. The cast header's
+ wall-clock timestamp is handled beside the header comparison in `compare.ts`.
  */
 
 /**
@@ -66,6 +66,16 @@ const PROCESS_PATTERN = /\b(?:pid|PID|process)\s*[:=#]?\s*\d+\b/gu;
  */
 // oxlint-disable-next-line no-restricted-syntax/no-regex -- fixed logger file name shape over one recorded session; linear scan.
 const LOG_FILE_PATTERN = /\d{4}-\d{2}-\d{2}\/\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}(?:\.\d+)?Z\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.log\.jsonl/gu;
+
+/**
+ Identifier-shaped text: a UUID such as the spawn identifier the child-session
+ launchers print.
+
+ Two replays generate different identifiers while the rest of the line stays
+ the same.
+ */
+// oxlint-disable-next-line no-restricted-syntax/no-regex -- fixed UUID syntax over one recorded session; linear scan.
+const UUID_PATTERN = /(?<![0-9A-Fa-f-])[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(?![0-9A-Fa-f-])/gu;
 
 /**
  Declared mask for clocks.
@@ -161,6 +171,20 @@ export const FS_ID_MASK: TextMask = {
     return text.replaceAll(
       FS_ID_PATTERN,
       '$<mechanism>_<fs-id>',
+    );
+  },
+};
+
+/**
+ Declared mask for generated UUIDs.
+ */
+export const UUID_MASK: TextMask = {
+  name: 'uuid',
+  description: 'UUIDs such as generated spawn identifiers',
+  apply: function applyUuidMask(text,): string {
+    return text.replaceAll(
+      UUID_PATTERN,
+      '<uuid>',
     );
   },
 };
@@ -298,7 +322,7 @@ export function stagedCommandPositionMask({
  @example
  ```ts
  COMPARISON_MASKS.map(mask => mask.name);
- // ['clock', 'log-file', 'duration', 'version', 'process', 'fs-id']
+ // ['clock', 'log-file', 'duration', 'version', 'process', 'fs-id', 'uuid']
  ```
  */
 export const COMPARISON_MASKS: readonly TextMask[] = [
@@ -308,6 +332,7 @@ export const COMPARISON_MASKS: readonly TextMask[] = [
   VERSION_MASK,
   PROCESS_MASK,
   FS_ID_MASK,
+  UUID_MASK,
 ];
 
 /**

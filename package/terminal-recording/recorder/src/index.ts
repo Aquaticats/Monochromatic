@@ -73,6 +73,7 @@ export {
   LOG_FILE_MASK,
   PROCESS_MASK,
   stagedCommandPositionMask,
+  UUID_MASK,
   VERSION_MASK,
   type TextMask,
 } from './masks.ts';

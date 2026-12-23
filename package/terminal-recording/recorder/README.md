@@ -586,6 +586,9 @@ It then applies these declared masks to both sides:
   a mechanism name from `monochromatic-fs-id` and the value after its
   underscore replaced by `<fs-id>`,
   keeping the mechanism name.
+- `uuid`:
+  a UUID such as a generated spawn identifier,
+  replaced by `<uuid>`.
 - `staged-command-position`:
   line and column numbers in `<file>:<line>` or `<file>:<line>:<column>`,
   only after the path of a staged command file,

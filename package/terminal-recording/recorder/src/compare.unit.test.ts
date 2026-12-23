@@ -19,6 +19,7 @@ import {
   parseCast,
   PROCESS_MASK,
   stagedCommandPositionMask,
+  UUID_MASK,
   VERSION_MASK,
   type TextMask,
 } from '../dist/final/node/index.mjs';
@@ -124,6 +125,11 @@ function maskCases(): readonly MaskCase[] {
       left: '/proc\tf-fsid_f700000000\truntime\tno fs-uuid: findmnt printed no UUID for this filesystem',
       right: '/proc\tf-fsid_1b00000000\truntime\tno fs-uuid: findmnt printed no UUID for this filesystem',
     },
+    {
+      mask: UUID_MASK,
+      left: '{"spawnId":"12345678-90ab-4cde-8f01-234567890abc"}',
+      right: '{"spawnId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"}',
+    },
   ];
 }
 
@@ -193,8 +199,9 @@ await describe({
               'version',
               'process',
               'fs-id',
+              'uuid',
             ],);
-            expect(COMPARISON_MASKS,).toHaveLength(6,);
+            expect(COMPARISON_MASKS,).toHaveLength(7,);
           },
         },),
         ...maskCases().map(function makeMaskTest(entry,) {
@@ -330,6 +337,21 @@ await describe({
           fn: async () => {
             for (const text of ['my-f-fsid_f700000000', 'xfs-uuid_1234', 'f-fsid_', 'F-FSID_f700000000']) {
               expect(FS_ID_MASK.apply(text,),).toBe(text,);
+            }
+          },
+        },),
+        it({
+          name: 'masks generated UUIDs while leaving other hyphenated text alone',
+          fn: async () => {
+            expect(
+              UUID_MASK.apply('{"spawnId":"12345678-90ab-4cde-8f01-234567890abc"}',),
+            ).toBe('{"spawnId":"<uuid>"}',);
+            for (const text of [
+              'identifier 12345678-90ab-4cde-8f01-234567890ab',
+              'identifier 12345678-90ab-4cde-8f01-234567890abcd',
+              'cache-fsid_f700000000',
+            ]) {
+              expect(UUID_MASK.apply(text,),).toBe(text,);
             }
           },
         },),

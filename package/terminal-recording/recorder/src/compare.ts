@@ -2,8 +2,9 @@
  Comparing two asciicast-v3 recordings with declared masks.
 
  The comparison reads the whole session's output text and the header fields,
- masks clock, logger file path, duration, version, process-number and
- filesystem identity, plus line and column positions in a staged command file
+ masks clock, logger file path, duration, version, process-number,
+ filesystem identity and generated UUID, plus line and column positions in a
+ staged command file
  when the caller names its paths, and replaces the wall-clock header timestamp.
  A deliberate change outside those masks is reported with the first differing
  line.
