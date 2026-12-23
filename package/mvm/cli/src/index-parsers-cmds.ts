@@ -40,6 +40,7 @@ import {
   MINIMUM_MEMORY_GIB,
   MINIMUM_VCPUS,
 } from './backend/size-request.ts';
+import { deleteAfterOption, } from './index-parsers-delete-after.ts';
 import type {
   MvmArgs,
   SubcommandParser,
@@ -98,22 +99,6 @@ const serverTypeOption = optional(
     {
       description:
         message`Server type: the Hetzner server type (e.g. cx23), the OVHcloud flavor name or id (e.g. b3-8), or the Google Cloud machine type (e.g. n4-highcpu-4); a size named here is made exactly as named, and no floor applies to it, so it cannot be combined with --vcpus or --memory; refused beside --from, where a clone's size is named by MVM_OVH_FLAVOR or MVM_HCLOUD_SERVER_TYPE; ignored by the libvirt backend`,
-    },
-  ),
-);
-
-/**
- TODO: deprecate Optique
- Option parser for `--delete-after DURATION`, asking the provider to delete a
- machine after that time whatever happens here.
- */
-const deleteAfterOption = optional(
-  option(
-    '--delete-after',
-    string({ metavar: 'DURATION', },),
-    {
-      description:
-        message`After how long the provider deletes the machine whatever happens here, as the duration the provider's own flag takes (for example 30m or 1d2h3m4s); Google Cloud's Compute Engine machines support it, and every other backend refuses it`,
     },
   ),
 );
@@ -306,7 +291,7 @@ export const createCmd: SubcommandParser = command(
       return {
         cmd: 'create',
         name: v.name,
-        ...(v.deleteAfter !== undefined ? { deleteAfter: v.deleteAfter, } : {}),
+        ...(((typeof v.deleteAfter) === 'string') ? { deleteAfter: v.deleteAfter, } : {}),
         ...((v.needs
           .length
           === 0) ? {} : { needs: v.needs, }),

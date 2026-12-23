@@ -319,39 +319,54 @@ export function gcloudMachineTypeArgs(attempt: GcloudCreateAttempt,): readonly s
 
 /**
  The provisioning flags one create passes: spot with the delete termination
- action, or the standard model with no termination action; a create that names
- how long the machine may run also asks for the delete termination action on
- either model, since Google Cloud requires it on a standard machine and defaults
- a spot machine to stop.
+ action, or the standard model with no termination action.
 
  @param model - provisioning model being asked for
-
- @param deleteAfter - how long Google Cloud lets the machine run before deleting it, or omitted
 
  @returns the provisioning flags
 
  @example
  ```ts
  gcloudProvisioningArgs('SPOT'); // ['--provisioning-model=SPOT', '--instance-termination-action=DELETE']
- gcloudProvisioningArgs('STANDARD', '5m'); // ['--provisioning-model=STANDARD', '--instance-termination-action=DELETE', '--max-run-duration=5m']
  ```
  */
-export function gcloudProvisioningArgs(
-  model: GcloudProvisioningModel,
-  deleteAfter?: string,
-): readonly string[] {
-  if (deleteAfter !== undefined) {
-    return [
-      `--provisioning-model=${model}`,
-      '--instance-termination-action=DELETE',
-      `--max-run-duration=${deleteAfter}`,
-    ];
-  }
+export function gcloudProvisioningArgs(model: GcloudProvisioningModel,): readonly string[] {
   if (model === 'STANDARD')
     return ['--provisioning-model=STANDARD',];
   return [
     '--provisioning-model=SPOT',
     '--instance-termination-action=DELETE',
+  ];
+}
+
+/**
+ The provisioning flags one create that names how long the machine may run
+ passes: either model with the delete termination action and the run-time limit,
+ since Google Cloud requires the action on a standard machine and defaults a
+ spot machine to stop.
+
+ @param deleteAfter - how long Google Cloud lets the machine run before deleting it
+
+ @param model - provisioning model being asked for
+
+ @returns the provisioning flags
+
+ @example
+ ```ts
+ gcloudBoundedProvisioningArgs({ deleteAfter: '5m', model: 'STANDARD' }); // ['--provisioning-model=STANDARD', '--instance-termination-action=DELETE', '--max-run-duration=5m']
+ ```
+ */
+function gcloudBoundedProvisioningArgs({
+  deleteAfter,
+  model,
+}: {
+  readonly deleteAfter: string;
+  readonly model: GcloudProvisioningModel;
+},): readonly string[] {
+  return [
+    `--provisioning-model=${model}`,
+    '--instance-termination-action=DELETE',
+    `--max-run-duration=${deleteAfter}`,
   ];
 }
 
@@ -436,10 +451,12 @@ export function gcloudCreateArgs({
       guestName: fullName,
       publicKey,
     },),
-    ...gcloudProvisioningArgs(
-      model,
-      deleteAfter,
-    ),
+    ...((deleteAfter === undefined)
+      ? gcloudProvisioningArgs(model,)
+      : gcloudBoundedProvisioningArgs({
+        deleteAfter,
+        model,
+      },)),
     `--zone=${attempt.zone}`,
     ...projectArgs,
   ];

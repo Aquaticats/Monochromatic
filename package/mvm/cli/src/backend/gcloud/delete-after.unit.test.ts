@@ -190,30 +190,26 @@ await describe({
         ],);
         expect(gcloudProvisioningArgs('STANDARD',),).toEqual(['--provisioning-model=STANDARD',],);
         for (const model of ['SPOT', 'STANDARD',] as const) {
-          expect(gcloudProvisioningArgs(model, '2m',),).toEqual([
-            `--provisioning-model=${model}`,
-            '--instance-termination-action=DELETE',
-            '--max-run-duration=2m',
-          ],);
+          /**
+           Complete create arguments carrying the requested time.
+           */
+          const args = gcloudCreateArgs({
+            attempt: createAttempt(),
+            deleteAfter: '2m',
+            fullName: 'mvm-dev-01',
+            labels: 'mvm=true',
+            model,
+            projectArgs: [],
+            publicKey: STAND_IN_PUBLIC_KEY,
+            route: 'iap-nat',
+          },);
+          expect(args,).toContain(`--provisioning-model=${model}`,);
+          expect(args,).toContain('--instance-termination-action=DELETE',);
+          expect(args,).toContain('--max-run-duration=2m',);
+          expect(args.filter(function isTerminationAction(word,) {
+            return word === '--instance-termination-action=DELETE';
+          },),).toHaveLength(1,);
         }
-        /**
-         Complete create arguments carrying the requested time.
-         */
-        const args = gcloudCreateArgs({
-          attempt: createAttempt(),
-          deleteAfter: '2m',
-          fullName: 'mvm-dev-01',
-          labels: 'mvm=true',
-          model: 'STANDARD',
-          projectArgs: [],
-          publicKey: STAND_IN_PUBLIC_KEY,
-          route: 'iap-nat',
-        },);
-        expect(args,).toContain('--instance-termination-action=DELETE',);
-        expect(args,).toContain('--max-run-duration=2m',);
-        expect(args.filter(function isTerminationAction(word,) {
-          return word === '--instance-termination-action=DELETE';
-        },),).toHaveLength(1,);
       },
     },),
     it({

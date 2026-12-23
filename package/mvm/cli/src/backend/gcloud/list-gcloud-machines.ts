@@ -127,7 +127,7 @@ export async function gcloudList(): Promise<readonly VmInfo[]> {
   /**
    Display rows of every readable machine, with its offered size when known.
    */
-  const rows = machines.map(function toVmInfo(machine,) {
+  const rows: readonly VmInfo[] = machines.map(function toVmInfo(machine,): VmInfo {
     /**
      Offered type record of this machine's zone and type, when one was offered.
      */

@@ -1,10 +1,10 @@
 /**
  Controls for what a Google Cloud machine that is gone leaves on this computer:
- * the next listing or create removes the folder under the vms directory that no
- * Google Cloud listing carries, as a destroy does, and leaves a folder holding a
- * local machine's records where it stands.
- *
- * @module
+ the next listing or create removes the folder under the vms directory that no
+ Google Cloud listing carries, as a destroy does, and leaves a folder holding a
+ local machine's records where it stands.
+
+ @module
  */
 
 import {
