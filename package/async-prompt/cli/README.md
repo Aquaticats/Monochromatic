@@ -165,6 +165,8 @@ and every other file still counts.
 each field of a segment replaces that field alone.
 
 The shipped default places these segments on its first line:
+`username`,
+`hostname`,
 `folder`,
 `git-branch`,
 `git-status`,
@@ -184,7 +186,14 @@ The shipped default places these segments on its first line:
 `package`,
 `gcloud` and `duration` in its `start` list,
 and `clock` in its `end` list.
-Its second line has `shell` and `character` in its `start` list.
+Its second line has `jobs`,
+`container`,
+`netns`,
+`shell` and `character` in its `start` list.
+`username`,
+`hostname`,
+`jobs`,
+`container` and `netns` draw nothing when their condition does not hold.
 
 ### Keys
 
@@ -249,8 +258,12 @@ On Windows an absolute `XDG_STATE_HOME` wins over `%LOCALAPPDATA%`,
 as on Linux.
 It holds the rows each window width needed and the last shown value of each slow segment,
 after that value's rewrites.
-In bash and PowerShell on Linux a late result that needs more rows than were reserved inserts them above the prompt row
-and records the larger count for the next prompt in that folder.
+The next prompt in that folder at the same width reserves the remembered row count in bash and PowerShell,
+with blank rows above the content when it draws fewer rows.
+In bash and PowerShell on Linux a late result that needs more rows than were reserved inserts them above the prompt row.
+The state records the rows the last prompt ended up needing,
+smaller or larger,
+so a later shorter prompt follows without keeping blank rows.
 A file that cannot be read is treated as missing.
 A prompt's fresh results live in a private folder under `$XDG_RUNTIME_DIR`
 until its worker ends.
@@ -435,7 +448,12 @@ but can be added to a line in your configuration:
 The worker runs these slow segments in one process group and writes each result when it arrives:
 
 - `git-status`:
-  one `git --no-optional-locks status --porcelain=v2 --branch --show-stash` child in the working folder.
+  one `git -c core.fsmonitor=false -c safe.bareRepository=explicit --no-optional-locks status --porcelain=v2 --branch --show-stash` child in the working folder.
+  The two settings keep a repository's own files from choosing a program for the prompt to run:
+  the file monitor is off,
+  and a bare repository carried inside a folder is not read.
+  A content filter named by the settings of a folder's own `.git` still runs,
+  as it does under `git status`.
   It draws Starship 1.28.0's default marks,
   one for each kind of change present,
   in this order:
@@ -554,6 +572,12 @@ On a terminal that ignores dim,
 an old value looks like a fresh one.
 In a folder with no kept value,
 the segment shows nothing until its fresh result arrives.
+When a fresh result is empty,
+such as a clean tree level with its upstream or a tool version with nothing to show,
+it replaces the kept value and removes it from the state file,
+so the segment and its dimmed mark disappear now and on later prompts.
+A segment that failed to run writes no fresh result,
+so its kept value stays dimmed.
 
 ## What happens when something fails
 

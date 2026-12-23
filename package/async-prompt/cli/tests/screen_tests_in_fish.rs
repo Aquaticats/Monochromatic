@@ -45,16 +45,13 @@ use std::fs;
 /// ```ts
 /// import { join } from 'node:path';
 /// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::PathBuf;
 
 /// Import the thread sleep helper.
 /// What:
 /// `std::thread::sleep` pauses the calling thread for a span of time.
 /// Why:
-/// The file-marker wait pauses between looks instead of spinning.
+/// A deadline poll pauses between looks instead of spinning.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -86,7 +83,8 @@ use std::time::{
 /// `slow_segment_run_json` builds a slow segment's command array;
 /// the rest name the fixture's prompts and folders.
 /// Why:
-/// Every test uses disposable homes, folders and a real terminal screen.
+/// Every test uses disposable homes,
+/// folders and a real terminal screen.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -131,7 +129,9 @@ const FISH_SHELL_INDICATOR: &str = "fi";
 /// What:
 /// Starts real interactive fish in the fixture's working folder,
 /// waits for its plain prompt and sources the generated async-prompt hook.
-/// `scratch` is borrowed; `columns` is the pty width; the returned `ScreenSession` owns the shell.
+/// `scratch` is borrowed;
+/// `columns` is the pty width;
+/// the returned `ScreenSession` owns the shell.
 /// Why:
 /// Every screen test begins with the same hook load and first hooked prompt.
 ///
@@ -185,7 +185,8 @@ fn start_fish_with_hook(
 
 /// What:
 /// Switches slow segments on and asks fish for the next prompt below the current one.
-/// `session` is borrowed mutably; `scratch` is borrowed.
+/// `session` is borrowed mutably;
+/// `scratch` is borrowed.
 /// Why:
 /// Fish draws its configured lines from the first prompt with no reserved row limit,
 /// so an empty Enter is what starts a worker after the slow marker switches the segments on.
@@ -233,32 +234,9 @@ fn get_prompt_with_slow_segments(
 }
 
 /// What:
-/// Waits until a marker file exists or fails with the waited-for label and path.
-/// `label` and `path` are borrowed; the wait has a fixed deadline.
-/// Why:
-/// Tests wait for a stand-in command to start with a bounded, explicit failure.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function waitForFile(label: string, path: string): void
-/// ```
-fn wait_for_file(
-    label: &str,
-    path: &Path,
-) {
-    // `Instant::now() + WAIT_LIMIT` sets the deadline for this file wait.
-    let deadline: Instant = Instant::now() + WAIT_LIMIT;
-    while !path.exists() {
-        if Instant::now() >= deadline {
-            panic!("timed out waiting for {label}: {}", path.display());
-        }
-        thread::sleep(Duration::from_millis(10));
-    }
-}
-
-/// What:
 /// Finds the bottom-most row holding fish's prompt marker and prompt character.
-/// `snapshot` is borrowed; `usize` is its zero-based row index.
+/// `snapshot` is borrowed;
+/// `usize` is its zero-based row index.
 /// Why:
 /// Fish leaves older prompts above the current one on the screen,
 /// so the current prompt is the last matching row.
@@ -288,7 +266,8 @@ fn fish_prompt_row(snapshot: &ScreenSnapshot) -> usize {
     }
 }
 
-/// A slow result appears in its segment's place as each result arrives, while the prompt row stays intact.
+/// A slow result appears in its segment's place as each result arrives,
+/// while the prompt row stays intact.
 #[test]
 fn segments_land_in_their_places_as_their_results_arrive() {
     // `scratch` owns this test's disposable home, folders and repository.
@@ -321,8 +300,8 @@ fn segments_land_in_their_places_as_their_results_arrive() {
     let mut session: ScreenSession = start_fish_with_hook(&scratch, 160);
     get_prompt_with_slow_segments(&mut session, &scratch);
     // Both slow stand-ins are running before either result is triggered.
-    wait_for_file("second slow segment started", &started_second);
-    wait_for_file("first slow segment started", &started_first);
+    session.wait_for_file("second slow segment started", &started_second, WAIT_LIMIT);
+    session.wait_for_file("first slow segment started", &started_first, WAIT_LIMIT);
     // `before_trigger` is the screen before either result arrives.
     let before_trigger: ScreenSnapshot = session.snapshot();
     let prompt_row: usize = fish_prompt_row(&before_trigger);
@@ -475,7 +454,7 @@ fn prompt_row_and_typed_text_stay_intact_while_results_arrive() {
     // `session` is the live fish with the hook loaded.
     let mut session: ScreenSession = start_fish_with_hook(&scratch, 120);
     get_prompt_with_slow_segments(&mut session, &scratch);
-    wait_for_file("slow segment started", &started);
+    session.wait_for_file("slow segment started", &started, WAIT_LIMIT);
     // Type a line without Enter so fish's line editor holds typed text on the prompt row.
     session.send("echo kept");
     // `typed_screen` is the screen after fish echoed the typed text and placed the cursor after it.
@@ -571,7 +550,8 @@ fn prompt_row_and_typed_text_stay_intact_while_results_arrive() {
     let _output: Vec<u8> = session.finish();
 }
 
-/// When a result adds a prompt row, fish redraws the prompt and moves the typed text down one row.
+/// When a result adds a prompt row,
+/// fish redraws the prompt and moves the typed text down one row.
 #[test]
 fn a_grown_prompt_moves_the_typed_text_down() {
     // `scratch` owns this test's disposable home and folders.
@@ -598,7 +578,7 @@ fn a_grown_prompt_moves_the_typed_text_down() {
     // `session` is the live fish with the hook loaded.
     let mut session: ScreenSession = start_fish_with_hook(&scratch, 120);
     get_prompt_with_slow_segments(&mut session, &scratch);
-    wait_for_file("grow segment started", &started);
+    session.wait_for_file("grow segment started", &started, WAIT_LIMIT);
     // Type a line without Enter so fish holds typed text on the prompt row before the prompt grows.
     session.send("echo kept");
     // `typed_screen` is the screen after fish echoed the typed text and placed the cursor after it.
@@ -691,7 +671,8 @@ fn a_grown_prompt_moves_the_typed_text_down() {
     let _output: Vec<u8> = session.finish();
 }
 
-/// After a command starts, a late slow result paints no row and leaves the screen unchanged.
+/// After a command starts,
+/// a late slow result paints no row and leaves the screen unchanged.
 #[test]
 fn no_row_changes_after_a_command_starts() {
     // `scratch` owns this test's disposable home, folders and environment.
@@ -727,13 +708,13 @@ fn no_row_changes_after_a_command_starts() {
     // `session` is the live fish with the hook loaded.
     let mut session: ScreenSession = start_fish_with_hook(&scratch, 120);
     get_prompt_with_slow_segments(&mut session, &scratch);
-    wait_for_file("slow segment started", &started);
+    session.wait_for_file("slow segment started", &started, WAIT_LIMIT);
     // `prompt_row_before` is the prompt row's index before the command is typed.
     let before_command: ScreenSnapshot = session.snapshot();
     let prompt_row_before: usize = fish_prompt_row(&before_command);
     // Type a short command that prints nothing and waits for the release file.
     session.send_line(WAITING_COMMAND_PROGRAM);
-    wait_for_file("waiting command started", &command_started);
+    session.wait_for_file("waiting command started", &command_started, WAIT_LIMIT);
     // `command_running` is the screen while the command is held with no output.
     let command_running: ScreenSnapshot =
         session.wait_for_screen("waiting command running", WAIT_LIMIT, |screen| {
@@ -833,7 +814,7 @@ fn hostile_text_in_a_segment_value_shows_as_visible_names_and_never_acts() {
     // `session` is the live fish with the hook loaded on a wide terminal so the value fits one row.
     let mut session: ScreenSession = start_fish_with_hook(&scratch, 300);
     get_prompt_with_slow_segments(&mut session, &scratch);
-    wait_for_file("hostile segment started", &started);
+    session.wait_for_file("hostile segment started", &started, WAIT_LIMIT);
     // `before_result` is the screen and cursor before the hostile value arrives.
     let before_result: ScreenSnapshot = session.snapshot();
     let prompt_row: usize = fish_prompt_row(&before_result);
@@ -926,7 +907,8 @@ fn hostile_text_in_a_segment_value_shows_as_visible_names_and_never_acts() {
     let _output: Vec<u8> = session.finish();
 }
 
-/// A failed Google Cloud account rewrite shows stars of the account's length, never the address.
+/// A failed Google Cloud account rewrite shows stars of the account's length,
+/// never the address.
 #[test]
 fn a_failed_account_rewrite_shows_stars_of_the_same_length() {
     // `scratch` owns this test's disposable home, folders and environment.
@@ -1036,5 +1018,94 @@ fn a_failed_account_rewrite_shows_stars_of_the_same_length() {
         "the prompt row must stay intact: {:?}",
         after_result.rows[prompt_row]
     );
+    let _output: Vec<u8> = session.finish();
+}
+
+/// A finished slow segment shows bright on fish once the prompt settles,
+/// and the worker still ends.
+#[test]
+fn a_finished_result_shows_bright_once_the_prompt_settles() {
+    // `scratch` owns this test's disposable home, folders and runtime folder.
+    let scratch: ScreenReadingScratch = ScreenReadingScratch::new("fish-bright-result");
+    // `started` and `trigger` control the one slow segment's result.
+    let started: PathBuf = scratch.root().join("bright-started");
+    let trigger: PathBuf = scratch.root().join("bright-trigger");
+    // `run` is the JSON command array for the slow segment.
+    let run: String = slow_segment_run_json(&started, &trigger, "SEG-BRIGHT");
+    // `config` draws the slow segment above the prompt row.
+    let config: String = format!(
+        r#"{{
+  "lines": [
+    {{"start": ["folder", "slow"], "end": []}},
+    {{"start": ["shell", "character"], "end": []}}
+  ],
+  "segments": {{
+    "slow": {{"when-folder-has": ["slow-marker"], "run": {run}}}
+  }}
+}}"#
+    );
+    scratch.write_configuration(&config);
+    // `session` is the live fish with the hook loaded.
+    let mut session: ScreenSession = start_fish_with_hook(&scratch, 120);
+    get_prompt_with_slow_segments(&mut session, &scratch);
+    session.wait_for_file("slow segment started", &started, WAIT_LIMIT);
+    // `before_result` is the screen before the slow result arrives.
+    let before_result: ScreenSnapshot = session.snapshot();
+    // `prompt_row` is the current prompt row; `folder_row` is the segment row directly above it.
+    let prompt_row: usize = fish_prompt_row(&before_result);
+    let folder_row: usize = prompt_row - 1;
+    assert!(
+        !before_result.rows[folder_row].contains("SEG-BRIGHT"),
+        "the slow segment has no value before the result; screen:\n{}",
+        before_result.text()
+    );
+    // Trigger the slow result.
+    scratch.write_file(&trigger, "go");
+    // `after_result` waits until the fresh result text lands on the segment row.
+    let _after_result: ScreenSnapshot = session.wait_for_screen(
+        "slow result on the segment row",
+        WAIT_LIMIT,
+        |screen| {
+            // `result_on_segment_row` asks whether the segment row shows the fresh result.
+            let result_on_segment_row: bool = screen.rows.get(folder_row).is_some_and(|row| {
+                return row.contains(WORK_FOLDER_NAME) && row.contains("SEG-BRIGHT");
+            });
+            return result_on_segment_row;
+        },
+    );
+    // Let the prompt settle for a moment: the worker may remove the results folder after repainting.
+    let calm_until: Instant = Instant::now() + Duration::from_millis(500);
+    while Instant::now() < calm_until {
+        session.collect_for(Duration::from_millis(50));
+    }
+    // `settled` is the screen after the prompt settled.
+    let settled: ScreenSnapshot = session.snapshot();
+    assert!(
+        settled.rows[folder_row].contains(WORK_FOLDER_NAME)
+            && settled.rows[folder_row].contains("SEG-BRIGHT"),
+        "the finished result must stay on the segment row; screen:\n{}",
+        settled.text()
+    );
+    assert!(
+        !session.row_is_dimmed(folder_row),
+        "the finished result must show bright, not as the dimmed kept last value: {:?}",
+        settled.rows[folder_row]
+    );
+    // `runtime_deadline` bounds the wait for the worker to end and remove its folder and pipe.
+    let runtime_deadline: Instant = Instant::now() + WAIT_LIMIT;
+    loop {
+        // `runtime_empty` asks whether the worker removed its results folder and liveness pipe.
+        let runtime_empty: bool = fs::read_dir(scratch.runtime())
+            .expect("list fixture runtime folder")
+            .next()
+            .is_none();
+        if runtime_empty {
+            break;
+        }
+        if Instant::now() >= runtime_deadline {
+            panic!("runtime folder still holds entries after the settled prompt");
+        }
+        thread::sleep(Duration::from_millis(10));
+    }
     let _output: Vec<u8> = session.finish();
 }

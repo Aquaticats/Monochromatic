@@ -345,6 +345,129 @@ fn compile_rewrite_for_segment(
 }
 
 /// What:
+/// Says whether a compiled rewrite matches representative texts and leaves every one unchanged.
+/// Why:
+/// A rewrite that matches the account but changes nothing shows the whole address,
+/// so preparation treats it like a rewrite that cannot run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function rewriteChangesNothing(rewrite: CompiledRewrite): boolean
+/// ```
+fn rewrite_changes_nothing(rewrite: &CompiledRewrite) -> bool {
+    // What:
+    // `[&str; 16]` is a fixed-length array of borrowed texts;
+    // its siblings `Vec<&str>` and `&[&str; 16]` are growable and borrowed.
+    // Why:
+    // These samples cover empty text, short and long texts, digits, punctuation and Unicode.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const probes = ['', 'a', ...];
+    // ```
+    let probes: [&str; 16] = [
+        "",
+        "a",
+        "z",
+        "ab",
+        "abc",
+        "xyz",
+        "ABC",
+        "0",
+        "123",
+        "12345",
+        "foo",
+        "person@example.com",
+        "user.name+tag@example.org",
+        "éàü",
+        "😀",
+        "line\nline",
+    ];
+    // What:
+    // `matched_one` remembers whether the pattern matched any probe.
+    // Why:
+    // A pattern that matched none of the samples gives no evidence that it changes nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let matchedOne = false;
+    // ```
+    let mut matched_one: bool = false;
+    for probe in probes {
+        if rewrite.replace.is_match(probe) {
+            matched_one = true;
+        }
+        // What:
+        // `rewrite.apply(probe)` returns the owned rewritten text for this probe.
+        // Why:
+        // A single changed sample proves the rewrite can mask something.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const rewritten = rewrite.apply(probe);
+        // ```
+        let rewritten: String = rewrite.apply(probe);
+        if rewritten.as_str() != probe {
+            return false;
+        }
+    }
+    // What:
+    // `simplified` collects letters and punctuation from the pattern without regex syntax.
+    // Why:
+    // A literal pattern such as `^person@example\.com$` needs a probe built from its own text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let simplified = '';
+    // ```
+    let mut simplified: String = String::new();
+    for character in rewrite.replace_text.chars() {
+        if matches!(
+            character,
+            '^' | '$' | '\\' | '(' | ')' | '[' | ']' | '{' | '}' | '|' | '?' | '*' | '+' | '.'
+        ) {
+            continue;
+        }
+        simplified.push(character);
+    }
+    // What:
+    // `simplified.as_str()` lends the built probe to the pattern and rewrite.
+    // Why:
+    // The probe is owned here and the rewrite borrows it for one call.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const simplifiedText = simplified;
+    // ```
+    let simplified_text: &str = simplified.as_str();
+    if rewrite.replace.is_match(simplified_text) {
+        matched_one = true;
+    }
+    let simplified_rewritten: String = rewrite.apply(simplified_text);
+    if simplified_rewritten.as_str() != simplified_text {
+        return false;
+    }
+    // What:
+    // `pattern_text` lends the written pattern as a probe of its own.
+    // Why:
+    // Some patterns match their own spelling when the regex syntax is literal text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const patternText = rewrite.replaceText;
+    // ```
+    let pattern_text: &str = rewrite.replace_text.as_str();
+    if rewrite.replace.is_match(pattern_text) {
+        matched_one = true;
+    }
+    let pattern_rewritten: String = rewrite.apply(pattern_text);
+    if pattern_rewritten.as_str() != pattern_text {
+        return false;
+    }
+    return matched_one;
+}
+
+/// What:
 /// Turns one written switch list into entries with the `!` taken off.
 /// Why:
 /// The worker needs the name and whether its presence turns the segment off.
@@ -601,6 +724,7 @@ pub fn prepare_configuration(
     // ```
     let mut prepared_segments: BTreeMap<String, SegmentSettings> = BTreeMap::new();
     let mut gcloud_account_rewrite: Option<CompiledRewrite> = None;
+    let mut gcloud_account_rewrite_changes_nothing: bool = false;
     let mut gcloud_unmasked: bool = false;
     let mut gcloud_rewrite_source: PathBuf = PathBuf::from(SHIPPED_DEFAULT_NAME);
     for (segment_name, segment_written) in segments {
@@ -679,7 +803,15 @@ pub fn prepare_configuration(
             if let Some(compiled) = &compiled_rewrite
                 && compiled.value.as_deref() == Some(GCLOUD_ACCOUNT_VALUE)
             {
-                gcloud_account_rewrite = Some(compiled.clone());
+                // What:
+                // `rewrite_changes_nothing(compiled)` tests whether the rewrite leaves every sample unchanged.
+                // Why:
+                // Such a rewrite cannot mask, so the account falls back to stars with a notice.
+                if rewrite_changes_nothing(compiled) {
+                    gcloud_account_rewrite_changes_nothing = true;
+                } else {
+                    gcloud_account_rewrite = Some(compiled.clone());
+                }
             }
         }
         // What:
@@ -813,6 +945,24 @@ pub fn prepare_configuration(
         // return { kind: 'unmasked' };
         // ```
         AccountMasking::Unmasked
+    } else if gcloud_account_rewrite_changes_nothing {
+        notices.push(Notice {
+            path: gcloud_rewrite_source,
+            rule: Some(segment_rule("gcloud")),
+            message: String::from(
+                "account masking cannot run: rewrite matches but changes nothing",
+            ),
+        });
+        // What:
+        // `AccountMasking::FailClosed` is the variant that shows only stars.
+        // Why:
+        // A rewrite that leaves the account unchanged would show the whole address.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { kind: 'fail-closed' };
+        // ```
+        AccountMasking::FailClosed
     } else {
         // What:
         // `match` on `gcloud_account_rewrite` picks the compiled rewrite when there is one.
