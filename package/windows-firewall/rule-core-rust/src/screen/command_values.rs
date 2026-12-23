@@ -35,9 +35,11 @@ use crate::rule::{
     Rule,
 };
 /// What:
-///     `crate::windows_path::WindowsPath` is this crate's case-insensitive Windows path text.
+///     `crate::windows_path::WindowsPath` is one Windows path stored as text whose equality ignores letter case.
 /// Why:
-///     Setup names the program folder it uses and later checks.
+///     `SetupStep::PutPrograms`,
+///     `ReplacePrograms` and `PutOnPath` carry the folder path setup names,
+///     and `SetupHolds` carries the folder path it later checks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

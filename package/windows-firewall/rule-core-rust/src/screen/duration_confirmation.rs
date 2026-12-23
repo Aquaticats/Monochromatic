@@ -24,9 +24,11 @@ use crate::rule::{
     Target,
 };
 /// What:
-///     `crate::screen::Screen` is the screen value this builder returns.
+///     `crate::screen::Screen` is the screen value this builder returns:
+///     its lines and the shared `y` question.
 /// Why:
-///     The confirmation is lines plus the shared `y` question.
+///     The duration confirmation names the rule and both durations
+///     and returns one `Screen` whose question the command loop reads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -54,9 +56,11 @@ use crate::screen::command_values::OwnDurationChange;
 /// ```
 use crate::screen::layout::Line;
 /// What:
-///     `crate::screen::question::confirmation_question` builds the `y` or Enter question.
+///     `crate::screen::question::confirmation_question` builds the `y` or Enter question
+///     with the shared confirmation meanings.
 /// Why:
-///     A duration change confirms with the same words as every other change.
+///     Changing a duration asks with the same words as every other change,
+///     and Enter alone leaves the duration as it was.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

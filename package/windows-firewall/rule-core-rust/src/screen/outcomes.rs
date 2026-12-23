@@ -37,13 +37,16 @@ use crate::rule::Action;
 /// ```
 use crate::screen::Screen;
 /// What:
-///     `crate::screen::layout::{ Emphasis, Line, Screen, Span }` are the screen structure and layout pieces.
+///     `crate::screen::layout::{ Emphasis, Line, Span }`:
+///     `Line` is one logical screen line,
+///     `Span` one text run and `Emphasis` its style such as done or warning.
 /// Why:
-///     Outcome screens are lines of emphasised spans with no question.
+///     Each outcome screen is built from lines of spans,
+///     and a completed change or a failure carries its own emphasis.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Emphasis, Line, Screen, Span } from './layout.ts';
+/// import { Emphasis, Line, Span } from './layout.ts';
 /// ```
 use crate::screen::layout::{
     Emphasis,

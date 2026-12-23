@@ -12,7 +12,8 @@
 //! ```
 
 /// What:
-///     `crate::rule::{ Expiry, Target }` are the stored answer's end and target kind.
+///     `crate::rule::Expiry` is the stored end of an answer and `Target` its program,
+///     folder or port target.
 /// Why:
 ///     The group heading reads the expiry kind,
 ///     and each compact row reads the full path and any limit of its target.
@@ -21,18 +22,17 @@
 /// ```ts
 /// import { Expiry, Target } from '../rule.ts';
 /// ```
-/// What:
-///     `crate::rule::Target` is the stored answer's target kind.
-/// Why:
-///     Each compact row reads the full path and any limit of its target.
 use crate::rule::{
     Expiry,
     Target,
 };
 /// What:
-///     `crate::screen::layout::{ Emphasis, Line, Span }` build heading and row lines before wrapping.
+///     `crate::screen::layout::{ Emphasis, Line, Span }`:
+///     `Line` is one logical screen line,
+///     `Span` one text run and `Emphasis` its style such as heading or name.
 /// Why:
-///     The group uses the same emphasised span layout as every other screen.
+///     The group heading and every compact row are built from styled spans
+///     so they wrap and colour like the rest of the rules list.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

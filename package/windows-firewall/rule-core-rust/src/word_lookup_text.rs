@@ -13,9 +13,10 @@
 //! ```
 
 /// What:
-///     `crate::windows_path::WindowsPath` is this crate's case-insensitive Windows path text.
+///     `crate::windows_path::WindowsPath` is one Windows path stored as text whose equality ignores letter case.
 /// Why:
-///     File names and extensions are read from Windows paths.
+///     The spelling checks read file names and extensions from a `WindowsPath`
+///     and compare product or program names without regard to letter case.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

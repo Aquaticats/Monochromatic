@@ -28,9 +28,11 @@ use crate::rule::{
     Networks,
 };
 /// What:
-///     `crate::screen::Screen` is the screen value these builders return.
+///     `crate::screen::Screen` is the screen value these builders return:
+///     its lines and at most one question.
 /// Why:
-///     A confirmation screen is lines plus its question at the end.
+///     The change confirmation and the managed-rule refusal each return one `Screen`
+///     with the question only on the confirmation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -38,20 +40,22 @@ use crate::rule::{
 /// ```
 use crate::screen::Screen;
 /// What:
-///     `crate::screen::layout::{ Line, Screen }` are the screen structure and layout pieces.
+///     `crate::screen::layout::Line` is one logical screen line built from spans.
 /// Why:
-///     These screens are lines plus a question at the end.
+///     The confirmation and the refusal each build their sentences as `Line` values
+///     before the `Screen` wraps them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { Line } from './layout.ts';
-/// import { Screen } from './screen.ts';
 /// ```
 use crate::screen::layout::Line;
 /// What:
-///     `crate::screen::question::confirmation_question` builds the `y` or Enter question.
+///     `crate::screen::question::confirmation_question` builds the `y` or Enter question
+///     with the shared confirmation meanings.
 /// Why:
-///     The rule-change confirmation uses the shared confirmation meanings.
+///     A rule change asks before changing anything,
+///     and its question uses the same `y` and Enter meanings as every other change.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

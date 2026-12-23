@@ -17,9 +17,11 @@
 //! ```
 
 /// What:
-///     `crate::screen::Screen` is the screen value these builders return.
+///     `crate::screen::Screen` is the screen value these builders return:
+///     its lines and at most one question.
 /// Why:
-///     Each builder returns lines and an optional question without printing.
+///     Each command-state builder returns lines without a question through the shared screen value,
+///     never printing itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -27,9 +29,10 @@
 /// ```
 use crate::screen::Screen;
 /// What:
-///     `crate::screen::layout::{ Line, Span }` build lines with emphasised spans.
+///     `crate::screen::layout::Line` is one logical screen line and `Span` one text run inside it.
 /// Why:
-///     Commands on these screens carry command emphasis and paths stay whole.
+///     Each state becomes one or more lines,
+///     and the still-searching path stays whole in an unbreakable span.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -40,9 +43,11 @@ use crate::screen::layout::{
     Span,
 };
 /// What:
-///     `crate::screen::rows::program_display_name` names a program the way every row does.
+///     `crate::screen::rows::program_display_name` names a program the way every row does:
+///     its product name when known and its file name otherwise.
 /// Why:
-///     The still-refused screen names the allowed program by product or file name.
+///     The still-refused and blocked-waiting screens name the program
+///     they are talking about by that same display name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -50,11 +55,12 @@ use crate::screen::layout::{
 /// ```
 use crate::screen::rows::program_display_name;
 /// What:
-///     `crate::screen::stopped::command_line` builds a line with one command to type.
+///     `crate::screen::stopped::command_line` builds one screen line whose command words are styled
+///     as something the person can type.
 /// Why:
 ///     These screens point to `wfwc`,
-///     `wfwc setup`,
-///     `wfwc rules` or `--yes`.
+///     `wfwc rules` or `--yes`,
+///     and the typed words carry the shared command emphasis.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -62,26 +68,26 @@ use crate::screen::rows::program_display_name;
 /// ```
 use crate::screen::stopped::command_line;
 /// What:
-///     `crate::screen::text::{ program_file_name?, sanitize_external }` makes external names safe.
+///     `crate::screen::text::format_plural` speaks a count with its singular or plural noun
+///     and `sanitize_external` escapes control characters in outside text.
 /// Why:
-///     Rule names and typed words come from outside and must stay on one line.
+///     Progress counts stay grammatical,
+///     and rule names and typed words from outside must stay on one screen line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { sanitizeExternal } from './text.ts';
+/// import { formatPlural, sanitizeExternal } from './text.ts';
 /// ```
-/// What:
-///     `crate::screen::text::{ format_plural, sanitize_external }` speak counts and escape external text.
-/// Why:
-///     Progress counts and typed words stay grammatical and safe on screen.
 use crate::screen::text::{
     format_plural,
     sanitize_external,
 };
 /// What:
-///     `crate::windows_path::WindowsPath` is this crate's case-insensitive Windows path text.
+///     `crate::windows_path::WindowsPath` is one Windows path stored as text whose equality ignores letter case,
+///     where a plain `String` would treat `C:\Games` and `c:\games` as different.
 /// Why:
-///     The still-searching screen shows the folder path whole.
+///     The still-searching screen shows the folder path text whole
+///     and the open-port conflict screen reads its file name from the same path type.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -89,9 +95,11 @@ use crate::screen::text::{
 /// ```
 use crate::windows_path::WindowsPath;
 /// What:
-///     `crate::word_lookup_types::ProgramMatch` is one program found by the lookup.
+///     `crate::word_lookup_types::ProgramMatch` is one program the lookup found,
+///     with its path,
+///     product name and signer.
 /// Why:
-///     The still-refused screen names the program that stays blocked.
+///     The still-refused screen and the open-port blocked-program screen name the program that stays blocked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -110,6 +118,9 @@ use crate::word_lookup_types::ProgramMatch;
 /// function stillSearchingScreen(path: WindowsPath): Screen
 /// ```
 pub fn still_searching_screen(path: &WindowsPath) -> Screen {
+    // What: `Vec::from([...])` builds an owned list from a fixed array of spans;
+    //       `Span::unbreakable` marks text that must never wrap and `path.as_str()` lends the path text.
+    // Why: The folder path stays whole on one line even in a narrow terminal.
     let spans: Vec<Span> = Vec::from([
         Span::plain("  Still searching "),
         Span::unbreakable(path.as_str()),
@@ -117,6 +128,7 @@ pub fn still_searching_screen(path: &WindowsPath) -> Screen {
     ]);
     let line: Line = Line::new(spans);
     let lines: Vec<Line> = Vec::from([line]);
+    // `None` is the absent variant of `Option`: this screen has no question.
     return Screen::new(lines, None);
 }
 
@@ -130,6 +142,10 @@ pub fn still_searching_screen(path: &WindowsPath) -> Screen {
 /// function stillSearchingFoundScreen(found: number): Screen
 /// ```
 pub fn still_searching_found_screen(found: u32) -> Screen {
+    // What: `usize::try_from(found)` turns the count into the index width `usize`,
+    //       returning a `Result`; `.unwrap_or(usize::MAX)` replaces a failure with the largest index.
+    // Why: A count wider than this platform's `usize` cannot occur,
+    //      and the fallback keeps the function total instead of panicking.
     let found_text: String = format_plural(
         usize::try_from(found).unwrap_or(usize::MAX),
         "program",
@@ -190,12 +206,14 @@ pub fn allowed_but_refused_screen(
     blocking_rule_name: &str,
 ) -> Screen {
     let name: String = program_display_name(program);
+    // `sanitize_external` returns a new owned `String` with outside text made safe.
     let rule_text: String = sanitize_external(blocking_rule_name);
     let lines: Vec<Line> = Vec::from([
         Line::plain(&format!("  {name} was allowed, but it is still refused.")),
         Line::plain(&format!(
             "  A rule named \"{rule_text}\" blocks it, and Windows lets a block win over an allow."
         )),
+        // `&format!(...)` builds an owned `String` and borrows it for the call's `&str` parameter.
         command_line(
             "  To find that rule:  ",
             &format!("wfwc rules {rule_text}"),
@@ -386,6 +404,9 @@ pub fn open_port_blocked_program_screen(
 /// function openPortConflictScreen(program: WindowsPath): Screen
 /// ```
 pub fn open_port_conflict_screen(program: &WindowsPath) -> Screen {
+    // What: `match` on `file_name()` picks the last path part when there is one;
+    //       `Some(text)` is the present variant and `None` falls back to the whole path.
+    // Why: A path ending in a separator still needs a name to show.
     let file_name: String = match program.file_name() {
         Some(text) => sanitize_external(text),
         None => sanitize_external(program.as_str()),

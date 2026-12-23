@@ -72,9 +72,13 @@ use crate::screen::values::{
     StoppedList,
 };
 /// What:
-///     `crate::screen::{ Emphasis, Line, Screen, Span }` are the screen structure and layout pieces.
+///     `crate::screen` re-exports screen construction values:
+///     `Screen` is the finished screen,
+///     `Line` one logical screen line,
+///     `Span` one text run and `Emphasis` its style.
 /// Why:
-///     Every screen here is a list of emphasised spans plus an optional question.
+///     Every stopped-list and lookup screen here is built from lines of spans
+///     and returned as one `Screen` with its optional question.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -87,9 +91,10 @@ use crate::screen::{
     Span,
 };
 /// What:
-///     `crate::windows_path::WindowsPath` is this crate's case-insensitive Windows path text.
+///     `crate::windows_path::WindowsPath` is one Windows path stored as text whose equality ignores letter case.
 /// Why:
-///     Missing-path and not-a-program screens show the path the person typed.
+///     The missing-path and not-a-program screens show the path the person typed,
+///     and the stopped list reads each program's path through its `WindowsPath`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -16,9 +16,10 @@
 //! ```
 
 /// What:
-///     `crate::screen::takeover_refusals::warning_line` builds the emphasised warning heading.
+///     `crate::screen::takeover_refusals::warning_line` builds one warning-styled heading line.
 /// Why:
-///     Failure and not-built screens start with one warning line.
+///     The failure and not-built screens in this file start with one warning line,
+///     so their first word carries the warning emphasis.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -26,9 +27,12 @@
 /// ```
 use super::takeover_refusals::warning_line;
 /// What:
-///     `crate::screen::Screen` is the screen value these builders return.
+///     `crate::screen::Screen` is the screen value these builders return:
+///     its lines and no question.
 /// Why:
-///     These outcome screens return lines without a question.
+///     Each take-over outcome screen reports a finished or refused state
+///     and asks nothing,
+///     so the `Screen` carries `None` as its question.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -36,9 +40,10 @@ use super::takeover_refusals::warning_line;
 /// ```
 use crate::screen::Screen;
 /// What:
-///     `crate::screen::layout::Line` builds one logical screen line from spans.
+///     `crate::screen::layout::Line` is one logical screen line built from text runs.
 /// Why:
-///     Every outcome line uses the shared wrapping and sanitizing path.
+///     Every outcome sentence and warning heading is a `Line`,
+///     so it wraps and sanitizes like every other screen line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

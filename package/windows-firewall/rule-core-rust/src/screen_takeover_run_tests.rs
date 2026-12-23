@@ -1,15 +1,47 @@
 //! Controls for the screens and progress lines of running the take-over.
 
-/// Builders and fixture parsers shared by the screen test files.
+/// What:
+///     `super::fixture_support` holds the shared builders and fixture parsers:
+///     `assert_screen_matches_section` and `rendered_block` compare a screen with testdata.
+/// Why:
+///     Each control here builds take-over screens and compares their whole text
+///     with a further-screens fixture section.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { assertScreenMatchesSection, renderedBlock } from './fixture_support.ts';
+/// ```
 use super::fixture_support::*;
-/// Everything visible through the screen module.
+/// What:
+///     `super::*` is the `screen` module itself:
+///     its `Screen` value and every `takeover_*`,
+///     `setup_step_progress_screen` and run-value name this file imports.
+/// Why:
+///     The controls call the take-over screen builders and compare the `Screen` they return
+///     through the same module a command uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as screen from './screen.ts';
+/// ```
 use super::*;
-/// The progress line and state types the screens read.
+/// What:
+///     `crate::takeover_progress::TakeoverProgressLine` is one parsed progress line
+///     and `TakeoverProgressState` the state that reads those lines in order.
+/// Why:
+///     The controls build progress lines and drive the state to check
+///     which progress and still-working screen each line produces.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TakeoverProgressLine, TakeoverProgressState } from '../takeover_progress.ts';
+/// ```
 use crate::takeover_progress::{
     TakeoverProgressLine,
     TakeoverProgressState,
 };
 
+/// An older installed `wfwc` plan with known counts for the end and failure screens.
 fn plan_before() -> OlderTakeover {
     return OlderTakeover {
         trusted: true,
@@ -26,24 +58,32 @@ fn plan_before() -> OlderTakeover {
     };
 }
 
+/// One progress line the service would have written,
+/// built directly for the screen controls.
 fn line(
     what: &str,
     count: usize,
     of: usize,
 ) -> TakeoverProgressLine {
     return TakeoverProgressLine {
+        // `.to_string()` copies the borrowed word into the owned `String` the line stores.
         what: what.to_string(),
         count,
         of,
     };
 }
 
+/// The start screen and every phase's numbered progress screen match the fixture file.
 #[test]
 fn starting_line_and_each_phase_count_match_the_file() {
+    // `&takeover_starting_screen()` borrows the returned screen read-only for the comparison.
     assert_screen_matches_section(
         &takeover_starting_screen(),
         "Taking the older version's place, starting",
     );
+    // What: `Vec::from([...])` makes an owned list from a fixed array;
+    //       `(&str, usize, &str)` is a tuple of the phase word, step number and section name.
+    // Why: Every phase is checked against its own fixture section in one loop.
     let phases: Vec<(&str, usize, &str)> = Vec::from([
         ("prepared", 1, "Taking the older version's place, prepared"),
         ("staged", 2, "Taking the older version's place, staged"),
@@ -70,13 +110,19 @@ fn starting_line_and_each_phase_count_match_the_file() {
         ),
         ("done", 8, "Taking the older version's place, done phase"),
     ]);
+    // Destructuring the tuple gives the three fields of each phase entry.
     for (what, step, section) in phases {
         let event: TakeoverProgressLine = line(what, step, 8);
+        // What: `.expect("a phase screen")` unwraps an `Option<Screen>`;
+        //       on `Some` it returns the screen, on `None` the test stops with this message.
+        // Why: The builder returns no screen for a non-progress word, so the test asserts one exists.
         let screen: Screen = takeover_progress_screen(&event, false).expect("a phase screen");
         assert_screen_matches_section(&screen, section);
     }
 }
 
+/// Moving,
+/// adding and taking away rules each produce their own progress screen.
 #[test]
 fn rule_progress_lines_match_the_file() {
     let start: Screen =
@@ -93,6 +139,8 @@ fn rule_progress_lines_match_the_file() {
     );
 }
 
+/// While rolling back,
+/// every progress line uses the "putting back" wording.
 #[test]
 fn rollback_progress_lines_use_the_way_back_words() {
     let back: Screen =
@@ -121,6 +169,8 @@ fn rollback_progress_lines_use_the_way_back_words() {
     );
 }
 
+/// A still-working screen names the last progress line,
+/// or says starting when there is none.
 #[test]
 fn still_working_lines_name_the_last_thing_or_starting() {
     let moving: TakeoverProgressLine = line("added", 1200, 1906);
@@ -136,6 +186,7 @@ fn still_working_lines_name_the_last_thing_or_starting() {
     );
 }
 
+/// A setup step run during take-over reuses the setup step label.
 #[test]
 fn another_setup_step_names_what_setup_does() {
     let step: SetupStep = SetupStep::SwitchOnRecording;
@@ -146,12 +197,15 @@ fn another_setup_step_names_what_setup_does() {
     );
 }
 
+/// The end screen names what was kept,
+/// what was left alone and what the person types next.
 #[test]
 fn the_end_screen_names_what_is_kept_left_alone_and_what_to_type() {
     let screen: Screen = takeover_done_screen(&plan_before());
     assert_screen_matches_section(&screen, "Taking the older version's place, at the end");
 }
 
+/// A failed take-over says what failed and what state the older version is in.
 #[test]
 fn failed_screens_say_what_failed_and_how_the_older_version_stands() {
     let running: TakeoverFailureReport = TakeoverFailureReport {
@@ -210,6 +264,8 @@ fn failed_screens_say_what_failed_and_how_the_older_version_stands() {
     );
 }
 
+/// A changed plan,
+/// a changed service program and an interruption each produce their own screen.
 #[test]
 fn refusal_and_interruption_screens_match_the_file() {
     assert_screen_matches_section(
@@ -230,6 +286,7 @@ fn refusal_and_interruption_screens_match_the_file() {
     );
 }
 
+/// The failure sentence names the last progress word when there is one.
 #[test]
 fn failure_phrase_names_the_last_progress_word() {
     assert_eq!(
@@ -254,8 +311,10 @@ fn failure_phrase_names_the_last_progress_word() {
     );
 }
 
+/// The progress state notices rollback words and remembers the last line for heartbeats.
 #[test]
 fn progress_state_tracks_rollback_and_keeps_the_last_line() {
+    // `mut` allows changing the variable after it is created.
     let mut state: TakeoverProgressState = TakeoverProgressState::new();
     assert_eq!(
         rendered_block(&state.heartbeat()),

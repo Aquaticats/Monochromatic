@@ -30,9 +30,11 @@ use crate::rule::{
     Target,
 };
 /// What:
-///     `crate::screen::Screen` is the screen value these builders return.
+///     `crate::screen::Screen` is the screen value these builders return:
+///     its lines and the choice or port question at the end.
 /// Why:
-///     A rule-change screen is lines plus its question at the end.
+///     Own-rule and other-rule change screens each return one `Screen`
+///     so the command loop reads the answer from it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -40,15 +42,14 @@ use crate::rule::{
 /// ```
 use crate::screen::Screen;
 /// What:
-///     `crate::screen::layout::{ Line, Screen, Span }` are the screen structure and layout pieces.
+///     `crate::screen::layout::Line` is one logical screen line and `Span` one text run inside it.
 /// Why:
-///     These screens are lines of spans plus a question at the end,
-///     and own-rule paths stay unbreakable spans.
+///     These change screens build lines of spans,
+///     and an own-rule path stays whole in an unbreakable `Span`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { Line, Span } from './layout.ts';
-/// import { Screen } from './screen.ts';
 /// ```
 use crate::screen::layout::{
     Line,

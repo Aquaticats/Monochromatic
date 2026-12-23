@@ -30,10 +30,10 @@ use crate::update_following::{
     follows_update,
 };
 /// What:
-///     `crate::windows_path::WindowsPath` is this crate's case-insensitive Windows path text.
+///     `crate::windows_path::WindowsPath` is one Windows path stored as text whose equality ignores letter case.
 /// Why:
-///     Source paths,
-///     existing paths and result paths all compare without regard to letter case.
+///     The resolver matches a typed or found path against source paths and existing paths,
+///     so `C:\Apps\Ace.exe` and `c:\apps\ace.exe` must name the same file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

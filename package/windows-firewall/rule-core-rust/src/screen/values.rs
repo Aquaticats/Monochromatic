@@ -45,9 +45,12 @@ use crate::rule::{
     Rule,
 };
 /// What:
-///     `crate::windows_path::WindowsPath` is this crate's case-insensitive Windows path text.
+///     `crate::windows_path::WindowsPath` is one Windows path stored as text whose equality ignores letter case.
 /// Why:
-///     Screens show paths and folders that came from Windows records.
+///     A stopped entry,
+///     a rule entry,
+///     a blocked folder and an undo record each carry the Windows path from the stored or live record
+///     so its screen prints the original spelling.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

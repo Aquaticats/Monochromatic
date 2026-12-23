@@ -49,9 +49,10 @@ use crate::screen::text::{
 /// ```
 use crate::screen::values::StoppedEntry;
 /// What:
-///     `crate::windows_path::WindowsPath` is this crate's case-insensitive Windows path text.
+///     `crate::windows_path::WindowsPath` is one Windows path stored as text whose equality ignores letter case.
 /// Why:
-///     A program's file name and full path come from its Windows path text.
+///     `stopped_rows` and `choice_rows_with_status` read the file name and full path
+///     of each program from its `WindowsPath` in `ProgramMatch`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -26,9 +26,10 @@
 /// ```
 use crate::rule::Action;
 /// What:
-///     `crate::screen::Screen` is the screen value these builders return.
+///     `crate::screen::Screen` is the screen value these builders return:
+///     its lines and at most one confirmation question.
 /// Why:
-///     A confirmation screen is lines plus its question at the end.
+///     Each confirmation or conflict in this file ends in one screen value with its question at the end.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -36,13 +37,16 @@ use crate::rule::Action;
 /// ```
 use crate::screen::Screen;
 /// What:
-///     `crate::screen::layout::{ Emphasis, Line, Screen, Span }` are the screen structure and layout pieces.
+///     `crate::screen::layout::{ Emphasis, Line, Span }`:
+///     `Line` is one logical screen line,
+///     `Span` one text run inside it and `Emphasis` the style such as command or warning.
 /// Why:
-///     Confirmation screens are lines of emphasised spans plus a question at the end.
+///     Each confirmation or conflict line is built from spans,
+///     heading runs carry heading emphasis and commands carry command emphasis.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Emphasis, Line, Screen, Span } from './layout.ts';
+/// import { Emphasis, Line, Span } from './layout.ts';
 /// ```
 use crate::screen::layout::{
     Emphasis,
@@ -65,16 +69,16 @@ use crate::screen::question::{
     confirmation_question,
 };
 /// What:
-///     `crate::screen::rows` writes aligned words for paths,
-///     program names and conflict limits.
+///     `crate::screen::rows` helpers:
+///     `program_display_name` and `program_file_name` name a program,
+///     `sanitized_path` escapes a path and `waiting_program_display_name` names a waiting program.
 /// Why:
-///     Confirmation and conflict screens use the same safe path and name wording as lists.
+///     Confirmation screens name the program and show its full path safely,
+///     and the conflict screens name the waiting program the same way the lists do.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { programDisplayName, programFileName, sanitizedPath } from './rows.ts';
-/// import { ruleChoiceDescription } from './rule_choices.ts';
-/// import { blockedWhereText, ruleLimitConflictText } from './rule_rows.ts';
+/// import { programDisplayName, programFileName, sanitizedPath, waitingProgramDisplayName } from './rows.ts';
 /// ```
 use crate::screen::rows::{
     program_display_name,
@@ -107,9 +111,16 @@ use crate::screen::rule_rows::{
 /// ```
 use crate::screen::stopped::command_line;
 /// What:
-///     `crate::screen::text::sanitize_external` escapes external text.
+///     `crate::screen::text::sanitize_external` escapes control characters in text
+///     that came from outside this program.
 /// Why:
-///     Rule names come from Windows and must stay safe on screen.
+///     Rule names and paths come from Windows,
+///     and a hostile name must not fake a line or change the screen's colour.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { sanitizeExternal } from './text.ts';
+/// ```
 use crate::screen::text::sanitize_external;
 /// What:
 ///     `crate::screen::values` holds every change value these screens take.

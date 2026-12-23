@@ -16,25 +16,40 @@
 //! ```
 
 /// What:
-///     `layout::wrap` breaks lines at spaces and keeps unbreakable paths whole.
+///     `mod wrap` declares the sibling file holding the line-breaking logic:
+///     it breaks lines at spaces and keeps unbreakable paths whole.
 /// Why:
 ///     Wrapping is its own file so the layout module stays within the line budget.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as wrap from './wrap.ts';
+/// ```
 mod wrap;
 
 /// What:
-///     `crate::screen::text::sanitize_external` makes text from other programs safe for one line.
+///     `crate::screen::text::display_width` counts the terminal columns a piece of text uses,
+///     counting wide characters as two and ignoring colour escape codes.
 /// Why:
-///     Every span cleans any control character before it can reach a screen.
+///     Wrapping and column alignment measure text by displayed width,
+///     not by bytes or characters.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { displayWidth } from './text.ts';
+/// ```
+use crate::screen::text::display_width;
+/// What:
+///     `crate::screen::text::sanitize_external` escapes control characters in text
+///     that came from outside this program.
+/// Why:
+///     Every span strips control characters out of its text before the line can reach a terminal,
+///     so an outside name cannot redraw the screen.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { sanitizeExternal } from './text.ts';
 /// ```
-use crate::screen::text::display_width;
-/// What:
-///     `crate::screen::text` supplies text helpers.
-/// Why:
-///     Layout measures display columns with the shared width function.
 use crate::screen::text::sanitize_external;
 
 /// What:
@@ -44,7 +59,7 @@ use crate::screen::text::sanitize_external;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MIN_SCREEN_WIDTH = 60;
+/// const MIN_SCREEN_WIDTH = 40;
 /// const MAX_SCREEN_WIDTH = 90;
 /// ```
 pub const MIN_SCREEN_WIDTH: usize = 40;

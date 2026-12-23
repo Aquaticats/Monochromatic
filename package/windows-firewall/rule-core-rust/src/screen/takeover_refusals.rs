@@ -13,9 +13,11 @@
 //! ```
 
 /// What:
-///     `crate::screen::takeover_alerts::classify_takeover_alerts` turns raw messages into alerts.
+///     `crate::screen::takeover_alerts::classify_takeover_alerts` groups the raw planner messages
+///     into the plain problem kinds these screens show.
 /// Why:
-///     The screens never show raw words from the service program.
+///     The refusal and unreadable screens never show raw words from the service program,
+///     only the classified alert kinds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -23,9 +25,11 @@
 /// ```
 use super::takeover_alerts::classify_takeover_alerts;
 /// What:
-///     `crate::screen::Screen` is the screen value these builders return.
+///     `crate::screen::Screen` is the screen value these builders return:
+///     its lines and no question.
 /// Why:
-///     Refusal and unreadable screens return lines without a question.
+///     A refused plan and an unreadable part stop before any question,
+///     so the returned `Screen` carries `None` as its question.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
