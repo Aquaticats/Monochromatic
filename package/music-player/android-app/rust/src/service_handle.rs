@@ -1,4 +1,15 @@
-//! Request queueing methods on the Android true-peak service handle.
+//! Opening,
+//! folder-lock reporting and startable request queueing on the Android true-peak service handle.
+//!
+//! What:
+//! These methods extend `TruePeakService` with spawning the actor thread,
+//! reporting a finished folder's early locks,
+//! queueing the end of an unseen walk,
+//! queueing the player's startable-track message,
+//! and the test-only actor hold.
+//! Why:
+//! The handle owns the shared queue and spawns the actor that applies those requests;
+//! the other request queueing methods live in `service_handle_requests.rs`.
 
 /// Import the bounded reply channel primitives.
 use std::sync::mpsc;
@@ -11,7 +22,6 @@ use std::thread;
 
 /// Import shared encrypted peak-cache types and the gain table from `truepeak-core`.
 use truepeak_core::{
-    Decision,
     GainsOfTracksHeldInMemory,
     KeystoreAnswer,
     PrivacyCacheListed,
@@ -19,21 +29,15 @@ use truepeak_core::{
 /// Import the whole-MB to byte budget conversion shared with the actor's limit message.
 use crate::service_memory_limit::memory_limit_budget;
 
-/// Import the registered view payload type.
-use crate::service_views::ViewPayload;
 /// Import the quiet keystore source the actor asks on worker threads.
 use crate::service_keystore::KeystoreSource;
 /// Import the queue and request types owned by the parent module.
 use super::{
     FolderLockReport,
-    Forget,
-    Mutation,
     Read,
-    SelectedOpenState,
     SharedQueues,
     StartableRequest,
     TruePeakService,
-    Write,
 };
 
 /// Compare two reported row lists by every listed field,
@@ -58,7 +62,8 @@ fn same_rows(
     return true;
 }
 
-/// Queue reads and mutations for the actor thread.
+/// Open,
+/// folder-lock report and startable request queueing on the service handle.
 impl TruePeakService {
     /// Spawn the actor thread for `cache_root` with one already answered keystore result.
     pub(crate) fn open(
@@ -203,12 +208,16 @@ impl TruePeakService {
         // const same = guard.folderLocks.find(q => q.folder === report.folder && sameRows(q.files, report.files));
         // if (same) Object.assign(same, report); else guard.folderLocks.push(report);
         // ```
-        if let Some(existing) = guard
-            .folder_locks
-            .iter_mut()
-            .find(|queued| return queued.folder == report.folder && same_rows(&queued.files, &report.files))
-        {
-            *existing = report;
+        let mut matching: Option<usize> = None;
+        for index in 0..guard.folder_locks.len() {
+            let queued = &guard.folder_locks[index];
+            if queued.folder == report.folder && same_rows(&queued.files, &report.files) {
+                matching = Some(index);
+                break;
+            }
+        }
+        if let Some(index) = matching {
+            guard.folder_locks[index] = report;
         } else {
             guard.folder_locks.push_back(report);
         }
@@ -320,238 +329,5 @@ impl TruePeakService {
         }
         let _ = started_rx.recv();
         return release_tx;
-    }
-
-    /// Register one view and attempt unlock with its locks through its descriptor opener.
-    pub(crate) fn register_view(
-        &self,
-        payload: ViewPayload,
-    ) -> bool {
-        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        {
-            let mut guard = self
-                .shared
-                .state
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if !guard.open {
-                return false;
-            }
-            guard.reads.push_back(Read::RegisterView {
-                payload,
-                reply: reply_tx,
-            });
-            self.shared.wake.notify_one();
-        }
-        return reply_rx.recv().unwrap_or(false);
-    }
-
-    /// Append locks for one view after its lookups and return how many records were written.
-    pub(crate) fn finish_view(
-        &self,
-        unit: String,
-    ) -> u64 {
-        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        {
-            let mut guard = self
-                .shared
-                .state
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if !guard.open {
-                return 0;
-            }
-            guard.writes.push_back(Mutation::FinishView {
-                unit,
-                reply: reply_tx,
-            });
-            self.shared.wake.notify_one();
-        }
-        return reply_rx.recv().unwrap_or(0);
-    }
-
-    /// Look up one track's cached decision without decoding.
-    pub(crate) fn get(
-        &self,
-        unit: String,
-        listed: PrivacyCacheListed,
-    ) -> Option<Decision> {
-        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        {
-            let mut guard = self
-                .shared
-                .state
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if !guard.open {
-                return None;
-            }
-            guard.reads.push_back(Read::Get {
-                unit,
-                listed,
-                reply: reply_tx,
-            });
-            self.shared.wake.notify_one();
-        }
-        return reply_rx.recv().ok().flatten();
-    }
-
-    /// Queue a decision write (fire-and-forget when `wait` is false).
-    pub(crate) fn put(
-        &self,
-        unit: String,
-        listed: PrivacyCacheListed,
-        content_id: u128,
-        decision: Decision,
-        wait: bool,
-    ) {
-        let (applied_tx, applied_rx) = if wait {
-            let (tx, rx) = mpsc::sync_channel(1);
-            (Some(tx), Some(rx))
-        } else {
-            (None, None)
-        };
-        {
-            let mut guard = self
-                .shared
-                .state
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if !guard.open {
-                return;
-            }
-            guard.writes.push_back(Mutation::Write(Write {
-                unit,
-                listed,
-                content_id,
-                decision,
-                applied: applied_tx,
-            }));
-            self.shared.wake.notify_one();
-        }
-        if let Some(rx) = applied_rx {
-            let _ = rx.recv();
-        }
-    }
-
-    /// Write a `Forgotten` tombstone for a track so the next resolve re-measures it.
-    pub(crate) fn forget(
-        &self,
-        unit: String,
-        listed: PrivacyCacheListed,
-        content_id: u128,
-    ) -> bool {
-        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        {
-            let mut guard = self
-                .shared
-                .state
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if !guard.open {
-                return false;
-            }
-            guard.writes.push_back(Mutation::Forget(Forget {
-                unit,
-                listed,
-                content_id,
-                reply: reply_tx,
-            }));
-            self.shared.wake.notify_one();
-        }
-        return reply_rx.recv().unwrap_or(false);
-    }
-
-    /// Seal selected-track bytes under the working generation's secret.
-    pub(crate) fn seal_selected(
-        &self,
-        plaintext: Vec<u8>,
-    ) -> Option<Vec<u8>> {
-        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        {
-            let mut guard = self
-                .shared
-                .state
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if !guard.open {
-                return None;
-            }
-            guard.reads.push_back(Read::SealSelected {
-                plaintext,
-                reply: reply_tx,
-            });
-            self.shared.wake.notify_one();
-        }
-        return reply_rx.recv().ok().flatten();
-    }
-
-    /// Open sealed selected-track bytes,
-    /// waiting for the cache to unlock or the keystore to settle when `wait_for_unlock` is true.
-    pub(crate) fn open_selected(
-        &self,
-        sealed: Vec<u8>,
-        wait_for_unlock: bool,
-    ) -> SelectedOpenState {
-        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        {
-            let mut guard = self
-                .shared
-                .state
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if !guard.open {
-                return SelectedOpenState::Locked;
-            }
-            guard.reads.push_back(Read::OpenSelected {
-                sealed,
-                wait_for_unlock,
-                reply: reply_tx,
-            });
-            self.shared.wake.notify_one();
-        }
-        return reply_rx
-            .recv()
-            .unwrap_or(SelectedOpenState::Locked);
-    }
-
-    /// Block the calling worker until the cache unlocks or the keystore settles locked.
-    pub(crate) fn await_unlocked(&self) -> bool {
-        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        {
-            let mut guard = self
-                .shared
-                .state
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if !guard.open {
-                return false;
-            }
-            guard.reads.push_back(Read::AwaitUnlocked {
-                reply: reply_tx,
-            });
-            self.shared.wake.notify_one();
-        }
-        return reply_rx.recv().unwrap_or(false);
-    }
-
-    /// Drain queued mutations and flush all unsaved records to disk.
-    pub(crate) fn flush(&self) {
-        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        {
-            let mut guard = self
-                .shared
-                .state
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if !guard.open {
-                return;
-            }
-            guard.reads.push_back(Read::Flush {
-                reply: reply_tx,
-            });
-            self.shared.wake.notify_one();
-        }
-        let _ = reply_rx.recv();
     }
 }
