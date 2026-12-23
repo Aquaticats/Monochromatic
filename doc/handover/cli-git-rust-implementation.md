@@ -103,39 +103,18 @@ Still open:
     the rule in `monochromatic-git-policy-cli.config.jsonc`,
     and one sentence in `README.md` that a commit with `-p`,
     `-i` or `--include` can be refused when a rule has the severity `error`.
-- **[Issue 7138](https://github.com/Aquaticats/Monochromatic/issues/7138)**
-  on `fix/git-policy-cli-compare-an-interrupted-add-with-a-fresh-copy`
-  ([plan](../planning/cli-git-what-to-keep-when-a-zfs-add-stops-before-the-pointer-exchange.md)).
-  All parts are together on this branch since 2026-12-23,
-  with the guest recipe that builds once for several machines
-  and the entry for the screen locker's worker (issue 7183).
-  An independent review (Claude Sonnet,
-  2026-12-23) asked whether the branch can delete,
-  overwrite or hide something a person wrote.
-  Every finding that could is repaired,
-  and so are the leftovers of an interrupted comparison
-  and the wait of 30 seconds that every Git command paid while the root handler was silent.
-  Open from that review,
-  for a later release:
-  - an add whose restore made or removed a folder is always kept,
-    which loses nothing;
-  - the root handler's own sweep mounts over files in a slot:
-    repaired on `fix/git-policy-cli-a-mount-never-covers-files-in-the-slot`,
-    which needs a new root handler;
-  - the wait for a slot record in `add_proof_recovery_slot_cleanup.rs` still takes 30 seconds
-    when the root store cannot be read.
-
-  The way to the release:
-  the last checks of the branch,
-  one whole guest run on its final state
-  (the ordinary arms on a rented machine and the power cuts on libvirt side by side:
-  Google Cloud machines cannot be power-cycled),
-  the release,
-  its installation,
-  and a new measurement of a worktree's creation.
-  The commit `644eddf576b` says "Fixes #7183",
-  so GitHub closes that issue when the branch reaches `main`:
-  open it again until the release is installed and a locked screen keeps no landed worktree.
+- **The root handler's own sweep still mounts over files in a slot.**
+  `fix/git-policy-cli-a-mount-never-covers-files-in-the-slot` repairs it (1,448 tests,
+  both Clippy variants and the linter pass on 2026-12-23);
+  its guest test gets a step in the recipe and a run on a real pool,
+  and then it needs a release and a new root handler.
+  Left over from [issue 7138](https://github.com/Aquaticats/Monochromatic/issues/7138),
+  which loses nothing:
+  an add whose restore made or removed a folder is always kept,
+  and the wait for a slot record in `add_proof_recovery_slot_cleanup.rs` takes 30 seconds when the root store cannot be read.
+- **[Issue 7183](https://github.com/Aquaticats/Monochromatic/issues/7183)** is in release `0.6.1-alpha.137`,
+  installed here since 2026-12-23.
+  It closes when a locked screen was seen to keep no landed worktree.
 - **The default images of `mvm` carry the dev tools**
   ([plan](../planning/mvm-default-images-carry-the-repositorys-dev-tools.md)).
   Every image is on `main`:
