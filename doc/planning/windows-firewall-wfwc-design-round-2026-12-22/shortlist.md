@@ -72,7 +72,7 @@ Given 2026-12-22, after the recordings were shown.
   There is no command for it, and `wfwc` never switches it off.
 - 2026-12-22: "There should be a doctor command."
   Asked whether it only tells or also mends: "Follow what our git wrapper's doctor command does."
-  That one reports and never writes, prints the command that mends a thing and runs none,
+  That one lists every check with its result and the reason, reports and never writes, prints the command that mends a thing and runs none,
   takes no options, and exits 0 when nothing is wrong, 1 when it found something, 2 when it could not check
   (`package/git-policy/cli/SPEC.md`, "Doctor").
 
