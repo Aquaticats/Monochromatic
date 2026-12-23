@@ -204,7 +204,7 @@ await describe({
           },
         },),
         it({
-          name: 'copies the shipped source folder beside the installed build',
+          name: 'copies the shipped source folder and declared workspace dependencies only when asked',
           fn: async () => {
             await using directory = await mkdtempDisposable(
               join(scratchRoot(), 'installed-home-package-source-',),
@@ -248,6 +248,7 @@ await describe({
             await stageInstalledHomePackage({
               cliExecutablePath: cliPath,
               inputDirectory,
+              stagePackageSource: true,
             },);
 
             expect(
@@ -272,6 +273,37 @@ await describe({
                 'index.js',
               ),),
             ).toBe(true,);
+            /**
+             Staged input folder for a package that asked for no source copy.
+             */
+            const inputWithout = join(
+              directory.path,
+              'input-without',
+            );
+            await mkdir(inputWithout, { recursive: true, },);
+            await stageInstalledHomePackage({
+              cliExecutablePath: cliPath,
+              inputDirectory: inputWithout,
+            },);
+            expect(
+              await exists(join(
+                inputWithout,
+                INSTALLED_HOME_DIRECTORY_NAME,
+                'node_modules',
+                'with-sources',
+                'src',
+                'guard.ts',
+              ),),
+            ).toBe(false,);
+            expect(
+              await exists(join(
+                inputWithout,
+                INSTALLED_HOME_DIRECTORY_NAME,
+                'node_modules',
+                'declared-dep',
+                'index.js',
+              ),),
+            ).toBe(false,);
           },
         },),
         it({

@@ -54,6 +54,7 @@ export type ReplayScenarioRequest = {
   readonly environment?: RecordingEnvironment;
   readonly scanOptions?: PrivateDataScanOptions;
   readonly installInHome?: boolean;
+  readonly stagePackageSource?: boolean;
   readonly signal?: AbortSignal;
 };
 
@@ -134,6 +135,7 @@ export async function replayScenarioToCastText(
       stagingDirectory,
       recorderBundlePath: resolve(request.recorderBundlePath,),
       ...request.installInHome === undefined ? {} : { installInHome: request.installInHome, },
+      ...request.stagePackageSource === undefined ? {} : { stagePackageSource: request.stagePackageSource, },
       ...request.signal === undefined ? {} : { signal: request.signal, },
     },);
     if (isAbortSignalAborted(request.signal,)) {

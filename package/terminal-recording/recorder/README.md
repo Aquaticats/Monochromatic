@@ -653,12 +653,14 @@ so adding a package needs no list elsewhere.
 A package whose README tells a person to run it through `node` and declares no
 `bin` in its manifest sets `"installInHome": true`.
 That stages the built entry under the invented home instead of the input bin folder.
-The recorder places the built entry at `node_modules/<package name>/<entry>` in the invented home,
-copies the package's `src` folder beside the build when it has one,
-and copies its runtime dependencies its built files import and the workspace dependencies its manifest declares to the home's `node_modules`.
+The recorder places the built entry at `node_modules/<package name>/<entry>` in the invented home
+and copies its runtime dependencies to the home's `node_modules`.
+When the manifest also sets `"stagePackageSource": true`,
+it copies the package's `src` folder beside the build and stages the workspace dependencies its manifest declares,
+for a package that runs its shipped source at run time.
 A scenario then types the README's built-output command,
 such as `node node_modules/@scope/package/dist/final/node/index.mjs`.
-The matching `record` option is `--install-in-home`.
+The matching `record` options are `--install-in-home` and, with it, `--stage-package-source`.
 
 Replay one package or every package:
 
