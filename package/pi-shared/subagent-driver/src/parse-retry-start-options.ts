@@ -5,15 +5,23 @@
  @module
  */
 
+import { homedir, } from 'node:os';
+import { join, } from 'node:path';
+import {
+  checkRunSettings,
+} from './checking-the-values-of-a-run.ts';
 import {
   type OptionSpecs,
   parseCommandLine,
+  textOfOption,
 } from './parse-command-line-options.ts';
-import { POOL_GATE_OPTION_SPECS, } from './parse-pool-gate-options.ts';
 import {
-  type RequiredOption,
-  requiredSeconds,
-} from './required-option-values.ts';
+  POOL_GATE_OPTION_SPECS,
+} from './parse-pool-gate-options.ts';
+import {
+  DEFAULT_RUNS_FOLDER_IN_HOME,
+  TASK_TIME_LIMIT_NOT_ENFORCED_OPTION,
+} from './run-settings-of-one-run.ts';
 
 /**
  The command's command line, for the error message.
@@ -48,7 +56,17 @@ export const RETRY_START_OPTION_SPECS: OptionSpecs = {
 /**
  This command's own options, which it reads wherever they stand and never hands to the pool gate.
  */
-const OWN_OPTIONS: readonly string[] = Object.keys(RETRY_START_OWN_OPTION_SPECS,);
+const OWN_OPTION_NAMES = Object.keys(RETRY_START_OWN_OPTION_SPECS,);
+/**
+ The words that begin this command's own options.
+ */
+const OWN_OPTION_FLAGS = OWN_OPTION_NAMES.map(function optionFlag(name,) {
+  return `--${name}=`;
+},);
+/**
+ The option prefixes this command reads itself.
+ */
+const OWN_OPTIONS = new Set(OWN_OPTION_FLAGS,);
 
 /**
  A command line the retrying start cannot use.
@@ -74,102 +92,6 @@ export class RetryStartOptionsError extends Error {
  */
 function retryStartOptionsErrorOf(message: string,): Error {
   return new RetryStartOptionsError(message,);
-}
-
-/**
- Describes one option for the readers that refuse it.
-
- @param value - the option's value as the command line read it
-
- @param name - the option's name, without the leading dashes
-
- @returns what a reader of an option needs to refuse it
-
- @example
- ```ts
- const option = optionOf({ value: '60', name: 'deadline-seconds', },);
- ```
- */
-function optionOf({
-  value,
-  name,
-}: {
-  readonly value: unknown;
-  readonly name: string;
-}): RequiredOption {
-  return {
-    value,
-    name,
-    usage: RETRY_START_USAGE,
-    errorOf: retryStartOptionsErrorOf,
-  };
-}
-
-/**
- Reads the value of one of this command's own options.
-
- @param own - this command's words, before the separator
-
- @param name - the option's name, without the leading dashes
-
- @returns the option's text, or nothing when the line does not carry it
-
- @example
- ```ts
- const written = writtenOption({ own: ['--period-seconds=30',], name: 'period-seconds', },);
- ```
- */
-function writtenOption({
-  own,
-  name,
-}: {
-  readonly own: readonly string[];
-  readonly name: string;
-}): { readonly written?: string } {
-  /**
-   The option as it was written.
-   */
-  const written = own.find(function isTheOption(word,) {
-    return word.startsWith(`--${name}=`,);
-  },)
-    ?.slice(`--${name}=`.length,);
-  return (written === undefined) ? {} : { written, };
-}
-
-/**
- Reads a duration this command cannot do without.
-
- @param own - this command's words, before the separator
-
- @param name - the option's name, without the leading dashes
-
- @returns the seconds
-
- @throws RetryStartOptionsError when the option is missing or unusable
-
- @example
- ```ts
- const seconds = requiredOption({ own, name: 'deadline-seconds', },);
- ```
- */
-function requiredOption({
-  own,
-  name,
-}: {
-  readonly own: readonly string[];
-  readonly name: string;
-}): number {
-  /**
-   The option as it was written.
-   */
-  const written = writtenOption({
-    own,
-    name,
-  },);
-  return requiredSeconds(optionOf({
-    value: written.written,
-    name,
-  },),);
 }
 
 /**
@@ -213,7 +135,10 @@ export type RetryStartOptions = {
  ```
  */
 export function parseRetryStartOptions(commandLine: readonly string[],): RetryStartOptions {
-  parseCommandLine({
+  /**
+   What Node's own parser read.
+   */
+  const { values, } = parseCommandLine({
     commandLine: commandLine.filter(function isNoSeparator(word,) {
       return word !== SEPARATOR;
     },),
@@ -224,11 +149,19 @@ export function parseRetryStartOptions(commandLine: readonly string[],): RetrySt
   /**
    This command's own words.
    */
-  const own = commandLine.filter(function isOwnOption(word,) {
-    return OWN_OPTIONS.some(function namesIt(name,) {
-      return word.startsWith(`--${name}=`,);
-    },);
-  },);
+  const own: string[] = [];
+  for (const word of commandLine) {
+    /**
+     The option word before its value.
+     */
+    const flag = word.slice(
+      0,
+      word.indexOf('=',) + 1,
+    );
+    if (OWN_OPTIONS.has(flag,)) {
+      own.push(word,);
+    }
+  }
   /**
    The pool gate's words: every word that is neither this command's nor a separator.
    */
@@ -238,15 +171,61 @@ export function parseRetryStartOptions(commandLine: readonly string[],): RetrySt
   if (words.length === 0) {
     throw retryStartOptionsErrorOf(`no pool gate word was given.\nUsage: ${RETRY_START_USAGE}`,);
   }
+  /**
+   The folder the runs live in, as the command line wrote it.
+   */
+  const runsFolderGiven = textOfOption({
+    values,
+    name: 'runs-folder',
+  },);
+  /**
+   The folder the runs live in, which a resumed run folder is read under.
+   */
+  const runsFolder = (runsFolderGiven === '')
+    ? join(
+      homedir(),
+      ...DEFAULT_RUNS_FOLDER_IN_HOME,
+    )
+    : runsFolderGiven;
+  /**
+   Every value the command reads and checks, handed to the one check: the task time limit is the gate's and launcher's to refuse,
+   and the run's name is required by the gate rather than by this forwarding command.
+   */
+  const checked = checkRunSettings({
+    values: {
+      deadlineSeconds: values['deadline-seconds'],
+      periodSeconds: values['period-seconds'],
+      runsFolder,
+      ...(values.name === undefined ? {} : { name: values.name, }),
+      ...(values.branch === undefined ? {} : { branch: values.branch, }),
+      ...(values.base === undefined ? {} : { base: values.base, }),
+      ...(values.prompt === undefined ? {} : { promptFile: values.prompt, }),
+      ...(values['cpu-percent'] === undefined ? {} : { cpuPercent: values['cpu-percent'], }),
+      ...(values.memory === undefined ? {} : { memory: values.memory, }),
+      ...(values.tasks === undefined ? {} : { taskCount: values.tasks, }),
+      ...(values.wall === undefined ? {} : { wallSeconds: values.wall, }),
+      noEnforceTaskTimeLimit: values[TASK_TIME_LIMIT_NOT_ENFORCED_OPTION],
+      ...(values.run === undefined ? {} : { runNumber: values.run, }),
+      ...(values.session === undefined ? {} : { session: values.session, }),
+      ...(values['session-of'] === undefined ? {} : { sessionOf: values['session-of'], }),
+      ...(values.provider === undefined ? {} : { provider: values.provider, }),
+      ...(values.model === undefined ? {} : { model: values.model, }),
+      ...(values['turn-cap'] === undefined ? {} : { turnCap: values['turn-cap'], }),
+      ...(values['idle-seconds'] === undefined ? {} : { idleSeconds: values['idle-seconds'], }),
+      ...(values['checkout-folder'] === undefined ? {} : { checkoutFolder: values['checkout-folder'], }),
+    },
+    required: [
+      'deadlineSeconds',
+      'periodSeconds',
+      'runsFolder',
+    ],
+    taskLimit: { enforce: false, },
+    errorOf: retryStartOptionsErrorOf,
+    usage: RETRY_START_USAGE,
+  },);
   return {
-    deadlineSeconds: requiredOption({
-      own,
-      name: 'deadline-seconds',
-    },),
-    periodSeconds: requiredOption({
-      own,
-      name: 'period-seconds',
-    },),
+    deadlineSeconds: checked.deadlineSeconds,
+    periodSeconds: checked.periodSeconds,
     words,
   };
 }

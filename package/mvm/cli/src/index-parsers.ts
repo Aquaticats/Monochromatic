@@ -102,7 +102,13 @@ export type MvmArgs =
     | { cmd: 'bakeWindowsDevTools'; }
     | { cmd: 'bakeDevToolsImage'; }
     | { cmd: 'bakeDevToolsTemplate'; }
-    | { cmd: 'update'; }
+    | {
+      cmd: 'update';
+      /**
+       Whether only the images whose source changed are renewed.
+       */
+      onlyWhatChanged: boolean;
+    }
     | {
       cmd: 'destroy';
       name?: string;

@@ -148,3 +148,19 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
+
+# task //package/windows-firewall/windows-service:format:rust:check
+# Workspace: Cargo reads the package in the checkout; it changes no file
+adhoc_tool(
+    name="format.rust.check",
+    runnable="//:cargo",
+    args=["fmt", "--check"],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    timeout=900,
+    log_output=True,
+)
