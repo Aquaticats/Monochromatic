@@ -25280,6 +25280,25 @@ and revert conclusions use index-commit semantics only.
 A commit adds no paths of its own but the dependents of a hand bump,
 and every rewrite a policy made is installed into the worktree by the wrapper after the landing,
 only while the worktree copy still holds the bytes the correction replaced.
+The replacement carries the file's extended attributes,
+access control list,
+owner,
+group and every permission bit the file had,
+the set-user-id,
+set-group-id and sticky bits included,
+is exchanged with the copy through `renameat2(RENAME_EXCHANGE)` on Linux or `renamex_np(RENAME_SWAP)` on
+macOS,
+and is kept only when the file the exchange displaced still has the identity,
+attributes and exact bytes the inspection read;
+an edit saved between the last look and the exchange is exchanged back and kept,
+and reported with the installer's sentence for a kept copy.
+When an attribute this account may not set,
+an owner it may not keep,
+or a filesystem without the exchange stops a replacement,
+the copy stays as the person left it and the commit is never refused for it.
+A write through a descriptor the editor opened before the exchange that arrives after the displaced file
+was read and before its temporary name was removed is lost,
+which is the window every atomic replacement has.
 
 Direct fix admits added paths under the precondition in "Finding and patch validation":
 `HEAD`,

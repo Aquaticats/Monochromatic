@@ -8338,6 +8338,20 @@ and a configuration that does not name a policy behaves exactly as it did before
   After the commit lands,
   each corrected file's working copy changes with the committed bytes
   while it still holds the bytes the correction was made from;
+  the replacement keeps the file's extended attributes,
+  access control list,
+  owner,
+  group and every mode bit,
+  including the set-user-id,
+  set-group-id and sticky bits,
+  is exchanged with the copy in one step,
+  and is kept only when what came out is still the file that was checked,
+  so an edit saved before or during the replacement stays in the working copy;
+  when an attribute the account may not set or a filesystem without the exchange stops it,
+  the copy stays as the person left it and the commit reports it as kept;
+  a write through a descriptor the editor opened before the exchange that arrives after the displaced
+  file was read and before its temporary name was removed is lost,
+  the window every atomic replacement has;
   a partly staged file with an unstaged edit keeps that edit in its working copy,
   and the commit takes the corrected staged bytes.
   A file the linter cannot check is committed as it was typed:

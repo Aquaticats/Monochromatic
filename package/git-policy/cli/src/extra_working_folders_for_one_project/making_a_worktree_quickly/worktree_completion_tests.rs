@@ -1777,3 +1777,533 @@ fn the_installed_bytes_are_the_corrected_ones_and_the_tree_the_index_and_the_cop
 }
 
 //endregion
+
+//region What a replacement keeps and what an editor saves at the seam
+
+/// What:
+///  Give `path` the extended attribute `name` with `value`;
+///  false when the filesystem refuses it.
+/// Why:
+///  A control that plants an attribute must know whether the filesystem can hold one,
+///  so a refusal is reported as a control that did not run rather than as a defect.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const planted = (path, name, value) => { try { setxattrSync(path, name, value); return true } catch { return false } };
+/// ```
+#[cfg(unix)]
+fn set_attribute(
+    path: &Path,
+    name: &[u8],
+    value: &[u8],
+) -> bool {
+    use std::ffi::CString;
+    use std::os::unix::ffi::OsStrExt;
+    let (Ok(name_text), Ok(path_text)) = (
+        CString::new(name),
+        CString::new(path.as_os_str().as_bytes()),
+    ) else {
+        return false;
+    };
+    // SAFETY: both strings are NUL-terminated and outlive the call; `value` holds `value.len()` initialised bytes.
+    let result: libc::c_int = unsafe {
+        libc::lsetxattr(
+            path_text.as_ptr(),
+            name_text.as_ptr(),
+            value.as_ptr().cast(),
+            value.len(),
+            0,
+        )
+    };
+    return result == 0;
+}
+
+/// What:
+///  The value of the extended attribute `name` of `path`,
+///  or nothing when it has none.
+/// Why:
+///  The control reads the person's data back from the same name and by the same rule the replacement uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const attribute = (path, name) => { try { return getxattrSync(path, name) } catch { return undefined } };
+/// ```
+#[cfg(unix)]
+fn attribute(
+    path: &Path,
+    name: &[u8],
+) -> Option<Vec<u8>> {
+    use std::ffi::CString;
+    use std::os::unix::ffi::OsStrExt;
+    let (Ok(name_text), Ok(path_text)) = (
+        CString::new(name),
+        CString::new(path.as_os_str().as_bytes()),
+    ) else {
+        return None;
+    };
+    // SAFETY: a null buffer with size 0 asks the system for the length of the value.
+    let size: isize = unsafe {
+        libc::lgetxattr(
+            path_text.as_ptr(),
+            name_text.as_ptr(),
+            std::ptr::null_mut(),
+            0,
+        )
+    };
+    if size < 0 {
+        return None;
+    }
+    let mut value: Vec<u8> = vec![0; usize::try_from(size).ok()?];
+    // SAFETY: `value` holds `size` writable bytes.
+    let read: isize = unsafe {
+        libc::lgetxattr(
+            path_text.as_ptr(),
+            name_text.as_ptr(),
+            value.as_mut_ptr().cast(),
+            value.len(),
+        )
+    };
+    if read < 0 {
+        return None;
+    }
+    value.truncate(usize::try_from(read).ok()?);
+    return Some(value);
+}
+
+/// What:
+///  An access-control list granting a named account read access,
+///  as the bytes the kernel stores under `system.posix_acl_access`.
+/// Why:
+///  A control that plants an access-control list must build exactly what the kernel checks,
+///  so the replacement is shown to carry a list and not only a user attribute.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const blob = pack('<I', 2) + [[1, 6, -1], [2, 4, 4321], [4, 4, -1], [0x10, 4, -1], [0x20, 0, -1]].map(([tag, perm, id]) => pack('<HHI', tag, perm, id)).join('');
+/// ```
+#[cfg(unix)]
+fn access_list() -> Vec<u8> {
+    let mut blob: Vec<u8> = u32::to_le_bytes(2).to_vec();
+    let entries: [(u16, u16, u32); 5] = [
+        (0x01, 0o6, u32::MAX),
+        (0x02, 0o4, 4321),
+        (0x04, 0o4, u32::MAX),
+        (0x10, 0o4, u32::MAX),
+        (0x20, 0o0, u32::MAX),
+    ];
+    for (tag, permission, identifier) in entries {
+        blob.extend_from_slice(u16::to_le_bytes(tag).as_slice());
+        blob.extend_from_slice(u16::to_le_bytes(permission).as_slice());
+        blob.extend_from_slice(u32::to_le_bytes(identifier).as_slice());
+    }
+    return blob;
+}
+
+/// What:
+///  Change `path`'s group to `gid` without changing its owner.
+/// Why:
+///  The replacement's group is tested against a group the account belongs to and not its effective group.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// chown(path, -1, gid);
+/// ```
+#[cfg(unix)]
+fn change_group(
+    path: &Path,
+    gid: u32,
+) -> bool {
+    use std::ffi::CString;
+    use std::os::unix::ffi::OsStrExt;
+    let path_text: CString = CString::new(path.as_os_str().as_bytes()).expect("path without a NUL");
+    // SAFETY: the path is NUL-terminated and outlives the call.
+    let changed: libc::c_int =
+        unsafe { libc::chown(path_text.as_ptr(), u32::MAX, gid as libc::gid_t) };
+    return changed == 0;
+}
+
+/// What:
+///  A replacement keeps the file's extended attribute,
+///  access-control list,
+///  group and every permission bit including the set-user-id,
+///  set-group-id and sticky bits.
+/// Why:
+///  A file's attributes,
+///  group and special bits are data no commit holds,
+///  and a replacement that dropped them would change who may read or run the file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // plant xattr, ACL, other group and 0o7755; record; install; expect every one of them is on the rewritten copy
+/// ```
+#[cfg(unix)]
+#[test]
+fn replacement_keeps_attributes_access_lists_group_and_special_mode_bits() {
+    use std::os::unix::fs::{
+        MetadataExt,
+        PermissionsExt,
+    };
+    let root: PathBuf = fixture("worktree-completion-kept-metadata");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    let attribute_path: PathBuf = repo.join("attribute.txt");
+    let access_path: PathBuf = repo.join("access.txt");
+    let group_path: PathBuf = repo.join("group.txt");
+    for path in [attribute_path.as_path(), access_path.as_path(), group_path.as_path()] {
+        std::fs::write(path, b"old").expect("original copy");
+    }
+    let draft: &[u8] = b"user.draft";
+    let draft_value: &[u8] = b"only-copy-of-draft";
+    let attribute_planted: bool =
+        set_attribute(attribute_path.as_path(), draft, draft_value);
+    if !attribute_planted {
+        eprintln!(
+            "XATTR CONTROL NOT RUN: this filesystem refuses user extended attributes ({})",
+            std::io::Error::last_os_error()
+        );
+    }
+    let list: Vec<u8> = access_list();
+    let access_planted: bool = set_attribute(
+        access_path.as_path(),
+        b"system.posix_acl_access",
+        list.as_slice(),
+    );
+    if !access_planted {
+        eprintln!(
+            "ACL CONTROL NOT RUN: this filesystem refuses an access-control list ({})",
+            std::io::Error::last_os_error()
+        );
+    }
+    let mut groups: [libc::gid_t; 32] = [0; 32];
+    // SAFETY: `getgroups` writes at most 32 ids into the array the caller owns.
+    let counted: libc::c_int = unsafe { libc::getgroups(32, groups.as_mut_ptr()) };
+    assert!(counted >= 0, "the group list cannot be read");
+    let effective_group: u32 = unsafe { libc::getegid() };
+    let mut other_group: Option<u32> = None;
+    for candidate in groups[..usize::try_from(counted).expect("a count")]
+        .iter()
+        .copied()
+    {
+        if candidate == effective_group {
+            continue;
+        }
+        if change_group(group_path.as_path(), candidate) {
+            other_group = Some(candidate);
+            break;
+        }
+    }
+    let group_planted: bool = match other_group {
+        Some(_gid) => {
+            std::fs::set_permissions(
+                group_path.as_path(),
+                std::fs::Permissions::from_mode(0o7755),
+            )
+            .expect("special bits");
+            true
+        }
+        None => {
+            eprintln!(
+                "GROUP CONTROL NOT RUN: this process belongs to no other group a file of its own can have"
+            );
+            false
+        }
+    };
+    let owner_before: u32 = std::fs::metadata(group_path.as_path())
+        .expect("group metadata")
+        .uid();
+    if group_planted {
+        let planted: std::fs::Metadata =
+            std::fs::metadata(group_path.as_path()).expect("group metadata");
+        assert_eq!(
+            planted.gid(),
+            other_group.expect("the chosen group"),
+            "the fixture file starts in the other group"
+        );
+        assert_eq!(
+            planted.permissions().mode() & 0o7777,
+            0o7755,
+            "the fixture file starts with every permission bit"
+        );
+    }
+    let records: Vec<AddedPath> = vec![
+        record(
+            repo.as_path(),
+            "attribute.txt",
+            b"old",
+            b"new\n",
+            "100644",
+        ),
+        record(
+            repo.as_path(),
+            "access.txt",
+            b"old",
+            b"new\n",
+            "100644",
+        ),
+        record(
+            repo.as_path(),
+            "group.txt",
+            b"old",
+            b"new\n",
+            "100755",
+        ),
+    ];
+    let installed: InstallResult =
+        install_added_worktree_files(repo.as_path(), records.as_slice()).expect("install");
+    assert_eq!(
+        installed.rewritten.len(),
+        records.len(),
+        "every copy is rewritten: {installed:?}"
+    );
+    assert!(
+        installed.conflicted.is_empty(),
+        "no copy conflicts: {installed:?}"
+    );
+    for path in [attribute_path.as_path(), access_path.as_path(), group_path.as_path()] {
+        assert_eq!(
+            std::fs::read(path).expect("rewritten copy"),
+            b"new\n",
+            "{} holds the corrected bytes",
+            path.display()
+        );
+    }
+    if attribute_planted {
+        assert_eq!(
+            attribute(attribute_path.as_path(), draft),
+            Some(draft_value.to_vec()),
+            "the extended attribute survived"
+        );
+    }
+    if access_planted {
+        assert_eq!(
+            attribute(access_path.as_path(), b"system.posix_acl_access"),
+            Some(list),
+            "the access-control list survived"
+        );
+    }
+    if group_planted {
+        let metadata: std::fs::Metadata =
+            std::fs::metadata(group_path.as_path()).expect("group metadata");
+        assert_eq!(
+            metadata.gid(),
+            other_group.expect("the chosen group"),
+            "the replacement kept the file's group"
+        );
+        assert_eq!(
+            metadata.uid(),
+            owner_before,
+            "the replacement kept the file's owner"
+        );
+        assert_eq!(
+            metadata.permissions().mode() & 0o7777,
+            0o7755,
+            "the replacement kept every permission bit"
+        );
+    }
+    remove(root.as_path());
+}
+
+/// What:
+///  An edit saved between the last look and the exchange,
+///  in place or by renaming a new file over the path,
+///  is still there after the install reports the copy kept.
+/// Why:
+///  The commit has already landed,
+///  so no edit may be lost in the seam between the check and the replacement.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // BETWEEN_LAST_LOOK_AND_EXCHANGE = (path) => { writeFileSync(path, edit) }; install(...); expect(readFileSync(path)).toBe(edit)
+/// ```
+#[cfg(unix)]
+#[test]
+fn an_edit_saved_at_the_seam_between_the_last_look_and_the_exchange_survives() {
+    let root: PathBuf = fixture("worktree-completion-seam");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    std::fs::write(repo.join("in-place.txt"), b"old").expect("original in-place copy");
+    std::fs::write(repo.join("renamed.txt"), b"old").expect("original renamed copy");
+    let records: Vec<AddedPath> = vec![
+        record(
+            repo.as_path(),
+            "in-place.txt",
+            b"old",
+            b"new\n",
+            "100644",
+        ),
+        record(
+            repo.as_path(),
+            "renamed.txt",
+            b"old",
+            b"new\n",
+            "100644",
+        ),
+    ];
+    let _before: Vec<String> = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
+    super::BETWEEN_LAST_LOOK_AND_EXCHANGE.with(|hook| {
+        *hook.borrow_mut() = Some(Box::new(move |destination: &Path| {
+            if destination.ends_with("in-place.txt") {
+                std::fs::write(destination, b"an edit at the seam").expect("edit in place");
+            } else if destination.ends_with("renamed.txt") {
+                let beside: PathBuf = destination.with_file_name("rename-editor.tmp");
+                std::fs::write(&beside, b"an edit by rename at the seam").expect("editor temp");
+                std::fs::rename(&beside, destination).expect("editor rename");
+            }
+        }));
+    });
+    let installed: InstallResult =
+        install_added_worktree_files(repo.as_path(), records.as_slice()).expect("install");
+    super::BETWEEN_LAST_LOOK_AND_EXCHANGE.with(|hook| *hook.borrow_mut() = None);
+    let written: String = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written().join("\n");
+    assert_eq!(
+        installed.rewritten,
+        Vec::<Vec<u8>>::new(),
+        "the edited copies are not rewritten: {written}"
+    );
+    assert_eq!(
+        installed.conflicted,
+        vec![b"in-place.txt".to_vec(), b"renamed.txt".to_vec()],
+        "both seam edits are reported as kept: {written}"
+    );
+    assert_eq!(
+        std::fs::read(repo.join("in-place.txt")).expect("in-place copy"),
+        b"an edit at the seam",
+        "the edit written in place at the seam survived: {written}"
+    );
+    assert_eq!(
+        std::fs::read(repo.join("renamed.txt")).expect("renamed copy"),
+        b"an edit by rename at the seam",
+        "the edit renamed over the path at the seam survived: {written}"
+    );
+    for entry in std::fs::read_dir(repo.as_path()).expect("list") {
+        let name: String = entry
+            .expect("entry")
+            .file_name()
+            .to_string_lossy()
+            .into_owned();
+        assert!(!name.starts_with(".cli-git-added-"), "{name}");
+    }
+    remove(root.as_path());
+}
+
+/// What:
+///  A filesystem without the exchange keeps the person's copy untouched
+///  and the install reports it as kept instead of refusing the commit.
+/// Why:
+///  An install that cannot keep its replacement exactly keeps the copy as the person left it,
+///  and the commit has already landed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // refuseExchange = true; install(...); expect(file).toBe('old'); expect(result.conflicted).toEqual(['kept.txt']); expect(warn).toContain('edit was kept')
+/// ```
+#[cfg(unix)]
+#[test]
+fn a_filesystem_without_exchange_keeps_the_copy_and_says_it_was_kept() {
+    let root: PathBuf = fixture("worktree-completion-no-exchange");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    std::fs::write(repo.join("kept.txt"), b"old").expect("original copy");
+    let records: Vec<AddedPath> = vec![record(
+        repo.as_path(),
+        "kept.txt",
+        b"old",
+        b"new\n",
+        "100644",
+    )];
+    let _before: Vec<String> = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
+    super::THE_FILESYSTEM_REFUSES_EXCHANGE.with(|flag| flag.set(true));
+    let installed: InstallResult =
+        install_added_worktree_files(repo.as_path(), records.as_slice()).expect("not refused");
+    super::THE_FILESYSTEM_REFUSES_EXCHANGE.with(|flag| flag.set(false));
+    let written: String = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written().join("\n");
+    assert_eq!(
+        installed.rewritten,
+        Vec::<Vec<u8>>::new(),
+        "nothing was replaced: {written}"
+    );
+    assert_eq!(
+        installed.conflicted,
+        vec![b"kept.txt".to_vec()],
+        "the copy is reported as kept: {written}"
+    );
+    assert_eq!(
+        std::fs::read(repo.join("kept.txt")).expect("kept copy"),
+        b"old",
+        "the copy stays as the person left it"
+    );
+    assert!(
+        written.contains("your edit was kept"),
+        "the wrapper says the copy was kept: {written}"
+    );
+    assert!(written.contains("kept.txt"), "the words name the copy: {written}");
+    for entry in std::fs::read_dir(repo.as_path()).expect("list") {
+        let name: String = entry
+            .expect("entry")
+            .file_name()
+            .to_string_lossy()
+            .into_owned();
+        assert!(!name.starts_with(".cli-git-added-"), "{name}");
+    }
+    remove(root.as_path());
+}
+
+/// What:
+///  An attribute this account may not set keeps the person's copy untouched
+///  and the install reports it as kept instead of refusing the commit.
+/// Why:
+///  Dropping the attribute would delete data no commit holds,
+///  so the replacement is never installed and the copy stays as the person left it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // cannotSetAttribute = true; install(...); expect(file).toBe('old'); expect(result.conflicted).toEqual(['kept.txt']); expect(warn).toContain('edit was kept')
+/// ```
+#[cfg(unix)]
+#[test]
+fn an_attribute_this_account_may_not_set_keeps_the_copy_and_says_it_was_kept() {
+    let root: PathBuf = fixture("worktree-completion-no-attribute");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    std::fs::write(repo.join("kept.txt"), b"old").expect("original copy");
+    let records: Vec<AddedPath> = vec![record(
+        repo.as_path(),
+        "kept.txt",
+        b"old",
+        b"new\n",
+        "100644",
+    )];
+    let _before: Vec<String> = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
+    super::THE_ACCOUNT_CANNOT_SET_AN_ATTRIBUTE.with(|flag| flag.set(true));
+    let installed: InstallResult =
+        install_added_worktree_files(repo.as_path(), records.as_slice()).expect("not refused");
+    super::THE_ACCOUNT_CANNOT_SET_AN_ATTRIBUTE.with(|flag| flag.set(false));
+    let written: String = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written().join("\n");
+    assert_eq!(
+        installed.rewritten,
+        Vec::<Vec<u8>>::new(),
+        "nothing was replaced: {written}"
+    );
+    assert_eq!(
+        installed.conflicted,
+        vec![b"kept.txt".to_vec()],
+        "the copy is reported as kept: {written}"
+    );
+    assert_eq!(
+        std::fs::read(repo.join("kept.txt")).expect("kept copy"),
+        b"old",
+        "the copy stays as the person left it"
+    );
+    assert!(
+        written.contains("your edit was kept"),
+        "the wrapper says the copy was kept: {written}"
+    );
+    assert!(written.contains("kept.txt"), "the words name the copy: {written}");
+    for entry in std::fs::read_dir(repo.as_path()).expect("list") {
+        let name: String = entry
+            .expect("entry")
+            .file_name()
+            .to_string_lossy()
+            .into_owned();
+        assert!(!name.starts_with(".cli-git-added-"), "{name}");
+    }
+    remove(root.as_path());
+}
+
+//endregion
