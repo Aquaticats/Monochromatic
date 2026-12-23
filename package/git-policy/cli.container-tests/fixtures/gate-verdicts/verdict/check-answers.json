@@ -22,10 +22,9 @@
       "input": {
         "files": {
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
-          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    }\n  ]\n}\n",
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-test-unit.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:test.unit\",\n  \"scope\": \"gpc-check-package-git-policy-cli-test-unit-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:test.unit: exit 0\"\n  ]\n}\n",
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-lint-types.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.types\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-types-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.types: exit 0\"\n  ]\n}\n",
-          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-lint-oxlint.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.oxlint\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-oxlint-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.oxlint: exit 0\"\n  ]\n}\n",
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/ended.json": "{\n  \"schemaVersion\": 1,\n  \"status\": 0\n}\n"
         },
         "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
@@ -44,10 +43,6 @@
           {
             "task": "//package/git-policy/cli:lint.types",
             "label": "package-git-policy-cli-lint-types"
-          },
-          {
-            "task": "//package/git-policy/cli:lint.oxlint",
-            "label": "package-git-policy-cli-lint-oxlint"
           }
         ],
         "end": {
@@ -70,14 +65,6 @@
             "lines": [
               "//package/git-policy/cli:lint.types: exit 0"
             ]
-          },
-          {
-            "task": "//package/git-policy/cli:lint.oxlint",
-            "scope": "gpc-check-package-git-policy-cli-lint-oxlint-20261130T101500-0500-token",
-            "passed": true,
-            "lines": [
-              "//package/git-policy/cli:lint.oxlint: exit 0"
-            ]
           }
         ]
       }
@@ -88,7 +75,7 @@
       "input": {
         "files": {
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
-          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n"
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    }\n  ]\n}\n"
         },
         "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
       },
@@ -106,10 +93,6 @@
           {
             "task": "//package/git-policy/cli:lint.types",
             "label": "package-git-policy-cli-lint-types"
-          },
-          {
-            "task": "//package/git-policy/cli:lint.oxlint",
-            "label": "package-git-policy-cli-lint-oxlint"
           }
         ],
         "end": {
@@ -124,7 +107,7 @@
       "input": {
         "files": {
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
-          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    }\n  ]\n}\n",
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-test-unit.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:test.unit\",\n  \"scope\": \"gpc-check-package-git-policy-cli-test-unit-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:test.unit: exit 0\"\n  ]\n}\n",
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-lint-types.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.types\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-types-20261130T101500-0500-token\",\n  \"passed\": false,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.types: exit 2\",\n    \"error TS2322: Type string is not assignable to type number.\"\n  ]\n}\n"
         },
@@ -144,10 +127,6 @@
           {
             "task": "//package/git-policy/cli:lint.types",
             "label": "package-git-policy-cli-lint-types"
-          },
-          {
-            "task": "//package/git-policy/cli:lint.oxlint",
-            "label": "package-git-policy-cli-lint-oxlint"
           }
         ],
         "end": {
@@ -180,7 +159,7 @@
       "input": {
         "files": {
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
-          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    }\n  ]\n}\n",
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/ended.json": "{\n  \"schemaVersion\": 1,\n  \"status\": 2\n}\n"
         },
         "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
@@ -199,10 +178,6 @@
           {
             "task": "//package/git-policy/cli:lint.types",
             "label": "package-git-policy-cli-lint-types"
-          },
-          {
-            "task": "//package/git-policy/cli:lint.oxlint",
-            "label": "package-git-policy-cli-lint-oxlint"
           }
         ],
         "end": {
@@ -218,10 +193,9 @@
       "input": {
         "files": {
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
-          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 99,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 99,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    }\n  ]\n}\n",
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-test-unit.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:test.unit\",\n  \"scope\": \"gpc-check-package-git-policy-cli-test-unit-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:test.unit: exit 0\"\n  ]\n}\n",
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-lint-types.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.types\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-types-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.types: exit 0\"\n  ]\n}\n",
-          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-lint-oxlint.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.oxlint\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-oxlint-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.oxlint: exit 0\"\n  ]\n}\n",
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/ended.json": "{\n  \"schemaVersion\": 1,\n  \"status\": 0\n}\n"
         },
         "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
@@ -240,10 +214,6 @@
           {
             "task": "//package/git-policy/cli:lint.types",
             "label": "package-git-policy-cli-lint-types"
-          },
-          {
-            "task": "//package/git-policy/cli:lint.oxlint",
-            "label": "package-git-policy-cli-lint-oxlint"
           }
         ],
         "end": {
@@ -265,14 +235,6 @@
             "passed": true,
             "lines": [
               "//package/git-policy/cli:lint.types: exit 0"
-            ]
-          },
-          {
-            "task": "//package/git-policy/cli:lint.oxlint",
-            "scope": "gpc-check-package-git-policy-cli-lint-oxlint-20261130T101500-0500-token",
-            "passed": true,
-            "lines": [
-              "//package/git-policy/cli:lint.oxlint: exit 0"
             ]
           }
         ]
@@ -364,10 +326,9 @@
         "files": {
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
           "logs/gpc-gate-b-on-fedcba9876-20261130T110000-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
-          "logs/gpc-gate-b-on-fedcba9876-20261130T110000-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-b-on-fedcba9876-20261130T110000-0500\",\n  \"unit\": \"gpc-gate-b-on-fedcba9876-20261130T110000-0500-ts-checks\",\n  \"commit\": \"fedcba9876\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-b-on-fedcba9876-20261130T110000-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-b-on-fedcba9876-20261130T110000-0500\",\n  \"unit\": \"gpc-gate-b-on-fedcba9876-20261130T110000-0500-ts-checks\",\n  \"commit\": \"fedcba9876\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    }\n  ]\n}\n",
           "logs/gpc-gate-b-on-fedcba9876-20261130T110000-0500-ts-checks/package-git-policy-cli-test-unit.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:test.unit\",\n  \"scope\": \"gpc-check-package-git-policy-cli-test-unit-20261130T110000-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:test.unit: exit 0\"\n  ]\n}\n",
           "logs/gpc-gate-b-on-fedcba9876-20261130T110000-0500-ts-checks/package-git-policy-cli-lint-types.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.types\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-types-20261130T110000-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.types: exit 0\"\n  ]\n}\n",
-          "logs/gpc-gate-b-on-fedcba9876-20261130T110000-0500-ts-checks/package-git-policy-cli-lint-oxlint.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.oxlint\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-oxlint-20261130T110000-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.oxlint: exit 0\"\n  ]\n}\n",
           "logs/gpc-gate-b-on-fedcba9876-20261130T110000-0500-ts-checks/ended.json": "{\n  \"schemaVersion\": 1,\n  \"status\": 0\n}\n"
         },
         "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
@@ -462,7 +423,7 @@
       "input": {
         "files": {
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
-          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n"
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    }\n  ]\n}\n"
         },
         "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
       },
@@ -478,7 +439,7 @@
       "input": {
         "files": {
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
-          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n"
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    }\n  ]\n}\n"
         },
         "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
       },
@@ -494,7 +455,7 @@
       "input": {
         "files": {
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
-          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n"
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    }\n  ]\n}\n"
         },
         "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
       },
@@ -510,7 +471,7 @@
       "input": {
         "files": {
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
-          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n"
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    }\n  ]\n}\n"
         },
         "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
       },
@@ -645,7 +606,7 @@
       "input": {
         "files": {
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
-          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    }\n  ]\n}\n",
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/ended.json": "{\n  \"schemaVersion\": 1,\n  \"status\": 1.5\n}\n"
         },
         "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
@@ -662,7 +623,7 @@
       "input": {
         "files": {
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
-          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    }\n  ]\n}\n",
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/ended.json": "{\n  \"schemaVersion\": 1,\n  \"status\": \"0\"\n}\n"
         },
         "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
@@ -679,7 +640,7 @@
       "input": {
         "files": {
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
-          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    }\n  ]\n}\n",
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/ended.json": "{\"schemaVersion\":1"
         },
         "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
@@ -691,15 +652,14 @@
       }
     },
     {
-      "name": "accepted-all-three-checks-passed",
+      "name": "accepted-all-checks-passed",
       "operation": "check-verdict-lines-of",
       "input": {
         "files": {
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
-          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    }\n  ]\n}\n",
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-test-unit.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:test.unit\",\n  \"scope\": \"gpc-check-package-git-policy-cli-test-unit-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:test.unit: exit 0\"\n  ]\n}\n",
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-lint-types.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.types\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-types-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.types: exit 0\"\n  ]\n}\n",
-          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-lint-oxlint.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.oxlint\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-oxlint-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.oxlint: exit 0\"\n  ]\n}\n",
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/ended.json": "{\n  \"schemaVersion\": 1,\n  \"status\": 0\n}\n"
         },
         "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log",
@@ -707,10 +667,9 @@
       },
       "expected": {
         "lines": [
-          "the TypeScript checks started beside gpc-gate-a-on-0123456789-20261130T101500-0500, run as gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks on 0123456789:",
+          "the Rust checks started beside gpc-gate-a-on-0123456789-20261130T101500-0500, run as gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks on 0123456789:",
           "//package/git-policy/cli:test.unit: passed",
-          "//package/git-policy/cli:lint.types: passed",
-          "//package/git-policy/cli:lint.oxlint: passed"
+          "//package/git-policy/cli:lint.types: passed"
         ],
         "everyCheckPassed": true,
         "unitStillRunningCalls": 0
@@ -722,10 +681,9 @@
       "input": {
         "files": {
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
-          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    }\n  ]\n}\n",
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-test-unit.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:test.unit\",\n  \"scope\": \"gpc-check-package-git-policy-cli-test-unit-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:test.unit: exit 0\"\n  ]\n}\n",
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-lint-types.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.types\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-types-20261130T101500-0500-token\",\n  \"passed\": false,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.types: exit 2\",\n    \"error TS2322: Type string is not assignable to type number.\"\n  ]\n}\n",
-          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-lint-oxlint.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.oxlint\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-oxlint-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.oxlint: exit 0\"\n  ]\n}\n",
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/ended.json": "{\n  \"schemaVersion\": 1,\n  \"status\": 2\n}\n"
         },
         "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log",
@@ -733,12 +691,11 @@
       },
       "expected": {
         "lines": [
-          "the TypeScript checks started beside gpc-gate-a-on-0123456789-20261130T101500-0500, run as gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks on 0123456789:",
+          "the Rust checks started beside gpc-gate-a-on-0123456789-20261130T101500-0500, run as gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks on 0123456789:",
           "//package/git-policy/cli:test.unit: passed",
           "//package/git-policy/cli:lint.types: failed",
           "//package/git-policy/cli:lint.types: exit 2",
-          "error TS2322: Type string is not assignable to type number.",
-          "//package/git-policy/cli:lint.oxlint: passed"
+          "error TS2322: Type string is not assignable to type number."
         ],
         "everyCheckPassed": false,
         "unitStillRunningCalls": 0
@@ -750,19 +707,17 @@
       "input": {
         "files": {
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
-          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n",
-          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-test-unit.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:test.unit\",\n  \"scope\": \"gpc-check-package-git-policy-cli-test-unit-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:test.unit: exit 0\"\n  ]\n}\n",
-          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-lint-types.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.types\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-types-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.types: exit 0\"\n  ]\n}\n"
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-test-unit.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:test.unit\",\n  \"scope\": \"gpc-check-package-git-policy-cli-test-unit-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:test.unit: exit 0\"\n  ]\n}\n"
         },
         "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log",
         "unitStillRunning": true
       },
       "expected": {
         "lines": [
-          "the TypeScript checks started beside gpc-gate-a-on-0123456789-20261130T101500-0500, run as gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks on 0123456789:",
+          "the Rust checks started beside gpc-gate-a-on-0123456789-20261130T101500-0500, run as gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks on 0123456789:",
           "//package/git-policy/cli:test.unit: passed",
-          "//package/git-policy/cli:lint.types: passed",
-          "//package/git-policy/cli:lint.oxlint: still running"
+          "//package/git-policy/cli:lint.types: still running"
         ],
         "everyCheckPassed": false,
         "unitStillRunningCalls": 1
@@ -774,17 +729,16 @@
       "input": {
         "files": {
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
-          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n"
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    }\n  ]\n}\n"
         },
         "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log",
         "unitStillRunning": false
       },
       "expected": {
         "lines": [
-          "the TypeScript checks started beside gpc-gate-a-on-0123456789-20261130T101500-0500, run as gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks on 0123456789:",
+          "the Rust checks started beside gpc-gate-a-on-0123456789-20261130T101500-0500, run as gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks on 0123456789:",
           "//package/git-policy/cli:test.unit: the run gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks is no longer running and left no answer for it",
-          "//package/git-policy/cli:lint.types: the run gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks is no longer running and left no answer for it",
-          "//package/git-policy/cli:lint.oxlint: the run gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks is no longer running and left no answer for it"
+          "//package/git-policy/cli:lint.types: the run gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks is no longer running and left no answer for it"
         ],
         "everyCheckPassed": false,
         "unitStillRunningCalls": 1
@@ -796,7 +750,7 @@
       "input": {
         "files": {
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
-          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    }\n  ]\n}\n",
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/ended.json": "{\n  \"schemaVersion\": 1,\n  \"status\": 2\n}\n"
         },
         "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log",
@@ -804,10 +758,9 @@
       },
       "expected": {
         "lines": [
-          "the TypeScript checks started beside gpc-gate-a-on-0123456789-20261130T101500-0500, run as gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks on 0123456789:",
+          "the Rust checks started beside gpc-gate-a-on-0123456789-20261130T101500-0500, run as gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks on 0123456789:",
           "//package/git-policy/cli:test.unit: the run gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks ended with status 2 and left no answer for it",
-          "//package/git-policy/cli:lint.types: the run gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks ended with status 2 and left no answer for it",
-          "//package/git-policy/cli:lint.oxlint: the run gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks ended with status 2 and left no answer for it"
+          "//package/git-policy/cli:lint.types: the run gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks ended with status 2 and left no answer for it"
         ],
         "everyCheckPassed": false,
         "unitStillRunningCalls": 0
@@ -825,10 +778,9 @@
       },
       "expected": {
         "lines": [
-          "no TypeScript checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.",
+          "no Rust checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.",
           "//package/git-policy/cli:test.unit: was not started",
-          "//package/git-policy/cli:lint.types: was not started",
-          "//package/git-policy/cli:lint.oxlint: was not started"
+          "//package/git-policy/cli:lint.types: was not started"
         ],
         "everyCheckPassed": false,
         "unitStillRunningCalls": 0
@@ -848,7 +800,7 @@
       },
       "expected": {
         "lines": [
-          "the TypeScript checks started beside gpc-gate-a-on-0123456789-20261130T101500-0500, run as gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks on 0123456789:"
+          "the Rust checks started beside gpc-gate-a-on-0123456789-20261130T101500-0500, run as gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks on 0123456789:"
         ],
         "everyCheckPassed": false,
         "unitStillRunningCalls": 0
@@ -861,10 +813,9 @@
         "files": {
           "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
           "logs/gpc-gate-b-on-fedcba9876-20261130T110000-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
-          "logs/gpc-gate-b-on-fedcba9876-20261130T110000-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-b-on-fedcba9876-20261130T110000-0500\",\n  \"unit\": \"gpc-gate-b-on-fedcba9876-20261130T110000-0500-ts-checks\",\n  \"commit\": \"fedcba9876\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-b-on-fedcba9876-20261130T110000-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-b-on-fedcba9876-20261130T110000-0500\",\n  \"unit\": \"gpc-gate-b-on-fedcba9876-20261130T110000-0500-ts-checks\",\n  \"commit\": \"fedcba9876\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    }\n  ]\n}\n",
           "logs/gpc-gate-b-on-fedcba9876-20261130T110000-0500-ts-checks/package-git-policy-cli-test-unit.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:test.unit\",\n  \"scope\": \"gpc-check-package-git-policy-cli-test-unit-20261130T110000-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:test.unit: exit 0\"\n  ]\n}\n",
           "logs/gpc-gate-b-on-fedcba9876-20261130T110000-0500-ts-checks/package-git-policy-cli-lint-types.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.types\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-types-20261130T110000-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.types: exit 0\"\n  ]\n}\n",
-          "logs/gpc-gate-b-on-fedcba9876-20261130T110000-0500-ts-checks/package-git-policy-cli-lint-oxlint.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.oxlint\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-oxlint-20261130T110000-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.oxlint: exit 0\"\n  ]\n}\n",
           "logs/gpc-gate-b-on-fedcba9876-20261130T110000-0500-ts-checks/ended.json": "{\n  \"schemaVersion\": 1,\n  \"status\": 0\n}\n"
         },
         "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log",
@@ -872,10 +823,9 @@
       },
       "expected": {
         "lines": [
-          "no TypeScript checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.",
+          "no Rust checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.",
           "//package/git-policy/cli:test.unit: was not started",
-          "//package/git-policy/cli:lint.types: was not started",
-          "//package/git-policy/cli:lint.oxlint: was not started"
+          "//package/git-policy/cli:lint.types: was not started"
         ],
         "everyCheckPassed": false,
         "unitStillRunningCalls": 0
@@ -896,7 +846,7 @@
       },
       "expected": {
         "lines": [
-          "the TypeScript checks started beside gpc-gate-a-on-0123456789-20261130T101500-0500, run as gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks on 0123456789:",
+          "the Rust checks started beside gpc-gate-a-on-0123456789-20261130T101500-0500, run as gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks on 0123456789:",
           "//package/a:b: failed"
         ],
         "everyCheckPassed": false,
@@ -939,7 +889,7 @@
       }
     },
     {
-      "name": "accepted-written-records-all-three-passed-ended-zero",
+      "name": "accepted-written-records-all-checks-passed-ended-zero",
       "operation": "write-check-records",
       "input": {
         "directory": "out/gate-a-ts-checks",
@@ -949,8 +899,7 @@
         "worktree": "/work/git-policy-cli",
         "tasks": [
           "//package/git-policy/cli:test.unit",
-          "//package/git-policy/cli:lint.types",
-          "//package/git-policy/cli:lint.oxlint"
+          "//package/git-policy/cli:lint.types"
         ],
         "answers": [
           {
@@ -968,14 +917,6 @@
             "lines": [
               "//package/git-policy/cli:lint.types: exit 0"
             ]
-          },
-          {
-            "task": "//package/git-policy/cli:lint.oxlint",
-            "scope": "gpc-check-package-git-policy-cli-lint-oxlint-20261130T101500-0500-token",
-            "passed": true,
-            "lines": [
-              "//package/git-policy/cli:lint.oxlint: exit 0"
-            ]
           }
         ],
         "endedStatus": 0
@@ -983,10 +924,9 @@
       "expected": {
         "files": {
           "ended.json": "{\n  \"schemaVersion\": 1,\n  \"status\": 0\n}\n",
-          "package-git-policy-cli-lint-oxlint.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.oxlint\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-oxlint-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.oxlint: exit 0\"\n  ]\n}\n",
           "package-git-policy-cli-lint-types.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.types\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-types-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.types: exit 0\"\n  ]\n}\n",
           "package-git-policy-cli-test-unit.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:test.unit\",\n  \"scope\": \"gpc-check-package-git-policy-cli-test-unit-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:test.unit: exit 0\"\n  ]\n}\n",
-          "started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n"
+          "started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    }\n  ]\n}\n"
         }
       }
     },
@@ -1001,8 +941,7 @@
         "worktree": "/work/git-policy-cli",
         "tasks": [
           "//package/git-policy/cli:test.unit",
-          "//package/git-policy/cli:lint.types",
-          "//package/git-policy/cli:lint.oxlint"
+          "//package/git-policy/cli:lint.types"
         ],
         "answers": [
           {
@@ -1021,14 +960,6 @@
               "//package/git-policy/cli:lint.types: exit 2",
               "error TS2322: Type string is not assignable to type number."
             ]
-          },
-          {
-            "task": "//package/git-policy/cli:lint.oxlint",
-            "scope": "gpc-check-package-git-policy-cli-lint-oxlint-20261130T101500-0500-token",
-            "passed": true,
-            "lines": [
-              "//package/git-policy/cli:lint.oxlint: exit 0"
-            ]
           }
         ],
         "endedStatus": 2
@@ -1036,10 +967,9 @@
       "expected": {
         "files": {
           "ended.json": "{\n  \"schemaVersion\": 1,\n  \"status\": 2\n}\n",
-          "package-git-policy-cli-lint-oxlint.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.oxlint\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-oxlint-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.oxlint: exit 0\"\n  ]\n}\n",
           "package-git-policy-cli-lint-types.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.types\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-types-20261130T101500-0500-token\",\n  \"passed\": false,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.types: exit 2\",\n    \"error TS2322: Type string is not assignable to type number.\"\n  ]\n}\n",
           "package-git-policy-cli-test-unit.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:test.unit\",\n  \"scope\": \"gpc-check-package-git-policy-cli-test-unit-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:test.unit: exit 0\"\n  ]\n}\n",
-          "started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n"
+          "started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    }\n  ]\n}\n"
         }
       }
     },
@@ -1049,7 +979,7 @@
       "input": {
         "files": {
           "logs/gpc-gate-b-on-fedcba9876-20261130T110000-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
-          "logs/gpc-gate-b-on-fedcba9876-20261130T110000-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-b-on-fedcba9876-20261130T110000-0500\",\n  \"unit\": \"gpc-gate-b-on-fedcba9876-20261130T110000-0500-ts-checks\",\n  \"commit\": \"fedcba9876\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n"
+          "logs/gpc-gate-b-on-fedcba9876-20261130T110000-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-b-on-fedcba9876-20261130T110000-0500\",\n  \"unit\": \"gpc-gate-b-on-fedcba9876-20261130T110000-0500-ts-checks\",\n  \"commit\": \"fedcba9876\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    }\n  ]\n}\n"
         },
         "logPath": "logs/gpc-gate-b-on-fedcba9876-20261130T110000-0500.log"
       },
@@ -1067,10 +997,6 @@
           {
             "task": "//package/git-policy/cli:lint.types",
             "label": "package-git-policy-cli-lint-types"
-          },
-          {
-            "task": "//package/git-policy/cli:lint.oxlint",
-            "label": "package-git-policy-cli-lint-oxlint"
           }
         ],
         "end": {

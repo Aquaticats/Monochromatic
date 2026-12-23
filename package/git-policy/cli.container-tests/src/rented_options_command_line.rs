@@ -43,7 +43,7 @@ pub const DEFAULT_RENTED_GATE_STEP: &str = "gate";
 /// What:
 ///  `DEFAULT_CHECKS_DEADLINE_SECONDS` is the deadline when the line names none.
 /// Why:
-///  The three checks use the task's own default of 900 seconds.
+///  The checks use the task's own default of 900 seconds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -124,7 +124,7 @@ pub enum RentedGateStep {
     /// ```
     Gate,
     /// What:
-    ///  `Checks` runs the three checks on a standing machine.
+    ///  `Checks` runs the checks on a standing machine.
     /// Why:
     ///  It starts no gate and reads none of another run's report.
     ///

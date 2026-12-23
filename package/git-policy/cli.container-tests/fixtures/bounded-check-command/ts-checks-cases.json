@@ -815,7 +815,7 @@
       "expected": {
         "status": 0,
         "timedOut": false,
-        "stdout": "<worktree>: the commit could not be read: no folder at or above it holds a .git, so there is no checkout root to ask git from\n//package/a:lint.types: exit 0\n//package/a:lint.types: the type checker reports no count of the files it checked\n//package/a:lint.types: a build that passes prints one TSFILE line, which listEmittedFiles asks for, naming the build-info file it wrote\n//package/a:lint.types: --extendedDiagnostics is the flag that reports the count as Aggregate Files, and lint.types passes none\n",
+        "stdout": "<worktree>: the commit could not be read: no folder at or above it holds a .git, so there is no checkout root to ask git from\n//package/a:lint.types: exit 0\n//package/a:lint.types: cargo check reports no count of the files it checked\n//package/a:lint.types: a passing cargo check prints a Checking line for each crate it checks and a Finished line naming the profile and its duration\n//package/a:lint.types: cargo check --help lists no flag that reports a count of the files it checked, and lint.types passes only --all-targets --locked --offline\n",
         "stderr": "",
         "starts": [
           [

@@ -42,7 +42,7 @@ fn gate_call_success_prints_report_and_delivers_all_lines() {
     let scratch = scratch_dir("gate-success");
     let log_dir: PathBuf = scratch.path().join("logs");
     let gate_log: String = gate_log_of(0);
-    let checks_log: String = checks_log_of([0, 0, 0]);
+    let checks_log: String = checks_log_of([0, 0]);
     let machine = machine_with_files(gate_log.as_str(), checks_log.as_str());
     let call = call_of(
         &["--prefix", "zb-", "--backend", "libvirt", "gate", "zb-r1"],
@@ -61,7 +61,7 @@ fn gate_call_success_prints_report_and_delivers_all_lines() {
     assert!(console.stdout.iter().any(|line| {
         return line.contains("pid-namespace controls: 4 of 4 passed");
     }));
-    for task in ["test.unit", "lint.types", "lint.oxlint"] {
+    for task in ["test.unit", "lint.types"] {
         assert!(
             console
                 .stdout
@@ -131,7 +131,7 @@ fn gate_call_red_check_ends_one_prints_tail_and_cleans_watch() {
     let scratch = scratch_dir("gate-red");
     let log_dir: PathBuf = scratch.path().join("logs");
     let gate_log: String = gate_log_of(1);
-    let checks_log: String = checks_log_of([1, 0, 0]);
+    let checks_log: String = checks_log_of([1, 0]);
     let machine = machine_with_files(gate_log.as_str(), checks_log.as_str());
     machine.run_statuses.borrow_mut().extend([0, 1]);
     let call = call_of(
@@ -165,7 +165,7 @@ fn gate_call_red_check_ends_one_prints_tail_and_cleans_watch() {
 fn checks_call_prints_only_its_checks_and_reads_no_gate_file() {
     let scratch = scratch_dir("checks");
     let log_dir: PathBuf = scratch.path().join("logs");
-    let checks_log: String = checks_log_of([0, 0, 0]);
+    let checks_log: String = checks_log_of([0, 0]);
     let mut machine = machine_with_files("", checks_log.as_str());
     machine.make_made_now = false;
     let call = call_of(
@@ -177,7 +177,7 @@ fn checks_call_prints_only_its_checks_and_reads_no_gate_file() {
     let mut console = RecordingConsole::new(Vec::new(), 0);
     let status: i32 = remote_gate_main(&machine, &call, &mut console).expect("checks returns");
     assert_eq!(status, 0);
-    for task in ["test.unit", "lint.types", "lint.oxlint"] {
+    for task in ["test.unit", "lint.types"] {
         assert!(
             console
                 .stdout
@@ -216,7 +216,7 @@ fn checks_call_prints_only_its_checks_and_reads_no_gate_file() {
 fn checks_call_red_mark_ends_one() {
     let scratch = scratch_dir("checks-red");
     let log_dir: PathBuf = scratch.path().join("logs");
-    let machine = machine_with_files("", checks_log_of([0, 2, 0]).as_str());
+    let machine = machine_with_files("", checks_log_of([0, 2]).as_str());
     let call = call_of(
         &["--prefix", "zb-", "--backend", "libvirt", "checks", "zb-r1"],
         scratch.path().join("root"),
@@ -245,15 +245,15 @@ fn checks_call_red_mark_ends_one() {
 fn checks_call_with_a_missing_check_mark_ends_one_and_names_it() {
     let scratch = scratch_dir("checks-missing-mark");
     let log_dir: PathBuf = scratch.path().join("logs");
-    // What: `marked_checks_log` holds marks for all three checks at zero.
+    // What: `marked_checks_log` holds marks for every check at zero.
     // Why:  filtering out the lint.types line derives this fixture from the shared helper.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const marked = checksLogOf([0, 0, 0]);
+    // const marked = checksLogOf([0, 0]);
     // ```
-    let marked_checks_log: String = checks_log_of([0, 0, 0]);
-    // What: `checks_log` keeps test.unit and lint.oxlint marks and drops lint.types.
+    let marked_checks_log: String = checks_log_of([0, 0]);
+    // What: `checks_log` keeps the test.unit mark and drops the lint.types mark.
     // Why:  the missing mark is the fault this case names.
     //
     // In TS you'd write (pseudocode):
@@ -280,7 +280,6 @@ fn checks_call_with_a_missing_check_mark_ends_one_and_names_it() {
         "check lint.types: left no answer in the checks' log, so this gate is not green"
     )));
     assert!(console.stdout.contains(&String::from("check test.unit: exit 0")));
-    assert!(console.stdout.contains(&String::from("check lint.oxlint: exit 0")));
 }
 
 /// What:
@@ -298,7 +297,7 @@ fn gate_call_green_gate_with_one_red_check_ends_one_and_prints_report() {
     let scratch = scratch_dir("gate-green-red-check");
     let log_dir: PathBuf = scratch.path().join("logs");
     let gate_log: String = gate_log_of(0);
-    let checks_log: String = checks_log_of([1, 0, 0]);
+    let checks_log: String = checks_log_of([1, 0]);
     let machine = machine_with_files(gate_log.as_str(), checks_log.as_str());
     let call = call_of(
         &["--prefix", "zb-", "--backend", "libvirt", "gate", "zb-r1"],
@@ -313,7 +312,6 @@ fn gate_call_green_gate_with_one_red_check_ends_one_and_prints_report() {
         "check test.unit: exit 1, so this gate is not green"
     )));
     assert!(console.stdout.contains(&String::from("check lint.types: exit 0")));
-    assert!(console.stdout.contains(&String::from("check lint.oxlint: exit 0")));
     assert!(console.stdout.contains(&String::from("gate status: 0")));
     assert!(console.stdout.iter().any(|line| {
         return line.contains("pid-namespace controls: 4 of 4 passed");
@@ -423,7 +421,7 @@ fn gate_green_run_destroys_its_machine() {
     let scratch = scratch_dir("gate-green-destroys");
     let log_dir: PathBuf = scratch.path().join("logs");
     let machine =
-        machine_with_files(gate_log_of(0).as_str(), checks_log_of([0, 0, 0]).as_str());
+        machine_with_files(gate_log_of(0).as_str(), checks_log_of([0, 0]).as_str());
     let call = call_of(
         &["--prefix", "zb-", "--backend", "libvirt", "gate", "zb-r1"],
         scratch.path().join("root"),
@@ -461,7 +459,7 @@ fn gate_red_run_destroys_its_machine() {
     let scratch = scratch_dir("gate-red-destroys");
     let log_dir: PathBuf = scratch.path().join("logs");
     let machine =
-        machine_with_files(gate_log_of(1).as_str(), checks_log_of([1, 0, 0]).as_str());
+        machine_with_files(gate_log_of(1).as_str(), checks_log_of([1, 0]).as_str());
     machine.run_statuses.borrow_mut().extend([0, 1]);
     let call = call_of(
         &["--prefix", "zb-", "--backend", "libvirt", "gate", "zb-r1"],
@@ -495,7 +493,7 @@ fn gate_error_after_the_machine_is_found_destroys_it() {
     let scratch = scratch_dir("gate-error-destroys");
     let log_dir: PathBuf = scratch.path().join("logs");
     let machine =
-        machine_with_files(gate_log_of(0).as_str(), checks_log_of([0, 0, 0]).as_str());
+        machine_with_files(gate_log_of(0).as_str(), checks_log_of([0, 0]).as_str());
     machine.run_statuses.borrow_mut().push_back(1);
     let call = call_of(
         &["--prefix", "zb-", "--backend", "libvirt", "gate", "zb-r1"],
@@ -531,7 +529,7 @@ fn gate_keep_machine_keeps_it_and_says_it_is_billed() {
     let scratch = scratch_dir("gate-keep-machine");
     let log_dir: PathBuf = scratch.path().join("logs");
     let machine =
-        machine_with_files(gate_log_of(0).as_str(), checks_log_of([0, 0, 0]).as_str());
+        machine_with_files(gate_log_of(0).as_str(), checks_log_of([0, 0]).as_str());
     let call = call_of(
         &[
             "--prefix",
@@ -579,7 +577,7 @@ fn gate_failed_log_pull_keeps_machine_and_ends_failing() {
     let scratch = scratch_dir("gate-log-pull-fails");
     let log_dir: PathBuf = scratch.path().join("logs");
     let mut machine =
-        machine_with_files(gate_log_of(0).as_str(), checks_log_of([0, 0, 0]).as_str());
+        machine_with_files(gate_log_of(0).as_str(), checks_log_of([0, 0]).as_str());
     machine.pull_status = Some(1);
     let local_path: String = format!(
         "{}/rented-gate.log",
@@ -627,7 +625,7 @@ fn gate_failed_destroy_keeps_verdict_and_ends_failing() {
     let scratch = scratch_dir("gate-destroy-fails");
     let log_dir: PathBuf = scratch.path().join("logs");
     let mut machine =
-        machine_with_files(gate_log_of(0).as_str(), checks_log_of([0, 0, 0]).as_str());
+        machine_with_files(gate_log_of(0).as_str(), checks_log_of([0, 0]).as_str());
     machine.gate_machine_destroy = GateMachineDestroy::Failed {
         reason: String::from("provider refused the destroy"),
     };
@@ -666,7 +664,7 @@ fn gate_machine_already_gone_counts_as_destroyed() {
     let scratch = scratch_dir("gate-machine-already-gone");
     let log_dir: PathBuf = scratch.path().join("logs");
     let mut machine =
-        machine_with_files(gate_log_of(0).as_str(), checks_log_of([0, 0, 0]).as_str());
+        machine_with_files(gate_log_of(0).as_str(), checks_log_of([0, 0]).as_str());
     machine.gate_machine_destroy = GateMachineDestroy::AlreadyGone;
     let call = call_of(
         &["--prefix", "zb-", "--backend", "libvirt", "gate", "zb-r1"],
@@ -698,7 +696,7 @@ fn gate_machine_already_gone_counts_as_destroyed() {
 fn checks_call_destroys_its_machine() {
     let scratch = scratch_dir("checks-destroys");
     let log_dir: PathBuf = scratch.path().join("logs");
-    let mut machine = machine_with_files("", checks_log_of([0, 0, 0]).as_str());
+    let mut machine = machine_with_files("", checks_log_of([0, 0]).as_str());
     machine.make_made_now = false;
     let call = call_of(
         &["--prefix", "zb-", "--backend", "libvirt", "checks", "zb-r1"],

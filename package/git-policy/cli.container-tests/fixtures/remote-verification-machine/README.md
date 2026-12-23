@@ -82,6 +82,15 @@ host name or absolute scratch path appears in `cases.json`.
   The captured cases here keep refusal paths whose class the shared type
   represents.
 
+## The check list without `lint.oxlint`
+
+On 2026-12-22 the package `package/git-policy/cli` held no TypeScript any more,
+so its task `lint.oxlint` was removed.
+`cases.json` was edited over its parsed JSON, not recaptured:
+the expected gate scripts and checks scripts lost their third check's subshell line,
+and the checks scripts lost the matching `CHECKS-END: lint.oxlint` grep.
+The remaining `test.unit` and `lint.types` text is unchanged.
+
 ## Rust binding
 
 The production binding lives in
