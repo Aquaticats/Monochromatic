@@ -76,18 +76,19 @@ use windows::core::{
 };
 
 /// What:
-///     `RemovalFiles` says whether the running program waits for the next start and what folder stayed.
+///     `RemovalFiles` says where the running program waits for the next start and what folder stayed.
 /// Why:
-///     The done screen and leftovers report honestly where the running program goes.
+///     The done screen names the file left until then,
+///     and leftovers report honestly what stays.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RemovalFiles = { restartPending: boolean; leftovers: string[] };
+/// type RemovalFiles = { restartCopy: string | null; leftovers: string[] };
 /// ```
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct RemovalFiles {
-    /// Whether the running program was moved out and scheduled for the next start.
-    pub restart_pending: bool,
+    /// Where the moved program waits for the next start, when one was moved.
+    pub restart_copy: Option<String>,
     /// Things that stay and why.
     pub leftovers: Vec<String>,
 }
@@ -286,13 +287,12 @@ pub fn remove_install_folder() -> Result<RemovalFiles, String> {
     let moved: bool = move_running_program_out(folder.as_path(), moved_to.as_path())?;
     if moved {
         schedule_delete_at_next_start(moved_to.as_path())?;
-        result.restart_pending = true;
+        result.restart_copy = Some(moved_to.to_string_lossy().into_owned());
     }
     if folder.exists() {
         // `remove_dir_all` deletes every file and subfolder; a failure falls back to scheduling at boot.
         if std::fs::remove_dir_all(folder.as_path()).is_err() {
             schedule_tree_at_next_start(folder.as_path());
-            result.restart_pending = true;
             result.leftovers.push(format!(
                 "The folder {} stays until the PC next starts, because a program in it was still in use.",
                 folder.display()

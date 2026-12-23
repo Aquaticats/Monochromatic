@@ -494,11 +494,12 @@ pub use super::undo_confirmation::undo_confirmation_screen;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { UninstallDecisions, UninstallSummary, uninstallChoiceConfirmationScreen,
+/// export { DecisionKinds, UninstallDecisions, UninstallSummary, uninstallChoiceConfirmationScreen,
 ///   uninstallDoneScreen, uninstallEndingOnlyQuestionScreen, uninstallFailedScreen,
 ///   uninstallLinesOnly, uninstallNonterminalScreen, uninstallNothingScreen,
 ///   uninstallPendingScreen, uninstallQuestionScreen, uninstallZeroQuestionScreen } from './uninstall_screens.ts';
 /// ```
+pub use super::uninstall_effects::DecisionKinds;
 pub use super::uninstall_screens::{
     UninstallDecisions,
     UninstallSummary,

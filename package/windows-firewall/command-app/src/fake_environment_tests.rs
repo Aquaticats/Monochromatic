@@ -304,7 +304,7 @@ impl FakeEnvironment {
                 decisions: 0,
                 ending: 0,
                 outbound_blocked: false,
-                has_anything: false,
+                ..UninstallInventory::default()
             }),
             uninstall_outcome: UninstallOutcome::Done(
                 wfwc_rule_core::screen::UninstallSummary::default(),

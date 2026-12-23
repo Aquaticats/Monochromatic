@@ -15,6 +15,17 @@
 //! ```
 
 /// What:
+///     `wfwc_rule_core::screen::DecisionKinds` counts answers by the consequence removing each kind has.
+/// Why:
+///     A retry after a kill shows the same kind counts and warnings as the first run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DecisionKinds } from 'wfwc_rule_core';
+/// ```
+use wfwc_rule_core::screen::DecisionKinds;
+
+/// What:
 ///     `MARKER_TEXT` is the content written to the unfinished-removal value.
 /// Why:
 ///     The value is present while removal is unfinished and its text keeps the value human readable.
@@ -32,7 +43,7 @@ const MARKER_TEXT: &str = "wfwc removal did not finish; run wfwc uninstall again
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RemovalSnapshot = { decisions: number; ending: number; outboundBlocked: boolean };
+/// type RemovalSnapshot = { decisions: number; ending: number; outboundBlocked: boolean; kinds: DecisionKinds; endingKinds: DecisionKinds };
 /// ```
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct RemovalSnapshot {
@@ -42,6 +53,12 @@ pub struct RemovalSnapshot {
     pub ending: usize,
     /// Whether Windows blocks outgoing traffic by default.
     pub outbound_blocked: bool,
+    /// How many decisions of each kind existed when removal started.
+    #[serde(default)]
+    pub kinds: DecisionKinds,
+    /// How many ending decisions of each kind existed when removal started.
+    #[serde(default)]
+    pub ending_kinds: DecisionKinds,
 }
 
 /// What:

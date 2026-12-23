@@ -15,17 +15,30 @@
 //! ```
 
 /// What:
-///     `wfwc_rule_core::{ Expiry, Rule, Target }` are how long an answer lasts,
-///     one stored answer and what it applies to.
+///     `wfwc_rule_core::screen::DecisionKinds` counts answers by the consequence removing each kind has.
 /// Why:
-///     Only an answer that lasts forever can stay after wfwc is gone,
-///     and only folder answers need the folder count.
+///     The removal inventory and snapshot carry the counts the screens describe.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Expiry, Rule, Target } from 'wfwc_rule_core';
+/// import { DecisionKinds } from 'wfwc_rule_core';
+/// ```
+use wfwc_rule_core::screen::DecisionKinds;
+/// What:
+///     `wfwc_rule_core::{ Action, Expiry, Rule, Target }` are allow or block,
+///     how long an answer lasts,
+///     one stored answer and what it applies to.
+/// Why:
+///     Only an answer that lasts forever can stay after wfwc is gone,
+///     only folder answers need the folder count,
+///     and the removal screens need each answer's action and target kind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Action, Expiry, Rule, Target } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::{
+    Action,
     Expiry,
     Rule,
     Target,
@@ -219,4 +232,37 @@ pub fn rule_is_unknown_wfwc(
         .iter()
         .any(|answer| return rule_name_belongs_to_id(name, answer.id.as_str()));
     return !known;
+}
+
+/// What:
+///     `kind_counts` counts answers of each kind the removal screens name.
+/// Why:
+///     Each present kind has its own true consequence,
+///     and a missing kind gets no sentence at all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function kindCounts(rules: Rule[]): DecisionKinds
+/// ```
+pub fn kind_counts(rules: &[Rule]) -> DecisionKinds {
+    // `DecisionKinds::default()` starts all four counts at zero.
+    let mut kinds: DecisionKinds = DecisionKinds::default();
+    for rule in rules {
+        // `match` sends each target and action pair to its one kind count.
+        match (rule.target.direction(), rule.action) {
+            (wfwc_rule_core::Direction::Outgoing, Action::Allow) => {
+                kinds.allowed_programs = kinds.allowed_programs.saturating_add(1);
+            }
+            (wfwc_rule_core::Direction::Outgoing, Action::Block) => {
+                kinds.blocked_programs = kinds.blocked_programs.saturating_add(1);
+            }
+            (wfwc_rule_core::Direction::Incoming, Action::Allow) => {
+                kinds.opened_ports = kinds.opened_ports.saturating_add(1);
+            }
+            (wfwc_rule_core::Direction::Incoming, Action::Block) => {
+                kinds.blocked_ports = kinds.blocked_ports.saturating_add(1);
+            }
+        }
+    }
+    return kinds;
 }

@@ -15,6 +15,41 @@
 //! ```
 
 /// What:
+///     `super::uninstall_effects::{ DecisionKinds, deleting_effect_lines, ending_effect_lines, lasting_kinds, removed_effect_lines }`
+///     count decisions by kind and state each kind's true consequence.
+/// Why:
+///     The removal screens name only effects that hold for the kinds present.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DecisionKinds, deletingEffectLines, endingEffectLines, lastingKinds, removedEffectLines } from './uninstall_effects.ts';
+/// ```
+use super::uninstall_effects::{
+    DecisionKinds,
+    deleting_effect_lines,
+    ending_effect_lines,
+    lasting_kinds,
+    removed_effect_lines,
+};
+/// What:
+///     `super::uninstall_wording::{ ending_removed_sentence, ending_sentence, more_ending_sentence,
+///     only_ending_sentence, push_effect_lines }` build shared ending sentences and indent effects.
+/// Why:
+///     The question,
+///     confirmation and done screen reuse the same ending wording.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { endingRemovedSentence, endingSentence, moreEndingSentence, onlyEndingSentence, pushEffectLines } from './uninstall_wording.ts';
+/// ```
+use super::uninstall_wording::{
+    ending_removed_sentence,
+    ending_sentence,
+    more_ending_sentence,
+    only_ending_sentence,
+    push_effect_lines,
+};
+/// What:
 ///     `crate::screen::Screen` is the screen value these builders return:
 ///     its lines and at most one question.
 /// Why:
@@ -88,13 +123,14 @@ use serde::{
 ///     `UninstallDecisions` is what the removal shows before asking:
 ///     how many answers exist,
 ///     how many end by themselves,
+///     which kinds exist,
 ///     and whether Windows blocks outgoing traffic when no rule allows it.
 /// Why:
-///     One plain value carries every fact the question and its warning need.
+///     One plain value carries every fact the question and its consequences need.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type UninstallDecisions = { total: number; ending: number; outbound_blocked: boolean };
+/// type UninstallDecisions = { total: number; ending: number; outbound_blocked: boolean; kinds: DecisionKinds; ending_kinds: DecisionKinds };
 /// ```
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 pub struct UninstallDecisions {
@@ -104,13 +140,20 @@ pub struct UninstallDecisions {
     pub ending: usize,
     /// Whether Windows blocks outgoing traffic when no rule speaks for it.
     pub outbound_blocked: bool,
+    /// How many answers of each kind exist.
+    #[serde(default)]
+    pub kinds: DecisionKinds,
+    /// How many answers of each kind end by themselves.
+    #[serde(default)]
+    pub ending_kinds: DecisionKinds,
 }
 
 /// What:
 ///     `UninstallSummary` is what removing reported for the last screen:
 ///     what stayed,
 ///     what went,
-///     what still has to wait for the next start,
+///     which kinds went,
+///     where a copy waits for the next start,
 ///     and what could not be removed.
 /// Why:
 ///     The last screen states only what removal proved,
@@ -120,7 +163,8 @@ pub struct UninstallDecisions {
 /// ```ts
 /// type UninstallSummary = {
 ///   kept: number; kept_folders: number; deleted: number; ending_removed: number;
-///   had_decisions: boolean; restart_pending: boolean; leftovers: string[];
+///   had_decisions: boolean; restart_copy: string | null; deleted_kinds: DecisionKinds;
+///   ending_kinds: DecisionKinds; leftovers: string[];
 /// };
 /// ```
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
@@ -136,105 +180,39 @@ pub struct UninstallSummary {
     pub ending_removed: usize,
     /// Whether any answer existed before removal.
     pub had_decisions: bool,
-    /// Whether the running program is scheduled to go on the next start of the PC.
-    pub restart_pending: bool,
+    /// Where a copy of the program waits for the next start of the PC, when one does.
+    #[serde(default)]
+    pub restart_copy: Option<String>,
+    /// Which kinds of answers were deleted from Windows Firewall.
+    #[serde(default)]
+    pub deleted_kinds: DecisionKinds,
+    /// Which kinds of ending answers were removed.
+    #[serde(default)]
+    pub ending_kinds: DecisionKinds,
+    /// Whether Windows blocks outgoing traffic when no rule speaks for it.
+    #[serde(default)]
+    pub outbound_blocked: bool,
     /// Things that stay and why,
     /// one plain sentence each.
     pub leftovers: Vec<String>,
 }
 
 /// What:
-///     `ending_sentence` states that answers which end by themselves always go,
-///     in the right number.
+///     `ending_kinds_of` returns the ending counts,
+///     falling back to all counts when every decision ends and only the total kinds are filled.
 /// Why:
-///     The question has just said how many decisions there are,
-///     and a person must not think that all of them can be kept.
+///     Older saved counts name only all kinds,
+///     and an all-ending screen still states the effect true for them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function endingSentence(count: number): string
+/// function endingKindsOf(counts: UninstallDecisions): DecisionKinds
 /// ```
-fn ending_sentence(count: usize) -> String {
-    if count == 1 {
-        return "  1 of them ends by itself. It goes in any case, because without wfwc nothing ends it."
-            .to_string();
+fn ending_kinds_of(counts: &UninstallDecisions) -> DecisionKinds {
+    if counts.ending_kinds.total() == 0 && counts.ending == counts.total {
+        return counts.kinds;
     }
-    return format!(
-        "  {count} of them end by themselves. They go in any case, because without wfwc nothing ends them."
-    );
-}
-
-/// What:
-///     `more_ending_sentence` names the decisions that go although the person keeps the others.
-/// Why:
-///     The confirmation has just said how many stay,
-///     so these are counted apart from them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function moreEndingSentence(count: number): string
-/// ```
-fn more_ending_sentence(count: usize) -> String {
-    if count == 1 {
-        return "  1 more ends by itself and goes in any case, because without wfwc nothing ends it."
-            .to_string();
-    }
-    return format!(
-        "  {count} more end by themselves and go in any case, because without wfwc nothing ends them."
-    );
-}
-
-/// What:
-///     `only_ending_sentence` says that every decision goes together with wfwc,
-///     in the right number.
-/// Why:
-///     The question and the confirmation both say it when no decision can be kept.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function onlyEndingSentence(count: number): string
-/// ```
-fn only_ending_sentence(count: usize) -> String {
-    if count == 1 {
-        return "  Your 1 decision in Windows Firewall ends by itself and goes together with wfwc, because without wfwc nothing ends it."
-            .to_string();
-    }
-    return format!(
-        "  Your {count} decisions in Windows Firewall end by themselves and go together with wfwc, because without wfwc nothing ends them."
-    );
-}
-
-/// What:
-///     `ending_removed_sentence` states how many ending answers removal deleted in the right number.
-/// Why:
-///     The done screen names them as removed before they ended,
-///     singular or plural.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function endingRemovedSentence(count: number, too: boolean): string
-/// ```
-fn ending_removed_sentence(
-    count: usize,
-    too: bool,
-) -> String {
-    let noun: String = if count == 1 {
-        "1 decision that would have ended by itself".to_string()
-    } else {
-        format_plural(
-            count,
-            "decision that would have ended by itself",
-            "decisions that would have ended by themselves",
-        )
-    };
-    let verb: &str = if count == 1 {
-        "was removed"
-    } else {
-        "were removed"
-    };
-    let pronoun: &str = if count == 1 { "it" } else { "them" };
-    let too_word: &str = if too { " too" } else { "" };
-    return format!("  Your {noun} {verb}{too_word}, because without wfwc nothing ends {pronoun}.");
+    return counts.ending_kinds;
 }
 
 /// What:
@@ -256,12 +234,13 @@ pub fn uninstall_question_screen(counts: &UninstallDecisions) -> Screen {
     )));
     if counts.ending > 0 {
         lines.push(Line::plain(&ending_sentence(counts.ending)));
+        let ending_effects: Vec<String> =
+            ending_effect_lines(&ending_kinds_of(counts), counts.outbound_blocked);
+        push_effect_lines(&mut lines, &ending_effects);
     }
-    if counts.outbound_blocked {
-        lines.push(Line::plain(
-            "  Windows Firewall blocks programs from going out by default here, so deleting cuts off the programs you allowed.",
-        ));
-    }
+    let lasting: DecisionKinds = lasting_kinds(&counts.kinds, &ending_kinds_of(counts));
+    let deleting_effects: Vec<String> = deleting_effect_lines(&lasting, counts.outbound_blocked);
+    push_effect_lines(&mut lines, &deleting_effects);
     lines.push(Line::empty());
     // `Some(...)` wraps the question that takes k, d or Enter alone.
     let question: Option<Question> = Some(uninstall_decisions_question(counts.total));
@@ -283,11 +262,9 @@ pub fn uninstall_ending_only_question_screen(counts: &UninstallDecisions) -> Scr
         Line::plain("  wfwc and everything it set up will be removed from this PC."),
         Line::plain(&only_ending_sentence(counts.total)),
     ]);
-    if counts.outbound_blocked {
-        lines.push(Line::plain(
-            "  Windows Firewall blocks programs from going out by default here, so this cuts off the programs you allowed.",
-        ));
-    }
+    let ending_effects: Vec<String> =
+        ending_effect_lines(&ending_kinds_of(counts), counts.outbound_blocked);
+    push_effect_lines(&mut lines, &ending_effects);
     lines.push(Line::empty());
     // `Some(...)` wraps the shared yes-or-Enter confirmation.
     let question: Option<Question> = Some(confirmation_question());
@@ -373,6 +350,9 @@ pub fn uninstall_choice_confirmation_screen(
         lines.push(Line::plain("  You have no decisions in Windows Firewall."));
     } else if only_ending {
         lines.push(Line::plain(&only_ending_sentence(counts.total)));
+        let ending_effects: Vec<String> =
+            ending_effect_lines(&ending_kinds_of(counts), counts.outbound_blocked);
+        push_effect_lines(&mut lines, &ending_effects);
     } else if keep {
         // What is left without the ones that end is what stays; `saturating_sub` never goes below zero.
         let staying: usize = counts.total.saturating_sub(counts.ending);
@@ -382,17 +362,18 @@ pub fn uninstall_choice_confirmation_screen(
         )));
         if counts.ending > 0 {
             lines.push(Line::plain(&more_ending_sentence(counts.ending)));
+            let ending_effects: Vec<String> =
+                ending_effect_lines(&ending_kinds_of(counts), counts.outbound_blocked);
+            push_effect_lines(&mut lines, &ending_effects);
         }
     } else {
         let total_word: String = format_plural(counts.total, "decision", "decisions");
         lines.push(Line::plain(&format!(
             "  Your {total_word} will be deleted from Windows Firewall too."
         )));
-    }
-    if counts.outbound_blocked && counts.total > 0 && (!keep || only_ending) {
-        lines.push(Line::plain(
-            "  Windows Firewall blocks programs from going out by default here, so deleting cuts off the programs you allowed.",
-        ));
+        let deleting_effects: Vec<String> =
+            deleting_effect_lines(&counts.kinds, counts.outbound_blocked);
+        push_effect_lines(&mut lines, &deleting_effects);
     }
     lines.push(Line::empty());
     // `Some(...)` wraps the shared yes-or-Enter confirmation.
@@ -490,14 +471,29 @@ pub fn uninstall_done_screen(summary: &UninstallSummary) -> Screen {
             true,
         )));
     }
+    if summary.ending_removed > 0 {
+        let ending_effects: Vec<String> =
+            removed_effect_lines(&summary.ending_kinds, summary.outbound_blocked);
+        push_effect_lines(&mut lines, &ending_effects);
+    }
+    if summary.deleted > 0 {
+        let removed_effects: Vec<String> =
+            removed_effect_lines(&summary.deleted_kinds, summary.outbound_blocked);
+        push_effect_lines(&mut lines, &removed_effects);
+    }
     for leftover in &summary.leftovers {
         let safe: String = sanitize_external(leftover);
         lines.push(Line::plain(&format!("  {safe}")));
     }
-    if summary.restart_pending {
+    if let Some(copy) = &summary.restart_copy {
+        let safe: String = sanitize_external(copy);
         lines.push(Line::plain(
-            "  The running wfwc program goes when the PC next starts.",
+            "  A copy of the wfwc program stays until the PC next starts, then Windows deletes it:",
         ));
+        lines.push(Line::new(Vec::from([
+            Span::plain("  "),
+            Span::unbreakable(&safe),
+        ])));
     }
     return Screen::new(lines, None);
 }

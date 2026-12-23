@@ -89,6 +89,25 @@ use wfwc_rule_core::screen::{
 };
 
 /// What:
+///     `counts_from_inventory` copies the inventory's counts into the screen's plain counts value.
+/// Why:
+///     Every removal screen takes the same counts from the one inventory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function countsFromInventory(inventory: UninstallInventory): UninstallDecisions
+/// ```
+fn counts_from_inventory(inventory: &UninstallInventory) -> UninstallDecisions {
+    return UninstallDecisions {
+        total: inventory.decisions,
+        ending: inventory.ending,
+        outbound_blocked: inventory.outbound_blocked,
+        kinds: inventory.kinds,
+        ending_kinds: inventory.ending_kinds,
+    };
+}
+
+/// What:
 ///     `ask_decisions` turns the inventory into the person's choice of where decisions go.
 /// Why:
 ///     One short question asks once,
@@ -102,11 +121,7 @@ fn ask_decisions(
     env: &mut dyn Environment,
     inventory: &UninstallInventory,
 ) -> Option<DecisionsChoice> {
-    let counts: UninstallDecisions = UninstallDecisions {
-        total: inventory.decisions,
-        ending: inventory.ending,
-        outbound_blocked: inventory.outbound_blocked,
-    };
+    let counts: UninstallDecisions = counts_from_inventory(inventory);
     if inventory.ending == inventory.decisions {
         // Nothing decided and nothing that can be kept both leave one question: remove wfwc or not.
         let screen: Screen = if inventory.decisions == 0 {
@@ -153,11 +168,7 @@ fn confirm_chosen_decisions(
     choice: DecisionsChoice,
     yes: bool,
 ) -> bool {
-    let counts: UninstallDecisions = UninstallDecisions {
-        total: inventory.decisions,
-        ending: inventory.ending,
-        outbound_blocked: inventory.outbound_blocked,
-    };
+    let counts: UninstallDecisions = counts_from_inventory(inventory);
     let keep: bool = choice == DecisionsChoice::Keep;
     let screen: Screen = uninstall_choice_confirmation_screen(&counts, keep);
     return confirm_screen(env, &screen, yes);
@@ -254,11 +265,7 @@ pub fn run_uninstall(
             show_screen(env, &screen);
             return 1;
         }
-        let counts: UninstallDecisions = UninstallDecisions {
-            total: inventory.decisions,
-            ending: inventory.ending,
-            outbound_blocked: inventory.outbound_blocked,
-        };
+        let counts: UninstallDecisions = counts_from_inventory(&inventory);
         let keep: bool = value == DecisionsChoice::Keep;
         let screen: Screen = uninstall_choice_confirmation_screen(&counts, keep);
         let lines: Screen = uninstall_lines_only(&screen);
