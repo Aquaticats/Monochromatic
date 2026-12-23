@@ -106,6 +106,9 @@ pub struct ScanReport {
     pub foreign_namespace: usize,
     /// Every use found under a root.
     pub uses: Vec<ProcessUse>,
+    /// Whether the process table itself could not be listed,
+    /// so that no process was asked at all.
+    pub table_not_read: bool,
 }
 
 /// Reading a scan report.
@@ -504,6 +507,14 @@ pub fn scan_processes(
         return None;
     }
     let Ok(entries) = fs::read_dir(proc_root) else {
+        // What: `report.table_not_read = true` marks the answer as one that asked nobody.
+        // Why: an empty list of uses would otherwise read as "nothing runs from it".
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // report.tableNotRead = true
+        // ```
+        report.table_not_read = true;
         return Some(report);
     };
     for entry in entries.flatten() {

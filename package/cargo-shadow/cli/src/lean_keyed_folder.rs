@@ -45,6 +45,29 @@ use crate::lean_text::{
     read_small_text,
 };
 /// The digest that keys a workspace.
+/// Import the call that sets a file's times.
+/// What:
+///     `rustix` is a library of safe wrappers around the system calls of Unix.
+///     `utimensat` sets the times of the file a path names,
+///     `Timestamps` and `Timespec` carry them,
+///     `UTIME_NOW` asks for the kernel's present time,
+///     `CWD` and `AtFlags` say how the path is read.
+/// Why:
+///     The mark of a build takes the kernel's own time,
+///     which is the clock every other file time comes from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { utimesSync } from 'node:fs';
+/// ```
+use rustix::fs::{
+    AtFlags,
+    CWD,
+    Timespec,
+    Timestamps,
+    UTIME_NOW,
+    utimensat,
+};
 use sha2::{
     Digest,
     Sha256,
@@ -241,6 +264,32 @@ pub fn leave_ledger(
     // if (readLedger(folder) === root) return;
     // ```
     if read_ledger(folder).as_deref() == Some(root) {
+        // What: `utimensat` is the system call that sets a file's access and modification times.
+        // `UTIME_NOW` in the nanosecond field asks the kernel to write its own present time,
+        // `SYMLINK_NOFOLLOW` never follows a link,
+        // `CWD` is where a relative path would start,
+        // and `let _ =` drops the answer.
+        // Why: Cargo writes nothing when a build finds everything fresh,
+        // so this is the mark the cleanup reads to see that the folder was built today.
+        // A folder whose mark cannot be set is judged by its other times.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // try { utimesSync(ledger, 'now', 'now') } catch {}
+        // ```
+        let now: Timespec = Timespec {
+            tv_sec: 0,
+            tv_nsec: UTIME_NOW,
+        };
+        let _ = utimensat(
+            CWD,
+            &ledger,
+            &Timestamps {
+                last_access: now,
+                last_modification: now,
+            },
+            AtFlags::SYMLINK_NOFOLLOW,
+        );
         return;
     }
     if fs::create_dir_all(folder).is_ok() {

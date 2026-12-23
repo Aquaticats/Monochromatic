@@ -151,6 +151,49 @@ pub fn judged_identity_of_trash_name(path: &Path) -> Option<ClaimIdentity> {
 /// ```ts
 /// export const claimIntoTrash = (item: Item, trash: string, serial: number): string => claimIntoTrashUnlessAFileSystemLeft(item, trash, serial, []);
 /// ```
+/// What:
+/// `pub fn claim_order_of_trash_name(path: &Path) -> (u128, u64)` is when a claim was made,
+/// as the nanoseconds and the serial number its name records.
+/// `u128` and `u64` (not `u32` or `i64`) are the unsigned whole numbers those two were written from.
+/// A name that records neither answers zeros.
+/// Why:
+/// Claims an earlier run left are removed in the order they were made,
+/// and a name sorts by its process id first,
+/// which says nothing of age.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const claimOrderOfTrashName = (path: string): [bigint, number] => { const [, , nanos, serial] = basename(path).split('-'); return [BigInt(nanos ?? 0), Number(serial ?? 0)]; }
+/// ```
+pub fn claim_order_of_trash_name(path: &Path) -> (u128, u64) {
+    let name = name_of(path);
+    // What: `name.split('-').skip(2)` walks the parts of the name after the version and the process id.
+    // Why: the next two are the time and the serial number.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const parts = name.split('-').slice(2)
+    // ```
+    let mut parts = name.split('-').skip(2);
+    // What: `.next().and_then(...).unwrap_or(0)` reads the next part as a number,
+    // and answers zero when there is none or it is not one.
+    // Why: an odd name must still have a place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const nanos = Number(parts.shift()) || 0
+    // ```
+    let nanos: u128 = parts
+        .next()
+        .and_then(|part| return part.parse().ok())
+        .unwrap_or(0);
+    let serial: u64 = parts
+        .next()
+        .and_then(|part| return part.parse().ok())
+        .unwrap_or(0);
+    return (nanos, serial);
+}
+
 pub fn claim_into_trash(
     item: &Item,
     trash: &Path,

@@ -1,13 +1,15 @@
 //! What:
 //! One folder's qualification under the locks:
-//! lock its profile directories without waiting,
+//! list and lock its profile directories as they are now,
+//! without waiting,
 //! check the process evidence read for this pass,
 //! read its age again under the locks,
 //! and claim it into the trash or say why it stays.
 //! Why:
 //! A folder held by a Cargo lock or used by a readable process stays at any age.
 //! A process that hides what it runs keeps nothing.
-//! A folder whose age or lock changed while the earlier survey ran is judged again under the locks,
+//! The survey can be hours old when the free-room rule reaches a folder,
+//! so a folder that changed since then stays,
 //! and nothing is claimed while a lock is not held.
 //!
 //! In TS you'd write (pseudocode):
@@ -18,6 +20,7 @@
 /// The age reader.
 use super::folder_age::{
     AgeUnknown,
+    FolderReading,
     read_folder_age,
 };
 /// The locked claims and lock refusals.
@@ -41,18 +44,16 @@ use crate::lean_guard::GuardEnvironment;
 use crate::lean_proc_scan::ScanReport;
 /// The deadline.
 use crate::lean_identity::Deadline;
-/// The path types.
-use std::path::{
-    Path,
-    PathBuf,
-};
+/// The path type.
+use std::path::Path;
 
 /// What one candidate's qualification is given.
 pub struct ClaimCandidateRequest<'a> {
     /// The folder.
     pub folder: &'a Path,
-    /// The profile directories found in the survey.
-    pub profiles: &'a [PathBuf],
+    /// The newest time the survey read,
+    /// which fixes the folder's place in the order.
+    pub surveyed_newest: i64,
     /// The age bar.
     pub age_bar_seconds: i64,
     /// The pass's corrected clock.
@@ -120,6 +121,41 @@ fn keep(
 }
 
 /// What:
+/// `fn read_age(request) -> Result<FolderReading, ClaimAttempt>` reads the folder's age,
+/// and turns a failed reading into the attempt that says why the folder stays.
+/// Why:
+/// The folder is read once to know which locks to take and once more under them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readAge(request: ClaimCandidateRequest): FolderReading | ClaimAttempt
+/// ```
+fn read_age(request: &ClaimCandidateRequest<'_>) -> Result<FolderReading, ClaimAttempt> {
+    return match read_folder_age(request.folder, request.deadline) {
+        Ok(found) => Ok(found),
+        Err(AgeUnknown::DeadlinePassed) => Err(ClaimAttempt::Cut),
+        Err(AgeUnknown::FolderNotRead(not_read)) => Err(keep(
+            FolderKeepCause::Unreadable,
+            format!(
+                "the folder {:?} could not be listed: {}",
+                not_read.folder, not_read.why
+            ),
+        )),
+        Err(AgeUnknown::Unreadable {
+            path,
+            why,
+        }) => Err(keep(
+            FolderKeepCause::Unreadable,
+            format!("{} could not be read: {why}", path.display()),
+        )),
+        Err(AgeUnknown::Gone) => Err(keep(
+            FolderKeepCause::GoneBeforeJudged,
+            String::from("it was gone before this pass judged it"),
+        )),
+    };
+}
+
+/// What:
 /// `pub fn claim_candidate(request: ClaimCandidateRequest<'_>) -> ClaimAttempt` locks,
 /// checks and claims one folder.
 /// Why:
@@ -127,10 +163,23 @@ fn keep(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function claimCandidate(req: ClaimCandidateRequest): ClaimAttempt { const held = lockFolderProfiles(req.profiles, req.environment.lockTable); if (!('held' in held)) return lockRefusal(held); if (req.deadline.passed()) return { cut: true }; const used = req.scan.blocks(req.folder); if (used) return keep('running-program', `a readable process uses it: pid ${used.pid} uses ${used.path} as ${used.how}`); const age = readFolderAge(req.folder, req.deadline); if (age.kind === 'deadline') return { cut: true }; if (!('newestSeconds' in age)) return keep('unreadable', ...); const older = req.now - age.newestSeconds > req.ageBarSeconds; if (!older && !req.roomBelow) return keep('within-a-day', ...); const reason = older ? 'older-than-a-day' : 'room-below-bound'; if (req.dryRun) return { removed: { reason } }; const claim = claimFolder({ folder: req.folder, reason, trash: req.trash, serial: req.serial, proof: locksProof(held.held), scan: req.scan }); return { removed: { reason, claim } }; }
+/// export function claimCandidate(req: ClaimCandidateRequest): ClaimAttempt { const seen = readAge(req); const held = lockFolderProfiles(seen.profiles, req.environment.lockTable); if (!('held' in held)) return lockRefusal(held); if (req.deadline.passed()) return { cut: true }; if (req.scan.tableNotRead) return keep('other', ...); const used = req.scan.blocks(req.folder); if (used) return keep('running-program', ...); const reading = readAge(req); if (!sameList(reading.profiles, seen.profiles) || reading.newestSeconds > req.surveyedNewest) return keep('changed-since-surveyed', ...); const older = req.now - reading.newestSeconds > req.ageBarSeconds; if (!older && !req.roomBelow) return keep('within-a-day', ...); const reason = older ? 'older-than-a-day' : 'room-below-bound'; if (req.dryRun) return { removed: { reason } }; const claim = claimFolder({ folder: req.folder, reason, trash: req.trash, serial: req.serial, proof: locksProof(held.held), scan: req.scan }); return { removed: { reason, claim } }; }
 /// ```
 pub fn claim_candidate(request: ClaimCandidateRequest<'_>) -> ClaimAttempt {
-    let held = match lock_folder_profiles(request.profiles, &request.environment.lock_table) {
+    // What: `match read_age(&request)` takes the reading,
+    // or returns at once with the attempt that says why there is none.
+    // Why: the locks are taken on the profile directories the folder has now,
+    // not on those the survey saw.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const seen = readAge(request); if (isAttempt(seen)) return seen
+    // ```
+    let seen: FolderReading = match read_age(&request) {
+        Ok(found) => found,
+        Err(attempt) => return attempt,
+    };
+    let held = match lock_folder_profiles(&seen.profiles, &request.environment.lock_table) {
         Ok(found) => found,
         Err(LockRefusal::Busy { file }) => {
             return keep(
@@ -153,10 +202,17 @@ pub fn claim_candidate(request: ClaimCandidateRequest<'_>) -> ClaimAttempt {
                 format!("{} cannot be locked here: {reason}", file.display()),
             );
         }
-
     };
     if request.deadline.passed() {
         return ClaimAttempt::Cut;
+    }
+    if request.scan.table_not_read {
+        return keep(
+            FolderKeepCause::Other,
+            String::from(
+                "the process table could not be listed, so no running program could be ruled out",
+            ),
+        );
     }
     if let Some(used) = request.scan.blocks(request.folder) {
         return keep(
@@ -169,34 +225,26 @@ pub fn claim_candidate(request: ClaimCandidateRequest<'_>) -> ClaimAttempt {
             ),
         );
     }
-    let reading = match read_folder_age(request.folder, request.deadline) {
+    let reading: FolderReading = match read_age(&request) {
         Ok(found) => found,
-        Err(AgeUnknown::DeadlinePassed) => return ClaimAttempt::Cut,
-        Err(AgeUnknown::FolderNotRead(not_read)) => {
-            return keep(
-                FolderKeepCause::Unreadable,
-                format!(
-                    "the folder {:?} could not be listed: {}",
-                    not_read.folder, not_read.why
-                ),
-            );
-        }
-        Err(AgeUnknown::Unreadable {
-            path,
-            why,
-        }) => {
-            return keep(
-                FolderKeepCause::Unreadable,
-                format!("{} could not be read: {why}", path.display()),
-            );
-        }
-        Err(AgeUnknown::Gone) => {
-            return keep(
-                FolderKeepCause::GoneBeforeJudged,
-                String::from("it was gone before this pass judged it"),
-            );
-        }
+        Err(attempt) => return attempt,
     };
+    // What: `!=` on two lists of paths is true when they differ in any entry.
+    // Why: a profile directory that appeared after the locks were taken is one no lock was taken for,
+    // and a newer time means the folder is no longer where the survey's order put it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!sameList(reading.profiles, seen.profiles) || reading.newestSeconds > request.surveyedNewest) return keep(...)
+    // ```
+    if reading.profiles != seen.profiles || reading.newest_seconds > request.surveyed_newest {
+        return keep(
+            FolderKeepCause::ChangedSinceSurveyed,
+            String::from(
+                "it changed after this pass surveyed it (a build, or a removal inside it)",
+            ),
+        );
+    }
     let age: i64 = request.now.saturating_sub(reading.newest_seconds);
     let older: bool = age > request.age_bar_seconds;
     if !older && !request.room_below {

@@ -63,8 +63,6 @@ pub(super) struct YoungCandidate {
     pub(super) slot: usize,
     /// Its path.
     pub(super) folder: PathBuf,
-    /// Its profile directories.
-    pub(super) profiles: Vec<PathBuf>,
     /// Its newest fixed timestamp.
     pub(super) newest_seconds: i64,
 }
@@ -169,9 +167,32 @@ pub struct StartedFolders {
 /// export const spawnRemovalJob = (state: JobState): FolderRemovalJob => new FolderRemovalJob(threads.spawn(() => finishJob(state)))
 /// ```
 pub(super) fn spawn_removal_job(state: JobState) -> FolderRemovalJob {
+    // What: `#[cfg(test)]` keeps this line in test builds only,
+    // where it copies the times a control stated on this thread.
+    // Why: stated times belong to one thread,
+    // and the room rule reads folder times on the new one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stated = snapshot()
+    // ```
+    #[cfg(test)]
+    let stated = crate::lean_identity::age_times::snapshot();
     let handle: JoinHandle<FolderJobResult> = std::thread::Builder::new()
         .name(String::from("cargo-shadow-folder-removal"))
         .spawn(move || {
+            // What: in a test build,
+            // state the same times again on this thread.
+            // Why: so the job reads what the control stated.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // for (const [path, times] of stated) stateTheTimes(path, times)
+            // ```
+            #[cfg(test)]
+            for (path, times) in stated {
+                crate::lean_identity::age_times::state_the_times(&path, times);
+            }
             return finish_job(state);
         })
         .expect("the folder removal thread starts");

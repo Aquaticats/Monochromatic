@@ -1458,6 +1458,34 @@ fn record_the_clock(
     .expect("the record of the two clocks");
 }
 
+/// Writes the record a pass reads so that this pass weighs ages eight days after the fixture was written.
+/// Why:
+/// a build folder's age counts its status-change time,
+/// which no call dates back,
+/// so the pass's clock is stated ahead instead:
+/// a record whose counted step is eight days *behind*,
+/// which the pass carries on as it finds it.
+/// No pass writes such a record;
+/// it is this control's injected clock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const putThePassClockAhead = (world: World, wallMovedBy: number): void => { recordTheClock(world, wallMovedBy, 60); replaceSkew(world, -EIGHT_DAYS) }
+/// ```
+fn put_the_pass_clock_ahead(
+    world: &World,
+    wall_moved_by: u64,
+) {
+    record_the_clock(world, wall_moved_by, 60);
+    let record: PathBuf = world.state_directory().join("lean-clock");
+    let text: String = std::fs::read_to_string(&record).expect("the record just written");
+    std::fs::write(
+        &record,
+        text.replace("skew 0\n", &format!("skew -{EIGHT_DAYS}\n")),
+    )
+    .expect("the record with the step");
+}
+
 /// The wall clock set forward:
 /// between two passes of a minute the wall clock moved eight days,
 /// so every folder reads eight days older than it is while one day is its bar.
@@ -1473,7 +1501,7 @@ fn a_wall_clock_set_forward_keeps_a_folder_only_the_step_made_old() {
     // What: a minute of ordinary time moved both of this machine's clocks, which is the pass before every ordinary pass.
     // Why: this arm is the account the state never happens on: the folder is eight days old and goes, and nothing is said about
     // a clock.
-    record_the_clock(&world, 60, 60);
+    put_the_pass_clock_ahead(&world, 60);
     let ordinary: Output = run(
         &world,
         &world.repository,
@@ -1486,8 +1514,8 @@ fn a_wall_clock_set_forward_keeps_a_folder_only_the_step_made_old() {
         "a folder not built for eight days goes while the two clocks agree: {removed}"
     );
     assert!(
-        !removed.contains("the clock:"),
-        "an ordinary pass says nothing about the clock: {removed}"
+        !removed.contains("moved forward"),
+        "an ordinary pass reports no step of the wall clock: {removed}"
     );
     assert!(!tree.exists(), "the folder is gone after the real pass");
     // What: the same folder, and a wall clock eight days and a minute forward of the second the last pass read while the boot
@@ -1496,7 +1524,7 @@ fn a_wall_clock_set_forward_keeps_a_folder_only_the_step_made_old() {
     // were written on.
     let stepped_tree: PathBuf = add_keyed_tree(&world, &workspace);
     age_everything(&stepped_tree, EIGHT_DAYS);
-    record_the_clock(&world, EIGHT_DAYS, 60);
+    put_the_pass_clock_ahead(&world, EIGHT_DAYS);
     let stepped: Output = run(
         &world,
         &world.repository,
@@ -1595,9 +1623,9 @@ fn a_clock_record_that_cannot_be_read_keeps_every_tree_and_says_so() {
     let workspace: PathBuf = world.root().join("datasets").join("a-run").join("crate");
     let tree: PathBuf = add_keyed_tree(&world, &workspace);
     age_everything(&tree, EIGHT_DAYS);
-    // What: no record at the clock's name, which is a pass that has never read the two clocks.
-    // Why: a first pass has nothing to compare and trusts the wall clock, so a tree eight days idle goes, and this arm shows that
-    // the fixture still removes.
+    // What: a record that reads, which puts the pass's clock eight days after the fixture was written.
+    // Why: this arm shows that the fixture still removes.
+    put_the_pass_clock_ahead(&world, 60);
     let first: Output = run(
         &world,
         &world.repository,
@@ -1607,7 +1635,7 @@ fn a_clock_record_that_cannot_be_read_keeps_every_tree_and_says_so() {
     assert_eq!(first.status.code(), Some(0), "{removed}");
     assert!(
         removed.contains("removed 1 ("),
-        "with no record at all a tree eight days idle goes: {removed}"
+        "with a record that reads, a tree eight days idle goes: {removed}"
     );
     assert!(!tree.exists(), "the tree is gone after the real pass");
     // What: a folder where the pass keeps its clock record, so the name is there and cannot be read.

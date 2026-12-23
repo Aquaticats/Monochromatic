@@ -5,35 +5,40 @@
 //! its profile directories,
 //! and the lock files and working directories inside each profile.
 //! Why:
-//! The step judges a folder without reading its contents.
-//! The stats use the newest modification time of these fixed paths,
-//! because:
-//! - a build that compiles a unit changes that unit's `.timestamp` file,
-//!   fingerprint hash and JSON,
-//!   dep-info file and output directory,
-//!   and Cargo writes all of them below a profile directory rather than at these fixed paths
-//!   (`src/compiler/fingerprint/mod.rs:546-551`,
-//!   `:1972-1986`,
-//!   `src/compiler/mod.rs:484`,
-//!   `:1220`,
-//!   `src/compiler/custom_build.rs:595`);
-//! - a build that finds every unit fresh returns `Job::new_fresh()` and writes no file at all
-//!   (`src/compiler/fingerprint/mod.rs:500-501`),
-//!   except under `-Z mtime-on-use`,
-//!   which touches a unit's extensionless fingerprint hash file
-//!   (`src/compiler/fingerprint/mod.rs:2025-2029`);
-//! - every build that reaches Cargo's rustc info cache reads `<tree>/.rustc_info.json`
-//!   (`src/context/mod.rs:456-481`,
-//!   `src/util/rustc.rs:215-238`),
-//!   while `Cache::drop` writes it only when its contents are dirty (`src/util/rustc.rs:303-314`);
-//! - Cargo's lock files are opened read-write/create without a write
-//!   (`src/compiler/layout.rs:178-201`,
-//!   `src/util/flock.rs:248-251`),
-//!   so opening them changes no time.
-//! No one fixed file is written by every build.
-//! A metadata change or a read of `.rustc_info.json` moves no modification time here,
-//! and a rebuild that changes only files inside a unit directory is missed by these fixed paths,
-//! which errs toward removing that folder sooner than a deep read would.
+//! The step judges a folder without reading its contents,
+//! and no reading may make a folder in use look old.
+//! Cargo writes no file when a build finds everything fresh
+//! (read at Cargo commit `39eba940bf913a566c4763c836cbe24b9f975200`,
+//! the toolchain of this repository on 2026-12-23):
+//! - a fresh unit answers `Job::new_fresh()` before anything is written
+//!   (`src/cargo/compiler/fingerprint/mod.rs:503`),
+//!   and only `-Z mtime-on-use` touches its fingerprint hash (`:2023`);
+//! - every build reads `<tree>/.rustc_info.json`
+//!   (`src/cargo/context/mod.rs:461`,
+//!   `src/cargo/util/rustc.rs:238`)
+//!   and writes it only when its contents changed (`:305`);
+//! - the lock files are opened read-write with no write (`src/cargo/compiler/layout.rs:266-276`,
+//!   `src/cargo/util/flock.rs:248`),
+//!   which moves no time.
+//! So the folder's age is the newest of:
+//! - the modification time and the status-change time of each fixed path.
+//!   The status-change time is never behind a write,
+//!   and it is the hour of the copy for a folder copied with its old modification times,
+//!   which the modification time would call old at once;
+//! - the access time of `.rustc_info.json`,
+//!   the one fixed file a fresh build reads.
+//!   It moves only where the mount records reads,
+//!   and under `relatime` at most once a day,
+//!   so it can trail a fresh build by a day;
+//! - the modification time of the ledger,
+//!   which the shadow sets on every start of Cargo in a folder it keyed (`leave_ledger`),
+//!   the one mark of a fresh build that does not depend on the mount.
+//! A folder the shadow did not key,
+//! used only by builds that find everything fresh,
+//! can therefore still look old;
+//! a held lock and a running program keep it while it is in use.
+//! Directories never count their access time,
+//! because listing them to find the profile directories would refresh it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -83,8 +88,8 @@ const PROFILE_WORKING_DIRECTORIES: [&str; 4] =
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct FolderReading {
-    /// The newest of the modification,
-    /// status-change and (for files) access times read.
+    /// The newest of the modification and status-change times read,
+    /// and of the access time of `.rustc_info.json`.
     pub newest_seconds: i64,
     /// The profile directories of the tree,
     /// sorted by path.
@@ -124,36 +129,39 @@ pub enum AgeUnknown {
 /// ```ts
 /// const timesOf = (path: string): FileTimes | undefined => { try { const s = lstatSync(path); return { accessed: ..., modified: ..., changed: ... }; } catch (e) { if (e.code === 'ENOENT') return undefined; throw e; } }
 /// ```
-fn times_of(path: &Path) -> Result<Option<(bool, FileTimes)>, io::Error> {
-    let metadata: fs::Metadata = match fs::symlink_metadata(path) {
-        Ok(found) => found,
+fn times_of(path: &Path) -> Result<Option<FileTimes>, io::Error> {
+    match fs::symlink_metadata(path) {
+        Ok(_) => {}
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
         Err(error) => return Err(error),
-    };
+    }
     let Some(times): Option<FileTimes> = crate::lean_identity::stated_or_real_times(path) else {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
             "its timestamps could not be read",
         ));
     };
-    return Ok(Some((metadata.is_dir(), times)));
+    return Ok(Some(times));
 }
 
 /// What:
-/// `fn record(path: &Path, newest: &mut i64) -> Result<(), AgeUnknown>` raises `newest` to a path's modification time.
+/// `fn record(path: &Path, reads_count: bool, newest: &mut i64) -> Result<(), AgeUnknown>` raises `newest`
+/// to a path's modification or status-change time,
+/// and with `reads_count` also to its access time.
 /// Why:
-/// A build writes or replaces files and changes the modification times of those paths and their directories;
-/// a status-change time is the hour the fixture or copy was made and a read time changes when a directory is listed.
+/// The status-change time keeps a copied folder young,
+/// and the access time is asked of the one file whose reading says a build ran.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function record(path: string, newest: { value: number }): void { const found = timesOf(path); if (found === undefined) return; newest.value = Math.max(newest.value, found.times.modified); }
+/// function record(path: string, readsCount: boolean, newest: { value: number }): void { const found = timesOf(path); if (found === undefined) return; newest.value = Math.max(newest.value, found.modified, found.changed, readsCount ? found.accessed : 0); }
 /// ```
 fn record(
     path: &Path,
+    reads_count: bool,
     newest: &mut i64,
 ) -> Result<(), AgeUnknown> {
-    let (_is_dir, times): (bool, FileTimes) = match times_of(path) {
+    let times: FileTimes = match times_of(path) {
         Ok(Some(found)) => found,
         Ok(None) => return Ok(()),
         Err(error) => {
@@ -163,7 +171,10 @@ fn record(
             });
         }
     };
-    *newest = (*newest).max(times.modified);
+    *newest = (*newest).max(times.modified).max(times.changed);
+    if reads_count {
+        *newest = (*newest).max(times.accessed);
+    }
     return Ok(());
 }
 
@@ -185,9 +196,9 @@ pub fn read_folder_age(
         return Err(AgeUnknown::Gone);
     }
     let mut newest: i64 = 0;
-    record(tree, &mut newest)?;
-    record(&tree.join(RUSTC_INFORMATION_FILE), &mut newest)?;
-    record(&tree.join(LEDGER_FILE), &mut newest)?;
+    record(tree, false, &mut newest)?;
+    record(&tree.join(RUSTC_INFORMATION_FILE), true, &mut newest)?;
+    record(&tree.join(LEDGER_FILE), false, &mut newest)?;
     let profiles: Vec<PathBuf> = match profile_dirs_of(tree, deadline) {
         Ok(found) => found,
         Err(WalkUnknown::DeadlinePassed) => return Err(AgeUnknown::DeadlinePassed),
@@ -196,12 +207,12 @@ pub fn read_folder_age(
         }
     };
     for profile in &profiles {
-        record(profile, &mut newest)?;
+        record(profile, false, &mut newest)?;
         for lock in LOCK_FILE_NAMES {
-            record(&profile.join(lock), &mut newest)?;
+            record(&profile.join(lock), false, &mut newest)?;
         }
         for directory in PROFILE_WORKING_DIRECTORIES {
-            record(&profile.join(directory), &mut newest)?;
+            record(&profile.join(directory), false, &mut newest)?;
         }
     }
     return Ok(FolderReading {

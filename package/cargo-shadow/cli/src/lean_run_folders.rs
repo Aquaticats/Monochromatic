@@ -25,6 +25,7 @@ use crate::lean_build_folders::{
     FolderClaimDeleter,
     FolderCollection,
     FolderCollectionRequest,
+    FolderKeepCause,
     FolderOutcome,
     FolderVerdict,
     counted_by_cause,
@@ -74,7 +75,8 @@ fn free_text(bytes: Option<u64>) -> String {
 
 /// What:
 /// `fn folder_note(outcome: &FolderOutcome) -> Option<String>` is one line for a skipped,
-/// partly removed or left folder worth naming.
+/// partly removed or left folder worth naming,
+/// and for one kept because it could not be judged.
 /// Why:
 /// The summary counts folders,
 /// and a skip,
@@ -105,6 +107,20 @@ fn folder_note(outcome: &FolderOutcome) -> Option<String> {
             outcome.folder.display(),
             reason.words()
         )),
+        // What: a `Keep` whose cause is `Unreadable` or `Other` is named too.
+        // Why: such a folder cannot be judged,
+        // so it stays on every run,
+        // and a count alone says nothing about which folder a person has to look at.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (kept.cause === 'unreadable' || kept.cause === 'other') return `  kept ${folder}: ${kept.why}`
+        // ```
+        FolderVerdict::Keep(kept)
+            if kept.cause == FolderKeepCause::Unreadable || kept.cause == FolderKeepCause::Other =>
+        {
+            Some(format!("  kept {}: {}", outcome.folder.display(), kept.why))
+        }
         FolderVerdict::Removed { .. } | FolderVerdict::Keep(_) => None,
     };
 }

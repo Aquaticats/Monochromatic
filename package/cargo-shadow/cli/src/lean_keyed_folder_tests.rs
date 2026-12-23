@@ -97,6 +97,13 @@ fn the_ledger_names_the_workspace_of_the_run_that_leaves_it() {
     assert_eq!(read_ledger(&inner), Some(PathBuf::from("/work/one")));
     // A record of another workspace is replaced, because the folder's own name is the key of the workspace it is for.
     leave_ledger(&inner, Path::new("/work/two"));
+    // A start that finds its record already there still marks the folder as used now,
+    // which is what the cleanup reads after a build that wrote nothing.
+    let record: PathBuf = inner.join(LEDGER_FILE);
+    let old: i64 = crate::lean_identity::now_seconds() - 30 * 86_400;
+    crate::lean_test_support::set_time(&record, old);
+    leave_ledger(&inner, Path::new("/work/two"));
+    assert!(crate::lean_identity::modified_seconds(&record).expect("the record's time") > old + 86_400);
     assert_eq!(read_ledger(&inner), Some(PathBuf::from("/work/two")));
 }
 

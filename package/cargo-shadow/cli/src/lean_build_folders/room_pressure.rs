@@ -157,7 +157,7 @@ pub(super) fn apply_room_rule(state: &mut JobState) {
         state.serial += 1;
         match claim_candidate(ClaimCandidateRequest {
             folder: &candidate.folder,
-            profiles: &candidate.profiles,
+            surveyed_newest: candidate.newest_seconds,
             age_bar_seconds: state.age_bar_seconds,
             now: state.now,
             environment: &state.environment,

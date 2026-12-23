@@ -62,6 +62,7 @@ use crate::lean_proc_scan::scan_processes;
 /// The trash sweep helpers.
 use crate::lean_removal::{
     TRASH_DIRECTORY_NAME,
+    claim_order_of_trash_name,
     judged_identity_of_trash_name,
 };
 /// The file system and path types.
@@ -77,12 +78,20 @@ use std::{
 /// `fn scan_trash(trash) -> (Vec<TrashEntry>, Vec<PathBuf>)` reads earlier claims and names entries with no judged identity.
 /// Why:
 /// The next run finishes earlier claims first and leaves an entry whose name records no judgement for a person.
-fn scan_trash(trash: &Path) -> (Vec<TrashEntry>, Vec<PathBuf>) {
+pub(super) fn scan_trash(trash: &Path) -> (Vec<TrashEntry>, Vec<PathBuf>) {
     let Ok(entries) = fs::read_dir(trash) else {
         return (Vec::new(), Vec::new());
     };
     let mut paths: Vec<PathBuf> = entries.flatten().map(|entry| return entry.path()).collect();
-    paths.sort();
+    // What: `sort_by_key` orders the paths by the time and serial number each claim's name records.
+    // Why: the oldest claim is removed first,
+    // and a name sorts by its process id before its time.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // paths.sort(byClaimOrder)
+    // ```
+    paths.sort_by_key(|path| return claim_order_of_trash_name(path));
     let mut known: Vec<TrashEntry> = Vec::new();
     let mut left: Vec<PathBuf> = Vec::new();
     for path in paths {
@@ -196,7 +205,6 @@ pub(super) fn prepare(request: FolderCollectionRequest<'_>) -> StartedFolders {
             young.push(YoungCandidate {
                 slot,
                 folder: entry.folder.clone(),
-                profiles: reading.profiles.clone(),
                 newest_seconds: reading.newest_seconds,
             });
             continue;
@@ -208,7 +216,7 @@ pub(super) fn prepare(request: FolderCollectionRequest<'_>) -> StartedFolders {
         serial += 1;
         match claim_candidate(ClaimCandidateRequest {
             folder: &entry.folder,
-            profiles: &reading.profiles,
+            surveyed_newest: reading.newest_seconds,
             age_bar_seconds,
             now,
             environment,

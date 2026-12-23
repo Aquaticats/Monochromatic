@@ -8,6 +8,7 @@
 use std::{
     fs,
     fs::File,
+    os::unix::fs::MetadataExt,
     path::{
         Path,
         PathBuf,
@@ -33,6 +34,8 @@ use std::{
 use rustix::fs::{
     FlockOperation,
     flock,
+    major,
+    minor,
 };
 
 use crate::lean_build_folders::{
@@ -54,6 +57,11 @@ use crate::lean_build_trees::{
 use crate::lean_guard::GuardEnvironment;
 use crate::lean_identity::{
     Deadline,
+    FileTimes,
+    age_times::{
+        forget_stated_times,
+        state_the_times,
+    },
     now_seconds,
 };
 use crate::lean_policy::{
@@ -76,6 +84,7 @@ use crate::lean_test_support::{
     age_everything,
     make_tree,
     real_environment,
+    set_time,
 };
 use crate::test_scratch::scratch;
 
@@ -491,4 +500,302 @@ fn ten_thousand_fixture_folders_are_judged_and_set_aside_in_under_a_minute() {
     assert_eq!(collection.judged, count, "{}", collection.judged);
     assert_eq!(collection.removed_for_age, count);
     assert!(finished.log.len() >= count, "{}", finished.log.len());
+}
+
+/// A guard environment reading the given lock table and process table.
+fn environment_reading(
+    lock_table: PathBuf,
+    proc_root: PathBuf,
+) -> GuardEnvironment {
+    return GuardEnvironment {
+        lock_table,
+        proc_root,
+        own_pid: -1,
+    };
+}
+
+/// One old fixture folder,
+/// judged with room to spare under the given environment:
+/// its verdict and whether it is still there.
+fn judge_an_old_folder(
+    arrange: impl FnOnce(&Path, &Path) -> GuardEnvironment,
+) -> (FolderVerdict, bool) {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let now: i64 = test_now();
+    let tree: PathBuf = make_tree(&base, "ab/0000000000000f", None);
+    age_everything(&tree, now - 5 * DAY);
+    let environment: GuardEnvironment = arrange(root.path(), &tree);
+    let generous: u64 = FREE_SPACE_BOUND_BYTES + GIB;
+    let collection: FolderCollection = collect_with_environment(
+        &base,
+        now,
+        move || return Some(generous),
+        false,
+        &environment,
+    );
+    return (verdict_of(&collection, &tree), tree.exists());
+}
+
+/// The verdict is a keep for this cause and the folder is still there.
+fn assert_kept(
+    judged: (FolderVerdict, bool),
+    cause: FolderKeepCause,
+    words: &str,
+) {
+    let (verdict, exists) = judged;
+    assert!(exists, "{verdict:?}");
+    assert!(
+        matches!(&verdict, FolderVerdict::Keep(reason) if reason.cause == cause && reason.why.contains(words)),
+        "{verdict:?}"
+    );
+}
+
+/// An empty lock table below `root`.
+fn empty_lock_table(root: &Path) -> PathBuf {
+    let table: PathBuf = root.join("locks");
+    fs::write(&table, b"").expect("empty lock table");
+    return table;
+}
+
+#[test]
+fn the_fixture_the_guard_controls_share_goes_when_nothing_guards_it() {
+    let (verdict, exists) = judge_an_old_folder(|root, _tree| {
+        return environment_reading(empty_lock_table(root), PathBuf::from("/proc"));
+    });
+    assert!(!exists, "{verdict:?}");
+}
+
+#[test]
+fn an_old_folder_stays_while_a_build_waits_for_its_lock() {
+    let judged = judge_an_old_folder(|root, tree| {
+        let metadata = fs::metadata(tree.join("debug").join(BUILD_LOCK)).expect("lock file");
+        let table: PathBuf = root.join("locks");
+        fs::write(
+            &table,
+            format!(
+                "1: -> FLOCK  ADVISORY  WRITE 4242 {:02x}:{:02x}:{} 0 EOF\n",
+                major(metadata.dev()),
+                minor(metadata.dev()),
+                metadata.ino()
+            ),
+        )
+        .expect("a lock table with a waiter");
+        return environment_reading(table, PathBuf::from("/proc"));
+    });
+    assert_kept(judged, FolderKeepCause::BuildLockHeld, "a build is queued behind");
+}
+
+#[test]
+fn an_old_folder_stays_when_its_lock_cannot_be_opened() {
+    let judged = judge_an_old_folder(|root, tree| {
+        let lock: PathBuf = tree.join("debug").join(BUILD_LOCK);
+        fs::remove_file(&lock).expect("remove the lock file");
+        fs::create_dir(&lock).expect("a folder at the lock's name");
+        return environment_reading(empty_lock_table(root), PathBuf::from("/proc"));
+    });
+    assert_kept(judged, FolderKeepCause::Other, "cannot be locked here");
+}
+
+#[test]
+fn an_old_folder_stays_when_the_lock_table_cannot_be_read() {
+    let judged = judge_an_old_folder(|root, _tree| {
+        return environment_reading(root.join("no-such-table"), PathBuf::from("/proc"));
+    });
+    assert_kept(judged, FolderKeepCause::Other, "a queued build cannot be seen");
+}
+
+#[test]
+fn an_old_folder_stays_when_the_process_table_cannot_be_listed() {
+    let judged = judge_an_old_folder(|root, _tree| {
+        return environment_reading(empty_lock_table(root), root.join("no-such-proc"));
+    });
+    assert_kept(judged, FolderKeepCause::Other, "the process table could not be listed");
+}
+
+#[test]
+fn a_folder_copied_with_its_old_modification_times_stays_by_its_status_change_time() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let now: i64 = now_seconds();
+    let tree: PathBuf = make_tree(&base, "ab/00000000000010", None);
+    // The modification times are a month old and the status-change times are this moment,
+    // which is what a copy that keeps modification times leaves.
+    age_everything(&tree, now - 30 * DAY);
+    let generous: u64 = FREE_SPACE_BOUND_BYTES + GIB;
+    let collection: FolderCollection =
+        collect_with(&base, now, move || return Some(generous), false);
+    assert!(tree.exists(), "{collection:?}");
+}
+
+/// States every time of every entry of a tree:
+/// written and changed five days before `now`,
+/// and read at `read` for the entries `which` picks and five days before `now` for the rest.
+fn state_read_times(
+    path: &Path,
+    now: i64,
+    read: i64,
+    which: &dyn Fn(&Path) -> bool,
+) {
+    if path.is_dir() {
+        for entry in fs::read_dir(path).expect("read the directory") {
+            state_read_times(&entry.expect("entry").path(), now, read, which);
+        }
+    }
+    let old: i64 = now - 5 * DAY;
+    state_the_times(
+        path,
+        FileTimes {
+            accessed: if which(path) { read } else { old },
+            modified: old,
+            changed: old,
+        },
+    );
+}
+
+/// Whether a folder whose picked entries were read an hour ago is still there after a pass with room to spare.
+fn stays_when_read(which: &dyn Fn(&Path) -> bool) -> bool {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let now: i64 = test_now();
+    let tree: PathBuf = make_tree(&base, "ab/00000000000011", None);
+    fs::write(tree.join(".rustc_info.json"), b"{}").expect("the rustc cache");
+    state_read_times(&tree, now, now - HOUR, which);
+    let generous: u64 = FREE_SPACE_BOUND_BYTES + GIB;
+    let _collection: FolderCollection =
+        collect_with(&base, now, move || return Some(generous), false);
+    forget_stated_times();
+    return tree.exists();
+}
+
+#[test]
+fn a_read_of_the_rustc_cache_keeps_a_folder_and_a_read_of_anything_else_does_not() {
+    assert!(stays_when_read(&|path| return path.ends_with(".rustc_info.json")));
+    assert!(!stays_when_read(&|path| return !path.ends_with(".rustc_info.json")));
+}
+
+/// Two young folders while room is short,
+/// where `while_removing_the_first` runs inside the first one's deletion.
+/// Answers the second folder's verdict and whether it is still there.
+fn second_folder_changed_after_the_survey(
+    while_removing_the_first: impl Fn(&Path) + Send + Sync + 'static,
+) -> (FolderVerdict, bool) {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let now: i64 = test_now();
+    let first: PathBuf = make_tree(&base, "ab/00000000000012", None);
+    let second: PathBuf = make_tree(&base, "ab/00000000000013", None);
+    age_everything(&first, now - 3 * HOUR);
+    age_everything(&second, now - 2 * HOUR);
+    let changed: PathBuf = second.clone();
+    let deleter: FolderClaimDeleter = Arc::new(move |path: &Path, identity| {
+        if path.to_string_lossy().ends_with("00000000000012") {
+            while_removing_the_first(&changed);
+        }
+        return delete_claimed(path, identity, allocated_bytes_of);
+    });
+    let trees = trees_of(&base);
+    let collection: FolderCollection = collect_build_folders(
+        FolderCollectionRequest {
+            base: &base,
+            trees: &trees,
+            age_bar_seconds: DAY_SECONDS,
+            environment: &real_environment(),
+            now,
+            drive_total_bytes: fixture_drive_size(),
+            free_room: Box::new(|| return Some(0)),
+            dry_run: false,
+            deadline: &a_deadline_that_does_not_pass(),
+            deleter: Some(deleter),
+        },
+        &mut Vec::new(),
+    );
+    assert!(!first.exists(), "{collection:?}");
+    return (verdict_of(&collection, &second), second.exists());
+}
+
+#[test]
+fn a_folder_built_after_the_survey_is_not_removed_for_room_in_its_old_place() {
+    let judged = second_folder_changed_after_the_survey(|second| {
+        set_time(&second.join("debug").join("deps"), test_now() - HOUR);
+    });
+    assert_kept(judged, FolderKeepCause::ChangedSinceSurveyed, "changed after");
+}
+
+#[test]
+fn a_profile_that_appeared_after_the_survey_is_locked_before_its_folder_is_claimed() {
+    let held: Arc<std::sync::Mutex<Vec<File>>> = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let keep_open: Arc<std::sync::Mutex<Vec<File>>> = Arc::clone(&held);
+    let judged = second_folder_changed_after_the_survey(move |second| {
+        let profile: PathBuf = second.join("release");
+        fs::create_dir_all(&profile).expect("a new profile");
+        let lock: File = File::create(profile.join(BUILD_LOCK)).expect("its lock file");
+        flock(&lock, FlockOperation::NonBlockingLockExclusive).expect("take like a build");
+        keep_open.lock().expect("held locks").push(lock);
+    });
+    assert_kept(judged, FolderKeepCause::BuildLockHeld, "busy");
+}
+
+#[test]
+fn while_room_is_short_the_old_folder_goes_before_the_young_ones() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let now: i64 = test_now();
+    let young: PathBuf = make_tree(&base, "ab/00000000000014", None);
+    let old: PathBuf = make_tree(&base, "ab/00000000000015", None);
+    age_everything(&young, now - HOUR);
+    age_everything(&old, now - 3 * DAY);
+    let order: Arc<std::sync::Mutex<Vec<String>>> = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let log: Arc<std::sync::Mutex<Vec<String>>> = Arc::clone(&order);
+    let deleter: FolderClaimDeleter = Arc::new(move |path: &Path, identity| {
+        log.lock().expect("order").push(path.display().to_string());
+        return delete_claimed(path, identity, allocated_bytes_of);
+    });
+    let trees = trees_of(&base);
+    let _collection: FolderCollection = collect_build_folders(
+        FolderCollectionRequest {
+            base: &base,
+            trees: &trees,
+            age_bar_seconds: DAY_SECONDS,
+            environment: &real_environment(),
+            now,
+            drive_total_bytes: fixture_drive_size(),
+            free_room: Box::new(|| return Some(0)),
+            dry_run: false,
+            deadline: &a_deadline_that_does_not_pass(),
+            deleter: Some(deleter),
+        },
+        &mut Vec::new(),
+    );
+    let removed: Vec<String> = order.lock().expect("order").clone();
+    assert!(
+        removed[0].ends_with("00000000000015") && removed[1].ends_with("00000000000014"),
+        "{removed:?}"
+    );
+}
+
+#[test]
+fn claims_of_earlier_runs_are_taken_in_the_order_they_were_made_not_by_process_id() {
+    let root = scratch();
+    let trash: PathBuf = root.path().join(TRASH_DIRECTORY_NAME);
+    let first: PathBuf = root.path().join("first");
+    let second: PathBuf = root.path().join("second");
+    let mut claims: Vec<PathBuf> = Vec::new();
+    for (folder, process) in [(&first, "9999999"), (&second, "1111111")] {
+        fs::create_dir_all(folder).expect("a folder");
+        let claimed: PathBuf = claim_into_trash(&item_of(folder).expect("identity"), &trash, 1)
+            .expect("claim");
+        // The name's process id is replaced,
+        // so sorting by name puts the later claim first.
+        let name: String = claimed.file_name().expect("a name").to_string_lossy().to_string();
+        let mut parts: Vec<&str> = name.split('-').collect();
+        parts[1] = process;
+        let renamed: PathBuf = trash.join(parts.join("-"));
+        fs::rename(&claimed, &renamed).expect("rename the claim");
+        claims.push(renamed);
+    }
+    let (known, left) = super::preparation::scan_trash(&trash);
+    assert!(left.is_empty(), "{left:?}");
+    let found: Vec<PathBuf> = known.into_iter().map(|entry| return entry.path).collect();
+    assert_eq!(found, claims);
 }

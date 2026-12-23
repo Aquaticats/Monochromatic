@@ -9,7 +9,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! type RemovalReason = 'older-than-a-day' | 'room-below-bound'
-//! type FolderKeepCause = 'within-a-day' | 'build-lock-held' | 'running-program' | 'unreadable' | 'gone-before-judged' | 'other'
+//! type FolderKeepCause = 'within-a-day' | 'build-lock-held' | 'running-program' | 'unreadable' | 'gone-before-judged' | 'changed-since-surveyed' | 'other'
 //! type FolderVerdict = { removed: { reason: RemovalReason; bytes: number } } | { partlyRemoved: { reason: RemovalReason; bytes: number; remaining: string } } | { keep: FolderKeepReason } | { skip: string } | { leftInTrash: { reason: RemovalReason; why: string } }
 //! type FolderCollection = { outcomes: FolderOutcome[]; judged: number; given: number; ... }
 //! ```
@@ -58,17 +58,20 @@ pub enum FolderKeepCause {
     Unreadable,
     /// It was gone before the pass judged it.
     GoneBeforeJudged,
+    /// It changed after the survey that gave it its place.
+    ChangedSinceSurveyed,
     /// Another refusal kept it.
     Other,
 }
 
 /// Every keep cause in the order a report counts them.
-pub const FOLDER_KEEP_CAUSES: [FolderKeepCause; 6] = [
+pub const FOLDER_KEEP_CAUSES: [FolderKeepCause; 7] = [
     FolderKeepCause::WithinADay,
     FolderKeepCause::BuildLockHeld,
     FolderKeepCause::RunningProgram,
     FolderKeepCause::Unreadable,
     FolderKeepCause::GoneBeforeJudged,
+    FolderKeepCause::ChangedSinceSurveyed,
     FolderKeepCause::Other,
 ];
 
@@ -90,6 +93,7 @@ impl FolderKeepCause {
             FolderKeepCause::RunningProgram => "a readable process uses it",
             FolderKeepCause::Unreadable => "its timestamps or a profile directory could not be read",
             FolderKeepCause::GoneBeforeJudged => "it was gone before it was judged",
+            FolderKeepCause::ChangedSinceSurveyed => "it changed after it was surveyed",
             FolderKeepCause::Other => "another refusal kept it",
         };
     }

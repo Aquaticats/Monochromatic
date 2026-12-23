@@ -87,14 +87,27 @@ pub(crate) fn stated_times(path: &Path) -> Option<FileTimes> {
 }
 
 /// What:
-/// `pub(crate) fn forget_stated_times()` drops every statement this thread made.
+/// `pub(crate) fn snapshot() -> Vec<(PathBuf, FileTimes)>` is a copy of every time this thread stated.
 /// Why:
-/// A control that measures the same tree twice has to be able to take its own statement back,
-/// or the second arm measures the first one's times.
+/// The removal job reads folder times on a thread of its own,
+/// which starts with no stated time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function forgetStatedTimes(): void
+/// const snapshot = () => [...stated]
+/// ```
+pub(crate) fn snapshot() -> Vec<(PathBuf, FileTimes)> {
+    return STATED.with(|slot| return slot.borrow().clone());
+}
+
+/// What:
+/// `pub(crate) fn forget_stated_times()` drops every stated time of this thread.
+/// Why:
+/// A control ends with the real times again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const forgetStatedTimes = () => { stated.length = 0 }
 /// ```
 pub(crate) fn forget_stated_times() {
     STATED.with(|slot| {

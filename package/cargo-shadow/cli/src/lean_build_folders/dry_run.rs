@@ -117,7 +117,7 @@ pub(super) fn prepare_dry_run(
         serial += 1;
         match claim_candidate(ClaimCandidateRequest {
             folder: &entry.folder,
-            profiles: &reading.profiles,
+            surveyed_newest: reading.newest_seconds,
             age_bar_seconds,
             now,
             environment,
