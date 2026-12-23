@@ -1677,6 +1677,17 @@ class PlaybackService : MediaSessionService() {
                 if (complete) controller.finishPendingSavedSelectionAfterWalk()
                 analyzeNewTracks()
             }
+            // What:     Tells once that the music comes from Android's media library.
+            // Why:      Nothing can be kept beside the music without a chosen folder, which people may not know.
+            //           An empty listing says nothing: the permission for the media library may still be missing.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (heldTree === null && tracks.length > 0) musicFolderProcessOwner.mediaLibraryOpened(this);
+            // ```
+            if (heldTree == null && tracks.isNotEmpty()) {
+                MusicFolderProcessOwner.mediaLibraryOpened(this@PlaybackService)
+            }
         }
     }
 

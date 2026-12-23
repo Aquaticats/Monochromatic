@@ -248,4 +248,18 @@ class PlaybackServiceIndexWalkWiringTest {
             Regex("""controller\.libraryLoadFailed\(\)""").findAll(service).count(),
         )
     }
+
+    /** Without a chosen folder the launch tells about the media library, and only once it has listed music. */
+    @Test(timeout = 10_000L)
+    fun theLaunchTellsAboutTheMediaLibraryOnceItListedMusic() {
+        /** PlaybackService code text without comments. */
+        val service: String = codeOnly(source("PlaybackService.kt"))
+        /** The launch, from its log line to the next public function. */
+        val launch: String = service.substringAfter("PlaybackService streamed").substringBefore("fun reloadFromRoot(")
+        assertTrue(
+            "the launch tells about the media library",
+            Regex("""if \(heldTree == null && tracks\.isNotEmpty\(\)\) \{\s*MusicFolderProcessOwner\.mediaLibraryOpened\(""")
+                .containsMatchIn(launch),
+        )
+    }
 }
