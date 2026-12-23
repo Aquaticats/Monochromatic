@@ -592,6 +592,13 @@ class PlayerController(private val engine: AudioEngine) {
         }
         engine.setOnLoadFailed { uri, reason ->
             Log.w(LOG_TAG, "track could not be opened reason=${reason.name} origin=${latestLoadOrigin.name}")
+            if (reason == LoadFailure.NO_OUTPUT) {
+                // Nothing is wrong with the file: keep it loaded, pause, and say why there is no sound.
+                engine.pause()
+                loadFailure = LoadFailureNotice(uri = uri, reason = reason, serial = (loadFailure?.serial ?: 0) + 1)
+                refresh()
+                return@setOnLoadFailed
+            }
             if (latestLoadOrigin != LoadOrigin.TAP) {
                 // A track the player moved to by itself is passed and reported, never an in-app message (D122, D123).
                 if (uri == loadedUri) {

@@ -75,6 +75,14 @@ struct Shared {
     opened: Mutex<Vec<(u32, u16)>>,
     /// Whether the next openings fail.
     refuse: AtomicBool,
+    /// The flag of the open output,
+    /// raised by a test to take the device away.
+    lost: Mutex<Option<Arc<AtomicBool>>>,
+    /// Whether an opening waits until the test lets it go,
+    /// so a test can say what happens while the worker is busy.
+    hold: AtomicBool,
+    /// Whether an opening is waiting now.
+    waiting: AtomicBool,
 }
 
 /// What:
@@ -109,6 +117,42 @@ impl FakeSpeaker {
         self.shared.refuse.store(true, Ordering::Release);
     }
 
+    /// Lets openings succeed again.
+    pub(crate) fn accept_openings(&self) {
+        self.shared.refuse.store(false, Ordering::Release);
+    }
+
+    /// Takes the device away from the open output,
+    /// as AAudio's error callback reports it.
+    /// The output's function is kept,
+    /// and like a disconnected stream's it is called no more.
+    pub(crate) fn disconnect(&self) {
+        if let Some(lost) = self.lost_flag() {
+            lost.store(true, Ordering::Release);
+        }
+    }
+
+    /// The flag handed over with the latest opening.
+    fn lost_flag(&self) -> Option<Arc<AtomicBool>> {
+        return self.shared.lost.lock().expect("no test panics while holding this").clone();
+    }
+
+    /// Makes every later opening wait until [`FakeSpeaker::release_openings`],
+    /// as a slow device does.
+    pub(crate) fn hold_openings(&self) {
+        self.shared.hold.store(true, Ordering::Release);
+    }
+
+    /// Lets the waiting opening go on.
+    pub(crate) fn release_openings(&self) {
+        self.shared.hold.store(false, Ordering::Release);
+    }
+
+    /// Whether the worker is inside an opening that waits.
+    pub(crate) fn is_opening(&self) -> bool {
+        return self.shared.waiting.load(Ordering::Acquire);
+    }
+
     /// The rate and channel count of each output opened so far.
     pub(crate) fn opened(&self) -> Vec<(u32, u16)> {
         return self.shared.opened.lock().expect("no test panics while holding this").clone();
@@ -122,6 +166,9 @@ impl FakeSpeaker {
         &self,
         samples: usize,
     ) -> Option<Vec<f32>> {
+        if self.lost_flag().is_some_and(|lost| return lost.load(Ordering::Acquire)) {
+            return None;
+        }
         let mut render = self.render_slot();
         // What:     `render.as_mut()?` borrows the stored function, or returns `None` from here when there is none.
         // Why:      No open output means no block.
@@ -153,15 +200,22 @@ impl AudioOutput for FakeSpeaker {
         &mut self,
         rate: u32,
         channels: u16,
+        lost: Arc<AtomicBool>,
         render: Fill,
     ) -> Result<FakeStream, PlayerError>
     where
         Fill: FnMut(&mut [f32]) + Send + 'static,
     {
+        self.shared.waiting.store(self.shared.hold.load(Ordering::Acquire), Ordering::Release);
+        while self.shared.hold.load(Ordering::Acquire) {
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+        self.shared.waiting.store(false, Ordering::Release);
         if self.shared.refuse.load(Ordering::Acquire) {
             return Err(PlayerError::Audio("the output is gone".to_owned()));
         }
         self.shared.opened.lock().expect("no test panics while holding this").push((rate, channels));
+        *self.shared.lost.lock().expect("no test panics while holding this") = Some(lost);
         *self.render_slot() = Some(Box::new(render));
         return Ok(FakeStream {
             speaker: self.clone(),

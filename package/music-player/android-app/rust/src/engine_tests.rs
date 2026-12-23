@@ -100,4 +100,72 @@ fn a_track_is_played_paused_sought_and_ended_through_the_engine() {
     let nothing = std::fs::File::open("/dev/null").expect("an empty file");
     engine.load(nothing.as_raw_fd(), true, 1.0).expect("the load is queued");
     wait_for("the failed load", || return (engine.failed_load() == 2).then_some(()));
+    assert!(!engine.is_playing());
+}
+
+#[test]
+fn a_disconnected_output_is_opened_again_and_a_refused_one_at_the_next_play() {
+    let speaker = FakeSpeaker::default();
+    let mut engine = Engine::spawn_with_output(speaker.clone()).expect("the worker thread starts");
+    let track = wav_track(&[FIRST; 64]);
+    engine.load(track.as_raw_fd(), false, 1.0).expect("the load is queued");
+    wait_for("the first output", || return (speaker.opened().len() == 1).then_some(()));
+    speaker.disconnect();
+    wait_for("the second output", || return (speaker.opened().len() == 2).then_some(()));
+    speaker.refuse_openings();
+    speaker.disconnect();
+    wait_for("the refused opening", || {
+        engine.play();
+        let refused = !engine.is_playing();
+        engine.pause();
+        return refused.then_some(());
+    });
+    speaker.accept_openings();
+    engine.play();
+    wait_for("the third output", || return (speaker.opened().len() == 3).then_some(()));
+    assert_eq!(next_sound(&speaker, |_| return true), 0.5);
+    assert!(engine.is_playing());
+    assert_eq!(engine.failed_load(), 0);
+    assert_eq!(engine.output_failures(), 0);
+}
+
+#[test]
+fn a_pause_given_while_a_load_is_still_waiting_is_not_overwritten_by_it() {
+    let speaker = FakeSpeaker::default();
+    let mut engine = Engine::spawn_with_output(speaker.clone()).expect("the worker thread starts");
+    let first = wav_track(&[FIRST; 64]);
+    let second = wav_track(&[SECOND; 64]);
+    speaker.hold_openings();
+    engine.load(first.as_raw_fd(), false, 1.0).expect("the load is queued");
+    wait_for("the worker inside the first opening", || return speaker.is_opening().then_some(()));
+    // The worker is busy, so it reaches the second load only after the pause.
+    engine.load(second.as_raw_fd(), true, 1.0).expect("the load is queued");
+    engine.pause();
+    speaker.release_openings();
+    wait_for("both loads", || return (speaker.opened().len() == 2 && !speaker.is_opening()).then_some(()));
+    // The quit of the engine is behind the loads in the queue; a look at the block is enough here.
+    let block = wait_for("an open output", || return speaker.pull(4));
+    assert_eq!(block, vec![0.0; 4]);
+    assert!(!engine.is_playing());
+    assert!(!engine.play_when_ready());
+}
+
+#[test]
+fn an_output_that_stays_away_is_told_and_a_play_tries_it_without_waiting() {
+    let speaker = FakeSpeaker::default();
+    let mut engine = Engine::spawn_with_output(speaker.clone()).expect("the worker thread starts");
+    let track = wav_track(&[FIRST; 64]);
+    engine.load(track.as_raw_fd(), true, 1.0).expect("the load is queued");
+    wait_for("the first output", || return (speaker.opened().len() == 1).then_some(()));
+    speaker.refuse_openings();
+    speaker.disconnect();
+    // The report comes some seconds after the loss, and by then the wait between attempts is at its longest.
+    wait_for("the report", || return (engine.output_failures() == 1).then_some(()));
+    engine.pause();
+    speaker.accept_openings();
+    let asked = Instant::now();
+    engine.play();
+    wait_for("the second output", || return (speaker.opened().len() == 2).then_some(()));
+    // Well under the longest wait of 5 s, which the output would otherwise have sat out.
+    assert!(asked.elapsed() < Duration::from_millis(2500), "waited {:?}", asked.elapsed());
 }

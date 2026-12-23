@@ -116,7 +116,8 @@ fn a_loaded_track_starts_at_its_starting_gain_with_its_facts_published() {
     let gain: f32 = 0.5;
     let frames = TRACK_RATE as usize * 2;
 
-    handle_load(&mut state, &control, wav_track(&vec![HALF; frames]), true, gain);
+    control.playing.store(true, Ordering::Release);
+    handle_load(&mut state, &control, wav_track(&vec![HALF; frames]), gain);
     fill(&mut state, &control);
 
     assert_eq!(speaker.opened(), vec![(TRACK_RATE, 1)]);
@@ -133,7 +134,7 @@ fn a_paused_track_is_silent_and_resumes_where_it_stopped() {
     let mut samples = vec![HALF; 4];
     samples.extend([OTHER; 4]);
 
-    handle_load(&mut state, &control, wav_track(&samples), false, 1.0);
+    handle_load(&mut state, &control, wav_track(&samples), 1.0);
     fill(&mut state, &control);
 
     assert_eq!(block(&speaker), vec![0.0; 4]);
@@ -151,7 +152,8 @@ fn a_paused_track_is_silent_and_resumes_where_it_stopped() {
 fn a_track_ends_with_its_last_sample_and_the_next_load_starts_clean() {
     let (mut state, speaker, control) = idle_worker();
 
-    handle_load(&mut state, &control, wav_track(&[HALF; 6]), true, 1.0);
+    control.playing.store(true, Ordering::Release);
+    handle_load(&mut state, &control, wav_track(&[HALF; 6]), 1.0);
     fill(&mut state, &control);
     assert_eq!(block(&speaker), vec![HALF_VALUE; 4]);
     assert!(!control.ended.load(Ordering::Acquire));
@@ -159,7 +161,8 @@ fn a_track_ends_with_its_last_sample_and_the_next_load_starts_clean() {
     assert!(control.ended.load(Ordering::Acquire));
     assert_eq!(control.frames_played.load(Ordering::Acquire), 6);
 
-    handle_load(&mut state, &control, wav_track(&[OTHER; 8]), true, 1.0);
+    control.playing.store(true, Ordering::Release);
+    handle_load(&mut state, &control, wav_track(&[OTHER; 8]), 1.0);
     assert!(!control.ended.load(Ordering::Acquire));
     assert_eq!(control.frames_played.load(Ordering::Acquire), 0);
     fill(&mut state, &control);
@@ -171,11 +174,13 @@ fn a_track_ends_with_its_last_sample_and_the_next_load_starts_clean() {
 fn a_change_of_track_drops_the_samples_of_the_old_one() {
     let (mut state, speaker, control) = idle_worker();
 
-    handle_load(&mut state, &control, wav_track(&vec![HALF; TRACK_RATE as usize * 3]), true, 1.0);
+    control.playing.store(true, Ordering::Release);
+    handle_load(&mut state, &control, wav_track(&vec![HALF; TRACK_RATE as usize * 3]), 1.0);
     fill(&mut state, &control);
     // The ring is full and part of a chunk waits for room, or there would be nothing to drop.
     assert!(state.pending_pos < state.pending.len());
-    handle_load(&mut state, &control, wav_track(&[OTHER; 8]), true, 1.0);
+    control.playing.store(true, Ordering::Release);
+    handle_load(&mut state, &control, wav_track(&[OTHER; 8]), 1.0);
     fill(&mut state, &control);
 
     assert_eq!(block(&speaker), vec![OTHER_VALUE; 4]);
@@ -191,7 +196,8 @@ fn a_seek_plays_from_the_new_place_and_publishes_it() {
     let mut samples = vec![HALF; second * 2];
     samples.extend(vec![OTHER; second]);
 
-    handle_load(&mut state, &control, wav_track(&samples), true, 1.0);
+    control.playing.store(true, Ordering::Release);
+    handle_load(&mut state, &control, wav_track(&samples), 1.0);
     fill(&mut state, &control);
     assert!(state.pending_pos < state.pending.len());
     assert_eq!(block(&speaker), vec![HALF_VALUE; 4]);
@@ -205,30 +211,28 @@ fn a_seek_plays_from_the_new_place_and_publishes_it() {
     assert_eq!(block(&speaker), vec![OTHER_VALUE; 4]);
 }
 
-// An output that cannot be opened again after a seek takes the track with it, so nothing decodes into nowhere.
-#[test]
-fn an_output_that_cannot_reopen_after_a_seek_drops_the_track() {
-    let (mut state, speaker, control) = idle_worker();
-    handle_load(&mut state, &control, wav_track(&[HALF; 8]), true, 1.0);
-    speaker.refuse_openings();
-
-    handle_seek(&mut state, &control, 0.0);
-
-    assert!(state.source.is_none());
-    assert!(state.stream.is_none());
-    assert!(speaker.pull(4).is_none());
-}
-
 // A load whose output does not open is reported by its number, with no track facts left behind.
 #[test]
 fn a_load_whose_output_cannot_open_is_reported_as_failed() {
     let (mut state, speaker, control) = idle_worker();
     speaker.refuse_openings();
 
-    handle_load(&mut state, &control, wav_track(&[HALF; 8]), true, 1.0);
+    control.playing.store(true, Ordering::Release);
+    handle_load(&mut state, &control, wav_track(&[HALF; 8]), 1.0);
 
     assert_eq!(control.failed_load.load(Ordering::Acquire), 1);
     assert_eq!(control.rate.load(Ordering::Acquire), 0);
-    assert!(!control.playing.load(Ordering::Acquire));
     assert!(state.source.is_none());
+}
+
+#[test]
+fn an_output_of_an_earlier_load_is_silent_once_a_later_load_is_asked_for() {
+    let (mut state, speaker, control) = idle_worker();
+    control.playing.store(true, Ordering::Release);
+    handle_load(&mut state, &control, wav_track(&[HALF; 64]), 1.0);
+    fill(&mut state, &control);
+    // The engine's caller has asked for a second load, which the worker has not reached yet.
+    control.loads_requested.store(2, Ordering::Release);
+    assert_eq!(block(&speaker), vec![0.0; 4]);
+    assert_eq!(control.frames_played.load(Ordering::Acquire), 0);
 }

@@ -77,6 +77,25 @@ use ndk::audio::{
 use super::AudioOutput;
 
 /// What:
+///     A shared pointer,
+///     a true-or-false value several threads may use without a lock,
+///     and the ordering each access takes.
+/// Why:
+///     The error function raises the flag the worker watches.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Flag = { value: boolean };
+/// ```
+use std::sync::{
+    Arc,
+    atomic::{
+        AtomicBool,
+        Ordering,
+    },
+};
+
+/// What:
 ///  `use crate::error::PlayerError;`.
 ///  The crate's one app-wide error type,
 ///  a tagged union of failure cases.
@@ -145,6 +164,7 @@ impl AudioOutput for AaudioOutput {
         &mut self,
         rate: u32,
         channels: u16,
+        lost: Arc<AtomicBool>,
         mut render: Render,
     ) -> Result<AudioStream, PlayerError>
     where
@@ -306,6 +326,20 @@ impl AudioOutput for AaudioOutput {
             // ```ts
             // .openStream()
             // ```
+            // What:     `.error_callback(Box::new(move |_stream, _error| ...))` hands AAudio a function it calls,
+            //           on a thread of its own, when the stream fails or the device disconnects it.
+            //           `Box::new` puts the function on the heap, `_name` marks an unused argument.
+            // Why:      A disconnected stream calls the data function no more, and this is the only notice.
+            //           It only raises a flag: AAudio forbids closing the stream from this thread, so the
+            //           worker does that.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // .errorCallback(() => { lost.value = true; })
+            // ```
+            .error_callback(Box::new(move |_stream: &AudioStream, _error| {
+                lost.store(true, Ordering::Release);
+            }))
             .open_stream()
             // What:     `.map_err(audio_error)?`. Convert any open-stream error into our
             //           `PlayerError` via the `audio_error` helper, then `?` unwraps the `Ok`

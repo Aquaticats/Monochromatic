@@ -97,7 +97,6 @@ pub(super) fn fail_load<O: AudioOutput>(
     state: &WorkerState<O>,
     control: &Arc<Control>,
 ) {
-    control.playing.store(false, Ordering::Release);
     control.ended.store(false, Ordering::Release);
     control.decode_done.store(false, Ordering::Release);
     control.rate.store(0, Ordering::Release);
