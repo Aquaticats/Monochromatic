@@ -336,6 +336,7 @@ The answer and emphasis helpers are `Question::interpret`,
 - `program_choices_screen(word, choices)` and `program_suggestions_screen(word, suggestions)`:
   numbered program lists with their questions.
 - `no_match_screen(word)`,
+  `other_rules_empty_screen(words)` (naming the rule name and program path searched),
   `number_not_in_list_screen(typed, list_length)`,
   `missing_path_screen(path)`,
   `not_program_screen(path)`,

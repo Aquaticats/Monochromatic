@@ -23,7 +23,9 @@ with their decisions kept apart from everything that touches Windows.
 - `wfwc rules [words]` shows your own answers first,
   then the newest blocked answers nobody gave in one compact group with one sentence that says they end when the PC restarts.
   A row names how many older ones exist,
-  and `wfwc rules <words>` finds both kinds;
+  and `wfwc rules <words>` finds both kinds,
+  and finds rules of Windows and other programs by their name or by the program they are about,
+  with rules whose name fits first;
   without answers nobody gave,
   the screen is unchanged.
   A visitors rule names its waiting program through the service,

@@ -267,8 +267,8 @@
   Nothing was asked because this is not a terminal, so nothing was changed.
   To do it, add  --yes  to the command.
 
-=== No rule on this PC has the words in its name
-  No rule on this PC has "vpn tunnel" in its name.
+=== No rule on this PC has the words in its name or the program it is about
+  No rule on this PC has "vpn tunnel" in its name or in the program it is about.
   See what you have decided:  wfwc rules
 
 === An empty word was typed

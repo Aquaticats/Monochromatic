@@ -453,7 +453,9 @@ fn search_other_rules_reports_empty_leave_and_errors() {
     let mut empty = FakeEnvironment::new();
     let (code, output) = run_words(&mut empty, &["rules", "vpn", "tunnel"]);
     assert_eq!(code, 0);
-    assert!(output.contains("No rule on this PC has \"vpn tunnel\" in its name."));
+    assert!(output.contains(
+        "No rule on this PC has \"vpn tunnel\" in its name or in the program it is about."
+    ));
 
     let mut rule = FakeEnvironment::other_rule("File sharing", Action::Allow, "445");
     rule.networks = Networks {
@@ -472,6 +474,20 @@ fn search_other_rules_reports_empty_leave_and_errors() {
     let (code3, output3) = run_words(&mut error, &["rules", "file"]);
     assert_eq!(code3, 1);
     assert!(output3.contains("cannot read the firewall"));
+}
+
+#[test]
+fn search_finds_a_windows_rule_by_the_program_it_is_about() {
+    let mut rule = FakeEnvironment::other_rule("trial-win-allow", Action::Allow, "");
+    rule.direction = wfwc_rule_core::Direction::Outgoing;
+    rule.application_name = r"C:\trial-undo\winprog.exe".to_string();
+    let mut env = FakeEnvironment::new().with_input("");
+    env.all_other_rules = Ok(vec![rule]);
+    let (code, output) = run_words(&mut env, &["rules", "winprog"]);
+    assert_eq!(code, 1);
+    assert!(output.contains("winprog.exe may use the internet"), "output: {output}");
+    assert!(output.contains(r"C:\trial-undo\winprog.exe"), "output: {output}");
+    assert!(!output.contains("No rule on this PC"), "output: {output}");
 }
 
 #[test]
