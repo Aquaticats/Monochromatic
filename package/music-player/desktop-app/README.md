@@ -996,7 +996,8 @@ except while a number is being typed,
 when Escape restores the old number first.
 Changing the window width while the page is open switches between the two forms without closing the page.
 Selecting another Settings row from the wide list leaves the Text size page for that row's editor.
-The summary line under the row says `Default sizes` while all four are at their defaults and `Custom sizes` otherwise, and follows every change at once.
+The summary line under the row says `Default sizes` while all four are at their defaults and `Custom sizes` otherwise,
+and follows every change at once.
 
 The Playback group is one switch row in the same 72 px form:
 the `autoplay` icon circle,
@@ -1055,7 +1056,8 @@ while in a narrow window the page fills the window with a Back control.
 Back and Escape leave the page as they do the Licenses page,
 except that Escape while a number is being typed restores that number first.
 Resizing the window while the page is open switches between the two forms with the same page state.
-The list row's supporting line says `Default sizes` while all four are at their defaults and `Custom sizes` otherwise, and updates with every change in the page,
+The list row's supporting line says `Default sizes` while all four are at their defaults and `Custom sizes` otherwise,
+and updates with every change in the page,
 and its spoken description still names each text and its size.
 
 The page has one row for each of the four texts:
@@ -1082,8 +1084,11 @@ It has a 48 by 48 px minus button,
 a 60 by 48 px number cell showing the value and its `px` unit centred together with even space on both sides,
 and a 48 by 48 px plus button,
 in a fixed 156 px row width so no digits or value changes move anything and the four rows line up.
-The caller gives the cell width for what it shows: six digits with `MB` needs a wider cell, and the number and unit centre in that width in the same way.
-The number cell has a 1 px outline in the `outline` role at rest, the role the player uses for unselected controls,
+The caller gives the cell width for what it shows:
+six digits with `MB` needs a wider cell,
+and the number and unit centre in that width in the same way.
+The number cell has a 1 px outline in the `outline` role at rest,
+the role the player uses for unselected controls,
 and while a number is being typed it changes to a 2 px `primary` outline over a `surface-high` fill,
 so the field reads as an input before focus and typing differs from rest by color,
 weight and fill;
@@ -1128,7 +1133,8 @@ whose role is a spinbox,
 a name and value such as "Track titles,
 14 pixels" with the value "14 pixels" and the 10 to 32 limits.
 The stepper's step for assistive technology and each button's spoken description are properties its caller sets,
-so the memory setting can pass a step and wording such as "Larger, to 128 megabytes".
+so the memory setting can pass a step and wording such as "Larger,
+to 128 megabytes".
 The four sizes are four flat keys of the session file (`text_size_pane_title_px`,
 `text_size_group_heading_px`,
 `text_size_folder_name_px` and `text_size_track_title_px`).

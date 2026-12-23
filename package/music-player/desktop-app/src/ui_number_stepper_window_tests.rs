@@ -44,13 +44,16 @@ const MEMORY_CELL_WIDTH: f32 = 96.0;
 const TEXT_SIZE_CELL_WIDTH: f32 = 60.0;
 
 /// What:
-/// the memory number the test shows: six digits, as the memory setting will.
+/// the memory number the test shows:
+/// six digits,
+/// as the memory setting will.
 /// Why:
 /// the pair must centre with six digits and the wider `MB` unit.
 const SIX_DIGIT_MEGABYTES: i32 = 500_000;
 
 /// What:
-/// the step the memory setting reports to assistive technology, one power of two in megabytes above the default.
+/// the step the memory setting reports to assistive technology,
+/// one power of two in megabytes above the default.
 /// Why:
 /// the step is the caller's property,
 /// not the fixed 1 the text sizes use.
@@ -265,7 +268,8 @@ fn the_number_cell_outlines_at_rest_and_changes_while_typing_in_both_schemes() {
 /// `the_caller_sets_the_step_and_each_buttons_spoken_description` checks the accessible properties the memory setting
 /// asks for.
 /// Why:
-/// D144 asks for the number's step and a spoken description of each button such as "Larger, to 128 megabytes".
+/// D144 asks for the number's step and a spoken description of each button such as "Larger,
+/// to 128 megabytes".
 #[test]
 fn the_caller_sets_the_step_and_each_buttons_spoken_description() {
     let stepper = memory_stepper();
