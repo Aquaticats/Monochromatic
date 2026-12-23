@@ -27,6 +27,8 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_gi
 };
 /// The one configuration read the invocation's consumers share.
 use crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::ConfigSnapshot;
+/// The ref storage backend named by one Git report answer.
+use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::git_report_answers::ref_format_of;
 /// A reference name as the bytes Git printed it.
 use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName;
 /// The empty tree's name per object format,
@@ -90,8 +92,8 @@ pub fn resolve_ref_commit(
 ///  Reads the ref storage backend,
 /// from the configuration snapshot when it proves `files`.
 /// Why:
-///   `rev-parse --show-ref-format` prints `reftable` only for a repository whose configuration names
-///  `extensions.refStorage`,
+///   `rev-parse --show-ref-format` prints `reftable` or `reftable://<payload>` only for a repository whose
+///  configuration names `extensions.refStorage`,
 /// so a snapshot read without global options that has no such key proves `files` without starting Git;
 /// any other snapshot,
 /// and a missing one,
@@ -110,12 +112,10 @@ pub fn resolve_ref_format_with(
         return Ok(RefFormat::Files);
     }
     let output: GitOutput = probe(context, cwd, &["rev-parse", "--show-ref-format"])?;
-    let reftable: bool = output.code == Some(0) && decoded_trimmed(&output)? == "reftable";
-    return Ok(if reftable {
-        RefFormat::Reftable
-    } else {
-        RefFormat::Files
-    });
+    if output.code != Some(0) {
+        return Ok(RefFormat::Files);
+    }
+    return Ok(ref_format_of(output.stdout.as_slice()));
 }
 
 /// What:

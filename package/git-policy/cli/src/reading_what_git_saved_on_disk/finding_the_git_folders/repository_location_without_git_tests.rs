@@ -500,10 +500,12 @@ fn a_ref_store_the_configuration_moves_away_is_left_to_git() {
         moved.as_path(),
         &["config", "--local", "extensions.refstorage", named.as_str()],
     );
-    assert_eq!(
-        git_output(moved.as_path(), &["rev-parse", "--show-ref-format"]).stdout,
-        b"reftable\n",
-        "the control: Git reads the moved store"
+    let reported_format = git_output(moved.as_path(), &["rev-parse", "--show-ref-format"]).stdout;
+    let newer_spelling = format!("{named}\n").into_bytes();
+    assert!(
+        reported_format == b"reftable\n" || reported_format == newer_spelling,
+        "the control: Git reads the moved store as the reftable backend, with older releases printing the format alone and newer ones printing the configured URI; it printed {:?}",
+        String::from_utf8_lossy(&reported_format)
     );
     declined(
         root.as_path(),

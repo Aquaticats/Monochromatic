@@ -477,10 +477,12 @@ fn a_ref_store_the_configuration_moves_away_declines_the_database() {
         repo.as_path(),
         &["config", "--local", "core.repositoryformatversion", "01"],
     );
-    assert_eq!(
-        git_output(repo.as_path(), &["rev-parse", "--show-ref-format"]).stdout,
-        b"reftable\n",
-        "the control: Git reads the moved store as the reftable backend under this spelling of the version"
+    let reported_format = git_output(repo.as_path(), &["rev-parse", "--show-ref-format"]).stdout;
+    let newer_spelling = format!("{named}\n").into_bytes();
+    assert!(
+        reported_format == b"reftable\n" || reported_format == newer_spelling,
+        "the control: Git reads the moved store as the reftable backend under this spelling of the version, with older releases printing the format alone and newer ones printing the configured URI; it printed {:?}",
+        String::from_utf8_lossy(&reported_format)
     );
     assert!(
         ObjectDatabase::open(git_dir.as_path(), None, format).is_none(),
