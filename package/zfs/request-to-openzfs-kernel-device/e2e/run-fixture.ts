@@ -29,7 +29,7 @@
 //          [--name <guest>] [--log-dir <dir>] [--crate <dir>] [--keep-guest]
 //          [--add-tests-build-dir <dir>]
 //          --backend <beam|gcloud|libvirt|local-beam-gcloud|ovh> [--guest-image <name>] [--image <template>]
-//          [--vcpus <count>] [--memory <gib>] [--kernel-release <release>]
+//          [--vcpus <count>] [--memory <gib>] [--delete-after <duration>] [--kernel-release <release>]
 // `--add-tests-build-dir` names the directory `zfs-add-build` writes the wrapper and its `native_binary` test program
 // into, built once in an Ubuntu 24.04 container; every `zfs-add-*` and `zfs-sweep-*` arm step reads that directory and
 // runs the nextest archive without a compiler in the guest. A run that names no build keeps building inside the guest
@@ -42,7 +42,8 @@
 // `--guest-image` names an image in a cloud backend's own catalogue, which `prepare`
 // still installs and builds against; `--image` names an `mvm` template, which
 // `prepare` only asserts. `--vcpus` and `--memory` are the two floors `mvm create`
-// takes, forwarded for a backend that has no named catalogue size. `--kernel-release` defaults to the release `libvirt`'s baked
+// takes, forwarded for a backend that has no named catalogue size. `--delete-after` is forwarded to `mvm create`, which
+// has Google Cloud delete the machine after that time and refuses it on other providers. `--kernel-release` defaults to the release `libvirt`'s baked
 // image boots, and to the release a cloud guest answers with, printed before the build.
 // `create` refuses a name `mvm list` already reports, and `all` destroys only a
 // guest its own `create` returned, so no run removes another run's guest.
@@ -274,6 +275,11 @@ interface Options {
    */
   readonly memoryGiB: string | undefined;
   /**
+   How long after its start the provider deletes the machine whatever happens here, as `mvm create --delete-after`
+   takes it, or `undefined` when this run names none. Only Google Cloud's create takes the option.
+   */
+  readonly deleteAfter: string | undefined;
+  /**
    The kernel release the prepared guest must boot,
    or `undefined` to take the release the guest answers with.
    */
@@ -303,6 +309,7 @@ function parseFixtureOptions(): Options {
     guestImage: value('--guest-image'),
     vcpus: value('--vcpus'),
     memoryGiB: value('--memory'),
+    deleteAfter: value('--delete-after'),
     kernelRelease: value('--kernel-release'),
     // The one place this run takes its machine from: the run's own word, then `MVM_BACKEND`; a run that names
     // neither refuses here, before any step reaches a guest.
@@ -437,7 +444,8 @@ function create(options: Options, bounds: CreateBounds = createBoundsOf({ backen
   const imageWord = options.guestImage ?? options.image ?? options.backend.defaultGuestImage;
   /**
    The size words `mvm create` is given after its image word: the floors a backend without named sizes takes, which a
-   gate names so its machine is made at the size its work needs.
+   gate names so its machine is made at the size its work needs. The time after which the provider deletes the machine
+   follows them when the caller named one.
    */
   const sizeWords: readonly string[] = [
     ...((options.vcpus === undefined) ? [] : [
@@ -447,6 +455,10 @@ function create(options: Options, bounds: CreateBounds = createBoundsOf({ backen
     ...((options.memoryGiB === undefined) ? [] : [
       '--memory',
       options.memoryGiB,
+    ]),
+    ...((options.deleteAfter === undefined) ? [] : [
+      '--delete-after',
+      options.deleteAfter,
     ]),
   ];
   createTheMachine({
