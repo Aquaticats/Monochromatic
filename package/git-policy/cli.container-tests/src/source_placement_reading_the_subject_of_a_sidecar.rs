@@ -33,7 +33,8 @@ use crate::source_placement_reading_the_mod_lines_of_an_index::mod_lines_of_an_i
 /// Import the directory part of a forward-slash path.
 ///
 /// What:
-///     `dirname_of` returns the folder part of a path, `.` when the path has no separator;
+///     `dirname_of` returns the folder part of a path,
+///     `.` when the path has no separator;
 ///     its sibling in the standard library returns a `Path` instead of the forward-slash text.
 /// Why:
 ///     a sidecar's subject is looked for in the folder the sidecar's path spells.
