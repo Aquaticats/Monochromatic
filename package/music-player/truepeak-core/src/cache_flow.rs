@@ -121,11 +121,34 @@ pub(crate) fn rand_u64() -> io::Result<u64> {
     return Ok(u64::from_le_bytes(raw));
 }
 
-/// Atomically write bytes to `path` via a sibling `.tmp` file,
-/// fsync,
-/// rename,
-/// and Unix directory sync.
-pub(crate) fn atomic_write(
+/// Replace `path` through a sibling `.tmp` file and a rename,
+/// without forcing anything to the disk.
+///
+/// For files that are made again when a power loss empties them:
+/// the salt (locks are rebuilt under a new one),
+/// the check (an absent or torn one is written again),
+/// and the sealed unit table (read as empty,
+/// and locks are rebuilt).
+pub(crate) fn replace_through_rename(
+    path: &Path,
+    bytes: &[u8],
+) -> io::Result<()> {
+    let tmp_path = path.with_extension("tmp");
+    let mut file = fs::File::create(&tmp_path)?;
+    file.write_all(bytes)?;
+    fs::rename(&tmp_path, path)?;
+    return Ok(());
+}
+
+/// Replace `path` as `replace_through_rename` does,
+/// and force the file and its folder to the disk.
+///
+/// For `chain` alone:
+/// it can be the only way left to the previous generation's levels,
+/// hours of measuring,
+/// because the keystore is handed the current secret right after it is written
+/// and held the previous one until then.
+pub(crate) fn replace_through_rename_forced_to_disk(
     path: &Path,
     bytes: &[u8],
 ) -> io::Result<()> {
@@ -279,7 +302,7 @@ impl Cache {
             ]),
             _ => {
                 let fresh = rand_u64()?;
-                atomic_write(&salt_path, &fresh.to_le_bytes())?;
+                replace_through_rename(&salt_path, &fresh.to_le_bytes())?;
                 fresh
             }
         };

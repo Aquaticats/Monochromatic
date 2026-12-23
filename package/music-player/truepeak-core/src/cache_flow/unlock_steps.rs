@@ -1,6 +1,8 @@
 //! Time-lock and fallback unlock steps for one cache generation (behind `service`).
 
 /// Import the cache type and shared constants this module extends.
+use super::secret_and_stores::whole_check;
+/// Import the cache type and shared constants this module extends.
 use super::{
     Cache,
     FAMILY_LOCKS,
@@ -118,9 +120,9 @@ impl Cache {
         if count == 0 {
             return Ok(false);
         }
-        let check_bytes = fs::read(self.root.join("check")).ok();
+        let check_bytes = fs::read(self.root.join("check")).ok().and_then(|bytes| return whole_check(&bytes));
         let accept = |candidate: &Key| -> bool {
-            match check_bytes.as_deref() {
+            match check_bytes {
                 Some(expected) => return expected == cache_derive::secret_check(candidate),
                 None => return true,
             }
@@ -178,9 +180,9 @@ impl Cache {
         let skipped = pass_through(view, &deep);
         deep.sort_by_key(|group| return std::cmp::Reverse(group.0.len()));
         let mut contents: HashMap<usize, Option<u128>> = HashMap::new();
-        let check_bytes = fs::read(self.root.join("check")).ok();
+        let check_bytes = fs::read(self.root.join("check")).ok().and_then(|bytes| return whole_check(&bytes));
         let accept = |candidate: &Key| -> bool {
-            match check_bytes.as_deref() {
+            match check_bytes {
                 Some(expected) => return expected == cache_derive::secret_check(candidate),
                 None => return true,
             }

@@ -3,6 +3,7 @@
 /// Import the store types and manifest constants this module extends.
 use super::{
     MANIFEST_HEAD,
+    MANIFEST_SLOTS,
     Seg,
     Store,
     sync_dir,
@@ -35,7 +36,9 @@ use twox_hash::XxHash3_64;
 
 /// Manifest and segment writes for a store.
 impl Store {
-    /// Write the alternating `manifest-a` / `manifest-b` file with XXH3-64 check line.
+    /// Write the next manifest slot with an XXH3-64 check line,
+    /// never over the kept one,
+    /// and force it to the disk only when the caller is about to delete files.
     pub(super) fn write_manifest(
         &mut self,
         sync: bool,
@@ -56,15 +59,33 @@ impl Store {
         }
         let checksum = XxHash3_64::oneshot(body.as_bytes());
         body.push_str(&format!("check {checksum:016x}\n"));
-        let name = if self.seq.is_multiple_of(2) {
-            "manifest-a"
-        } else {
-            "manifest-b"
-        };
+        // What:     The slots open to this write are all but the kept one, taken in turn by `seq`.
+        //           `.copied()` turns borrowed array elements into the `&'static str` values themselves.
+        // Why:      A write that a power loss empties must not be the only manifest, nor replace the kept one.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const open = SLOTS.filter((slot) => slot !== this.kept); const name = open[this.seq % open.length];
+        // ```
+        let free: Vec<&'static str> = MANIFEST_SLOTS
+            .iter()
+            .copied()
+            .filter(|slot| return Some(*slot) != self.kept)
+            .collect();
+        let name: &'static str = free[(self.seq % free.len() as u64) as usize];
         let tmp_path = self.dir.join(format!("{name}.tmp"));
         let mut file = fs::File::create(&tmp_path)?;
         file.write_all(body.as_bytes())?;
         self.stats.written_bytes += body.len() as u64;
+        // What:     Force the manifest before its rename, and the folder after it.
+        // Why:      The caller deletes merged segments next. Without both, a power loss could keep
+        //           the deletions and lose the manifest that names their replacement, and with it
+        //           levels that took hours to measure.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (sync) fsyncSync(fd); renameSync(tmp, path); if (sync) fsyncSync(dirFd);
+        // ```
         if sync {
             file.sync_all()?;
             self.stats.fsyncs += 1;
@@ -73,6 +94,7 @@ impl Store {
         if sync {
             sync_dir(&self.dir)?;
             self.stats.fsyncs += 1;
+            self.kept = Some(name);
         }
         return Ok(());
     }
@@ -81,7 +103,6 @@ impl Store {
     fn write_segment(
         &mut self,
         arrays: &[Vec<u8>],
-        sync: bool,
     ) -> io::Result<Seg> {
         let seg_id = new_seg_id()?;
         let cipher = build_seg_cipher(&self.cfg.key, seg_id);
@@ -100,7 +121,7 @@ impl Store {
                 let start = (idx as usize) * rec_len;
                 writer.push(&bytes[start..start + rec_len], seg_id, &cipher, &mut self.stats)?;
             }
-            let (arr_counts, arr_renames) = writer.finish(&cipher, &mut self.stats, sync)?;
+            let (arr_counts, arr_renames) = writer.finish(&cipher, &mut self.stats, false)?;
             levels.push(arr_counts);
             renames.extend(arr_renames);
         }
@@ -131,7 +152,7 @@ impl Store {
         if arrays.iter().all(|arr| return arr.is_empty()) {
             return Ok(());
         }
-        let seg = self.write_segment(arrays, false)?;
+        let seg = self.write_segment(arrays)?;
         self.segs.push(seg);
         self.write_manifest(false)?;
         while self.cfg.merge {
@@ -152,33 +173,40 @@ impl Store {
             let Some((_, indices)) = target else {
                 break;
             };
-            self.merge(&indices[..fan])?;
-        }
-        return Ok(());
-    }
-
-    /// Replace all existing segments with a single synced segment (used by lock rebuilds).
-    pub fn replace_all(
-        &mut self,
-        arrays: &[Vec<u8>],
-    ) -> io::Result<()> {
-        let seg = self.write_segment(arrays, true)?;
-        let old: Vec<(u128, Vec<Vec<u64>>)> = self
-            .segs
-            .iter()
-            .map(|existing| return (existing.id, existing.levels.clone()))
-            .collect();
-        self.segs = vec![seg];
-        self.write_manifest(true)?;
-        self.drop_cache();
-        for (old_id, old_levels) in old {
-            for (arr_idx, arr_levels) in old_levels.iter().enumerate() {
-                for lvl_idx in 0..arr_levels.len() {
-                    let _ = fs::remove_file(seg_file(&self.dir, old_id, arr_idx, lvl_idx));
-                }
+            if let Err(error) = self.merge(&indices[..fan]) {
+                // What:     `let Some(broken) = .. else` returns the error unless an input was unreadable.
+                //           `take()` empties the field as it reads it.
+                // Why:      A segment whose bytes fail authentication (a power loss can leave zeros)
+                //           would otherwise fail this merge at every later save.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const broken = this.brokenInput; if (broken === undefined) throw error; this.dropSegment(broken);
+                // ```
+                let Some(broken) = self.broken_input.take() else {
+                    return Err(error);
+                };
+                tracing::warn!(?error, "dropping a segment a merge could not read");
+                self.drop_segment(broken)?;
             }
         }
         return Ok(());
     }
 
+    /// Replace all existing segments with a single segment (used by lock rebuilds).
+    ///
+    /// Nothing is forced to the disk and no old file is deleted here:
+    /// locks are made again from the secret,
+    /// and until the next opening the earlier manifest and its segments stand,
+    /// so a power loss leaves either the old locks or the new ones.
+    pub fn replace_all(
+        &mut self,
+        arrays: &[Vec<u8>],
+    ) -> io::Result<()> {
+        let seg = self.write_segment(arrays)?;
+        self.segs = vec![seg];
+        self.write_manifest(false)?;
+        self.drop_cache();
+        return Ok(());
+    }
 }

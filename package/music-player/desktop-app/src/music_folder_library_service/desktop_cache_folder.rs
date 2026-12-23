@@ -1,13 +1,19 @@
 //! Real-folder implementation of the shared cache-folder trait.
 
 /// Import the shared record file trait and folder traits.
-use truepeak_core::appended_records::RecordFile;
+use truepeak_core::appended_records::{
+    FileKind,
+    RecordFile,
+    parse_file_name,
+};
 /// What:
 /// imports `` so desktop cache folder can reach the shared types and helpers it names.
 use truepeak_core::music_folder_library::{
     CacheFileEntry,
     CacheFolder,
 };
+/// The folder force the segment store uses too.
+use truepeak_core::cache_store::sync_dir;
 /// Import path and I/O types.
 use std::ffi::{
     OsStr,
@@ -176,8 +182,8 @@ impl CacheFolder for DesktopCacheFolder {
     }
 
     /// Write a numbered file under a temporary name,
-    /// force it,
-    /// read it back,
+    /// let the caller write,
+    /// force and read it back,
     /// then rename it to its unused final name.
     fn create_new_file(
         &self,
@@ -232,8 +238,20 @@ impl CacheFolder for DesktopCacheFolder {
             let _ = std::fs::remove_file(&temp_path);
             return Err(error);
         }
-        if let Ok(directory) = File::open(&self.cache_folder) {
-            let _ = directory.sync_all();
+        // What:     Force the folder to disk after renaming a facts file, and after no other.
+        // Why:      The older facts file is deleted next. A drive without a journal (FAT, exFAT) may keep
+        //           that deletion and lose the rename, leaving only the temporary name, which no
+        //           reader takes: hours of measuring lost. The listening state is one position.
+        //           A failure is logged and no more, because some file systems refuse to sync a folder.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (isFacts(finalName)) try { fsyncSync(openSync(folder)); } catch (error) { log(error); }
+        // ```
+        if matches!(parse_file_name(final_name), Some(parsed) if parsed.kind == FileKind::Facts)
+            && let Err(error) = sync_dir(&self.cache_folder)
+        {
+            tracing::warn!(?error, "could not force the cache folder to disk after a rewrite");
         }
         return Ok(());
     }

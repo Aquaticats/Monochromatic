@@ -61,7 +61,7 @@ pub trait CacheFolder: Send {
     /// Why:
     /// Android cannot replace a name in one step,
     /// so both apps write under a temporary ignored name,
-    /// force it to disk,
+    /// let `write` force a facts file to disk,
     /// then rename it to an unused numbered name.
     fn create_new_file(
         &self,

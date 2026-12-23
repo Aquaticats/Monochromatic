@@ -97,7 +97,9 @@ pub struct OpenAnswer {
 /// `FlushResult` reports one facts write attempt.
 /// Why:
 /// on failure the caller keeps the returned records in the private cache;
-/// only records in `written` were actually forced to disk.
+/// only records in `written` were written and,
+/// being facts,
+/// forced to disk.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

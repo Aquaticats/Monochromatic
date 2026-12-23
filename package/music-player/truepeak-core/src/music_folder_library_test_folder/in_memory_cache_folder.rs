@@ -25,7 +25,11 @@
 /// ```ts
 /// import type { RecordFile } from "../appended_records";
 /// ```
-use crate::appended_records::RecordFile;
+use crate::appended_records::{
+    FileKind,
+    RecordFile,
+    parse_file_name,
+};
 
 /// Import the cache file entry shape and the cache-folder trait this fixture implements.
 /// What:
@@ -56,6 +60,16 @@ use crate::music_folder_library::{
 /// ```ts
 /// import { Fault, Faults } from "./faults";
 /// ```
+/// Import the noted steps of a session.
+use super::steps::{
+    Journal,
+    Step,
+};
+
+/// Import the open handle this folder gives out.
+use super::record_handle::InMemoryRecordFile;
+
+/// Import the faults each folder call fires.
 use super::faults::{
     Fault,
     Faults,
@@ -169,6 +183,10 @@ pub(crate) struct CacheState {
     pub(crate) deletes: usize,
     /// The number the next temporary file name uses.
     pub(crate) next_temp: u64,
+    /// Every step since the start.
+    pub(crate) journal: Journal,
+    /// Number the next new file gets.
+    pub(crate) next_id: u64,
 }
 
 /// What:
@@ -182,322 +200,14 @@ pub(crate) struct CacheState {
 /// type StoredFile = { bytes: Uint8Array; modifiedNanos: bigint };
 /// ```
 pub(crate) struct StoredFile {
+    /// Number telling this file from every other,
+    /// whatever its name.
+    pub(crate) id: u64,
     /// The file's whole content.
     pub(crate) bytes: Vec<u8>,
     /// The clock value at the file's last write,
     /// which a listing reports as the modification time.
     pub(crate) modified_nanos: i128,
-}
-
-/// What:
-/// `InMemoryRecordFile` is one open handle over a stored file.
-/// Why:
-/// the reader and writer act on a handle between its open and its drop,
-/// and the handle's flags and shared clock give the same positioned access a real file gives.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type InMemoryRecordFile = { file: StoredFile; clock: bigint; faults: Faults; isNew: boolean };
-/// ```
-struct InMemoryRecordFile {
-    /// The stored file this handle reads and writes.
-    file: Arc<Mutex<StoredFile>>,
-    /// The shared clock advanced on each write.
-    clock: Arc<Mutex<i128>>,
-    /// The fault queue shared with the folder.
-    faults: Arc<Mutex<Faults>>,
-    /// Whether this handle belongs to the temporary file being written anew.
-    is_new: bool,
-}
-
-/// What:
-/// `impl RecordFile for InMemoryRecordFile` answers the positioned file calls over the stored bytes.
-/// Why:
-/// the appended-record reader and writer run unchanged against this handle,
-/// so their offset and length rules are tested in memory.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class InMemoryRecordFile implements RecordFile { len(); readExactAt(buffer, offset); writeAllAt(bytes, offset); setLen(length); syncAll(); }
-/// ```
-impl RecordFile for InMemoryRecordFile {
-    /// What:
-    /// `fn len(&self) -> io::Result<u64>` reports the stored file's length in bytes.
-    /// Why:
-    /// the format reads the current file length before appending or checking a record.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// len(): bigint { return BigInt(this.file.bytes.length); }
-    /// ```
-    fn len(&self) -> io::Result<u64> {
-        // What:     Lock the stored file and return its byte count widened to `u64`. Tail expression.
-        // Why:      the format counts lengths in unsigned 64-bit bytes.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return BigInt(this.file.bytes.length);
-        // ```
-        return Ok(self.file.lock().expect("file").bytes.len() as u64);
-    }
-
-    /// What:
-    /// `fn read_exact_at(&self, buffer: &mut [u8], offset: u64) -> io::Result<()>` fills `buffer` from `offset`,
-    /// firing an armed `ReadBackNew` fault on a new file first.
-    /// Why:
-    /// the writer reads a rewritten file back through this call and the reader streams through it,
-    /// so both must see the stored bytes exactly.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// readExactAt(buffer: Uint8Array, offset: bigint): void { if (this.isNew) this.faults.maybe("readBackNew"); buffer.set(this.bytes.slice(offset, offset + buffer.length)); }
-    /// ```
-    fn read_exact_at(
-        &self,
-        buffer: &mut [u8],
-        offset: u64,
-    ) -> io::Result<()> {
-        // What:     A handle for the new file fires an armed `ReadBackNew` fault before reading.
-        // Why:      the branch where the read-back verification cannot read is reachable here.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (this.isNew) this.faults.maybe("readBackNew");
-        // ```
-        if self.is_new {
-            self.faults.lock().expect("faults").maybe(Fault::ReadBackNew)?;
-        }
-        // What:     Lock the stored file for the walk over its bytes.
-        // Why:      the read takes the first and last byte index from one snapshot of the bytes.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const guard = this.file;
-        // ```
-        let guard = self.file.lock().expect("file");
-        // What:     `let start = offset as usize;` narrows the 64-bit offset to the platform's index size.
-        // Why:      slice indexing takes a `usize` (siblings:
-        // `u64`,
-        // the length type the format uses).
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const start = Number(offset);
-        // ```
-        let start = offset as usize;
-        // What:     `start.checked_add(buffer.len())` computes the end index, answering `None` on overflow;
-        //           the `let ... else` returns an unexpected-end-of-file error in that case.
-        // Why:      an offset near the top of the range would wrap into a small index and read the wrong bytes.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (start + buffer.length > Number.MAX_SAFE_INTEGER) throw new Error("offset overflow");
-        // ```
-        let Some(end) = start.checked_add(buffer.len()) else {
-            return Err(io::Error::new(io::ErrorKind::UnexpectedEof, "offset overflow"));
-        };
-        // What:     An end past the stored bytes is an unexpected-end-of-file error named "short in-memory read".
-        // Why:      the reader learns a record was cut short instead of panicking on the slice.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (end > guard.bytes.length) throw new Error("short in-memory read");
-        // ```
-        if end > guard.bytes.len() {
-            return Err(io::Error::new(io::ErrorKind::UnexpectedEof, "short in-memory read"));
-        }
-        // What:     Copy the stored bytes from `start` to `end` into the caller's buffer.
-        // Why:      the caller receives exactly the bytes at that offset.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // buffer.set(guard.bytes.subarray(start, end));
-        // ```
-        buffer.copy_from_slice(&guard.bytes[start..end]);
-        // What:     `Ok(())` reports the whole buffer was filled. Tail expression.
-        // Why:      the caller can use the buffer as the record's bytes.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return;
-        // ```
-        return Ok(());
-    }
-
-    /// What:
-    /// `fn write_all_at(&self, bytes: &[u8], offset: u64) -> io::Result<()>` writes `bytes` at `offset`,
-    /// zero-filling any gap and advancing the shared clock.
-    /// Why:
-    /// the writer writes records at offsets and truncates through `set_len`,
-    /// and the modification time must move on every write for listings to differ.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// writeAllAt(bytes: Uint8Array, offset: bigint): void { if (!this.isNew) this.faults.maybe("appendWrite"); this.bytes.set(bytes, offset); this.clock++; this.modifiedNanos = this.clock; }
-    /// ```
-    fn write_all_at(
-        &self,
-        bytes: &[u8],
-        offset: u64,
-    ) -> io::Result<()> {
-        // What:     A handle for an existing file fires an armed `AppendWrite` fault first.
-        // Why:      the branch where appending fails is reachable here.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (!this.isNew) this.faults.maybe("appendWrite");
-        // ```
-        if !self.is_new {
-            self.faults.lock().expect("faults").maybe(Fault::AppendWrite)?;
-        }
-        // What:     Lock the stored file while its bytes change.
-        // Why:      the write fills a gap and copies the new bytes under one lock.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const guard = this.file;
-        // ```
-        let mut guard = self.file.lock().expect("file");
-        // What:     `let start = offset as usize;` narrows the 64-bit offset to an index.
-        // Why:      slice indexing takes a `usize`.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const start = Number(offset);
-        // ```
-        let start = offset as usize;
-        // What:     When `start` lies past the current end, zero-fill the gap up to it.
-        // Why:      a positioned write past the end leaves zeros between, as a real file does.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (start > guard.bytes.length) guard.bytes.fill(0, guard.bytes.length, start);
-        // ```
-        if start > guard.bytes.len() {
-            guard.bytes.resize(start, 0);
-        }
-        // What:     Compute the end index of the bytes being written.
-        // Why:      the buffer must grow to hold them.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const end = start + bytes.length;
-        // ```
-        let end = start + bytes.len();
-        // What:     When the new end lies past the current end, zero-fill up to it.
-        // Why:      the slice being copied into must exist first.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (end > guard.bytes.length) guard.bytes.fill(0, guard.bytes.length, end);
-        // ```
-        if end > guard.bytes.len() {
-            guard.bytes.resize(end, 0);
-        }
-        // What:     Copy the incoming bytes into the stored buffer at that range.
-        // Why:      the file's content becomes what the caller wrote.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // guard.bytes.set(bytes, start);
-        // ```
-        guard.bytes[start..end].copy_from_slice(bytes);
-        // What:     Lock the shared clock for the modification time.
-        // Why:      every write advances it so a listing sees a new time.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const clock = this.clock;
-        // ```
-        let mut clock = self.clock.lock().expect("clock");
-        // What:     Advance the clock by one.
-        // Why:      each write gives its file a strictly later time.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // clock++;
-        // ```
-        *clock += 1;
-        // What:     Store the clock value as the file's modification time.
-        // Why:      a listing reports the time of the last write.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // guard.modifiedNanos = clock;
-        // ```
-        guard.modified_nanos = *clock;
-        // What:     `Ok(())` reports the whole write was stored. Tail expression.
-        // Why:      the caller can add the record to its pending list.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return;
-        // ```
-        return Ok(());
-    }
-
-    /// What:
-    /// `fn set_len(&self, length: u64) -> io::Result<()>` cuts or extends the stored bytes to `length`,
-    /// zero-filling an extension.
-    /// Why:
-    /// the writer truncates a damaged tail by setting the file length before appending a new record.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// setLen(length: bigint): void { this.bytes.length = Number(length); }
-    /// ```
-    fn set_len(
-        &self,
-        length: u64,
-    ) -> io::Result<()> {
-        // What:     Resize the stored bytes to `length`, filling any extension with zeros.
-        // Why:      a shorter length cuts the tail and a longer one leaves zeros, as `ftruncate` does.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.file.bytes.length = Number(length);
-        // ```
-        self.file.lock().expect("file").bytes.resize(length as usize, 0);
-        // What:     `Ok(())` reports the new length is in place. Tail expression.
-        // Why:      the writer can go on with the shortened file.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return;
-        // ```
-        return Ok(());
-    }
-
-    /// What:
-    /// `fn sync_all(&self) -> io::Result<()>` fires an armed `SyncNew` or `AppendSync` fault for this handle kind.
-    /// Why:
-    /// the writer forces each written file to disk,
-    /// so a test can fail exactly that step for a new file or an appended one.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// syncAll(): void { this.faults.maybe(this.isNew ? "syncNew" : "appendSync"); }
-    /// ```
-    fn sync_all(&self) -> io::Result<()> {
-        // What:     A handle for the new file fires an armed `SyncNew` fault and returns its answer.
-        // Why:      the write-new path forces the temporary file before renaming it.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (this.isNew) return this.faults.maybe("syncNew");
-        // ```
-        if self.is_new {
-            return self.faults.lock().expect("faults").maybe(Fault::SyncNew);
-        }
-        // What:     Any other handle fires an armed `AppendSync` fault and returns its answer. Tail expression.
-        // Why:      appending forces the existing file after the new records.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return this.faults.maybe("appendSync");
-        // ```
-        return self.faults.lock().expect("faults").maybe(Fault::AppendSync);
-    }
 }
 
 /// What:
@@ -535,6 +245,8 @@ impl InMemoryCache {
                 reads: Vec::new(),
                 deletes: 0,
                 next_temp: 1,
+                journal: Arc::new(Mutex::new(Vec::new())),
+                next_id: 1,
             })),
         };
     }
@@ -684,7 +396,10 @@ impl InMemoryCache {
         // ```ts
         // const file = { bytes, modifiedNanos: modified };
         // ```
+        let id = guard.next_id;
+        guard.next_id += 1;
         let file = Arc::new(Mutex::new(StoredFile {
+            id,
             bytes,
             modified_nanos: modified,
         }));
@@ -704,6 +419,11 @@ impl InMemoryCache {
         // return file;
         // ```
         return file;
+    }
+
+    /// The steps noted since the start.
+    pub(crate) fn journal(&self) -> Vec<Step> {
+        return self.state.lock().expect("cache state").journal.lock().expect("journal").clone();
     }
 
     /// What:
@@ -1005,6 +725,7 @@ impl CacheFolder for InMemoryCache {
             clock: guard.clock.clone(),
             faults: guard.faults.clone(),
             is_new: false,
+            journal: guard.journal.clone(),
         };
         // What:     Box the handle behind the trait object the folder trait returns. Tail expression.
         // Why:      the library holds any open file through this one trait.
@@ -1068,6 +789,7 @@ impl CacheFolder for InMemoryCache {
             clock: guard.clock.clone(),
             faults: guard.faults.clone(),
             is_new: false,
+            journal: guard.journal.clone(),
         };
         // What:     Box the handle behind the trait object the folder trait returns. Tail expression.
         // Why:      the library holds any open file through this one trait.
@@ -1208,7 +930,11 @@ impl CacheFolder for InMemoryCache {
         // ```ts
         // const tempFile = { bytes: new Uint8Array(), modifiedNanos: modified };
         // ```
+        let id = guard.next_id;
+        guard.next_id += 1;
+        guard.journal.lock().expect("journal").push(Step::Created { name: temp_name.clone(), file: id });
         let temp_file = Arc::new(Mutex::new(StoredFile {
+            id,
             bytes: Vec::new(),
             modified_nanos: modified,
         }));
@@ -1240,6 +966,7 @@ impl CacheFolder for InMemoryCache {
             clock,
             faults: guard.faults.clone(),
             is_new: true,
+            journal: guard.journal.clone(),
         };
         // What:     Box the handle and run the caller's write function on it, keeping the result.
         // Why:      the caller writes the whole new file through this one handle.
@@ -1310,6 +1037,14 @@ impl CacheFolder for InMemoryCache {
         // guard.files.set(finalName, file);
         // ```
         guard.files.insert(final_name.to_os_string(), file);
+        {
+            let mut journal = guard.journal.lock().expect("journal");
+            journal.push(Step::Renamed { from: temp_name.clone(), to: final_name.to_os_string() });
+            // As `DesktopCacheFolder` does: the folder is forced after a facts file is renamed.
+            if parse_file_name(final_name).is_some_and(|parsed| return parsed.kind == FileKind::Facts) {
+                journal.push(Step::FolderForced);
+            }
+        }
         // What:     Fire an armed `AfterRename` fault; `?` returns that error early.
         // Why:      the branch after the rename is reachable here.
         //
@@ -1377,6 +1112,7 @@ impl CacheFolder for InMemoryCache {
         // guard.deletes++;
         // ```
         guard.deletes += 1;
+        guard.journal.lock().expect("journal").push(Step::Deleted { name: name.to_os_string() });
         // What:     `Ok(())` reports the file is gone. Tail expression.
         // Why:      the library can go on with its next step.
         //

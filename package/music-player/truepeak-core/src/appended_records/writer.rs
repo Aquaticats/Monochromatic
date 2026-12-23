@@ -189,6 +189,52 @@ pub fn write_new_file(
     file: &dyn RecordFile,
     records: &[Record],
 ) -> io::Result<()> {
+    // What:     Hand over to the shared writer, asking it to force the file to disk.
+    // Why:      This is the writer for facts, whose older file is deleted next.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // await writeWhole(file, records, true);
+    // ```
+    return write_whole(file, records, true);
+}
+
+/// What:
+///     `pub fn write_new_file_unforced(..)` writes and reads back a complete new file
+///     without forcing it to the disk.
+///     `&dyn RecordFile` is a borrowed handle of whatever type implements the trait (not an owned `Box`),
+///     and `&[Record]` a borrowed list (not an owned `Vec`).
+/// Why:
+///     For the listening state:
+///     a power loss then costs the last track and position in this file,
+///     which the app keeps in its own folder too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const writeNewFileUnforced = (file, records) => writeWhole(file, records, false);
+/// ```
+pub fn write_new_file_unforced(
+    file: &dyn RecordFile,
+    records: &[Record],
+) -> io::Result<()> {
+    return write_whole(file, records, false);
+}
+
+/// What:
+///     `fn write_whole(..)` is both writers;
+///     `force_to_disk: bool` says whether to flush before reading back.
+/// Why:
+///     The two differ in that one step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeWhole(file, records, forceToDisk) { /* truncate, header, records, sync?, verify */ }
+/// ```
+fn write_whole(
+    file: &dyn RecordFile,
+    records: &[Record],
+    force_to_disk: bool,
+) -> io::Result<()> {
     // What:     `file.set_len(0)?`. Empty the new file before writing its header.
     // Why:      A reused descriptor cannot leave old trailing bytes after the new content.
     //
@@ -240,14 +286,17 @@ pub fn write_new_file(
         file.write_all_at(&frame, offset)?;
         offset += frame.len() as u64;
     }
-    // What:     `file.sync_all()?`. Force file data and metadata to disk.
-    // Why:      The new file must be durable before the older one may be deleted.
+    // What:     `file.sync_all()?`. Force file data and metadata to disk, when asked to.
+    // Why:      The older file is deleted next. Without this a power loss could leave the new one empty
+    //           and the old one gone, which is hours of measuring. Android also reports a full card only here.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // await file.sync();
+    // if (forceToDisk) await file.sync();
     // ```
-    file.sync_all()?;
+    if force_to_disk {
+        file.sync_all()?;
+    }
     // What:     `verify_read_back(file, records)?`. Re-read the whole new file and compare.
     // Why:      Success is the module's statement that the older file may go.
     //

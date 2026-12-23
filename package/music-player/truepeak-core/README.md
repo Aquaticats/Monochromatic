@@ -370,6 +370,9 @@ writes header and records,
 calls `sync_all`,
 and reads the whole file back through `read_records` before returning success,
 so the caller deletes the older numbered file only after that success.
+`write_new_file_unforced` does the same without `sync_all`;
+it writes the listening state,
+whose loss to a power cut costs one position that the app's own folder holds too.
 `read_records` and both writers work through an unlinked descriptor.
 `file_name` makes the exact lowercase names `facts-<16 hex>-<16 hex>` and `listening-<16 hex>-<16 hex>`;
 `parse_file_name` accepts only that exact form,
