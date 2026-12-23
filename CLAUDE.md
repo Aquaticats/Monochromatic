@@ -1284,6 +1284,13 @@ with its reason written beside it.
 
 ### Linting
 
+LN0:
+`monochromatic-lint` reports errors,
+whoever made them:
+clean up all of them unasked,
+until the whole repository has none.
+[How](doc/runbook/clean-up-every-repository-linter-error.md).
+
 LN2:
 For each lint finding,
 name the rule's intent and write code that satisfies it and suits the codebase.
