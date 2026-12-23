@@ -3,8 +3,7 @@
 One Claude Code session records the command-line tools of this repository for their READMEs,
 about ten packages at a time,
 one branch each.
-The design and the whole list are in
-[the plan](../planning/terminal-recordings-in-every-cli-readme.md).
+The design and the whole list are in [the plan](../planning/terminal-recordings-in-every-cli-readme.md).
 
 ## Held now
 

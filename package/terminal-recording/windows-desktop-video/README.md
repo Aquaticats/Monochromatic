@@ -83,7 +83,7 @@ GitHub plays a video in a README only when the file was uploaded to GitHub itsel
     gh issue comment 7260 --repo Aquaticats/Monochromatic --body "demo.mp4 of package/example/cli" --attach ./demo.mp4
     ```
 
-4.  Put the address of the comment's video on a line of its own in the README,
+4.  Put the address of the comment's video in angle brackets on a line of its own in the README,
     in place of the old one.
 5.  Commit the video together with the README.
 

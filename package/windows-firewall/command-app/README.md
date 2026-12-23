@@ -44,7 +44,7 @@ then `wfwc rules` with the decision,
 and `wfwc undo`,
 which takes it back:
 
-https://github.com/user-attachments/assets/124b8e40-ac1d-4c7c-8457-83cc8a76a8d8
+<https://github.com/user-attachments/assets/124b8e40-ac1d-4c7c-8457-83cc8a76a8d8>
 
 The program in the videos,
 `photo-backup`,
@@ -65,7 +65,7 @@ It says what it needs to set up and asks once.
 After that the word `wfwc` works in every new terminal,
 and the three files you started from can go.
 
-https://github.com/user-attachments/assets/5f2cb00c-08a2-4e13-b7a5-fdd11bb4de55
+<https://github.com/user-attachments/assets/5f2cb00c-08a2-4e13-b7a5-fdd11bb4de55>
 
 Windows asks for an administrator's permission,
 on a yellow band with `Publisher: Unknown`.
@@ -140,7 +140,7 @@ In this video a program is stopped,
 gets one hour,
 and `wfwc rules` shows the decision:
 
-https://github.com/user-attachments/assets/22b2d457-ead2-48fa-9cda-00d02dbd26bd
+<https://github.com/user-attachments/assets/22b2d457-ead2-48fa-9cda-00d02dbd26bd>
 
 It asks only where your answer decides something.
 A program that a rule of Windows or of another program blocks is listed by `wfwc` instead,
