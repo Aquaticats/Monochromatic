@@ -75,6 +75,16 @@ use windows::core::{
 };
 
 /// What:
+///     `TAKEOVER_JOURNAL_FILE` names the takeover record in the data folder.
+/// Why:
+///     Install puts an untrusted record aside before creating the service.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TAKEOVER_JOURNAL_FILE } from 'crate::takeover_files';
+/// ```
+use crate::takeover_files::TAKEOVER_JOURNAL_FILE;
+/// What:
 ///     `SERVICE_START_AUTO, new_service_configuration` build the shared service setup.
 /// Why:
 ///     Fresh install and takeover write one configuration from the same builder.
@@ -98,6 +108,7 @@ use crate::takeover_service_settings::{
 /// ```
 use crate::win::acl::{
     check_program_folder_safe,
+    data_folder,
     is_elevated,
     repair_data_folder,
 };
@@ -154,6 +165,16 @@ use crate::win::service_configuration::{
 /// import { statusService, waitForRunning } from './service_wait';
 /// ```
 use crate::win::service_wait::wait_for_running;
+/// What:
+///     `put_untrusted_record_aside_if_needed` puts an untrusted record aside during install.
+/// Why:
+///     Install runs with administrator rights and must not leave a bad record blocking setup.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { put_untrusted_record_aside_if_needed } from './takeover_record';
+/// ```
+use crate::win::takeover_record::put_untrusted_record_aside_if_needed;
 
 /// What:
 ///     `install_service` creates or updates the service,
@@ -188,6 +209,16 @@ pub(crate) fn install_service() -> Result<(), String> {
                 report.renamed.join(", ")
             );
         }
+    }
+    let put_aside: Vec<String> = put_untrusted_record_aside_if_needed(
+        data_folder().as_path(),
+        data_folder().join(TAKEOVER_JOURNAL_FILE).as_path(),
+    )?;
+    if !put_aside.is_empty() {
+        println!(
+            "put the untrusted takeover record aside as: {}",
+            put_aside.join(", ")
+        );
     }
     let quoted: String = quoted_binary_path()?;
     let config = new_service_configuration(quoted.as_str(), SERVICE_START_AUTO);

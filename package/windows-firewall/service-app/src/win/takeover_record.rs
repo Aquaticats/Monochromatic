@@ -50,15 +50,16 @@ use crate::takeover_journal::{
 /// ```
 use crate::takeover_trust::check_takeover_record_trust;
 /// What:
-///     `is_reparse_point, repair_data_folder_at` move an untrusted data folder aside and repair its rights.
+///     `is_reparse_point, check_data_folder_at, repair_data_folder_at` move an untrusted data folder aside and repair its rights.
 /// Why:
 ///     Without an older version a made-up record and its folder must not block setup.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { is_reparse_point, repair_data_folder_at } from 'crate::win::acl_data_folder';
+/// import { is_reparse_point, check_data_folder_at, repair_data_folder_at } from 'crate::win::acl_data_folder';
 /// ```
 use crate::win::acl_data_folder::{
+    check_data_folder_at,
     is_reparse_point,
     repair_data_folder_at,
 };
@@ -274,6 +275,122 @@ pub(crate) fn put_untrusted_record_aside(
         names.push(name);
     }
     return Ok(names);
+}
+
+/// What:
+///     `describe_untrusted_record_put_aside` lists the names a later put-aside would use without changing anything.
+/// Why:
+///     `takeover-plan` only looks and may run without permission to rename files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function describeUntrustedRecordPutAside(dataFolder: string, recordPath: string): string[]
+/// ```
+pub(crate) fn describe_untrusted_record_put_aside(
+    data_folder: &Path,
+    record_path: &Path,
+) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    if let Ok(true) = is_reparse_point(data_folder) {
+        if let Ok((_, name)) = unique_sibling(data_folder) {
+            names.push(name);
+        }
+        return names;
+    }
+    if !data_folder.exists() {
+        if std::fs::symlink_metadata(record_path).is_ok()
+            && let Ok((_, name)) = unique_sibling(record_path)
+        {
+            names.push(name);
+        }
+        return names;
+    }
+    if check_data_folder_at(data_folder).is_err() {
+        let mut used: Vec<String> = Vec::new();
+        if let Ok(entries) = std::fs::read_dir(data_folder) {
+            for item in entries {
+                let Ok(entry) = item else {
+                    continue;
+                };
+                let base: String = entry.file_name().to_string_lossy().into_owned();
+                let mut target_name: String = format!("{base}.untrusted");
+                let mut counter: u32 = 1;
+                while data_folder.join(target_name.as_str()).exists()
+                    || used.iter().any(|known| return *known == target_name)
+                {
+                    target_name = format!("{base}.untrusted-{counter}");
+                    counter = counter.saturating_add(1);
+                }
+                used.push(target_name.clone());
+                names.push(target_name);
+            }
+        }
+        if names.is_empty()
+            && let Ok((_, name)) = unique_sibling(record_path)
+        {
+            names.push(name);
+        }
+        return names;
+    }
+    if std::fs::symlink_metadata(record_path).is_ok()
+        && let Ok((_, name)) = unique_sibling(record_path)
+    {
+        names.push(name);
+    }
+    return names;
+}
+
+/// What:
+///     `plan_untrusted_record` says what a plan would put aside without changing files.
+/// Why:
+///     A plan must only look,
+///     and setup can go on when no older version exists.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function planUntrustedRecord(currentExe: string, dataFolder: string, recordPath: string, problems: string[]): UntrustedRecordAction
+/// ```
+pub(crate) fn plan_untrusted_record(
+    current_exe: &Path,
+    data_folder: &Path,
+    record_path: &Path,
+    mut problems: Vec<String>,
+) -> Result<UntrustedRecordAction, String> {
+    if detect_older_installation(current_exe)?.is_some() {
+        problems.push(format!(
+            "remove the untrusted takeover record and data folder {} by hand, or ask an administrator to, then try again",
+            data_folder.display()
+        ));
+        return Ok(UntrustedRecordAction::Refused {
+            problems,
+        });
+    }
+    let names: Vec<String> = describe_untrusted_record_put_aside(data_folder, record_path);
+    return Ok(UntrustedRecordAction::PutAside {
+        names,
+    });
+}
+
+/// What:
+///     `put_untrusted_record_aside_if_needed` puts an untrusted record aside during administrator install.
+/// Why:
+///     Install repairs the folder and must also put a link or bad record in a trusted folder aside.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function putUntrustedRecordAsideIfNeeded(dataFolder: string, recordPath: string): string[]
+/// ```
+pub(crate) fn put_untrusted_record_aside_if_needed(
+    data_folder: &Path,
+    record_path: &Path,
+) -> Result<Vec<String>, String> {
+    let Some(trust) = inspect_takeover_record_trust(data_folder, record_path)? else {
+        return Ok(Vec::new());
+    };
+    if check_takeover_record_trust(&trust).is_empty() {
+        return Ok(Vec::new());
+    }
+    return put_untrusted_record_aside(data_folder, record_path);
 }
 
 /// What:
