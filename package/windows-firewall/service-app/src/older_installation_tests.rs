@@ -10,6 +10,7 @@ fn old_watch_list_is_detected() {
         true,
         r"C:\ProgramData\wfwc\watches.json",
         None,
+        &[],
         r"C:\Program Files\wfwc\wfwc-svc.exe",
     );
     let installed: OlderInstallation = found.expect("older watch list must be detected");
@@ -29,6 +30,7 @@ fn other_service_program_is_detected() {
         false,
         r"C:\ProgramData\wfwc\watches.json",
         Some(r"C:\OldWfwc\wfwc-svc.exe"),
+        &[],
         r"C:\Program Files\wfwc\wfwc-svc.exe",
     );
     let installed: OlderInstallation = found.expect("other service program must be detected");
@@ -48,6 +50,7 @@ fn same_service_program_is_not_older() {
         false,
         r"C:\ProgramData\wfwc\watches.json",
         Some(r#""c:\program files\WFWC\wfwc-svc.exe" --flag"#),
+        &["BFE".to_string(), "EventLog".to_string()],
         r"\\?\C:\Program Files\wfwc\wfwc-svc.exe",
     );
     assert!(found.is_none());
@@ -60,6 +63,7 @@ fn watch_list_and_other_service_are_reported_together() {
         true,
         r"C:\ProgramData\wfwc\watches.json",
         Some(r"C:\OldWfwc\wfwc-svc.exe"),
+        &[],
         r"C:\Program Files\wfwc\wfwc-svc.exe",
     );
     let installed: OlderInstallation = found.expect("both older pieces");
@@ -68,4 +72,61 @@ fn watch_list_and_other_service_are_reported_together() {
     let text: String = describe_older_installation(&installed);
     assert!(text.contains("watches.json"));
     assert!(text.contains(r"C:\OldWfwc\wfwc-svc.exe"));
+}
+
+/// An older service without a watch list is told apart by its missing dependencies.
+#[test]
+fn same_program_without_new_dependencies_is_older() {
+    let found: Option<OlderInstallation> = classify_older_installation(
+        false,
+        r"C:\ProgramData\wfwc\watches.json",
+        Some(r#""C:\Program Files\wfwc\wfwc-svc.exe""#),
+        &[],
+        r"C:\Program Files\wfwc\wfwc-svc.exe",
+    );
+    let installed: OlderInstallation =
+        found.expect("same program without new dependencies must be older");
+    assert!(installed.watch_list.is_none());
+    assert!(installed.other_service_binary.is_none());
+    assert!(installed.service_without_new_dependencies);
+    let text: String = describe_older_installation(&installed);
+    assert!(text.contains("dependencies"), "text: {text}");
+    assert!(text.contains("base filtering engine"), "text: {text}");
+}
+
+/// A new service with both dependencies and no old watch list is not older.
+#[test]
+fn new_service_without_watch_list_is_not_older() {
+    let found: Option<OlderInstallation> = classify_older_installation(
+        false,
+        r"C:\ProgramData\wfwc\watches.json",
+        Some(r#""C:\Program Files\wfwc\wfwc-svc.exe""#),
+        &["BFE".to_string(), "EventLog".to_string()],
+        r"C:\Program Files\wfwc\wfwc-svc.exe",
+    );
+    assert!(found.is_none());
+}
+
+/// Service dependency names compare without regard to letter case.
+#[test]
+fn dependency_names_ignore_case() {
+    let found: Option<OlderInstallation> = classify_older_installation(
+        false,
+        r"C:\ProgramData\wfwc\watches.json",
+        Some(r#""C:\Program Files\wfwc\wfwc-svc.exe""#),
+        &["bfe".to_string(), "eventlog".to_string()],
+        r"C:\Program Files\wfwc\wfwc-svc.exe",
+    );
+    assert!(found.is_none());
+}
+
+/// The service configuration buffer is aligned for a pointer-bearing structure.
+#[test]
+fn service_config_buffer_is_aligned_and_large_enough() {
+    for needed in [0u32, 1, 7, 8, 9, 4095] {
+        let words: usize = service_config_buffer_words(needed);
+        let buffer: Vec<usize> = vec![0; words];
+        assert!(buffer.len() * std::mem::size_of::<usize>() >= needed as usize);
+        assert_eq!(buffer.as_ptr() as usize % std::mem::align_of::<usize>(), 0);
+    }
 }

@@ -10,6 +10,10 @@ readme = "README.md"
 repository = "https://github.com/Aquaticats/Monochromatic.git"
 description = "The wfwc background Windows service: answers, folders, updates, Windows rules, stopped list and the two named-pipe channels."
 
+[features]
+# Test-only pause hook for kill and resume checks; never enabled in release builds.
+test-hooks = []
+
 [lints.clippy]
 complexity = { level = "allow", priority = -1 }
 disallowed_methods = "deny"
