@@ -441,6 +441,10 @@ impl ServiceCore {
             self.note_new_programs(root, files);
             if !check.is_full() {
                 self.replace_present_at(&check.places, files, unreadable);
+                if !unreadable.is_empty() {
+                    // Perhaps an installer still holds a file, and no other notice comes for it.
+                    self.note_unseen_changes(std::slice::from_ref(root));
+                }
                 return;
             }
             self.apply_folder_scan_parts(root, files, unreadable, now_unix_seconds);
@@ -449,6 +453,14 @@ impl ServiceCore {
             self.record_folder_checked(root, now_unix_seconds);
         }
         self.unseen_changes.retain(|folder| return folder != root);
+        // Windows reports no change behind a link that leads out of the folder,
+        // so a folder with such a link never waits for the rest of the others.
+        let leads_elsewhere: bool = files
+            .iter()
+            .any(|file| return !file.real_path.is_in_folder(root));
+        if findings.searched && leads_elsewhere {
+            self.note_unseen_changes(std::slice::from_ref(root));
+        }
         for time in &mut self.data.last_folder_checks {
             if time.folder == *root {
                 time.took_milliseconds = findings.took_milliseconds;

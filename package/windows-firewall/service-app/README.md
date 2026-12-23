@@ -67,9 +67,12 @@ A trusted folder is left alone at every later install.
   Full checks rest a hundred times as long as they took,
   and at least five minutes (`REST_FOR_EACH_SECOND_OF_SEARCHING` and `FULL_FOLDER_CHECK_SECONDS` in `data.rs`),
   so they use at most one percent of one processor core.
-  A folder where Windows says that it lost notices,
-  or that was not watched for a while,
-  rests for its own time only.
+  A folder where a change can go by unseen rests for its own time only:
+  Windows said that it lost notices,
+  the folder was not watched for a while,
+  a named place could not be read,
+  or a link in it leads elsewhere,
+  because Windows reports nothing about the folder behind a link.
   A stopped program in a decided folder that has no rule yet is looked at after its first try.
   A folder on a missing drive keeps its rules,
   an unreadable subfolder is named and keeps what was known below it,

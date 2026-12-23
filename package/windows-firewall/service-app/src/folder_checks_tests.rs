@@ -226,6 +226,28 @@ fn an_unreadable_place_keeps_its_programs() {
         20,
     );
     assert_eq!(core.data.present.len(), 2);
+    assert_eq!(
+        core.unseen_changes,
+        [path(r"C:\Games")],
+        "it is looked at again soon"
+    );
+}
+
+/// Windows reports nothing about a folder behind a link,
+/// so a decided folder with a link that leads out of it keeps coming early.
+#[test]
+fn a_folder_with_a_link_to_elsewhere_keeps_coming_early() {
+    let mut core: ServiceCore = service(&[r"C:\Large", r"C:\Links"], &[]);
+    core.apply_folder_check(&check(r"C:\Large", &[]), &found(&[], 20_000), 0);
+    let mut findings: FolderFindings = found(&[r"C:\Links\tool\one.exe"], 1);
+    findings.files[0].real_path = path(r"D:\Store\tool\one.exe");
+    for now in [0, FULL_FOLDER_CHECK_SECONDS] {
+        core.apply_folder_check(&check(r"C:\Links", &[]), &findings, now);
+        assert_eq!(
+            core.next_full_check(),
+            Some((path(r"C:\Links"), now + FULL_FOLDER_CHECK_SECONDS))
+        );
+    }
 }
 
 /// Full checks take turns,
