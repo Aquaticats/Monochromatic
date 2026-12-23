@@ -18,7 +18,25 @@
 /// ```ts
 /// import path from 'node:path';
 /// ```
+/// What:
+///     `std::os::windows::fs::MetadataExt` adds Windows-only file attribute bits to file metadata.
+/// Why:
+///     The controls read the reparse-point attribute that marks a planted junction.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `fs.lstatSync(path).isSymbolicLink()` on Windows.
+/// ```
 use std::os::windows::fs::MetadataExt;
+/// What:
+///     `std::path::{ Path, PathBuf }` are borrowed and owned filesystem paths.
+/// Why:
+///     The controls build and compare filesystem paths for the planted folder and junction.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import path from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,

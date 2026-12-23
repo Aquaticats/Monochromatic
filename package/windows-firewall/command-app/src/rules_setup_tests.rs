@@ -1,10 +1,37 @@
 //! Controls for `wfwc rules`,
 //! changing or deleting rules and `wfwc setup`.
 
+/// What:
+///     `wfwc_rule_core::screen::{ RuleChoice, SetupStep }` are a rule's screen description
+///     and one confirmed setup step.
+/// Why:
+///     The controls compare change confirmations with rule choices and script setup steps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RuleChoice, SetupStep } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::screen::{
     RuleChoice,
     SetupStep,
 };
+/// What:
+///     `wfwc_rule_core::{ Action, Expiry, Limit, Networks, PortLimit, PortProtocol, Rule, Target, WindowsPath }`
+///     are the rule action,
+///     expiry,
+///     program limits,
+///     networks,
+///     port limits,
+///     protocols,
+///     stored answers,
+///     targets and Windows paths.
+/// Why:
+///     The helpers build every kind of stored rule and folder or port answer these controls show.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Action, Expiry, Limit, Networks, PortLimit, PortProtocol, Rule, Target, WindowsPath } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::{
     Action,
     Expiry,
@@ -16,18 +43,51 @@ use wfwc_rule_core::{
     Target,
     WindowsPath,
 };
+/// What:
+///     `wfwc_service_messages::{ AnswerView, AnswersView, Remaining }` are one stored answer,
+///     the whole list and how much time remains.
+/// Why:
+///     The controls script the list and search replies and the remaining times they show.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AnswerView, AnswersView, Remaining } from 'wfwc_service_messages';
+/// ```
 use wfwc_service_messages::{
     AnswerView,
     AnswersView,
     Remaining,
 };
 
+/// What:
+///     `crate::environment::{ ChangeAnswer, ProgramDescription, ReadAnswer, SetupOutcome }`
+///     are the change and setup outcomes,
+///     a program description and the service's read reply.
+/// Why:
+///     The controls script change outcomes,
+///     program names,
+///     service replies and setup results.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ChangeAnswer, ProgramDescription, ReadAnswer, SetupOutcome } from './environment.ts';
+/// ```
 use crate::environment::{
     ChangeAnswer,
     ProgramDescription,
     ReadAnswer,
     SetupOutcome,
 };
+/// What:
+///     `crate::fake_environment_tests::{ FakeEnvironment, run_words }` are the scripted host and
+///     the helper that runs one word list through the real command line.
+/// Why:
+///     These controls run `wfwc rules` and `wfwc setup` end to end on Linux.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FakeEnvironment, runWords } from './fake_environment_tests.ts';
+/// ```
 use crate::fake_environment_tests::{
     FakeEnvironment,
     run_words,

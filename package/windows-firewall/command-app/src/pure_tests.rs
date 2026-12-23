@@ -3,12 +3,39 @@
 //! time text,
 //! elevated data and filters.
 
+/// What:
+///     `wfwc_rule_core::screen::{ OlderTakeover, SetupStep, TakeoverFailureReport, TakeoverResult }`
+///     are the take-over plan,
+///     one setup step,
+///     its failure report and its result.
+/// Why:
+///     The pure controls build and map these take-over values without a Windows host.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OlderTakeover, SetupStep, TakeoverFailureReport, TakeoverResult } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::screen::{
     OlderTakeover,
     SetupStep,
     TakeoverFailureReport,
     TakeoverResult,
 };
+/// What:
+///     `wfwc_rule_core::{ Action, Expiry, FileFingerprint, Rule, TakeoverProgressLine, Target, WindowsPath }`
+///     are the rule action,
+///     expiry,
+///     file fingerprint,
+///     stored answer,
+///     progress line,
+///     target and Windows path values.
+/// Why:
+///     The pure controls build rules and fingerprints and map progress lines with these values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Action, Expiry, FileFingerprint, Rule, TakeoverProgressLine, Target, WindowsPath } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::{
     Action,
     Expiry,
@@ -18,11 +45,33 @@ use wfwc_rule_core::{
     Target,
     WindowsPath,
 };
+/// What:
+///     `wfwc_service_messages::{ OtherRule, SeenTarget }` are one Windows or program rule and
+///     the fact a person saw before confirming a change.
+/// Why:
+///     The filters read other rules and the elevated rechecks compare a target with the seen fact.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OtherRule, SeenTarget } from 'wfwc_service_messages';
+/// ```
 use wfwc_service_messages::{
     OtherRule,
     SeenTarget,
 };
 
+/// What:
+///     `crate::confirmed_check::{ ElevatedAction, ElevatedResult, SetupResource, decode_elevated_action,
+///     decode_elevated_result, encode_elevated_action, encode_elevated_result, target_matches_seen,
+///     validate_elevated_action }` are the raised action and result values,
+///     their encoders and the rechecks that refuse anything not confirmed.
+/// Why:
+///     These controls prove the elevated data round trips and rejects mismatched targets.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ElevatedAction, ElevatedResult, SetupResource, decodeElevatedAction, decodeElevatedResult, encodeElevatedAction, encodeElevatedResult, targetMatchesSeen, validateElevatedAction } from './confirmed_check.ts';
+/// ```
 use crate::confirmed_check::{
     ElevatedAction,
     ElevatedResult,
@@ -34,22 +83,75 @@ use crate::confirmed_check::{
     target_matches_seen,
     validate_elevated_action,
 };
+/// What:
+///     `crate::environment::{ ChangeAnswer, ConfirmedChange }` are a change outcome and the
+///     confirmed change request.
+/// Why:
+///     The saved-state controls round trip confirmed changes and their answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ChangeAnswer, ConfirmedChange } from './environment.ts';
+/// ```
 use crate::environment::{
     ChangeAnswer,
     ConfirmedChange,
 };
+/// What:
+///     `crate::iso_time::parse_iso8601_to_unix_seconds` reads Windows ISO time text as Unix seconds.
+/// Why:
+///     The time controls check valid,
+///     offset and malformed event times.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseIso8601ToUnixSeconds } from './iso_time.ts';
+/// ```
 use crate::iso_time::parse_iso8601_to_unix_seconds;
+/// What:
+///     `crate::other_rules::{ blocking_incoming_rule_on_port, blocking_rule_for, matching_other_rules }`
+///     find blocking rules and matching rules by words.
+/// Why:
+///     The pure controls check search order and blocking rule detection.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { blockingIncomingRuleOnPort, blockingRuleFor, matchingOtherRules } from './other_rules.ts';
+/// ```
 use crate::other_rules::{
     blocking_incoming_rule_on_port,
     blocking_rule_for,
     matching_other_rules,
 };
+/// What:
+///     `crate::rule_shapes::{ action_flipped, audience_networks, is_windows_builtin_other, protocol_for_rule }`
+///     flip the action,
+///     map audiences,
+///     recognize Windows rules and map protocol numbers.
+/// Why:
+///     The pure controls check these conversions from other rules to screen values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { actionFlipped, audienceNetworks, isWindowsBuiltinOther, protocolForRule } from './rule_shapes.ts';
+/// ```
 use crate::rule_shapes::{
     action_flipped,
     audience_networks,
     is_windows_builtin_other,
     protocol_for_rule,
 };
+/// What:
+///     `crate::saved::{ PERSON_STATE_VERSION, PersonState, RulesListKind, SavedRulesList, decode_person_state,
+///     encode_person_state }` are the saved version,
+///     the saved person state and list and the functions that encode and decode them.
+/// Why:
+///     The saved-state controls prove the JSON round trip and ignore bad or other-version files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PERSON_STATE_VERSION, PersonState, RulesListKind, SavedRulesList, decodePersonState, encodePersonState } from './saved.ts';
+/// ```
 use crate::saved::{
     PERSON_STATE_VERSION,
     PersonState,

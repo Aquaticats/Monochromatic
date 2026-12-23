@@ -1,15 +1,45 @@
 //! Controls for turning progress frames into in-place or plain lines.
 
+/// What:
+///     `wfwc_rule_core::screen::{ RenderOptions, Screen, SetupStep }` are how a screen renders,
+///     the screen value and one setup step.
+/// Why:
+///     The controls render the progress screens with plain options and pass setup steps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RenderOptions, Screen, SetupStep } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::screen::{
     RenderOptions,
     Screen,
     SetupStep,
 };
+/// What:
+///     `wfwc_rule_core::{ TakeoverProgressLine, screen }` are one progress line and the screen
+///     module that builds the starting screen.
+/// Why:
+///     The controls feed progress lines and compare in-place output with the shared starting screen.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TakeoverProgressLine, screen } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::{
     TakeoverProgressLine,
     screen,
 };
 
+/// What:
+///     `crate::takeover_progress_view::{ ShownProgress, TakeoverProgressView }` are one shown
+///     progress step and the view that turns progress frames into lines.
+/// Why:
+///     These controls cover in-place terminal updates and plain non-terminal lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ShownProgress, TakeoverProgressView } from './takeover_progress_view.ts';
+/// ```
 use crate::takeover_progress_view::{
     ShownProgress,
     TakeoverProgressView,

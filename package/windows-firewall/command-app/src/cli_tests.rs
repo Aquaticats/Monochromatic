@@ -2,20 +2,89 @@
 //! help,
 //! mistyped commands and question answering.
 
+/// What:
+///     `wfwc_rule_core::screen::AnswerMeaning` is the meaning of one answer to a screen question.
+/// Why:
+///     Question-answering controls compare typed answers with this enum.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AnswerMeaning } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::screen::AnswerMeaning;
+/// What:
+///     `wfwc_rule_core::screen::OpenPortRequest` is what the open-port confirmation screen shows.
+/// Why:
+///     The controls build this request to check the port question's lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OpenPortRequest } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::screen::OpenPortRequest;
+/// What:
+///     `wfwc_rule_core::screen::WaitingProgram` is what waits for visitors on a port.
+/// Why:
+///     The open-port controls script named,
+///     unnamed and nothing-waiting replies as this value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WaitingProgram } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::screen::WaitingProgram;
+/// What:
+///     `wfwc_rule_core::screen::open_port_confirmation_screen` builds the screen that asks
+///     whether to open one port.
+/// Why:
+///     The controls check the confirmation wording before `y` is accepted.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { openPortConfirmationScreen } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::screen::open_port_confirmation_screen;
 
+/// What:
+///     `crate::cli::{ CommandArgs, ParsedLine, parse_words }` are the command variants,
+///     the parsed line shape and the parser that reads a word list in tests.
+/// Why:
+///     These controls check help,
+///     mistakes and every command the parser produces.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CommandArgs, ParsedLine, parseWords } from './cli.ts';
+/// ```
 use crate::cli::{
     CommandArgs,
     ParsedLine,
     parse_words,
 };
+/// What:
+///     `crate::fake_environment_tests::{ FakeEnvironment, run_words }` are the scripted host and
+///     the helper that runs one word list through the real command line.
+/// Why:
+///     The confirmation controls run full command lines on the fake host.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FakeEnvironment, runWords } from './fake_environment_tests.ts';
+/// ```
 use crate::fake_environment_tests::{
     FakeEnvironment,
     run_words,
 };
+/// What:
+///     `crate::output::{ ask_question, confirm_screen }` read answers until one is understood
+///     and apply the yes-or-leave confirmation rule.
+/// Why:
+///     The controls feed answers to these functions and check leaving changes nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { askQuestion, confirmScreen } from './output.ts';
+/// ```
 use crate::output::{
     ask_question,
     confirm_screen,

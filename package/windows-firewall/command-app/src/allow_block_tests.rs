@@ -1,26 +1,76 @@
 //! Controls for `wfwc allow` and `wfwc block`,
 //! their questions and every service reply.
 
+/// What:
+///     `wfwc_rule_core::{ Action, ResolvedWord, WindowsPath }` are the allow or block action,
+///     the result of resolving a typed word and the Windows path text.
+/// Why:
+///     The controls script every lookup reply and build program targets from these values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Action, ResolvedWord, WindowsPath } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::{
     Action,
     ResolvedWord,
     WindowsPath,
 };
+/// What:
+///     `wfwc_rule_core::{ Expiry, Rule, Target }` are how long an answer lasts,
+///     one stored answer and what it applies to.
+/// Why:
+///     The program-rule helper builds one stored rule with a program target and forever expiry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Expiry, Rule, Target } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::{
     Expiry,
     Rule,
     Target,
 };
+/// What:
+///     `wfwc_service_messages::{ AnswerView, AnswersView, Remaining }` are one stored answer,
+///     the whole answer list and how much time an answer has left.
+/// Why:
+///     The controls script saved answers and remaining times for the confirmation and deletion screens.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AnswerView, AnswersView, Remaining } from 'wfwc_service_messages';
+/// ```
 use wfwc_service_messages::{
     AnswerView,
     AnswersView,
     Remaining,
 };
 
+/// What:
+///     `crate::environment::{ ChangeAnswer, ReadAnswer }` are a change outcome and the service's
+///     three-way read reply.
+/// Why:
+///     Each control scripts the change answer or lookup reply that must reach its screen.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ChangeAnswer, ReadAnswer } from './environment.ts';
+/// ```
 use crate::environment::{
     ChangeAnswer,
     ReadAnswer,
 };
+/// What:
+///     `crate::fake_environment_tests::{ FakeEnvironment, run_words }` are the scripted host and
+///     the helper that runs one word list through the real command line.
+/// Why:
+///     These controls run `wfwc allow` and `wfwc block` end to end on Linux.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FakeEnvironment, runWords } from './fake_environment_tests.ts';
+/// ```
 use crate::fake_environment_tests::{
     FakeEnvironment,
     run_words,

@@ -1,12 +1,35 @@
 //! Controls for `wfwc doctor`:
 //! every check with each of its ends and the exit codes.
 
+/// What:
+///     `wfwc_rule_core::{ Action, Expiry, Target, WindowsPath }` are the action,
+///     time limit,
+///     target and Windows path values of a stored answer.
+/// Why:
+///     The helper functions build stored program and folder answers for the doctor checks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Action, Expiry, Target, WindowsPath } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::{
     Action,
     Expiry,
     Target,
     WindowsPath,
 };
+/// What:
+///     `wfwc_service_messages::{ AnswerView, AnswersView, OtherRule, Remaining, StoppedView }`
+///     are stored answers,
+///     Windows rules and the stopped list the service returns.
+/// Why:
+///     The controls script every check's answers,
+///     rules and stopped list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AnswerView, AnswersView, OtherRule, Remaining, StoppedView } from 'wfwc_service_messages';
+/// ```
 use wfwc_service_messages::{
     AnswerView,
     AnswersView,
@@ -15,10 +38,31 @@ use wfwc_service_messages::{
     StoppedView,
 };
 
+/// What:
+///     `crate::environment::{ FolderPresence, ReadAnswer }` are the three folder answers and the
+///     service's three-way read reply.
+/// Why:
+///     The controls script missing,
+///     unplugged and refused service replies for each check.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FolderPresence, ReadAnswer } from './environment.ts';
+/// ```
 use crate::environment::{
     FolderPresence,
     ReadAnswer,
 };
+/// What:
+///     `crate::fake_environment_tests::{ FakeEnvironment, run_words }` are the scripted host and
+///     the helper that runs one word list through the real command line.
+/// Why:
+///     These controls run `wfwc doctor` and read its printed report on Linux.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FakeEnvironment, runWords } from './fake_environment_tests.ts';
+/// ```
 use crate::fake_environment_tests::{
     FakeEnvironment,
     run_words,
