@@ -58,6 +58,7 @@ fn allow_program_shows_full_path_and_asks_before_changing() {
         .with_input("y")
         .with_change(ChangeAnswer::Changed {
             undo_remaining_seconds: 60,
+            conflicts: Vec::new(),
         });
     env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Program {
         program: FakeEnvironment::program(path, None, None, 655),
@@ -130,6 +131,7 @@ fn allow_inside_blocked_folder_names_the_folder_and_remaining_count() {
         .with_input("y")
         .with_change(ChangeAnswer::Changed {
             undo_remaining_seconds: 60,
+            conflicts: Vec::new(),
         });
     env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Program {
         program: FakeEnvironment::program(path, None, None, 0),
@@ -178,6 +180,7 @@ fn choices_suggestions_and_lookup_problems_change_nothing() {
             .with_inputs(&["1", "y"])
             .with_change(ChangeAnswer::Changed {
                 undo_remaining_seconds: 60,
+                conflicts: Vec::new(),
             });
     choice_env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Choices {
         choices: vec![
@@ -195,6 +198,7 @@ fn choices_suggestions_and_lookup_problems_change_nothing() {
             .with_inputs(&["1", "y"])
             .with_change(ChangeAnswer::Changed {
                 undo_remaining_seconds: 60,
+                conflicts: Vec::new(),
             });
     suggestions_env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Suggestions {
         suggestions: vec![FakeEnvironment::program(
@@ -252,6 +256,7 @@ fn folder_block_and_allow_show_the_full_folder_path_and_count() {
         .with_input("y")
         .with_change(ChangeAnswer::Changed {
             undo_remaining_seconds: 60,
+            conflicts: Vec::new(),
         });
     block_env.folder_count = Ok(266);
     block_env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Folder {
@@ -266,6 +271,7 @@ fn folder_block_and_allow_show_the_full_folder_path_and_count() {
         .with_input("y")
         .with_change(ChangeAnswer::Changed {
             undo_remaining_seconds: 60,
+            conflicts: Vec::new(),
         });
     allow_env.folder_count = Ok(0);
     allow_env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Folder {
@@ -366,6 +372,7 @@ fn non_terminal_allow_needs_yes_and_skips_permission_when_already_raised() {
 
     let mut pipe_yes = FakeEnvironment::new().with_change(ChangeAnswer::Changed {
         undo_remaining_seconds: 60,
+        conflicts: Vec::new(),
     });
     pipe_yes.terminal = false;
     pipe_yes.elevated = false;
@@ -381,6 +388,7 @@ fn non_terminal_allow_needs_yes_and_skips_permission_when_already_raised() {
         .with_input("y")
         .with_change(ChangeAnswer::Changed {
             undo_remaining_seconds: 60,
+            conflicts: Vec::new(),
         });
     raised.elevated = true;
     raised.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Program {
@@ -401,6 +409,7 @@ fn allowed_program_still_refused_by_a_named_rule_says_so() {
         .with_input("y")
         .with_change(ChangeAnswer::Changed {
             undo_remaining_seconds: 60,
+            conflicts: Vec::new(),
         });
     env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Program {
         program: FakeEnvironment::program(path, None, None, 0),
@@ -438,6 +447,7 @@ fn other_rules_error_does_not_break_an_allow() {
         .with_input("y")
         .with_change(ChangeAnswer::Changed {
             undo_remaining_seconds: 60,
+            conflicts: Vec::new(),
         });
     env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Program {
         program: FakeEnvironment::program(path, None, None, 0),
@@ -458,6 +468,7 @@ fn a_program_found_in_path_is_allowed() {
     );
     env.change_answers.push_back(ChangeAnswer::Changed {
         undo_remaining_seconds: 60,
+        conflicts: Vec::new(),
     });
     let (code, output) = run_words(&mut env, &["allow", "curl.exe"]);
     assert_eq!(code, 0, "output: {output}");
@@ -489,6 +500,7 @@ fn deleting_a_block_says_it_may_use_the_internet_when_windows_allows_by_default(
     });
     env.change_answers.push_back(ChangeAnswer::Changed {
         undo_remaining_seconds: 60,
+        conflicts: Vec::new(),
     });
     let (code, output) = run_words(&mut env, &["rules"]);
     assert_eq!(code, 0);

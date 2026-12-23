@@ -64,9 +64,11 @@ pub fn change_answer_from_reply(reply: Reply) -> ChangeAnswer {
     match reply {
         Reply::Changed {
             undo_remaining_seconds,
+            conflicts,
         } => {
             return ChangeAnswer::Changed {
                 undo_remaining_seconds,
+                conflicts,
             };
         }
         Reply::NotAsSeen {
@@ -88,6 +90,7 @@ pub fn change_answer_from_reply(reply: Reply) -> ChangeAnswer {
         } => {
             return ChangeAnswer::Changed {
                 undo_remaining_seconds: 0,
+                conflicts: Vec::new(),
             };
         }
         Reply::Undone => return ChangeAnswer::Undone,

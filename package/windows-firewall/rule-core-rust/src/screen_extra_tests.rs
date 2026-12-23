@@ -220,7 +220,7 @@ fn long_paths_break_at_backslash_only_with_terminal_options() {
     let lines: Vec<&str> = broken.lines().collect();
     let first: usize = lines
         .iter()
-        .position(|line| line.trim_start().starts_with("C:\\Users\\someone"))
+        .position(|line| return line.trim_start().starts_with("C:\\Users\\someone"))
         .expect("path line");
     assert!(
         lines[first].ends_with('\\'),

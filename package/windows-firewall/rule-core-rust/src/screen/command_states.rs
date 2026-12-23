@@ -374,3 +374,32 @@ pub fn open_port_blocked_program_screen(
     ]);
     return Screen::new(lines, None);
 }
+/// What:
+///     `open_port_conflict_screen` says a block on the waiting program wins over the opened port,
+///     and names wfwc allow.
+/// Why:
+///     The service reports this conflict with the change,
+///     and the person must know the visitor still cannot reach the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function openPortConflictScreen(program: WindowsPath): Screen
+/// ```
+pub fn open_port_conflict_screen(program: &WindowsPath) -> Screen {
+    let file_name: String = match program.file_name() {
+        Some(text) => sanitize_external(text),
+        None => sanitize_external(program.as_str()),
+    };
+    let lines: Vec<Line> = Vec::from([
+        Line::plain(&format!(
+            "  {file_name} is waiting for visitors, but a block wins over an open port."
+        )),
+        Line::plain("  A block rule keeps it blocked in both directions."),
+        command_line(
+            "  Allow it first:  ",
+            &format!("wfwc allow {file_name}"),
+            "",
+        ),
+    ]);
+    return Screen::new(lines, None);
+}

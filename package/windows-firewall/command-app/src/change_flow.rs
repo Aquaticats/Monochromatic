@@ -233,8 +233,17 @@ pub fn show_change_answer(
     // `match` maps every service answer to its one screen and exit code.
     match answer {
         ChangeAnswer::Changed {
+            conflicts,
             ..
         } => {
+            if let ChangeKind::OpenPort = kind
+                && let Some(conflict) = conflicts.first()
+            {
+                let screen: Screen =
+                    wfwc_rule_core::screen::open_port_conflict_screen(&conflict.program);
+                show_screen(env, &screen);
+                return 1;
+            }
             if let Some(changed_rule) = rule
                 && let Some(blocking) = allowed_program_still_blocked(env, changed_rule)
             {

@@ -161,7 +161,7 @@ pub enum ReadAnswer<T> {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type ChangeAnswer =
-///   | { kind: 'changed'; undo_remaining_seconds: number }
+///   | { kind: 'changed'; undo_remaining_seconds: number; conflicts: RuleConflictNotice[] }
 ///   | { kind: 'not_as_seen'; detail: string }
 ///   | { kind: 'refused'; reason: string }
 ///   | { kind: 'undone' } | { kind: 'nothing_to_undo' } | { kind: 'undo_too_late' }
@@ -174,6 +174,8 @@ pub enum ChangeAnswer {
     Changed {
         /// Seconds left to take the change back.
         undo_remaining_seconds: u64,
+        /// Blocks that win over an allow made or kept by this change.
+        conflicts: Vec<wfwc_service_messages::RuleConflictNotice>,
     },
     /// The thing the person saw is no longer so and nothing changed.
     NotAsSeen {

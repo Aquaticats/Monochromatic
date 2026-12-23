@@ -173,6 +173,7 @@ fn delete_own_program_folder_and_port_answers_confirm_and_change() {
             .with_inputs(&["1", action, "y"])
             .with_change(ChangeAnswer::Changed {
                 undo_remaining_seconds: 60,
+                conflicts: Vec::new(),
             });
         env.service_answers_answer = ReadAnswer::Value(answers(vec![AnswerView {
             rule,
@@ -193,6 +194,7 @@ fn change_own_rule_action_and_duration_confirm_and_change() {
         .with_inputs(&["1", "c", "1", "y"])
         .with_change(ChangeAnswer::Changed {
             undo_remaining_seconds: 60,
+            conflicts: Vec::new(),
         });
     action_env.service_answers_answer = ReadAnswer::Value(answers(vec![AnswerView {
         rule: rule.clone(),
@@ -209,6 +211,7 @@ fn change_own_rule_action_and_duration_confirm_and_change() {
         .with_inputs(&["1", "c", "2", "2", "y"])
         .with_change(ChangeAnswer::Changed {
             undo_remaining_seconds: 60,
+            conflicts: Vec::new(),
         });
     duration_env.service_answers_answer = ReadAnswer::Value(answers(vec![AnswerView {
         rule: rule.clone(),
@@ -229,6 +232,7 @@ fn change_own_rule_duration_choices_cover_every_expiry() {
             .with_inputs(&["1", "c", "2", index.to_string().as_str(), "y"])
             .with_change(ChangeAnswer::Changed {
                 undo_remaining_seconds: 60,
+                conflicts: Vec::new(),
             });
         env.service_answers_answer = ReadAnswer::Value(answers(vec![AnswerView {
             rule: cargo_rule(),
@@ -282,6 +286,7 @@ fn search_other_rules_finds_two_same_named_rules_and_deletes_one() {
         .with_inputs(&["2", "d", "y"])
         .with_change(ChangeAnswer::Changed {
             undo_remaining_seconds: 60,
+            conflicts: Vec::new(),
         });
     env.all_other_rules = Ok(vec![home.clone(), public.clone()]);
     let (code, output) = run_words(&mut env, &["rules", "file", "sharing"]);
@@ -326,6 +331,7 @@ fn search_other_rules_changes_action_port_and_audience() {
             .with_inputs(&answers_script)
             .with_change(ChangeAnswer::Changed {
                 undo_remaining_seconds: 60,
+                conflicts: Vec::new(),
             });
         env.all_other_rules = Ok(vec![rule.clone()]);
         let (code, output) = run_words(&mut env, &["rules", "file"]);
@@ -470,6 +476,7 @@ fn first_run_with_a_command_goes_on_after_setup() {
     });
     env.change_answers.push_back(ChangeAnswer::Changed {
         undo_remaining_seconds: 60,
+        conflicts: Vec::new(),
     });
     let (code, output) = run_words(&mut env, &["block", "curl.exe"]);
     assert_eq!(code, 0);
@@ -918,6 +925,7 @@ fn rules_words_find_own_answers_by_path_and_keep_number() {
     ]));
     env.change_answers.push_back(ChangeAnswer::Changed {
         undo_remaining_seconds: 60,
+        conflicts: Vec::new(),
     });
     let (code, output) = run_words(&mut env, &["rules", "program", "files", "adobe"]);
     assert_eq!(code, 0, "output: {output}");

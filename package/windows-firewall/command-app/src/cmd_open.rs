@@ -220,27 +220,11 @@ pub fn run_open(
             came_with_windows: is_windows_builtin_other(rule),
         };
     });
-    let blocked_program_rule: Option<BlockingRule> = match &waiting_program {
-        Some(program) => match crate::other_rules::blocking_rule_for(rules.as_slice(), program) {
-            Some(rule) => Some(BlockingRule {
-                name: rule.name.clone(),
-                came_with_windows: is_windows_builtin_other(&rule),
-            }),
-            None => None,
-        },
-        None => None,
-    };
-    if let (Some(program), Some(rule)) = (&waiting_program, &blocked_program_rule) {
-        let screen: Screen =
-            wfwc_rule_core::screen::open_port_blocked_program_screen(program, rule.name.as_str());
-        show_screen(env, &screen);
-        return 1;
-    }
     let request: OpenPortRequest = OpenPortRequest {
         port,
         waiting_program,
         blocking_rule,
-        blocked_program_rule,
+        blocked_program_rule: None,
     };
     let screen: Screen = open_port_confirmation_screen(&request);
     if !confirm_screen(env, &screen, yes) {

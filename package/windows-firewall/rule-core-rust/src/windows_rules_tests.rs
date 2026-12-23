@@ -769,7 +769,7 @@ fn ending_answer_hides_lasting_one_for_every_kind_and_direction() {
                 before
                     .rules
                     .iter()
-                    .all(|rule| rule.action == lasting_action)
+                    .all(|rule| return rule.action == lasting_action)
             );
             let ending: Rule = Rule::new(
                 "T1",
@@ -786,14 +786,24 @@ fn ending_answer_hides_lasting_one_for_every_kind_and_direction() {
                 during.rules.len(),
                 expected_weighted_count(ending_action, &target, &files)
             );
-            assert!(during.rules.iter().all(|rule| rule.action == ending_action));
+            assert!(
+                during
+                    .rules
+                    .iter()
+                    .all(|rule| return rule.action == ending_action)
+            );
             let after: DesiredRules = compute_windows_rules(&rules, &files, 100, 4);
             assert!(after.conflicts.is_empty());
             assert_eq!(
                 after.rules.len(),
                 expected_weighted_count(lasting_action, &target, &files)
             );
-            assert!(after.rules.iter().all(|rule| rule.action == lasting_action));
+            assert!(
+                after
+                    .rules
+                    .iter()
+                    .all(|rule| return rule.action == lasting_action)
+            );
         }
     }
 }
@@ -820,7 +830,7 @@ fn until_restart_answer_hides_lasting_one_until_boot_changes() {
                 before
                     .rules
                     .iter()
-                    .all(|rule| rule.action == lasting_action)
+                    .all(|rule| return rule.action == lasting_action)
             );
             let ending: Rule = Rule::new(
                 "T1",
@@ -837,14 +847,24 @@ fn until_restart_answer_hides_lasting_one_until_boot_changes() {
                 during.rules.len(),
                 expected_weighted_count(ending_action, &target, &files)
             );
-            assert!(during.rules.iter().all(|rule| rule.action == ending_action));
+            assert!(
+                during
+                    .rules
+                    .iter()
+                    .all(|rule| return rule.action == ending_action)
+            );
             let after: DesiredRules = compute_windows_rules(&rules, &files, 50, 5);
             assert!(after.conflicts.is_empty());
             assert_eq!(
                 after.rules.len(),
                 expected_weighted_count(lasting_action, &target, &files)
             );
-            assert!(after.rules.iter().all(|rule| rule.action == lasting_action));
+            assert!(
+                after
+                    .rules
+                    .iter()
+                    .all(|rule| return rule.action == lasting_action)
+            );
         }
     }
 }
@@ -933,7 +953,7 @@ fn folder_answer_rules_share_one_name_and_changed_action_changes_it() {
         desired
             .rules
             .iter()
-            .all(|rule| rule.name == desired.rules[0].name)
+            .all(|rule| return rule.name == desired.rules[0].name)
     );
     let allow: Rule = folder_rule(r"C:\Games", Action::Allow);
     let changed: DesiredRules = compute_windows_rules(std::slice::from_ref(&allow), &files, 0, 50);

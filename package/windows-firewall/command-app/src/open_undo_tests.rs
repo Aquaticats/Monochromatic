@@ -50,6 +50,7 @@ fn open_port_names_waiting_program_and_blocking_rule_then_done() {
         .with_input("y")
         .with_change(ChangeAnswer::Changed {
             undo_remaining_seconds: 60,
+            conflicts: Vec::new(),
         });
     env.listening = Some(FakeEnvironment::program(
         r"C:\Program Files\Java\bin\java.exe",
@@ -86,6 +87,7 @@ fn open_port_nothing_waits_and_not_a_port_and_enter_leaves() {
             .with_input("y")
             .with_change(ChangeAnswer::Changed {
                 undo_remaining_seconds: 60,
+                conflicts: Vec::new(),
             });
     let (code, output) = run_words(&mut none_waiting, &["open", "25565"]);
     assert_eq!(code, 0);
@@ -256,6 +258,7 @@ fn undo_shows_every_service_answer() {
         (
             ChangeAnswer::Changed {
                 undo_remaining_seconds: 0,
+                conflicts: Vec::new(),
             },
             0,
             "Done.",
@@ -308,20 +311,41 @@ fn undo_port_restores_rule_name_line() {
 
 #[test]
 fn open_port_names_a_block_on_the_waiting_program_and_wfwc_allow() {
+    let path = r"C:\Program Files\Java\bin\java.exe";
     let mut env = FakeEnvironment::new().with_input("y");
-    env.listening = Some(FakeEnvironment::program(
-        r"C:\Program Files\Java\bin\java.exe",
-        None,
-        None,
-        0,
-    ));
-    let mut rule = FakeEnvironment::other_rule("Block Java", Action::Block, "");
-    rule.application_name = r"C:\Program Files\Java\bin\java.exe".to_string();
-    rule.direction = wfwc_rule_core::Direction::Outgoing;
-    env.all_other_rules = Ok(vec![rule]);
+    env.listening = Some(FakeEnvironment::program(path, None, None, 0));
+    let block = wfwc_rule_core::Rule::new(
+        "blockid",
+        Action::Block,
+        wfwc_rule_core::Target::Program {
+            path: WindowsPath::new(path),
+            signer: None,
+            limit: None,
+        },
+        wfwc_rule_core::Expiry::Forever,
+    );
+    let allow = wfwc_rule_core::Rule::new(
+        "allowid",
+        Action::Allow,
+        wfwc_rule_core::Target::Port {
+            port: 25565,
+            protocol: wfwc_rule_core::PortProtocol::Tcp,
+        },
+        wfwc_rule_core::Expiry::Forever,
+    );
+    env.change_answers.push_back(ChangeAnswer::Changed {
+        undo_remaining_seconds: 60,
+        conflicts: vec![wfwc_service_messages::RuleConflictNotice {
+            program: WindowsPath::new(path),
+            block,
+            allow,
+        }],
+    });
     let (code, output) = run_words(&mut env, &["open", "25565"]);
-    assert_eq!(code, 1);
-    assert!(output.contains("a block wins"), "output: {output}");
+    assert_eq!(code, 1, "output: {output}");
+    assert!(
+        output.contains("a block wins over an open port"),
+        "output: {output}"
+    );
     assert!(output.contains("wfwc allow java.exe"), "output: {output}");
-    assert!(env.last_change.is_none());
 }
