@@ -66,7 +66,7 @@ fn markdown_rules(
             return Err(ConfigError::new(
                 format!(
                     "Configuration key {element_path} names an unknown Markdown rule {name:?}; \
-                     the shipped rule is \"lfs-image-url\"."
+                     the shipped rules are \"lfs-image-url\" and \"semantic-line-breaks\"."
                 )
                 .as_str(),
             ));

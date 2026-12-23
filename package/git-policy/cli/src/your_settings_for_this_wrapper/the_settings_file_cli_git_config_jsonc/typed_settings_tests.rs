@@ -29,22 +29,18 @@ use crate::understanding_the_git_command_you_typed::the_control_words_policy_nam
     Severity,
 };
 
-/// The shipped rule has one exact spelling in both directions;
+/// The shipped rules have one exact spelling in both directions;
 ///  near misses are not rules.
 #[test]
 fn markdown_rule_names_are_exact_in_both_directions() {
-    assert_eq!(
-        markdown_rule_name(MarkdownRule::LfsImageUrl),
-        "lfs-image-url"
-    );
-    assert_eq!(
-        markdown_rule_from_name("lfs-image-url"),
-        Some(MarkdownRule::LfsImageUrl)
-    );
-    assert_eq!(
-        markdown_rule_from_name(markdown_rule_name(MarkdownRule::LfsImageUrl)),
-        Some(MarkdownRule::LfsImageUrl)
-    );
+    for (rule, expected) in [
+        (MarkdownRule::LfsImageUrl, "lfs-image-url"),
+        (MarkdownRule::SemanticLineBreaks, "semantic-line-breaks"),
+    ] {
+        assert_eq!(markdown_rule_name(rule), expected);
+        assert_eq!(markdown_rule_from_name(expected), Some(rule));
+        assert_eq!(markdown_rule_from_name(markdown_rule_name(rule)), Some(rule));
+    }
     for name in [
         "",
         "LFS-IMAGE-URL",
@@ -54,6 +50,11 @@ fn markdown_rule_names_are_exact_in_both_directions() {
         "lfs-image",
         "markdown/lfs-image-url",
         "lfs_image_url",
+        "SEMANTIC-LINE-BREAKS",
+        "semantic-line-breaks ",
+        " semantic-line-breaks",
+        "markdown/semantic-line-breaks",
+        "semantic_line_breaks",
     ] {
         assert_eq!(markdown_rule_from_name(name), None, "{name:?}");
     }

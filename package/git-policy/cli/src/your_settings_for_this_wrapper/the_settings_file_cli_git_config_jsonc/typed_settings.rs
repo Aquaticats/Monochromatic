@@ -82,13 +82,16 @@ pub struct PolicySetting {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type MarkdownRule = 'lfs-image-url';
+/// type MarkdownRule = 'lfs-image-url' | 'semantic-line-breaks';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum MarkdownRule {
     /// `lfs-image-url`:
     ///  rewrite image links to LFS-tracked files to immutable object URLs.
     LfsImageUrl,
+    /// `semantic-line-breaks`:
+    ///  insert the line breaks the linter asks for in Markdown and Rust doc comments.
+    SemanticLineBreaks,
 }
 
 /// What:
@@ -525,6 +528,10 @@ pub fn markdown_rule_from_name(name: &str) -> Option<MarkdownRule> {
         // `Some(...)` is the "present" variant.
         return Some(MarkdownRule::LfsImageUrl);
     }
+    if name == "semantic-line-breaks" {
+        // `Some(...)` wraps the second shipped rule.
+        return Some(MarkdownRule::SemanticLineBreaks);
+    }
     // `None` is the "absent" variant.
     return None;
 }
@@ -543,6 +550,7 @@ pub fn markdown_rule_name(rule: MarkdownRule) -> &'static str {
     // `match` must name every variant, so a new rule cannot be forgotten here.
     match rule {
         MarkdownRule::LfsImageUrl => return "lfs-image-url",
+        MarkdownRule::SemanticLineBreaks => return "semantic-line-breaks",
     }
 }
 

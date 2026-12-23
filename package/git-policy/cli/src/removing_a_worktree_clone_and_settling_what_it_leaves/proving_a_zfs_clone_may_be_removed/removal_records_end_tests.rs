@@ -16,6 +16,13 @@
 //! expect(gone.planRemoved).toBe(true);
 //! ```
 
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::{
+    kept_path_name,
+    left_out_changes_name,
+    restore_changes_name,
+    unanswered_proof_name,
+};
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::fill_tree_name;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     binding_name,
     clone_inventory_name,
@@ -93,14 +100,19 @@ fn the_inventories_go_before_the_binding_and_the_plan_after_them() {
         WhichCloneThisRunDestroyed::TheRecordsOwn,
     )
     .expect("the records go");
+    let expected: Vec<String> = vec![
+        origin_inventory_name(SLOT),
+        clone_inventory_name(SLOT),
+        kept_path_name(SLOT),
+        fill_tree_name(SLOT),
+        left_out_changes_name(SLOT),
+        restore_changes_name(SLOT),
+        unanswered_proof_name(SLOT),
+        binding_name(SLOT),
+    ];
     assert_eq!(
-        gone.files,
-        vec![
-            String::from(origin_inventory_name(SLOT)),
-            String::from(clone_inventory_name(SLOT)),
-            String::from(binding_name(SLOT))
-        ],
-        "the inventories first and the binding last"
+        gone.files, expected,
+        "the inventories and proof records first and the binding last"
     );
     assert!(
         gone.plan_removed && gone.folder_removed,
@@ -155,6 +167,39 @@ fn a_binding_of_another_clone_is_left_and_the_plan_with_it() {
         ),
         "the plan stands as the last witness"
     );
+}
+
+/// The explicit removal ends every proof record the slot left,
+/// including the record that a proof got no answer from the root handler.
+#[test]
+fn the_removal_ends_every_proof_record_the_slot_left() {
+    let (fixture, plan) = a_fixture("records-end-proof-records");
+    let home: PathBuf = home_folder(fixture.common());
+    let names: [String; 5] = [
+        kept_path_name(SLOT),
+        fill_tree_name(SLOT),
+        left_out_changes_name(SLOT),
+        restore_changes_name(SLOT),
+        unanswered_proof_name(SLOT),
+    ];
+    for name in &names {
+        std::fs::write(home.join(name.as_str()), b"a proof record\n")
+            .expect("the proof record stands");
+    }
+    remove_the_removal_records(
+        fixture.common(),
+        SLOT,
+        &plan,
+        None,
+        WhichCloneThisRunDestroyed::TheRecordsOwn,
+    )
+    .expect("the records go");
+    for name in &names {
+        assert!(
+            !stands(home.join(name.as_str()).as_path()),
+            "`{name}` is gone"
+        );
+    }
 }
 
 #[test]

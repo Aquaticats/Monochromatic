@@ -18,8 +18,6 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
     debug,
     warn,
 };
-/// Unique temporary names.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
 /// Exact path bytes as file names,
 /// and as text for messages.
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::{
@@ -34,20 +32,6 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 /// One added-path record,
 ///  which carries the bytes the worktree copy receives.
 use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::AddedPath;
-/// The batch reader of committed blobs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { loadBlobBatch } from './blob_batch';
-/// ```
-use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::blob_batch::load_blob_batch;
-/// The tree-entry reader for the winning commit a retry lands on.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { winningTreeEntries } from './worktree_completion_file_inspection';
-/// ```
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::winning_tree_entries;
 /// The Git context of a transaction run.
 ///
 /// In TS you'd write (pseudocode):
@@ -55,16 +39,13 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 /// import { GitContext } from './transaction_git_request_and_reply_types';
 /// ```
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
-/// `BTreeMap` and `BTreeSet` are sorted maps and sets keyed by exact path bytes.
+/// `BTreeMap` is a sorted map keyed by exact path bytes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Map<Uint8Array, [string, Uint8Array]> with keys compared by bytes
 /// ```
-use std::collections::{
-    BTreeMap,
-    BTreeSet,
-};
+use std::collections::BTreeMap;
 /// `Rc<[u8]>` is a shared handle to bytes no reader may change.
 ///
 /// In TS you'd write (pseudocode):
@@ -72,63 +53,36 @@ use std::collections::{
 /// // Uint8Array shared without a copy
 /// ```
 use std::rc::Rc;
+/// The result and state types of one completion.
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::InstallResult;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::WorktreeFileIdentity;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::WorktreeFileState;
-/// What:
-///  The check before the rename,
-///  which asks only the copy's identity.
-/// Why:
-///  The install is the only caller,
-///  so the crate reaches it rather than a name outside.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { identityUnchanged } from './worktree_completion_file_inspection';
-/// ```
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::identity_unchanged;
 /// The inspection that accepts the original input and a retry's proven winning bytes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { inspectWorktreeFileAgainstInputs } from './worktree_completion_file_inspection';
+/// import { inspectWorktreeFileAgainstInputsAndOriginal } from './worktree_completion_file_inspection';
 /// ```
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::inspect_worktree_file_against_inputs;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::is_conflict_error;
-/// The trait that gives files `.write_all`.
-use std::io::Write;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::inspect_worktree_file_against_inputs_and_original;
+/// The winning commit's tree entries and blob bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { winningTreeInputs } from './worktree_completion_winning_tree';
+/// ```
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_winning_tree::winning_tree_inputs;
+/// The replacement steps that carry the original's attributes and judge what the exchange displaced.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { replaceWorktreeFileWithOriginal } from './worktree_completion_replacement';
+/// ```
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_replacement::replace_worktree_file_with_original;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
 use std::path::{
     Path,
     PathBuf,
 };
-
-/// What:
-///  Write `bytes` with `mode` into a fresh same-directory file.
-/// Why:
-///   The replacement is prepared completely before the destination is checked again.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// await writeFile(prepared, bytes, { mode, flag: 'wx' }); await chmod(prepared, mode);
-/// ```
-fn write_prepared(
-    prepared: &Path,
-    bytes: &[u8],
-    mode: u32,
-) -> std::io::Result<()> {
-    let mut options: std::fs::OpenOptions = std::fs::OpenOptions::new();
-    options.write(true).create_new(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.mode(mode);
-    }
-    let mut file: std::fs::File = options.open(prepared)?;
-    file.write_all(bytes)?;
-    drop(file);
-    return crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::protect_path(prepared, mode);
-}
 
 /// What:
 ///  Replace one unchanged worktree file through a same-directory temporary file;
@@ -137,7 +91,9 @@ fn write_prepared(
 /// Why:
 ///   `replaceWorktreeFile`:
 ///  the destination is checked again after the replacement is ready,
-///       by the identity its one reading took rather than by a second read of its bytes.
+///  then exchanged,
+///       and what the exchange displaced is checked before the replacement stays;
+///  anything else puts the person's copy back and keeps it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -148,131 +104,7 @@ pub fn replace_worktree_file(
     bytes: &[u8],
     identity: &WorktreeFileIdentity,
 ) -> Result<bool, RecoveryError> {
-    let unique: String = match random_uuid() {
-        Ok(id) => id,
-        Err(error) => return Err(RecoveryError(error.0)),
-    };
-    let directory: &Path = destination.parent().unwrap_or(destination);
-    let prepared: PathBuf = directory.join(format!(".cli-git-added-{unique}"));
-    let outcome: Result<bool, RecoveryError> =
-        replace_through(prepared.as_path(), destination, bytes, identity);
-    match &outcome {
-        Ok(true) => {}
-        Ok(false) => {
-            let _ = std::fs::remove_file(&prepared);
-        }
-        Err(error) => {
-            warn(
-                "replaceWorktreeFile",
-                format!(
-                    "worktree completion failed for {}: {error}",
-                    destination.display()
-                )
-                .as_str(),
-            );
-            let _ = std::fs::remove_file(&prepared);
-        }
-    }
-    return outcome;
-}
-
-/// What:
-///  The replacement steps for a prepared name.
-/// Why:
-///   `replace_worktree_file` removes the prepared file on every outcome but success.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // body of replaceWorktreeFile inside its try
-/// ```
-fn replace_through(
-    prepared: &Path,
-    destination: &Path,
-    bytes: &[u8],
-    identity: &WorktreeFileIdentity,
-) -> Result<bool, RecoveryError> {
-    if let Err(error) = write_prepared(prepared, bytes, identity.mode) {
-        return Err(io_failure(
-            "preparing the worktree replacement",
-            prepared,
-            &error,
-        ));
-    }
-    // What: whether the copy is still the one the install's inspection read.
-    // Why:  the replacement is complete beside it, and a copy whose identity moved is somebody's edit.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const unchanged = await identityUnchanged(destination, identity);
-    // ```
-    let unchanged: bool = match identity_unchanged(destination, identity) {
-        Ok(answer) => answer,
-        // A copy gone, unreadable or swapped for a link between the two looks is a copy this call keeps.
-        Err(error) if is_conflict_error(&error) => false,
-        Err(error) => {
-            return Err(io_failure(
-                "checking the worktree file",
-                destination,
-                &error,
-            ));
-        }
-    };
-    if !unchanged {
-        return Ok(false);
-    }
-    if let Err(error) = std::fs::rename(prepared, destination) {
-        return Err(io_failure(
-            "installing the worktree replacement",
-            destination,
-            &error,
-        ));
-    }
-    return Ok(true);
-}
-
-/// What:
-///  The mode and exact bytes of the winning commit at every record path it holds as an ordinary file.
-/// Why:
-///  The worktree install accepts those bytes beside the original input,
-///  so a copy the winning commit left clean follows the landed correction.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const entries = winningTreeEntries({ context, cwd, commit, paths });
-/// const blobs = await loadBlobBatch({ context, cwd, oids: [...entries.values()].map((entry) => entry[1]) });
-/// ```
-fn winning_tree_inputs(
-    context: &GitContext,
-    cwd: &Path,
-    commit: &str,
-    records: &[AddedPath],
-) -> Result<BTreeMap<Vec<u8>, (String, Rc<[u8]>)>, RecoveryError> {
-    let mut paths: Vec<&[u8]> = Vec::with_capacity(records.len());
-    let mut listed: BTreeSet<Vec<u8>> = BTreeSet::new();
-    for record in records {
-        if listed.insert(record.path.clone()) {
-            paths.push(record.path.as_slice());
-        }
-    }
-    let entries: BTreeMap<Vec<u8>, (String, String)> =
-        winning_tree_entries(context, cwd, commit, paths.as_slice())?;
-    let mut oids: Vec<String> = Vec::with_capacity(entries.len());
-    for (_mode, oid) in entries.values() {
-        oids.push(oid.clone());
-    }
-    let loaded: std::collections::HashMap<String, Vec<u8>> =
-        load_blob_batch(context, cwd, oids.as_slice(), None).map_err(RecoveryError)?;
-    let mut inputs: BTreeMap<Vec<u8>, (String, Rc<[u8]>)> = BTreeMap::new();
-    for (path, (mode, oid)) in entries {
-        let Some(bytes) = loaded.get(&oid) else {
-            return Err(RecoveryError(format!(
-                "reading the winning commit's bytes of {} failed: Git returned no blob for {oid}",
-                path_message_text(path.as_slice())
-            )));
-        };
-        inputs.insert(path, (mode, Rc::from(bytes.as_slice())));
-    }
-    return Ok(inputs);
+    return replace_worktree_file_with_original(destination, bytes, identity, None);
 }
 
 /// What:
@@ -358,21 +190,22 @@ fn install_records(
         {
             accepted_inputs.push(bytes.as_ref());
         }
-        let state: WorktreeFileState = match inspect_worktree_file_against_inputs(
-            destination.as_path(),
-            record.git_mode.as_str(),
-            accepted_inputs.as_slice(),
-            record.intended.as_ref(),
-        ) {
-            Ok(found) => found,
-            Err(error) => {
-                return Err(io_failure(
-                    "checking the worktree file",
-                    destination.as_path(),
-                    &error,
-                ));
-            }
-        };
+        let (state, matched_original): (WorktreeFileState, Option<Vec<u8>>) =
+            match inspect_worktree_file_against_inputs_and_original(
+                destination.as_path(),
+                record.git_mode.as_str(),
+                accepted_inputs.as_slice(),
+                record.intended.as_ref(),
+            ) {
+                Ok(found) => found,
+                Err(error) => {
+                    return Err(io_failure(
+                        "checking the worktree file",
+                        destination.as_path(),
+                        &error,
+                    ));
+                }
+            };
         let identity: WorktreeFileIdentity = match state {
             WorktreeFileState::Intended => continue,
             WorktreeFileState::Conflict => {
@@ -391,7 +224,12 @@ fn install_records(
             }
             WorktreeFileState::Original(found) => found,
         };
-        if !replace_worktree_file(destination.as_path(), record.intended.as_ref(), &identity)? {
+        if !replace_worktree_file_with_original(
+            destination.as_path(),
+            record.intended.as_ref(),
+            &identity,
+            matched_original.as_deref(),
+        )? {
             warn(
                 "installAddedWorktreeFiles",
                 format!(

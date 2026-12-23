@@ -96,7 +96,8 @@ The run's own log names are `step7-pool.log`,
   and both root and account builds.
 - `prepare-zfs` performs the same OpenZFS preparation for an already built executable.
   It skips the Rust installation and the template checks for Cargo and nextest.
-  Use it for the [ZED ordering cases](../../../git-policy/cli/e2e/README.md#the-lost-event-triggers-guest-cases).
+  Use it for the [ZED ordering cases](../../../git-policy/cli/e2e/README.md#the-lost-event-triggers-guest-cases)
+  and for the `zfs-add-*` arms run with `--add-tests-build-dir`.
   Use `prepare` when the guest will build a crate.
 - `run` pushes the crate,
   builds it inside the guest,
@@ -232,8 +233,7 @@ which `prepare` only asserts;
 `--vcpus <count>` and `--memory <gib>` are the two floors `mvm create` takes,
 forwarded for a backend that has no named catalogue size.
 `--kernel-release <release>` names the kernel the prepared guest must boot,
-and defaults to the release `libvirt`'s baked image carries,
-or to the release a cloud guest answers with,
+and defaults to the release the guest answers with,
 printed before anything is built against it.
 
 The steps whose subject is a reboot or a power cut refuse on a backend without that,
@@ -661,11 +661,14 @@ with the kernel release and the module release the template answered.
 
 The guest is Ubuntu 24.04 LTS from `mvm`'s cached cloud image,
 whose kernel is the image's own `linux-generic` release.
-The plan pins `6.8.0-147-generic`,
-which is the release the design's measurements ran.
-`prepare` refuses any other release rather than measure it;
-moving that constant is a plan change,
-not a recipe detail.
+`prepare` reads that release from the guest,
+prints it and builds against it,
+so each run's log says which kernel it measured.
+The design's measurements ran on `6.8.0-147-generic`,
+and the recipe refused any other release until 2026-12-23.
+Since then mvm bakes its Ubuntu image again whenever a pinned tool moves,
+and each bake takes the kernel Ubuntu ships that day.
+Only a prepared template (`--image`) still has to boot the release it was made for.
 
 - OpenZFS userspace and module:
   `2.4.4`,
@@ -1137,6 +1140,114 @@ The `zfs-add` and `zfs-batch` steps refuse a `--wrapper-repository` that names a
 The [guest run](../../../git-policy/cli/doc/zfs-startup-and-worktree-checks-on-the-current-kernel-2026-12-11.md)
 records which checks reached a real device.
 The combined `zfs-add` step also requires a guest that can be power-cycled.
+
+#### One build serves several guest machines
+
+`zfs-add-build --add-tests-build-dir <directory>` builds the wrapper and its `native_binary` add test program once on
+this machine, outside every guest.
+It runs `cargo nextest archive --release --locked --features test-only-switches --test native_binary` inside
+`docker.io/library/ubuntu:24.04`.
+The container is used because this machine runs CachyOS with glibc 2.44 while the guests run Ubuntu 24.04 with glibc
+2.39, so a binary linked on this host would not start there.
+The wrapper publishes no static musl release archive (`.github/workflows/cargo-publish.yml` builds only the two GNU
+targets), so linking against the guest's own C library in an Ubuntu 24.04 container is the supported route.
+The build folder holds `add-tests.tar.zst` (the nextest archive with both the `native_binary` test binary and the
+wrapper binary it starts through `NEXTEST_BIN_EXE_`), `cargo-nextest`, `workspace/Cargo.toml` and
+`workspace/.config/nextest.toml`.
+The archive holds both programs, and every arm starts the archived runner as
+`/opt/zfs-add-tests-build/cargo-nextest nextest run --archive-file ... --workspace-remap ... --extract-to ...
+--extract-overwrite`.
+The guest needs no compiler and no Rust installation: `prepare-zfs` prepares OpenZFS only.
+The first `zfs-add-*` arm step on a guest pushes the four files, checks the archive's SHA-256 digest there and writes
+`/opt/zfs-add-tests-build/archive.sha256`; a later step on the same guest skips the push when the marker matches the
+archive on the host.
+The same `--add-tests-build-dir` can be named on any number of guests.
+
+A run that names no `--add-tests-build-dir` keeps the older route:
+`zfs-add-arm` calls
+`build-add` of `//package/git-policy/cli:e2e.mount-git-worktree-clone-datasets` to build inside the guest,
+so that guest
+must first run `prepare` instead of `prepare-zfs`.
+The split arms (`zfs-add-boot-*`,
+`zfs-add-power-*`,
+`zfs-add-log-draft-*`) and `zfs-add-arm-account` use the same
+choice;
+`zfs-add-record` prints the pushed nextest version rather than the guest's Cargo toolchain when the build is
+named.
+
+To run the ordinary arms on one machine and the reboot and power-cut arms on a second machine at the same time,
+build
+once and give both guests the same directory:
+
+```sh
+# e2e/run-fixture.ts: one build, then two prepared guests
+pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \
+  zfs-add-build --backend libvirt --add-tests-build-dir /abs/zfs-add-tests-build
+pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \
+  create --backend libvirt --name add-ordinary
+pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \
+  prepare-zfs --backend libvirt --name add-ordinary
+pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \
+  create --backend libvirt --name add-power-cuts
+pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \
+  prepare-zfs --backend libvirt --name add-power-cuts
+```
+
+On `add-ordinary`,
+run the ordinary arms:
+
+```sh
+# e2e/run-fixture.ts: ordinary arms on add-ordinary
+pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \
+  zfs-add-pool --backend libvirt --name add-ordinary
+pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \
+  zfs-add-arm --backend libvirt --name add-ordinary --add-tests-build-dir /abs/zfs-add-tests-build
+pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \
+  zfs-add-arm-account --backend libvirt --name add-ordinary --add-tests-build-dir /abs/zfs-add-tests-build
+pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \
+  zfs-add-teardown --backend libvirt --name add-ordinary
+pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \
+  zfs-add-record --backend libvirt --name add-ordinary --add-tests-build-dir /abs/zfs-add-tests-build
+```
+
+On `add-power-cuts`,
+run the reboot and power-cut arms while the ordinary arms run on `add-ordinary`:
+
+```sh
+# e2e/run-fixture.ts: reboot and power-cut arms on add-power-cuts
+pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \
+  zfs-add-pool --backend libvirt --name add-power-cuts
+pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \
+  zfs-add-boot-before --backend libvirt --name add-power-cuts --add-tests-build-dir /abs/zfs-add-tests-build
+pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \
+  zfs-add-boot-reboot --backend libvirt --name add-power-cuts
+pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \
+  zfs-add-boot-after --backend libvirt --name add-power-cuts --add-tests-build-dir /abs/zfs-add-tests-build
+pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \
+  zfs-add-boot-plant --backend libvirt --name add-power-cuts --add-tests-build-dir /abs/zfs-add-tests-build
+pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \
+  zfs-add-power-before --backend libvirt --name add-power-cuts --add-tests-build-dir /abs/zfs-add-tests-build
+pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \
+  zfs-add-power-after --backend libvirt --name add-power-cuts --add-tests-build-dir /abs/zfs-add-tests-build
+pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \
+  zfs-add-log-draft-before --backend libvirt --name add-power-cuts --add-tests-build-dir /abs/zfs-add-tests-build
+pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \
+  zfs-add-log-draft-after --backend libvirt --name add-power-cuts --add-tests-build-dir /abs/zfs-add-tests-build
+pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \
+  zfs-add-teardown --backend libvirt --name add-power-cuts
+pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \
+  zfs-add-record --backend libvirt --name add-power-cuts --add-tests-build-dir /abs/zfs-add-tests-build
+```
+
+Each machine must have its own pool and its own guest name,
+and only one run drives a given guest at a time.
+`zfs-add-build` needs `podman`,
+the host's `rustc` on `PATH` (mounted read-only into the container) and
+`cargo-nextest` on `PATH` (copied into the build folder;
+its version is the one the archive is read with).
+The recipe's `zfs-add-pool`,
+`zfs-add-teardown` and `zfs-add-record` steps need no compiler when
+the build directory is named.
 
 ### Which pools these commands can remove
 

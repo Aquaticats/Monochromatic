@@ -18,9 +18,18 @@
 //!   what one in-process linter run produced:
 //!   the fixed source and the findings left,
 //!   or why it is unusable.
+//! - `markdown_linter_failure_reasons.rs`:
+//!   the abandoned-candidate reason and the sentences of every guard failure.
+//! - `policy_markdown_candidates.rs`:
+//!   the per-candidate eligibility,
+//!   findings,
+//!   correction and unchecked note.
 //! - `policy_markdown.rs`:
 //!   the `markdown/autofix` policy over candidates,
 //!   behind its linter interface.
+//! - `markdown_linter_engine.rs`:
+//!   the guarded runs,
+//!   parallel batch and configuration cache of the linter.
 //! - `markdown_linter.rs`:
 //!   the executable's linter for that policy:
 //!   `monochromatic-lint` linked in-process,
@@ -37,16 +46,28 @@
 ///  or why it is unusable.
 pub mod markdown_linter_output;
 
-/// The one-rule linter configuration document.
+/// The one-rule linter configuration document and its repository configuration cache.
 pub mod markdown_linter_config;
+
+/// The abandoned-candidate reason and the sentences of every guard failure.
+mod markdown_linter_failure_reasons;
 
 /// The gitignore-syntax `exclude` patterns of `markdown/autofix`,
 ///  matched as the linter matches them.
 pub mod markdown_exclude;
 
+/// The per-candidate eligibility,
+/// findings,
+/// correction and unchecked note.
+mod policy_markdown_candidates;
+
 /// The `markdown/autofix` policy over candidates,
 ///  behind its linter interface.
 pub mod policy_markdown;
+
+/// The guarded runs,
+/// parallel batch and configuration cache of the linter.
+mod markdown_linter_engine;
 
 /// The executable's linter for that policy:
 ///  `monochromatic-lint` linked in-process,

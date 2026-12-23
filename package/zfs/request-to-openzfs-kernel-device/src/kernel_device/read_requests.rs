@@ -33,7 +33,9 @@ use crate::requests::{
     get_fsacl,
     objset_stats,
     pool_get_props,
+    pool_sync,
     snapshot_list_next,
+    space_written,
 };
 
 /// What:
@@ -108,6 +110,28 @@ impl ZfsDevice {
             stats: request.command().zc_objset_stats,
             properties,
         });
+    }
+
+    /// `ZFS_IOC_SPACE_WRITTEN` of `target` since `snapshot`.
+    pub fn space_written(
+        &self,
+        target: &str,
+        snapshot: &str,
+    ) -> Result<u64, DeviceError> {
+        let mut request: Request = space_written(target, snapshot)?;
+        let _reply = self.write(&mut request)?;
+        return Ok(request.command().zc_cookie);
+    }
+
+    /// `ZFS_IOC_POOL_SYNC` on `pool`:
+    /// commit its open transaction group and wait for the sync.
+    pub fn pool_sync(
+        &self,
+        pool: &str,
+    ) -> Result<(), DeviceError> {
+        let mut request: Request = pool_sync(pool)?;
+        let _reply = self.write(&mut request)?;
+        return Ok(());
     }
 
     /// `ZFS_IOC_DATASET_LIST_NEXT`:

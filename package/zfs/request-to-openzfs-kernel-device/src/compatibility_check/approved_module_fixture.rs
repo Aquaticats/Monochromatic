@@ -139,6 +139,7 @@ fn request_values(change: Change) -> Vec<(&'static str, i32)> {
         ("ZFS_IOC_SNAPSHOT", 0x5a23),
         ("ZFS_IOC_POOL_GET_PROPS", 0x5a27),
         ("ZFS_IOC_GET_FSACL", 0x5a29),
+        ("ZFS_IOC_SPACE_WRITTEN", 0x5a39),
         ("ZFS_IOC_DESTROY_SNAPS", 0x5a3b),
         ("ZFS_IOC_GET_BOOKMARKS", 0x5a44),
     ];
@@ -150,6 +151,7 @@ fn request_values(change: Change) -> Vec<(&'static str, i32)> {
     if change != Change::MissingChannelProgram {
         values.push(("ZFS_IOC_CHANNEL_PROGRAM", 0x5a48));
     }
+    values.push(("ZFS_IOC_POOL_SYNC", 0x5a47));
     if change == Change::AppendedRequest {
         values.push(("ZFS_IOC_LAST", 0x5a8a));
     } else {

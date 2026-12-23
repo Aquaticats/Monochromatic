@@ -47,6 +47,9 @@ const ZFS_IOC_POOL_GET_PROPS: u64 = 0x5a27;
 /// `ZFS_IOC_GET_FSACL`:
 /// the delegations granted on one dataset.
 const ZFS_IOC_GET_FSACL: u64 = 0x5a29;
+/// `ZFS_IOC_SPACE_WRITTEN`:
+/// space written since a named snapshot.
+const ZFS_IOC_SPACE_WRITTEN: u64 = 0x5a39;
 /// `ZFS_IOC_DESTROY_SNAPS`:
 /// an explicit snapshot name set.
 const ZFS_IOC_DESTROY_SNAPS: u64 = 0x5a3b;
@@ -56,6 +59,9 @@ const ZFS_IOC_CLONE: u64 = 0x5a42;
 /// `ZFS_IOC_GET_BOOKMARKS`:
 /// every bookmark of one dataset.
 const ZFS_IOC_GET_BOOKMARKS: u64 = 0x5a44;
+/// `ZFS_IOC_POOL_SYNC`:
+/// commit the pool's open transaction group.
+const ZFS_IOC_POOL_SYNC: u64 = 0x5a47;
 /// `ZFS_IOC_CHANNEL_PROGRAM`:
 /// one fixed root-owned program.
 const ZFS_IOC_CHANNEL_PROGRAM: u64 = 0x5a48;
@@ -81,12 +87,16 @@ pub enum Operation {
     PoolGetProps,
     /// `ZFS_IOC_GET_FSACL`.
     GetFsacl,
+    /// `ZFS_IOC_SPACE_WRITTEN`.
+    SpaceWritten,
     /// `ZFS_IOC_DESTROY_SNAPS`.
     DestroySnaps,
     /// `ZFS_IOC_CLONE`.
     Clone,
     /// `ZFS_IOC_GET_BOOKMARKS`.
     GetBookmarks,
+    /// `ZFS_IOC_POOL_SYNC`.
+    PoolSync,
     /// `ZFS_IOC_CHANNEL_PROGRAM`.
     ChannelProgram,
 }
@@ -95,7 +105,7 @@ pub enum Operation {
 impl Operation {
     /// Every operation,
     /// in request-number order.
-    pub const ALL: [Operation; 13] = [
+    pub const ALL: [Operation; 15] = [
         Operation::ObjsetStats,
         Operation::DatasetListNext,
         Operation::SnapshotListNext,
@@ -105,9 +115,11 @@ impl Operation {
         Operation::Snapshot,
         Operation::PoolGetProps,
         Operation::GetFsacl,
+        Operation::SpaceWritten,
         Operation::DestroySnaps,
         Operation::Clone,
         Operation::GetBookmarks,
+        Operation::PoolSync,
         Operation::ChannelProgram,
     ];
 
@@ -123,9 +135,11 @@ impl Operation {
             Operation::Snapshot => ZFS_IOC_SNAPSHOT,
             Operation::PoolGetProps => ZFS_IOC_POOL_GET_PROPS,
             Operation::GetFsacl => ZFS_IOC_GET_FSACL,
+            Operation::SpaceWritten => ZFS_IOC_SPACE_WRITTEN,
             Operation::DestroySnaps => ZFS_IOC_DESTROY_SNAPS,
             Operation::Clone => ZFS_IOC_CLONE,
             Operation::GetBookmarks => ZFS_IOC_GET_BOOKMARKS,
+            Operation::PoolSync => ZFS_IOC_POOL_SYNC,
             Operation::ChannelProgram => ZFS_IOC_CHANNEL_PROGRAM,
         };
     }
@@ -139,13 +153,15 @@ impl Operation {
             | Operation::SnapshotListNext
             | Operation::PoolGetProps
             | Operation::GetFsacl
-            | Operation::GetBookmarks => false,
+            | Operation::GetBookmarks
+            | Operation::SpaceWritten => false,
             Operation::SetProp
             | Operation::Destroy
             | Operation::Promote
             | Operation::Snapshot
             | Operation::DestroySnaps
             | Operation::Clone
+            | Operation::PoolSync
             | Operation::ChannelProgram => true,
         };
     }
@@ -172,9 +188,11 @@ impl Operation {
             Operation::Snapshot => "SNAPSHOT",
             Operation::PoolGetProps => "POOL_GET_PROPS",
             Operation::GetFsacl => "GET_FSACL",
+            Operation::SpaceWritten => "SPACE_WRITTEN",
             Operation::DestroySnaps => "DESTROY_SNAPS",
             Operation::Clone => "CLONE",
             Operation::GetBookmarks => "GET_BOOKMARKS",
+            Operation::PoolSync => "POOL_SYNC",
             Operation::ChannelProgram => "CHANNEL_PROGRAM",
         };
     }

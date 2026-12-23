@@ -1,7 +1,7 @@
 //! What:
 //!  The optional `markdown/autofix` policy:
-//!  every Markdown candidate the lifecycle
-//!       offers is passed through `monochromatic-lint --fix` with the policy's rules;
+//!  every Markdown and Rust candidate the lifecycle offers is passed through
+//!  `monochromatic-lint --fix` with the policy's rules;
 //!  a changed source is reported,
 //!  and corrected on `git monochromatic-git-policy-cli fix`,
 //!  and each finding the fixes leave is reported as it is.
@@ -9,9 +9,10 @@
 //!  The policy's rules are the wrapper's established ones:
 //!  deleted files,
 //!  symbolic links and submodules are skipped,
-//!      and so are excluded paths before any linter starts and contents that are not UTF-8;
-//!      candidates are linted one at a time,
-//!  in candidate order;
+//!  and so are excluded paths before any linter starts and contents that are not UTF-8;
+//!  with `semantic-line-breaks` a file the linter cannot check is noted and left as typed;
+//!  candidates are linted in candidate order,
+//!  several at once when the host allows it;
 //!  the codes and words of both findings are kept.
 //!  One thing differs by design:
 //!  the extension test is the linter's own (`.md` and `.mdx`,
@@ -26,21 +27,16 @@
 //! // const findings = await rewriteCandidates({ rules, exclude, repositoryRoot, canApplyPatches, candidates });
 //! ```
 
-/// Import the candidate's mode,
-///  which decides whether it is a file of text.
-use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::CandidateMode;
-/// Import the candidate's change kinds.
-use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::reading_diff_records::CandidateChange;
 /// Import the candidate and version types.
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::one_candidate_version::{
     Candidate,
     CandidateVersion,
 };
-/// Import the policy's validated options and the configuration spelling of a rule.
+/// Import the policy's validated options and rule identity.
 use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::{
     MarkdownAutofixOptions,
+    MarkdownRule,
     PolicyConfig,
-    markdown_rule_name,
 };
 /// Import the compiled `exclude` patterns.
 use crate::running_every_check_in_order::fixing_markdown_in_process::markdown_exclude::{
@@ -48,36 +44,32 @@ use crate::running_every_check_in_order::fixing_markdown_in_process::markdown_ex
     compile_exclude,
 };
 /// Import what one usable linter run returns.
-use crate::running_every_check_in_order::fixing_markdown_in_process::markdown_linter_output::{
-    LintRun,
-    RemainingFinding,
+use crate::running_every_check_in_order::fixing_markdown_in_process::markdown_linter_output::LintRun;
+/// Import the per-candidate decisions and findings.
+use crate::running_every_check_in_order::fixing_markdown_in_process::policy_markdown_candidates::{
+    candidate_findings,
+    is_eligible,
+    top_level,
+    unchecked,
+    unchecked_note,
 };
-/// Import the engine-failure codes.
-use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
-/// Import the event form of a pathname.
-use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_path_in_an_event::EventPath;
 /// Import the lifecycle's candidates and the correction a fix applies.
 use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::content_offered_to_policies::{
     ContentState,
-    Correction,
     LifecycleContent,
 };
-/// Import the finding and outcome types of a check.
+/// Import the finding,
+/// note and outcome types of a check.
 use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::{
     PolicyFinding,
+    PolicyNote,
     PolicyOutcome,
 };
 /// Import the lifecycle points;
 ///  a direct fix and a commit's patch-enabled pass correct.
 use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
-/// Import the conversion of Git's pathname bytes to a path.
-use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_metadata::path_from_git_bytes;
 /// Import the facts interface for the repository's top level.
 use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
-/// Import the repository location answer.
-use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::RepositoryLocation;
-/// Import the worktree's top level from Git's answer.
-use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::worktree_root;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
 use std::path::{
     Path,
@@ -88,13 +80,13 @@ use std::path::{
 use std::rc::Rc;
 
 /// The policy-local code of a candidate the fixes rewrite.
-pub const MARKDOWN_AUTOFIX_CODE: &str = "markdown-autofix";
+pub const MARKDOWN_AUTOFIX_CODE: &str = super::policy_markdown_candidates::MARKDOWN_AUTOFIX_CODE;
 
 /// The policy-local code of a finding the fixes left.
-pub const MARKDOWN_VIOLATION_CODE: &str = "markdown-violation";
+pub const MARKDOWN_VIOLATION_CODE: &str = super::policy_markdown_candidates::MARKDOWN_VIOLATION_CODE;
 
 /// What the person can do about a candidate the linter could not check.
-pub const UNCHECKED_REMEDY: &str = "The Markdown candidate was not checked and nothing was changed; fix the cause, or pass --no-enforce-markdown/autofix to skip this policy for one command.";
+pub const UNCHECKED_REMEDY: &str = super::policy_markdown_candidates::UNCHECKED_REMEDY;
 
 /// What:
 ///  One candidate for the linter.
@@ -149,6 +141,26 @@ pub trait MarkdownLinter {
         &mut self,
         request: &LintRequest<'_>,
     ) -> Result<LintRun, String>;
+
+    /// Lint a batch of candidates and answer each in request order.
+    /// Why:
+    ///  The executable's linter overrides this to run several files at once;
+    ///  a scripted test linter keeps the one-at-a-time default.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// lintMany(requests: LintRequest[]): Result<LintRun, string>[];
+    /// ```
+    fn lint_many(
+        &mut self,
+        requests: &[LintRequest<'_>],
+    ) -> Vec<Result<LintRun, String>> {
+        let mut answers: Vec<Result<LintRun, String>> = Vec::with_capacity(requests.len());
+        for request in requests {
+            answers.push(self.lint(request));
+        }
+        return answers;
+    }
 }
 
 /// What:
@@ -239,216 +251,15 @@ impl MarkdownState {
 ///  with exactly that case,
 ///  by the platform's rule for a file name's extension.
 /// Why:
-///   The linter decides the language with the same rule (`run_paths.rs`,
-///       `language_of`) and refuses any other name read from standard input;
-///  a name such
-///       as `.md`,
-///  with no extension under that rule,
-///  is therefore not Markdown here.
+///  The linter decides the language with the same rule (`run_paths.rs`,
+///  `language_of`) and refuses any other name read from standard input.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const isMarkdownPath = (path: string) => ['md', 'mdx'].includes(extname(path).slice(1));
 /// ```
 pub fn is_markdown_path(path: &[u8]) -> bool {
-    let Some(spelled) = path_from_git_bytes(path) else {
-        return false;
-    };
-    // `.and_then(OsStr::to_str)` keeps only an extension that is text.
-    match spelled.extension().and_then(std::ffi::OsStr::to_str) {
-        Some("md") | Some("mdx") => return true,
-        _ => return false,
-    }
-}
-
-/// What:
-///  Whether the policy inspects a candidate at all.
-/// Why:
-///   Deletions have no content;
-///  symbolic links and submodules are not files of text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isEligible = (c) => c.change !== 'deleted' && (c.mode === 'regular' || c.mode === 'executable') && isMarkdownPath(c.path);
-/// ```
-fn is_eligible(candidate: &Candidate) -> bool {
-    if candidate.change == CandidateChange::Deleted {
-        return false;
-    }
-    if candidate.mode != CandidateMode::Regular && candidate.mode != CandidateMode::Executable {
-        return false;
-    }
-    return is_markdown_path(candidate.path.as_slice());
-}
-
-/// What:
-///  The outcome of a candidate the policy could not check,
-///  naming that candidate.
-/// Why:
-///   The policy's own machinery failed,
-///  which is `policy-incomplete`;
-///  the event names the file in its own field and the message says what to do.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const unchecked = (path, reason): PolicyOutcome => ({ kind: 'failed', code: 'policy-incomplete', message: `${reason}. ${REMEDY}`, path });
-/// ```
-fn unchecked(
-    path: Option<&[u8]>,
-    reason: &str,
-) -> PolicyOutcome {
-    return PolicyOutcome::Failed {
-        code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
-        message: format!("{reason}. {UNCHECKED_REMEDY}"),
-        // `.map(EventPath::from_git_bytes)` renders the pathname when there is one.
-        path: path.map(EventPath::from_git_bytes),
-    };
-}
-
-/// What:
-///  The repository's top level,
-///  from Git's answer about where the command runs.
-/// Why:
-///   The linter runs there;
-///  a missing answer is a repository fact that could not be read.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function topLevel(facts): Promise<string>;
-/// ```
-fn top_level<F: RepositoryFacts>(facts: &mut F) -> Result<PathBuf, PolicyOutcome> {
-    let location: RepositoryLocation = match facts.location() {
-        Ok(found) => found,
-        Err(message) => {
-            return Err(PolicyOutcome::Failed {
-                code: EngineFailureCode::ContentUnavailable,
-                message,
-                path: None,
-            });
-        }
-    };
-    match worktree_root(&location.identity) {
-        Some(root) => return Ok(root.to_path_buf()),
-        None => {
-            return Err(PolicyOutcome::Failed {
-                code: EngineFailureCode::ContentUnavailable,
-                message: String::from(
-                    "monochromatic-git-policy-cli could not find the repository's top level, where monochromatic-lint must run.",
-                ),
-                path: None,
-            });
-        }
-    }
-}
-
-/// What:
-///  The rules of the options as configured,
-///  joined by `, `.
-/// Why:
-///   The autofix finding lists them,
-///  as the installed wrapper's did.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const ruleList = (options) => options.rules.join(', ');
-/// ```
-fn rule_list(options: &MarkdownAutofixOptions) -> String {
-    let mut names: Vec<String> = Vec::new();
-    for rule in &options.rules {
-        names.push(format!("markdown/{}", markdown_rule_name(*rule)));
-    }
-    return names.join(", ");
-}
-
-/// What:
-///  The finding for one remaining linter finding,
-///  in the installed wrapper's words:
-///       `<rule> at <path>:<line>:<column>: <message>`.
-/// Why:
-///   The person sees which rule,
-///  where,
-///  and why,
-///  without the linter's own output.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const violation = (path, d) => ({ code: 'markdown-violation', message: `${d.ruleId} at ${path}:${d.line}:${d.column}: ${d.message}`, path });
-/// ```
-fn violation(
-    path: &EventPath,
-    remaining: &RemainingFinding,
-) -> PolicyFinding {
-    return PolicyFinding {
-        code: MARKDOWN_VIOLATION_CODE,
-        message: format!(
-            "{} at {}:{}:{}: {}",
-            markdown_rule_name(remaining.rule),
-            path.text(),
-            remaining.line,
-            remaining.column,
-            remaining.message
-        ),
-        path: Some(path.clone()),
-        location: None,
-        fix_available: false,
-        commit_correction: None,
-    };
-}
-
-/// What:
-///  The findings of one candidate the linter ran on,
-///  and the correction a fix applies.
-/// Why:
-///   An unchanged source reports only what is left;
-///  a changed one reports the rewrite first,
-///  with a correction wherever the caller may apply one:
-///  a direct fix,
-///  or a commit's own patch-enabled pass
-///  (`canApplyPatches`),
-///  as `final-newline` already corrects there.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function candidateFindings(content, candidate, bytes, run, options, trigger, canApplyPatches): PolicyFinding[];
-/// ```
-fn candidate_findings(
-    content: &mut ContentState,
-    candidate: &Candidate,
-    bytes: Rc<[u8]>,
-    run: LintRun,
-    options: &MarkdownAutofixOptions,
-    trigger: Trigger,
-    can_apply_patches: bool,
-) -> Vec<PolicyFinding> {
-    let path: EventPath = EventPath::from_git_bytes(candidate.path.as_slice());
-    let mut findings: Vec<PolicyFinding> = Vec::new();
-    if run.fixed.as_slice() != &*bytes {
-        let corrects: bool = trigger == Trigger::DirectFix || can_apply_patches;
-        findings.push(PolicyFinding {
-            code: MARKDOWN_AUTOFIX_CODE,
-            message: format!(
-                "monochromatic-lint --fix ({}) rewrites {}.",
-                rule_list(options),
-                path.text()
-            ),
-            path: Some(path.clone()),
-            location: None,
-            fix_available: corrects,
-            commit_correction: None,
-        });
-        if corrects {
-            content.propose(Correction {
-                path: candidate.path.clone(),
-                mode: candidate.mode,
-                before: bytes,
-                after: Rc::from(run.fixed),
-            });
-        }
-    }
-    for remaining in &run.remaining {
-        findings.push(violation(&path, remaining));
-    }
-    return findings;
+    return super::policy_markdown_candidates::is_markdown_path(path);
 }
 
 /// What:
@@ -484,8 +295,55 @@ pub(crate) fn check_markdown<F: RepositoryFacts>(
     if state.options.rules.is_empty() {
         return PolicyOutcome::Findings(findings);
     }
+    if !state.options.rules.contains(&MarkdownRule::SemanticLineBreaks) {
+        for candidate in version.candidates() {
+            if !is_eligible(candidate, state.options.rules.as_slice()) {
+                continue;
+            }
+            match state.excludes(candidate.path.as_slice()) {
+                Ok(true) => continue,
+                Ok(false) => {}
+                Err(reason) => return unchecked(None, reason.as_str()),
+            }
+            let bytes: Rc<[u8]> = match content.bytes(candidate) {
+                Ok(read) => read,
+                Err(outcome) => return outcome,
+            };
+            // A candidate that is not UTF-8 is not text the linter can read; it is skipped.
+            if std::str::from_utf8(&bytes).is_err() {
+                continue;
+            }
+            // The facts provider remembers the location, so asking again starts no process.
+            let top: PathBuf = match top_level(facts) {
+                Ok(found) => found,
+                Err(outcome) => return outcome,
+            };
+            let request: LintRequest<'_> = LintRequest {
+                top_level: top.as_path(),
+                options: &state.options,
+                path: candidate.path.as_slice(),
+                source: &bytes,
+            };
+            let run: LintRun = match state.linter.lint(&request) {
+                Ok(usable) => usable,
+                Err(reason) => return unchecked(Some(candidate.path.as_slice()), reason.as_str()),
+            };
+            findings.extend(candidate_findings(
+                content,
+                candidate,
+                bytes,
+                run,
+                &state.options,
+                trigger,
+                can_apply_patches,
+            ));
+        }
+        return PolicyOutcome::Findings(findings);
+    }
+    let mut notes: Vec<PolicyNote> = Vec::new();
+    let mut to_read: Vec<&Candidate> = Vec::new();
     for candidate in version.candidates() {
-        if !is_eligible(candidate) {
+        if !is_eligible(candidate, state.options.rules.as_slice()) {
             continue;
         }
         match state.excludes(candidate.path.as_slice()) {
@@ -493,40 +351,82 @@ pub(crate) fn check_markdown<F: RepositoryFacts>(
             Ok(false) => {}
             Err(reason) => return unchecked(None, reason.as_str()),
         }
+        to_read.push(candidate);
+    }
+    content.read_ahead(to_read.as_slice());
+    let mut readable: Vec<(&Candidate, Rc<[u8]>)> = Vec::new();
+    for candidate in to_read {
         let bytes: Rc<[u8]> = match content.bytes(candidate) {
             Ok(read) => read,
             Err(outcome) => return outcome,
         };
-        // A candidate that is not UTF-8 is not text the linter can read; it is skipped.
         if std::str::from_utf8(&bytes).is_err() {
+            if trigger != Trigger::PostCommit {
+                notes.push(unchecked_note(
+                    candidate.path.as_slice(),
+                    "the file is not valid UTF-8",
+                ));
+            }
             continue;
         }
-        // The facts provider remembers the location, so asking again starts no process.
-        let top: PathBuf = match top_level(facts) {
-            Ok(found) => found,
-            Err(outcome) => return outcome,
-        };
-        let request: LintRequest<'_> = LintRequest {
-            top_level: top.as_path(),
-            options: &state.options,
-            path: candidate.path.as_slice(),
-            source: &bytes,
-        };
-        let run: LintRun = match state.linter.lint(&request) {
-            Ok(usable) => usable,
-            Err(reason) => return unchecked(Some(candidate.path.as_slice()), reason.as_str()),
-        };
-        findings.extend(candidate_findings(
-            content,
-            candidate,
-            bytes,
-            run,
-            &state.options,
-            trigger,
-            can_apply_patches,
-        ));
+        readable.push((candidate, bytes));
     }
-    return PolicyOutcome::Findings(findings);
+    if readable.is_empty() {
+        if notes.is_empty() {
+            return PolicyOutcome::Findings(findings);
+        }
+        return PolicyOutcome::FindingsWithNotes {
+            findings,
+            notes,
+        };
+    }
+    let top: PathBuf = match top_level(facts) {
+        Ok(found) => found,
+        Err(outcome) => return outcome,
+    };
+    let results: Vec<Result<LintRun, String>> = {
+        let mut requests: Vec<LintRequest<'_>> = Vec::with_capacity(readable.len());
+        for (candidate, bytes) in &readable {
+            requests.push(LintRequest {
+                top_level: top.as_path(),
+                options: &state.options,
+                path: candidate.path.as_slice(),
+                source: bytes.as_ref(),
+            });
+        }
+        state.linter.lint_many(requests.as_slice())
+    };
+    let mut results_iter = results.into_iter();
+    for (candidate, bytes) in readable {
+        let Some(result): Option<Result<LintRun, String>> = results_iter.next() else {
+            break;
+        };
+        match result {
+            Ok(run) => findings.extend(candidate_findings(
+                content,
+                candidate,
+                bytes,
+                run,
+                &state.options,
+                trigger,
+                can_apply_patches,
+            )),
+            Err(reason) => {
+                // The pre-forward pass of a commit already named a file the engine could not check; the
+                // post-commit gate checks the same landed paths and repeats nothing.
+                if trigger != Trigger::PostCommit {
+                    notes.push(unchecked_note(candidate.path.as_slice(), reason.as_str()));
+                }
+            }
+        }
+    }
+    if notes.is_empty() {
+        return PolicyOutcome::Findings(findings);
+    }
+    return PolicyOutcome::FindingsWithNotes {
+        findings,
+        notes,
+    };
 }
 
 /// Eligibility,

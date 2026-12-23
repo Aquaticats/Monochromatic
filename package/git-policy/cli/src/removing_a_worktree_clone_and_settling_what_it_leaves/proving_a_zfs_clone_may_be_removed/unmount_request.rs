@@ -1,8 +1,6 @@
 //! What:
 //!  The removal's `unmount` intent and the answer that proves it:
 //!  one fresh nonce,
-//!  the durable property step 7's writer files,
-//!  step 7's wait for the receipt,
 //!  and the verification this removal makes of the answer's own fields.
 //! Why:
 //!  The removal intent is the durable `unmount` property on the clone and nothing else this route writes on its own
@@ -10,49 +8,32 @@
 //!  "The removal intent"),
 //!  and the plan is written after the intent's answer is verified,
 //!  with its `unmountNonce` naming the request it was verified under.
-//!  Step 9's code on `main` is what carries the request and the mount work,
-//!  and this module calls it:
-//!  the property write is `CloneIntentWriter`,
-//!  the wait is `wait_for_recorded_answer`,
-//!  and no mount call,
-//!  staging folder or receipt format is written here.
 //!  A busy unmount blocks destruction even when the slot is clear,
 //!  so a receipt that names a step or an errno is a refusal and never a proof.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const intent = RemovalIntent.fresh();
-//! const answer = LiveRemovalUnmount.open(common, clone).requestTheUnmount(intent.mountIntent(), values, guid);
 //! const proof = verifyTheAnswer(answer, expected);
 //! ```
 
-use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::LiveGate;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::{
     MountIntent,
     MountOperation,
 };
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::writing_the_requests_a_clone_mount_handler_reads::clone_mount_intent_write::CloneIntentWriter;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::{
     CloneMountReceipt,
     ReceiptMountIdentity,
     ReceiptOutcome,
 };
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder::ReceiptsFolder;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::mount_request_wait::{PROVISIONAL_MOUNT_REQUEST_DEADLINE,wait_for_recorded_answer};
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::the_request_a_clone_receipt_answers::{MountRequest};
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::unanswered_requests_during_a_wait::RecordedWait;
-use std::path::{Path,PathBuf};
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_removal_words::RefusalWord;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_scan_file::ScanFile;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::the_root_scan_for_the_receipt;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_self_cancelling_seam::is_the_handlers_rollback;
-use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls_the_handles::BOOT_ID_PATH;
 use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
-use std::time::Duration;
 
 fn the_receipt_mount_id(mount: &ReceiptMountIdentity) -> u64 {
     return mount.mount_id;
@@ -241,132 +222,31 @@ pub trait RemovalUnmount {
         values: &NvList,
         the_pools_answer: DatasetGuid,
     ) -> Result<UnmountAnswer, RemovalStop>;
-}
 
-/// What:
-///  The release answer:
-///  step 7's property writer,
-///  step 7's wait and this boot's identifier.
-/// Why:
-///  The wait is the route's own and it is bounded,
-///  and a deadline is not cancellation:
-///  the durable request stays on the clone,
-///  which the refusal's sentence says.
-///  The receipt is filed by the handler under the GUID the pool answered,
-///  so that is the file this wait reads and the removal names it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const answer = LiveRemovalUnmount.open(common, clone)?.requestTheUnmount(intent, values, thePoolsAnswer);
-/// ```
-pub struct LiveRemovalUnmount {
-    common_dir: PathBuf,
-    clone: String,
-    boot: String,
-    deadline: Duration,
-}
-
-impl LiveRemovalUnmount {
-    /// What:
-    ///  Open the release answer for one clone,
-    ///  reading this boot's identifier.
+    /// File the unmount intent and wait,
+    /// calling `after_the_intent` once the intent stands and before the wait begins.
     /// Why:
-    ///  A receipt belongs to one boot,
-    ///  and a receipt of an earlier boot is another request's answer.
+    ///  A caller that must stop or record with the request already durable
+    ///  reaches that moment between the write and the wait.
     ///
     /// # Throws
-    /// The boot identifier cannot be read,
-    /// so no receipt could be matched.
-    pub fn open(
-        common_dir: &Path,
-        clone: &str,
-    ) -> Result<LiveRemovalUnmount, RemovalStop> {
-        let boot: String = match std::fs::read_to_string(BOOT_ID_PATH) {
-            Ok(text) => text.trim().to_string(),
-            Err(error) => {
-                return Err(RemovalStop::UnmountFailed {
-                    step: String::from("boot-id"),
-                    said: format!("{BOOT_ID_PATH} could not be read ({error})"),
-                });
-            }
-        };
-        return Ok(LiveRemovalUnmount {
-            common_dir: common_dir.to_owned(),
-            clone: String::from(clone),
-            boot,
-            deadline: PROVISIONAL_MOUNT_REQUEST_DEADLINE,
-        });
-    }
-
-    /// The deadline one wait takes,
-    /// which the caller may narrow for a control.
-    pub fn with_the_deadline(
-        mut self,
-        deadline: Duration,
-    ) -> LiveRemovalUnmount {
-        self.deadline = deadline;
-        return self;
-    }
-}
-
-impl RemovalUnmount for LiveRemovalUnmount {
-    fn request_the_unmount(
+    /// The hook's own refusal,
+    /// the property write that was refused,
+    /// or the wait that ended without an answer.
+    fn request_the_unmount_after_the_intent(
         &self,
         intent: &MountIntent,
         values: &NvList,
         the_pools_answer: DatasetGuid,
+        after_the_intent: &mut dyn FnMut() -> Result<(), String>,
     ) -> Result<UnmountAnswer, RemovalStop> {
-        let writer: CloneIntentWriter =
-            match CloneIntentWriter::open(&LiveGate, self.clone.as_str()) {
-                Ok(writer) => writer,
-                Err(refusal) => {
-                    return Err(RemovalStop::UnmountFailed {
-                        step: String::from("intent"),
-                        said: refusal.message(),
-                    });
-                }
-            };
-        let pending =
-            RecordedWait::for_intent(&self.common_dir, &self.clone, the_pools_answer, intent);
-        match writer.request_carrying(intent, values) {
-            Ok(()) => {}
-            Err(refusal) => {
-                return Err(RemovalStop::UnmountFailed {
-                    step: String::from("intent"),
-                    said: refusal.message(),
-                });
-            }
+        if let Err(said) = after_the_intent() {
+            return Err(RemovalStop::UnmountFailed {
+                step: String::from("intent"),
+                said,
+            });
         }
-        let folder: ReceiptsFolder = ReceiptsFolder::live();
-        let request: MountRequest = MountRequest {
-            dataset: the_pools_answer,
-            operation: intent.operation,
-            nonce: intent.nonce.clone(),
-            boot: self.boot.clone(),
-        };
-        // The wait is the route's own bounded poll, so it runs on the process's runtime and not on a worker a command
-        // holds.
-        let receipt: CloneMountReceipt = match run_on_runtime(wait_for_recorded_answer(
-            &folder,
-            &request,
-            self.deadline,
-            pending,
-        )) {
-            Ok(Ok(found)) => found,
-            Ok(Err(refusal)) => {
-                return Err(RemovalStop::UnmountFailed {
-                    step: String::from("receipt"),
-                    said: refusal.message(),
-                });
-            }
-            Err(refusal) => {
-                return Err(RemovalStop::UnmountFailed {
-                    step: String::from("receipt"),
-                    said: format!("the wait could not run ({refusal})"),
-                });
-            }
-        };
-        return Ok(UnmountAnswer::of_receipt(&receipt));
+        return self.request_the_unmount(intent, values, the_pools_answer);
     }
 }
 

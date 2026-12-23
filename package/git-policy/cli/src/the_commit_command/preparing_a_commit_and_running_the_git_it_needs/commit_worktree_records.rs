@@ -262,11 +262,12 @@ pub fn settled_entry(
 }
 
 /// What:
-///  The records for selected files that final-newline corrected,
+///  The records for selected files that a policy corrected,
 /// only where the worktree copy still equals the original staged bytes.
 /// Why:
-///   A partially staged edit cannot be replaced by a commit correction;
-/// the installer re-checks before replacing.
+///   A copy that was already different before the commit began is not recorded,
+///  so the installer does not announce it as one that changed or disappeared while the commit ran;
+///  the installer re-checks each recorded copy before replacing it.
 ///  Every correction of the pass is read with one index listing and no per-file Git start,
 ///  and each record carries the pass's own two byte strings,
 ///  so nothing is read from the object store after the landing.
@@ -335,7 +336,9 @@ pub(crate) fn selected_worktree_records_after_a_retry(
 ///  and of every carried path whose committed entry still differs from its original input.
 /// Why:
 ///  A carried path keeps its first original bytes and takes the bytes the winning tree holds;
-///  a fresh path records only while its worktree copy still holds the original.
+///  a fresh path records only while its worktree copy still holds the original,
+///  so a copy that was already different before the commit began is not announced as a change.
+///  The installer checks every recorded copy again before replacing it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -406,9 +409,25 @@ fn worktree_records_for_changes(
             continue;
         }
         if carried_record.is_none() {
-            // The worktree copy the corrected bytes would replace.
+            // What: the worktree copy the corrected bytes would replace.
+            // Why:  the copy's state decides whether the commit records it at all.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const destination = join(repositoryRoot, pathFromBytes(change.path));
+            // ```
             let destination = repository_root.join(path_from_bytes(change.path.as_slice()));
-            // The state of that copy, read once.
+            // What: the state of that copy, read once before the commit begins.
+            // Why:  only an ordinary copy still holding the original bytes becomes a record;
+            //  a copy already different or missing before the commit is left out,
+            //  which keeps it from being announced as one that changed or disappeared while the commit ran.
+            //  The installer still checks every recorded copy again before replacing it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const state = inspectWorktreeFile(destination, gitMode, original, change.replacement);
+            // if (state !== 'original') continue;
+            // ```
             match inspect_worktree_file(
                 destination.as_path(),
                 git_mode,
@@ -416,7 +435,14 @@ fn worktree_records_for_changes(
                 change.replacement.as_ref(),
             ) {
                 Ok(WorktreeFileState::Original(_)) => {}
-                // A missing copy is reported as a conflict by the inspection, so it is skipped here with the other conflicts.
+                // What: any other state is already different from the original, so no record is made.
+                // Why:  skipping it keeps the installer from reporting an older difference as a change
+                //  made while the commit ran.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // // conflict or intended: skip
+                // ```
                 Ok(_) => continue,
                 Err(error) => {
                     return Err(GitFailure(format!(

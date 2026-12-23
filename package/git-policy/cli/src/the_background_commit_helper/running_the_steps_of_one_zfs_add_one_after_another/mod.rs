@@ -17,6 +17,30 @@
 //! - `add_proof_tree.rs`:
 //!   the digest of a mounted copy's tree,
 //!   and the refusal that keeps a tree holding what the add did not write.
+//! - `add_proof_origin_records.rs`:
+//!   the left-out change record of one fill.
+//! - `add_proof_origin_restore_records.rs`:
+//!   the restore change record of one fill.
+//! - `add_proof_compare_clone_record.rs`:
+//!   the recovery's compare-clone record and the private slot it names.
+//! - `add_proof_compare_clone_seams.rs`:
+//!   the kill points a control stops the compare clone's cleanup at.
+//! - `add_proof_compare_clone_plan.rs`:
+//!   the destruction plan a compare clone carries before its unmount request.
+//! - `add_proof_origin_tree_walk.rs`:
+//!   walking both trees for the fresh-copy comparison.
+//! - `add_proof_unanswered.rs`:
+//!   the record that a tree proof got no answer from the root handler,
+//!   and the shortcut that keeps the tree at once from it.
+//! - `add_proof_kept_path.rs`:
+//!   the one path that kept a tree and the shortcut that keeps it again.
+//! - `add_proof_unmounted_clone.rs`:
+//!   proving an unmounted clone through pool written space and a mount.
+//! - `add_proof_writes_after_the_comparison.rs`:
+//!   watching every folder of the clone for a change after the comparison and before its unmount.
+//! - `add_proof_keep_tree_after_a_late_write.rs`:
+//!   keeping the tree mounted again when the watch finds a change,
+//!   and naming the path or the reason.
 //! - `add_fill_conversion_write.rs`:
 //!   the paths a `.gitattributes` rule reaches,
 //!   written through Git's own conversion.
@@ -37,6 +61,42 @@
 //!   the marker,
 //!   the index,
 //!   the exchange and the end.
+//! - `add_proof_mount_request_back.rs`:
+//!   putting the clone's durable request back to `mount` after a refused unmount.
+//! - `add_proof_unmount.rs`:
+//!   unmounting the clone an add recorded through the handler and its receipt.
+//! - `add_proof_origin_trash_folder.rs`:
+//!   letting the add's own trash folders pass the fresh-copy comparison when the record names them.
+//! - `add_proof_origin_folder_entries.rs`:
+//!   finding folders of a walked tree and what lies below them without searching the whole tree.
+//! - `add_proof_origin_compare_restore.rs`:
+//!   checking a restore record's absent and written paths against the walked trees.
+//! - `add_proof_origin_compare_entries.rs`:
+//!   judging two walked trees against the add's records and naming the path that kept the tree.
+//! - `add_proof_origin_changes.rs`:
+//!   walking a mounted clone and a fresh copy of its origin snapshot and handing them to the comparison.
+//! - `add_proof_recovery_slot_cleanup.rs`:
+//!   removing the recovery slot folder after a served unmount.
+//! - `add_proof_compare_clone_unmount.rs`:
+//!   unmounting a compare clone through the handler with its plan already standing.
+//! - `add_proof_compare_clone_cleanup_operations.rs`:
+//!   the operations a compare-clone cleanup makes,
+//!   as a seam a control answers.
+//! - `add_proof_compare_clone_cleanup.rs`:
+//!   removing the compare clone and clearing its plan,
+//!   claim,
+//!   slot and record.
+//! - `add_proof_compare_clone_removal_cleanup.rs`:
+//!   the cleanup one whole removal asks for,
+//!   over the same compare-clone cleanup.
+//! - `add_proof_fresh_clone_cleanup.rs`:
+//!   setting up the private recovery slot.
+//! - `add_proof_fresh_clone_cleanup_outcome.rs`:
+//!   clearing what a comparison left before the kept-tree shortcut and naming both answers.
+//! - `add_proof_fresh_clone.rs`:
+//!   proving only the add's own changes touched the clone.
+//! - `unfinished_add_rollback_tree.rs`:
+//!   the tree proof a retry or rollback makes before it may destroy the clone.
 //! - `unfinished_add_rollback_checks.rs`:
 //!   the identity and tree proofs a retry or rollback makes under the slot's claim.
 //! - `add_route_steps_waiting.rs`:
@@ -49,10 +109,6 @@
 //!   repairing the new worktree and handing its trash over.
 //! - `a_slot_that_already_has_a_root_record.rs`:
 //!   exclude a fresh clone that the recorded identities would prevent mounting.
-//! - `add_proof_mount_request_back.rs`:
-//!   putting the clone's durable request back to `mount` after a refused unmount.
-//! - `add_proof_unmount.rs`:
-//!   unmounting the clone an add recorded through the handler and its receipt.
 //! - `add_proof_objects.rs`:
 //!   destroying the clone and origin snapshot an add itself recorded.
 //! - `add_proof_retry.rs`:
@@ -121,6 +177,83 @@ mod add_proof_tree_entry;
 /// The digest of a mounted copy's tree and the refusal that keeps an outsiders' tree.
 pub(crate) mod add_proof_tree;
 
+/// The records of the fill's changes.
+pub(crate) mod add_proof_origin_records;
+
+/// The restore change record of one fill.
+pub(crate) mod add_proof_origin_restore_records;
+
+/// The recovery's compare-clone record.
+pub(crate) mod add_proof_compare_clone_record;
+
+/// The kill points a control stops the compare clone's cleanup at.
+pub(crate) mod add_proof_compare_clone_seams;
+
+/// The destruction plan a compare clone carries before its unmount request.
+pub(crate) mod add_proof_compare_clone_plan;
+
+/// Unmounting a compare clone through the handler with its plan already standing.
+pub(crate) mod add_proof_compare_clone_unmount;
+
+/// The operations a compare-clone cleanup makes,
+/// as a seam a control answers.
+pub(crate) mod add_proof_compare_clone_cleanup_operations;
+
+/// Removing the compare clone and clearing its plan,
+/// claim,
+/// slot and record.
+pub(crate) mod add_proof_compare_clone_cleanup;
+
+/// The cleanup one whole removal asks for,
+/// over the same compare-clone cleanup.
+pub(crate) mod add_proof_compare_clone_removal_cleanup;
+
+/// Walking both trees for the fresh-copy comparison.
+pub(crate) mod add_proof_origin_tree_walk;
+
+/// The record that a tree proof got no answer from the root handler.
+pub(crate) mod add_proof_unanswered;
+
+/// The one path that kept a tree.
+pub(crate) mod add_proof_kept_path;
+
+/// Proving an unmounted clone before its rollback.
+pub(crate) mod add_proof_unmounted_clone;
+
+/// Watching for a clone changed after the comparison and before its unmount.
+pub(crate) mod add_proof_writes_after_the_comparison;
+
+/// Keeping a clone changed after the comparison and before its unmount,
+/// mounted again with its kept-tree sentence.
+pub(crate) mod add_proof_keep_tree_after_a_late_write;
+
+/// Letting the add's own trash folders pass the fresh-copy comparison.
+pub(crate) mod add_proof_origin_trash_folder;
+
+/// Finding folders of a walked tree and what lies below them without searching the whole tree.
+pub(crate) mod add_proof_origin_folder_entries;
+
+/// Checking a restore record's absent and written paths against the walked trees.
+pub(crate) mod add_proof_origin_compare_restore;
+
+/// Judging two walked trees against the add's records.
+pub(crate) mod add_proof_origin_compare_entries;
+
+/// Walking a mounted clone and a fresh copy of its origin snapshot.
+pub(crate) mod add_proof_origin_changes;
+
+/// Removing the recovery slot folder after a served unmount.
+pub(crate) mod add_proof_recovery_slot_cleanup;
+
+/// Setting up and removing the recovery's new clone.
+pub(crate) mod add_proof_fresh_clone_cleanup;
+
+/// Clearing what a comparison left before the kept-tree shortcut and naming both answers.
+pub(crate) mod add_proof_fresh_clone_cleanup_outcome;
+
+/// Proving only the add's own changes touched the clone.
+pub(crate) mod add_proof_fresh_clone;
+
 /// Putting the clone's durable request back to `mount` after a refused unmount.
 pub(crate) mod add_proof_mount_request_back;
 
@@ -167,6 +300,9 @@ mod unfinished_add_finish;
 /// Removing the pointer and registration when the registration directory is gone,
 /// and removing the empty underlay folder whose identity the record holds.
 mod clearing_the_registration_and_underlay_an_unfinished_add_leaves;
+
+/// The tree proof the unfinished-add rollback makes before it may destroy the clone.
+mod unfinished_add_rollback_tree;
 
 /// The identity and tree proofs the unfinished-add rollback makes.
 mod unfinished_add_rollback_checks;

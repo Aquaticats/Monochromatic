@@ -42,7 +42,9 @@ use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore::restore_dirty;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_ladder_target::Target;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use super::add_proof_origin_restore_records::publish_restore_changes;
 use super::add_fill_conversion_write::write_the_conversion_paths;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore_stage_git_questions::listed_untracked;
 use super::add_fill_post_restore_check::check_the_written_paths;
 use std::path::Path;
 
@@ -98,7 +100,10 @@ pub(super) fn the_restore_still_runs(
 /// the clean,
 /// the reset or its own proof;
 /// or the conversion write or the post-restore check refused.
-pub(super) fn restore_the_clone(input: &FillInput<'_>) -> Result<(), String> {
+pub(super) fn restore_the_clone(
+    input: &FillInput<'_>,
+    fresh_proof: bool,
+) -> Result<(), String> {
     let target: Target = Target {
         admin: input.admin_path.to_path_buf(),
         index: Some(input.admin_path.join(PENDING_INDEX_NAME)),
@@ -106,6 +111,15 @@ pub(super) fn restore_the_clone(input: &FillInput<'_>) -> Result<(), String> {
         commit: input.capture.head.clone(),
         differs: false,
         line: String::new(),
+    };
+    let has_untracked: bool = match input.source.dirty.as_ref() {
+        Some(changes) => changes.count > changes.tracked,
+        None => false,
+    };
+    let clean_absent: Vec<Vec<u8>> = if fresh_proof && has_untracked {
+        listed_untracked(input.context, &target, input.clone_root)?
+    } else {
+        Vec::new()
     };
     let conversion: ConversionEnvironment = for_context(input.context);
     let mut runner: RouteGit<'_> = RouteGit {
@@ -136,6 +150,17 @@ pub(super) fn restore_the_clone(input: &FillInput<'_>) -> Result<(), String> {
         begin_step("zfsCheckWrites"),
         check_the_written_paths((input.admin_path, input.clone_root), input.hash_length),
     )?;
+    if fresh_proof {
+        publish_restore_changes(
+            input.home,
+            input.slot,
+            input.nonce,
+            input.clone_root,
+            input.admin_path,
+            input.hash_length,
+            clean_absent.as_slice(),
+        )?;
+    }
     debug(
         TAG,
         format!(

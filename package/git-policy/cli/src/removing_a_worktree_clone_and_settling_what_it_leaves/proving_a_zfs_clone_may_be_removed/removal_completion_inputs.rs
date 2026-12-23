@@ -30,6 +30,7 @@
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::DatasetReader;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::FreshHolderScan;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::CompareCloneCleanup;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_clock::RemovalClock;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_entry::RemovalEntry;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce;
@@ -78,6 +79,9 @@ pub struct RemovalCompletion<'a> {
     pub head: &'a dyn DatasetDestroyDevice,
     /// The fresh all-namespace scan each destroy is preceded by.
     pub holders: &'a dyn FreshHolderScan,
+    /// The cleanup of the comparison clone a proof left behind,
+    /// called under the slot's claim before any unmount or destroy.
+    pub(crate) compare_clone_cleanup: &'a dyn CompareCloneCleanup,
     /// The Git settle.
     pub settle: &'a dyn RegistrationSettle,
     /// The answer a holder-stopped removal asks to put the clone back,

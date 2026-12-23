@@ -277,6 +277,7 @@ fn a_reused_names_removal_makes_the_folder_the_handler_opens() {
             forced_before: ForcedActs::nothing(),
             holders: None,
             forced_arm: Some(&crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing),
+            compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::NoCompareCloneCleanup,
         });
     assert_eq!(
         *staging.asked.borrow(),

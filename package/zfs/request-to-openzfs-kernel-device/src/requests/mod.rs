@@ -100,7 +100,9 @@ pub use read_requests::{
     get_fsacl,
     objset_stats,
     pool_get_props,
+    pool_sync,
     snapshot_list_next,
+    space_written,
 };
 /// The reply buffer,
 /// its refusals and its error.

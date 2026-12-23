@@ -349,6 +349,10 @@ on a direct fix,
 and in the commit's own patch-enabled convergence,
 the same way `final-newline` corrects a commit;
 a read-only selection or a direct check reports the finding and proposes none.
+With `semantic-line-breaks` selected,
+a candidate the engine cannot check is left as typed and named by one note,
+and the commit goes on;
+see "Markdown autofix".
 A panic,
 or 60 seconds in which the linter thread shows no sign of work,
 ends that candidate's check,
@@ -503,7 +507,7 @@ not a fixed sequence:
      which names the policy at its default severity.
 5.  Validate each policy's options against its fixed schema;
      a policy without options takes none.
-    `markdown/autofix` accepts `rules` (only `lfs-image-url`;
+    `markdown/autofix` accepts `rules` (`lfs-image-url` and `semantic-line-breaks`;
      a repeated rule is refused) and `exclude`;
     `security/forbidden-strings` accepts `builtinRules` and `rulesFile`;
      `rulesFile` is one path string (a required file) or a non-empty array of path strings and
@@ -4349,7 +4353,9 @@ A hidden process whose kernel-shown program name is on the wrapper's short list 
 and the notice names the program and says the removal went on past a listed program:
 the list holds `kscreenlocker_g`,
 the KDE screen locker,
-which starts when the screen locks and is therefore younger than every worktree made before the lock (issue 6321),
+and `kscreenlocker_w`,
+its worker process (issue 7183),
+which start when the screen locks and are therefore younger than every worktree made before the lock (issue 6321),
 and `sshd`,
 the daemon that serves this account's own ssh connections,
 which starts when a connection arrives and is therefore younger than every worktree made before that connection,
@@ -5996,24 +6002,28 @@ and every step reads the state a kill at the step before it leaves:
   `<slot>.settle` under the records folder with the add's nonce,
   `next` (`retry` or `fallback`),
   the refused attempt,
-  the refusal's words on one line,
-  and `tree=<64 hex>`,
-  a SHA-256 digest of the mounted clone's tree when its mount stands:
+  and the refusal's words on one line.
+  An older whole-tree digest record whose clone's mount stands also writes `tree=<64 hex>`,
+  a SHA-256 digest of the mounted clone's tree:
   every worktree path's kind,
   file size,
   times,
   execute bit and link target,
   comparing the copied index by staged data so a refresh of cached statistics leaves its proof unchanged,
   with directory times left out so a file added and then removed restores the digest.
+  The origin-snapshot proof needs no tree line:
+  its `<slot>.fill-tree` record names the origin snapshot,
+  and its comparison with a fresh clone of that snapshot proves the tree,
+  so a new proof's settle marker omits `tree=`.
   The settle enters `zfsProofRetrySettle` or `zfsProofFallback` before it checks for a holder
-  and before it digests the mounted tree,
+  and before it reads an older record's mounted tree digest,
   so a long digest is named by the standing notice and not left between two steps.
   When the clone is mounted and answers the record's GUID,
   the add first reads this account's own tasks' `/proc/<pid>/task/<tid>/mountinfo`;
   a task of this account in another mount namespace holding a mount of the exact clone dataset
   that does not follow the host's unmount (a mount with neither `shared:` nor `master:`)
   answers that the clone is held before the add writes an unmount intent or asks the handler,
-  and the digest just recorded is used for the fill without a second walk.
+  and an older record's digest just recorded is used for the fill without a second walk.
   A process of another account is skipped by that read,
   and its holder still reaches the handler's root scan and refusal.
   The attempt then makes the wrapper's staging folder and takes its claim before it writes the unmount intent,
@@ -6061,8 +6071,7 @@ and every step reads the state a kill at the step before it leaves:
   when the mount table already shows it gone the settle goes on.
   When that task-table read found a holder or the handler refuses the unmount because another mount namespace holds a copy of the clone's mount that does not follow the host's unmount,
   the add cannot put the clone away and does not wait for that process:
-  it records or rechecks the tree digest for the fill,
-  reusing a digest just recorded for a fresh held clone without a second walk,
+  it checks the tree against the origin snapshot proof before the fill,
   publishes the fill's marker with `waived=unmount-held` beside the add's nonce,
   writes the binding back at `mounted` without a settle reason,
   rewrites the settle marker at `next=fill`,
@@ -6200,7 +6209,11 @@ one `key=value` line per field,
 flushed on every write,
 with the two inventories beside it,
 the capture under its own name,
-the fill tree's digest at `<slot>.fill-tree` while the mounted clone is filled,
+the origin snapshot proof at `<slot>.fill-tree` while the mounted clone is filled,
+the left-out paths and trash manifest hash at `<slot>.left-out-changes` after the leave-outs,
+the restore's changed paths and their stat data at `<slot>.restore-changes` after the restore,
+the second clone's record at `<slot>.compare-clone` while a recovery compares the tree,
+and the second clone's destruction plan under the clone's GUID while its unmount is requested and until it is destroyed,
 and the proof settle's `<slot>.settle` marker beside them while a settle is running,
 whose `next=fill` names a clone kept mounted for the worktree after another mount namespace held its unmount.
 A record this release cannot read,
@@ -6222,38 +6235,102 @@ checks the result and marks the record `filled`;
 otherwise it rolls the add back,
 after checking the live clone's GUID,
 creation transaction group and origin snapshot against the record,
-unmounting a clone at the slot through the handler only when the mounted tree matches the digest the fill last wrote,
+unmounting a clone at the slot through the handler only when its proof accepts the tree,
 destroying the clone and its origin snapshot by the identities the record names,
 clearing the managed lock,
 the registration and the empty underlay,
 and removing the add's records and claim.
 A changed clone,
-a missing or different tree digest,
+a damaged or different proof record,
 and a person's edit in the mounted tree keep the tree,
 clone,
 snapshot and records.
-At mount the wrapper reads every entry,
-including ignored files and the staged state in `.git/index`.
-It saves a separate digest for the contents of the top-level `.git` folder.
-The fill uses a private index outside the clone.
-After leave-outs and after restore it scans the working files again,
-keeping the original digest of the copied Git files.
-Before retrying an unfinished fill or rolling back a mounted clone,
-the wrapper rereads both parts of the live tree.
-It can still check an older record with a single digest.
+A normal add records no digest of the tree.
+At mount it writes the origin snapshot proof at `<slot>.fill-tree` and walks no entry of the clone.
+After the leave-outs it writes `<slot>.left-out-changes` with the trash name and the manifest's SHA-256.
+After the restore it writes `<slot>.restore-changes` with the paths the restore removed and the paths it wrote,
+each with the stat data the private index recorded for it.
+An unmounted clone is mounted at its slot first,
+always,
+before the proof;
+mounting replays the dataset's intent log,
+whose blocks written space does not count and a destroy would discard,
+and a mount the handler cannot make keeps the tree and says how to go on.
+Before retrying an unfinished fill or rolling back a mounted clone it syncs the clone's file system and then the pool,
+and reads the space written since the origin snapshot.
+Before either proof it arms an inotify write watch on every folder of the clone and keeps it through the unmount.
+Zero written space proves nobody wrote,
+so the clone may go.
+Any other result makes a second clone of the same origin snapshot,
+has the root handler mount it at a private slot under the worktrees folder,
+and compares the two trees.
+When this add has no mount record at `<slot>.fill-tree` (the file is missing or names another add's nonce),
+the proof uses `record.origin_snapshot` from the binding and makes that comparison directly,
+even when written space would answer zero;
+a damaged mount record or one that names another snapshot keeps the tree as before.
+Only differences the add's records explain are accepted:
+a directory moved into the manifest's trash at the path its identity matches,
+a path listed as removed by the restore record,
+or a written path whose stat data equals the restore record.
+A record that is missing,
+unreadable,
+damaged,
+belongs to another add or has an older format explains nothing,
+so the tree is kept.
+An older add whose whole-tree digest record names its own nonce is still checked against that digest as before.
+The fresh clone is removed after the comparison and after any failure;
+before its mount the recovery refuses a private slot folder holding any entry beside its own pointer,
+writes the pointer whole or not at all,
+completes an empty or partial pointer an earlier killed write left,
+and removes its own abandoned staging file;
+before its unmount is requested the recovery makes its staging claim and folder and writes its destruction plan under the clone's GUID with the request's nonce,
+and keeps the plan until the handler answers and the clone is destroyed;
+after the answer the recovery cleans its staging claim and after the destroy it removes the plan,
+then the compare-clone record;
+a handler-served unmount ends the slot's identity record before the recovery removes the private slot folder by its held identity,
+only when it holds nothing but the pointer written for it;
+a recovery killed at any point between the compare-clone record and the handler's answer leaves `<slot>.compare-clone`,
+the plan or the claim for the next recovery of the same slot to remove the clone first,
+and that recovery clears the plan,
+the claim,
+the slot folder and the record itself;
+the next command also clears those leftovers before the kept-path shortcut or zero-written-space answer,
+and a cleanup that fails while the trees differ or the tree is kept is named in the same sentence.
+A comparison that refuses records the one path and its facts in `<slot>.kept-tree`.
+That record never removes anything:
+when the recorded path still holds the recorded facts the next recovery keeps the tree without a sync,
+a clone or a walk,
+clears any leftover comparison clone first,
+and when the path changed or is gone the full proof decides again.
+Every command that meets a kept add leaves it in its phase and so meets it again.
+A failed sync or a failed space read goes on to the comparison with the fresh copy,
+because the shortcut only saves work and the comparison is the proof.
+After the unmount and before the clone is destroyed it reads the watch:
+a write,
+creation,
+deletion,
+move or metadata change after the watch was armed keeps the tree,
+mounts the clone again at its slot,
+and names the changed path or the reason;
+reads and access-time updates are not changes,
+and the unmount's own watch-removal events and a queue overflow alone do not keep the tree.
+A failed fresh clone,
+a comparison that cannot be made,
+a changed clone and an unexplained difference keep the tree,
+clone,
+snapshot and records.
+A second mount reply for the same attempt refuses another origin snapshot.
 Missing evidence or a changed file stops the retry before it writes.
-A second mount reply for the same attempt compares the recorded digest before accepting the mount.
-It cannot adopt a new draft as the initial state.
 A prepared exchange can finish publishing the pointer.
 Once the manifest has the copied administration and its pointer,
-a repeated add skips the leave-outs and restore even if the rollback digest is missing.
+a repeated add skips the leave-outs and restore even if the rollback proof record is missing.
 For a recognized index it keeps paths,
 modes,
 object names,
 merge stages,
 flags and non-cache extensions.
 It compares unrecognized index formats byte for byte.
-For other files it records each file's length,
+A whole-tree digest record of an earlier release records each file's length,
 mode,
 modification time and change time,
 so writing the old bytes back after an in-place edit still differs;
@@ -25276,6 +25353,24 @@ and revert conclusions use index-commit semantics only.
 A commit adds no paths of its own but the dependents of a hand bump,
 and every rewrite a policy made is installed into the worktree by the wrapper after the landing,
 only while the worktree copy still holds the bytes the correction replaced.
+The replacement carries the file's extended attributes,
+access control list,
+owner,
+group and every permission bit the file had,
+the set-user-id,
+set-group-id and sticky bits included,
+is exchanged with the copy through `renameat2(RENAME_EXCHANGE)` on Linux or `renamex_np(RENAME_SWAP)` on macOS,
+and is kept only when the file the exchange displaced still has the identity,
+attributes and exact bytes the inspection read;
+an edit saved between the last look and the exchange is exchanged back and kept,
+and reported with the installer's sentence for a kept copy.
+When an attribute this account may not set,
+an owner it may not keep,
+or a filesystem without the exchange stops a replacement,
+the copy stays as the person left it and the commit is never refused for it.
+A write through a descriptor the editor opened before the exchange that arrives after the displaced file
+was read and before its temporary name was removed is lost,
+which is the window every atomic replacement has.
 
 Direct fix admits added paths under the precondition in "Finding and patch validation":
 `HEAD`,
@@ -30294,6 +30389,60 @@ A landed commit and a pushed tree name bytes a commit already records,
 and their hint tells the person to edit the file and commit the correction.
 Direct fix affects selected worktree bytes only.
 Every real index entry remains exact during direct fix.
+
+### Markdown autofix
+
+`markdown/autofix` runs the linked `monochromatic-lint` engine over the changed candidates of a commit,
+a direct check or a direct fix.
+Its `rules` option selects `lfs-image-url`,
+`semantic-line-breaks`,
+or both.
+`lfs-image-url` reads Markdown and MDX files and never Rust files.
+With `semantic-line-breaks` selected,
+the policy reads Markdown `.md` and `.mdx` files and Rust `.rs` files,
+and the rule rewrites Markdown prose,
+including the rustdoc comments of a Rust file written with `///`,
+`//!`,
+`/** */` or `/*! */`.
+It leaves ordinary Rust comments,
+code and fenced listings unchanged.
+The policy skips a deleted file,
+a symbolic link,
+a submodule,
+and a candidate equal to its parent's bytes;
+its `exclude` patterns skip a path before the linter starts.
+
+The repository's `monochromatic-lint.config.jsonc` exempts what it names from `semantic-line-breaks`.
+An ignores-only block,
+which holds `ignores` and an optional `name` and no `files` or `rules`,
+exempts its paths from the rule.
+A block whose `rules` names `markdown/semantic-line-breaks` keeps its `files`,
+`ignores` and `off` setting,
+leaves the block's other rule settings out,
+and replaces `error` with `warn`;
+a block that names only other rules is left out.
+When no block names `markdown/semantic-line-breaks`,
+the policy runs the rule on every Markdown and MDX file and every rustdoc comment outside the ignores-only blocks.
+A configuration that cannot be read or parsed leaves each candidate it would select as typed,
+with one note naming the file and the reason.
+
+A commit that may correct a candidate writes the corrected bytes into its commit.
+After the commit lands,
+the worktree copy is replaced with those bytes only while it still holds the bytes the correction was made from.
+A partly staged file therefore takes the corrected staged bytes in the commit,
+keeps an unstaged edit in its worktree copy,
+and its real index entry follows the commit.
+A merge commit a plain `git merge` lands takes its sides' bytes and corrects nothing;
+a merge a person concludes with `git commit` after resolving its conflicts is a commit and is corrected.
+A file the linter cannot check,
+because its bytes are not UTF-8,
+the linter fails or stops showing work,
+or the repository linter configuration cannot be read or parsed,
+is committed as it was typed.
+A pre-forward pass names it with one note on standard error,
+an engine-failure event with code `policy-incomplete`;
+a direct check or fix prints the same event on standard output,
+and the post-commit pass does not repeat that note.
 
 ## Benchmark method
 

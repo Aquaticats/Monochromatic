@@ -83,11 +83,6 @@ export type GuestBackend = {
    */
   readonly powerCycles: boolean;
   /**
-   Whether the guest is made from an image this package bakes, whose kernel release is pinned here.
-   A backend that boots the provider's own catalogue image answers its own release instead.
-   */
-  readonly imageIsBaked: boolean;
-  /**
    The command a guest runs to make {@link pushedFolder}, or nothing when the backend mounts it there already.
    */
   readonly makesThePushedFolder: readonly string[] | undefined;
@@ -306,7 +301,6 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
     // `mvm`'s own default image is the Ubuntu 24.04 the recipe prepares.
     defaultGuestImage: undefined,
     powerCycles: true,
-    imageIsBaked: true,
   },
   beam: {
     kind: 'beam',
@@ -327,7 +321,6 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
     // `mvm` never stops, pauses, shelves or resumes a Beam machine, so nothing can power-cycle one.
     powerCycles: false,
     // The guest boots Beam's own Ubuntu image, whose kernel Beam moves without asking.
-    imageIsBaked: false,
   },
   ovh: {
     kind: 'ovh',
@@ -350,7 +343,6 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
     // "OVHcloud Public Cloud backend"), so nothing can power-cycle one.
     powerCycles: false,
     // The guest boots the catalogue image the run names, whose kernel OVHcloud moves without asking.
-    imageIsBaked: false,
   },
   gcloud: {
     kind: 'gcloud',
@@ -371,7 +363,6 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
     // `mvm` never stops, pauses, shelves or resumes a Google Cloud instance, so nothing can power-cycle one.
     powerCycles: false,
     // The guest boots `mvm`'s default Ubuntu 24.04 family, whose kernel Google moves without asking.
-    imageIsBaked: false,
   },
   'local-beam-gcloud': {
     kind: 'local-beam-gcloud',
@@ -394,7 +385,6 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
     // The virtual provider can land on a machine `mvm` never stops, pauses, shelves or resumes, so none is power-cycled.
     powerCycles: false,
     // The guest boots whichever Ubuntu 24.04 image the chosen provider serves, whose kernel moves without asking.
-    imageIsBaked: false,
   },
 };
 
@@ -490,6 +480,8 @@ export const POWER_CYCLE_STEPS: readonly string[] = [
   'zfs-add-boot-after',
   'zfs-add-power-before',
   'zfs-add-power-after',
+  'zfs-add-log-draft-before',
+  'zfs-add-log-draft-after',
 ];
 
 /**
