@@ -116,7 +116,8 @@ pub(crate) mod a_folder_whose_mount_records_reads;
 /// Why:
 /// The kept-files overflow control needs three entries of that length;
 /// ext4's `ext4_max_size` (`fs/ext4/super.c`) is 16 TiB less one block with 4 KiB blocks,
-/// while tmpfs's maximum is `MAX_LFS_FILESIZE` (`include/linux/fs.h:1325`, `LLONG_MAX` on 64-bit).
+/// while tmpfs's maximum is `MAX_LFS_FILESIZE` (`include/linux/fs.h:1325`,
+/// `LLONG_MAX` on 64-bit).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

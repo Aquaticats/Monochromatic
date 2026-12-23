@@ -5697,7 +5697,8 @@ See the [path diagnosis][test-archive-paths] for missing source files or a refer
   asks the scratch root whether it takes a sparse length of `i64::MAX` bytes and,
   where the root's file system refuses it as ext4 does,
   starts itself again inside a user and mount namespace with a tmpfs at the scratch root,
-  whose maximum file size is `MAX_LFS_FILESIZE` (`include/linux/fs.h:1325`, `LLONG_MAX` on 64-bit).
+  whose maximum file size is `MAX_LFS_FILESIZE` (`include/linux/fs.h:1325`,
+  `LLONG_MAX` on 64-bit).
   Where the host lets no unprivileged user namespace either,
   it says by the package's not-run line that it cannot build the schedule.
   The private Cargo namespace tests in `tests/private_cargo_namespace.rs` need `strace`,

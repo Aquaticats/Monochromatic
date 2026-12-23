@@ -232,16 +232,21 @@ Keep system services running.
   The owner used `0.1.0-alpha.10` in OdyTTY on 2026-12-23 and answered "Looks right".
 - From `0.1.0-alpha.11` releases carry Windows `.zip` archives that a person places by hand
   ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
-  section "How async-prompt reaches Windows, and the check by hand").
+  section "How async-prompt reaches Windows,
+  and the check by hand").
   The published x86-64 program passed the interactive PowerShell tests in a Windows guest.
   The package's tests passed once on GitHub's ARM64 Windows runner on 2026-12-23,
-  on a temporary branch; no release job runs them.
-  Windows needs PowerShell 7; the owner declined support for Windows PowerShell 5.1.
-- No routine check runs the package's tests on Windows; only its lint compiles them there.
+  on a temporary branch;
+  no release job runs them.
+  Windows needs PowerShell 7;
+  the owner declined support for Windows PowerShell 5.1.
+- No routine check runs the package's tests on Windows;
+  only its lint compiles them there.
   Run them natively in an `mvm` Windows guest before relying on a Windows change:
   [what a bare guest needs](../troubleshooting/rust-tests-on-a-bare-windows-guest-need-dlltool-and-the-visual-cpp-runtime.md).
 - The PowerShell tests wait about ten seconds for a first prompt and fail when the run is starved of CPU
-  (2026-12-23: capped at eight of thirty CPUs on a host with a load average near 100;
+  (2026-12-23:
+  capped at eight of thirty CPUs on a host with a load average near 100;
   all passed near 55).
   Size the test unit's `CPUQuota` near the host's CPU count.
   A first prompt costs about 0.6 to 2.6 CPU seconds with the hook against 0.3 without it.

@@ -956,7 +956,12 @@ which Windows ships and where `0.1.0-alpha.11` keeps the shell's own prompt and 
 the owner chose "PowerShell 7 only (Recommended)".
 The option's text:
 "Keep it as released.
-Pro: nothing more to build, and one PowerShell to test on Windows.
-Con: on a stock Windows machine you install PowerShell 7 first.
-First: the cost is one install, once."
+Pro:
+nothing more to build,
+and one PowerShell to test on Windows.
+Con:
+on a stock Windows machine you install PowerShell 7 first.
+First:
+the cost is one install,
+once."
 The option passed over was also supporting 5.1.
