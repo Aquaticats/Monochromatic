@@ -2020,16 +2020,24 @@ provided all of these hold:
    never its own working folder,
    so a program that spawns a wrapped merge with a linked worktree as that folder
    leaves the worktree kept by this rule;
+   a process whose working folder,
+   root,
+   program or open file is in the worktree keeps it;
    a process that hides its working folder keeps nothing by itself,
    whoever it is:
    the rule reads the evidence the kernel still answers,
    which is its command line,
    and only a readable path in the worktree on that command line keeps it;
-   a process whose working folder,
-   root,
-   program,
-   open file or command line names a path in the worktree is the evidence that keeps it,
-   and no program's name or kind decides this rule or appears in its reason;
+   a command line counts for no other process,
+   so typing `git worktree remove <path>`,
+   or running it from a script,
+   is not working in the worktree;
+   nor does it count for a hidden program that led to the removal (a parent of the removing process,
+   such as a `sudo` or a shell outside its user namespace)
+   or one that process started;
+   where a parent ended or its number passed to another process while it was read,
+   no parent is left out;
+   no program's name or kind decides this rule or appears in its reason;
    a process table that cannot be listed,
    or whose listing breaks off partway,
    is no reading and keeps the worktree,
