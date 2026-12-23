@@ -21,7 +21,6 @@ import {
   sep,
 } from 'node:path';
 
-import { downloadBytes, } from './chromapm-lock-fetch.ts';
 import {
   PreparationCommandError,
   runPreparationCommand,
@@ -159,6 +158,15 @@ const SECONDS_FRACTION_DIGITS = 2;
  */
 const PROGRAM_LABEL = 'prepare-rust-closure-packages';
 
+/**
+ Timeout for downloading a locked large archive, in milliseconds.
+
+ Measured 2026-12-23 on a rented Google Cloud Ubuntu machine: ziglang.org sent 1,048,576 bytes in 7.69 seconds
+ (136,346 bytes per second), so the 57,411,036-byte Zig archive takes about 421 seconds; 1,800,000 milliseconds leaves
+ room for a slower link than that measurement.
+ */
+const ARCHIVE_DOWNLOAD_TIMEOUT_MS = 1_800_000;
+
 //endregion Shared names and options
 
 //region Package folder paths and printer defaults
@@ -206,6 +214,32 @@ function defaultEnvironment(): PreparationEnvironment {
     ...(current.PATH === undefined ? {} : { PATH: current.PATH, }),
     ...(current.GITHUB_PATH === undefined ? {} : { GITHUB_PATH: current.GITHUB_PATH, }),
   };
+}
+
+/**
+ Downloads a locked archive address into bytes, with a timeout sized for a large archive on a slow link.
+
+ @param url - Archive address
+
+ @returns The archive bytes
+
+ @throws When the request fails or the response is not successful
+ */
+async function downloadLockedArchive(url: string,): Promise<Uint8Array> {
+  /**
+   HTTP response for the archive address.
+   */
+  const response = await fetch(
+    url,
+    {
+      redirect: 'follow',
+      signal: AbortSignal.timeout(ARCHIVE_DOWNLOAD_TIMEOUT_MS,),
+    },
+  );
+  if (!response.ok) {
+    throw new Error(`downloading ${url} answered HTTP ${String(response.status,)}`,);
+  }
+  return new Uint8Array(await response.arrayBuffer(),);
 }
 
 /**
@@ -308,7 +342,7 @@ export async function prepareRustClosurePackages({
   environment = defaultEnvironment(),
   platformId,
   run = runPreparationCommand,
-  download = downloadBytes,
+  download = downloadLockedArchive,
   now = defaultNow,
   say = defaultSay,
 }: PreparePackagesOptions,): Promise<readonly FolderPreparationResult[]> {

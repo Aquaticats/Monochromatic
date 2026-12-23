@@ -112,6 +112,10 @@ puts a `zig` link in a writable `PATH`
 directory,
 runs `cargo fetch --locked` for the package,
 then runs the package's Ghostty offline-input fetch task.
+The Zig archive download allows up to 1,800 seconds:
+on 2026-12-23 a rented Google Cloud Ubuntu machine measured 136,346 bytes per second from ziglang.org,
+about 421 seconds for the 57,411,036-byte archive,
+so the shared 300-second download timeout expired there.
 The fetch task reads `cargo metadata --locked --offline`,
 which exits 101 on an empty Cargo cache,
 so the fetch task
