@@ -567,7 +567,7 @@ change while a changed image name still does.
 It then applies these declared masks to both sides:
 
 - `clock`:
-  ISO 8601 date-times,
+  ISO 8601 calendar dates and date-times,
   including hyphen-separated times such as `2026-12-22T15-08-57Z`,
   and times of day with seconds.
 - `log-file`:

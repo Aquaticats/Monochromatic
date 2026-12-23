@@ -383,6 +383,21 @@ await describe({
           },
         },),
         it({
+          name: 'masks a bare ISO calendar date without touching a generated log file path',
+          fn: async () => {
+            expect(CLOCK_MASK.apply('Beam price list read on 2026-12-23',),).toBe(
+              'Beam price list read on <clock>',
+            );
+            const logPath = '/home/recorder/.local/state/monochromatic/log/2026-12-22/2026-12-22T07-47-47.160Z.c68d140b-74e4-4445-aaa7-471588baa617.log.jsonl';
+            expect(CLOCK_MASK.apply(logPath,),).toBe(logPath,);
+            const left = castText({ output: `open ${logPath} failed\n`, },);
+            const right = castText({
+              output: 'open /home/recorder/.local/state/monochromatic/log/2027-01-02/2027-01-02T00-00-01.000Z.00000000-0000-4000-8000-000000000000.log.jsonl failed\n',
+            },);
+            expect(compareCasts({ left, right, },).equal,).toBe(true,);
+          },
+        },),
+        it({
           name: 'masks a colon-stripped ISO date-time used as a folder name',
           fn: async () => {
             const left = castText({
