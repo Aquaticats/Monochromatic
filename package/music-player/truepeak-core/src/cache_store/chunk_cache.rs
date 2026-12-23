@@ -7,7 +7,9 @@
 ///     `Store` owns the cache and segments;
 ///     `PreloadOutcome` reports what one preload call achieved.
 /// Why:
-///     `Store::preload` reads chunk lengths, checks the budget, and returns the outcome type.
+///     `Store::preload` reads chunk lengths,
+/// checks the budget,
+/// and returns the outcome type.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -59,7 +61,8 @@ impl Store {
 
     /// Add one decrypted chunk during preload without evicting anything already in memory.
     /// What:
-    ///     `insert_preloaded_chunk` stores `body` under `key`, increments the resident byte count,
+    ///     `insert_preloaded_chunk` stores `body` under `key`,
+    /// increments the resident byte count,
     ///     and records the chunk's least-recently-used order and version tick.
     /// Why:
     ///     Preload fills only the room its caller left after the budget check,
@@ -205,9 +208,11 @@ impl Store {
     /// What one call costs:
     ///     One call reads at most `read_size` ciphertext bytes from segment files,
     ///     decrypted and copied into cache chunks up to the remaining cache budget;
-    ///     when `read_size` is smaller than one chunk, one chunk is still read so a slice makes progress.
+    ///     when `read_size` is smaller than one chunk,
+    ///     one chunk is still read so a slice makes progress.
     ///     It never evicts a cached chunk and stops with `BudgetFull` before reading a chunk that would not fit.
-    ///     Chunks are visited index level first, from the highest index down to the records under it,
+    ///     Chunks are visited index level first,
+    ///     from the highest index down to the records under it,
     ///     so a tight budget keeps the index levels needed to reach the records.
     ///
     /// In TS you'd write (pseudocode):

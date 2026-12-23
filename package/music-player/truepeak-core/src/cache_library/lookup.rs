@@ -128,8 +128,11 @@ impl Library {
     /// Why:
     ///     The app calls it at idle after the first screen;
     ///     a second call after a save or merge reads only the missing chunks,
-    ///     and the outcome tells whether all records are held, the budget is full, or more slices remain.
-    ///     Only the working generation is filled; the older retained generation's records stay on disk
+    ///     and the outcome tells whether all records are held,
+    ///     the budget is full,
+    ///     or more slices remain.
+    ///     Only the working generation is filled;
+    ///     the older retained generation's records stay on disk
     ///     and fall-through lookups read them through its own bounded chunk cache.
     ///
     /// In TS you'd write (pseudocode):

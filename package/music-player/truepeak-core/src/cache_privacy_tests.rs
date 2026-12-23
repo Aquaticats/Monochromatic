@@ -1168,7 +1168,9 @@ fn listing_locks_open_a_folder_and_after_listing_skips_time_locks() {
 
 /// What:
 ///     `seeded_cache` builds a cache with `rows` saved size+time and measurement records,
-///     then returns a cold reopened copy with its listing rows, clusters, and library secret.
+///     then returns a cold reopened copy with its listing rows,
+///     clusters,
+///     and library secret.
 /// Why:
 ///     Preload tests need the records on disk and an empty chunk cache before the first preload call.
 ///
@@ -1232,7 +1234,8 @@ fn seeded_cache(
     return (cold, view, clusters, secret);
 }
 
-/// Every size+time record that fits is held, and a later page lookup reads no file.
+/// Every size+time record that fits is held,
+/// and a later page lookup reads no file.
 /// What:
 ///     `preload_holds_every_stat_record_with_no_later_reads` preloads a small saved cache,
 ///     then compares `store_reads` before and after a full page lookup.
@@ -1264,10 +1267,13 @@ fn preload_holds_every_stat_record_with_no_later_reads() {
     );
 }
 
-/// A store whose records do not all fit fills its budget, stops, and never exceeds it.
+/// A store whose records do not all fit fills its budget,
+/// stops,
+/// and never exceeds it.
 /// What:
 ///     `preload_fills_the_budget_and_never_exceeds_it` saves more records than a small budget holds,
-///     calls preload until it reports the budget is full, and checks `held_bytes` stays inside the budget.
+///     calls preload until it reports the budget is full,
+/// and checks `held_bytes` stays inside the budget.
 /// Why:
 ///     The owner rule says hold as many records as fit and only evict what does not fit;
 ///     this pins both the budget bound and the close fill.
@@ -1331,7 +1337,8 @@ fn preload_fills_the_budget_and_never_exceeds_it() {
 /// Chunks of an open page stay in memory while preload fills other chunks.
 /// What:
 ///     `preload_keeps_chunks_of_an_open_page` prefetches one late page chunk,
-///     preloads other chunks until the budget is full, then reads the page record again with no file read.
+///     preloads other chunks until the budget is full,
+/// then reads the page record again with no file read.
 /// Why:
 ///     Preload must not push an open page's chunks out of memory.
 ///
@@ -1390,9 +1397,11 @@ fn preload_keeps_chunks_of_an_open_page() {
 /// Index levels are held before the data chunks they index when the budget is tight.
 /// What:
 ///     `preload_holds_index_levels_before_the_records_under_them` sets a budget just below
-///     one data chunk plus its index chunk, then checks that a lookup for a late record reads only one chunk.
+///     one data chunk plus its index chunk,
+/// then checks that a lookup for a late record reads only one chunk.
 /// Why:
-///     With the index held, reaching a record needs only its data chunk read;
+///     With the index held,
+/// reaching a record needs only its data chunk read;
 ///     with data loaded first the index would still have to be read too.
 ///
 /// In TS you'd write (pseudocode):
@@ -1452,7 +1461,9 @@ fn preload_holds_index_levels_before_the_records_under_them() {
 /// A second preload after a save reads only the new segment's chunks.
 /// What:
 ///     `second_preload_after_save_reads_only_the_new_part` preloads an old segment,
-///     saves a small new segment, preloads again, and checks the read delta equals the new segment.
+///     saves a small new segment,
+/// preloads again,
+/// and checks the read delta equals the new segment.
 /// Why:
 ///     An app may call preload again at idle after a save and must not reread the old part.
 ///
@@ -1525,13 +1536,19 @@ fn second_preload_after_save_reads_only_the_new_part() {
     );
 }
 
-/// A merge frees chunks of gone segments, keeps surviving chunks, and a second preload holds the merged part.
+/// A merge frees chunks of gone segments,
+/// keeps surviving chunks,
+/// and a second preload holds the merged part.
 /// What:
 ///     `preload_after_merge_frees_gone_chunks_and_holds_the_merged_part` preloads a big segment
-///     and tiny segments, triggers a tiny-tier merge, then checks freed room and the next preload's reads.
+///     and tiny segments,
+/// triggers a tiny-tier merge,
+/// then checks freed room and the next preload's reads.
 /// Why:
 ///     A merge removes the input segment files and writes a new segment;
-///     the cache must free the gone chunks, keep surviving chunks, and hold what the merge wrote.
+///     the cache must free the gone chunks,
+/// keep surviving chunks,
+/// and hold what the merge wrote.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1623,7 +1640,8 @@ fn preload_after_merge_frees_gone_chunks_and_holds_the_merged_part() {
 /// Preload slices stay inside the configured read size and allow lookups between calls.
 /// What:
 ///     `preload_slices_are_bounded_by_the_read_size_with_lookups_between` sets a three-chunk read size,
-///     calls preload in a loop with a page lookup after the first slice, and measures each slice's bytes.
+///     calls preload in a loop with a page lookup after the first slice,
+/// and measures each slice's bytes.
 /// Why:
 ///     One call must do a bounded amount of reading and leave the caller free to answer requests between slices.
 ///
@@ -1716,7 +1734,8 @@ fn preload_answers_all_held_on_an_empty_store_and_locked_on_a_locked_cache() {
 /// Cache-level preload does not raise the cap past the split's measurement share.
 /// What:
 ///     `preload_stops_at_the_split_measure_budget` seeds enough records to exceed the measure share
-///     of a small cap but still fit the whole cap, then checks preload reports the budget is full.
+///     of a small cap but still fit the whole cap,
+/// then checks preload reports the budget is full.
 /// Why:
 ///     The total must stay inside `cache_budget::split` and must not touch the gain table's share.
 ///

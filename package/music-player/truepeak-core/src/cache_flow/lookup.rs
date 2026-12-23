@@ -322,7 +322,10 @@ impl Cache {
     ///     `pub fn preload(&mut self) -> io::Result<PreloadOutcome>` fills the measurement store's chunk cache
     ///     with as many size+time (`Stat`) chunks as the generation's share allows,
     ///     passes the generation's configured read size as the per-call bound,
-    ///     and reports whether every record is held, the budget is full, a slice left more, or the cache is locked.
+    ///     and reports whether every record is held,
+    ///     the budget is full,
+    ///     a slice left more,
+    ///     or the cache is locked.
     /// Why:
     ///     When the records fit they are read once and later lookups read no file;
     ///     a larger cache still holds as much as fits instead of reading nothing,

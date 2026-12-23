@@ -119,7 +119,8 @@ pub enum PreloadOutcome {
     BudgetFull,
     /// This call reached its read-size bound with requested chunks still missing.
     MoreLeft,
-    /// The cache is locked, so it has no open store to preload.
+    /// The cache is locked,
+    /// so it has no open store to preload.
     Locked,
 }
 
@@ -325,7 +326,8 @@ impl Store {
 
     /// What:
     ///     `pub fn held_bytes(&self) -> usize` returns the plaintext bytes of cached chunks plus
-    ///     `SLOT_OVERHEAD` for each cached chunk, the same total the budget counts.
+    ///     `SLOT_OVERHEAD` for each cached chunk,
+    ///     the same total the budget counts.
     /// Why:
     ///     Tests and the cache-level preload compare what is resident with the configured share,
     ///     and callers need the current occupancy before choosing how much room remains.
