@@ -2,32 +2,35 @@
 //! their questions and every service reply.
 
 /// What:
-///     `wfwc_rule_core::screen::{ UndoAfter, UndoneChange }` are what a last change was and
-///     what holds after it is undone.
+///     `wfwc_rule_core::screen::{ RuleChoice, UndoAfter, UndoneChange }` are one rule's description,
+///     what a last change was and what holds after it is undone.
 /// Why:
-///     The undo controls build a last change and its after state for the service state.
+///     The undo controls build own-answer deletions and their after state for the service state.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { UndoAfter, UndoneChange } from 'wfwc_rule_core';
+/// import { RuleChoice, UndoAfter, UndoneChange } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::screen::{
+    RuleChoice,
     UndoAfter,
     UndoneChange,
 };
 /// What:
-///     `wfwc_rule_core::{ Action, Expiry, WindowsPath }` are an allow or block action,
-///     a time limit and Windows path text.
+///     `wfwc_rule_core::{ Action, Expiry, Networks, WindowsPath }` are an allow or block action,
+///     a time limit,
+///     network profiles and Windows path text.
 /// Why:
-///     The after-state helpers name an earlier action and expiry and a program path.
+///     The after-state helpers name an earlier action and expiry and a rule choice's networks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Action, Expiry, WindowsPath } from 'wfwc_rule_core';
+/// import { Action, Expiry, Networks, WindowsPath } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::{
     Action,
     Expiry,
+    Networks,
     WindowsPath,
 };
 /// What:
@@ -734,6 +737,67 @@ fn undo_of_program_with_earlier_allow_names_windows_block_over_it() {
     assert!(
         !flat_text(&output).contains("It will be allowed again"),
         "output: {output}"
+    );
+}
+
+/// Undoing a deleted own answer names a Windows block over the restored allow.
+#[test]
+fn undo_of_deleted_own_answer_names_windows_block_over_it() {
+    let path = r"C:\trial-own\winprog.exe";
+    let deleted: UndoneChange = UndoneChange::RuleDeleted {
+        name: None,
+        rule: RuleChoice {
+            action: Action::Allow,
+            direction: wfwc_rule_core::Direction::Outgoing,
+            networks: Networks::ALL,
+            address: None,
+            local_port: None,
+            remote_port: None,
+            program_path: Some(WindowsPath::new(path)),
+            came_with_windows: false,
+        },
+    };
+    let mut blocked = FakeEnvironment::new().with_input("n");
+    blocked.now = 1_000_036;
+    let mut win_block = FakeEnvironment::other_rule("trial-win-block", Action::Block, "");
+    win_block.direction = wfwc_rule_core::Direction::Outgoing;
+    win_block.application_name = path.to_string();
+    blocked.all_other_rules = Ok(vec![win_block]);
+    blocked.service_state_answer = ReadAnswer::Value(state_with_last_change(
+        deleted.clone(),
+        UndoAfter::NotRecorded,
+        1_000_000,
+        true,
+        1_000_036,
+    ));
+    let (code, output) = run_words(&mut blocked, &["undo"]);
+    assert_eq!(code, 1);
+    assert!(
+        flat_text(&output).contains(
+            "36 seconds ago you deleted a rule that lets winprog.exe use the internet. The rule \"trial-win-block\" keeps winprog.exe off the internet."
+        ),
+        "output: {output}"
+    );
+    assert!(
+        !flat_text(&output).contains("can use the internet again"),
+        "output: {output}"
+    );
+
+    let mut open = FakeEnvironment::new().with_input("n");
+    open.now = 1_000_036;
+    open.all_other_rules = Ok(Vec::new());
+    open.service_state_answer = ReadAnswer::Value(state_with_last_change(
+        deleted,
+        UndoAfter::NotRecorded,
+        1_000_000,
+        true,
+        1_000_036,
+    ));
+    let (code2, output2) = run_words(&mut open, &["undo"]);
+    assert_eq!(code2, 1);
+    assert!(
+        flat_text(&output2).contains("winprog.exe can use the internet again."),
+        "output: {output2}"
     );
 }
 

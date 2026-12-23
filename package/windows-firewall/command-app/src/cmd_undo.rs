@@ -205,6 +205,45 @@ fn read_last_change(env: &mut dyn Environment) -> Result<ServiceStateView, i32> 
 }
 
 /// What:
+///     `other_rule_blocking_restored_allow` names a blocking rule over a restored outgoing allow answer.
+/// Why:
+///     Undoing a deleted or changed own allow must not say the program can use the internet when Windows still blocks it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function otherRuleBlockingRestoredAllow(rule: RuleChoice,
+///   rules: OtherRule[]): OtherRuleProgramDecision[]
+/// ```
+fn other_rule_blocking_restored_allow(
+    rule: &wfwc_rule_core::screen::RuleChoice,
+    rules: &[OtherRule],
+) -> Vec<OtherRuleProgramDecision> {
+    // Only an outgoing allow with a program path can be overridden by a blocking rule.
+    if rule.direction != wfwc_rule_core::Direction::Outgoing
+        || rule.action != wfwc_rule_core::Action::Allow
+    {
+        return Vec::new();
+    }
+    // A rule without a program path has no single program to compare with other rules.
+    let Some(path) = &rule.program_path else {
+        return Vec::new();
+    };
+    // `match` keeps only a blocking rule because Windows lets a block win over an allow.
+    match other_program_decision(rules, path) {
+        Some(decision) if decision.action == wfwc_rule_core::Action::Block => {
+            // `Vec::from` wraps the blocking rule as one program decision.
+            return Vec::from([OtherRuleProgramDecision {
+                path: path.clone(),
+                rule_name: decision.rule_name,
+                action: decision.action,
+            }]);
+        }
+        // No blocking rule leaves the restored allow outcome unchanged.
+        _ => return Vec::new(),
+    }
+}
+
+/// What:
 ///     `other_rule_decisions_after_undo` lists the rules of Windows or another program deciding after an undone allow or block.
 /// Why:
 ///     Undo names the rule that still keeps a program off the internet or lets it out.
@@ -242,6 +281,15 @@ fn other_rule_decisions_after_undo(
         | UndoneChange::FolderBlocked {
             path,
         } => other_folder_decisions(&[], rules, path),
+        // An own deleted or changed answer restores an allow only when Windows does not block it.
+        UndoneChange::RuleDeleted {
+            name: None,
+            rule,
+        }
+        | UndoneChange::RuleChanged {
+            name: None,
+            rule,
+        } => other_rule_blocking_restored_allow(rule, rules),
         _ => Vec::new(),
     };
     // An earlier block still decides over another allow or block;
@@ -323,13 +371,22 @@ pub fn run_undo(
             },
         };
     }
-    // A changed program or folder allow or block may leave a rule of Windows deciding afterwards.
+    // A changed program or folder allow or block may leave a rule of Windows deciding afterwards,
+    // and so may a restored own answer that Windows still blocks.
     if matches!(
         &record.change,
         UndoneChange::ProgramAllowed { .. }
             | UndoneChange::ProgramBlocked { .. }
             | UndoneChange::FolderAllowed { .. }
             | UndoneChange::FolderBlocked { .. }
+            | UndoneChange::RuleDeleted {
+                name: None,
+                ..
+            }
+            | UndoneChange::RuleChanged {
+                name: None,
+                ..
+            }
     ) && let Ok(rules) = env.all_other_rules()
     {
         // `other_rule_decisions_after_undo` keeps rules still deciding after the earlier answer.

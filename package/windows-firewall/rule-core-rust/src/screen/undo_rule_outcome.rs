@@ -146,6 +146,14 @@ pub(super) fn rule_return_sentence(
     after: &UndoAfter,
     now_unix_seconds: i64,
 ) -> String {
+    // A rule of Windows that still blocks the restored allow decides instead of the restored rule.
+    if let UndoAfter::OtherRuleDecides {
+        decisions,
+    } = after
+        && !decisions.is_empty()
+    {
+        return other_rule_decides_sentence(decisions.as_slice());
+    }
     // `match` adds the stored duration only when the record names one.
     let expiry: Option<Expiry> = match after {
         UndoAfter::EarlierDecision {
