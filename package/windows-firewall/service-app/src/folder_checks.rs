@@ -358,7 +358,7 @@ impl ServiceCore {
             return Some(self.notice_checks.remove(0));
         }
         // `?` leaves with `None` when no folder is watched.
-        let (root, due_at): (WindowsPath, i64) = self.next_full_check()?;
+        let (root, due_at): (WindowsPath, i64) = self.next_full_check(now_unix_seconds)?;
         // `then` runs the closure only for `true` and gives `None` otherwise.
         return (due_at <= now_unix_seconds).then(|| {
             return FolderCheck {
@@ -416,7 +416,9 @@ impl ServiceCore {
         } else {
             Some(self.notices_due_at(now_unix_seconds))
         };
-        let full_check: Option<i64> = self.next_full_check().map(|(_, due_at)| return due_at);
+        let full_check: Option<i64> = self
+            .next_full_check(now_unix_seconds)
+            .map(|(_, due_at)| return due_at);
         // `chain` puts both together without the missing ones, and `min` takes the earlier.
         return notices.into_iter().chain(full_check).min();
     }
@@ -424,22 +426,30 @@ impl ServiceCore {
     /// What:
     ///     `next_full_check` is the folder whose full check is due first,
     ///     with that moment in Unix seconds.
-    ///     A folder that was never checked is due at zero.
+    ///     A folder that was never checked is due at zero,
+    ///     and so is one whose last check seems to lie ahead because the clock was set back.
     /// Why:
     ///     The service sleeps until then.
+    ///     On a PC that also starts another system the clock can jump back by hours,
+    ///     and nothing would be checked during them.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// nextFullCheck(): [WindowsPath, number] | undefined
+    /// nextFullCheck(now: number): [WindowsPath, number] | undefined
     /// ```
-    pub fn next_full_check(&self) -> Option<(WindowsPath, i64)> {
+    pub fn next_full_check(
+        &self,
+        now_unix_seconds: i64,
+    ) -> Option<(WindowsPath, i64)> {
         let mut first: Option<(WindowsPath, i64)> = None;
         for root in all_watch_roots(self.data.rules.as_slice()) {
             let due_at: i64 = self
                 .data
                 .last_folder_checks
                 .iter()
-                .find(|time| return time.folder == root)
+                .find(|time| {
+                    return time.folder == root && time.checked_at_unix_seconds <= now_unix_seconds;
+                })
                 .map_or(0, |time| {
                     return time
                         .checked_at_unix_seconds

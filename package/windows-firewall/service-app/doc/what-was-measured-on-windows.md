@@ -133,11 +133,15 @@ because each change of any file started a search of the whole folder.
 Since then only the changed place is looked at,
 and it uses 0.2 percent.
 On the Windows 11 PC described next it had been 23 percent.
+When 300 programs arrive in such a folder within a minute,
+all have their rules two seconds after the last one,
+and the service uses 5 seconds of processor time for them,
+where it used 54 before.
 To measure it again,
 compare `TotalProcessorTime` of `wfwc-svc` at two moments,
 and write a line into a file below `System32` every five seconds in between.
 
-In four such trials the event log once said that a question window had stood for its five-minute limit,
+In five such trials the event log once said that a question window had stood for its five-minute limit,
 although a window closes itself after 30 seconds.
 Nobody has found out why;
 turning the screen off is not the reason.

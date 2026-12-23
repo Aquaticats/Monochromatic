@@ -287,9 +287,20 @@ fn full_checks_take_turns_and_wait_for_the_gap() {
     assert_ne!(first.root, second.root);
     core.apply_folder_check(&second, &found(&[], 1), 20);
     let due_at: i64 = 10 + FULL_FOLDER_CHECK_SECONDS;
-    assert_eq!(core.next_full_check(), Some((first.root.clone(), due_at)));
+    assert_eq!(core.next_full_check(20), Some((first.root.clone(), due_at)));
     assert_eq!(core.next_folder_to_check(due_at - 1), None);
     assert_eq!(core.next_folder_to_check(due_at), Some(first));
+}
+
+/// When the clock was set back the last check seems to lie ahead,
+/// and the folder is checked now instead of waiting for that moment.
+#[test]
+fn a_clock_set_back_holds_no_check_up() {
+    let mut core: ServiceCore = service(&[r"C:\Games"], &[]);
+    let everything: FolderCheck = check(r"C:\Games", &[]);
+    core.apply_folder_check(&everything, &found(&[], 1), 100_000);
+    assert_eq!(core.next_folder_to_check(100_001), None);
+    assert_eq!(core.next_folder_to_check(50_000), Some(everything));
 }
 
 /// A folder that takes long to search rests long,
@@ -302,13 +313,13 @@ fn a_large_folder_rests_long_and_holds_nobody_up() {
     core.apply_folder_check(&check(r"C:\Large", &[]), &found(&[], took), 0);
     core.apply_folder_check(&check(r"C:\Small", &[]), &found(&[], 1), 0);
     assert_eq!(
-        core.next_full_check(),
+        core.next_full_check(0),
         Some((path(r"C:\Small"), FULL_FOLDER_CHECK_SECONDS))
     );
     let rest: i64 =
         i64::try_from(took / 1000 * REST_FOR_EACH_SECOND_OF_SEARCHING).expect("the rest is short");
     core.apply_folder_check(&check(r"C:\Small", &[]), &found(&[], 1), rest);
-    assert_eq!(core.next_full_check(), Some((path(r"C:\Large"), rest)));
+    assert_eq!(core.next_full_check(rest), Some((path(r"C:\Large"), rest)));
 }
 
 /// A stopped program in a decided folder that nobody has seen there yet is looked at,
