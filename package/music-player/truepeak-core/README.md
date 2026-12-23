@@ -148,7 +148,25 @@ so playback cannot overflow the converter.
   `cache_flow`,
   `cache_library`,
   `cache_keystore_notices`,
-  `cache_keystore_retry`) are also exported behind `service`.
+  `cache_keystore_retry`,
+  `gains_of_tracks_held_in_memory`) are also exported behind `service`.
+- `GainsOfTracksHeldInMemory`,
+   `GainsOfTracksReader`,
+   `TrackGainKey`,
+   `track_gain_key`,
+   `TRACK_GAIN_KEY_DOMAIN_TAG`
+  (behind the `service` feature):
+   the in-memory table of measured track gains both apps read at a track start,
+   its lock-free reader handle,
+   and the eight-byte key derived from a track's path or address.
+   One cache-actor writer publishes immutable snapshots of fixed-size sorted gain parts through `arc-swap`;
+   any number of threads read without a lock or a message to the writer.
+   The table holds only a key and a four-byte gain per track,
+   puts the entries of tracks that can start next ahead of others when its share of the cache cap fills,
+   writes one measurement by copying only the affected part and the part-pointer list,
+   and writes a slice of measurements with `record_batch` by merging them into the sorted parts once and publishing one snapshot.
+   At the bound a non-startable batch stops adding when the table is full instead of churning other non-startable entries,
+   while a startable key in a batch still replaces a non-startable entry.
 - `KeystoreNoticeDecider`,
    `KeystoreNoticeEvent`,
    `KeystoreScreenRows`,
@@ -251,6 +269,48 @@ which supports page-at-a-time reads and read-ahead while scrolling.
 `seal_session_selected`,
 `open_session_selected`,
 and `opaque_ref` derive sealed session or plain-state references under the working secret.
+
+## Table of gains in memory
+
+The in-memory table is `GainsOfTracksHeldInMemory` in `src/gains_of_tracks_held_in_memory.rs`,
+behind `service`.
+The cache actor is its only writer;
+it publishes a new snapshot through `arc-swap` on every measurement,
+replacement,
+removal,
+and clear.
+Each snapshot holds fixed-size sorted parts of twelve-byte entries (an eight-byte key and a four-byte `f32` gain),
+and a write copies only the part it touches plus the part-pointer list,
+not the whole table.
+`record_batch` takes many `(key, gain)` pairs in input order,
+keeps the last gain of a repeated key,
+merges their insertions,
+replacements,
+and removals into the sorted parts once,
+and publishes one snapshot for the whole batch.
+At the bound a non-startable batch stops adding when the table is full instead of evicting other non-startable entries,
+while a startable key in a batch still replaces a non-startable entry.
+A release-build fill of one million keys hashed from distinct track paths in slices of 1024 keys took 1245 ms on 2026-12-22
+(`gains_of_tracks_held_in_memory::tests::measure_filling_a_million_keys_in_slices_of_1024`,
+run with `cargo nextest run --release --all-features --run-ignored only`).
+`GainsOfTracksReader` handles read a gain on any thread without a lock or a message to the actor,
+returning the gain or not known;
+not known is the absence of a key,
+never a sentinel gain.
+The key comes from `track_gain_key` over the track's path or address with a domain tag.
+
+`cache_budget::split` gives the table one eighth of the cache cap as its `gain_table` share,
+counted inside the existing cap beside the chunk caches,
+locks,
+sort floor,
+and unsaved buffers.
+At the maximum cap that share holds a million tracks at the reserved 13 bytes per track,
+rounded up from the measured 12.081 bytes per track of a built 4,500-track table.
+The writer marks the keys of tracks that can start next (the saved track,
+the folder being played,
+the open page,
+visible search results) with `set_startable_keys`;
+at the entry bound entries of tracks outside that set leave first.
 
 ## Policy identity
 

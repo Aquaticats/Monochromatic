@@ -122,6 +122,21 @@ pub mod cache_keystore_notices;
 #[cfg(feature = "service")]
 pub mod cache_keystore_retry;
 
+/// The in-memory table of measured track gains shared by both apps (behind `service`).
+/// What:
+///     `pub mod gains_of_tracks_held_in_memory;` declares the single-writer,
+///     lock-free-read table of eight-byte track keys and four-byte gains.
+/// Why:
+///     A track start reads its saved gain from memory without waiting for the cache actor,
+///     and both apps share this one bounded table.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as gainsOfTracksHeldInMemory from "./gains_of_tracks_held_in_memory.ts";
+/// ```
+#[cfg(feature = "service")]
+pub mod gains_of_tracks_held_in_memory;
+
 /// Unit and integration tests for the encrypted peak cache (behind `service`).
 #[cfg(all(test, feature = "service"))]
 mod cache_privacy_tests;
@@ -281,6 +296,29 @@ pub use crate::cache_content::{
     Format as ContentFormat,
     ReadAt,
     content_id,
+};
+
+/// Re-exports the in-memory track-gain table,
+/// its reader handle,
+/// its key type,
+/// and its key derivation,
+/// behind the `service` feature.
+/// What:
+///     These names are the public surface both apps use to derive keys and read or fill gains.
+/// Why:
+///     Re-exporting them at the crate root matches the other service types the apps already import.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { GainsOfTracksHeldInMemory, GainsOfTracksReader, TrackGainKey, trackGainKey } from './gains_of_tracks_held_in_memory.ts';
+/// ```
+#[cfg(feature = "service")]
+pub use crate::gains_of_tracks_held_in_memory::{
+    GainsOfTracksHeldInMemory,
+    GainsOfTracksReader,
+    TRACK_GAIN_KEY_DOMAIN_TAG,
+    TrackGainKey,
+    track_gain_key,
 };
 
 /// Registers the unit-test scratch root,
