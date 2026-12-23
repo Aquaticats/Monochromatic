@@ -13,7 +13,10 @@ and inspected the published `cargo-nextest` Windows PE imports with `llvm-objdum
 ## Symptom
 
 The coordinating session ran the `async-prompt` tests natively in an mvm libvirt `windows` guest on 2026-12-23.
-The guest was Windows 10.0.26100 with a bare image: no cargo, rustup, git or pwsh.
+The guest was Windows 10.0.26100 with a bare image:
+no cargo,
+rustup,
+git or pwsh.
 The session installed:
 
 - rustup with `nightly-2026-12-22-x86_64-pc-windows-gnu`
@@ -21,8 +24,10 @@ The session installed:
 - cargo-nextest 0.9.154 from `https://get.nexte.st/latest/windows`
   (host and target `x86_64-pc-windows-msvc`);
 - WinLibs `winlibs-x86_64-posix-seh-gcc-16.2.0-mingw-w64ucrt-14.0.0-r3.zip`,
-  unpacked to `C:\mingw64`, after the first failure;
-- Microsoft's `https://aka.ms/vs/17/release/vc_redist.x64.exe`, after the second failure.
+  unpacked to `C:\mingw64`,
+  after the first failure;
+- Microsoft's `https://aka.ms/vs/17/release/vc_redist.x64.exe`,
+  after the second failure.
 
 Two quirks appeared while running `cargo nextest run --locked` from `package/async-prompt/cli`.
 
@@ -89,7 +94,8 @@ After both fixes,
    when rustc compiles `windows-strings` and `windows-result` for a windows-gnu target,
    it must build raw-dylib import libraries for those rlibs.
 
-3. On Windows, rustc adds raw-dylib import libraries to the rlibs while the rlib is built.
+3. On Windows,
+   rustc adds raw-dylib import libraries to the rlibs while the rlib is built.
    [`compiler/rustc_codegen_ssa/src/back/link.rs:680-696`][rustc-add-raw] in rust-lang/rust commit
    `bd0fb336e8ff18611c2743d68fd5ae792664e3d8` says so and calls the import-library builder:
 
@@ -149,7 +155,8 @@ After both fixes,
        }
    ```
 
-   On a Windows host, `find_binutils_dlltool` always chooses `dlltool.exe`
+   On a Windows host,
+   `find_binutils_dlltool` always chooses `dlltool.exe`
    ([`compiler/rustc_codegen_ssa/src/back/archive.rs:277-310`][rustc-find-dlltool]):
 
    ```rust
@@ -192,11 +199,14 @@ After both fixes,
 
    With no `dlltool.exe` on `PATH`,
    rustc emits this fatal error while compiling the rlib that first needs a raw-dylib import library,
-   which was `windows-strings`, and then stops `windows-result` the same way.
+   which was `windows-strings`,
+   and then stops `windows-result` the same way.
 
-7. This is the documented prerequisite of the target, not an undocumented rustc quirk.
+7. This is the documented prerequisite of the target,
+   not an undocumented rustc quirk.
    rustc's platform support page lists the C toolchain that windows-gnu requires:
-   GNU Binutils 2.44, GCC 14.2 and mingw-w64 12.0.0
+   GNU Binutils 2.44,
+   GCC 14.2 and mingw-w64 12.0.0
    ([`src/doc/rustc/src/platform-support/windows-gnu.md:33-41`][rustc-windows-gnu-doc]).
    The minimal rustup profile installed no MinGW tools,
    so nothing provided `dlltool.exe` until WinLibs `C:\mingw64\bin` entered `PATH`.
@@ -273,8 +283,9 @@ After both fixes,
    On the day of the guest run,
    `https://get.nexte.st/latest/windows` redirected to that 0.9.154 zip.
 
-4. Windows reports a missing import DLL as exit status `-1073741515`, which is `0xC0000135`, `STATUS_DLL_NOT_FOUND`
-   ([Microsoft's status table][ms-0xc0000135]):
+4. Windows reports a missing import DLL as exit status `-1073741515`,
+   which is `0xC0000135`,
+   `STATUS_DLL_NOT_FOUND` ([Microsoft's status table][ms-0xc0000135]):
    the loader fails before the program runs,
    which is why the log was empty.
    Microsoft documents that a Visual C++ Redistributable installs the Microsoft C and C++
@@ -284,16 +295,23 @@ After both fixes,
    installing `vc_redist.x64.exe` supplied it,
    and `cargo-nextest.exe` then started.
    A loader trace naming the exact missing DLL was not captured on the guest;
-   the missing-import status, the PE import table and the successful install identify the runtime as the cause.
+   the missing-import status,
+   the PE import table and the successful install identify the runtime as the cause.
 
 ## Verification
 
 ### Versions under test
 
-- Guest: mvm libvirt `windows`, Windows 10.0.26100, bare image with no cargo, rustup, git or pwsh.
+- Guest:
+  mvm libvirt `windows`,
+  Windows 10.0.26100,
+  bare image with no cargo,
+  rustup,
+  git or pwsh.
   Observed by the coordinating session's real invocations on 2026-12-23.
   This run did not create a guest or re-run those commands.
-- rustc: rustup toolchain `nightly-2026-12-22-x86_64-pc-windows-gnu`,
+- rustc:
+  rustup toolchain `nightly-2026-12-22-x86_64-pc-windows-gnu`,
   `rustc 1.103.0-nightly bd0fb336e 2026-12-21`,
   rust-lang/rust commit `bd0fb336e8ff18611c2743d68fd5ae792664e3d8`,
   installed with `--profile minimal`.
@@ -308,9 +326,11 @@ After both fixes,
   this run downloaded the archive,
   matched its SHA-256 against the release's `.sha256`,
   and ran `llvm-objdump -p` on the contained `cargo-nextest.exe`.
-- MinGW toolchain: WinLibs `winlibs-x86_64-posix-seh-gcc-16.2.0-mingw-w64ucrt-14.0.0-r3.zip`
+- MinGW toolchain:
+  WinLibs `winlibs-x86_64-posix-seh-gcc-16.2.0-mingw-w64ucrt-14.0.0-r3.zip`
   from [`brechtsanders/winlibs_mingw`][winlibs].
-- Runtime installer: `https://aka.ms/vs/17/release/vc_redist.x64.exe`.
+- Runtime installer:
+  `https://aka.ms/vs/17/release/vc_redist.x64.exe`.
 
 ### Harness
 
@@ -338,22 +358,27 @@ rem 89 passed, 0 failed
 
 ### Catalog: patterns that fail
 
-- Variant 1: minimal rustup `nightly-2026-12-22-x86_64-pc-windows-gnu`
+- Variant 1:
+  minimal rustup `nightly-2026-12-22-x86_64-pc-windows-gnu`
   with no `dlltool.exe` on `PATH`
   fails compiling `windows-strings` with
   `error: error calling dlltool 'dlltool.exe': program not found`,
   and repeats for `windows-result`.
-- Variant 2: `cargo-nextest.exe` 0.9.154 on the bare guest before `vc_redist.x64.exe`
+- Variant 2:
+  `cargo-nextest.exe` 0.9.154 on the bare guest before `vc_redist.x64.exe`
   exits with `-1073741515` (`0xC0000135`) and prints nothing.
 
 ### Catalog: patterns that work cleanly
 
-- Variant 1: the same rustc toolchain with WinLibs `C:\mingw64\bin` on `PATH`
+- Variant 1:
+  the same rustc toolchain with WinLibs `C:\mingw64\bin` on `PATH`
   provides `dlltool.exe` and the MinGW gcc linker,
   and the build proceeds.
-- Variant 2: the same `cargo-nextest.exe` after installing `vc_redist.x64.exe`
+- Variant 2:
+  the same `cargo-nextest.exe` after installing `vc_redist.x64.exe`
   starts normally.
-- Both together: `cargo nextest run --locked` from `package/async-prompt/cli`
+- Both together:
+  `cargo nextest run --locked` from `package/async-prompt/cli`
   passed 89 of 89 tests.
 
 ### Source link check
@@ -364,7 +389,8 @@ the page's file content textarea contained every quoted line and the URL line fr
 For the Microsoft documentation pages,
 the quoted text was present and the text fragment scrolled the page to it.
 All 29 links passed on the third run after two corrections
-(a script parsing bug, then three wrong expected strings).
+(a script parsing bug,
+then three wrong expected strings).
 
 ## Verified workarounds
 
@@ -385,7 +411,9 @@ so it could shadow another compiler or linker for other builds;
 put it on `PATH` for the build that needs it,
 or in the guest image's environment.
 The versions must meet rustc's documented minimums
-(GNU Binutils 2.44, GCC 14.2, mingw-w64 12.0.0);
+(GNU Binutils 2.44,
+GCC 14.2,
+mingw-w64 12.0.0);
 an older dlltool or linker can fail or produce bad import libraries.
 `rustc` also accepts `-C dlltool=<path>`,
 but that was not tested here and would not remove the need for the gcc linker.
@@ -431,21 +459,25 @@ Searches run on 2026-12-23:
 
 - `gh search issues --repo rust-lang/rust "dlltool.exe program not found" --limit 10`
   returned
-  [#128944](https://github.com/rust-lang/rust/issues/128944) (open, procedural-macro unit tests),
-  [#147229](https://github.com/rust-lang/rust/issues/147229) (open, bootstrap with custom dlltool)
+  [#128944](https://github.com/rust-lang/rust/issues/128944) (open,
+  procedural-macro unit tests),
+  [#147229](https://github.com/rust-lang/rust/issues/147229) (open,
+  bootstrap with custom dlltool)
   and [#140704](https://github.com/rust-lang/rust/issues/140704) (closed).
 - [#140704][rust-issue-140704] is the exact native windows-gnu symptom:
   its body quotes `error calling dlltool 'dlltool.exe': program not found`
   and calls it the same bug as [#103939][rust-issue-103939].
   It was closed as a duplicate;
-  the maintainer comment says "Sorry, closing as duplicate."
+  the maintainer comment says "Sorry,
+  closing as duplicate."
   [#103939][rust-issue-103939] remains open for `raw-dylib` on Windows.
 - `gh search prs --repo rust-lang/rust "dlltool" --limit 20`
   returned open pull requests
   [#157712][rust-pr-157712] ("Stop using dlltool for generating import libraries on MinGW")
   and [#147274][rust-pr-147274] ("Do not use dlltool to create DLL Import Libraries for Windows"),
   plus closed pull request #161050
-  ("Only use dlltool.exe on MinGW if -Cdlltool is passed", closed unmerged on 2026-10-02).
+  ("Only use dlltool.exe on MinGW if -Cdlltool is passed",
+  closed unmerged on 2026-10-02).
   The fix direction is already active upstream.
 - `gh search issues --repo nextest-rs/nextest "0xC0000135" --limit 10`
   returned only closed issues [#1493][nextest-issue-1493] and #362,
@@ -476,7 +508,8 @@ Searches run on 2026-12-23:
 2. Can upstream fix it?
    There is nothing to fix for this behavior;
    current rustc has open work to remove dlltool dependence,
-   and rebuilding nextest with a static CRT would be a build choice, not a bug fix.
+   and rebuilding nextest with a static CRT would be a build choice,
+   not a bug fix.
 3. Are they supporting this use case?
    rustc documents windows-gnu host tools only with a C toolchain installed;
    a bare guest without MinGW is outside that prerequisite.
