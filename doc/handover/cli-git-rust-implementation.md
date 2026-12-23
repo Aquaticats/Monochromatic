@@ -127,13 +127,17 @@ Still open:
   can it delete,
   overwrite or hide something a person wrote?
   No release before the first four are repaired:
-  - a file saved after its entry was compared and before the clone is unmounted is destroyed with the clone;
-    the cleanup of the comparison clone in between can take a minute;
+  - repaired on the branch:
+    a file saved after its entry was compared and before the clone is unmounted was destroyed with the clone.
+    A watch on every folder now lasts from before the comparison until after the unmount,
+    and any change keeps the tree;
   - a file or link named `.claude` or `.claude/cli-git-trash` is accepted without a look;
   - the mode,
     the owner and the attributes of a folder are not compared;
-  - mounting an unmounted clone hides files a person put into the empty slot,
-    and the message does not name them.
+  - repaired on the branch:
+    mounting an unmounted clone hid files a person had put into the empty slot.
+    The root handler's own sweep does the same;
+    its repair stands on `fix/git-policy-cli-a-mount-never-covers-files-in-the-slot` and comes with a later handler.
 
   After them,
   because they leave things behind and lose nothing:
@@ -148,7 +152,19 @@ Still open:
     so a kill there blocks every later comparison;
   - an add whose restore made or removed a folder is always kept;
   - when the root handler does not answer,
-    each Git command may wait again.
+    every Git command the wrapper forwards waits another 30 seconds,
+    `git status` too:
+    measured twice in a row on 2026-12-23 through the production seams.
+    The mount that times out leaves no record of a kept tree,
+    so nothing stops the next command.
+    This one is repaired before the release as well,
+    after the present writer of `add_proof_fresh_clone.rs`:
+    the unanswered proof is remembered beside `<slot>.kept-tree`,
+    the shortcut for a kept tree answers from it,
+    it goes with the add's other records
+    (also in the explicit removal,
+    which leaves four of them behind today),
+    and the handler is asked again once it has answered anything since.
 
   The review found no way for a destruction plan to reach a clone a person works in,
   and none for a killed command to make a later one destroy another worktree's clone.
@@ -164,15 +180,15 @@ Still open:
   Google Cloud holds its first image since 2026-12-23
   (its bake took 807 seconds;
   the one before it had started in a region without a way to the internet).
-  Left:
-  `feat/packages-use-the-dev-tools-an-mvm-image-brings` holds `main`,
-  its tests pass,
-  and GitHub checks it.
+  The rented jobs,
+  the ZFS guest recipe and `run-commit` use the tools an image brings,
+  on `main` since 2026-12-23.
   A rented check on Google Cloud without an image took 955 seconds,
   209 of them for the preparation;
   the second one,
   with the image,
   prepared its machine in 96 seconds.
+  Left:
   `feat/monorepo-task-core-exec-the-daily-update-renews-the-mvm-images` lets the daily update renew the images;
   it waits for `mvm update --only-what-changed`,
   because `mvm update` downloads over 7 GiB and installs Windows anew each time.

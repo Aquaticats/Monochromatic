@@ -172,10 +172,10 @@ and how each piece is shown to work.
   in after it,
   not on a public network,
   and not after `wfwc undo` or after deleting the rule.
-  Found on the way,
-  being mended on `fix/windows-firewall-name-waiting-services`:
-  for a program of the system account `wfwc open` said that nothing was waiting,
-  because an ordinary person may not ask Windows for the name of such a program.
+  A program that Windows runs in the background is named too,
+  with the service it belongs to,
+  because the service of `wfwc` may ask Windows for it and an ordinary person may not.
+  That nothing is waiting is said only when nothing is.
 - The commands are written on branch `feat/windows-firewall-commands` and ran on Windows Server 2025 in a raised console.
   They are being mended after looking at their pictures:
   they said "Done" while Windows Firewall was switched off,
@@ -284,17 +284,33 @@ and how each piece is shown to work.
   Found on 2026-12-23,
   when "It will be allowed again" stood there although Windows blocks by default.
   The accepted screens did not have to change for it.
-- Being built since 2026-12-23,
-  each on a branch of its own that starts from the joined one:
-  - `feat/windows-firewall-run-the-take-over`:
-    after a yes `wfwc` takes the older version's place,
-    with a line that counts on.
-    The offer before it is in the joined branch:
-    what is kept,
-    what is left alone,
-    how long it takes,
-    and one question.
-    Switching on the firewall keeps a question of its own.
+- After a yes `wfwc` takes the older version's place by itself,
+  with a line that counts on,
+  in the joined branch since 2026-12-23.
+  The offer before it says what is kept,
+  what is left alone and how long it takes,
+  and asks one question.
+  Switching on the firewall keeps a question of its own.
+  Windows asks for permission once.
+  The part with administrator rights starts only the service program the person saw,
+  which it knows by its SHA-256.
+  The service program says in a line of its own how it ended,
+  and `wfwc` calls an ending without that line unknown.
+  While the place is being taken,
+  the marker in the program folder holds another text than afterwards,
+  so a healthy `wfwc` starts no second program to look.
+- Being tried on Windows since 2026-12-23,
+  before anything goes into `main`:
+  taking over as a person meets it,
+  refused,
+  cut off and failing;
+  the first run with its questions and `wfwc undo`;
+  and visitors,
+  `wfwc doctor` and removal.
+- Being cleaned up since 2026-12-23,
+  each part on a branch of its own:
+  comments that say nothing about their line,
+  and one check for folders only administrators can write instead of two.
 - `wfwc rules` says why the taking over left an old rule alone,
   and `wfwc rules left alone` lists them all,
   grouped by reason.

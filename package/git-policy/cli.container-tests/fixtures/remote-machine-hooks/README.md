@@ -73,6 +73,16 @@ A rule matches when its program and every substring match its argument array.
 The first matching rule answers;
 no match answers status zero with empty streams.
 
+## What was edited and not recaptured
+
+On 2026-12-23 the expected prepare script files in `cases.json` were edited over the
+parsed JSON,
+not recaptured,
+to add the mvm dev-tools image marker lookup,
+per-tool link-or-install branches,
+shared Rust toolchain with per-account Cargo home,
+missing package check and one dev-tools log line.
+
 ## Terms covered
 
 The `native-rented-machine.unit.test.ts` terms covered here are `snapshotEntryNames`,

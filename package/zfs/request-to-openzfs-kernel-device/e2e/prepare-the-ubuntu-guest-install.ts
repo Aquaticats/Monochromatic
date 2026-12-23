@@ -9,6 +9,12 @@
  is `doc/troubleshooting/real-zfs-guest-recipe-cannot-prepare-on-beams-kernel-without-headers-or-btf.md`.
  */
 
+import {
+  DEV_TOOLS_ROOT,
+  devToolsLogLine,
+  devToolsMarkerLines,
+} from './dev-tools-marker-for-the-guest.ts';
+
 /**
  The Debian packages the guest needs: the build tools, `pahole`, `strace`, Git, and the kernel header build's own
  tools.
@@ -101,6 +107,10 @@ export interface UbuntuGuestInstallOptions {
    Seconds the OpenZFS download may take.
    */
   readonly downloadTimeoutSeconds: number;
+  /**
+   Folder the mvm dev-tools image keeps its tools in.
+   */
+  readonly devToolsRoot?: string;
 }
 
 /**
@@ -145,6 +155,7 @@ export function ubuntuGuestInstallLines({
   sysDirectory,
   downloadRetries,
   downloadTimeoutSeconds,
+  devToolsRoot = DEV_TOOLS_ROOT,
 }: UbuntuGuestInstallOptions,): readonly string[] {
   const packageWords = packages.join(' ',);
   const headersSourceMarker = `${rootDirectory}/zfs-kernel-headers-source`;
@@ -152,6 +163,7 @@ export function ubuntuGuestInstallLines({
   return [
     'set -eu',
     'export DEBIAN_FRONTEND=noninteractive',
+    ...devToolsMarkerLines({ root: devToolsRoot, }),
     // The image's own unattended upgrade starts at first boot and holds the dpkg lock for minutes; a guest created
     // minutes ago then fails every install with `Could not get lock /var/lib/dpkg/lock-frontend`.
     // The timers are masked as well as the services stopped: a timer that fires later would put a newer kernel on the
@@ -159,11 +171,26 @@ export function ubuntuGuestInstallLines({
     'systemctl mask --now unattended-upgrades.service apt-daily.service apt-daily-upgrade.service apt-daily.timer apt-daily-upgrade.timer 2>/dev/null || true',
     'timeout 600 sh -c \'while fuser /var/lib/dpkg/lock-frontend > /dev/null 2>&1; do sleep 2; done\'',
     `apt-get --option Acquire::Retries=2 update > ${prepareLog} 2>&1`,
+    "missing_packages=''",
+    `for package in ${packageWords}; do`,
+    '  if ! dpkg-query --list "$package" 2>/dev/null | grep --quiet \'^ii\'; then',
+    '    missing_packages="$missing_packages $package"',
+    '  fi',
+    'done',
+    'if test "$missing_packages" = \'\'; then',
+    '  dev_tools_record_used packages',
+    'else',
+    '  echo "zfs prepare: installing Ubuntu packages$missing_packages"',
+    '  dev_tools_record_installed "packages=$missing_packages"',
+    'fi',
     'KERNEL_RELEASE=$(uname --kernel-release)',
     'headers_package="linux-headers-$KERNEL_RELEASE"',
     'headers_installed=no',
-    'if apt-cache show "$headers_package" > /dev/null 2>&1; then',
-    `  if apt-get --option Acquire::Retries=2 --yes install ${packageWords} "$headers_package" >> ${prepareLog} 2>&1; then`,
+    'if dpkg-query --list "$headers_package" 2>/dev/null | grep --quiet \'^ii\'; then',
+    '  headers_installed=yes',
+    'fi',
+    'if test "$headers_installed" = no && apt-cache show "$headers_package" > /dev/null 2>&1; then',
+    `  if apt-get --option Acquire::Retries=2 --yes install $missing_packages "$headers_package" >> ${prepareLog} 2>&1; then`,
     '    headers_installed=yes',
     '    echo "zfs prepare: installed the Ubuntu headers package $headers_package"',
     '  else',
@@ -171,7 +198,9 @@ export function ubuntuGuestInstallLines({
     '  fi',
     'fi',
     'if test "$headers_installed" = no; then',
-    `  apt-get --option Acquire::Retries=2 --yes install ${packageWords} >> ${prepareLog} 2>&1`,
+    '  if test "$missing_packages" != \'\'; then',
+    `    apt-get --option Acquire::Retries=2 --yes install $missing_packages >> ${prepareLog} 2>&1`,
+    '  fi',
     'fi',
     `if test -d ${modulesDirectory}/$KERNEL_RELEASE/build; then`,
     `  printf '%s\\n' ubuntu > ${headersSourceMarker}`,
@@ -193,6 +222,7 @@ export function ubuntuGuestInstallLines({
     `tar --extract --gzip --file ${openZfsTarballPath} --directory ${rootDirectory}`,
     `mkdir --parents ${fixtureRoot}`,
     `chmod 0755 ${fixtureRoot}`,
+    devToolsLogLine('zfs prepare',),
     `tail --lines=30 ${prepareLog}`,
   ];
 }
