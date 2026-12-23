@@ -29,6 +29,7 @@ use truepeak_core::{
     KeystoreAnswer,
     PrivacyCacheLibrary,
     PrivacyCacheListed,
+    GainsOfTracksHeldInMemory,
     content_id,
 };
 /// Import the shared callback the actor uses to report keystore notice events.
@@ -49,6 +50,8 @@ use super::Upsert;
 use super::page_catalog::PageCatalog;
 /// Import the wide-page read-ahead state owned by this actor state.
 use super::read_ahead::ReadAheadState;
+/// Import the gain-table fill state owned by this actor state.
+use super::actor_gains::GainFillState;
 
 /// What:
 ///     `PendingInitialAsk` holds one running first quiet keystore call and the listing replies waiting on it.
@@ -132,6 +135,10 @@ pub(super) struct ActorState {
     pub(super) pages: PageCatalog,
     /// Wide-page read-ahead rows waiting for the actor's next turn.
     pub(super) read_ahead: ReadAheadState,
+    /// In-memory table of measured track gains whose single writer is this actor.
+    pub(super) gains: GainsOfTracksHeldInMemory,
+    /// Ordering and idle flags of the gain-table fill.
+    pub(super) gain_fill: GainFillState,
     /// Number of single-path `get_path` lookups served,
     /// for read-path tests.
     #[cfg(test)]
@@ -176,6 +183,7 @@ impl ActorState {
         retry_clock: RetryClock,
         events: KeystoreNoticeSink,
         wake: WakeSender,
+        gains: GainsOfTracksHeldInMemory,
     ) -> Self {
         return Self {
             library,
@@ -197,6 +205,8 @@ impl ActorState {
             events,
             pages: PageCatalog::new(),
             read_ahead: ReadAheadState::new(),
+            gains,
+            gain_fill: GainFillState::new(),
             #[cfg(test)]
             path_lookups: 0,
             #[cfg(test)]
@@ -426,6 +436,14 @@ impl ActorState {
         if let Err(error) = lib.save() {
             tracing::warn!(%error, "encrypted peak cache save failed");
         }
+        // What:     Ask for another idle preload because a save made the store the table's source again.
+        // Why:      The design calls Library::preload again at idle after a save so new records join the table.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.requestGainPreloadAfterSave();
+        // ```
+        self.request_gain_preload_after_save();
         self.dirty.clear();
         self.first_dirty = None;
         self.last_dirty = None;

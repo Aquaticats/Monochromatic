@@ -830,6 +830,40 @@ impl Queue {
     }
 
     /// What:
+    ///     `pub(crate) fn page_scope_paths(&self) -> Vec<PathBuf>` copies the track paths the displayed page holds.
+    /// Why:
+    ///     The controller tells the peak cache actor which tracks can start next,
+    ///     and the open page's paths belong in that order.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// pageScopePaths(): string[] { return this.pageScope.map((i) => this.tracks[i]).filter(Boolean); }
+    /// ```
+    pub(crate) fn page_scope_paths(&self) -> Vec<PathBuf> {
+        // What:     Map each in-range page-scope index to its track path.
+        // Why:      The actor fills the open page's gains before the rest of the library.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const paths: string[] = []; for (const index of this.pageScope) { const path = this.tracks[index]; if (path) paths.push(path); }
+        // ```
+        let mut paths: Vec<PathBuf> = Vec::with_capacity(self.page_scope.len());
+        for index in &self.page_scope {
+            if let Some(path) = self.tracks.get(*index) {
+                paths.push(path.clone());
+            }
+        }
+        // What:     Return the collected page paths. Tail expression.
+        // Why:      The caller passes them in the startable message.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return paths;
+        // ```
+        return paths;
+    }
+
+    /// What:
     ///      `pub fn play_index(&mut self, track: usize) -> Option<usize>` selects a
     ///           specific track (load-order index) as current,
     ///  switching the playback scope

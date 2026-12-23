@@ -50,6 +50,10 @@ pub(super) enum NextWork {
     },
     /// Resolve one planned read-ahead row when the queues are empty.
     ReadAhead,
+    /// Look up one bounded slice of the gain table's fill order.
+    GainFill,
+    /// Preload the cache's stat records for the gain table.
+    Preload,
     /// Flush unsaved writes at the save deadline.
     SaveTick,
     /// Ask the actor to poll a due keystore retry.
@@ -68,6 +72,8 @@ pub(super) fn next_work(
     save_deadline: Option<Instant>,
     retry_deadline: Option<Instant>,
     has_read_ahead: bool,
+    wants_gain_fill: bool,
+    wants_preload: bool,
 ) -> NextWork {
     // What:     Lock the shared queue state for one decision.
     // Why:      Reads and writes arrive from other threads through this mutex.
@@ -187,6 +193,26 @@ pub(super) fn next_work(
         // ```
         if has_read_ahead {
             return NextWork::ReadAhead;
+        }
+        // What:     Return one gain-table fill slice before read ahead so the table fills while the actor is idle.
+        // Why:      Other requests already ran first, so the slice yields the actor between slices.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (wantsGainFill) return { kind: "gainFill" };
+        // ```
+        if wants_gain_fill {
+            return NextWork::GainFill;
+        }
+        // What:     Return the idle preload after the startable gains are in and a first screen was looked up.
+        // Why:      The design places preload at idle between the startable fill and the rest of the library.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (wantsPreload) return { kind: "preload" };
+        // ```
+        if wants_preload {
+            return NextWork::Preload;
         }
         // What:     Wait for a wakeup up to the earlier of the save and retry deadlines.
         // Why:      The actor blocks when it has no queued or read-ahead work and wakes on time.

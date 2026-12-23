@@ -1,14 +1,13 @@
 //! Current-track true-peak swap strategy.
 //!
-//! Cache hits keep the old zero-delay path:
-//!  the measured gain is available before any samples are decoded.
-//!  Cache misses start a dedicated measurement thread for the current track,
-//!  immediately use the safe -1 dBTP ceiling gain,
-//!  and let the controller apply it on the next poll,
-//! so playback never waits for it.
-//!  If the measurement finishes later,
-//!  the controller swaps future decoded samples to the
-//! measured gain while already-buffered fallback samples drain unchanged.
+//! A track start reads its saved gain from the cache's in-memory table on the controller's thread and never
+//! waits for the cache actor.
+//! A table hit starts at that gain and asks for nothing more.
+//! A table miss starts at the safe -1 dBTP ceiling gain at once and starts a dedicated measurement thread for
+//! the current track.
+//! That thread asks the cache first and measures only when the cache has nothing;
+//! a gain that arrives later moves the playing level through `LateGainChange` by at most 1 dB per second,
+//! while already-buffered samples drain unchanged.
 
 /// What:
 ///      `use std::path::{Path, PathBuf};`.
@@ -349,42 +348,6 @@ impl PendingPeakMeasurement {
     }
 }
 
-/// A track that opened can use the cached decision immediately or play at the safe fallback gain
-/// while its measurement worker runs.
-pub(crate) enum TrackGainResolution {
-    /// The active source has decoded audio with a known gain and peak.
-    Ready(
-        /// The cached decision for the active track.
-        Decision,
-    ),
-    /// What:
-    ///      `Pending(PendingPeakMeasurement)` carries a measurement handle.
-    /// Why:
-    ///       Cache miss path can start with fallback while the worker decodes.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// { kind: "pending", pending }
-    /// ```
-    Pending(
-        /// What:
-        ///      Unnamed field `.0` of the `Pending` variant:
-        ///  a `PendingPeakMeasurement` handle (the sibling struct declared above,
-        ///  wrapping the channel receiver).
-        ///  Not a raw `Receiver`:
-        ///  the wrapper hides the mpsc error details behind the poll method.
-        /// Why:
-        ///       Lets the controller start with fallback gain while the worker decodes,
-        ///  then poll this handle for the measured gain.
-        ///
-        /// In TS you'd write (pseudocode):
-        /// ```ts
-        /// // the `pending: PendingPeakMeasurement` payload of { kind: "pending" }
-        /// ```
-        PendingPeakMeasurement,
-    ),
-}
-
 /// What:
 ///      `pub(crate) fn fallback_track_gain() -> f32`.
 ///  Return the temporary gain used while an uncached true peak is still measuring.
@@ -408,35 +371,24 @@ pub(crate) fn fallback_track_gain() -> f32 {
     return normalization_gain(1.0);
 }
 
-/// Resolve both the peak and the gain without a second lookup.
-pub(crate) fn cached_track_decision(
-    path: &Path,
-    cache: &CacheHandle,
-) -> Option<Decision> {
-    return cache.get_path(path);
-}
-
 /// What:
-///      `pub(crate) fn prepare_track_gain(...) -> TrackGainResolution`.
-///  Prepare the loaded track's gain with the swap strategy.
+///      `pub(crate) fn prepare_track_gain(...) -> PendingPeakMeasurement`.
+///  Start the current track's measurement worker and hand back its pending handle.
 /// Why:
-///       A cache hit returns exact gain now;
-///  a miss starts measurement and lets playback begin at once with the fallback gain until the result lands.
+///       The controller already read the in-memory table on its own thread;
+///  this spawns the worker for a miss,
+///  and the worker asks the cache before it measures.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function prepareTrackGain(path: string, cache: CacheHandle, generation: number): TrackGainResolution { ... }
+/// function prepareTrackGain(path: string, cache: CacheHandle, generation: number, worker: WorkerRef): PendingPeakMeasurement { ... }
 /// ```
 pub(crate) fn prepare_track_gain(
     path: &Path,
     cache: &CacheHandle,
     generation: u64,
     worker: thread::Thread,
-) -> TrackGainResolution {
-    if let Some(decision) = cached_track_decision(path, cache) {
-        return TrackGainResolution::Ready(decision);
-    }
-
+) -> PendingPeakMeasurement {
     // What:     `let fingerprint = peakcache::fingerprint(path);`. Compute the key
     //           once more for the worker. It may be `None`; measurement can still
     //           run, but caching will be skipped.
@@ -464,15 +416,14 @@ pub(crate) fn prepare_track_gain(
         generation,
         worker,
     );
-    // What:     `TrackGainResolution::Pending(pending)`. Wrap the pending handle.
-    //           Tail expression returns it.
-    // Why:      The controller stores this and uses fallback gain until a result arrives.
+    // What:     Return the pending handle. Tail expression.
+    // Why:      The controller stores it and polls for the measured gain without waiting.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return { kind: "pending", pending };
+    // return pending;
     // ```
-    return TrackGainResolution::Pending(pending);
+    return pending;
 }
 
 /// What:
@@ -512,16 +463,34 @@ fn spawn_current_track_measurement(
     // startWorker(() => { /* measure, cache, send */ });
     // ```
     thread::spawn(move || {
-        // What:     `if let Some(decision) = measure_and_store_gain(&path, &cache, fingerprint) { ... }`.
-        //           Measure the track, store it when possible, and continue only on
-        //           success. `&path` and `&cache` lend the owned worker values.
-        // Why:      A decode failure closes the channel, leaving fallback gain active.
+        // What:     Ask the cache first for this track's saved decision.
+        // Why:      The controller's thread never waits for the actor, so the worker asks it off that thread;
+        //           a cached answer skips the whole-file measurement.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const decision = measureAndStoreGain(path, cache, fingerprint); if (decision != null) { ... }
+        // const cached = cache.getPath(path);
         // ```
-        if let Some(decision) = measure_and_store_gain(&path, &cache, fingerprint) {
+        let cached: Option<Decision> = cache.get_path(&path);
+        // What:     Use the cached decision when there is one, otherwise measure and store the track.
+        // Why:      A decode failure closes the channel, leaving the fallback gain active.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const decision = cached ?? measureAndStoreGain(path, cache, fingerprint);
+        // ```
+        let decision: Option<Decision> = match cached {
+            Some(decision) => Some(decision),
+            None => measure_and_store_gain(&path, &cache, fingerprint),
+        };
+        // What:     Send the result when a decision exists.
+        // Why:      The engine polls the pending handle for this gain.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (decision) sender.send({ fingerprint, generation, gain: decision.gain, path, decision });
+        // ```
+        if let Some(decision) = decision {
             // What:     `let _ = sender.send(PeakGainResult { generation, gain: decision.gain, path, decision });`.
             //           Send the result; `let _ =` discards the error if the controller
             //           already moved to another track and dropped the receiver.

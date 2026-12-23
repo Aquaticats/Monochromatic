@@ -239,7 +239,7 @@ impl Controller {
             );
             return false;
         }
-        self.prepare_peak_for_path(&path);
+        self.prepare_peak_for_path(&path, spec);
         self.source = Some(source);
         self.spec = Some(spec);
         self.clock.mark_boundary();
@@ -291,6 +291,14 @@ impl Controller {
         tracing::info!(path = %staged.path.display(), "the next track is audible now");
         self.clock.cross_boundary();
         self.emit_now_playing(&staged.path, staged.spec.duration_secs);
+        // What:     Tell the actor which tracks can now start next after the hand-over moved the current track.
+        // Why:      The table keeps the newly playing folder and page ahead of the rest of the library.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.tellStartableTracks();
+        // ```
+        self.tell_startable_tracks();
         return true;
     }
 
@@ -324,7 +332,7 @@ impl Controller {
             }
         };
         tracing::info!(path = %path.display(), "seek while the next track was staged; back to the audible track");
-        self.prepare_peak_for_path(&path);
+        self.prepare_peak_for_path(&path, staged.previous_spec);
         self.source = Some(source);
         self.spec = Some(staged.previous_spec);
         return true;

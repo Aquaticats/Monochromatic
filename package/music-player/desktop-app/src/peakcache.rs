@@ -208,3 +208,8 @@ mod page_tests;
 #[cfg(test)]
 #[path = "peakcache_keystore_retry_tests.rs"]
 mod keystore_retry_tests;
+
+/// Actor-level tests for the in-memory gain table.
+#[cfg(test)]
+#[path = "gain_table_tests.rs"]
+mod gain_table_tests;

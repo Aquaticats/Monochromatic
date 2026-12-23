@@ -76,6 +76,18 @@ pub(crate) enum Read {
         /// Paths whose current metadata should replace their catalog listing.
         paths: Vec<PathBuf>,
     },
+    /// Replace the tracks that can start next and queue their gain-table fill.
+    SetStartableTracks {
+        /// The saved or playing track,
+        /// or `None` when no track is selected.
+        saved: Option<PathBuf>,
+        /// Tracks of the folder playback walks now.
+        folder: Vec<PathBuf>,
+        /// Tracks on the open page.
+        page: Vec<PathBuf>,
+        /// Visible search-result tracks.
+        search: Vec<PathBuf>,
+    },
     /// Look up a page's rows as one view using its full-listing clusters.
     LookupPage {
         /// Paths whose cached decisions are requested,
@@ -171,5 +183,15 @@ pub(crate) enum Read {
         entered: SyncSender<()>,
         /// Channel whose message or close ends the hold.
         release: std::sync::mpsc::Receiver<()>,
+    },
+    #[cfg(test)]
+    /// Store one test-seeded gain in the actor's table and reply once it is visible.
+    SeedGainForTest {
+        /// Path whose gain is seeded.
+        path: PathBuf,
+        /// Linear gain stored for the path.
+        gain: f32,
+        /// One-shot channel answered after the table write.
+        reply: SyncSender<()>,
     },
 }

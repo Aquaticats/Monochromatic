@@ -70,6 +70,25 @@ impl ActorState {
         &mut self,
         chunks: Vec<crate::peakcache::pages::PageListingChunk>,
     ) {
+        // What:     Drop the table entry of every listed path whose fresh listening differs from the catalog's row.
+        // Why:      A replaced file must miss the table instead of answering with the old file's gain.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const chunk of chunks) for (const row of chunk.rows) {
+        //   const old = this.pages.listedOfPath(row.path);
+        //   if (old && (old.size !== row.listed.size || old.mtimeNs !== row.listed.mtimeNs)) this.forgetGain(row.path);
+        // }
+        // ```
+        for chunk in &chunks {
+            for row in &chunk.rows {
+                if let Some(old) = self.pages.listed_of_path(&row.path)
+                    && (old.size != row.listed.size || old.mtime_ns != row.listed.mtime_ns)
+                {
+                    self.forget_gain(&row.path);
+                }
+            }
+        }
         self.pages.add_chunks(chunks);
     }
 
@@ -101,6 +120,26 @@ impl ActorState {
         &mut self,
         path: &Path,
     ) -> Option<PrivacyCacheListed> {
+        return self
+            .fresh_listing_and_update_changed(path)
+            .map(|(listed, _changed)| return listed);
+    }
+
+    /// What:
+    ///     `pub(super) fn fresh_listing_and_update_changed(&mut self, path)` returns the fresh listing and whether it
+    ///     differs from the catalog row or the file disappeared.
+    /// Why:
+    ///     A watcher refresh must drop the gain-table entry of a replaced or removed file,
+    ///     which needs the change flag beside the listing.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// freshListingAndUpdateChanged(path: string): { listed: PrivacyCacheListed; changed: boolean } | null
+    /// ```
+    pub(super) fn fresh_listing_and_update_changed(
+        &mut self,
+        path: &Path,
+    ) -> Option<(PrivacyCacheListed, bool)> {
         // What:     Read the current file's size, modified time and optional birth time from disk.
         // Why:      The scan listing may predate a replacement, and the fresh stat is what the row must use now.
         //
@@ -117,7 +156,7 @@ impl ActorState {
         // const slot = this.pages.rowOfPath(path);
         // ```
         let Some((page_slot, row_index)) = self.pages.row_of_path(path) else {
-            return Some(fresh);
+            return Some((fresh, false));
         };
         // What:     Compare the old row's size and modified time with the fresh stat.
         // Why:      Unchanged rows keep their cached page clusters; a changed row replaces its listing and invalidates them.
@@ -129,19 +168,20 @@ impl ActorState {
         // ```
         let old_size: u64 = self.pages.page(page_slot).rows[row_index].listed.size;
         let old_mtime: i128 = self.pages.page(page_slot).rows[row_index].listed.mtime_ns;
-        if old_size != fresh.size || old_mtime != fresh.mtime_ns {
+        let changed: bool = old_size != fresh.size || old_mtime != fresh.mtime_ns;
+        if changed {
             let page = self.pages.page_mut(page_slot);
             page.rows[row_index].listed = fresh.clone();
             page.clusters_computed = false;
         }
-        // What:     Return the fresh listing. Tail expression.
-        // Why:      The caller writes the stat and name records under this exact listing.
+        // What:     Return the fresh listing and the change flag. Tail expression.
+        // Why:      The caller writes the stat and name records under this exact listing and knows whether to drop a gain.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return fresh;
+        // return { listed: fresh, changed };
         // ```
-        return Some(fresh);
+        return Some((fresh, changed));
     }
 
     /// What:
@@ -166,7 +206,11 @@ impl ActorState {
         // for (const path of paths) this.freshListingAndUpdate(path);
         // ```
         for path in paths {
-            let _ = self.fresh_listing_and_update(path);
+            match self.fresh_listing_and_update_changed(path) {
+                Some((_listed, true)) => self.forget_gain(path),
+                None => self.forget_gain(path),
+                Some((_listed, false)) => {}
+            }
         }
     }
 
@@ -263,6 +307,14 @@ impl ActorState {
     ) -> PageLookup {
         if screen {
             self.read_ahead.clear_pending();
+            // What:     Remember that the first screen was looked up.
+            // Why:      The idle preload of the cache records waits for that screen in the design's fill order.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // this.gainFill.firstScreenSeen = true;
+            // ```
+            self.gain_fill.first_screen_seen = true;
         }
         #[cfg(test)]
         if screen {
@@ -351,6 +403,14 @@ impl ActorState {
             });
         }
         if pending.is_empty() {
+            // What:     Record the decisions answered from the dirty overlay or drop entries for vanished files.
+            // Why:      Every page lookup fills the table so later starts read their gains from memory.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // this.recordLookupDecisions(paths, decisions, cacheAvailable);
+            // ```
+            self.record_lookup_decisions(paths, &decisions, cache_available);
             return PageLookup {
                 decisions,
                 whole_page: false,
@@ -374,6 +434,14 @@ impl ActorState {
         }
         let unlock_paths: Arc<[PathBuf]> = Arc::from(unlock_path_vec);
         if !self.ensure_unlocked(&unlock_paths, &unlock_listed) {
+            // What:     Clear the table because the cache is locked and answered no decision.
+            // Why:      A locked cache leaves the table empty and never records an unmeasured answer.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // this.recordLookupDecisions(paths, decisions, false);
+            // ```
+            self.record_lookup_decisions(paths, &decisions, false);
             return PageLookup {
                 decisions,
                 whole_page: false,
@@ -531,6 +599,14 @@ impl ActorState {
         if screen {
             self.read_ahead.set_pending(planned_steps);
         }
+        // What:     Mirror this lookup's decisions into the gain table, dropping entries for paths with no decision.
+        // Why:      The sweep already reads every page, so recording here fills the table without a second read.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.recordLookupDecisions(paths, decisions, cacheAvailable);
+        // ```
+        self.record_lookup_decisions(paths, &decisions, cache_available);
         return PageLookup {
             decisions,
             whole_page,

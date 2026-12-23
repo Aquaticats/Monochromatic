@@ -110,6 +110,43 @@ pub(crate) struct PendingVisibleLookup {
 /// forwarding sweep reports and refreshing measures when files change.
 impl Controller {
     /// What:
+    ///     `pub(crate) fn tell_startable_tracks(&self)` sends the actor the tracks that can start next in the
+    ///     design's fill order without waiting for an answer.
+    /// Why:
+    ///     The actor keeps those gains at the table's bound and fills them before the rest of the library;
+    ///     the controller's thread must not wait for that message.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// tellStartableTracks(): void {
+    ///   const saved = this.queue.currentPath();
+    ///   const page = this.queue.pageScopePaths();
+    ///   this.peaks.setStartableTracks(saved, page, page, this.visiblePaths);
+    /// }
+    /// ```
+    pub(crate) fn tell_startable_tracks(&self) {
+        // What:     Read the current track and the open page's paths on this thread.
+        // Why:      The saved track, the folder being played and the open page are the first startable groups.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const saved = this.queue.currentPath();
+        // const page = this.queue.pageScopePaths();
+        // ```
+        let saved = self.queue.current_path();
+        let page = self.queue.page_scope_paths();
+        // What:     Queue the fire-and-forget startable-tracks message with the visible rows as the search group.
+        // Why:      No reply channel exists, so a busy cache actor never blocks this thread.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.peaks.setStartableTracks(saved, page, page, this.visiblePaths);
+        // ```
+        self.peaks
+            .set_startable_tracks(saved.map(|path| path.as_path()), &page, &page, &self.visible_paths);
+    }
+
+    /// What:
     ///     `pub(crate) fn lookup_visible_tracks(&mut self, indices: &[usize])` asks for the visible page rows' cached
     ///     measures and returns at once;
     ///     the answer arrives through the controller's loop.
@@ -166,8 +203,26 @@ impl Controller {
             // this.queuedVisibleLookup = null; return;
             // ```
             self.queued_visible_lookup = None;
+            self.visible_paths = Vec::new();
+            self.tell_startable_tracks();
             return;
         }
+        // What:     Remember the visible rows the player last asked for as its visible search-result group.
+        // Why:      The actor fills those gains first, and they are the tracks a person can start next from the screen.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.visiblePaths = paths.slice();
+        // ```
+        self.visible_paths = paths.clone();
+        // What:     Tell the actor the new startable order without waiting.
+        // Why:      The visible group changed, so the table refills it first.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.tellStartableTracks();
+        // ```
+        self.tell_startable_tracks();
         // What:     Build the request that names its lookup order and row paths.
         // Why:      The answer is checked against the newest identifier before it fills rows.
         //

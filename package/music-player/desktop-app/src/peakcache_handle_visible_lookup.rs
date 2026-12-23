@@ -117,4 +117,50 @@ impl CacheHandle {
         // ```
         return release_tx;
     }
+
+    /// What:
+    ///     `pub(crate) fn seed_gain_for_test(&self, path, gain)` stores one gain in the actor's in-memory table
+    ///     and waits for that write, so a test can start a track that already has its table entry.
+    /// Why:
+    ///     Controller tests of a measured start need a table gain without running the whole fill path.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// seedGainForTest(path: string, gain: number): void {
+    ///   const [replyTx, replyRx] = oneShot();
+    ///   this.readTx.send({ kind: "seedGainForTest", path, gain, reply: replyTx });
+    ///   replyRx.receive();
+    /// }
+    /// ```
+    #[cfg(test)]
+    pub(crate) fn seed_gain_for_test(
+        &self,
+        path: &PathBuf,
+        gain: f32,
+    ) {
+        // What:     Create the one-shot reply channel and queue the seed request.
+        // Why:      Waiting for the reply proves the table already answers this gain.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [replyTx, replyRx] = oneShot();
+        // this.readTx.send({ kind: "seedGainForTest", path, gain, reply: replyTx });
+        // ```
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        if !self.read_tx.send(Read::SeedGainForTest {
+            path: path.clone(),
+            gain,
+            reply: reply_tx,
+        }) {
+            return;
+        }
+        // What:     Wait for the actor's reply before returning.
+        // Why:      The next table read in the test must see the seeded gain.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // replyRx.receive();
+        // ```
+        let _ = reply_rx.recv();
+    }
 }

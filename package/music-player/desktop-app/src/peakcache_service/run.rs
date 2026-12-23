@@ -10,6 +10,7 @@ use std::sync::Arc;
 /// and budget types shared with `truepeak-core`.
 use truepeak_core::{
     CacheIdentity,
+    GainsOfTracksHeldInMemory,
     PrivacyCacheLibrary,
     cache_budget,
 };
@@ -77,6 +78,7 @@ pub(super) fn run(
     retry_clock: RetryClock,
     shared: Arc<SharedQueues>,
     events: KeystoreNoticeSink,
+    gains: GainsOfTracksHeldInMemory,
 ) {
     let identity = crate::peakcache::cache_identity();
     let library = open_library(root, cleanup_legacy, identity);
@@ -89,6 +91,7 @@ pub(super) fn run(
         retry_clock,
         events,
         wake,
+        gains,
     );
     tracing::info!(degraded, "encrypted peak cache actor started");
     loop {
@@ -100,6 +103,8 @@ pub(super) fn run(
             save_deadline,
             retry_deadline,
             actor.read_ahead_wants_work(),
+            actor.gain_fill_wants_work(),
+            actor.preload_wants_work(),
         ) {
             NextWork::Read(request) => match request {
                 Read::GetPath {
@@ -133,6 +138,12 @@ pub(super) fn run(
                 Read::RefreshListings {
                     paths,
                 } => actor.refresh_listings(&paths),
+                Read::SetStartableTracks {
+                    saved,
+                    folder,
+                    page,
+                    search,
+                } => actor.set_startable_tracks(saved, folder, page, search),
                 Read::LookupPage {
                     paths,
                     reply,
@@ -186,6 +197,15 @@ pub(super) fn run(
                     let _ = entered.send(());
                     let _ = release.recv();
                 }
+                #[cfg(test)]
+                Read::SeedGainForTest {
+                    path,
+                    gain,
+                    reply,
+                } => {
+                    actor.record_measured_gain(&path, gain);
+                    let _ = reply.send(());
+                }
                 Read::SealSelected {
                     plaintext,
                     reply,
@@ -229,6 +249,8 @@ pub(super) fn run(
             NextWork::ReadAhead => {
                 let _ = actor.run_read_ahead_step();
             }
+            NextWork::GainFill => actor.run_gain_fill_slice(),
+            NextWork::Preload => actor.run_gain_preload(),
             NextWork::WriteBatch(batch) => actor.put_batch(batch),
             #[cfg(test)]
             NextWork::FlushBarrier {

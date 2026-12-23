@@ -621,7 +621,7 @@ impl Controller {
         // ```ts
         // this.preparePeakForPath(path);
         // ```
-        self.prepare_peak_for_path(path);
+        self.prepare_peak_for_path(path, spec);
 
         // What:     `self.configure_output(spec);`. Point the output at this track's format
         //           when an output exists.
