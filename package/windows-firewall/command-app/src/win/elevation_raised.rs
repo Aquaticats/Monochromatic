@@ -47,7 +47,8 @@ use crate::environment::{
 };
 /// What:
 ///     `crate::setup_run::{ SetupProgressEvent, SetupRunFailure, SetupRunResult, takeover_result_from_failure }`
-///     are the worker's progress, failure and success values and the mapper to a raised take-over result.
+///     are the worker's progress,
+///     failure and success values and the mapper to a raised take-over result.
 /// Why:
 ///     The setup worker forwards progress and maps failure endings and a put-back ending for the console.
 ///

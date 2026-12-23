@@ -256,7 +256,7 @@ use wfwc_windows_access::FirewallRule;
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type TakeoverOutcome = { kind: 'done'; plan: TakeoverPlan }
-///   | { kind: 'declined' } | { kind: 'rolled_back'; plan: TakeoverPlan };
+///   | { kind: 'declined' } | { kind: 'rolled_back'; plan: TakeoverPlan; old_service_was_running: boolean };
 /// ```
 pub enum TakeoverOutcome {
     /// Takeover completed and the new service runs.
@@ -267,8 +267,11 @@ pub enum TakeoverOutcome {
     /// The person did not type y;
     /// nothing changed.
     Declined,
-    /// A resumed rollback completed and the old service runs again.
-    RolledBack,
+    /// A resumed rollback completed and reports whether the old service ran before the take-over.
+    RolledBack {
+        /// Whether the old service ran before the take-over.
+        old_service_was_running: bool,
+    },
 }
 
 /// What:
@@ -351,10 +354,17 @@ fn resume_forward(
     pause_at_phase: Option<TakeoverPhase>,
     progress: &mut dyn FnMut(&'static str, usize, usize),
 ) -> Result<(), String> {
+    // `rules_step_reported` remembers that step 4 was printed before its rule counts.
+    let mut rules_step_reported: bool = false;
     loop {
         maybe_pause(pause_at_phase, journal.phase);
         let current_phase: TakeoverPhase = journal.phase;
-        progress(current_phase.name(), phase_step(current_phase), 8);
+        if current_phase != TakeoverPhase::RulesApplied || !rules_step_reported {
+            progress(current_phase.name(), phase_step(current_phase), 8);
+        }
+        if current_phase == TakeoverPhase::RulesApplied {
+            rules_step_reported = true;
+        }
         let managed_phase: bool = matches!(
             current_phase,
             TakeoverPhase::Stopped
@@ -409,6 +419,10 @@ fn resume_forward(
                 write_journal(journal_path, journal)?;
             }
             TakeoverPhase::Stopped => {
+                if !rules_step_reported {
+                    progress("rules_applied", phase_step(TakeoverPhase::RulesApplied), 8);
+                    rules_step_reported = true;
+                }
                 let removed: Vec<FirewallRule> = old_removed_rules(journal);
                 apply_takeover_rules(
                     journal.new_state.wanted_rules.as_slice(),
@@ -490,6 +504,8 @@ fn resume_forward(
                 }
                 journal.phase = TakeoverPhase::Done;
                 write_journal(journal_path, journal)?;
+                // The test hook stops between the done record and the final marker.
+                maybe_pause(pause_at_phase, TakeoverPhase::Done);
                 write_final_layout_marker(programs.as_path())?;
                 return Ok(());
             }

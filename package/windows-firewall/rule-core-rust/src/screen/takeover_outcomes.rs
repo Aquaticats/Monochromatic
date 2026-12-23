@@ -28,7 +28,8 @@ use super::question::takeover_put_back_question;
 /// What:
 ///     `crate::screen::takeover_refusals::warning_line` builds one warning-styled heading line.
 /// Why:
-///     Failure, cut-off and not-built screens in this file start with one warning line,
+///     Failure,
+///     cut-off and not-built screens in this file start with one warning line,
 ///     so their first word carries the warning emphasis.
 ///
 /// In TS you'd write (pseudocode):
@@ -197,6 +198,23 @@ pub fn takeover_declined_screen() -> Screen {
 }
 
 /// What:
+///     `setup_still_working_screen` says a quiet first setup is still setting wfwc up.
+/// Why:
+///     Taking over belongs only to an older version;
+///     a PC without one says what setup itself is doing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function setupStillWorkingScreen(): Screen {
+///   return oneLineScreen("  Still setting up wfwc ...");
+/// }
+/// ```
+pub fn setup_still_working_screen() -> Screen {
+    let lines: Vec<Line> = Vec::from([Line::plain("  Still setting up wfwc ...")]);
+    return Screen::new(lines, None);
+}
+
+/// What:
 ///     `takeover_doctor_unreadable_reason` is the doctor check's reason when the plan cannot be read.
 /// Why:
 ///     Doctor tells in plain words that the older version could not be read,
@@ -209,6 +227,32 @@ pub fn takeover_declined_screen() -> Screen {
 pub fn takeover_doctor_unreadable_reason() -> String {
     // `.to_string()` copies the borrowed message into the owned `String` the signature returns.
     return "what the older wfwc keeps could not be read".to_string();
+}
+
+/// What:
+///     `takeover_untouched_doctor_reason` is the doctor check's reason for an older wfwc not taken over.
+/// Why:
+///     Doctor names the untouched older version as the one cause and leaves dependent checks unchecked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeoverUntouchedDoctorReason(): string
+/// ```
+pub fn takeover_untouched_doctor_reason() -> String {
+    return "an older wfwc is still installed".to_string();
+}
+
+/// What:
+///     `takeover_untouched_doctor_detail` tells what to do for an untouched older wfwc.
+/// Why:
+///     Doctor's explanatory line names running wfwc to take its place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeoverUntouchedDoctorDetail(): string
+/// ```
+pub fn takeover_untouched_doctor_detail() -> String {
+    return "Run wfwc to take its place.".to_string();
 }
 
 /// What:

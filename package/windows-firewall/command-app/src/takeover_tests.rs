@@ -177,9 +177,17 @@ fn every_command_offers_once_with_the_plan_numbers() {
 fn doctor_never_offers_the_takeover() {
     let mut env = older_env(sample_plan());
     let (code, output) = run_words(&mut env, &["doctor"]);
-    assert_ne!(code, 2, "doctor ran: {output}");
-    assert!(!output.contains("take its place"), "output: {output}");
-    assert!(!output.contains("Type y"));
+    assert_eq!(code, 1, "doctor ran: {output}");
+    assert!(
+        output.contains("Older wfwc: an older wfwc is still installed"),
+        "output: {output}"
+    );
+    assert!(
+        output.contains("Run wfwc to take its place."),
+        "output: {output}"
+    );
+    assert!(!output.contains("wfwc will:"), "output: {output}");
+    assert!(!output.contains("Type y"), "output: {output}");
 }
 
 #[test]
@@ -220,6 +228,7 @@ fn yes_records_the_seen_plan_and_continues_with_what_was_typed() {
                 unreadable: Vec::new(),
                 folders: 49,
                 folder_answers: 46,
+                folders_kept: 3,
                 single_programs: 6,
                 programs: 1856,
                 old_rules: 2009,
@@ -240,7 +249,8 @@ fn yes_records_the_seen_plan_and_continues_with_what_was_typed() {
         "output: {output}"
     );
     assert!(
-        collapse(&output).contains("Left alone: 153 rules it cannot take over, as they were."),
+        collapse(&output)
+            .contains("Left alone: 3 folders and 153 rules it cannot take over, as they were."),
         "output: {output}"
     );
     assert!(
@@ -269,6 +279,7 @@ fn setup_plan_for_older_holds_the_step_the_person_saw() {
         unreadable: Vec::new(),
         folders: 49,
         folder_answers: 46,
+        folders_kept: 3,
         single_programs: 6,
         programs: 1856,
         old_rules: 2009,
@@ -491,6 +502,7 @@ fn raised_setup_accepts_and_checks_the_takeover_plan() {
         unreadable: Vec::new(),
         folders: 49,
         folder_answers: 46,
+        folders_kept: 3,
         single_programs: 6,
         programs: 1856,
         old_rules: 2009,
@@ -764,6 +776,7 @@ fn plan_matches_seen_only_when_every_kept_number_is_the_same() {
         unreadable: Vec::new(),
         folders: 49,
         folder_answers: 46,
+        folders_kept: 3,
         single_programs: 6,
         programs: 1856,
         old_rules: 2009,
@@ -773,6 +786,12 @@ fn plan_matches_seen_only_when_every_kept_number_is_the_same() {
     let mut changed = offer.clone();
     changed.folder_answers = 45;
     assert!(!crate::takeover_plan::plan_matches_seen(&offer, &changed));
+    let mut kept_folders_changed = offer.clone();
+    kept_folders_changed.folders_kept = 2;
+    assert!(!crate::takeover_plan::plan_matches_seen(
+        &offer,
+        &kept_folders_changed
+    ));
     let mut half = offer.clone();
     half.half_done = true;
     assert!(!crate::takeover_plan::plan_matches_seen(&offer, &half));
@@ -948,9 +967,9 @@ fn put_back_yes_finishes_then_makes_the_ordinary_offer() {
     assert!(!output.contains("takeover-rollback"), "output: {output}");
 }
 
-/// A put-back success uses the looked-up state and never claims the older version runs when it does not.
+/// A put-back success when the old service was stopped names it stopped as before.
 #[test]
-fn put_back_success_screen_names_a_not_running_older_version() {
+fn put_back_success_screen_names_a_stopped_older_version() {
     let mut plan: TakeoverPlan = sample_plan();
     plan.rolling_back = true;
     let mut env = older_env(plan).with_inputs(&["y", ""]);
@@ -965,13 +984,43 @@ fn put_back_success_screen_names_a_not_running_older_version() {
         "output: {output}"
     );
     assert!(
-        collapsed.contains("The older version is not running again."),
+        collapsed.contains("The older version is stopped, as it was before the take-over."),
         "output: {output}"
     );
     assert!(
         !collapsed.to_lowercase().contains("failed"),
         "no failure: {output}"
     );
+}
+
+/// A put-back that leaves the older version unlike before is a failure screen.
+#[test]
+fn put_back_failure_screen_says_what_is_so_and_what_to_do() {
+    let mut plan: TakeoverPlan = sample_plan();
+    plan.rolling_back = true;
+    let mut env = older_env(plan).with_inputs(&["y"]);
+    env.setup_outcome = SetupOutcome::TakeoverPutBackFailed {
+        older: OlderVersionState::RunningAgain,
+        old_was_running: false,
+    };
+    let (code, output) = run_words(&mut env, &["rules"]);
+    assert_eq!(code, 1, "output: {output}");
+    let collapsed: String = collapse(&output);
+    assert!(
+        collapsed.contains("Putting the older version back failed."),
+        "output: {output}"
+    );
+    assert!(
+        collapsed.contains(
+            "The older version is running again, but it was stopped before the take-over."
+        ),
+        "output: {output}"
+    );
+    assert!(
+        collapsed.contains("Type wfwc again to check what is left and go on."),
+        "output: {output}"
+    );
+    assert!(!collapsed.contains("wfwc now asks"), "output: {output}");
 }
 
 /// Declining the put-back leaves the older version still being put back.

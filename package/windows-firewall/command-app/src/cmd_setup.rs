@@ -134,6 +134,7 @@ use wfwc_rule_core::screen::{
     takeover_interrupted_screen,
     takeover_plan_changed_screen,
     takeover_put_back_done_screen,
+    takeover_put_back_failed_screen,
     takeover_run_failed_screen,
     takeover_service_changed_screen,
     takeover_unknown_ending_screen,
@@ -444,6 +445,16 @@ pub(crate) fn perform_and_report(
             let screen: Screen = takeover_put_back_done_screen(older);
             show_screen(env, &screen);
             return SetupOffer::Continue;
+        }
+        SetupOutcome::TakeoverPutBackFailed {
+            older,
+            old_was_running,
+        } => {
+            let screen: Screen = takeover_put_back_failed_screen(older, old_was_running);
+            show_screen(env, &screen);
+            return SetupOffer::Exit {
+                code: 1,
+            };
         }
         SetupOutcome::TakeoverFailed {
             report,

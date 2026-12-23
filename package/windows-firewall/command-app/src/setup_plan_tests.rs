@@ -131,6 +131,7 @@ fn putting_back_plans_only_the_put_back_step() {
         unreadable: Vec::new(),
         folders: 49,
         folder_answers: 46,
+        folders_kept: 3,
         single_programs: 6,
         programs: 1856,
         old_rules: 2009,

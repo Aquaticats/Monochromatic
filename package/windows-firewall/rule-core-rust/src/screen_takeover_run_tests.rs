@@ -52,6 +52,7 @@ fn plan_before() -> OlderTakeover {
         unreadable: Vec::new(),
         folders: 49,
         folder_answers: 46,
+        folders_kept: 3,
         single_programs: 6,
         programs: 1856,
         old_rules: 2009,
@@ -205,17 +206,42 @@ fn put_back_done_screen_names_the_looked_up_state() {
         &screen,
         "Taking the older version's place, after putting the older version back",
     );
-    let not_running: String = rendered_block(&takeover_put_back_done_screen(
-        OlderVersionState::NotRunning,
-    ));
-    assert!(
-        not_running.contains("The older version is not running again."),
-        "{not_running}"
+    let stopped: Screen = takeover_put_back_done_screen(OlderVersionState::NotRunning);
+    assert_screen_matches_section(
+        &stopped,
+        "Taking the older version's place, after putting the older version back when it was stopped",
     );
-    assert!(
-        !not_running.to_lowercase().contains("failed"),
-        "{not_running}"
+    let failed_running: Screen =
+        takeover_put_back_failed_screen(OlderVersionState::NotRunning, true);
+    assert_screen_matches_section(
+        &failed_running,
+        "Taking the older version's place, put back failed and older not running",
     );
+    let failed_stopped: Screen =
+        takeover_put_back_failed_screen(OlderVersionState::RunningAgain, false);
+    assert_screen_matches_section(
+        &failed_stopped,
+        "Taking the older version's place, put back failed and older was stopped",
+    );
+    let failed_other: Screen =
+        takeover_put_back_failed_screen(OlderVersionState::AnotherProgram, true);
+    assert_screen_matches_section(
+        &failed_other,
+        "Taking the older version's place, put back failed and another program runs",
+    );
+    let failed_unknown: Screen =
+        takeover_put_back_failed_screen(OlderVersionState::CouldNotCheck, false);
+    assert_screen_matches_section(
+        &failed_unknown,
+        "Taking the older version's place, put back failed and service could not be checked",
+    );
+}
+
+/// A first setup heartbeat says it is setting up,
+/// not taking an older version's place.
+#[test]
+fn setup_still_working_names_setup() {
+    assert_screen_matches_section(&setup_still_working_screen(), "Setup, still working");
 }
 
 /// A setup step run during take-over reuses the setup step label.

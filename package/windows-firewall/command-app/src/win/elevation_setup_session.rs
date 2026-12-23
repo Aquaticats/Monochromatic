@@ -156,8 +156,10 @@ pub fn launch_setup_session(steps: &[wfwc_rule_core::screen::SetupStep]) -> Setu
     // `TakeoverProgressView` chooses in-place terminal lines or plain script lines and names the put-back.
     let mut view: TakeoverProgressView = if takeover_putting_back_in_steps(steps) {
         TakeoverProgressView::for_put_back(crate::win::console::is_terminal())
-    } else {
+    } else if has_takeover {
         TakeoverProgressView::new(crate::win::console::is_terminal())
+    } else {
+        TakeoverProgressView::for_setup(crate::win::console::is_terminal())
     };
     // `match` connects the raised part and reads its progress and final setup result.
     return match open_raised(&action) {

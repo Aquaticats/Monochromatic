@@ -1,7 +1,9 @@
 //! Windows tests for replacing the install marker without deleting it first.
 
 use crate::win::takeover_files_windows::{
+    mark_rollback_in_progress,
     read_layout_marker,
+    restore_binaries,
     write_final_layout_marker,
     write_layout_marker,
 };
@@ -57,6 +59,34 @@ fn marker_replacement_keeps_one_marker_and_no_temporary_file() {
     assert_eq!(
         read_layout_marker(folder.as_path()),
         wfwc_rule_core::InstallMarker::TakingOver
+    );
+    let _ = std::fs::remove_dir_all(folder);
+}
+
+/// With a marker that cannot be written,
+/// putting the older program back still happens.
+#[test]
+fn marker_write_failure_does_not_stop_the_older_program_returning() {
+    let folder: PathBuf = test_folder("marker-blocked-restore");
+    let blocked: PathBuf = folder.join(format!(
+        "{}.new",
+        wfwc_rule_core::INSTALL_LAYOUT_MARKER_FILE
+    ));
+    std::fs::create_dir(blocked.as_path()).expect("the marker temporary path is blocked");
+    assert!(
+        write_layout_marker(folder.as_path()).is_err(),
+        "the blocked marker cannot be written"
+    );
+    std::fs::write(folder.join("wfwc-svc.exe"), b"new")
+        .expect("the new service program is written");
+    std::fs::write(folder.join("wfwc-svc.exe.older-wfwc"), b"old")
+        .expect("the kept older service program is written");
+    mark_rollback_in_progress(folder.as_path());
+    restore_binaries(folder.as_path(), false, false)
+        .expect("the older programs come back despite the blocked marker");
+    assert_eq!(
+        std::fs::read(folder.join("wfwc-svc.exe")).expect("the active service program is read"),
+        b"old"
     );
     let _ = std::fs::remove_dir_all(folder);
 }

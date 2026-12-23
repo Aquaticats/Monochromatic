@@ -23,13 +23,27 @@
 /// ```
 use crate::cmd_doctor_checks::{
     check_installed_apps,
-    check_older,
     check_path,
     check_programs,
     check_recording,
 };
 /// What:
-///     `crate::cmd_doctor_rules::{ check_allowed_blocked, check_firewall, check_folders, check_older, check_rules, check_service }`
+///     `crate::cmd_doctor_older::{ DoctorOlderState, check_older, doctor_older_state }`
+///     name and report the one cause around an older wfwc.
+/// Why:
+///     Doctor names that cause first and keeps dependent checks unchecked with its reason.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DoctorOlderState, checkOlder, doctorOlderState } from './cmd_doctor_older.ts';
+/// ```
+use crate::cmd_doctor_older::{
+    DoctorOlderState,
+    check_older,
+    doctor_older_state,
+};
+/// What:
+///     `crate::cmd_doctor_rules::{ check_allowed_blocked, check_firewall, check_folders, check_rules, check_service }`
 ///     are the checks over stored answers,
 ///     Windows rules and folders kept in that sibling file.
 /// Why:
@@ -38,7 +52,7 @@ use crate::cmd_doctor_checks::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { checkAllowedBlocked, checkFirewall, checkFolders, checkOlder, checkRules, checkService } from './cmd_doctor_rules.ts';
+/// import { checkAllowedBlocked, checkFirewall, checkFolders, checkRules, checkService } from './cmd_doctor_rules.ts';
 /// ```
 use crate::cmd_doctor_rules::{
     check_allowed_blocked,
@@ -328,20 +342,34 @@ pub fn run_doctor(env: &mut dyn Environment) -> i32 {
         Ok(value) => (Some(value), None),
         Err(message) => (None, Some(message)),
     };
+    // `older_state` reads the one older-wfwc cause once before every check runs.
+    let older_state: DoctorOlderState = doctor_older_state(env, &state);
+    // `older_is_cause` moves the older-version check first only when it blocks other checks.
+    let older_is_cause: bool = !matches!(
+        older_state,
+        DoctorOlderState::NotOlder | DoctorOlderState::UnknownSetup
+    );
+    let older_check: DoctorCheck = check_older(older_state, &inspect_error);
     // `vec![...]` builds a growable `Vec<DoctorCheck>` from the listed calls directly,
     // the same as a TS array literal with function results in it.
     let mut checks: Vec<DoctorCheck> = vec![
         check_firewall(env),
-        check_service(env, &state, &inspect_error),
-        check_programs(env, &state, &inspect_error),
-        check_recording(env, &state, &inspect_error),
-        check_path(&state, &inspect_error),
-        check_rules(env),
-        check_folders(env),
-        check_allowed_blocked(env),
-        check_older(env, &state, &inspect_error),
-        check_installed_apps(env, uninstall_pending),
+        check_service(env, &state, &inspect_error, older_state),
+        check_programs(env, &state, &inspect_error, older_state),
+        check_recording(env, &state, &inspect_error, older_state),
+        check_path(&state, &inspect_error, older_state),
+        check_rules(env, older_state),
+        check_folders(env, older_state),
+        check_allowed_blocked(env, older_state),
     ];
+    if older_is_cause {
+        // The one cause comes first in the printed report.
+        checks.insert(0, older_check);
+    } else {
+        // Healthy PCs keep the older-version check in its usual place before Installed apps.
+        checks.push(older_check);
+    }
+    checks.push(check_installed_apps(env, uninstall_pending, older_state));
     // What:     `&mut checks` borrows the list read-write so each loop pass can edit
     //           one check in place (`check.mend_command = ...`).
     // Why:      The mending command depends on the check's name and reason,
@@ -383,7 +411,10 @@ pub fn run_doctor(env: &mut dyn Environment) -> i32 {
             check.mend_command = Some(text.to_string());
         }
     }
-    if checks.len() > 1 && checks[1].result == DoctorResult::Trouble {
+    let service_is_trouble: bool = checks.iter().any(|check| {
+        return check.name == "Background service" && check.result == DoctorResult::Trouble;
+    });
+    if service_is_trouble {
         // What:     `.iter()` walks the checks without moving them;
         //           `.filter(|check| ...)` keeps the closure's matches and `.count()`
         //           returns their number as `usize` (the unsigned index-and-length type,
@@ -403,9 +434,13 @@ pub fn run_doctor(env: &mut dyn Environment) -> i32 {
             .count();
         if dependent > 0 {
             let noun: &str = if dependent == 1 { "check" } else { "checks" };
-            checks[1].details.push(format!(
-                "{dependent} {noun} could not be done because the background service is not running."
-            ));
+            for check in &mut checks {
+                if check.name == "Background service" {
+                    check.details.push(format!(
+                        "{dependent} {noun} could not be done because the background service is not running."
+                    ));
+                }
+            }
         }
     }
     let mut troubles: usize = 0;

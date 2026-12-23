@@ -109,6 +109,7 @@ pub fn to_older_takeover(plan: &TakeoverPlan) -> OlderTakeover {
         unreadable: plan.unreadable.clone(),
         folders: plan.folders,
         folder_answers: plan.folder_answers,
+        folders_kept: plan.folders_kept,
         single_programs: plan.single_programs,
         programs: plan.programs,
         old_rules: plan.old_rules,

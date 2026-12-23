@@ -47,13 +47,13 @@ use wfwc_rule_core::{
 ///     Its sibling is every line on a terminal,
 ///     which updates one line in place instead.
 /// Why:
-///     A script gets readable milestone lines such as every hundred rules without a thousand lines.
+///     A script gets a few readable milestone lines instead of one for every hundred rules.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const PLAIN_PROGRESS_STEP = 100;
+/// const PLAIN_PROGRESS_STEP = 500;
 /// ```
-const PLAIN_PROGRESS_STEP: usize = 100;
+const PLAIN_PROGRESS_STEP: usize = 500;
 
 /// What:
 ///     `ShownProgress` says whether one screen updates the line in place or is written as a plain line.
@@ -101,6 +101,8 @@ pub struct TakeoverProgressView {
     terminal: bool,
     /// Whether this run puts the older version back from its first line.
     putting_back: bool,
+    /// Whether this run sets up a PC with no older version.
+    setup_only: bool,
     /// The shared progress state that maps words and remembers rollback.
     state: TakeoverProgressState,
     /// The last plain rule line printed,
@@ -134,6 +136,31 @@ impl TakeoverProgressView {
         return Self {
             terminal,
             putting_back: false,
+            setup_only: false,
+            state: TakeoverProgressState::new(),
+            last_plain: None,
+        };
+    }
+
+    /// What:
+    ///     `for_setup` starts a view for a setup that has no older version to take over.
+    /// Why:
+    ///     Its quiet wait says setup is still setting wfwc up,
+    ///     never that it is taking a version's place.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static forSetup(terminal: boolean): TakeoverProgressView {
+    ///   const view = new TakeoverProgressView(terminal);
+    ///   view.setupOnly = true;
+    ///   return view;
+    /// }
+    /// ```
+    pub fn for_setup(terminal: bool) -> Self {
+        return Self {
+            terminal,
+            putting_back: false,
+            setup_only: true,
             state: TakeoverProgressState::new(),
             last_plain: None,
         };
@@ -160,6 +187,7 @@ impl TakeoverProgressView {
         return Self {
             terminal,
             putting_back: true,
+            setup_only: false,
             state,
             last_plain: None,
         };
@@ -251,6 +279,12 @@ impl TakeoverProgressView {
         if !self.terminal {
             // `None` keeps a plain script free of repeated heartbeat lines.
             return None;
+        }
+        if self.setup_only {
+            // `setup_still_working_screen` says setup is running when no older version exists.
+            return Some(ShownProgress::InPlace(
+                wfwc_rule_core::screen::setup_still_working_screen(),
+            ));
         }
         // `Some(ShownProgress::InPlace(...))` updates the line with the still-working words.
         return Some(ShownProgress::InPlace(self.state.heartbeat()));

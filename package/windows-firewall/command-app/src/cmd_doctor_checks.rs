@@ -28,6 +28,19 @@ use crate::cmd_doctor::{
     unknown,
 };
 /// What:
+///     `crate::cmd_doctor_older::{ DoctorOlderState, older_blocks_check }` name the one older-wfwc cause.
+/// Why:
+///     A dependent check reports `not checked` with that cause instead of a false trouble.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DoctorOlderState, olderBlocksCheck } from './cmd_doctor_older.ts';
+/// ```
+use crate::cmd_doctor_older::{
+    DoctorOlderState,
+    older_blocks_check,
+};
+/// What:
 ///     `crate::environment::{ Environment, ReadAnswer }` read service state through the environment.
 /// Why:
 ///     The recording check asks the service without touching Windows directly.
@@ -87,6 +100,7 @@ pub(super) fn check_programs(
     env: &mut dyn Environment,
     state: &Option<SetupState>,
     inspect_error: &Option<String>,
+    older_state: DoctorOlderState,
 ) -> DoctorCheck {
     // What:     `let Some(current) = state else { ... }` takes the present state or returns
     //           the `unknown` result from the `else` block.
@@ -107,6 +121,9 @@ pub(super) fn check_programs(
                 .unwrap_or("setup state could not be read"),
         );
     };
+    if let Some(reason) = older_blocks_check(older_state) {
+        return unknown("Programs folder", reason.as_str());
+    }
     let folder: WindowsPath = env.install_folder();
     if !current.programs_present {
         // `format!` formats the borrowed folder text into the reason,
@@ -157,6 +174,7 @@ pub(super) fn check_recording(
     env: &mut dyn Environment,
     state: &Option<SetupState>,
     inspect_error: &Option<String>,
+    older_state: DoctorOlderState,
 ) -> DoctorCheck {
     let Some(_current) = state else {
         return unknown(
@@ -166,6 +184,9 @@ pub(super) fn check_recording(
                 .unwrap_or("setup state could not be read"),
         );
     };
+    if let Some(reason) = older_blocks_check(older_state) {
+        return unknown("What Windows stops", reason.as_str());
+    }
     // What:     `ReadAnswer<bool>` is the service's three-way reply; `match` reads the
     //           recording flag or returns an unknown check with the refusal reason.
     // Why:      The service is the only place that knows the recording setting,
@@ -222,6 +243,7 @@ pub(super) fn check_recording(
 pub(super) fn check_path(
     state: &Option<SetupState>,
     inspect_error: &Option<String>,
+    older_state: DoctorOlderState,
 ) -> DoctorCheck {
     let Some(current) = state else {
         return unknown(
@@ -231,6 +253,9 @@ pub(super) fn check_path(
                 .unwrap_or("setup state could not be read"),
         );
     };
+    if let Some(reason) = older_blocks_check(older_state) {
+        return unknown("The word wfwc", reason.as_str());
+    }
     if !current.on_path {
         return trouble(
             "The word wfwc",
@@ -253,7 +278,11 @@ pub(super) fn check_path(
 pub(super) fn check_installed_apps(
     env: &mut dyn Environment,
     uninstall_pending: bool,
+    older_state: DoctorOlderState,
 ) -> DoctorCheck {
+    if let Some(reason) = older_blocks_check(older_state) {
+        return unknown("Installed apps", reason.as_str());
+    }
     if uninstall_pending {
         return trouble("Installed apps", "removing wfwc did not finish", Vec::new());
     }
@@ -269,51 +298,4 @@ pub(super) fn check_installed_apps(
         }
         Err(message) => return unknown("Installed apps", message.as_str()),
     }
-}
-
-/// What:
-///     This item carries the names and behaviour this file uses.
-/// Why:
-///     This file keeps its documentation beside the code.
-pub(super) fn check_older(
-    env: &mut dyn Environment,
-    state: &Option<SetupState>,
-    inspect_error: &Option<String>,
-) -> DoctorCheck {
-    let Some(current) = state else {
-        return unknown(
-            "Older wfwc",
-            inspect_error
-                .as_deref()
-                .unwrap_or("setup state could not be read"),
-        );
-    };
-    if !current.older_version {
-        return fine("Older wfwc", "no older wfwc was found");
-    }
-    // `let Ok(plan) = ... else` reads the plan or returns the plain unreadable answer.
-    let Ok(plan) = env.takeover_plan() else {
-        return unknown(
-            "Older wfwc",
-            wfwc_rule_core::screen::takeover_doctor_unreadable_reason().as_str(),
-        );
-    };
-    if plan.rolling_back {
-        return trouble(
-            "Older wfwc",
-            wfwc_rule_core::screen::takeover_put_back_doctor_reason().as_str(),
-            Vec::from([wfwc_rule_core::screen::takeover_put_back_doctor_detail()]),
-        );
-    }
-    if plan.trusted && plan.older && plan.unfinished {
-        return trouble(
-            "Older wfwc",
-            wfwc_rule_core::screen::takeover_half_done_doctor_reason().as_str(),
-            Vec::from([wfwc_rule_core::screen::takeover_half_done_doctor_detail()]),
-        );
-    }
-    return fine(
-        "Older wfwc",
-        "an older wfwc is also installed; this is normal and harmless",
-    );
 }

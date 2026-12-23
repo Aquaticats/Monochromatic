@@ -7,7 +7,10 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! export type TakeoverEnding = 'done' | 'declined' | 'rolled_back' | 'plan_changed' | 'failed' | 'rollback_failed';
+//! export type TakeoverEndingDetails = { ending: TakeoverEnding; oldServiceWasRunning?: boolean };
 //! export function formatTakeoverEndingLine(ending: TakeoverEnding): string
+//! export function formatTakeoverEndingLineWithState(ending: TakeoverEnding, oldServiceWasRunning: boolean | undefined): string
+//! export function parseTakeoverEndingDetails(text: string): TakeoverEndingDetails | undefined
 //! export function parseTakeoverEndingLine(text: string): TakeoverEnding | undefined
 //! ```
 
@@ -67,6 +70,24 @@ pub enum TakeoverEnding {
 }
 
 /// What:
+///     `TakeoverEndingDetails` is one parsed ending line with the old service's before state when sent.
+/// Why:
+///     A put-back succeeds only when the older version is as it was before the take-over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TakeoverEndingDetails = { ending: TakeoverEnding; old_service_was_running: boolean | undefined };
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct TakeoverEndingDetails {
+    /// The ending itself.
+    pub ending: TakeoverEnding,
+    /// Whether the old service ran before the take-over,
+    /// when the service sent that fact with a rollback ending.
+    pub old_service_was_running: Option<bool>,
+}
+
+/// What:
 ///     `TakeoverEndingLine` is the JSON shape of one ending line.
 ///     Its sibling is the formatted text,
 ///     which must still be parsed back into one ending.
@@ -75,7 +96,10 @@ pub enum TakeoverEnding {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TakeoverEndingLine = { what: string; ending: TakeoverEnding; count: number; of: number };
+/// type TakeoverEndingLine = {
+///   what: string; ending: TakeoverEnding; count: number; of: number;
+///   old_service_was_running?: boolean;
+/// };
 /// ```
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -90,6 +114,10 @@ struct TakeoverEndingLine {
     /// One total ending value.
     #[serde(default)]
     of: usize,
+    /// Whether the old service ran before the take-over,
+    /// sent only for a rollback ending.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    old_service_was_running: Option<bool>,
 }
 
 /// What:
@@ -106,6 +134,27 @@ struct TakeoverEndingLine {
 /// }
 /// ```
 pub fn format_takeover_ending_line(ending: TakeoverEnding) -> String {
+    return format_takeover_ending_line_with_state(ending, None);
+}
+
+/// What:
+///     `format_takeover_ending_line_with_state` writes one ending line and optionally the old service's state.
+/// Why:
+///     A rollback ending carries whether the old service was running before the take-over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function formatTakeoverEndingLineWithState(ending: TakeoverEnding, oldServiceWasRunning: boolean | undefined): string {
+///   const count = ending === 'done' || ending === 'rolled_back' ? 1 : 0;
+///   const line = { what: TAKEOVER_ENDING_WHAT, ending, count, of: 1 };
+///   if (oldServiceWasRunning !== undefined) line.old_service_was_running = oldServiceWasRunning;
+///   return JSON.stringify(line);
+/// }
+/// ```
+pub fn format_takeover_ending_line_with_state(
+    ending: TakeoverEnding,
+    old_service_was_running: Option<bool>,
+) -> String {
     // `count` is one for endings that completed work and zero for endings that changed nothing.
     let count: usize = match ending {
         TakeoverEnding::Done | TakeoverEnding::RolledBack => 1,
@@ -120,6 +169,7 @@ pub fn format_takeover_ending_line(ending: TakeoverEnding) -> String {
         ending,
         count,
         of: 1,
+        old_service_was_running,
     };
     // Serializing plain fields and an enum cannot fail; an empty fallback would read as an unknown ending.
     return serde_json::to_string(&line).unwrap_or_default();
@@ -142,6 +192,26 @@ pub fn format_takeover_ending_line(ending: TakeoverEnding) -> String {
 /// }
 /// ```
 pub fn parse_takeover_ending_line(text: &str) -> Option<TakeoverEnding> {
+    let details: TakeoverEndingDetails = parse_takeover_ending_details(text)?;
+    return Some(details.ending);
+}
+
+/// What:
+///     `parse_takeover_ending_details` reads one ending line with its optional old-service state.
+/// Why:
+///     The command needs the before state to judge a put-back ending as success or failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function parseTakeoverEndingDetails(text: string): TakeoverEndingDetails | undefined {
+///   try {
+///     const value = JSON.parse(text.trim());
+///     if (value.what !== TAKEOVER_ENDING_WHAT) return undefined;
+///     return { ending: value.ending, old_service_was_running: value.old_service_was_running };
+///   } catch { return undefined; }
+/// }
+/// ```
+pub fn parse_takeover_ending_details(text: &str) -> Option<TakeoverEndingDetails> {
     // `serde_json::from_str` reads the object shape or fails.
     let parsed: Result<TakeoverEndingLine, _> = serde_json::from_str(text.trim());
     let line: TakeoverEndingLine = match parsed {
@@ -155,8 +225,11 @@ pub fn parse_takeover_ending_line(text: &str) -> Option<TakeoverEnding> {
         // `None` says another JSON progress line is not an ending.
         return None;
     }
-    // `Some(line.ending)` hands the ending value to the command.
-    return Some(line.ending);
+    // `Some(...)` hands the ending and its optional before state to the command.
+    return Some(TakeoverEndingDetails {
+        ending: line.ending,
+        old_service_was_running: line.old_service_was_running,
+    });
 }
 
 /// What:

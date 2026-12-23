@@ -344,9 +344,11 @@ The answer and emphasis helpers are `Question::interpret`,
 - `shown_rule_positions(nobody_answered)` and `hidden_unanswered_count(nobody_answered)`:
   the shown positions with the person's own answers first and at most `MAX_UNANSWERED_SHOWN` unanswered answers,
   and how many unanswered answers stay off the screen.
-- `rules_list_screen(list, now)` and `rules_empty_screen()`:
+- `rules_list_screen(list, now)`,
+  `rules_list_screen_with_left_alone(list, now, folders_left, rules_left)` and `rules_empty_screen()`:
   the person's stored rules with own answers first and the compact unanswered group,
-  or the empty-list line.
+  or the empty-list line,
+  with the split entry point counting left-alone folders and rules apart.
 - `rule_choices_screen(list)`,
   `rule_action_screen()` and `delete_rule_confirmation_screen(deletion)`:
   choosing and deleting one existing rule,
@@ -409,10 +411,12 @@ The answer and emphasis helpers are `Question::interpret`,
 - `takeover_put_back_screen(elevated)`,
   `takeover_put_back_nonterminal_screen()`,
   `takeover_put_back_declined_screen()`,
-  `takeover_put_back_doctor_reason()` and
-  `takeover_put_back_doctor_detail()`:
+  `takeover_put_back_doctor_reason()`,
+  `takeover_put_back_doctor_detail()`,
+  `takeover_untouched_doctor_reason()` and
+  `takeover_untouched_doctor_detail()`:
   the cut-off take-over question that asks to finish putting the older version back,
-  its non-terminal and declined screens and doctor words.
+  its non-terminal and declined screens and doctor words for put-back and untouched older versions.
 - `takeover_starting_screen()`,
   `takeover_put_back_starting_screen()`,
   `takeover_progress_screen(line, rolling_back)`,
@@ -421,7 +425,9 @@ The answer and emphasis helpers are `Question::interpret`,
   `takeover_failure_phrase(what)`,
   `takeover_safely_phrase()`,
   `takeover_done_screen(plan)`,
+  `setup_still_working_screen()`,
   `takeover_put_back_done_screen(older)`,
+  `takeover_put_back_failed_screen(older, old_was_running)`,
   `takeover_run_failed_screen(report, plan)`,
   `takeover_plan_changed_screen()`,
   `takeover_service_changed_screen()`,
@@ -441,7 +447,10 @@ The answer and emphasis helpers are `Question::interpret`,
   what failed and the ending the raised part reports back to the console.
 - `TakeoverEnding`,
   `TAKEOVER_ENDING_WHAT`,
-  `format_takeover_ending_line` and
+  `format_takeover_ending_line`,
+  `format_takeover_ending_line_with_state`,
+  `TakeoverEndingDetails`,
+  `parse_takeover_ending_details` and
   `parse_takeover_ending_line`:
   every structured take-over ending name,
   its JSON line and its reader.

@@ -130,6 +130,7 @@ pub enum SetupProgressEvent {
 /// type TakeoverStepFailure =
 ///   | { kind: 'plan_changed' }
 ///   | { kind: 'service_changed' }
+///   | { kind: 'put_back_failed'; older: OlderVersionState; old_was_running: boolean }
 ///   | { kind: 'failed'; report: TakeoverFailureReport };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -140,6 +141,13 @@ pub enum TakeoverStepFailure {
     ServiceChanged,
     /// The service declined confirmation and changed nothing.
     Declined,
+    /// The put-back finished but the older version is not as it was before the take-over.
+    PutBackFailed {
+        /// What looking up the older version found.
+        older: OlderVersionState,
+        /// Whether the old service ran before the take-over.
+        old_was_running: bool,
+    },
     /// The service ended without an ending line.
     UnknownEnding {
         /// What looking up the older version found.
@@ -183,13 +191,14 @@ pub enum SetupRunFailure {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function takeoverStepResult(ending: TakeoverEnding | undefined, last: TakeoverProgressLine | undefined, older: OlderVersionState, puttingBack: boolean): OlderVersionState | undefined | TakeoverStepFailure
+/// function takeoverStepResult(ending: TakeoverEnding | undefined, last: TakeoverProgressLine | undefined, older: OlderVersionState, puttingBack: boolean, oldServiceWasRunning: boolean | undefined): OlderVersionState | undefined | TakeoverStepFailure
 /// ```
 pub fn takeover_step_result(
     ending: Option<TakeoverEnding>,
     last: Option<&TakeoverProgressLine>,
     older: OlderVersionState,
     putting_back: bool,
+    old_service_was_running: Option<bool>,
 ) -> Result<Option<OlderVersionState>, TakeoverStepFailure> {
     // `match` maps each ending name to the one screen ending it means.
     return match ending {
@@ -209,8 +218,22 @@ pub fn takeover_step_result(
         Some(TakeoverEnding::Declined) => Err(TakeoverStepFailure::Declined),
         Some(TakeoverEnding::RolledBack) => {
             if putting_back {
-                // `Some(older)` says the put-back finished and carries the looked-up older state.
-                return Ok(Some(older));
+                // A put-back succeeds only when the older version is as it was before the take-over.
+                let Some(old_was_running) = old_service_was_running else {
+                    return Err(TakeoverStepFailure::UnknownEnding {
+                        older,
+                    });
+                };
+                let as_before: bool = (old_was_running && older == OlderVersionState::RunningAgain)
+                    || (!old_was_running && older == OlderVersionState::NotRunning);
+                if as_before {
+                    // `Some(older)` says the put-back finished as it was and carries the looked-up state.
+                    return Ok(Some(older));
+                }
+                return Err(TakeoverStepFailure::PutBackFailed {
+                    older,
+                    old_was_running,
+                });
             }
             Err(TakeoverStepFailure::Failed {
                 report: TakeoverFailureReport {
@@ -266,6 +289,13 @@ pub fn setup_outcome_from_failure(failure: SetupRunFailure) -> SetupOutcome {
             SetupOutcome::TakeoverServiceChanged
         }
         SetupRunFailure::Takeover(TakeoverStepFailure::Declined) => SetupOutcome::TakeoverDeclined,
+        SetupRunFailure::Takeover(TakeoverStepFailure::PutBackFailed {
+            older,
+            old_was_running,
+        }) => SetupOutcome::TakeoverPutBackFailed {
+            older,
+            old_was_running,
+        },
         SetupRunFailure::Takeover(TakeoverStepFailure::UnknownEnding {
             older,
         }) => SetupOutcome::TakeoverUnknownEnding {
@@ -298,6 +328,13 @@ pub fn takeover_result_from_failure(failure: TakeoverStepFailure) -> TakeoverRes
         TakeoverStepFailure::PlanChanged => TakeoverResult::PlanChanged,
         TakeoverStepFailure::ServiceChanged => TakeoverResult::ServiceChanged,
         TakeoverStepFailure::Declined => TakeoverResult::Declined,
+        TakeoverStepFailure::PutBackFailed {
+            older,
+            old_was_running,
+        } => TakeoverResult::PutBackFailed {
+            older,
+            old_was_running,
+        },
         TakeoverStepFailure::UnknownEnding {
             older,
         } => TakeoverResult::UnknownEnding {
@@ -336,6 +373,13 @@ pub fn setup_outcome_from_takeover_result(result: TakeoverResult) -> SetupOutcom
             older,
         } => SetupOutcome::TakeoverPutBack {
             older,
+        },
+        TakeoverResult::PutBackFailed {
+            older,
+            old_was_running,
+        } => SetupOutcome::TakeoverPutBackFailed {
+            older,
+            old_was_running,
         },
         TakeoverResult::UnknownEnding {
             older,

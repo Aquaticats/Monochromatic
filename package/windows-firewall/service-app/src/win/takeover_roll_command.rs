@@ -76,15 +76,16 @@ use crate::win::acl::data_folder;
 /// ```
 use crate::win::takeover_apply::TakeoverOutcome;
 /// What:
-///     `write_layout_marker` marks the folder as being taken over while rollback can fail.
+///     `mark_rollback_in_progress` best-effort marks the folder as being taken over while rollback can fail.
 /// Why:
-///     A failed rollback keeps the take-over marker text so the next wfwc reads the plan's putting-back field.
+///     A failed rollback keeps the take-over marker text when it can,
+///     and a marker that cannot be written never stops putting the older version back.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { writeLayoutMarker } from './takeover_files_windows';
+/// import { markRollbackInProgress } from './takeover_files_windows';
 /// ```
-use crate::win::takeover_files_windows::write_layout_marker;
+use crate::win::takeover_files_windows::mark_rollback_in_progress;
 /// What:
 ///     `load_takeover_record, JournalLoad, UntrustedRecordAction, resolve_untrusted_record` check the record.
 /// Why:
@@ -178,14 +179,14 @@ pub(crate) fn rollback_command(
             return Ok(TakeoverOutcome::Declined);
         }
         let folder: PathBuf = PathBuf::from(journal.program_folder.as_str());
-        // A missing program folder has no marker to write and nothing to take over yet.
-        if folder.is_dir() {
-            write_layout_marker(folder.as_path()).map_err(TakeoverFailure::rollback_failed)?;
-        }
+        // The marker is only a hint; a marker that cannot be written must not stop making the record.
+        mark_rollback_in_progress(folder.as_path());
         journal.phase = TakeoverPhase::RollingBack;
         write_journal(journal_path.as_path(), &journal)?;
     }
     rollback_journal(&mut journal, journal_path.as_path(), progress)
         .map_err(TakeoverFailure::rollback_failed)?;
-    return Ok(TakeoverOutcome::RolledBack);
+    return Ok(TakeoverOutcome::RolledBack {
+        old_service_was_running: journal.old_service_was_running,
+    });
 }

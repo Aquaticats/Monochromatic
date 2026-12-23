@@ -164,19 +164,37 @@ fn every_ending_name_maps_to_its_console_result() {
     };
     let older: OlderVersionState = OlderVersionState::RunningAgain;
     assert_eq!(
-        takeover_step_result(Some(TakeoverEnding::Done), Some(&last), older, false),
+        takeover_step_result(Some(TakeoverEnding::Done), Some(&last), older, false, None),
         Ok(None)
     );
     assert_eq!(
-        takeover_step_result(Some(TakeoverEnding::Declined), Some(&last), older, false),
+        takeover_step_result(
+            Some(TakeoverEnding::Declined),
+            Some(&last),
+            older,
+            false,
+            None
+        ),
         Err(TakeoverStepFailure::Declined)
     );
     assert_eq!(
-        takeover_step_result(Some(TakeoverEnding::PlanChanged), Some(&last), older, false),
+        takeover_step_result(
+            Some(TakeoverEnding::PlanChanged),
+            Some(&last),
+            older,
+            false,
+            None
+        ),
         Err(TakeoverStepFailure::PlanChanged)
     );
     assert_eq!(
-        takeover_step_result(Some(TakeoverEnding::RolledBack), Some(&last), older, false),
+        takeover_step_result(
+            Some(TakeoverEnding::RolledBack),
+            Some(&last),
+            older,
+            false,
+            None
+        ),
         Err(TakeoverStepFailure::Failed {
             report: TakeoverFailureReport {
                 detail: wfwc_rule_core::screen::takeover_rolled_back_detail(),
@@ -186,7 +204,13 @@ fn every_ending_name_maps_to_its_console_result() {
         })
     );
     assert_eq!(
-        takeover_step_result(Some(TakeoverEnding::Failed), Some(&last), older, false),
+        takeover_step_result(
+            Some(TakeoverEnding::Failed),
+            Some(&last),
+            older,
+            false,
+            None
+        ),
         Err(TakeoverStepFailure::Failed {
             report: TakeoverFailureReport {
                 detail: "moving your rules".to_string(),
@@ -200,7 +224,8 @@ fn every_ending_name_maps_to_its_console_result() {
             Some(TakeoverEnding::RollbackFailed),
             Some(&last),
             older,
-            false
+            false,
+            None
         ),
         Err(TakeoverStepFailure::Failed {
             report: TakeoverFailureReport {
@@ -217,7 +242,7 @@ fn every_ending_name_maps_to_its_console_result() {
 fn no_ending_line_is_an_unknown_ending() {
     let older: OlderVersionState = OlderVersionState::CouldNotCheck;
     assert_eq!(
-        takeover_step_result(None, None, older, false),
+        takeover_step_result(None, None, older, false, None),
         Err(TakeoverStepFailure::UnknownEnding {
             older,
         })
@@ -254,9 +279,9 @@ fn no_ending_line_is_an_unknown_ending() {
     );
 }
 
-/// A putting-back run that ends rolled back succeeds with the looked-up older state.
+/// A putting-back run succeeds only when the older version is as it was before the take-over.
 #[test]
-fn putting_back_rolled_back_returns_the_looked_up_older_state() {
+fn putting_back_rolled_back_matches_the_before_state() {
     let last: TakeoverProgressLine = TakeoverProgressLine {
         what: "rolled_back".to_string(),
         count: 1,
@@ -267,7 +292,8 @@ fn putting_back_rolled_back_returns_the_looked_up_older_state() {
             Some(TakeoverEnding::RolledBack),
             Some(&last),
             OlderVersionState::RunningAgain,
-            true
+            true,
+            Some(true)
         ),
         Ok(Some(OlderVersionState::RunningAgain))
     );
@@ -276,9 +302,44 @@ fn putting_back_rolled_back_returns_the_looked_up_older_state() {
             Some(TakeoverEnding::RolledBack),
             Some(&last),
             OlderVersionState::NotRunning,
-            true
+            true,
+            Some(false)
         ),
         Ok(Some(OlderVersionState::NotRunning))
+    );
+    for (older, old_was_running) in [
+        (OlderVersionState::NotRunning, true),
+        (OlderVersionState::RunningAgain, false),
+        (OlderVersionState::AnotherProgram, true),
+        (OlderVersionState::AnotherProgram, false),
+        (OlderVersionState::CouldNotCheck, true),
+        (OlderVersionState::CouldNotCheck, false),
+    ] {
+        assert_eq!(
+            takeover_step_result(
+                Some(TakeoverEnding::RolledBack),
+                Some(&last),
+                older,
+                true,
+                Some(old_was_running)
+            ),
+            Err(TakeoverStepFailure::PutBackFailed {
+                older,
+                old_was_running,
+            })
+        );
+    }
+    assert_eq!(
+        takeover_step_result(
+            Some(TakeoverEnding::RolledBack),
+            Some(&last),
+            OlderVersionState::RunningAgain,
+            true,
+            None
+        ),
+        Err(TakeoverStepFailure::UnknownEnding {
+            older: OlderVersionState::RunningAgain,
+        })
     );
 }
 
@@ -295,6 +356,40 @@ fn putting_back_done_ending_is_a_failure() {
         Some(&last),
         OlderVersionState::RunningAgain,
         true,
+        Some(true),
     );
     assert!(matches!(result, Err(TakeoverStepFailure::Failed { .. })));
+}
+
+/// A put-back failure maps through both raised and direct console paths.
+#[test]
+fn put_back_failure_keeps_its_looked_up_state_and_before_state() {
+    let failure = TakeoverStepFailure::PutBackFailed {
+        older: OlderVersionState::NotRunning,
+        old_was_running: true,
+    };
+    assert_eq!(
+        setup_outcome_from_failure(SetupRunFailure::Takeover(failure.clone())),
+        SetupOutcome::TakeoverPutBackFailed {
+            older: OlderVersionState::NotRunning,
+            old_was_running: true,
+        }
+    );
+    assert_eq!(
+        takeover_result_from_failure(failure),
+        TakeoverResult::PutBackFailed {
+            older: OlderVersionState::NotRunning,
+            old_was_running: true,
+        }
+    );
+    assert_eq!(
+        setup_outcome_from_takeover_result(TakeoverResult::PutBackFailed {
+            older: OlderVersionState::NotRunning,
+            old_was_running: true,
+        }),
+        SetupOutcome::TakeoverPutBackFailed {
+            older: OlderVersionState::NotRunning,
+            old_was_running: true,
+        }
+    );
 }

@@ -364,6 +364,26 @@
   This wfwc left 2 rules or folders from the older wfwc as they were.
   To see them:  wfwc rules left alone
 
+=== wfwc rules, folders and rules counted apart
+  What you decided:
+
+    1  allowed   cargo.exe
+                 C:\Games\cargo.exe
+
+  To find one in the list:  wfwc rules <words from its path>
+
+  This wfwc left 3 folders and 153 rules from the older wfwc as they were.
+  To see them:  wfwc rules left alone
+
+  Type a number to change or delete one, or press Enter to leave: 
+
+=== wfwc rules, nothing decided yet, folders and rules counted apart
+  You have not decided anything yet.
+  See what was stopped:  wfwc
+
+  This wfwc left 1 folder and 1 rule from the older wfwc as they were.
+  To see them:  wfwc rules left alone
+
 === wfwc rules, a rule left alone by the older wfwc
   One rule is listed below.
 
@@ -493,8 +513,8 @@
   An older version of wfwc is on this PC. This one can take its place.
 
   It keeps what you decided:  46 folders and 6 programs.
-  It leaves alone:            153 rules it cannot take over. They stay in Windows as they
-  are.
+  It leaves alone:            3 folders and 153 rules it cannot take over. They stay in
+                              Windows as they are.
 
   This takes about two minutes for the 2009 rules on this PC. Your programs stay connected
   meanwhile.
@@ -511,8 +531,8 @@
   An older version of wfwc is on this PC. Taking its place was begun and is half done.
 
   It keeps what you decided:  46 folders and 6 programs.
-  It leaves alone:            153 rules it cannot take over. They stay in Windows as they
-  are.
+  It leaves alone:            3 folders and 153 rules it cannot take over. They stay in
+                              Windows as they are.
 
   This takes about two minutes for the 2009 rules on this PC. Your programs stay connected
   meanwhile.
@@ -554,8 +574,8 @@
   An older version of wfwc is on this PC. This one can take its place.
 
   It keeps what you decided:  46 folders and 6 programs.
-  It leaves alone:            153 rules it cannot take over. They stay in Windows as they
-  are.
+  It leaves alone:            3 folders and 153 rules it cannot take over. They stay in
+                              Windows as they are.
 
   This takes about two minutes for the 2009 rules on this PC. Your programs stay connected
   meanwhile.
@@ -629,6 +649,54 @@
   wfwc by hand.
   Nothing was changed.
 
+=== wfwc doctor, a take-over was begun and is half done
+  trouble       Older wfwc: a take-over was begun and is half done
+                Run wfwc to go on with taking the older version's place.
+                Type: wfwc
+  fine          Windows Firewall: on for the networks this PC is on
+  not checked   Background service: a take-over was begun and is half done
+  not checked   Programs folder: a take-over was begun and is half done
+  not checked   What Windows stops: a take-over was begun and is half done
+  not checked   The word wfwc: a take-over was begun and is half done
+  not checked   Windows rules: a take-over was begun and is half done
+  not checked   Folders you decided on: a take-over was begun and is half done
+  not checked   Allowed programs still blocked: a take-over was begun and is half done
+  not checked   Installed apps: a take-over was begun and is half done
+
+  1 thing needs your attention.
+
+=== wfwc doctor, an older wfwc is still installed
+  trouble       Older wfwc: an older wfwc is still installed
+                Run wfwc to take its place.
+                Type: wfwc
+  fine          Windows Firewall: on for the networks this PC is on
+  not checked   Background service: an older wfwc is still installed
+  not checked   Programs folder: an older wfwc is still installed
+  not checked   What Windows stops: an older wfwc is still installed
+  not checked   The word wfwc: an older wfwc is still installed
+  not checked   Windows rules: an older wfwc is still installed
+  not checked   Folders you decided on: an older wfwc is still installed
+  not checked   Allowed programs still blocked: an older wfwc is still installed
+  not checked   Installed apps: an older wfwc is still installed
+
+  1 thing needs your attention.
+
+=== wfwc doctor, the older version is still being put back
+  trouble       Older wfwc: the older version is still being put back
+                Run wfwc to ask about finishing putting the older version back.
+                Type: wfwc
+  fine          Windows Firewall: on for the networks this PC is on
+  not checked   Background service: the older version is still being put back
+  not checked   Programs folder: the older version is still being put back
+  not checked   What Windows stops: the older version is still being put back
+  not checked   The word wfwc: the older version is still being put back
+  not checked   Windows rules: the older version is still being put back
+  not checked   Folders you decided on: the older version is still being put back
+  not checked   Allowed programs still blocked: the older version is still being put back
+  not checked   Installed apps: the older version is still being put back
+
+  1 thing needs your attention.
+
 # Running the take-over of an older wfwc
 
 === Taking the older version's place, starting
@@ -641,52 +709,52 @@
   Still putting the older version back ...
 
 === Taking the older version's place, prepared
-  Getting ready to take over: 1 of 8
+  Step 1 of 8: Getting ready to take over
 
 === Taking the older version's place, staged
-  Getting the new files ready: 2 of 8
+  Step 2 of 8: Getting the new files ready
 
 === Taking the older version's place, stopped
-  Pausing the older version: 3 of 8
+  Step 3 of 8: Pausing the older version
 
 === Taking the older version's place, rules applied
-  Putting your rules in place: 4 of 8
+  Step 4 of 8: Putting your rules in place
 
 === Taking the older version's place, binaries swapped
-  Putting the new programs in place: 5 of 8
+  Step 5 of 8: Putting the new programs in place
 
 === Taking the older version's place, service configured
-  Setting up the new service: 6 of 8
+  Step 6 of 8: Setting up the new service
 
 === Taking the older version's place, files kept
-  Keeping the older files: 7 of 8
+  Step 7 of 8: Keeping the older files
 
 === Taking the older version's place, done phase
-  Finishing the take-over: 8 of 8
+  Step 8 of 8: Finishing the take-over
 
 === Taking the older version's place, moving rules
-  Moving your rules: 0 of 1906
+  Step 4 of 8: Moving your rules: 0 of 1906
 
 === Taking the older version's place, moved rules
-  Moving your rules: 1200 of 1906
+  Step 4 of 8: Moving your rules: 1200 of 1906
 
 === Taking the older version's place, taking away old rules
-  Taking away the old rules: 1856 of 1856
+  Step 4 of 8: Taking away the old rules: 1856 of 1856
 
 === Taking the older version's place, putting the older version back
-  Putting the older version back: 1 of 1
+  Step 1 of 1: Putting the older version back
 
 === Taking the older version's place, putting old rules back
-  Putting your old rules back: 120 of 153
+  Step 1 of 1: Putting your old rules back: 120 of 153
 
 === Taking the older version's place, taking back new rules
-  Taking back the new rules: 100 of 1906
+  Step 1 of 1: Taking back the new rules: 100 of 1906
 
 === Taking the older version's place, older version is back
-  The older version is back: 1 of 1
+  Step 1 of 1: The older version is back
 
 === Taking the older version's place, still moving rules
-  Moving your rules: 1200 of 1906 (still working)
+  Step 4 of 8: Moving your rules: 1200 of 1906 (still working)
 
 === Taking the older version's place, still starting
   Still taking the older version's place ...
@@ -694,16 +762,44 @@
 === Taking the older version's place, another setup step
   Setting up: 2 of 4: remember what Windows stops, so wfwc can list it and ask about it
 
+=== Setup, still working
+  Still setting up wfwc ...
+
 === Taking the older version's place, after putting the older version back
   Putting the older version back finished.
   The older version is running again.
   wfwc now asks about taking its place.
 
+=== Taking the older version's place, after putting the older version back when it was stopped
+  Putting the older version back finished.
+  The older version is stopped, as it was before the take-over.
+  wfwc now asks about taking its place.
+
+=== Taking the older version's place, put back failed and older not running
+  Putting the older version back failed.
+  The older version is not running again.
+  Type wfwc again to check what is left and go on.
+
+=== Taking the older version's place, put back failed and older was stopped
+  Putting the older version back failed.
+  The older version is running again, but it was stopped before the take-over.
+  Type wfwc again to check what is left and go on.
+
+=== Taking the older version's place, put back failed and another program runs
+  Putting the older version back failed.
+  The service is running another program, not the older version.
+  Type wfwc again to check what is left and go on.
+
+=== Taking the older version's place, put back failed and service could not be checked
+  Putting the older version back failed.
+  wfwc could not check whether the older version is running again.
+  Type wfwc again to check what is left and go on.
+
 === Taking the older version's place, at the end
   The older wfwc has been taken over.
 
   Kept what you decided:  46 folders and 6 programs.
-  Left alone:             153 rules it cannot take over, as they were.
+  Left alone:             3 folders and 153 rules it cannot take over, as they were.
 
   Type wfwc to see what was stopped today.
   Type wfwc doctor to check everything works.

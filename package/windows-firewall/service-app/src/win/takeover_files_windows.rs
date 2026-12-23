@@ -350,6 +350,28 @@ fn write_layout_marker_text(
 }
 
 /// What:
+///     `mark_rollback_in_progress` attempts the take-over marker while putting the older version back.
+/// Why:
+///     The marker only helps notice a cut;
+///     putting the older version back matters more,
+///     so a full disk or held marker never stops it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function markRollbackInProgress(programFolder: string): void {
+///   if (!isDirectory(programFolder)) return;
+///   try { writeLayoutMarker(programFolder); } catch { /* marker is only a hint */ }
+/// }
+/// ```
+pub(crate) fn mark_rollback_in_progress(program_folder: &Path) {
+    if !program_folder.is_dir() {
+        return;
+    }
+    // A marker failure is ignored because restoring the older version must still run.
+    let _ = write_layout_marker(program_folder);
+}
+
+/// What:
 ///     `read_layout_marker` classifies the marker in one program folder.
 /// Why:
 ///     The plan reports done as unfinished when the marker still names the take-over in progress.

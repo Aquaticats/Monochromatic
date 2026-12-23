@@ -40,6 +40,7 @@ fn sample_offer() -> OlderTakeover {
         unreadable: Vec::new(),
         folders: 49,
         folder_answers: 46,
+        folders_kept: 3,
         single_programs: 6,
         programs: 1856,
         old_rules: 2009,
@@ -231,4 +232,99 @@ fn put_back_doctor_words_name_wfwc() {
         takeover_put_back_doctor_detail(),
         "Run wfwc to ask about finishing putting the older version back."
     );
+    assert_eq!(
+        takeover_untouched_doctor_reason(),
+        "an older wfwc is still installed"
+    );
+    assert_eq!(
+        takeover_untouched_doctor_detail(),
+        "Run wfwc to take its place."
+    );
+}
+
+/// Builds the doctor report for one older-version cause.
+fn older_cause_report(
+    reason: String,
+    detail: String,
+) -> DoctorReport {
+    let older: DoctorCheck = DoctorCheck {
+        name: "Older wfwc".to_string(),
+        result: DoctorResult::Trouble,
+        reason: reason.clone(),
+        details: Vec::from([detail]),
+        mend_command: Some("wfwc".to_string()),
+    };
+    let firewall: DoctorCheck = DoctorCheck {
+        name: "Windows Firewall".to_string(),
+        result: DoctorResult::Fine,
+        reason: "on for the networks this PC is on".to_string(),
+        details: Vec::new(),
+        mend_command: None,
+    };
+    let mut checks: Vec<DoctorCheck> = Vec::from([older, firewall]);
+    for name in [
+        "Background service",
+        "Programs folder",
+        "What Windows stops",
+        "The word wfwc",
+        "Windows rules",
+        "Folders you decided on",
+        "Allowed programs still blocked",
+        "Installed apps",
+    ] {
+        checks.push(DoctorCheck {
+            name: name.to_string(),
+            result: DoctorResult::CouldNotCheck,
+            reason: reason.clone(),
+            details: Vec::new(),
+            mend_command: None,
+        });
+    }
+    return DoctorReport {
+        checks,
+        last_line: "1 thing needs your attention.".to_string(),
+    };
+}
+
+/// Doctor's three older-version cause screens keep one trouble first and dependents not checked.
+#[test]
+fn doctor_older_cause_screens_match_the_file() {
+    let half: DoctorReport = older_cause_report(
+        takeover_half_done_doctor_reason(),
+        takeover_half_done_doctor_detail(),
+    );
+    assert_screen_matches_section(
+        &doctor_screen(&half),
+        "wfwc doctor, a take-over was begun and is half done",
+    );
+    let untouched: DoctorReport = older_cause_report(
+        takeover_untouched_doctor_reason(),
+        takeover_untouched_doctor_detail(),
+    );
+    assert_screen_matches_section(
+        &doctor_screen(&untouched),
+        "wfwc doctor, an older wfwc is still installed",
+    );
+    let put_back: DoctorReport = older_cause_report(
+        takeover_put_back_doctor_reason(),
+        takeover_put_back_doctor_detail(),
+    );
+    assert_screen_matches_section(
+        &doctor_screen(&put_back),
+        "wfwc doctor, the older version is still being put back",
+    );
+}
+
+/// Wrapped offer and end values continue under their values,
+/// never under their labels.
+#[test]
+fn wrapped_offer_and_end_lines_continue_under_their_values() {
+    let plan: SetupPlan = sample_plan(sample_offer());
+    let offer: String = takeover_offer_screen(&plan, true).render(RenderOptions::plain(80));
+    assert!(
+        offer.contains("\n                              stay in Windows as they are."),
+        "{offer}"
+    );
+    let done: String = takeover_done_screen(&sample_offer()).render(RenderOptions::plain(80));
+    assert!(done.contains("\n                          were."), "{done}");
 }

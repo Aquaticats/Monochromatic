@@ -370,7 +370,9 @@ pub(crate) fn confirm_and_apply(
                 TakeoverPhase::RollingBack => {
                     rollback_journal(&mut journal, journal_path.as_path(), progress)
                         .map_err(TakeoverFailure::rollback_failed)?;
-                    return Ok(TakeoverOutcome::RolledBack);
+                    return Ok(TakeoverOutcome::RolledBack {
+                        old_service_was_running: journal.old_service_was_running,
+                    });
                 }
                 TakeoverPhase::Done => {
                     let folder: PathBuf = PathBuf::from(journal.program_folder.as_str());
@@ -437,6 +439,9 @@ pub(crate) fn confirm_and_apply(
     };
     let fresh_plan: TakeoverPlan = fresh_ready.computation.plan.clone();
     if fresh_plan.folders != confirmed_plan.folders
+        || fresh_plan.folder_answers != confirmed_plan.folder_answers
+        || fresh_plan.folders_kept != confirmed_plan.folders_kept
+        || fresh_plan.single_programs != confirmed_plan.single_programs
         || fresh_plan.programs != confirmed_plan.programs
         || fresh_plan.rules_kept != confirmed_plan.rules_kept
     {

@@ -14,6 +14,16 @@
 //! ```
 
 /// What:
+///     `crate::screen::left_alone::left_alone_counted_phrase` writes folder and rule counts apart.
+/// Why:
+///     The offer names the same left-alone folders and rules as the end screen and `wfwc rules`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { leftAloneCountedPhrase } from './left_alone.ts';
+/// ```
+use super::left_alone::left_alone_counted_phrase;
+/// What:
 ///     `crate::screen::takeover_outcomes::takeover_no_older_screen` is the fallback when no offer step exists.
 /// Why:
 ///     A plan without the takeover step asks no question and changes nothing.
@@ -91,6 +101,31 @@ use crate::screen::setup_screens::setup_step_label;
 /// import { formatPlural } from './text.ts';
 /// ```
 use crate::screen::text::format_plural;
+
+/// What:
+///     `OFFER_KEEP_LABEL` and `OFFER_LEAVE_LABEL` are the offer's two fixed label columns.
+/// Why:
+///     Their equal width starts both kept and left-alone values at the same column.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const OFFER_KEEP_LABEL = "  It keeps what you decided:  ";
+/// const OFFER_LEAVE_LABEL = "  It leaves alone:            ";
+/// ```
+const OFFER_KEEP_LABEL: &str = "  It keeps what you decided:  ";
+/// The second offer label,
+/// padded to the same value column as `OFFER_KEEP_LABEL`.
+const OFFER_LEAVE_LABEL: &str = "  It leaves alone:            ";
+/// What:
+///     `OFFER_VALUE_COLUMN` is the column where every offer value begins.
+/// Why:
+///     A wrapped offer value continues under its own value instead of under the label.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const OFFER_VALUE_COLUMN = OFFER_KEEP_LABEL.length;
+/// ```
+const OFFER_VALUE_COLUMN: usize = OFFER_KEEP_LABEL.len();
 
 /// What:
 ///     `MEASURED_RULES` is the rule count the owner measured a take-over at,
@@ -303,13 +338,17 @@ pub fn takeover_offer_screen(
     lines.push(Line::empty());
     let kept: String = format_plural(offer.folder_answers, "folder", "folders");
     let programs: String = format_plural(offer.single_programs, "program", "programs");
-    lines.push(Line::plain(&format!(
-        "  It keeps what you decided:  {kept} and {programs}."
-    )));
-    let left_alone: String = format_plural(offer.rules_kept, "rule", "rules");
-    lines.push(Line::plain(&format!(
-        "  It leaves alone:            {left_alone} it cannot take over. They stay in Windows as they are."
-    )));
+    lines.push(
+        Line::plain(&format!("{OFFER_KEEP_LABEL}{kept} and {programs}."))
+            .with_continuation(OFFER_VALUE_COLUMN),
+    );
+    let left_alone: String = left_alone_counted_phrase(offer.folders_kept, offer.rules_kept);
+    lines.push(
+        Line::plain(&format!(
+            "{OFFER_LEAVE_LABEL}{left_alone} it cannot take over. They stay in Windows as they are."
+        ))
+        .with_continuation(OFFER_VALUE_COLUMN),
+    );
     lines.push(Line::empty());
     let duration: String = takeover_duration_phrase(offer.old_rules);
     lines.push(Line::plain(&format!(

@@ -157,8 +157,12 @@ pub fn perform_environment_setup(
                 crate::takeover_progress_view::TakeoverProgressView::for_put_back(
                     crate::win::console::is_terminal(),
                 )
-            } else {
+            } else if has_takeover {
                 crate::takeover_progress_view::TakeoverProgressView::new(
+                    crate::win::console::is_terminal(),
+                )
+            } else {
+                crate::takeover_progress_view::TakeoverProgressView::for_setup(
                     crate::win::console::is_terminal(),
                 )
             };
@@ -166,18 +170,13 @@ pub fn perform_environment_setup(
             // `paint_start` shows the starting line before the first service progress line.
             crate::win::progress_console::paint_start(&view);
         }
-        // `paint` forwards setup events or an idle heartbeat only when taking over.
-        let mut paint = |event: Option<crate::setup_run::SetupProgressEvent>| {
-            if !has_takeover {
-                return;
+        // `paint` forwards setup events or an idle heartbeat with the view's own words.
+        let mut paint = |event: Option<crate::setup_run::SetupProgressEvent>| match event {
+            Some(progress_event) => {
+                crate::win::progress_console::paint_event(&mut view, &progress_event);
             }
-            match event {
-                Some(progress_event) => {
-                    crate::win::progress_console::paint_event(&mut view, &progress_event);
-                }
-                None => {
-                    crate::win::progress_console::paint_heartbeat(&mut view);
-                }
+            None => {
+                crate::win::progress_console::paint_heartbeat(&mut view);
             }
         };
         // `match` maps the direct setup result into the outcome kinds.

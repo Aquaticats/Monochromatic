@@ -12,7 +12,10 @@
 /// ```
 use crate::takeover_ending::{
     TakeoverEnding,
+    TakeoverEndingDetails,
     format_takeover_ending_line,
+    format_takeover_ending_line_with_state,
+    parse_takeover_ending_details,
     parse_takeover_ending_line,
 };
 
@@ -62,5 +65,33 @@ fn other_lines_and_unknown_endings_are_not_endings() {
     assert_eq!(
         parse_takeover_ending_line(r#"{"what":"ending","ending":"done","extra":1}"#),
         None
+    );
+}
+
+/// A rollback ending carries whether the old service ran before the take-over.
+#[test]
+fn rollback_ending_carries_the_old_service_before_state() {
+    for running in [true, false] {
+        let line: String =
+            format_takeover_ending_line_with_state(TakeoverEnding::RolledBack, Some(running));
+        assert_eq!(
+            parse_takeover_ending_details(line.as_str()),
+            Some(TakeoverEndingDetails {
+                ending: TakeoverEnding::RolledBack,
+                old_service_was_running: Some(running),
+            })
+        );
+    }
+    let without: String = format_takeover_ending_line(TakeoverEnding::RolledBack);
+    assert_eq!(
+        parse_takeover_ending_details(without.as_str()),
+        Some(TakeoverEndingDetails {
+            ending: TakeoverEnding::RolledBack,
+            old_service_was_running: None,
+        })
+    );
+    assert!(
+        format_takeover_ending_line_with_state(TakeoverEnding::RolledBack, Some(false))
+            .contains(r#""old_service_was_running":false"#)
     );
 }
