@@ -193,7 +193,7 @@ async function dailyPodmanUpdate({
         throw error;
       return {
         output: error.output,
-        status: error.exitCode ?? -1,
+        status: error.exitCode ?? (-1),
       };
     }
   })();

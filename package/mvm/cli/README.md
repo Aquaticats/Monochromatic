@@ -3440,9 +3440,10 @@ Every image bake runs at the lowest priority,
 so other work goes first.
 `mvm --backend libvirt update` bakes a new Ubuntu template when the digest changes,
 and renews the Ubuntu Podman dev-tools image when its recipe digest changed;
-`mvm --backend podman update` renews the Ubuntu Podman dev-tools image too;
-neither update renews the CachyOS Podman image yet.
-only those updates remove an older template or Podman image of the system they
+`mvm --backend podman update` renews the Ubuntu Podman dev-tools image too,
+and the CachyOS one when one stands;
+the libvirt update does not renew the CachyOS one.
+Only those updates remove an older template or Podman image of the system they
 renew,
 after the new one
 is whole and when no guest's disk or container names it.
@@ -3527,7 +3528,18 @@ recipe digest changed,
 as does every update that renews the Ubuntu image;
 the two take turns under one lock,
 so they never build one Ubuntu Podman image at the same time.
-The CachyOS Podman dev-tools image is not renewed by the daily update yet.
+`mvm --backend podman update` then renews the CachyOS Podman dev-tools image,
+with or without `--only-what-changed`,
+when one of those images stands on the computer:
+it builds the current one when the recipe digest changed,
+then removes each older one that no container uses,
+and says which one it kept for a container.
+When none stands,
+it builds none,
+and the first `mvm --backend podman create --image cachyos` starts the bake.
+A renewal of one system that fails does not keep the other one from its turn;
+the command reports each failure and ends with status 1.
+A libvirt update does not renew the CachyOS image.
 
 ### Replacing an image or template
 
