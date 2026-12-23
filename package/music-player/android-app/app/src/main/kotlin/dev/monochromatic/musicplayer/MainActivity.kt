@@ -1082,6 +1082,7 @@ class MainActivity : ComponentActivity() {
         // super.onCreate(savedInstanceState);
         // ```
         super.onCreate(savedInstanceState)
+        ProcessStartCacheGate.needCache()
         // What:     `heldFolderName = LibraryRoot.heldRoot(this)?.let { ... }` reads the remembered folder's name.
         // Why:      The first-run copy names the held folder on the first frame, before any folder is picked again.
         //
