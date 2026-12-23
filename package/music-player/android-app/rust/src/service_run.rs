@@ -315,6 +315,9 @@ pub(crate) fn run(
                 } => {
                     actor.open_selected_request(sealed, wait_for_unlock, reply);
                 }
+                Read::WalkEnded {
+                    unit,
+                } => actor.walk_ended(&unit),
                 Read::AwaitUnlocked {
                     reply,
                 } => actor.await_unlocked_request(reply),

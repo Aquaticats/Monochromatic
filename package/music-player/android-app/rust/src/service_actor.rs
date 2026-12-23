@@ -138,6 +138,9 @@ pub(crate) struct ActorState {
     pub(crate) reseal_retry_at: Option<Duration>,
     /// Whether the platform keystore call behind the last Unreachable answer is still running.
     pub(crate) keystore_call_running: bool,
+    /// Pending unseen walks keyed by unit,
+    /// each holding the exact listing rows reported so far.
+    pub(crate) pending_walks: HashMap<String, Vec<PrivacyCacheListed>>,
     /// Attempt number of a late keystore ask in flight after the retry window,
     /// if any.
     pub(crate) keystore_late_attempt: Option<u64>,
@@ -242,6 +245,16 @@ pub(crate) struct ActorState {
 
 /// Cache operations performed on the actor thread.
 impl ActorState {
+    /// Report whether an unseen walk that will report exact times is still pending.
+    pub(super) fn has_pending_walk(&self) -> bool {
+        return !self.pending_walks.is_empty();
+    }
+
+    /// Report whether unlocking must not start a new generation and waiting requests stay pending.
+    pub(super) fn unlock_wait_blocked(&self) -> bool {
+        return self.keystore_call_running || self.has_pending_walk();
+    }
+
     /// Read one decision from the dirty overlay or the unlocked cache library.
     pub(crate) fn get(
         &mut self,

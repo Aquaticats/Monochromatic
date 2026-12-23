@@ -536,22 +536,26 @@ class PlaybackService : MediaSessionService() {
     private fun startBackgroundWalk(treeUri: Uri) {
         backgroundWalkJob?.cancel()
         backgroundWalkJob = scope.launch {
-            /** Tracks the folder walk found, or null when the walk failed and the library must stay as listed. */
-            val walked: List<Track>? = try {
-                SafTreeSource.query(contentResolver, treeUri)
-            } catch (cancellation: CancellationException) {
-                throw cancellation
-            } catch (expectedFailure: Exception) {
-                Log.w(
-                    LOG_TAG,
-                    "the unseen folder walk failed; the library stays as the media index listed it",
-                    expectedFailure,
-                )
-                null
-            }
-            if (walked != null) {
-                controller.reconcileFromScan(walked, followCurrent = false)
-                Log.i(LOG_TAG, "the unseen folder walk finished; the library was reconciled")
+            try {
+                /** Tracks the folder walk found, or null when the walk failed and the library must stay as listed. */
+                val walked: List<Track>? = try {
+                    SafTreeSource.query(contentResolver, treeUri)
+                } catch (cancellation: CancellationException) {
+                    throw cancellation
+                } catch (expectedFailure: Exception) {
+                    Log.w(
+                        LOG_TAG,
+                        "the unseen folder walk failed; the library stays as the media index listed it",
+                        expectedFailure,
+                    )
+                    null
+                }
+                if (walked != null) {
+                    controller.reconcileFromScan(walked, followCurrent = false)
+                    Log.i(LOG_TAG, "the unseen folder walk finished; the library was reconciled")
+                }
+            } finally {
+                TruePeakGain.walkEnded(treeUri.toString())
             }
         }
     }
@@ -1294,7 +1298,7 @@ class PlaybackService : MediaSessionService() {
             val final = outcome.final
             /** The source's own sorted list, used when the ingest could not be trusted. */
             val tracks: List<Track> = outcome.returned
-            TruePeakGain.registerViews(this@PlaybackService, tracks)
+            TruePeakGain.registerViews(this@PlaybackService, tracks, walkFollows = indexed != null)
             // What:     `val result = controller.finishLoad(tracks, session)` declares a read-only
             //           `FinishLoadResult` local. `finishLoad` runs the terminal step: it keeps a
             //           mid-load tap if one happened, otherwise reselects the saved track at the
@@ -1545,7 +1549,7 @@ class PlaybackService : MediaSessionService() {
             )
             /** The source's own sorted list of the picked folder. */
             val tracks: List<Track> = outcome.returned
-            TruePeakGain.registerViews(this@PlaybackService, tracks)
+            TruePeakGain.registerViews(this@PlaybackService, tracks, walkFollows = indexed != null)
             // What:     `sessionRestored = true` flips the save gate just BEFORE delivering the
             //           picked folder.
             // Why:      A folder pick has no saved session to read first; flipping before
@@ -1673,7 +1677,7 @@ class PlaybackService : MediaSessionService() {
              * its source and use.
              */
             val tracks = if (indexed != null) indexed else LibrarySource.load(this@PlaybackService)
-            TruePeakGain.registerViews(this@PlaybackService, tracks)
+            TruePeakGain.registerViews(this@PlaybackService, tracks, walkFollows = indexed != null)
             // What:     `controller.reconcileLibrary(tracks)` reconciles the queue with the
             //           scan, preserving the playing track by URI WITHOUT restarting playback.
             // Why:      The live update: added/removed/renamed files show up, the current track

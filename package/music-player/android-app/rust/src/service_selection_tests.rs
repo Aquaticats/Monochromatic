@@ -17,7 +17,10 @@ use crate::service::StartableRequest;
 use crate::service::TruePeakService;
 /// Import the quiet keystore source type for the actor construction.
 use crate::service_keystore::{
+    KeystoreAnswerSink,
+    KeystoreCallOutcome,
     KeystoreSource,
+    KeystoreWorkerAnswer,
     noop_answer_sink,
 };
 /// Import the Android cache identity used to seed and reopen test stores.
@@ -29,7 +32,10 @@ use std::path::{
     PathBuf,
 };
 /// Import the bounded reply channel used by the waiting requests.
-use std::sync::mpsc;
+use std::sync::{
+    Arc,
+    mpsc,
+};
 /// Import the duration type the manual retry clock is moved by.
 use std::time::Duration;
 
@@ -95,6 +101,20 @@ impl Drop for Scratch {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.0);
     }
+}
+
+/// Count the `gen-` directories under one cache root.
+fn generation_count(cache_dir: &Path) -> usize {
+    let mut count: usize = 0;
+    let Ok(entries) = fs::read_dir(cache_dir) else {
+        return 0;
+    };
+    for entry in entries.flatten() {
+        if entry.file_name().to_string_lossy().starts_with("gen-") {
+            count += 1;
+        }
+    }
+    return count;
 }
 
 /// Build one metadata row for the selection tests.
@@ -383,6 +403,7 @@ fn a_measured_saved_track_fills_after_the_first_view_registers() {
         uris: vec![saved_address.clone()],
         pages: vec!["folder:Album".to_owned()],
         opener: None,
+        walk_follows: false,
     };
     let _ = actor.register_view(payload);
     while actor.has_pending_gain_fill() {
@@ -779,6 +800,103 @@ fn an_unlock_after_the_window_ends_still_unlocks_and_later_requests_answer_at_on
 /// expect(actor.unlocked).toBe(true);
 /// expect(laterAwait).toBe(true);
 /// ```
+#[test]
+fn a_slow_keystore_call_keeps_the_selection_waiting_and_opens_it_when_answered() {
+    let scratch = Scratch::new("slow-call-selection");
+    let cache_root = scratch.path().join("peak-cache");
+    let sealed: Vec<u8> = seed_cache_with_sealed_selection(&cache_root, SEED_SECRET, false);
+    let library = PrivacyCacheLibrary::open(&cache_root, android_identity(), 16 << 20, 4 << 20)
+        .expect("test cache reopens");
+    let calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let calls_by_source = Arc::clone(&calls);
+    let source = KeystoreSource::callback_with_outcomes(move || {
+        let call = calls_by_source.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        if call == 0 {
+            return KeystoreCallOutcome {
+                answer: KeystoreAnswer::Unreachable,
+                still_running: true,
+            };
+        }
+        return KeystoreCallOutcome::finished(KeystoreAnswer::Opened(SEED_SECRET));
+    });
+    let (answer_tx, answer_rx) = mpsc::channel();
+    let sink: KeystoreAnswerSink = Arc::new(move |worker: KeystoreWorkerAnswer| {
+        let _ = answer_tx.send(worker);
+    });
+    let clock = KeystoreRetryClock::manual();
+    let mut actor = ActorState::new(
+        Some(library),
+        KeystoreAnswer::Unreachable,
+        false,
+        source,
+        clock.clone(),
+        sink,
+    );
+    actor.keystore_initial_pending = Some(1);
+    actor.receive_keystore_initial_outcome(
+        1,
+        KeystoreCallOutcome {
+            answer: KeystoreAnswer::Unreachable,
+            still_running: true,
+        },
+    );
+    let rows = [one_row()];
+    let payload = crate::service_views::ViewPayload {
+        unit: UNIT.to_owned(),
+        listed: rows.to_vec(),
+        uris: vec![String::new()],
+        pages: vec!["folder:Album".to_owned()],
+        opener: None,
+        walk_follows: true,
+    };
+    assert!(!actor.register_view(payload));
+    let (open_tx, open_rx) = mpsc::sync_channel(1);
+    actor.open_selected_request(sealed, true, open_tx);
+    assert!(open_rx.try_recv().is_err(), "the request waits while the slow call runs");
+    clock.set_manual(KEYSTORE_RETRY_SPACING);
+    actor.poll_keystore_retry();
+    let retry = answer_rx
+        .recv_timeout(Duration::from_secs(2))
+        .expect("the retry call ran");
+    match retry {
+        KeystoreWorkerAnswer::Retry {
+            attempt,
+            outcome,
+        } => actor.receive_keystore_retry_outcome(attempt, outcome),
+        _ => panic!("a retry answer was expected"),
+    }
+    clock.set_manual(KEYSTORE_RETRY_WINDOW);
+    actor.poll_keystore_retry();
+    assert_eq!(generation_count(&cache_root), 1, "no new generation past the window while the call runs");
+    assert!(!actor.unlocked);
+    assert!(open_rx.try_recv().is_err(), "the saved-track request still waits past the window");
+    let _ = actor.get(UNIT, &rows[0]);
+    assert_eq!(generation_count(&cache_root), 1, "a lookup past the window rolls nothing while the call runs");
+    actor.poll_keystore_retry();
+    let late = answer_rx
+        .recv_timeout(Duration::from_secs(2))
+        .expect("the late call ran");
+    match late {
+        KeystoreWorkerAnswer::Late {
+            attempt,
+            outcome,
+        } => actor.receive_keystore_late_answer(attempt, outcome),
+        _ => panic!("a late answer was expected"),
+    }
+    assert!(actor.unlocked, "the late Opened answer unlocks the cache");
+    assert_eq!(actor.opened, Some(truepeak_core::PrivacyCacheOpened::Keystore));
+    assert_eq!(generation_count(&cache_root), 1, "nothing was rolled");
+    let opened = open_rx
+        .recv_timeout(Duration::from_secs(2))
+        .expect("the late answer answers the waiting saved-track request");
+    match opened {
+        SelectedOpenState::Opened(plaintext) => assert_eq!(plaintext, SEALED_PLAINTEXT),
+        SelectedOpenState::Locked => panic!("the saved-track request was answered Locked too early"),
+        SelectedOpenState::Unusable => panic!("the unlocked cache could not open its own sealed selection"),
+    }
+    assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 2);
+}
+
 #[test]
 fn a_retry_answer_after_the_window_still_unlocks_the_cache() {
     let scratch = Scratch::new("retry-unlock-after-window");

@@ -167,6 +167,45 @@ fn seed_cache(
     library.save().expect("seeded generation is saved");
 }
 
+/// Return the sorted generation directory names under one cache root.
+fn generation_names(cache_dir: &Path) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    let Ok(entries) = fs::read_dir(cache_dir) else {
+        return names;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if name.starts_with("gen-") {
+            names.push(name);
+        }
+    }
+    names.sort();
+    return names;
+}
+
+/// Seed a second generation holding locks and one measurement under the same millisecond rows.
+fn seed_second_generation(
+    cache_root: &Path,
+    rows: &[PrivacyCacheListed],
+    mismatched_rows: &[PrivacyCacheListed],
+) {
+    let mut library = PrivacyCacheLibrary::open(cache_root, android_identity(), 16 << 20, 4 << 20)
+        .expect("seeded cache reopens");
+    let unlocked = library
+        .unlock(mismatched_rows, KeystoreAnswer::Lost, &mut |_| return None)
+        .expect("second generation opens");
+    assert_eq!(unlocked.opened, PrivacyCacheOpened::New);
+    let measured: [PrivacyCacheListed; 1] = [rows[MEASURED_ROW].clone()];
+    let clusters = library.clusters(&measured);
+    library.put_measurement(&measured, &clusters, 0, 0x4343_u128, TEST_DECISION, 0);
+    let fresh = vec![true; rows.len()];
+    let contents = vec![None; rows.len()];
+    library
+        .relock(rows, &fresh, &contents)
+        .expect("second generation time locks are written");
+    library.save().expect("second generation is saved");
+}
+
 /// Open one actor whose quiet keystore source never answers yet.
 fn locked_actor(cache_root: &Path) -> ActorState {
     let library = PrivacyCacheLibrary::open(cache_root, android_identity(), 16 << 20, 4 << 20)
@@ -345,6 +384,7 @@ fn an_index_listing_with_whole_seconds_then_the_walk_with_milliseconds_opens_wit
         uris: vec![String::new(); index_rows.len()],
         pages: vec!["folder:Album".to_owned(); index_rows.len()],
         opener: None,
+        walk_follows: false,
     };
     assert!(!actor.register_view(payload), "the whole-second index view opens no lock");
     assert_eq!(generation_count(&cache_root), 1, "no new generation starts on the index listing");
@@ -358,4 +398,288 @@ fn an_index_listing_with_whole_seconds_then_the_walk_with_milliseconds_opens_wit
         Some(TEST_DECISION),
         "the opened cache still answers the old measurement"
     );
+}
+
+/// Two generations written under millisecond times survive an index registration with a Lost keystore,
+/// and the walk's millisecond folder opens the old store without measuring again.
+#[test]
+fn an_index_listing_with_lost_keystore_keeps_both_generations_until_the_walk_opens() {
+    let scratch = Scratch::new("two-generations-lost");
+    let cache_root = scratch.path().join("peak-cache");
+    let albums_ms: Vec<Vec<PrivacyCacheListed>> = (0..ALBUMS)
+        .map(|album| {
+            return album_rows(album)
+                .into_iter()
+                .map(|listed| {
+                    return PrivacyCacheListed {
+                        mtime_ns: listed.mtime_ns + FRACTION_NS,
+                        ..listed
+                    };
+                })
+                .collect();
+        })
+        .collect();
+    let all_ms: Vec<PrivacyCacheListed> = albums_ms.iter().flatten().cloned().collect();
+    let index_rows: Vec<PrivacyCacheListed> = all_ms.iter().map(whole_second_row).collect();
+    let stale: Vec<PrivacyCacheListed> = all_ms
+        .iter()
+        .map(|listed| {
+            return PrivacyCacheListed {
+                mtime_ns: listed.mtime_ns + STALE_SHIFT_NS,
+                ..listed.clone()
+            };
+        })
+        .collect();
+    seed_cache(&cache_root, &all_ms);
+    seed_second_generation(&cache_root, &all_ms, &stale);
+    assert_eq!(generation_count(&cache_root), 2);
+    let generations_before: Vec<String> = generation_names(&cache_root);
+    let library = PrivacyCacheLibrary::open(&cache_root, android_identity(), 16 << 20, 4 << 20)
+        .expect("test cache reopens");
+    let mut actor = ActorState::new(
+        Some(library),
+        KeystoreAnswer::Lost,
+        true,
+        KeystoreSource::constant(KeystoreAnswer::Lost),
+        KeystoreRetryClock::manual(),
+        noop_answer_sink(),
+    );
+    let payload = ViewPayload {
+        unit: UNIT.to_owned(),
+        listed: index_rows.clone(),
+        uris: vec![String::new(); index_rows.len()],
+        pages: vec!["folder:Album".to_owned(); index_rows.len()],
+        opener: None,
+        walk_follows: true,
+    };
+    assert!(!actor.register_view(payload), "the whole-second index view opens nothing");
+    assert_eq!(generation_count(&cache_root), 2, "both generations stay");
+    let _ = actor.get(UNIT, &index_rows[MEASURED_ROW]);
+    assert_eq!(generation_count(&cache_root), 2, "asking for levels rolls and deletes nothing");
+    assert_eq!(
+        generation_names(&cache_root),
+        generations_before,
+        "both generations are still there after asking for levels"
+    );
+    assert!(!actor.unlocked, "the cache stays closed until the walk reports");
+    actor.try_folder_locks_report(&["Album 1".to_owned()], &albums_ms[1]);
+    assert!(actor.unlocked, "the walk's millisecond folder opens the old store");
+    assert_eq!(actor.opened, Some(PrivacyCacheOpened::TimeLock));
+    assert_eq!(generation_count(&cache_root), 2, "the opened old generation keeps both");
+    assert_eq!(generation_names(&cache_root), generations_before);
+    assert_eq!(
+        actor.get(UNIT, &albums_ms[1][0]),
+        Some(TEST_DECISION),
+        "the old measurement is answered without measuring again"
+    );
+}
+
+/// A walk that ends without any lock fitting starts a new generation only then.
+#[test]
+fn a_walk_that_ends_without_a_fitting_lock_starts_a_new_generation_then() {
+    let scratch = Scratch::new("walk-ends-rolls");
+    let cache_root = scratch.path().join("peak-cache");
+    let albums: Vec<Vec<PrivacyCacheListed>> = (0..ALBUMS)
+        .map(|album| {
+            return album_rows(album)
+                .into_iter()
+                .map(|listed| {
+                    return PrivacyCacheListed {
+                        mtime_ns: listed.mtime_ns + FRACTION_NS,
+                        ..listed
+                    };
+                })
+                .collect();
+        })
+        .collect();
+    let all_rows: Vec<PrivacyCacheListed> = albums.iter().flatten().cloned().collect();
+    seed_cache(&cache_root, &all_rows);
+    let library = PrivacyCacheLibrary::open(&cache_root, android_identity(), 16 << 20, 4 << 20)
+        .expect("test cache reopens");
+    let mut actor = ActorState::new(
+        Some(library),
+        KeystoreAnswer::Lost,
+        true,
+        KeystoreSource::constant(KeystoreAnswer::Lost),
+        KeystoreRetryClock::manual(),
+        noop_answer_sink(),
+    );
+    let index_rows: Vec<PrivacyCacheListed> = all_rows.iter().map(whole_second_row).collect();
+    let payload = ViewPayload {
+        unit: UNIT.to_owned(),
+        listed: index_rows.clone(),
+        uris: vec![String::new(); index_rows.len()],
+        pages: vec!["folder:Album".to_owned(); index_rows.len()],
+        opener: None,
+        walk_follows: true,
+    };
+    assert!(!actor.register_view(payload));
+    let stale: Vec<PrivacyCacheListed> = albums[0]
+        .iter()
+        .map(|listed| {
+            return PrivacyCacheListed {
+                mtime_ns: listed.mtime_ns + STALE_SHIFT_NS,
+                ..listed.clone()
+            };
+        })
+        .collect();
+    actor.try_folder_locks_report(&["Album 0".to_owned()], &stale);
+    assert_eq!(generation_count(&cache_root), 1, "no new generation during the walk");
+    assert!(!actor.unlocked);
+    actor.walk_ended(UNIT);
+    assert_eq!(
+        generation_count(&cache_root),
+        2,
+        "the walk ended with no fitting lock and a new generation started then"
+    );
+    assert!(actor.unlocked);
+    assert_eq!(actor.opened, Some(PrivacyCacheOpened::New));
+}
+
+/// A cancelled walk that never reports again still releases the cache to start a new generation.
+#[test]
+fn a_cancelled_walk_that_never_reports_again_starts_a_new_generation() {
+    let scratch = Scratch::new("walk-cancelled-rolls");
+    let cache_root = scratch.path().join("peak-cache");
+    let albums: Vec<Vec<PrivacyCacheListed>> = (0..ALBUMS)
+        .map(|album| {
+            return album_rows(album)
+                .into_iter()
+                .map(|listed| {
+                    return PrivacyCacheListed {
+                        mtime_ns: listed.mtime_ns + FRACTION_NS,
+                        ..listed
+                    };
+                })
+                .collect();
+        })
+        .collect();
+    let all_rows: Vec<PrivacyCacheListed> = albums.iter().flatten().cloned().collect();
+    seed_cache(&cache_root, &all_rows);
+    let library = PrivacyCacheLibrary::open(&cache_root, android_identity(), 16 << 20, 4 << 20)
+        .expect("test cache reopens");
+    let mut actor = ActorState::new(
+        Some(library),
+        KeystoreAnswer::Lost,
+        true,
+        KeystoreSource::constant(KeystoreAnswer::Lost),
+        KeystoreRetryClock::manual(),
+        noop_answer_sink(),
+    );
+    let index_rows: Vec<PrivacyCacheListed> = all_rows.iter().map(whole_second_row).collect();
+    let payload = ViewPayload {
+        unit: UNIT.to_owned(),
+        listed: index_rows.clone(),
+        uris: vec![String::new(); index_rows.len()],
+        pages: vec!["folder:Album".to_owned(); index_rows.len()],
+        opener: None,
+        walk_follows: true,
+    };
+    assert!(!actor.register_view(payload));
+    assert_eq!(generation_count(&cache_root), 1);
+    actor.walk_ended(UNIT);
+    assert_eq!(generation_count(&cache_root), 2);
+    assert!(actor.unlocked);
+    assert_eq!(actor.opened, Some(PrivacyCacheOpened::New));
+}
+
+/// A whole listing's root lock opens from the walk's accumulated exact times only at walk end.
+#[test]
+fn a_walk_ends_with_the_whole_listing_root_lock_tried_with_exact_times() {
+    let scratch = Scratch::new("root-lock-at-walk-end");
+    let cache_root = scratch.path().join("peak-cache");
+    let mut rows: Vec<PrivacyCacheListed> = Vec::new();
+    for folder in 0..10 {
+        for track in 0..4 {
+            rows.push(PrivacyCacheListed {
+                folder: vec![format!("Album {folder}")],
+                name: format!("track-{track:02}.mp3"),
+                size: 3_000_000 + rows.len() as u64,
+                mtime_ns: BASE_MTIME_NS + (rows.len() as i128) * MTIME_STEP_NS + FRACTION_NS,
+                btime_ns: None,
+            });
+        }
+    }
+    seed_cache(&cache_root, &rows);
+    let library = PrivacyCacheLibrary::open(&cache_root, android_identity(), 16 << 20, 4 << 20)
+        .expect("test cache reopens");
+    let mut actor = ActorState::new(
+        Some(library),
+        KeystoreAnswer::Lost,
+        true,
+        KeystoreSource::constant(KeystoreAnswer::Lost),
+        KeystoreRetryClock::manual(),
+        noop_answer_sink(),
+    );
+    let index_rows: Vec<PrivacyCacheListed> = rows.iter().map(whole_second_row).collect();
+    let payload = ViewPayload {
+        unit: UNIT.to_owned(),
+        listed: index_rows.clone(),
+        uris: vec![String::new(); index_rows.len()],
+        pages: vec!["folder:Album".to_owned(); index_rows.len()],
+        opener: None,
+        walk_follows: true,
+    };
+    assert!(!actor.register_view(payload));
+    for folder in 0..10 {
+        let folder_rows: Vec<PrivacyCacheListed> = rows
+            .iter()
+            .filter(|row| return row.folder == [format!("Album {folder}")])
+            .cloned()
+            .collect();
+        actor.try_folder_locks_report(&[format!("Album {folder}")], &folder_rows);
+        actor.try_folder_locks_report(
+            &[format!("Album {folder}")],
+            &folder_rows.iter().map(whole_second_row).collect::<Vec<_>>(),
+        );
+    }
+    assert!(!actor.unlocked, "no folder lock opens a four-file album");
+    assert_eq!(generation_count(&cache_root), 1);
+    actor.walk_ended(UNIT);
+    assert!(actor.unlocked, "the root lock opens from the whole exact listing at walk end");
+    assert_eq!(actor.opened, Some(PrivacyCacheOpened::TimeLock));
+    assert_eq!(generation_count(&cache_root), 1);
+}
+
+/// Two folders with the same name queued together are both tried,
+/// so the matching first one opens.
+#[test]
+fn two_folders_of_the_same_name_queued_together_are_both_tried() {
+    let scratch = Scratch::new("same-name-folders");
+    let cache_root = scratch.path().join("peak-cache");
+    let rows: Vec<PrivacyCacheListed> = album_rows(0)
+        .into_iter()
+        .chain(album_rows(1))
+        .map(|listed| {
+            return PrivacyCacheListed {
+                folder: vec!["CD1".to_owned()],
+                ..listed
+            };
+        })
+        .collect();
+    seed_cache(&cache_root, &rows);
+    let stale: Vec<PrivacyCacheListed> = rows
+        .iter()
+        .map(|listed| {
+            return PrivacyCacheListed {
+                mtime_ns: listed.mtime_ns + STALE_SHIFT_NS,
+                ..listed.clone()
+            };
+        })
+        .collect();
+    let service = crate::service::TruePeakService::open_with_limit(
+        cache_root.to_string_lossy().into_owned(),
+        KeystoreAnswer::Lost,
+        None,
+    );
+    let release = service.hold_actor_for_test();
+    let folder = vec!["CD1".to_owned()];
+    assert!(!service.report_folder_locks(folder.clone(), rows.clone()));
+    assert!(!service.report_folder_locks(folder, stale));
+    drop(release);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+    while !service.is_cache_open() && std::time::Instant::now() < deadline {
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    assert!(service.is_cache_open(), "both same-name folder reports were tried in order");
 }

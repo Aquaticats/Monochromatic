@@ -19,8 +19,42 @@ use truepeak_core::cache_flow::pass_through_folder;
 /// Import the actor state these operations extend.
 use super::ActorState;
 
+/// Nanoseconds in one whole second,
+/// used to tell exact times from whole-second fallbacks.
+const WHOLE_SECOND_NS: i128 = 1_000_000_000;
+
 /// Early folder time-lock attempts over the actor state.
 impl ActorState {
+    /// Add one report's rows to every pending walk's exact listing,
+    /// preferring fractional times over their whole-second fallback and skipping exact duplicates.
+    fn remember_exact_walk_rows(
+        &mut self,
+        files: &[PrivacyCacheListed],
+    ) {
+        for existing in self.pending_walks.values_mut() {
+            'rows: for row in files {
+                for held in existing.iter_mut() {
+                    if held.folder != row.folder || held.name != row.name || held.size != row.size {
+                        continue;
+                    }
+                    if held.mtime_ns == row.mtime_ns {
+                        continue 'rows;
+                    }
+                    let held_floor: i128 = held.mtime_ns - held.mtime_ns.rem_euclid(WHOLE_SECOND_NS);
+                    let row_floor: i128 = row.mtime_ns - row.mtime_ns.rem_euclid(WHOLE_SECOND_NS);
+                    if held.mtime_ns != held_floor && row.mtime_ns == held_floor {
+                        continue 'rows;
+                    }
+                    if row.mtime_ns != row_floor && held.mtime_ns == row_floor {
+                        *held = row.clone();
+                        continue 'rows;
+                    }
+                }
+                existing.push(row.clone());
+            }
+        }
+    }
+
     /// What:
     ///     `try_folder_locks_report` tries one finished folder's time locks while the cache is still closed,
     ///     using only the names,
@@ -52,6 +86,14 @@ impl ActorState {
         if self.unlocked || files.is_empty() || folder.is_empty() {
             return;
         }
+        // What:     Add this report's rows to each pending walk's exact listing.
+        // Why:      The whole listing's exact times, root locks included, are tried once more when the walk ends.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.rememberExactWalkRows(files);
+        // ```
+        self.remember_exact_walk_rows(files);
         // What:     Skip a pass-through folder holding no own files and one child folder.
         // Why:      Its subtree's lock records equal that child's records, so trying it repeats work.
         //
