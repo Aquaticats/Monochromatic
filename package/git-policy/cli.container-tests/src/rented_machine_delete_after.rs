@@ -17,7 +17,7 @@ use crate::rented_options_guest_backend_kind::GuestBackendKind;
 ///     `RECIPE_STEP_TIMEOUT_MS` is the milliseconds the recipe's create or destroy step may run.
 /// Why:
 ///     Removing the machine is one such step,
-/// and the machine must not vanish while it runs.
+///     and the machine must not vanish while it runs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -27,7 +27,7 @@ use crate::guest_options_bounds::RECIPE_STEP_TIMEOUT_MS;
 /// Import the bound of one action.
 /// What:
 ///     `ACTION_TIMEOUT_MS` is the milliseconds a check,
-/// Clippy or test action may run in the machine.
+///     Clippy or test action may run in the machine.
 /// Why:
 ///     Every action's machine time includes it.
 ///
@@ -39,7 +39,7 @@ use crate::remote_machine_options::ACTION_TIMEOUT_MS;
 /// Import the list of step words.
 /// What:
 ///     `RENTED_STEPS` holds every step word a call may give,
-/// and `RentedStep` reads one.
+///     and `RentedStep` reads one.
 /// Why:
 ///     The number of actions a round may run on one machine is counted from this list,
 ///     so a new action lengthens the machine's time without an edit here.
@@ -70,9 +70,9 @@ use crate::remote_machine_steps::{
 /// Import the bound of fetching the commit.
 /// What:
 ///     `GIT_DEADLINE_MILLISECONDS` bounds one Git command,
-/// here the fetch inside the machine.
+///     here the fetch inside the machine.
 ///     It is a `u64`,
-/// an integer that cannot be negative.
+///     an integer that cannot be negative.
 /// Why:
 ///     A call fetches its commit on the machine before the action starts.
 ///
@@ -156,17 +156,17 @@ pub fn delete_after_words_of(
         GCLOUD_MAX_DELETE_AFTER_SECONDS
     };
     // What: `vec![...]` builds a list; `.to_string()` makes an owned text from a literal;
-    //  `format!` is TS's template string. No trailing `;`, so the list is the return value.
+    //  `format!` is TS's template string.
     // Why:  `mvm create` takes the option and its duration as two words.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // return ['--delete-after', `${seconds}s`];
     // ```
-    vec![
+    return vec![
         "--delete-after".to_string(),
         format!("{seconds}s"),
-    ]
+    ];
 }
 
 /// What:
@@ -274,12 +274,12 @@ pub fn rented_action_delete_after_milliseconds_of(bounds: RentedActionBounds) ->
     // const call = bounds.prepare + bounds.fetch + bounds.action + 3 * bounds.followMargin;
     // ```
     let call: i64 = bounds.prepare + bounds.fetch + bounds.action + 3 * bounds.follow_margin;
-    // What: no trailing `;`, so this sum is the return value.
+    // What: `return` hands back the sum.
     // Why:  the machine is removed once, after the calls.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // return actions * call + bounds.removal;
     // ```
-    actions * call + bounds.removal
+    return actions * call + bounds.removal;
 }
