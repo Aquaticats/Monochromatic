@@ -209,7 +209,7 @@ fn gate_script_unit_invariants_hold() {
     let _ = check_words;
     let gate_program_lines: Vec<&str> = gate
         .split('\n')
-        .filter(|line| return line.contains("bin/native-rented-gate-program.ts"))
+        .filter(|line| return line.contains("target/debug/run_remote_verification_program"))
         .collect();
     assert_eq!(gate_program_lines.len(), 1);
     assert!(!gate_program_lines[0].contains("runuser"));
@@ -218,6 +218,7 @@ fn gate_script_unit_invariants_hold() {
         "pnpm install --frozen-lockfile",
         "cargo fetch --locked",
         "cargo fetch --locked --manifest-path ../cli.fuzz/Cargo.toml",
+        "cargo build --locked --manifest-path ../cli.container-tests/Cargo.toml",
         "'launcher' 'exec' '--' 'pants' '--no-pantsd' 'export-codegen'",
     ] {
         let written: Vec<&str> = gate
@@ -266,7 +267,7 @@ fn gate_script_unit_invariants_hold() {
     assert!(checks.contains("grep --quiet ' CHECKS-END: test.unit 0$'"));
     assert!(checks.contains("checks_failed=0"));
     assert!(checks.contains("exit \"$checks_failed\""));
-    assert!(gate.contains("'node' 'bin/native-rented-gate-program.ts'"));
+    assert!(gate.contains("'../cli.container-tests/target/debug/run_remote_verification_program'"));
     assert!(gate.contains(&format!("cd '{}'", RENTED_CRATE_DIR)));
 }
 

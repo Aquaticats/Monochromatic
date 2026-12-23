@@ -12,6 +12,7 @@ import packageManifest from '../package.json' with { type: 'json', };
 
 import {
   BACKEND_KIND_LIST,
+  loadEveryBackend,
 } from './backend.ts';
 import {
   execTool,
@@ -69,6 +70,9 @@ const server = createMcpServer({
     sizesTool,
   ],
 },);
+
+// The source can change while this server runs, so everything a later call needs is loaded now.
+await loadEveryBackend();
 
 await serve({ server, },);
 

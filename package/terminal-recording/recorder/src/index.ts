@@ -158,6 +158,9 @@ export {
   type PtySpawnOptions,
 } from './pty-types.ts';
 export {
+  stageInputs,
+} from './environment-process.ts';
+export {
   createRecordingStagingFolder,
   defaultHostPrivateValues,
   defaultPrivateDataScanOptions,

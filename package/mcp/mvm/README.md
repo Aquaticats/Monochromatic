@@ -310,6 +310,11 @@ A registration whose path no longer resolves fails as `CONNECTION_CLOSED`,
 because the process exits before writing a JSON-RPC frame;
 `claude mcp get mvm` reports the path it actually tried.
 
+A running server keeps the code it started with:
+it loads every backend before its first answer,
+so a change of the source beside it never mixes into it.
+Reconnect the server (`/mcp` in Claude Code) to run the newer code.
+
 ## Tasks that read the built copy
 
 All three of this package's unit test files read `dist/final/node`,

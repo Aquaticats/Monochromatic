@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/claude-code-plugin-session-transcript",
   "description": "Record and conversation layer for Claude Code session files: complete-line and tail-window reading, typed known records, unknown-kind records, unreadable lines with counts, and conversation order with compaction, tool results, subagent files and skips.",
   "type": "module",
-  "version": "0.0.8",
+  "version": "0.0.9",
   "private": true,
   "sideEffects": false,
   "module": "dist/final/node/index.mjs",
@@ -31,6 +31,7 @@
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/terminal-recording-recorder": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@types/node": "catalog:"
   },

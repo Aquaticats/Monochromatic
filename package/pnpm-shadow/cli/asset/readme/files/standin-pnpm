@@ -1,0 +1,6 @@
+#!/bin/sh
+if [ "$1" = "--version" ]; then
+  printf '12.29.0\n'
+  exit 0
+fi
+printf 'pnpm (stand-in) received: %s\n' "$*"

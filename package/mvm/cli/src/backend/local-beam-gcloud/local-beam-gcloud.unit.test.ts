@@ -71,6 +71,10 @@ type StandInScenario = {
   createError?: Error;
   createLeavesMachine?: boolean;
   listError?: Error;
+  /**
+   Runs after the listing has read its machines and before it answers, as another caller's create can.
+   */
+  duringList?: () => Promise<void>;
   destroyError?: Error;
   destroyLeavesMachine?: boolean;
   destroyAllError?: Error;
@@ -226,7 +230,17 @@ function createStandIn(kind: StandInKind,): StandIn {
         calls.list += 1;
         if (scenario.listError !== undefined)
           throw scenario.listError;
-        return [...machines.values(),];
+        /**
+         Machines standing when the listing was asked.
+         */
+        const standing = [...machines.values(),];
+        /**
+         The other caller's work, which runs once although its own create lists every provider again.
+         */
+        const { duringList, } = scenario;
+        Reflect.deleteProperty(scenario, 'duringList',);
+        await duringList?.();
+        return standing;
       },
       pullFile: async function pullFile(args,) {
         calls.pull.push(args,);
@@ -1108,6 +1122,18 @@ await describe({
       },);
     },),
     it({
+      name: 'passes zero quota wait to Google Cloud when the caller names none, so a full quota moves to the next offer',
+      fn: async () => {
+        await using world = await buildWorld({ probe: thresholdProbe(), },);
+        world.beam.scenario.createError = new BeamCreateFailureError({
+          kind: 'capacity',
+          message: 'Beam refused for capacity',
+        },);
+        await world.backend.create({ name: 'dev-01', needs: ['own-kernel'], },);
+        expect(world.gcloud.calls.create[0]?.quotaWaitSeconds,).toBe(0,);
+      },
+    },),
+    it({
       name: 'moves past a shared-size refusal to the next priced offer and creates on Google Cloud',
       fn: async () => {
         await using world = await buildWorld({ probe: thresholdProbe(), },);
@@ -1416,6 +1442,37 @@ await describe({
         expect(byName.get('local-01',),).toBe('libvirt',);
         expect(byName.get('beam-01',),).toBe('beam',);
         expect(byName.get('cloud-01',),).toBe('gcloud',);
+        expect(await world.records.read('gone-01',),).toBe(NO_PROVIDER_RECORD,);
+      },
+    },),
+    it({
+      name: 'keeps the record of a machine made while the providers were being listed',
+      fn: async () => {
+        await using world = await buildWorld({},);
+        await plantStaleCreating(world, 'ending-01', 'libvirt',);
+        world.gcloud.scenario.duringList = async function anotherCallerCreates(): Promise<void> {
+          await world.backend.create({ name: 'new-01', needs: ['own-kernel'], },);
+          /**
+           The record of a create that ended while the listing ran, in a process that is gone by now.
+           */
+          const ending = recordOf(await world.records.read('ending-01',),);
+          await world.records.writeReplacing({ ...ending, state: 'ready', },);
+        };
+        await world.backend.list();
+        expect(recordOf(await world.records.read('new-01',),).state,).toBe('ready',);
+        expect(recordOf(await world.records.read('ending-01',),).state,).toBe('ready',);
+      },
+    },),
+    it({
+      name: 'keeps the record of a machine made while a sweep read its last listing',
+      fn: async () => {
+        await using world = await buildWorld({},);
+        await plantStaleCreating(world, 'gone-01', 'beam',);
+        world.gcloud.scenario.duringList = async function anotherCallerCreates(): Promise<void> {
+          await world.backend.create({ name: 'new-01', needs: ['own-kernel'], },);
+        };
+        await world.backend.destroyAll();
+        expect(recordOf(await world.records.read('new-01',),).state,).toBe('ready',);
         expect(await world.records.read('gone-01',),).toBe(NO_PROVIDER_RECORD,);
       },
     },),

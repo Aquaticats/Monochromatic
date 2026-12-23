@@ -69,6 +69,22 @@ function validateSampleFile({
     );
   }
   /**
+   Optional timestamp assigned to the file and its parent folder.
+   */
+  const modifiedAtField = optionalString({
+    record: value,
+    field: 'modifiedAt',
+    where,
+  },);
+  if (
+    (modifiedAtField !== ABSENT)
+      && Number.isNaN(Date.parse(modifiedAtField,),)
+  ) {
+    throw new ScenarioError(
+      `${where}: "modifiedAt" must be an ISO 8601 date time`,
+    );
+  }
+  /**
    Whether the entry carries inline text.
    */
   const hasContent = value.content !== undefined;
@@ -87,6 +103,7 @@ function validateSampleFile({
     return {
       path,
       content: value.content,
+      ...modifiedAtField === ABSENT ? {} : { modifiedAt: modifiedAtField, },
     };
   }
   /**
@@ -109,6 +126,7 @@ function validateSampleFile({
   return {
     path,
     from,
+    ...modifiedAtField === ABSENT ? {} : { modifiedAt: modifiedAtField, },
   };
 }
 

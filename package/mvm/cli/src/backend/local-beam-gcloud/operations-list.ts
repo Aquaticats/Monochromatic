@@ -36,6 +36,7 @@ import {
   matchesOfName,
   newRecord,
   providerLabel,
+  removeRecordsWithoutAMachine,
   routeFollowUp,
   validateNameAcrossChain,
   withGcloudPlacement,
@@ -76,6 +77,11 @@ const CHAIN_PROVIDERS: readonly ProviderName[] = PROVIDER_NAMES;
  */
 export async function listOverChain({ ctx, }: { readonly ctx: VirtualContext; },): Promise<readonly VmInfo[]> {
   /**
+   Records that stood before the listing began, the only ones it can prove to be leftovers.
+   */
+  const before = await ctx.records
+    .list();
+  /**
    Listings of all three providers.
    */
   const listings = await listAllProviders(ctx.providers,);
@@ -110,35 +116,11 @@ export async function listOverChain({ ctx, }: { readonly ctx: VirtualContext; },
       detail: `could not list every provider of the chain: ${failures}`,
     },);
   }
-  /**
-   Records this list reconciles against the listings.
-   */
-  const records = await ctx.records
-    .list();
-  /**
-   Names of records no provider lists and no live create owns.
-   */
-  const staleNames = (await Promise.all(records.map(async function stale(record,) {
-    if ((record.state === 'creating') && (await ctx.records
-      .ownerIsAlive(record,)))
-      return '';
-    /**
-     Whether any provider still lists the record's machine.
-     */
-    const listed = listings.some(function holds(listing,) {
-      return listing.machines
-        .some(function same(vm,) {
-          return vm.name === record.name;
-        },);
-    },);
-    return listed ? '' : record.name;
-  },))).filter(function named(name,) {
-    return name !== '';
+  await removeRecordsWithoutAMachine({
+    before,
+    ctx,
+    listings,
   },);
-  await Promise.all(staleNames.map(function remove(name,) {
-    return ctx.records
-      .remove(name,);
-  },),);
   return visible;
 }
 

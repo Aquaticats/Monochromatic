@@ -33,7 +33,39 @@ This page says in what order, and how each piece is shown to work.
 7.  **Taking over.** Existing folder rules are read once and kept. Then the old code goes.
     Shown by: a copy of the owner's rules, before anything touches the PC.
 
-## Open
+## State
 
-- Whether the throwaway Windows machine may be used for all of this work.
-  The owner allowed it for the pop-up test.
+- Pieces 1, 2 and 3 are written, on branch `feat/windows-firewall-rule-core`: 128 tests pass on Linux.
+  The 94 tests of pieces 1 and 2 also passed on Windows Server 2025; the screens were not run there yet.
+  Both were sent back once: piece 1 for six faults, among them blocks that went missing,
+  piece 2 because a short answer erased a lasting one and three versions of Junie were three choices.
+- Piece 3 differs from the approved recording in two places, so that every question shows the full path:
+  blocking a folder names the folder, and undoing an answer shows the program's path.
+  Screens the recording does not show have their words in the crate's `testdata/further-screens.txt`.
+- Piece 4 is written on branch `feat/windows-firewall-windows-access`: 69 of its tests passed on Windows Server 2025.
+  It was sent back: a change that fails halfway was not taken back, rules for programs behind a folder link would do nothing,
+  and its speed was measured only with few rules. Those are mended.
+- Speed on Windows Server 2025 with about 2000 rules: reading all takes 61 ms, adding one about 3 ms,
+  searching `C:\Windows` for programs about 0.5 s.
+  Removing one through the firewall's own interface took 100 ms, too slow for a folder.
+  `netsh advfirewall firewall delete rule name=` removes all rules of one name at once, 266 in 0.6 s,
+  so all rules of one answer get one name with an id in it. That is being built.
+- For piece 5: a failed change says "nothing was changed", so a change that fails halfway has to be taken back first.
+- "Until the PC restarts" is recognised by the number Windows gives each start.
+  Measured on Windows Server 2025 on 2026-12-22:
+  `BootId` under `HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management\PrefetchParameters`
+  was 4, then 5, then 6 over two restarts, and stayed the same when the clock was moved by an hour.
+  The start time worked out from the clock moved with it.
+  Not tried: Windows 11, and a shutdown with fast startup, which Windows does not treat as a full restart.
+- A refused program is known to a listener about a second later:
+  twelve tries took between 1005 and 1364 ms from the attempt to the event, on the same machine.
+  That is soon enough for the pop-up, and it needs no repeated reading of the log.
+
+## Testing on Windows
+
+The throwaway Windows machine may be started whenever a piece needs it, for `wfwc` only.
+The owner said so on 2026-12-22: "Yes, for wfwc (Recommended)".
+`mvm --backend libvirt create --image windows <name>` starts one in about ten seconds.
+Its firewall is off at first and has to be switched on: `Set-NetFirewallProfile -All -Enabled True`.
+It has no ordinary user either; the pop-up test made one and signed it in.
+Programs for it are built in a CachyOS container with `mingw-w64-gcc` for `x86_64-pc-windows-gnu`.

@@ -664,3 +664,119 @@ failing and killed gates,
 a log without a verdict and a missing log.
 None had checks started beside the gate.
 This record cites no owner acceptance of these changes.
+
+## Running the rented checks and the guest checks for real at 2026-12-22T14:27:23-05:00
+
+Claude Code moved `native.rented.check` and `native.rented.clippy` to `manage_remote_machine`,
+which runs them in a container,
+in `e378f046d74`.
+There both passed on Cloud Run with 4 vCPUs and 16 GiB:
+Clippy in 392 seconds and the check in 649.
+With 8 GiB the compiler was killed.
+All 15 compared refusals had the same exit status and streams as the TypeScript.
+The first try chose this workstation's Podman and was refused by the host's AppArmor profile for Git
+([record](../troubleshooting/apparmor-git-profile-denies-a-container-checkout-in-slash-checkout.md)).
+The commands that need a Btrfs disk,
+mounts or nested Podman stay on virtual machines.
+
+These guest checks have passed in Rust on real guests:
+shutdown and unmount,
+the Sanoid schedule,
+settling,
+the forced act,
+lost events and the doctor.
+Lost events passed on Beam,
+the others on this workstation or on Google Cloud.
+The remaining ones failed for defects of the tests themselves,
+which `test/git-policy-cli-repair-the-zfs-doctor-guest-tests` repairs and which are running again:
+
+- Twenty test files read `/etc/hostname`,
+  which is empty on Google Cloud.
+  They now read the kernel's name.
+- The lineage test expected a pool identifier it had not read from the pool.
+- The checkout boot check never built the wrapper it installs,
+  and neither did the TypeScript.
+- The doctor's fixtures lost their shared mount after a remount
+  ([issue 7211](https://github.com/Aquaticats/Monochromatic/issues/7211)).
+
+Two tests described rules the wrapper no longer has.
+The step 21 and 22 layouts made the checkout's mount private,
+and the wrapper has required a shared one since 2026-12-16.
+The slot state test expected no proof for a mounted clone that its record already identifies,
+which [issue 7170](https://github.com/Aquaticats/Monochromatic/issues/7170) made the wrapper's own.
+
+Claude Code then switched the gate launch and the main tip gate in `842be1dd9f8`.
+Both languages gave the same exit status and output in 32 refusals,
+and asked systemd for the same units in six starts with stand-ins.
+The branch reached `main` in `2fad234dbfc` after the package checks and the repository-wide suite passed.
+
+The real runs also exposed defects in `mvm`,
+which are fixed on `main`:
+it stopped at a full Google Cloud quota,
+showed nothing a Cloud Run command had printed,
+deleted the record of a machine made while it listed the others,
+and never read the processor load.
+This record cites no owner acceptance of these changes.
+
+## The first whole gate through Rust at 2026-12-22T15:37:11-05:00
+
+A whole gate of `eda055a941` started through `gate_scope_launch`,
+and `gate_verdict` reported its result:
+14,618 of 14,623 tests passed and five failed.
+Two starts before it ended at once,
+because the Pants task passed no systemd addresses and the gate's unit had no search path with `pants`.
+The TypeScript had both defects.
+`f9eb30e8786` repaired them.
+
+None of the five failures is a fault of the wrapper:
+
+- Two doctor tests answered for the slot's `.git` with the state of its registration,
+  a reading the doctor gained later.
+- One test needs a process of another account.
+  In the gate's container process 1 belongs to the account that runs the tests,
+  so the test now names itself as not run there.
+- One file declared its own copy of the shared line feed test.
+- One test expected an interrupted add to be removed without a force after its clone was made.
+  `2d3147fc104` keeps such a clone,
+  as the [owner's answer](../decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md)
+  about unmounted clones asks.
+
+The three TypeScript checks beside that gate could not find `pants`.
+Two files build the arguments of their unit,
+and both pass the search path as of `5c1390c25ee`.
+Another whole gate has to show all of this passing.
+
+The removal guest checks found two faults in the root handler,
+both repaired on `fix/git-policy-cli-remove-a-clone-that-is-not-mounted`:
+
+- [Issue 7217](https://github.com/Aquaticats/Monochromatic/issues/7217):
+  a clone that was not mounted could not be removed,
+  because the handler refused to unmount it.
+- [Issue 7218](https://github.com/Aquaticats/Monochromatic/issues/7218):
+  no force could go past a removal plan that cannot be read,
+  because the handler read the same plan.
+
+Both leave the worktree in place and destroy nothing.
+They reach a person with the next wrapper release and an update of the installed root handler.
+
+Ten of the fifteen guest checks have passed in Rust:
+those the section before this one lists,
+and removal lineage,
+the managed Git lock,
+cancel and settle,
+and the deferred origin.
+Slot moves,
+forced removal,
+adoption,
+step 21 and the checkout boot have repairs and have not passed yet.
+
+`07e0e49414e` starts the rented test,
+destroy,
+branch and gate commands through Rust,
+on `refactor/git-policy-cli-run-the-rented-gate-in-rust`.
+The branch check and the rented gate had still started TypeScript from inside the Rust programs.
+All 27 compared refusals of the test and destroy commands match the TypeScript,
+and 14 of 18 for the other two;
+both versions refuse the remaining four,
+with other words or another exit number.
+This record cites no owner acceptance of these changes.

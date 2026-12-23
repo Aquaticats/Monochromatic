@@ -1,0 +1,349 @@
+// What:
+// The one-question pop-up and its two choice lists, drawn with Slint.
+// Why:
+// The window must follow Windows light and dark mode, keep its exact layout for
+// any name or path, and show two lists that work while the window never activates.
+
+// One 48-pixel action button with an icon and a label.
+// Allow is a filled button with a check mark; Block is an outlined button with a cross,
+// so the two actions are told apart by shape and fill as well as color.
+component ActionFace inherits Rectangle {
+    in property <string> label;
+    in property <bool> primary;
+    in property <bool> dark;
+    in property <bool> ready;
+    callback activated;
+    callback pointer-activity(bool, bool);
+    callback pointer-down(bool);
+    callback pointer-up();
+    callback pointer-cancel();
+
+    height: 48px;
+    opacity: root.ready ? 1.0 : 0.55;
+    border-radius: 6px;
+    border-width: root.primary ? 0px : 1px;
+    border-color: root.dark ? #8c8c8c : #6f6f6f;
+    background: root.primary
+        ? (touch.pressed
+            ? (root.dark ? #2853ab : #0c4f96)
+            : touch.has-hover
+                ? (root.dark ? #3d6fd9 : #1b70c9)
+                : (root.dark ? #2f5fc4 : #0f5fb3))
+        : (touch.pressed
+            ? (root.dark ? #2c2c2c : #dadada)
+            : touch.has-hover
+                ? (root.dark ? #484848 : #e9e9e9)
+                : (root.dark ? #363636 : #ffffff));
+
+    Path {
+        x: 12px;
+        y: 16px;
+        width: 16px;
+        height: 16px;
+        viewbox-width: 16;
+        viewbox-height: 16;
+        stroke-width: 2px;
+        stroke: root.primary ? #ffffff : (root.dark ? #ffffff : #171717);
+        fill: transparent;
+        commands: root.primary ? "M 2 8 L 6 12 L 14 3" : "M 3 3 L 13 13 M 13 3 L 3 13";
+    }
+
+    Text {
+        x: 36px;
+        y: 0px;
+        width: parent.width - 48px;
+        height: parent.height;
+        text: root.label;
+        color: root.primary ? #ffffff : (root.dark ? #ffffff : #171717);
+        font-size: 14px;
+        font-weight: 600;
+        vertical-alignment: center;
+        horizontal-alignment: left;
+        overflow: elide;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: root.ready ? MouseCursor.pointer : MouseCursor.default;
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down {
+                root.pointer-down(event.touch-finger-id != 0);
+            } else if event.kind == PointerEventKind.up {
+                root.pointer-up();
+            } else if event.kind == PointerEventKind.cancel {
+                root.pointer-cancel();
+            } else if event.kind == PointerEventKind.move {
+                root.pointer-activity(true, true);
+            }
+        }
+        changed has-hover => {
+            root.pointer-activity(self.has-hover, false);
+        }
+        clicked => { root.activated(); }
+    }
+}
+
+// One of the two choice buttons that opens its list window.
+component ChoiceFace inherits Rectangle {
+    in property <string> label;
+    in property <bool> dark;
+    callback activated;
+
+    height: 48px;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: root.dark ? #777777 : #8a8a8a;
+    background: touch.pressed
+        ? (root.dark ? #242424 : #d9d9d9)
+        : touch.has-hover
+            ? (root.dark ? #3c3c3c : #e7e7e7)
+            : (root.dark ? #2c2c2c : #ffffff);
+
+    Text {
+        x: 8px;
+        y: 0px;
+        width: parent.width - 32px;
+        height: parent.height;
+        text: root.label;
+        color: root.dark ? #f0f0f0 : #171717;
+        font-size: 11px;
+        wrap: char-wrap;
+        max-lines: 2;
+        vertical-alignment: center;
+        horizontal-alignment: left;
+        overflow: elide;
+    }
+
+    Path {
+        x: parent.width - 20px;
+        y: 19px;
+        width: 12px;
+        height: 10px;
+        viewbox-width: 12;
+        viewbox-height: 10;
+        stroke-width: 1.8px;
+        stroke: root.dark ? #b8b8b8 : #555555;
+        fill: transparent;
+        commands: "M 1 1 L 6 7 L 11 1";
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.activated(); }
+    }
+}
+
+// The pop-up window that holds one question and its one answer.
+// The geometry matches the constants in src/layout.rs: 440 by 288 logical pixels.
+export component PopUp inherits Window {
+    in property <bool> dark;
+    in property <string> window-title;
+    in property <string> program-name;
+    in property <string> message-line;
+    in property <string> path-line;
+    in property <string> signer-line;
+    in property <string> scope-label;
+    in property <string> time-label;
+    in property <string> block-label;
+    in property <bool> allow-ready;
+    in property <bool> block-ready;
+
+    callback allow-clicked();
+    callback block-clicked();
+    callback scope-clicked();
+    callback time-clicked();
+    callback allow-pointer(bool, bool);
+    callback block-pointer(bool, bool);
+    callback allow-pointer-down(bool);
+    callback block-pointer-down(bool);
+    callback allow-pointer-up();
+    callback block-pointer-up();
+    callback allow-pointer-cancel();
+    callback block-pointer-cancel();
+
+    title: root.window-title;
+    width: 440px;
+    height: 288px;
+    no-frame: true;
+    always-on-top: true;
+    background: root.dark ? #202020 : #f4f4f4;
+
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+        border-width: 1px;
+        border-color: root.dark ? #5a5a5a : #b0b0b0;
+    }
+
+    Text {
+        x: 16px;
+        y: 14px;
+        width: 408px;
+        height: 24px;
+        text: root.program-name;
+        color: root.dark ? #ffffff : #171717;
+        font-size: 18px;
+        font-weight: 700;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    Text {
+        x: 16px;
+        y: 38px;
+        width: 408px;
+        height: 36px;
+        text: root.message-line;
+        color: root.dark ? #e6e6e6 : #242424;
+        font-size: 13px;
+        wrap: char-wrap;
+        max-lines: 2;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    Text {
+        x: 16px;
+        y: 76px;
+        width: 408px;
+        height: 58px;
+        text: root.path-line;
+        color: root.dark ? #b8b8b8 : #555555;
+        font-size: 12px;
+        wrap: char-wrap;
+        overflow: elide;
+        max-lines: 4;
+        vertical-alignment: top;
+    }
+
+    Text {
+        x: 16px;
+        y: 136px;
+        width: 408px;
+        height: 18px;
+        text: root.signer-line;
+        color: root.dark ? #b8b8b8 : #555555;
+        font-size: 12px;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    ChoiceFace {
+        x: 16px;
+        y: 166px;
+        width: 206px;
+        label: root.scope-label;
+        dark: root.dark;
+        activated => { root.scope-clicked(); }
+    }
+
+    ChoiceFace {
+        x: 230px;
+        y: 166px;
+        width: 194px;
+        label: root.time-label;
+        dark: root.dark;
+        activated => { root.time-clicked(); }
+    }
+
+    ActionFace {
+        x: 16px;
+        y: 224px;
+        width: 130px;
+        label: "Allow";
+        primary: true;
+        dark: root.dark;
+        ready: root.allow-ready;
+        pointer-activity(inside, moving) => { root.allow-pointer(inside, moving); }
+        pointer-down(from-touch) => { root.allow-pointer-down(from-touch); }
+        pointer-up => { root.allow-pointer-up(); }
+        pointer-cancel => { root.allow-pointer-cancel(); }
+        activated => { root.allow-clicked(); }
+    }
+
+    ActionFace {
+        x: 154px;
+        y: 224px;
+        width: 162px;
+        label: root.block-label;
+        primary: false;
+        dark: root.dark;
+        ready: root.block-ready;
+        pointer-activity(inside, moving) => { root.block-pointer(inside, moving); }
+        pointer-down(from-touch) => { root.block-pointer-down(from-touch); }
+        pointer-up => { root.block-pointer-up(); }
+        pointer-cancel => { root.block-pointer-cancel(); }
+        activated => { root.block-clicked(); }
+    }
+}
+
+// The list window one choice button opens; it is its own never-active window.
+// Rows are 48 logical pixels tall and the Flickable lets a capped list scroll.
+export component ChoiceList inherits Window {
+    in property <bool> dark;
+    in property <string> window-title;
+    in property <[string]> items;
+    in property <int> selected-index;
+    in property <length> list-width;
+    in property <length> list-height;
+
+    callback item-clicked(int);
+
+    title: root.window-title;
+    width: root.list-width;
+    height: root.list-height;
+    no-frame: true;
+    always-on-top: true;
+    background: root.dark ? #202020 : #f4f4f4;
+
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+        border-width: 1px;
+        border-color: root.dark ? #5a5a5a : #b0b0b0;
+    }
+
+    Flickable {
+        x: 1px;
+        y: 1px;
+        width: root.list-width - 2px;
+        height: root.list-height - 2px;
+        content-width: root.list-width - 2px;
+        content-height: root.items.length * 48px;
+
+        for item[index] in root.items : Rectangle {
+            x: 0px;
+            y: index * 48px;
+            width: root.list-width - 2px;
+            height: 48px;
+            background: index == root.selected-index
+                ? (root.dark ? #34435f : #d8e5f7)
+                : (row-touch.has-hover
+                    ? (root.dark ? #3a3a3a : #e8e8e8)
+                    : (root.dark ? #202020 : #f4f4f4));
+
+            Text {
+                x: 8px;
+                y: 0px;
+                width: parent.width - 16px;
+                height: parent.height;
+                text: item;
+                color: root.dark ? #f0f0f0 : #171717;
+                font-size: 11px;
+                wrap: char-wrap;
+                max-lines: 2;
+                vertical-alignment: center;
+                horizontal-alignment: left;
+                overflow: elide;
+            }
+
+            row-touch := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.item-clicked(index); }
+            }
+        }
+    }
+}

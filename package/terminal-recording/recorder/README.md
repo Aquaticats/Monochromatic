@@ -47,6 +47,18 @@ It carries the exact approved versions:
   with the tarball integrity read from `pnpm-lock.yaml`
   (`doc/audit/tech-node-pty-vet-2026-12-21.md`,
   "Result and conditions").
+- The nightly Rust toolchain `tools.rust.version` in `chromapm.lock.json`,
+  installed through the CachyOS `rustup` package with its minimal profile,
+  and with its real `cargo`,
+  `rustc` and `rustdoc` binaries linked into
+  `/usr/local/bin` so no rustup proxy or `RUSTUP_HOME` is needed while
+  recording.
+
+It also installs `wireguard-tools`,
+`sops` and `age` from the CachyOS repositories,
+for recordings whose program needs `wg`,
+decrypts a sops/age store,
+or creates its own age identity.
 
 The GPL asciinema binary exists only in this local image and is never
 committed to the repository.
@@ -306,7 +318,9 @@ const scenario: Scenario = {
 The recorder refuses a name it does not know.
 The known capabilities are `NET_ADMIN`,
 the known sysctls are `net.ipv4.conf.all.src_valid_mark=1`,
-the known package is `wireguard-tools`,
+the known packages are `wireguard-tools`,
+`sops`,
+`age` and `rust-nightly`,
 and the known kernel module is `wireguard`.
 Capabilities become `--cap-add` flags and sysctls become `--sysctl` arguments;
 requested packages name what the image built from `Containerfile` carries;
@@ -322,6 +336,10 @@ the container checks each requested facility:
 `NET_ADMIN` in `/proc/self/status`,
 each sysctl value in `/proc/sys`,
 `wg --version` for `wireguard-tools`,
+`sops --version` for `sops`,
+`age --version` for `age`,
+`cargo --version` for `rust-nightly`,
+which must name a nightly version,
 and for each kernel module,
 that `ip link add dev wgqprobe0 type <module>` succeeds and is removed again.
 When one is absent,
@@ -346,6 +364,11 @@ const sampleFiles = [
     path: 'notes/note.txt',
     from: 'files/note.txt',
   },
+  {
+    path: 'target/verification/test-old-1/log.txt',
+    content: 'old record\n',
+    modifiedAt: '2026-01-01T00:00:00Z',
+  },
 ];
 ```
 
@@ -356,6 +379,9 @@ The container places the files in the invented home before recording starts,
 writable by the recorded user.
 A path that is absolute or contains `..` is refused,
 and two entries may not declare the same path.
+An optional `modifiedAt` is an ISO 8601 date time set as the modification time
+of the file and its parent folder,
+so a scenario can place an old file before the first prompt.
 
 A `writeFile` step changes one of those files while the program runs:
 
@@ -392,6 +418,9 @@ node package/terminal-recording/recorder/dist/final/node/cli.mjs record \
   --out /path/to/package/asset/readme/sample.cast
 ```
 
+A program that selects a mode by the name it was started under adds each
+other name with a repeated `--alias <command>` option,
+for example `--alias cargo`.
 The output path must end in `asset/readme/<name>.cast`;
 any other path is refused.
 The host command stages the scenario,
@@ -548,8 +577,12 @@ beside its scenarios and casts:
 ```
 
 `command` is the single plain command name staged for the recorded shell,
+optional `aliases` names the same built program is staged under as well,
 `entry` is the built program path relative to the package folder,
 and `build` lists commands that run in the repository root before replay.
+An optional `aliases` array holds plain command names without duplicates or
+the command itself,
+and cannot be combined with `installInHome`.
 The replay check finds every `package/**/asset/readme/*.scenario.ts` file,
 so adding a package needs no list elsewhere.
 
@@ -671,6 +704,7 @@ The unit tests cover scenario validation,
 including refused unknown container rights,
 packages and kernel modules,
 the container requirement probe and missing-requirement report,
+including the `sops --version` and `age --version` package probes,
 the declared unordered session lines,
 the known-defect lines and every order and presence the `wg-quicker` writers produce for `up` and `down`,
 and what both declarations still report,
@@ -701,7 +735,8 @@ matches the replays,
 places sample files and records an outside change with its caption,
 grants a scenario the capability,
 sysctl,
-package and kernel module it names,
+packages and kernel module it names,
+including compiling and running a small Cargo crate with the nightly Rust toolchain,
 reports a planted change,
 and checks the missing-prompt,
 early-exit and private-data failure paths with the real `node-pty` and

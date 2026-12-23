@@ -1,13 +1,14 @@
-# AppArmor's `git` profile denies Git 2.56.1 reading a recording container's `/home/recorder`, so `git-status` stays empty
+# AppArmor's `git` profile denies Git under the recording container's `/home/recorder` outside `~/Projects`
 
 Recorded 2026-12-22T02:55:04-05:00.
+Updated 2026-12-22T13:40:16-05:00.
 This report is unapproved and non-final.
 The workstation runs `apparmor_parser` 5.0.2 in enforce mode,
 and the recording image carries Git 2.56.1.
 `/etc/apparmor.d/local/git` and `/var/log/audit/audit.log` are not readable by this account,
 and this run cannot use `sudo` or change a host profile.
 The proposed local rule in section `Verified workarounds` was syntax-checked offline,
-not loaded.
+and it is not loaded.
 
 ## Symptom
 
@@ -30,9 +31,9 @@ and the command is:
 
 It exits 128.
 The shell inside the same container reports its label as `unconfined` from `/proc/self/attr/current`.
-An `async-prompt` prompt in that folder still shows the branch from `HEAD` and a merge marker from `.git/MERGE_HEAD`,
-while its `git-status` slow segment writes no result,
-because the segment's child exits nonzero.
+The earlier `async-prompt` recording used invented `.git` files under `/home/recorder` for the branch and merge marker,
+and its `git-status` slow segment wrote no result,
+because the segment's child exited nonzero.
 
 The host's `/var/log/audit/audit.log` cannot be read here:
 `ls -l /var/log/audit/audit.log` prints `Permission denied`,
@@ -124,16 +125,40 @@ exit=0
 
 The copied binary is a diagnostic control only.
 It is not a recording fixture,
-because it evades the enforced profile instead of fixing the host rule.
+because it evades the enforced profile instead of using a location the profile allows.
+
+On 2026-12-22 the same image was checked with a repository under `/home/recorder/Projects/example-repo`:
+`git init --quiet --initial-branch=main`,
+commits on `main` and a `feature` branch,
+a conflicted `git merge feature`,
+and `/usr/bin/git --no-optional-locks status --porcelain=v2 --branch --show-stash` all ran there.
+The status printed `# branch.head main`,
+an unmerged `notes.txt`,
+and untracked `todo.txt`,
+with exit 0.
+The `package/async-prompt/cli` recording `git-repository-with-merge` prepared that repository with real commits before the first prompt,
+showed the folder,
+branch,
+`MERGING` and the `[=?]` status marks painted by the worker,
+and its replay matched.
 
 ## Verified workarounds
 
-The required change is a host AppArmor local rule for the recording container's invented home.
+A repository under `~/Projects` works without any host change,
+because the profile grants `@{user_projects_dirs}` on purpose as the folder for repositories.
+The recording container has `/home/recorder/Projects/example-repo`,
+and Git reads and writes it there without a local rule.
+The `package/async-prompt/cli` recording `git-repository-with-merge` uses that folder and shows the changed-files mark.
+
+The proposed local rule remains the way for a recording that must keep its repository elsewhere under `/home/recorder`,
+such as directly in the invented home.
+It has not been loaded,
+and no recording has needed it so far.
 This run could not write `/etc/apparmor.d/local/git` or reload the profile,
 so the rule is proposed and not loaded on the workstation:
 
 ```apparmor
-# /etc/apparmor.d/local/git (proposed, not loaded)
+# /etc/apparmor.d/local/git (proposed, not loaded, not needed so far)
   owner /home/recorder/ rw,
   owner /home/recorder/** rwlk,
 ```
@@ -148,18 +173,16 @@ An offline parse of `/etc/apparmor.d/git` with those two lines before its final 
 exited 0 with `apparmor_parser --skip-kernel-load --skip-cache --skip-read-cache --stdout`;
 the cache warning named the scratch file.
 After the rule is loaded,
-the recording scenario that needs `git-status` can be recorded again.
-
-The current recordings use the branch and merge marker read from `.git` files without a Git child,
-and the `async-prompt` README names that task as a repository with a merge in progress.
+a recording whose repository must live elsewhere under `/home/recorder` can run Git there.
 
 ## What does not work
 
 - Copying `/usr/bin/git` to `/home/recorder/git` makes the command pass,
   but it moves the tool to a path the profile does not attach to,
   so it is only a diagnosis control and not a scenario fixture.
-- Putting the invented repository under `~/Projects` would use an existing allow-listed directory,
-  but it hides the missing rule for the recording home and violates the run rule against routing around an AppArmor denial.
+- A repository directly in `/home/recorder` is still refused;
+  put it under `~/Projects`,
+  or load the proposed rule when it must be elsewhere.
 - Reading `/var/log/audit/audit.log` to quote a denial line is refused for this account;
   the diagnosis rests on the profile attachment and the binary-path control.
 
@@ -181,5 +204,5 @@ Constraint 4 does not apply:
 no upstream pull request is proposed.
 Constraint 5 does not apply:
 there is no upstream issue to track.
-Constraint 6 is met locally by the syntax-checked rule in "Verified workarounds",
+Constraint 6 is met locally by the syntax-checked rule in section `Verified workarounds`,
 which is recorded in [the AppArmor tuning record](cachyos-apparmor-enforcement-workload-tuning.md).

@@ -56,12 +56,20 @@ enum WorkingFile {
 fn working_file(repo: &RepoLayout) -> Option<WorkingFile> {
     let first = repo.worktree_root.join(SETTINGS);
     let second = repo.common_dir.parent()?.join(SETTINGS);
-    match (std::fs::symlink_metadata(&first), std::fs::symlink_metadata(&second)) {
-        (Err(left), Err(right)) if left.kind() == std::io::ErrorKind::NotFound
-            && right.kind() == std::io::ErrorKind::NotFound => return Some(WorkingFile::Missing),
+    match (
+        std::fs::symlink_metadata(&first),
+        std::fs::symlink_metadata(&second),
+    ) {
+        (Err(left), Err(right))
+            if left.kind() == std::io::ErrorKind::NotFound
+                && right.kind() == std::io::ErrorKind::NotFound =>
+        {
+            return Some(WorkingFile::Missing);
+        }
         (Ok(left), Ok(right)) if left.is_file() && right.is_file() && left.len() == right.len() => {
             let bytes = small_file_bytes(&first)?;
-            if independent_lfs_config(&bytes) && small_file_bytes(&second).as_ref() == Some(&bytes) {
+            if independent_lfs_config(&bytes) && small_file_bytes(&second).as_ref() == Some(&bytes)
+            {
                 return Some(WorkingFile::Present(bytes));
             }
             return None;
@@ -73,12 +81,18 @@ fn working_file(repo: &RepoLayout) -> Option<WorkingFile> {
 /// Query the literal file,
 /// including unmerged stages or a file missing from the index.
 fn index_query() -> Vec<OsString> {
-    return ["ls-files", "--stage", "--", SETTINGS].into_iter().map(OsString::from).collect();
+    return ["ls-files", "--stage", "--", SETTINGS]
+        .into_iter()
+        .map(OsString::from)
+        .collect();
 }
 
 /// HEAD can still supply the file after a staged deletion.
 fn head_query() -> Vec<OsString> {
-    return ["ls-tree", "HEAD", "--", SETTINGS].into_iter().map(OsString::from).collect();
+    return ["ls-tree", "HEAD", "--", SETTINGS]
+        .into_iter()
+        .map(OsString::from)
+        .collect();
 }
 
 /// A failed lookup never proves absence.
@@ -89,7 +103,10 @@ fn absent(answer: &QueryOutput) -> bool {
 /// A separate checkout containing only the settings keeps Git LFS from falling through
 /// to another worktree's index or commit.
 /// The private parent is already swept for abandoned files.
-fn pin(mut git: PushGit, bytes: &[u8]) -> Option<UploadCheckout> {
+fn pin(
+    mut git: PushGit,
+    bytes: &[u8],
+) -> Option<UploadCheckout> {
     let private = prepare_user_scratch(&git.environment, SCRATCH_PLACES).ok()?;
     let directory = tempfile::tempdir_in(private).ok()?;
     let claim = claim_a_made_tree(directory.path().to_path_buf()).ok()?;
@@ -97,9 +114,16 @@ fn pin(mut git: PushGit, bytes: &[u8]) -> Option<UploadCheckout> {
         return None;
     }
     write_exclusive_scratch(&directory.path().join(SETTINGS), bytes).ok()?;
-    let overlay = [(OsString::from("GIT_WORK_TREE"), directory.path().as_os_str().to_owned())];
+    let overlay = [(
+        OsString::from("GIT_WORK_TREE"),
+        directory.path().as_os_str().to_owned(),
+    )];
     git.environment = environment_with_overlay(&git.environment, &overlay);
-    return Some(UploadCheckout { git, _directory: directory, _claim: claim });
+    return Some(UploadCheckout {
+        git,
+        _directory: directory,
+        _claim: claim,
+    });
 }
 
 /// Ask for the private file the way Git LFS does.
@@ -110,8 +134,17 @@ fn pin(mut git: PushGit, bytes: &[u8]) -> Option<UploadCheckout> {
 /// Only the names come back,
 /// because a value can hold a password.
 fn private_file_query(checkout: &UploadCheckout) -> Vec<OsString> {
-    let mut query: Vec<OsString> =
-        ["config", "--includes", "--name-only", "--null", "--list", "--file"].into_iter().map(OsString::from).collect();
+    let mut query: Vec<OsString> = [
+        "config",
+        "--includes",
+        "--name-only",
+        "--null",
+        "--list",
+        "--file",
+    ]
+    .into_iter()
+    .map(OsString::from)
+    .collect();
     query.push(checkout._directory.path().join(SETTINGS).into_os_string());
     return query;
 }
@@ -157,14 +190,17 @@ pub(super) async fn pin_upload_awaiting(
 ) -> Option<UploadCheckout> {
     let stable = candidate?.clone();
     let repo = location?.clone();
-    let settings = run_blocking_job_within_the_budget(move || return working_file(&repo)).await.ok()??;
+    let settings = run_blocking_job_within_the_budget(move || return working_file(&repo))
+        .await
+        .ok()??;
     let bytes = match settings {
         WorkingFile::Present(contents) => contents,
         WorkingFile::Missing => {
             let index = index_query();
             let head = head_query();
             let (staged, committed) = tokio::join!(
-                run_query_awaiting(linked, &index), run_query_awaiting(linked, &head),
+                run_query_awaiting(linked, &index),
+                run_query_awaiting(linked, &head),
             );
             if !absent(&staged.ok()?) || !absent(&committed.ok()?) {
                 return None;
@@ -172,15 +208,21 @@ pub(super) async fn pin_upload_awaiting(
             Vec::new()
         }
     };
-    let checkout = run_blocking_job_within_the_budget(move || return pin(stable, &bytes)).await.ok()??;
+    let checkout = run_blocking_job_within_the_budget(move || return pin(stable, &bytes))
+        .await
+        .ok()??;
     let query = private_file_query(&checkout);
-    if run_query_awaiting(&checkout.git, &query).await.is_ok_and(|answer| return git_read_it(&answer)) {
+    if let Ok(answer) = run_query_awaiting(&checkout.git, &query).await
+        && git_read_it(&answer)
+    {
         return Some(checkout);
     }
     // Removing the refused copy touches the disk,
     // so it leaves the runtime's threads too.
     // A failed removal is left to the sweep of abandoned scratch folders.
-    run_blocking_job_within_the_budget(move || drop(checkout)).await.ok()?;
+    run_blocking_job_within_the_budget(move || drop(checkout))
+        .await
+        .ok()?;
     return None;
 }
 

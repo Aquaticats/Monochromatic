@@ -19,15 +19,32 @@ import { MissingContainerRequirementError, } from './errors.ts';
 type PackageProbe = {
   readonly program: string;
   readonly args: readonly string[];
+  readonly stdoutIncludes?: string;
 };
 
 /**
  Probe programs for the packages a scenario can request.
+
+ `rust-nightly` requires the probe output to name a nightly Cargo, because a
+ stable Cargo answers `--version` successfully while refusing `-Zscript`.
  */
 const PACKAGE_PROBES: Readonly<Record<ContainerPackage, PackageProbe>> = {
   'wireguard-tools': {
     program: 'wg',
     args: ['--version',],
+  },
+  sops: {
+    program: 'sops',
+    args: ['--version',],
+  },
+  age: {
+    program: 'age',
+    args: ['--version',],
+  },
+  'rust-nightly': {
+    program: 'cargo',
+    args: ['--version',],
+    stdoutIncludes: 'nightly',
   },
 };
 
@@ -70,21 +87,39 @@ export async function checkPackages({
         program: probe.program,
         args: probe.args,
       },);
+      /**
+       Probe arguments joined for the diagnostic.
+       */
+      const argumentText = probe.args
+        .join(' ',);
       if ((!result.started) || (result.exitCode !== 0)) {
         /**
          Diagnostic text of the failed package probe.
          */
         const detail = commandDetailOf(result,);
-        /**
-         Probe arguments joined for the diagnostic.
-         */
-        const argumentText = probe.args
-          .join(' ',);
         throw new MissingContainerRequirementError({
           kind: 'package',
           name: packageName,
           detail: `${probe.program} ${argumentText} failed: ${detail}`,
         },);
+      }
+      if (probe.stdoutIncludes !== undefined) {
+        /**
+         Output text reported in the failed package probe.
+         */
+        const printed = result.stdout
+          .trim();
+        /**
+         Required output text reported in the failed package probe.
+         */
+        const expected = probe.stdoutIncludes;
+        if (!printed.includes(expected,)) {
+          throw new MissingContainerRequirementError({
+            kind: 'package',
+            name: packageName,
+            detail: `${probe.program} ${argumentText} printed ${JSON.stringify(printed)}, which lacks ${JSON.stringify(expected)}`,
+          },);
+        }
       }
     },),);
 }

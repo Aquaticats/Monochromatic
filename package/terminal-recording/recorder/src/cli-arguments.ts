@@ -21,6 +21,7 @@ export type RecordCommand = {
   readonly scenarioPath: string;
   readonly cliPath: string;
   readonly commandName: string;
+  readonly commandAliases: readonly string[];
   readonly outputPath: string;
   readonly image?: string;
   readonly stagingRoot?: string;
@@ -110,11 +111,15 @@ function parseRecord(argv: readonly string[],): RecordCommand {
     scenarioPath?: string;
     cliPath?: string;
     commandName?: string;
+    commandAliases: string[];
     outputPath?: string;
     image?: string;
     stagingRoot?: string;
     installInHome: boolean;
-  } = { installInHome: false, };
+  } = {
+    installInHome: false,
+    commandAliases: [],
+  };
   for (let index = 0; index < argv.length; index += 1) {
     /**
      One argument being inspected.
@@ -137,6 +142,22 @@ function parseRecord(argv: readonly string[],): RecordCommand {
         index,
         flag: argument,
       },);
+      index += 1;
+      continue;
+    }
+    if (argument === '--alias') {
+      /**
+       Alias command name collected from this option.
+       */
+      const alias: string = valueAfter({
+        argv,
+        index,
+        flag: argument,
+      },);
+      state.commandAliases = [
+        ...state.commandAliases,
+        alias,
+      ];
       index += 1;
       continue;
     }
@@ -190,6 +211,7 @@ function parseRecord(argv: readonly string[],): RecordCommand {
     scenarioPath: state.scenarioPath,
     cliPath: state.cliPath,
     commandName: state.commandName,
+    commandAliases: state.commandAliases,
     outputPath: state.outputPath,
     ...state.image === undefined ? {} : { image: state.image, },
     ...state.stagingRoot === undefined ? {} : { stagingRoot: state.stagingRoot, },

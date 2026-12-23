@@ -1,0 +1,17 @@
+{
+  "command": "pnpm-shadow",
+  "entry": "target/release/pnpm-shadow",
+  "build": [
+    {
+      "program": "node",
+      "arguments": [
+        "package/linter/monochromatic-lint-closure/bin/cargo-with-lock-toolchain.ts",
+        "build",
+        "--locked",
+        "--release",
+        "--manifest-path",
+        "package/pnpm-shadow/cli/Cargo.toml"
+      ]
+    }
+  ]
+}

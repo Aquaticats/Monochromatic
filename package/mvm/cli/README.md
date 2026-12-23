@@ -55,6 +55,10 @@ and guest agent.
    Runs on any platform;
    never makes a VM-backed sandbox;
    spends real money per running second.
+   Its `run-commit` starts a fresh sandbox from Beam's default Ubuntu image,
+   passes on the sandbox's pinned vCPUs and memory,
+   streams the command's own output as it arrives,
+   ends with the command's exit code and removes the sandbox.
 - **gcloud**:
    Google Compute Engine virtual machines driven through the `gcloud` command.
    Runs on any platform;
@@ -116,9 +120,14 @@ and guest agent.
    Its `run-commit` runs the shared preflight once and then tries the same
    kind-filtered order:
    this workstation's Podman first while `LXO` admits it for a container job,
+   then Beam's container sandbox in hourly price order,
    or this workstation's libvirt first while `LXO` admits it for a virtual-machine
    job,
-   then the cheapest Beam and Google Cloud offer of the declared kind;
+   then the cheapest Beam and Google Cloud virtual-machine offer;
+   Google Cloud Run jobs are passed over with the reason that a job has no
+   standing filesystem between executions and refuses file push and pull;
+   the refusal names every offer passed over and suggests `--needs-vm` when the
+   job needs a virtual machine;
    it records the provider that ran the ephemeral machine and names it in the
    answer.
    `--needs-vm` keeps a `run-commit` job on virtual machines.
@@ -206,8 +215,15 @@ Each host that offers containers has its route:
    the region is the offer's region,
    `us-central1` when none is named;
    the job's region and name live in its route record;
+   what a command prints is read from Cloud Logging once its execution ended,
+   with its normal and error output apart and at most the last 5000 lines of it,
+   and the call ends with the command's own exit code;
+   `MVM_GCLOUD_RUN_LOG_WAIT_MS` overrides the 30 seconds it waits for the log to hold the execution's end;
    a command line holding a comma cannot be passed as the single comma-separated
    argument Cloud Run takes and is refused.
+   `mvm run-commit` does not use this route:
+   a job has no standing filesystem between executions and refuses file push and
+   pull.
 
 Hetzner's documentation lists servers,
 volumes,
@@ -340,7 +356,8 @@ and defaults to `beam`.
 Beam counts the `mvm-` prefix when it checks a machine name.
 If Beam rejects a name and states its length limit,
 `mvm` reports how many characters remain for the name you supply.
-Use lowercase letters, digits and hyphens,
+Use lowercase letters,
+digits and hyphens,
 with no leading or trailing hyphen.
 
 A create asks for Beam's **spot** tier first,
@@ -541,16 +558,21 @@ needs select,
 this workstation first while `LXO` admits it,
 then Beam and Google Cloud in hourly price order.
 A container job with no declared virtual-machine need runs on this
-workstation's Podman when its toolchain and the `LXO` probe admit it;
-the Beam container and Cloud Run routes have no kept template or standing
-filesystem a prepared Ubuntu checkout can use,
-so no run-commit offer uses
-them.
+workstation's Podman when its toolchain and the `LXO` probe admit it,
+then on Beam's container sandbox from Beam's default Ubuntu image with no kept
+template;
+Google Cloud Run jobs have no run-commit port because a job has no standing
+filesystem between executions and refuses file push and pull,
+so the chain logs that reason and passes Cloud Run offers over,
+keeping a container job off virtual machines.
 A virtual-machine job runs on this workstation's libvirt first when the
 `LXO` probe and the local toolchain admit it,
 then the cheapest Beam or Google Cloud virtual-machine offer.
 The virtual provider records the provider that ran the ephemeral machine and
 names it in the answer.
+When no offer can run the job,
+the refusal names every offer tried or passed over and says that
+`--needs-vm` allows a virtual machine when the job needs one.
 
 Only a pushed commit can be checked out,
 because the machine fetches it anonymously from the public remote the worktree configures;
@@ -979,7 +1001,21 @@ an outage,
 a timeout or an unreadable answer moves to the next priced offer,
 as does a shared-size refusal;
 a name-taken or malformed-config refusal stops the chain.
-Google Cloud offers receive the caller's `--quota-wait-seconds`.
+Google Cloud offers receive the caller's `--quota-wait-seconds`,
+and zero when the caller names none,
+so a full quota moves to the next priced offer there too.
+For `run-commit` the kind filter keeps a container job on container offers:
+this workstation's Podman while `LXO` admits it,
+then Beam's container sandbox,
+which streams the command's output live from Beam's default Ubuntu image and is removed on success,
+failure or signal;
+Google Cloud Run jobs are passed over with their no-standing-filesystem reason;
+a virtual-machine job declares `--needs-vm` and runs only on virtual-machine
+offers,
+and a container job never rents one by itself.
+When no offer can run the job,
+the refusal names every offer tried or passed over and says that `--needs-vm`
+allows a virtual machine when the job needs one.
 Every answer names the chosen offer's price,
 region and price-list read date,
 and a stale or unreadable price list is named as a fallback.
@@ -1086,7 +1122,8 @@ and a clone that quietly reached the network would be the hole the switch closes
 Local names use the [same rules](../guest-name/README.md) as [vmsync](../../vmsync/cli/README.md).
 Start with an ASCII letter or digit.
 Subsequent characters may also be underscores or hyphens.
-For example, `dev_01` works locally and OVHcloud refuses the underscore.
+For example,
+`dev_01` works locally and OVHcloud refuses the underscore.
 A clone checks both its source and its destination against the selected provider's rules.
 
 On libvirt a folder under `~/.local/share/mvm/vms/` already takes the name.
@@ -2206,7 +2243,8 @@ Linux uses the file name of the guest path.
 `mvm --backend libvirt push dev-01 ./setup.sh /any/dir/setup.sh` puts the file at `/mnt/shared/setup.sh`.
 
 On Windows and ReactOS,
-`setup.ps1`, `Z:\setup.ps1` and `z:/setup.ps1` name the same shared file.
+`setup.ps1`,
+`Z:\setup.ps1` and `z:/setup.ps1` name the same shared file.
 The shared drive accepts files directly at its root.
 For an absolute path on another drive such as `C:\Temp\setup.ps1`,
 the [guest agent](#guest-agent) opens that exact file inside the running guest.
@@ -2467,9 +2505,11 @@ naming the folder.
 
 A branch is public the moment it is pushed,
 so run `mvm scan-a-branch` before the push.
-It checks added lines, new file names and commit messages for machine details.
+It checks added lines,
+new file names and commit messages for machine details.
 The checkout and private registry both provide the scan under `mvm`.
-For example, a registry user can run `mvm scan-a-branch --base origin/main --backend ovh`.
+For example,
+a registry user can run `mvm scan-a-branch --base origin/main --backend ovh`.
 The equivalent checkout command uses Pants.
 
 ```sh
@@ -3059,7 +3099,8 @@ ReactOS nightlies have no published checksum.
 and records its SHA-256 for subsequent checks of the same build.
 A mismatch stops the bake.
 Deleting the verification record loses that comparison.
-The guest agent, VirtIO ISO and serial drivers have separate checks.
+The guest agent,
+VirtIO ISO and serial drivers have separate checks.
 
 ### Replacing an image or template
 

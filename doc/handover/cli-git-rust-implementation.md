@@ -59,11 +59,23 @@ gate verdicts,
 container tests,
 test images,
 the download control and the TypeScript checks run through Rust on main as of `3b83afcb318`.
+Ten of the fifteen guest checks passed in Rust on real guests,
+and the repairs the others need are on `test/git-policy-cli-repair-the-zfs-doctor-guest-tests`
+([results](../planning/git-wrapper-rust-port-current-work.md)).
+Switch a check's `e2e.*` task when its Rust run has passed.
+The rented check and Clippy,
+the gate launch,
+the main tip gate and the release host controls run through Rust on main as of `f9eb30e8786`.
+One whole gate has to pass through the Rust launch before its TypeScript goes:
+the first one ran to its end with five failing tests,
+which are repaired.
+The rented test,
+gate,
+branch and destroy commands start Rust on `refactor/git-policy-cli-run-the-rented-gate-in-rust`,
+which merges after a run on a real machine.
 Still started as TypeScript:
-the gate launch and main tip,
-release host controls,
-the rented machine commands,
 the guest checks and the mutation commands.
+Issues 7217 and 7218 close when a release carries their fixes and the installed root handler is updated.
 `test-native-container.ts` stays until the rented gate moves,
 because a test compares their steps.
 Before deleting a script,
@@ -186,8 +198,22 @@ which records `package/git-policy/cli` only after that.
   the starter `start-each-waiting-brief-after-the-reboot-20261219-2055` and the agent watch run again.
 - **mvm's Google Cloud rounds are all on `main`**.
   Left:
-  issue 7038 closes after the next real-ZFS guest run at Beam from `main` passes,
-  and no Beam run is started only to close it.
+  issue 7038 closes after the next real-ZFS guest run at Beam from `main` passes.
+  `local-beam-gcloud` takes the cheapest machine,
+  so work only Beam can do names `beam` itself (owner,
+  2026-12-22).
+  Prefer containers,
+  and use a virtual machine only for what only one can do (owner,
+  2026-12-22):
+  `local-beam-gcloud` picks a container unless the call names `--needs-vm`.
+  The ZFS guest checks need `kernel-modules`,
+  and a whole gate needs `nested-podman`.
+  `native.rented.check` and `native.rented.clippy` run in containers.
+- **Three network gateways are left from rented guest runs.**
+  mvm made a Cloud Router with NAT on Google Cloud in `us-west3`,
+  `us-south1` and `northamerica-northeast2`.
+  Remove each with `mvm --backend gcloud remove-network` once no session has a machine in that region.
+  Leave `asia-south2`.
 - **A rented machine outlived its round:**
   a Beam machine whose name began `fg-` (8 vCPUs,
   16 GiB) stood paused from 2026-12-18 at the latest,

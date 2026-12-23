@@ -102,10 +102,47 @@ type StandInMachine = {
 };
 
 /**
+ One Beam container sandbox record as the stand-in's world holds it.
+ */
+type StandInContainer = {
+  readonly container_id: string;
+  readonly name: string;
+  readonly status: string;
+};
+
+/**
  One scenario a case writes into the world.
  */
 type StandInWorld = {
   readonly machines: Readonly<Record<string, StandInMachine>>;
+  /**
+   Container sandboxes the stand-in's world holds.
+   */
+  readonly containers?: Readonly<Record<string, StandInContainer>>;
+  /**
+   The output and exit status `beam container exec` answers with.
+   */
+  readonly containerExecReply?: {
+    readonly exit_code: number;
+    readonly stdout: string;
+    readonly stderr: string;
+  };
+  /**
+   Milliseconds `beam container exec` waits before answering.
+   */
+  readonly containerExecDelayMs?: number;
+  /**
+   Text `beam container create` writes on standard error before exiting 1.
+   */
+  readonly containerCreateFails?: string;
+  /**
+   Whether `beam container stop` refuses with exit status 1.
+   */
+  readonly containerStopFails?: boolean;
+  /**
+   Files `beam container cp` copies out, keyed by guest path.
+   */
+  readonly containerFileContents?: Readonly<Record<string, string>>;
   /**
    Extra raw rows the stand-in appends to `vm list`, letting a case plant a
    malformed or foreign row without changing the typed machine records.
@@ -1304,6 +1341,238 @@ async function vmFork(args: readonly string[],): Promise<void> {
   answerJson({ value: forked, },);
 }
 
+/**
+ The container identifier and name flags one `container create` invocation carries.
+ */
+type ContainerCreateWords = {
+  readonly name: string;
+};
+
+/**
+ Reads the name flag of `container create`.
+
+ @param args - words after `container create`
+
+ @returns the parsed words
+ */
+function containerCreateWordsOf(args: readonly string[],): ContainerCreateWords {
+  /**
+   Name flag value, empty when omitted.
+   */
+  const name = (function nameFromCreateArgs(): string {
+    /**
+     Name flag value, empty when omitted.
+     */
+    let found = '';
+    for (let index = 0; index < args.length; index += 1) {
+      if (args[index] === '--name') {
+        found = args[index + 1] ?? '';
+        index += 1;
+      }
+    }
+    return found;
+  })();
+  return { name, };
+}
+
+/**
+ Runs the stand-in's `container create`.
+
+ @param args - words after `container create`
+ */
+async function containerCreate(args: readonly string[],): Promise<void> {
+  /**
+   Parsed flags.
+   */
+  const words = containerCreateWordsOf(args,);
+  /**
+   The world as it stood.
+   */
+  const world = await readWorld();
+  if (world.containerCreateFails !== undefined) {
+    process.stderr
+      .write(world.containerCreateFails,);
+    process.exitCode = 1;
+    return;
+  }
+  /**
+   Identifier of the sandbox this create makes.
+   */
+  const containerId = `container-${words.name}`;
+  /**
+   The record added to the world.
+   */
+  const container: StandInContainer = {
+    container_id: containerId,
+    name: words.name,
+    status: 'RUNNING',
+  };
+  await writeWorld({
+    ...world,
+    containers: {
+      ...world.containers,
+      [containerId]: container,
+    },
+  },);
+  answerJson({ value: {
+    container_id: containerId,
+    status: 'submitted',
+  }, },);
+}
+
+/**
+ Reads the sandbox identifier of `container exec`.
+
+ @param args - words after `container exec`
+
+ @returns the sandbox identifier
+ */
+function containerExecIdOf(args: readonly string[],): string {
+  for (let index = 0; index < args.length; index += 1) {
+    /**
+     Current word.
+     */
+    const word = args[index] ?? '';
+    if ((word === '--cwd') || (word === '--timeout')) {
+      index += 1;
+      continue;
+    }
+    if (word === '--')
+      continue;
+    if (word.startsWith('--',))
+      continue;
+    return word;
+  }
+  return '';
+}
+
+/**
+ Runs the stand-in's `container exec`.
+
+ @param args - words after `container exec`
+ */
+async function containerExec(args: readonly string[],): Promise<void> {
+  /**
+   Sandbox identifier the command runs in.
+   */
+  const containerId = containerExecIdOf(args,);
+  /**
+   The world as it stood.
+   */
+  const world = await readWorld();
+  if (world.containers?.[containerId] === undefined) {
+    process.stderr
+      .write(`Error: no such container ${containerId}\n`,);
+    process.exitCode = 1;
+    return;
+  }
+  if (world.containerExecDelayMs !== undefined)
+    await wait(world.containerExecDelayMs,);
+  /**
+   Reply scenario for a general command.
+   */
+  const reply = world.containerExecReply ?? {
+    exit_code: 0,
+    stderr: '',
+    stdout: '',
+  };
+  // The stand-in's own words: it runs no shell, and the command is recorded in
+  // the call log above so a case can see what mvm sent.
+  process.stdout
+    .write(reply.stdout,);
+  process.stderr
+    .write(reply.stderr,);
+  process.exitCode = reply.exit_code;
+}
+
+/**
+ Runs the stand-in's `container list`.
+
+ @param world - the world to print
+ */
+function containerList(world: StandInWorld,): void {
+  answerJson({ value: Object.values(world.containers ?? {},), },);
+}
+
+/**
+ Runs the stand-in's `container stop`.
+
+ @param args - words after `container stop`
+
+ @param world - the world to update
+ */
+async function containerStop({
+  args,
+  world,
+}: {
+  readonly args: readonly string[];
+  readonly world: StandInWorld;
+},): Promise<void> {
+  if (world.containerStopFails === true) {
+    process.stderr
+      .write('Error: stopping the container was refused\n',);
+    process.exitCode = 1;
+    return;
+  }
+  /**
+   Containers left after this stop.
+   */
+  const containers: Record<string, StandInContainer> = { ...world.containers, };
+  for (const id of args) {
+    Reflect.deleteProperty(
+      containers,
+      id,
+    );
+  }
+  await writeWorld({
+    ...world,
+    containers,
+  },);
+}
+
+/**
+ Runs the stand-in's `container cp` for a download.
+
+ @param args - words after `container cp`
+
+ @param world - the world holding scenario file contents
+ */
+async function containerCopy({
+  args,
+  world,
+}: {
+  readonly args: readonly string[];
+  readonly world: StandInWorld;
+},): Promise<void> {
+  /**
+   Source and destination words.
+   */
+  const [source, destination,] = args;
+  if ((source === undefined) || (destination === undefined)
+    || (!source.includes(':',))) {
+    process.stderr
+      .write('Error: the stand-in copies only out of a container\n',);
+    process.exitCode = 1;
+    return;
+  }
+  /**
+   Guest path after the container identifier.
+   */
+  const guestPath = source.slice(source.indexOf(':',) + 1,);
+  /**
+   Scenario content of that guest path, empty when the case set none.
+   */
+  const content = world.containerFileContents?.[guestPath] ?? '';
+  await mkdir(
+    dirname(destination,),
+    { recursive: true, },
+  );
+  await writeFile(
+    destination,
+    content,
+  );
+}
+
 //endregion Commands
 
 //region Main
@@ -1315,12 +1584,56 @@ const argv = process.argv
   .slice(2,);
 await record(argv,);
 /**
+ Where the `container` subcommand stands.
+ */
+const containerAt = argv.indexOf('container',);
+/**
  Where the `vm` subcommand stands.
  */
 const at = argv.indexOf('vm',);
-if (at === (-1)) {
+if ((containerAt !== (-1)) && ((at === (-1)) || (containerAt < at))) {
+  /**
+   The container subcommand word.
+   */
+  const subcommand = argv[containerAt + 1] ?? '';
+  /**
+   Words after the subcommand.
+   */
+  const rest = argv.slice(containerAt + 2,);
+  /**
+   The world the case wrote.
+   */
+  const world = await readWorld();
+  if (subcommand === 'create') {
+    await containerCreate(rest,);
+  }
+  else if (subcommand === 'exec') {
+    await containerExec(rest,);
+  }
+  else if (subcommand === 'list') {
+    containerList(world,);
+  }
+  else if (subcommand === 'stop') {
+    await containerStop({
+      args: rest,
+      world,
+    },);
+  }
+  else if (subcommand === 'cp') {
+    await containerCopy({
+      args: rest,
+      world,
+    },);
+  }
+  else {
+    process.stderr
+      .write(`Error: the stand-in does not answer container ${subcommand}\n`,);
+    process.exitCode = 1;
+  }
+}
+else if (at === (-1)) {
   process.stderr
-    .write('Error: the stand-in answers only vm commands\n',);
+    .write('Error: the stand-in answers only vm and container commands\n',);
   process.exitCode = 1;
 }
 else {

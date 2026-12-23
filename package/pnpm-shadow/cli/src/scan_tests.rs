@@ -378,8 +378,14 @@ fn store_dir_value_reads_the_top_level_setting() {
     assert_eq!(store_dir_value("storeDir:\n"), None);
     assert_eq!(store_dir_value("storeDir: # use the default\n"), None);
     assert_eq!(store_dir_value("storeDir:    #\n"), None);
-    assert_eq!(store_dir_value("storeDir: '#shared' # comment\n"), Some("#shared".to_string()));
-    assert_eq!(store_dir_value("storeDir: store#part # comment\n"), Some("store#part".to_string()));
+    assert_eq!(
+        store_dir_value("storeDir: '#shared' # comment\n"),
+        Some("#shared".to_string())
+    );
+    assert_eq!(
+        store_dir_value("storeDir: store#part # comment\n"),
+        Some("store#part".to_string())
+    );
 }
 
 /// The setting expands `${HOME}` with the canonical home path while a setting without it stays as written.

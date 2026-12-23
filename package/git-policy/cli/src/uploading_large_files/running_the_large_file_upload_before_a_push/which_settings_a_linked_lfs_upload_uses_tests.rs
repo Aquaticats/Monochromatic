@@ -16,9 +16,13 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 use std::ffi::OsString;
 use std::path::PathBuf;
 
-/// Both applications see the same file. Only the executable used by the Git child changes.
+/// Both applications see the same file.
+/// Only the executable used by the Git child changes.
 /// A refused read or a failed start keeps the original checkout.
-fn check_reader(executable: &str, can_read: bool) {
+fn check_reader(
+    executable: &str,
+    can_read: bool,
+) {
     let root = fixture("private-lfs-reader");
     let worktree_root = root.join("linked");
     std::fs::create_dir(&worktree_root).expect("linked folder");
@@ -38,7 +42,10 @@ fn check_reader(executable: &str, can_read: bool) {
         environment: vec![
             (OsString::from("HOME"), root.join("home").into_os_string()),
             (OsString::from("GIT_CONFIG_NOSYSTEM"), OsString::from("1")),
-            (OsString::from("GIT_CONFIG_GLOBAL"), OsString::from("/dev/null")),
+            (
+                OsString::from("GIT_CONFIG_GLOBAL"),
+                OsString::from("/dev/null"),
+            ),
         ],
     };
     let mut candidate = linked.clone();
@@ -49,18 +56,32 @@ fn check_reader(executable: &str, can_read: bool) {
     }
 
     let direct = pin_upload(&linked, Some(&candidate), Some(&location));
-    let service = run_on_runtime(pin_upload_awaiting(&linked, Some(&candidate), Some(&location)))
-        .expect("the service can run");
+    let service = run_on_runtime(pin_upload_awaiting(
+        &linked,
+        Some(&candidate),
+        Some(&location),
+    ))
+    .expect("the service can run");
     let choices = [direct.is_some(), service.is_some()];
     for copy in [direct, service].into_iter().flatten() {
         let private = copy._directory.path().to_path_buf();
-        assert_eq!(std::fs::read(private.join(SETTINGS)).expect("private file"), CONTENT);
+        assert_eq!(
+            std::fs::read(private.join(SETTINGS)).expect("private file"),
+            CONTENT
+        );
         drop(copy);
         assert!(!private.exists(), "release the scratch checkout after use");
     }
-    assert_eq!(std::fs::read(linked.cwd.join(SETTINGS)).expect("linked file"), CONTENT);
+    assert_eq!(
+        std::fs::read(linked.cwd.join(SETTINGS)).expect("linked file"),
+        CONTENT
+    );
     remove(&root);
-    assert_eq!(choices, [can_read, can_read], "direct and service with {executable}");
+    assert_eq!(
+        choices,
+        [can_read, can_read],
+        "direct and service with {executable}"
+    );
 }
 
 #[test]

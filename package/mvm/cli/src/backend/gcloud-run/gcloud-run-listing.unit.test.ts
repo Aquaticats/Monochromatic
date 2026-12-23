@@ -1,5 +1,6 @@
 /**
- Controls for the Cloud Run jobs listing when a region cannot be read.
+ Controls for the Cloud Run jobs listing when a region cannot be read, and for
+ what an executed command's caller sees of its output and exit code.
 
  Every case uses a disposable route folder and an inert stand-in command that
  answers from a disposable world JSON file: no provider is reached and no real
@@ -31,6 +32,8 @@ import {
 import {
   CONTAINER_ROUTE_RECORD_VERSION,
   CONTAINER_ROUTES_DIR_ENV,
+  CLOUDRUN_LOG_WAIT_ENV,
+  gcloudRunBackend,
   gcloudRunDestroy,
   gcloudRunJobName,
   gcloudRunList,
@@ -339,6 +342,55 @@ async function runBuiltCliOnFixture({
       stdout: error.stdout,
     };
   }
+}
+
+/**
+ Name of the job every executed command runs in.
+ */
+const EXEC_NAME = 'runs-01';
+
+/**
+ Creates a disposable fixture that holds one job to execute commands in.
+
+ @param world - what the execution and the log reads answer
+
+ @returns the disposable fixture
+ */
+async function createExecFixture(world: FakeGcloudRunWorld,): Promise<Fixture> {
+  /**
+   The fixture the job's record goes into.
+   */
+  const fixture = await createFixture({ world, },);
+  await writeContainerRouteRecord({
+    dir: fixture.routes,
+    record: recordFor({
+      name: EXEC_NAME,
+      region: 'us-central1',
+    },),
+  },);
+  return fixture;
+}
+
+/**
+ One Cloud Logging entry, in the fields a real one of 2026-12-22 held.
+
+ @param log - last part of the log's name
+
+ @param text - the printed line
+
+ @returns the entry
+ */
+function logEntry({
+  log,
+  text,
+}: {
+  readonly log: 'stderr' | 'stdout' | 'varlog%2Fsystem';
+  readonly text: string;
+},) {
+  return {
+    logName: `projects/stand-in-project/logs/run.googleapis.com%2F${log}`,
+    textPayload: text,
+  };
 }
 
 //endregion Fixtures
@@ -737,6 +789,119 @@ await describe({
             },);
             expect(result.exitCode,).toBe(0,);
             expect(result.stdout,).toContain('readable-01',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: gcloudRunBackend.exec.name,
+      children: [
+        it({
+          name: 'shows what a failed command printed and ends with its own exit code, once the log holds both',
+          fn: async () => {
+            await using fixture = await createExecFixture({
+              execution: {
+                status: 1,
+                stderr: 'Running execution...failed\nERROR: (gcloud.run.jobs.execute) The execution failed.\n',
+              },
+              logReads: [
+                [],
+                [
+                  logEntry({ log: 'varlog%2Fsystem', text: 'Container called exit(101).', },),
+                  logEntry({ log: 'stderr', text: 'error: broken', },),
+                ],
+                [
+                  logEntry({ log: 'varlog%2Fsystem', text: 'Container called exit(101).', },),
+                  logEntry({ log: 'stderr', text: 'error: broken', },),
+                  logEntry({ log: 'stdout', text: 'second', },),
+                  logEntry({ log: 'stdout', text: 'first', },),
+                ],
+              ],
+            },);
+            /**
+             CLI answer for the failed command.
+             */
+            const result = await runBuiltCliOnFixture({
+              args: ['exec', EXEC_NAME, 'false',],
+              fixture,
+            },);
+            expect(result.exitCode,).toBe(101,);
+            expect(result.stdout,).toBe('first\nsecond',);
+            expect(result.stderr,).toContain('error: broken',);
+            expect(result.stderr,).not.toContain('Running execution',);
+          },
+        },),
+        it({
+          name: 'shows the output of a command that succeeded, each stream apart',
+          fn: async () => {
+            await using fixture = await createExecFixture({
+              logReads: [[
+                logEntry({ log: 'varlog%2Fsystem', text: 'Container called exit(0).', },),
+                logEntry({ log: 'stdout', text: 'done', },),
+                logEntry({ log: 'stderr', text: 'a warning', },),
+              ],],
+            },);
+            /**
+             CLI answer for the command.
+             */
+            const result = await runBuiltCliOnFixture({
+              args: ['exec', EXEC_NAME, 'true',],
+              fixture,
+            },);
+            expect(result.exitCode,).toBe(0,);
+            expect(result.stdout,).toBe('done',);
+            expect(result.stderr,).toContain('a warning',);
+            expect(result.stderr,).not.toContain('Container called exit',);
+          },
+        },),
+        it({
+          name: 'keeps gcloud\'s words and Cloud Run\'s when the container was stopped without an exit code',
+          fn: async () => {
+            using _noWait = withEnvironment({ [CLOUDRUN_LOG_WAIT_ENV]: '0', },);
+            await using fixture = await createExecFixture({
+              execution: {
+                status: 1,
+                stderr: 'ERROR: (gcloud.run.jobs.execute) The execution failed.\n',
+              },
+              logReads: [[logEntry({ log: 'varlog%2Fsystem', text: 'Memory limit exceeded.', },),],],
+            },);
+            /**
+             CLI answer for the stopped container.
+             */
+            const result = await runBuiltCliOnFixture({
+              args: ['exec', EXEC_NAME, 'true',],
+              fixture,
+            },);
+            expect(result.exitCode,).toBe(1,);
+            expect(result.stderr,).toContain('Memory limit exceeded.',);
+            expect(result.stderr,).toContain('may be incomplete',);
+            expect(result.stderr,).toContain('The execution failed',);
+          },
+        },),
+        it({
+          name: 'asks for no log and masks gcloud\'s words when the execution never started',
+          fn: async () => {
+            await using fixture = await createExecFixture({
+              execution: {
+                status: 1,
+                stderr: 'ERROR: permission denied on projects/secret-project\n',
+              },
+            },);
+            /**
+             CLI answer for the refused execution.
+             */
+            const result = await runBuiltCliOnFixture({
+              args: ['exec', EXEC_NAME, 'true',],
+              fixture,
+            },);
+            expect(result.exitCode,).toBe(1,);
+            expect(result.stderr,).toContain('permission denied',);
+            expect(result.stderr,).not.toContain('secret-project',);
+            expect(
+              (await standInCalls({ state: fixture.state, },)).some(function isLogRead(args,) {
+                return args[0] === 'logging';
+              },),
+            ).toBe(false,);
           },
         },),
       ],

@@ -1,0 +1,18 @@
+{
+  "license": "LGPL-3.0-or-later",
+  "name": "@monochromatic-dev/search-shadow-cli",
+  "description": "Terminal recording scenarios for the search-shadow command-line front end.",
+  "type": "module",
+  "private": true,
+  "devDependencies": {
+    "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/terminal-recording-recorder": "workspace:*"
+  },
+  "version": "0.0.1",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
+    "directory": "package/search-shadow/cli"
+  },
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/search-shadow/cli"
+}

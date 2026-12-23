@@ -188,7 +188,8 @@ fn report_claims_with<S: ClaimSettler>(
         }
         let folder: String = staging_folder_name(guid);
         match outcome {
-            CleanupOutcome::Removed{..}=>notices.push(format!("Git removed the empty staging folder {folder}, its record and its claim")),
+            CleanupOutcome::Removed{record:true,..}=>notices.push(format!("Git removed the empty staging folder {folder}, its record and its claim")),
+            CleanupOutcome::Removed{record:false,..}=>notices.push(format!("Git removed the empty staging folder {folder} and its claim")),
             CleanupOutcome::ReleasedNoFolder=>notices.push(format!("Git released the claim for {folder}. No folder, pending publication or handler record remains")),
             CleanupOutcome::Kept{step,said}=>notices.push(format!("Git kept staging evidence for {folder} ({step}). {said}")),
         }

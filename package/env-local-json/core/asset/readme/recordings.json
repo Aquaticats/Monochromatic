@@ -1,0 +1,14 @@
+{
+  "command": "env-local-json",
+  "entry": "dist/final/node/bin.mjs",
+  "build": [
+    {
+      "program": "pants",
+      "arguments": [
+        "--no-pantsd",
+        "export-codegen",
+        "//package/env-local-json/core:build"
+      ]
+    }
+  ]
+}

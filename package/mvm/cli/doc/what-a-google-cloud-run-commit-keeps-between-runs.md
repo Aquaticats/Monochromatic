@@ -3,25 +3,35 @@
 Status:
 unapproved and non-final.
 A Pi run wrote this page on 2026-12-20T05:05:00-05:00,
+updated 2026-12-22T14:15:04-05:00 for the container route,
 and its report cites no owner acceptance.
 What is done:
 the provider-neutral `run-commit` core under `package/mvm/cli/src/backend/run-commit/` owns the commit preflight,
 guest script,
 template lock,
 teardown and exit status rules;
-Beam and Google Cloud supply ports over it,
+Beam,
+Google Cloud,
+the local libvirt provider and Beam's container sandbox supply ports over it,
 and the virtual provider runs the shared preflight once and orders the cheapest
 offer of the declared kind after this workstation while `LXO` admits it.
+Google Cloud Run jobs have no `run-commit` port because a job has no standing
+filesystem between executions and refuses file push and pull,
+although a plain `run` or `exec` there prints the command's own output and exit
+code from Cloud Logging after its execution ends.
 What is checked:
 the unit tests in `package/mvm/cli/src/run-commit.unit.test.ts` against the Beam and Google Cloud stand-ins,
+the container-related `run-commit` controls in
+`package/mvm/cli/src/backend/local-beam-gcloud/run-commit-container-offers.unit.test.ts`,
 the probe record `doc/what-the-google-cloud-probe-measured.md`,
 the live billed run of 2026-12-20 recorded in section `The live run`,
 and the package's build,
 `lint.types` and `lint`.
 What is open:
-the local libvirt provider has no `run-commit` port yet,
 the live `run-commit` took the default amd64 image,
-and no live run has checked an arm64 image or a named `provision.expensive` size.
+no live run has checked an arm64 image or a named `provision.expensive` size,
+and no full live `run-commit` has yet used Beam's container sandbox through the
+virtual provider.
 
 ## The template
 

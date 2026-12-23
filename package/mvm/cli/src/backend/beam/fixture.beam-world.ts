@@ -49,10 +49,48 @@ export type WorldMachine = {
 };
 
 /**
+ One Beam container sandbox the stand-in's world holds.
+ */
+export type WorldContainer = {
+  readonly container_id: string;
+  readonly name: string;
+  readonly status: string;
+};
+
+/**
  The scenario and machines a case writes for the stand-in.
  */
 export type BeamWorld = {
   readonly machines: Readonly<Record<string, WorldMachine>>;
+  /**
+   Container sandboxes the stand-in's world holds.
+   */
+  readonly containers?: Readonly<Record<string, WorldContainer>>;
+  /**
+   The output and exit status `beam container exec` answers with.
+   */
+  readonly containerExecReply?: {
+    readonly exit_code: number;
+    readonly stdout: string;
+    readonly stderr: string;
+  };
+  /**
+   Milliseconds `beam container exec` waits before answering, so a case can
+   interrupt a run while its command is running.
+   */
+  readonly containerExecDelayMs?: number;
+  /**
+   Text `beam container create` writes on standard error before exiting 1.
+   */
+  readonly containerCreateFails?: string;
+  /**
+   Whether `beam container stop` refuses with exit 1.
+   */
+  readonly containerStopFails?: boolean;
+  /**
+   Files `beam container cp` copies out, keyed by guest path.
+   */
+  readonly containerFileContents?: Readonly<Record<string, string>>;
   /**
    Extra raw rows the stand-in appends to `vm list`, letting a case plant a
    malformed or foreign row without changing the typed machine records.

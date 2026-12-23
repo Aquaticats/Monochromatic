@@ -1,0 +1,13 @@
+pub struct Badge {
+    pub label: String,
+}
+
+impl Badge {
+    pub fn new(label: &str) -> Self {
+        Self { label: label.to_string() }
+    }
+
+    pub fn framed(&self) -> String {
+        format!("[{}]", self.label)
+    }
+}

@@ -60,6 +60,8 @@ use crate::constants::{
 };
 /// Imports the loop guard variable.
 use crate::guard::GUARD_VARIABLE;
+/// Imports the shape a failed start carries.
+use crate::refused_start::StartRefusal;
 /// Imports the report renderer.
 use crate::report::render_report;
 /// Imports the workspace scan.
@@ -67,8 +69,6 @@ use crate::scan::{
     find_workspace_root,
     scan_workspace,
 };
-/// Imports the shape a failed start carries.
-use crate::refused_start::StartRefusal;
 /// Imports the arrival and vetting rules a start goes through.
 use crate::shadow_identity::{
     StartMode,

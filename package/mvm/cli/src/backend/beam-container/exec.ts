@@ -27,7 +27,18 @@ import { validateBeamContainerName, } from './config.ts';
 /**
  Milliseconds one `beam container exec` may take.
  */
-const EXEC_TIMEOUT_MS: number = 3_600_000;
+export const EXEC_TIMEOUT_MS: number = 3_600_000;
+
+/**
+ Milliseconds in one second, the unit `beam container exec --timeout` takes.
+ */
+const MILLISECONDS_PER_SECOND: number = 1_000;
+
+/**
+ Seconds one `beam container exec` may take, passed past the command's own
+ default of 300 seconds so a long build can finish.
+ */
+export const EXEC_TIMEOUT_SECONDS: number = EXEC_TIMEOUT_MS / MILLISECONDS_PER_SECOND;
 
 /**
  Milliseconds one `beam container cp` may take.
@@ -123,6 +134,8 @@ export async function beamContainerExec({
     args: [
       'container',
       'exec',
+      '--timeout',
+      String(EXEC_TIMEOUT_SECONDS,),
       containerId,
       '--',
       '/bin/sh',

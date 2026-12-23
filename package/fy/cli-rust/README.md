@@ -9,6 +9,51 @@ the `--expr` expression form,
 and `--list` are built.
 Both call forms await an `IntoFuture` value before printing its output.
 
+## What it does
+
+The recordings type `rust-cli-fy`,
+the command name `cargo install --locked --path package/fy/cli-rust` puts on your `PATH`.
+They run against a small sample crate with no dependencies in the recording's invented home folder,
+so each compile needs no registry access and works offline with the image's nightly Cargo.
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+
+Give a crate and a function name,
+and each parameter as one word:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/fy/cli-rust/asset/readme/call-a-function.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/call-a-function-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/call-a-function-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/call-a-function-still-light.svg">
+<img src="asset/readme/call-a-function-animated-light.svg" width="714" height="684" alt="Terminal recording: rust-cli-fy shows a small crate manifest, source and lockfile, then calls greet with Ada and add with 20 and 22, printing Hello, Ada! and 42.">
+</picture>
+</a>
+
+With `--expr`,
+a Rust expression compiles with the crate's public items in scope:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/fy/cli-rust/asset/readme/evaluate-an-expression.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/evaluate-an-expression-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/evaluate-an-expression-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/evaluate-an-expression-still-light.svg">
+<img src="asset/readme/evaluate-an-expression-animated-light.svg" width="994" height="772" alt="Terminal recording: rust-cli-fy shows a small crate manifest, source and lockfile, then evaluates an --expr expression that builds a Badge and prints [ready].">
+</picture>
+</a>
+
+With `--list`,
+the crate's public free function paths print one per line:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/fy/cli-rust/asset/readme/list-public-functions.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/list-public-functions-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/list-public-functions-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/list-public-functions-still-light.svg">
+<img src="asset/readme/list-public-functions-animated-light.svg" width="684" height="816" alt="Terminal recording: rust-cli-fy shows a small crate manifest, source and lockfile, then lists its public functions: add, greet and text::shout.">
+</picture>
+</a>
+
 ## Use
 
 Build the command from the repository root.
@@ -854,7 +899,8 @@ so repeat calls pay no extra metadata or `rustc` lookup,
 revised by Pi on 2026-12-19 to answer the second gate review of async calls,
 revised by Pi on 2026-12-19 to answer the third gate review of async calls,
 revised by Pi on 2026-12-19 to answer the fourth gate review of async calls,
-and revised by Pi on 2026-12-19 to cache only fallbacks the lock decides.
+and revised by Pi on 2026-12-19 to cache only fallbacks the lock decides;
+terminal recordings added by Pi on 2026-12-22.
 No cross-vendor reviewer has read this revision.
 Built,
 linted and tested on Linux;

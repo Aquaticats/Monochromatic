@@ -1,0 +1,13 @@
+pub mod text {
+    pub fn shout(input: &str) -> String {
+        input.to_uppercase()
+    }
+}
+
+pub fn add(left: i32, right: i32) -> i32 {
+    left + right
+}
+
+pub fn greet(name: &str) -> String {
+    format!("Hello, {name}!")
+}

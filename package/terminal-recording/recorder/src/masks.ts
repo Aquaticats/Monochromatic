@@ -4,9 +4,8 @@
  The comparison applies every mask to both casts before it compares them.
  Each mask states what it covers so a reader can tell which differences a
  match ignores: clocks, generated logger file paths, durations, versions,
- process numbers and filesystem identities. The cast
- header's wall-clock timestamp is handled beside the header comparison in
- `compare.ts`.
+ process numbers and filesystem identities. The cast header's wall-clock
+ timestamp is handled beside the header comparison in `compare.ts`.
  */
 
 /**

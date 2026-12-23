@@ -19,6 +19,7 @@
  */
 
 import type { GcloudPricedOffer, } from '../gcloud/create-offers.ts';
+import { beamContainerExclusionNotes, } from './beam-container-exclusion-notes.ts';
 import {
   beamContainerOfferArgs,
   beamOfferArgs,
@@ -474,7 +475,8 @@ export function planCloudOffers({
       priceListFallbackNote({
         prices: runPrices,
         provider: 'Cloud Run',
-      },)
+      },),
+      ...beamContainerExclusionNotes(args,),
     );
   }
   return {

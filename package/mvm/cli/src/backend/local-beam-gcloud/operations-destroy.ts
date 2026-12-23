@@ -34,6 +34,7 @@ import {
   matchesOfName,
   newRecord,
   providerLabel,
+  removeRecordsWithoutAMachine,
   routeFollowUp,
   validateNameAcrossChain,
   withGcloudPlacement,
@@ -222,6 +223,11 @@ export async function destroyAllOverChain({ ctx, }: { readonly ctx: VirtualConte
     }
   },);
   /**
+   Records that stood before the listing after the sweeps, the only ones it can prove to be leftovers.
+   */
+  const before = await ctx.records
+    .list();
+  /**
    Listings after the sweeps, to remove stale records and catch leftovers.
    */
   const listings = await listAllProviders(ctx.providers,);
@@ -233,27 +239,11 @@ export async function destroyAllOverChain({ ctx, }: { readonly ctx: VirtualConte
     failures.push(listingFailures,);
   }
   else {
-    /**
-     Records still standing after the sweep.
-     */
-    const records = await ctx.records
-      .list();
-    for (const record of records) {
-      /**
-       Whether any provider still lists the record's machine.
-       */
-      const listed = listings.some(function holds(listing,) {
-        return listing.machines
-          .some(function same(vm,) {
-            return vm.name === record.name;
-          },);
-      },);
-      if (!listed) {
-        // oxlint-disable-next-line no-await-in-loop -- one stale record at a time, each removing its own file
-        await ctx.records
-          .remove(record.name,);
-      }
-    }
+    await removeRecordsWithoutAMachine({
+      before,
+      ctx,
+      listings,
+    },);
   }
   if (failures.length > 0) {
     throw new Error(

@@ -1,0 +1,17 @@
+{
+  "command": "rust-cli-fy",
+  "entry": "target/release/rust-cli-fy",
+  "build": [
+    {
+      "program": "node",
+      "arguments": [
+        "package/linter/monochromatic-lint-closure/bin/cargo-with-lock-toolchain.ts",
+        "build",
+        "--locked",
+        "--release",
+        "--manifest-path",
+        "package/fy/cli-rust/Cargo.toml"
+      ]
+    }
+  ]
+}

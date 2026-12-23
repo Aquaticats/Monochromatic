@@ -19,6 +19,7 @@ ARG NODE_PTY_URL
 ARG NODE_PTY_INTEGRITY
 ARG NODE_ADDON_API_URL
 ARG NODE_ADDON_API_INTEGRITY
+ARG RUST_TOOLCHAIN_VERSION
 
 # Every input is required; an empty argument stops the build instead of
 # producing an image whose tools cannot be verified.
@@ -26,6 +27,7 @@ RUN test -n "${NODE_ARCHIVE_URL}" && test -n "${NODE_ARCHIVE_SHA256}" \
       && test -n "${ASCIINEMA_URL}" && test -n "${ASCIINEMA_SHA256}" \
       && test -n "${NODE_PTY_URL}" && test -n "${NODE_PTY_INTEGRITY}" \
       && test -n "${NODE_ADDON_API_URL}" && test -n "${NODE_ADDON_API_INTEGRITY}" \
+      && test -n "${RUST_TOOLCHAIN_VERSION}" \
     || { echo "one of the locked tool arguments is empty; build this image through pants --no-pantsd export-codegen //package/terminal-recording/recorder:image.build" >&2; exit 1; }
 
 # Node 26.15.1 from the official release tarball, checksum verified against
@@ -53,12 +55,35 @@ RUN curl --fail --location --show-error "${ASCIINEMA_URL}" --output /usr/local/b
 # and reach into containers, refusing files those programs need; a copy in
 # /usr/local/bin matches no profile and works on the workstation and on a
 # GitHub runner alike.
-RUN pacman --sync --refresh --noconfirm --needed wireguard-tools \
+# sops decrypts and re-encrypts a sops/age store for a recorded CLI such as
+# env-local-json, and age supplies age-keygen for a recording that creates its
+# own identity.
+RUN pacman --sync --refresh --noconfirm --needed wireguard-tools sops age \
     && cp /usr/bin/wg /usr/local/bin/wg \
     && cp /usr/bin/ip /usr/local/bin/ip \
     && pacman --sync --clean --clean --noconfirm \
     && wg --version \
+    && sops --version \
+    && age --version \
+    && age-keygen --version \
     && /usr/local/bin/ip -V
+
+# Nightly Rust toolchain for recorded tools that compile small Cargo programs,
+# pinned to the repository's chromapm lock version and used through real
+# toolchain binaries so no rustup proxy or RUSTUP_HOME is needed at run time.
+RUN test -n "${RUST_TOOLCHAIN_VERSION}" \
+      || { echo "RUST_TOOLCHAIN_VERSION is empty; build this image through pants --no-pantsd export-codegen //package/terminal-recording/recorder:image.build" >&2; exit 1; } \
+    && pacman --disable-sandbox --sync --refresh --noconfirm --needed rustup \
+    && RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo rustup toolchain install "${RUST_TOOLCHAIN_VERSION}" --profile minimal --no-self-update \
+    && toolchain_bin="$(RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo rustup which --toolchain "${RUST_TOOLCHAIN_VERSION}" cargo)" \
+    && toolchain_bin="$(dirname "${toolchain_bin}")" \
+    && ln --symbolic "${toolchain_bin}/cargo" /usr/local/bin/cargo \
+    && ln --symbolic "${toolchain_bin}/rustc" /usr/local/bin/rustc \
+    && ln --symbolic "${toolchain_bin}/rustdoc" /usr/local/bin/rustdoc \
+    && pacman --sync --clean --clean --noconfirm \
+    && cargo --version \
+    && rustc --version \
+    && rustdoc --version
 
 # node-pty 1.1.0 and node-addon-api 7.1.1 from the registry tarballs, each
 # verified with the integrity the pnpm lock holds. They live at /recording/node_modules,
