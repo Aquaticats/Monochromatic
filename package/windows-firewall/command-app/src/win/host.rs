@@ -293,13 +293,23 @@ impl Environment for WindowsHost {
     fn current_boot_id(&mut self) -> u32 {
         return boot_id().unwrap_or(0);
     }
+    /// Shows the still-searching screen with how many programs were found so far.
+    fn show_still_searching(
+        &mut self,
+        found: u32,
+    ) {
+        let screen = wfwc_rule_core::screen::still_searching_found_screen(found);
+        crate::output::show_screen(self, &screen);
+    }
     /// Applies one confirmed change through the raised part and the service.
     fn perform_change(
         &mut self,
         change: &ConfirmedChange,
     ) -> ChangeAnswer {
         if elevation::is_elevated() {
-            return elevation::apply_confirmed_change(change);
+            return elevation::apply_confirmed_change(change, &mut |found| {
+                self.show_still_searching(found)
+            });
         }
         return elevation::launch_for_change(change);
     }

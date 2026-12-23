@@ -11,7 +11,10 @@ use wfwc_service_messages::{
     StoppedView,
 };
 
-use crate::environment::ReadAnswer;
+use crate::environment::{
+    Environment,
+    ReadAnswer,
+};
 use crate::fake_environment_tests::{
     FakeEnvironment,
     run_words,
@@ -31,6 +34,7 @@ fn stopped_list_groups_programs_most_refused_first_and_saves_the_lines() {
     let stopped = StoppedView {
         recording: true,
         today: "2026-12-22".to_string(),
+        left_out_count: 0,
         entries: vec![
             FakeEnvironment::stopped_row(
                 r"C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe",
@@ -72,6 +76,7 @@ fn stopped_list_warns_when_refusals_are_not_recorded() {
         recording: false,
         today: "2026-12-22".to_string(),
         entries: Vec::new(),
+        left_out_count: 0,
     });
     let (code, output) = run_words(&mut env, &[]);
     assert_eq!(code, 0);
@@ -116,6 +121,7 @@ fn stopped_list_keeps_direction_and_port_rows_in_one_program_line() {
         direction: Direction::Outgoing,
         port: 443,
         protocol: RefusalProtocol::Tcp,
+        port_count: 1,
         refused_count: 90,
         last_time: "2026-12-22T18:15:00Z".to_string(),
         remote_address: "203.0.113.7".to_string(),
@@ -125,6 +131,7 @@ fn stopped_list_keeps_direction_and_port_rows_in_one_program_line() {
         direction: Direction::Incoming,
         port: 445,
         protocol: RefusalProtocol::Udp,
+        port_count: 1,
         refused_count: 1,
         last_time: "2026-12-22T18:16:00Z".to_string(),
         remote_address: "203.0.113.8".to_string(),
@@ -133,6 +140,7 @@ fn stopped_list_keeps_direction_and_port_rows_in_one_program_line() {
         recording: true,
         today: "2026-12-22".to_string(),
         entries: vec![first, second],
+        left_out_count: 0,
     });
     let (code, output) = run_words(&mut env, &[]);
     assert_eq!(code, 0);
@@ -158,4 +166,44 @@ fn service_state_reply_with_clock_zero_uses_the_host_clock() {
     });
     let (code, _output) = run_words(&mut env, &[]);
     assert_eq!(code, 0);
+}
+
+#[test]
+fn stopped_list_shows_port_count_and_how_many_were_left_out() {
+    let mut env = FakeEnvironment::new();
+    let entry = wfwc_service_messages::StoppedEntry {
+        program: WindowsPath::new(r"C:\Windows\System32\svchost.exe"),
+        direction: Direction::Incoming,
+        port: 445,
+        protocol: RefusalProtocol::Tcp,
+        port_count: 3,
+        refused_count: 5,
+        last_time: "2026-12-22T18:15:00Z".to_string(),
+        remote_address: "203.0.113.7".to_string(),
+    };
+    env.service_stopped_answer = ReadAnswer::Value(StoppedView {
+        recording: true,
+        today: "2026-12-22".to_string(),
+        entries: vec![entry],
+        left_out_count: 5,
+    });
+    let (code, output) = run_words(&mut env, &[]);
+    assert_eq!(code, 0);
+    assert!(output.contains("on 3 ports"), "output: {output}");
+    assert!(
+        output.contains("5 programs were left out because the list is full."),
+        "output: {output}"
+    );
+}
+
+#[test]
+fn still_searching_progress_screen_names_the_found_count() {
+    let mut env = FakeEnvironment::new();
+    env.show_still_searching(12);
+    assert!(
+        env.output
+            .contains("Still searching ... 12 programs found so far."),
+        "output: {}",
+        env.output
+    );
 }

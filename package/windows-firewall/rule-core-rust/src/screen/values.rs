@@ -127,7 +127,7 @@ impl Default for StatusNotices {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type StoppedEntry = { program: ProgramMatch; last_refused_at_unix_seconds?: number };
+/// type StoppedEntry = { program: ProgramMatch; last_refused_at_unix_seconds?: number; port_count: number };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct StoppedEntry {
@@ -139,6 +139,9 @@ pub struct StoppedEntry {
     /// `i64` matches stored rule times and can name times before 1970,
     /// where `u32` could not.
     pub last_refused_at_unix_seconds: Option<i64>,
+    /// How many distinct ports this entry covers;
+    /// one incoming entry covers every port the program was refused on.
+    pub port_count: u32,
 }
 
 /// What:
@@ -150,7 +153,7 @@ pub struct StoppedEntry {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type StoppedList = { entries: StoppedEntry[]; notices: StatusNotices };
+/// type StoppedList = { entries: StoppedEntry[]; notices: StatusNotices; left_out_count: number };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct StoppedList {
@@ -159,6 +162,8 @@ pub struct StoppedList {
     pub entries: Vec<StoppedEntry>,
     /// Notices shown before the list when the service or log is missing.
     pub notices: StatusNotices,
+    /// How many refused programs were left out because the list is full.
+    pub left_out_count: u32,
 }
 
 /// Default stopped list has no entries and healthy notices.
@@ -168,6 +173,7 @@ impl Default for StoppedList {
         return Self {
             entries: Vec::new(),
             notices: StatusNotices::all_good(),
+            left_out_count: 0,
         };
     }
 }

@@ -92,6 +92,7 @@ impl FakeEnvironment {
             recording: true,
             today: "2026-12-22".to_string(),
             entries: Vec::new(),
+            left_out_count: 0,
         };
         let answers = AnswersView {
             now_unix_seconds: 1_000_000,
@@ -217,6 +218,7 @@ impl FakeEnvironment {
             direction: wfwc_rule_core::Direction::Outgoing,
             port: 443,
             protocol: wfwc_service_messages::RefusalProtocol::Tcp,
+            port_count: 1,
             refused_count: count,
             last_time: last_time.to_string(),
             remote_address: "203.0.113.7".to_string(),
@@ -347,6 +349,13 @@ impl Environment for FakeEnvironment {
     }
     fn current_boot_id(&mut self) -> u32 {
         return self.boot_id;
+    }
+    fn show_still_searching(
+        &mut self,
+        found: u32,
+    ) {
+        let screen = wfwc_rule_core::screen::still_searching_found_screen(found);
+        crate::output::show_screen(self, &screen);
     }
     fn perform_change(
         &mut self,

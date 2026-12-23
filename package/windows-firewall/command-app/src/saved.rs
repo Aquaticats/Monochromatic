@@ -38,6 +38,11 @@ use serde::{
     Serialize,
 };
 /// What:
+///     `wfwc_rule_core::screen::UndoneChange` is the undo description saved with the last change.
+/// Why:
+///     `wfwc undo` shows what will be taken back from this saved value.
+use wfwc_rule_core::screen::UndoneChange;
+/// What:
 ///     `wfwc_rule_core::{ Action, RefusedProgram, Rule, UndoneChange, WindowsPath }` are the stored answers,
 ///     refused rows and undo descriptions the commands remember.
 /// Why:
@@ -53,11 +58,6 @@ use wfwc_rule_core::{
     Rule,
     WindowsPath,
 };
-/// What:
-///     `wfwc_rule_core::screen::UndoneChange` is the undo description saved with the last change.
-/// Why:
-///     `wfwc undo` shows what will be taken back from this saved value.
-use wfwc_rule_core::screen::UndoneChange;
 /// What:
 ///     `wfwc_service_messages::{ OtherRule, SeenTarget }` are the other-rule and seen-fact values.
 /// Why:

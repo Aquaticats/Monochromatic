@@ -204,3 +204,22 @@ pub fn read_answer() -> Option<String> {
         Err(_) => return None,
     }
 }
+
+/// What:
+///     `write_progress` writes the still-searching progress screen to the console.
+/// Why:
+///     A slow folder search announces how many programs it found so far.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeProgress(found: number): void
+/// ```
+pub fn write_progress(found: u32) {
+    let screen = wfwc_rule_core::screen::still_searching_found_screen(found);
+    let color: bool = color_enabled();
+    let text: String = wfwc_rule_core::screen::render_screen(
+        &screen,
+        wfwc_rule_core::screen::RenderOptions::new(terminal_width(), color),
+    );
+    write_text(text.as_str());
+}

@@ -20,11 +20,6 @@
 ///     folder and port answer deletion wording lives beside the other change screens.
 mod answer_deletion;
 /// What:
-///     `screen::undo_confirmation` builds the confirmation screen before undo.
-/// Why:
-///     Undo names the earlier change and says what returns.
-mod undo_confirmation;
-/// What:
 ///     `screen::changes` builds confirmation screens for allowing,
 ///     blocking,
 ///     opening a port and undoing.
@@ -119,6 +114,11 @@ mod stopped;
 ///     plural and sanitizing rules.
 mod text;
 /// What:
+///     `screen::undo_confirmation` builds the confirmation screen before undo.
+/// Why:
+///     Undo names the earlier change and says what returns.
+mod undo_confirmation;
+/// What:
 ///     `screen::values` holds the plain values every screen builder receives.
 /// Why:
 ///     Values in and text out keeps screens free of printing,
@@ -159,11 +159,6 @@ pub use changes::{
     program_change_confirmation_screen,
 };
 /// What:
-///     The undo confirmation screen builder re-exported here.
-/// Why:
-///     Callers import every screen builder from the one `screen` module.
-pub use undo_confirmation::undo_confirmation_screen;
-/// What:
 ///     The command-state screen builders re-exported here.
 /// Why:
 ///     Callers import every screen builder from the one `screen` module.
@@ -178,6 +173,7 @@ pub use command_states::{
     not_as_seen_screen,
     other_rules_empty_screen,
     service_not_answering_screen,
+    still_searching_found_screen,
     still_searching_screen,
     yes_required_screen,
 };
@@ -379,6 +375,11 @@ pub use text::{
     parent_text,
     sanitize_external,
 };
+/// What:
+///     The undo confirmation screen builder re-exported here.
+/// Why:
+///     Callers import every screen builder from the one `screen` module.
+pub use undo_confirmation::undo_confirmation_screen;
 /// What:
 ///     The plain screen value types re-exported for callers and tests.
 /// Why:

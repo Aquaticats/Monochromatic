@@ -92,6 +92,8 @@ struct StoppedRow {
     path: WindowsPath,
     /// The summed refusal count.
     count: u32,
+    /// How many distinct ports this program's rows cover.
+    port_count: u32,
     /// The newest refusal time in Unix seconds,
     /// when known.
     last_seconds: Option<i64>,
@@ -130,6 +132,7 @@ fn add_refused_row(
     rows: &mut Vec<StoppedRow>,
     path: &WindowsPath,
     count: u32,
+    port_count: u32,
     last_time: &str,
 ) {
     let parsed: Option<i64> = parse_iso8601_to_unix_seconds(last_time);
@@ -137,6 +140,7 @@ fn add_refused_row(
     for row in rows.iter_mut() {
         if row.path == *path {
             row.count = row.count.saturating_add(count);
+            row.port_count = row.port_count.saturating_add(port_count);
             if let (Some(new_time), Some(old_time)) = (parsed, row.last_seconds)
                 && new_time > old_time
             {
@@ -150,6 +154,7 @@ fn add_refused_row(
     rows.push(StoppedRow {
         path: path.clone(),
         count,
+        port_count: port_count.max(1),
         last_seconds: parsed,
     });
 }
@@ -212,6 +217,7 @@ pub fn build_stopped_list(
             &mut rows,
             &entry.program,
             entry.refused_count,
+            entry.port_count,
             entry.last_time.as_str(),
         );
     }
@@ -233,6 +239,7 @@ pub fn build_stopped_list(
         screen_entries.push(StoppedEntry {
             program,
             last_refused_at_unix_seconds: row.last_seconds,
+            port_count: row.port_count,
         });
         refused.push(RefusedProgram {
             path: row.path,
@@ -249,6 +256,7 @@ pub fn build_stopped_list(
     let list: StoppedList = StoppedList {
         entries: screen_entries,
         notices,
+        left_out_count: view.left_out_count,
     };
     return (list, refused);
 }

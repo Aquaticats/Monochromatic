@@ -391,6 +391,11 @@ pub trait Environment {
     fn new_rule_id(&mut self) -> String;
     /// The current Windows BootId for answers that last until restart.
     fn current_boot_id(&mut self) -> u32;
+    /// Shows the still-searching screen with how many programs were found so far.
+    fn show_still_searching(
+        &mut self,
+        found: u32,
+    );
     /// Applies one confirmed change through the raised part and the service.
     fn perform_change(
         &mut self,

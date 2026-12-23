@@ -196,6 +196,7 @@ fn narrow_and_wide_windows_wrap_without_losing_a_path() {
             wfwc_service_messages::StoppedView {
                 recording: true,
                 today: "2026-12-22".to_string(),
+                left_out_count: 0,
                 entries: vec![FakeEnvironment::stopped_row(
                     r"C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe",
                     655,
@@ -230,6 +231,7 @@ fn hostile_names_never_emit_control_characters() {
         crate::environment::ReadAnswer::Value(wfwc_service_messages::StoppedView {
             recording: true,
             today: "2026-12-22".to_string(),
+            left_out_count: 0,
             entries: vec![FakeEnvironment::stopped_row(
                 "C:\\Games\\bad\nname\u{1b}[31m.exe",
                 2,

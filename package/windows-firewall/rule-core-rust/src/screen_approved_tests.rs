@@ -35,6 +35,7 @@ fn approved_stopped_list_matches_the_file() {
     let list: StoppedList = StoppedList {
         entries,
         notices: StatusNotices::all_good(),
+        left_out_count: 0,
     };
     let screen: Screen = stopped_list_screen(&list, NOW);
     assert_steps_match(&[screen], &approved_steps("1"));

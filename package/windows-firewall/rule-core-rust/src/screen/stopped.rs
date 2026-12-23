@@ -313,6 +313,16 @@ pub fn stopped_list_screen(
     for row_line in stopped_rows(&list.entries, now_unix_seconds) {
         lines.push(row_line);
     }
+    if list.left_out_count > 0 {
+        let more: String = format_plural(
+            usize::try_from(list.left_out_count).unwrap_or(usize::MAX),
+            "program",
+            "programs",
+        );
+        lines.push(Line::plain(&format!(
+            "  {more} were left out because the list is full."
+        )));
+    }
     lines.push(Line::empty());
     lines.push(command_line(
         "  Let one use the internet:   ",

@@ -70,7 +70,14 @@ use crate::screen::stopped::command_line;
 /// ```ts
 /// import { sanitizeExternal } from './text.ts';
 /// ```
-use crate::screen::text::sanitize_external;
+/// What:
+///     `crate::screen::text::{ format_plural, sanitize_external }` speak counts and escape external text.
+/// Why:
+///     Progress counts and typed words stay grammatical and safe on screen.
+use crate::screen::text::{
+    format_plural,
+    sanitize_external,
+};
 /// What:
 ///     `crate::windows_path::WindowsPath` is this crate's case-insensitive Windows path text.
 /// Why:
@@ -110,6 +117,27 @@ pub fn still_searching_screen(path: &WindowsPath) -> Screen {
     ]);
     let line: Line = Line::new(spans);
     let lines: Vec<Line> = Vec::from([line]);
+    return Screen::new(lines, None);
+}
+
+/// What:
+///     `still_searching_found_screen` says a folder search is still running and how many programs it found so far.
+/// Why:
+///     The service reports progress counts while a large folder takes seconds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function stillSearchingFoundScreen(found: number): Screen
+/// ```
+pub fn still_searching_found_screen(found: u32) -> Screen {
+    let found_text: String = format_plural(
+        usize::try_from(found).unwrap_or(usize::MAX),
+        "program",
+        "programs",
+    );
+    let lines: Vec<Line> = Vec::from([Line::plain(&format!(
+        "  Still searching ... {found_text} found so far."
+    ))]);
     return Screen::new(lines, None);
 }
 

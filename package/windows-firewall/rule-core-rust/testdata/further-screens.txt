@@ -274,3 +274,25 @@
   Until now it lasted until you change it.
 
   Type y to do it, or press Enter to leave it: 
+
+=== Still searching a folder, from the service
+  Still searching ... 12 programs found so far.
+
+=== The stopped list with one entry covering several ports
+  Stopped today, because nothing allows them yet:
+
+    1  a Windows service    91 times, on 3 ports, Windows does not say which one
+       C:\Windows\System32\svchost.exe
+
+  Let one use the internet:   wfwc allow 1
+  See what you have decided:  wfwc rules
+
+=== The stopped list with more left out
+  Stopped today, because nothing allows them yet:
+
+    1  ShareX    12 times
+       C:\Program Files\ShareX
+  5 programs were left out because the list is full.
+
+  Let one use the internet:   wfwc allow 1
+  See what you have decided:  wfwc rules

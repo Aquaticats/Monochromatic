@@ -1,5 +1,5 @@
 //! What:
-//!     Sending one framed message over the wfwc service's read or changing named pipe.
+//!     Sending one request to the wfwc service through the shared Windows pipe client.
 //! Why:
 //!     Looking reads the read channel without a permission window,
 //!     and every confirmed change goes to the changing channel as data.
@@ -7,93 +7,28 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! export function sendRead(request: Request): ReadAnswer<Reply>
-//! export function sendChange(request: Request): ChangeAnswer
+//! export function sendChangeWithProgress(request: Request, onProgress: (found: number) => void): ChangeAnswer
 //! ```
-
-/// What:
-///     `std::fs::OpenOptions` opens the local named pipe as a byte stream.
-/// Why:
-///     A named pipe on Windows opens like a file and the framing carries the message length.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { openSync } from 'node:fs';
-/// ```
-use std::fs::OpenOptions;
 
 /// What:
 ///     `crate::environment::{ ChangeAnswer, ReadAnswer }` are the command-side answer kinds.
 /// Why:
 ///     The pipe client maps replies to the commands' plain answer values.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { ChangeAnswer, ReadAnswer } from '../environment.ts';
-/// ```
 use crate::environment::{
     ChangeAnswer,
     ReadAnswer,
 };
 /// What:
-///     `wfwc_service_messages::{ CHANGE_PIPE_NAME, ClientMessage, PROTOCOL_VERSION, READ_PIPE_NAME, Reply, Request, ServerMessage, decode_server_message, encode_client_message, read_frame, write_frame }`
-///     are the shared frame format and message values.
+///     `wfwc_service_messages::{ Reply, Request, call_change_with_progress, call_read }`
+///     are the shared Windows client calls and message values.
 /// Why:
-///     The client and service exchange the same versioned frames.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { ... } from 'wfwc_service_messages';
-/// ```
+///     The client checks the pipe owner and sends versioned frames under the time limit.
 use wfwc_service_messages::{
-    CHANGE_PIPE_NAME,
-    ClientMessage,
-    PROTOCOL_VERSION,
-    READ_PIPE_NAME,
     Reply,
     Request,
-    ServerMessage,
-    decode_server_message,
-    encode_client_message,
-    read_frame,
-    write_frame,
+    call_change_with_progress,
+    call_read,
 };
-
-/// What:
-///     `raw_reply` sends one request to one pipe and returns the service's reply or a failure text.
-/// Why:
-///     Both channels share one framing and one error mapping.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function rawReply(pipeName: string, request: Request): Reply | string
-/// ```
-fn raw_reply(
-    pipe_name: &str,
-    request: &Request,
-) -> Result<Reply, String> {
-    let file_result = OpenOptions::new().read(true).write(true).open(pipe_name);
-    // `match` returns the connected pipe or a plain not-running error.
-    let mut file = match file_result {
-        Ok(value) => value,
-        Err(error) => {
-            if error.kind() == std::io::ErrorKind::NotFound {
-                return Err("the service is not running".to_string());
-            }
-            return Err(format!("cannot reach the service: {error}"));
-        }
-    };
-    let message: ClientMessage = ClientMessage {
-        version: PROTOCOL_VERSION,
-        request: request.clone(),
-    };
-    let body: Vec<u8> =
-        encode_client_message(&message).map_err(|error| return error.to_string())?;
-    write_frame(&mut file, body.as_slice()).map_err(|error| return error.to_string())?;
-    let reply_bytes: Vec<u8> = read_frame(&mut file).map_err(|error| return error.to_string())?;
-    let reply: ServerMessage =
-        decode_server_message(reply_bytes.as_slice()).map_err(|error| return error.to_string())?;
-    return Ok(reply.reply);
-}
 
 /// What:
 ///     `send_read` sends one read request on the read channel.
@@ -105,18 +40,12 @@ fn raw_reply(
 /// function sendRead(request: Request): ReadAnswer<Reply>
 /// ```
 pub fn send_read(request: &Request) -> ReadAnswer<Reply> {
-    let reply_result: Result<Reply, String> = raw_reply(READ_PIPE_NAME, request);
     // `match` maps transport failure to no answer and a service refusal to a refusal.
-    match reply_result {
-        Ok(reply) => {
-            // `match` maps a refusal reply to the refused kind and returns other replies.
-            match reply {
-                Reply::Refused {
-                    reason,
-                } => return ReadAnswer::Refused(reason),
-                other => return ReadAnswer::Value(other),
-            }
-        }
+    match call_read(request.clone()) {
+        Ok(Reply::Refused {
+            reason,
+        }) => return ReadAnswer::Refused(reason),
+        Ok(other) => return ReadAnswer::Value(other),
         Err(_) => return ReadAnswer::NoAnswer,
     }
 }
@@ -157,13 +86,6 @@ pub fn change_answer_from_reply(reply: Reply) -> ChangeAnswer {
         Reply::Undone => return ChangeAnswer::Undone,
         Reply::NothingToUndo => return ChangeAnswer::NothingToUndo,
         Reply::UndoTooLate => return ChangeAnswer::UndoTooLate,
-        Reply::ServiceState {
-            ..
-        } => {
-            return ChangeAnswer::Changed {
-                undo_remaining_seconds: 0,
-            };
-        }
         _ => {
             return ChangeAnswer::Refused {
                 reason: "the service sent an answer this command does not expect".to_string(),
@@ -173,24 +95,34 @@ pub fn change_answer_from_reply(reply: Reply) -> ChangeAnswer {
 }
 
 /// What:
-///     `send_change` sends one changing request on the changing channel.
+///     `send_change_with_progress` sends one changing request and reports folder search progress.
 /// Why:
-///     Confirmed changes reach the service only through the administrator-only channel.
+///     A large folder search announces itself with counts while the service keeps working.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sendChangeWithProgress(request: Request, onProgress: (found: number) => void): ChangeAnswer
+/// ```
+pub fn send_change_with_progress(
+    request: &Request,
+    on_progress: &mut dyn FnMut(u32),
+) -> ChangeAnswer {
+    // `match` maps a missing service or a refused change to its change answer.
+    match call_change_with_progress(request.clone(), on_progress) {
+        Ok(reply) => return change_answer_from_reply(reply),
+        Err(_) => return ChangeAnswer::NoAnswer,
+    }
+}
+
+/// What:
+///     `send_change` sends one changing request without a progress caller.
+/// Why:
+///     Changes that cannot search a folder need no progress screen.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function sendChange(request: Request): ChangeAnswer
 /// ```
 pub fn send_change(request: &Request) -> ChangeAnswer {
-    let reply_result: Result<Reply, String> = raw_reply(CHANGE_PIPE_NAME, request);
-    // `match` maps a missing service or a refused change to its change answer.
-    match reply_result {
-        Ok(reply) => return change_answer_from_reply(reply),
-        Err(message) => {
-            if message.contains("not running") {
-                return ChangeAnswer::NoAnswer;
-            }
-            return ChangeAnswer::NoAnswer;
-        }
-    }
+    return send_change_with_progress(request, &mut |_found| {});
 }

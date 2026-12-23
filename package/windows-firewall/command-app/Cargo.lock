@@ -150,6 +150,7 @@ dependencies = [
  "monochromatic-windows-firewall-rule-core",
  "serde",
  "serde_json",
+ "windows",
 ]
 
 [[package]]

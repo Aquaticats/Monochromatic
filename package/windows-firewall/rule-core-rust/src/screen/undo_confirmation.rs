@@ -27,11 +27,6 @@ use crate::screen::layout::{
 ///     Undo asks before changing anything.
 use crate::screen::question::confirmation_question;
 /// What:
-///     `crate::screen::rule_choices::rule_choice_description` writes what a rule does.
-/// Why:
-///     Undo names the rule that returns or goes back.
-use crate::screen::rule_choices::rule_choice_description;
-/// What:
 ///     `crate::screen::rows::{ program_file_name, sanitized_path }` name paths safely.
 /// Why:
 ///     Undo shows the program or folder path safely.
@@ -39,6 +34,11 @@ use crate::screen::rows::{
     program_file_name,
     sanitized_path,
 };
+/// What:
+///     `crate::screen::rule_choices::rule_choice_description` writes what a rule does.
+/// Why:
+///     Undo names the rule that returns or goes back.
+use crate::screen::rule_choices::rule_choice_description;
 /// What:
 ///     `crate::screen::text::{ format_ago, sanitize_external }` speak elapsed time and escape external text.
 /// Why:

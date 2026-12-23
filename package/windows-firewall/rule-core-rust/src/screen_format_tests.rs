@@ -52,6 +52,7 @@ fn widths_wrap_prose_and_keep_long_paths_whole() {
     let list: StoppedList = StoppedList {
         entries,
         notices: StatusNotices::all_good(),
+        left_out_count: 0,
     };
     let stopped: Screen = stopped_list_screen(&list, NOW);
     let narrow: String = stopped.render(RenderOptions::plain(MIN_SCREEN_WIDTH));
@@ -114,6 +115,7 @@ fn non_ascii_names_keep_columns_aligned() {
     let list: StoppedList = StoppedList {
         entries,
         notices: StatusNotices::all_good(),
+        left_out_count: 0,
     };
     let screen: Screen = stopped_list_screen(&list, NOW);
     let text: String = rendered(&screen);
@@ -149,6 +151,7 @@ fn hostile_names_cannot_change_the_screen() {
     let list: StoppedList = StoppedList {
         entries,
         notices: StatusNotices::all_good(),
+        left_out_count: 0,
     };
     let text: String = rendered(&stopped_list_screen(&list, NOW));
     assert!(!text.contains('\u{1b}'), "no raw escape reaches the screen");

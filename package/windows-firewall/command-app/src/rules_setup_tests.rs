@@ -591,3 +591,24 @@ fn rule_choice_from_rule_and_other_cover_limited_and_folder_and_port() {
     let with_networks = crate::rule_shapes::other_rule_with_networks(&other, Networks::ALL);
     assert_eq!(with_networks.networks, Networks::ALL);
 }
+
+#[test]
+fn a_second_setup_keeps_all_answers() {
+    let mut env = FakeEnvironment::new();
+    env.service_answers_answer = ReadAnswer::Value(answers(vec![AnswerView {
+        rule: cargo_rule(),
+        remaining: Remaining::Forever,
+        folder_program_count: None,
+    }]));
+    let (code, output) = run_words(&mut env, &["setup"]);
+    assert_eq!(code, 0);
+    assert!(output.contains("Everything is already set up."));
+    let kept = env.service_answers_answer.clone();
+    match kept {
+        ReadAnswer::Value(view) => assert_eq!(view.answers.len(), 1),
+        _ => panic!("the answer stays"),
+    }
+    let (code_again, output_again) = run_words(&mut env, &["rules"]);
+    assert_eq!(code_again, 0);
+    assert!(output_again.contains("cargo.exe"), "output: {output_again}");
+}

@@ -275,14 +275,18 @@ fn confirmed_changes(
 /// ```ts
 /// function applyConfirmedChange(change: ConfirmedChange): ChangeAnswer
 /// ```
-pub fn apply_confirmed_change(change: &ConfirmedChange) -> ChangeAnswer {
+pub fn apply_confirmed_change(
+    change: &ConfirmedChange,
+    on_progress: &mut dyn FnMut(u32),
+) -> ChangeAnswer {
     // `Vec::new()` starts the ordered service request list empty.
     let mut requests: Vec<Request> = Vec::new();
     confirmed_changes(change, &mut requests);
     // `Vec::new()` starts the per-request replies empty.
     let mut answers: Vec<ChangeAnswer> = Vec::new();
     for request in &requests {
-        let answer: ChangeAnswer = crate::win::pipe_client::send_change(request);
+        let answer: ChangeAnswer =
+            crate::win::pipe_client::send_change_with_progress(request, on_progress);
         if !matches!(answer, ChangeAnswer::Changed { .. } | ChangeAnswer::Undone) {
             return answer;
         }
@@ -328,7 +332,9 @@ pub fn run_elevated_file(path: &str) -> i32 {
                     ElevatedAction::Change {
                         change,
                     } => ElevatedResult::Change {
-                        answer: apply_confirmed_change(change.as_ref()),
+                        answer: apply_confirmed_change(change.as_ref(), &mut |found| {
+                            crate::win::console::write_progress(found);
+                        }),
                     },
                     ElevatedAction::Setup {
                         steps,

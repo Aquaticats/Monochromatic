@@ -51,6 +51,7 @@ fn first_stopped_and_rules_rows_match_as_whole_text_at_60_70_and_90() {
     let stopped: StoppedList = StoppedList {
         entries: stopped_entries,
         notices: StatusNotices::all_good(),
+        left_out_count: 0,
     };
     let stopped_screen: Screen = stopped_list_screen(&stopped, NOW);
     let stopped_60: String = [

@@ -211,6 +211,9 @@ pub(crate) fn stopped_rows(
         let mut value_parts: Vec<String> = Vec::new();
         let count_phrase: String = format_count(entry.program.refused_count);
         value_parts.push(count_phrase);
+        if entry.port_count > 1 {
+            value_parts.push(format!("on {} ports", entry.port_count));
+        }
         if entry.program.runs_many_services {
             value_parts.push("Windows does not say which one".to_string());
         } else {

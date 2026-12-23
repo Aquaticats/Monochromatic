@@ -22,6 +22,44 @@ fn command_state_screens_match_the_file() {
     );
 }
 
+/// The progress, ports and left-out screens match the file.
+#[test]
+fn command_progress_and_stopped_notes_match_the_file() {
+    assert_screen_matches_section(
+        &still_searching_found_screen(12),
+        "Still searching a folder, from the service",
+    );
+    let svchost: ProgramMatch =
+        program_match(r"C:\Windows\System32\svchost.exe", None, None, 91, true);
+    let mut ports_entry: StoppedEntry = stopped_entry(svchost, None);
+    ports_entry.port_count = 3;
+    let ports_list: StoppedList = StoppedList {
+        entries: vec![ports_entry],
+        notices: StatusNotices::all_good(),
+        left_out_count: 0,
+    };
+    assert_screen_matches_section(
+        &stopped_list_screen(&ports_list, NOW),
+        "The stopped list with one entry covering several ports",
+    );
+    let sharex: ProgramMatch = program_match(
+        r"C:\Program Files\ShareX\ShareX.exe",
+        Some("ShareX"),
+        None,
+        12,
+        false,
+    );
+    let left_out_list: StoppedList = StoppedList {
+        entries: vec![stopped_entry(sharex, None)],
+        notices: StatusNotices::all_good(),
+        left_out_count: 5,
+    };
+    assert_screen_matches_section(
+        &stopped_list_screen(&left_out_list, NOW),
+        "The stopped list with more left out",
+    );
+}
+
 /// The allowed-but-refused screen matches the file.
 #[test]
 fn allowed_but_refused_screen_matches_the_file() {
