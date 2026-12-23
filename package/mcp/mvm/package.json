@@ -1,7 +1,7 @@
 {
   "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/mcp-mvm",
-  "version": "0.1.207",
+  "version": "0.1.208",
   "description": "MCP server exposing mvm VM management operations to AI agents.",
   "type": "module",
   "private": true,
