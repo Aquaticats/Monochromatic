@@ -106,8 +106,13 @@ a single watched Source Root and broad codec coverage.
    per-track true-peak normalization,
    always on.
    Each track's true (inter-sample) peak is measured by oversampling,
-   and the track plays at a single constant gain that brings that peak down to a
+   and the track plays at the gain that brings that peak down to a
   -1 dBTP ceiling (the EBU R128 / ATSC A/85 true-peak ceiling).
+   A new track,
+   a staged next track and a reload start at their own gain at once;
+   a gain that arrives during a track moves the playing level by at most 1 dB per second of played sound,
+   up or down,
+   and the user's volume stays immediate.
    Normalization is attenuate-only:
    tracks already below the ceiling are left untouched,
    and a quiet track is never boosted (which would risk a sudden loud level).
@@ -134,12 +139,34 @@ a single watched Source Root and broad codec coverage.
    On a wider page they read the folders on screen,
    with read-ahead two screens in the scroll direction and one behind.
    Writes save about two seconds after the last change and at most ten seconds after the first.
-   The current track never makes playback wait.
-   On a cache miss it starts at once with the safe -1 dBTP ceiling gain while a dedicated worker measures it
-   (`src/peak_swap.rs`).
-   When the measured gain lands,
-   future decoded samples swap to it,
-   and already-buffered fallback-gain samples are not flushed.
+   The cache actor fills an in-memory table of measured track gains as soon as the cache unlocks,
+   in this order:
+   the saved track,
+   the folder being played,
+   the open page,
+   visible search results,
+   then the rest of the library in slices that leave other actor requests answered in between.
+   The table is bounded by its share of the cache cap from `truepeak_core::cache_budget::split`,
+   keeps the tracks that can start next at the bound,
+   and is read on a track start's own thread without waiting for the actor.
+   A new measurement replaces its entry,
+   and a file that was replaced or removed drops it.
+   A locked cache leaves the table empty and never records an unmeasured answer.
+   The sweep's page reads already fill the table from the decisions the cache returns.
+   At idle after the first screen and the gains of the tracks that can start next,
+   the actor calls `Library::preload` one bounded slice at a time,
+   and again at idle after a save,
+   then fills the rest of the table from the records it brought in.
+   A track start never waits for the cache actor.
+   A start that finds its saved gain in the table begins at that gain and asks for nothing more.
+   On a table miss it starts at once at the safe -1 dBTP ceiling gain while a dedicated worker asks the cache
+   and measures the file only when the cache has nothing (`src/peak_swap.rs`).
+   A gain that lands after the start moves the playing level through `LateGainChange` by at most 1 dB per second;
+   already-buffered samples drain at their own level,
+   and pausing,
+   seeking or changing the volume stays immediate.
+   The staged next track takes its gain from the table when it is staged and is not moved by the current track's
+   late gain.
    The background sweep measures the queue's non-current tracks with one worker per logical core at idle scheduling
   priority,
    skips exact cached results,

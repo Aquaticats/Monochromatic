@@ -479,7 +479,7 @@ fn spawn_current_track_measurement(
         // ```ts
         // const decision = cached ?? measureAndStoreGain(path, cache, fingerprint);
         // ```
-        let decision: Option<Decision> = match cached {
+        let resolved_decision: Option<Decision> = match cached {
             Some(decision) => Some(decision),
             None => measure_and_store_gain(&path, &cache, fingerprint),
         };
@@ -490,7 +490,7 @@ fn spawn_current_track_measurement(
         // ```ts
         // if (decision) sender.send({ fingerprint, generation, gain: decision.gain, path, decision });
         // ```
-        if let Some(decision) = decision {
+        if let Some(decision) = resolved_decision {
             // What:     `let _ = sender.send(PeakGainResult { generation, gain: decision.gain, path, decision });`.
             //           Send the result; `let _ =` discards the error if the controller
             //           already moved to another track and dropped the receiver.

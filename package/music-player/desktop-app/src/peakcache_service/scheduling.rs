@@ -194,6 +194,17 @@ pub(super) fn next_work(
         if has_read_ahead {
             return NextWork::ReadAhead;
         }
+        // What:     Return the idle preload after the startable gains are in and a first screen was looked up.
+        // Why:      The design places preload at idle between the startable fill and the rest of the library,
+        //           and a pending preload must finish before the rest-of-library fill reads records.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (wantsPreload) return { kind: "preload" };
+        // ```
+        if wants_preload {
+            return NextWork::Preload;
+        }
         // What:     Return one gain-table fill slice before read ahead so the table fills while the actor is idle.
         // Why:      Other requests already ran first, so the slice yields the actor between slices.
         //
@@ -203,16 +214,6 @@ pub(super) fn next_work(
         // ```
         if wants_gain_fill {
             return NextWork::GainFill;
-        }
-        // What:     Return the idle preload after the startable gains are in and a first screen was looked up.
-        // Why:      The design places preload at idle between the startable fill and the rest of the library.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (wantsPreload) return { kind: "preload" };
-        // ```
-        if wants_preload {
-            return NextWork::Preload;
         }
         // What:     Wait for a wakeup up to the earlier of the save and retry deadlines.
         // Why:      The actor blocks when it has no queued or read-ahead work and wakes on time.

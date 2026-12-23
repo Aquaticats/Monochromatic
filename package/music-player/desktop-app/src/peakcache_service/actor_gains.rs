@@ -24,6 +24,7 @@ use std::path::{
 
 /// Import the shared gain-table writer, key types, and key derivation.
 use truepeak_core::{
+    PreloadOutcome,
     TrackGainKey,
     track_gain_key,
 };
@@ -86,6 +87,8 @@ pub(super) struct GainFillState {
     pub(super) library_row: usize,
     /// Whether the current catalog was already walked by the rest-of-library fill.
     pub(super) library_done: bool,
+    /// Whether a test hold pauses the idle gain fill and preload so page-read counts stay isolated.
+    pub(super) paused_for_test: bool,
 }
 
 /// Constructor of the empty fill state.
@@ -121,6 +124,7 @@ impl GainFillState {
             library_page: 0,
             library_row: 0,
             library_done: false,
+            paused_for_test: false,
         };
     }
 }
@@ -394,6 +398,16 @@ impl ActorState {
     /// }
     /// ```
     pub(super) fn gain_fill_wants_work(&self) -> bool {
+        // What:     Keep the idle fill held while a test pauses read ahead to price page reads.
+        // Why:      The hold exists only for the page-read tests; production never sets it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.gainFill.pausedForTest) return false;
+        // ```
+        if self.gain_fill.paused_for_test {
+            return false;
+        }
         // What:     Wait for an unlocked library and a startable order from the player.
         // Why:      Nothing can be filled before the store opens and the player names its startable tracks.
         //
@@ -583,6 +597,16 @@ impl ActorState {
     /// }
     /// ```
     pub(super) fn preload_wants_work(&self) -> bool {
+        // What:     Keep the idle preload held while a test pauses read ahead to price page reads.
+        // Why:      The hold exists only for the page-read tests; production never sets it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.gainFill.pausedForTest) return false;
+        // ```
+        if self.gain_fill.paused_for_test {
+            return false;
+        }
         // What:     Require an open store, a startable order, a first screen, and a finished priority fill.
         // Why:      The design's idle preload follows those steps and must not delay them.
         //
@@ -601,33 +625,75 @@ impl ActorState {
     }
 
     /// What:
-    ///     `pub(super) fn run_gain_preload(&mut self)` calls the library's preload and schedules the rest-of-library
-    ///     fill from the records it brought in.
+    ///     `pub(super) fn run_gain_preload(&mut self)` runs one idle `Library::preload` slice and schedules the
+    ///     rest-of-library fill once the preload ends.
     /// Why:
-    ///     One preload call loads the stat records when they fit,
-    ///     and the library slices that follow then find their records in memory.
+    ///     `Library::preload` reads at most one slice of the library's read size per call and says whether more
+    ///     is left; deciding from its outcome ends the preload on `AllHeld` or `BudgetFull`,
+    ///     keeps asking one slice at a time on `MoreLeft`,
+    ///     and stops on a locked cache.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// runGainPreload(): void {
+    ///   const outcome = this.library?.preload() ?? "locked";
+    ///   if (outcome === "moreLeft") return; // preloadPending stays true
     ///   this.gainFill.preloadPending = false;
-    ///   this.gainFill.preloadRan = true;
-    ///   this.gainFill.libraryPage = 0; this.gainFill.libraryRow = 0; this.gainFill.libraryDone = false;
-    ///   try { this.library?.preload(); } catch (e) { log.warn(e); }
+    ///   if (outcome === "locked") { this.gainFill.preloadRan = false; this.clearGains(); return; }
+    ///   this.gainFill.preloadRan = true; this.gainFill.libraryPage = 0; this.gainFill.libraryRow = 0; this.gainFill.libraryDone = false;
     /// }
     /// ```
     pub(super) fn run_gain_preload(&mut self) {
-        // What:     Clear the pending flag before calling the library.
-        // Why:      A failed preload must not retry in a tight loop on every idle turn.
+        // What:     Call the library's preload once and read its outcome.
+        // Why:      One call is one bounded slice; the next idle turn asks for the next slice if needed.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const outcome = this.library?.preload() ?? PreloadOutcome.Locked;
+        // ```
+        let outcome: PreloadOutcome = match self.library.as_mut() {
+            Some(lib) => match lib.preload() {
+                Ok(outcome) => outcome,
+                Err(error) => {
+                    tracing::warn!(%error, "peak cache preload failed");
+                    PreloadOutcome::Locked
+                }
+            },
+            None => PreloadOutcome::Locked,
+        };
+        tracing::debug!(?outcome, "peak cache preload slice ran for the gain table");
+        // What:     Keep the preload pending on `MoreLeft` so the next idle turn asks for the next slice.
+        // Why:      A bounded slice left records unread and the rest of the library waits for all of them.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (outcome === PreloadOutcome.MoreLeft) return;
+        // ```
+        if outcome == PreloadOutcome::MoreLeft {
+            return;
+        }
+        // What:     End the pending preload once all records are held or the budget is full.
+        // Why:      Both outcomes end the preload; the table's rest fill then runs from the records held.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // this.gainFill.preloadPending = false;
         // ```
         self.gain_fill.preload_pending = false;
-        // What:     Mark that preload ran and restart the rest-of-library cursor at the catalog's start.
-        // Why:      The preloaded records serve the fill that runs after preload, so the walk starts over and skips
-        //           entries already stored.
+        // What:     Stop with an empty table when the cache reports it is locked.
+        // Why:      A locked cache has no records to fill from and never means "unmeasured".
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (outcome === PreloadOutcome.Locked) { this.gainFill.preloadRan = false; this.clearGains(); return; }
+        // ```
+        if outcome == PreloadOutcome::Locked {
+            self.gain_fill.preload_ran = false;
+            self.clear_gains();
+            return;
+        }
+        // What:     Mark preload ended and restart the rest-of-library cursor at the catalog's start.
+        // Why:      The fill that follows skips entries already stored and reads the records preload brought in.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -637,24 +703,6 @@ impl ActorState {
         self.gain_fill.library_page = 0;
         self.gain_fill.library_row = 0;
         self.gain_fill.library_done = false;
-        // What:     Ask the library to preload its stat chunks and log the outcome.
-        // Why:      The current preload call is all-or-nothing until the separate preload change lands.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // try { const loaded = this.library.preload(); log.debug({ loaded }, "preload ran"); } catch (e) { log.warn(e); }
-        // ```
-        let Some(lib) = self.library.as_mut() else {
-            return;
-        };
-        match lib.preload() {
-            Ok(loaded) => {
-                tracing::debug!(loaded, "peak cache stat records preloaded for the gain table");
-            }
-            Err(error) => {
-                tracing::warn!(%error, "peak cache preload failed");
-            }
-        }
     }
 
     /// What:
@@ -664,7 +712,7 @@ impl ActorState {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// requestGainPreloadAfterSave(): void { if (this.gainFill.startableReceived) { this.gainFill.preloadPending = true; } }
+    /// requestGainPreloadAfterSave(): void { if (this.gainFill.startableReceived) { this.gainFill.preloadPending = true; this.gainFill.preloadRan = false; } }
     /// ```
     pub(super) fn request_gain_preload_after_save(&mut self) {
         // What:     Request the preload only when the player already named startable tracks.
@@ -672,11 +720,36 @@ impl ActorState {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (this.gainFill.startableReceived) this.gainFill.preloadPending = true;
+        // if (this.gainFill.startableReceived) { this.gainFill.preloadPending = true; this.gainFill.preloadRan = false; }
         // ```
         if self.gain_fill.startable_received {
             self.gain_fill.preload_pending = true;
+            self.gain_fill.preload_ran = false;
         }
+    }
+
+    /// What:
+    ///     `pub(super) fn set_gain_fill_paused_for_test(&mut self, paused)` holds or releases the idle gain fill and preload.
+    /// Why:
+    ///     The page-read tests price one lookup at a time and need no background slice warming the cache beside it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// setGainFillPausedForTest(paused: boolean): void { this.gainFill.pausedForTest = paused; }
+    /// ```
+    #[cfg(test)]
+    pub(super) fn set_gain_fill_paused_for_test(
+        &mut self,
+        paused: bool,
+    ) {
+        // What:     Store the test hold flag.
+        // Why:      The scheduling questions check it before returning any idle fill or preload work.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.gainFill.pausedForTest = paused;
+        // ```
+        self.gain_fill.paused_for_test = paused;
     }
 
     /// What:

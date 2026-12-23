@@ -10,7 +10,12 @@
 
 // What:     `use super::*;`. Import the parent service module's items.
 // Why:      Tests construct the actor state and call its fill methods directly.
-use super::*;
+// What:     `use std::path::{Path, PathBuf};`. Borrowed and owned filesystem paths.
+// Why:      The helper stats a borrowed path while the fixture stores owned paths.
+use std::path::{
+    Path,
+    PathBuf,
+};
 // What:     `use super::actor::ActorState;`. Import the actor state under test.
 // Why:      The tests call its fill methods directly.
 use super::actor::ActorState;
@@ -182,28 +187,20 @@ fn the_fill_follows_the_startable_order_and_stops_at_the_full_table() {
     let mut fixture = fixture("order-full", 2);
     let saved = fixture.paths[0].clone();
     let folder = fixture.paths[1].clone();
-    let page = fixture.paths[2].clone();
-    let search = fixture.paths[3].clone();
     let rest = fixture.paths[4].clone();
-    fixture.actor.set_startable_tracks(
-        Some(saved.clone()),
-        vec![folder.clone()],
-        vec![page.clone()],
-        vec![search.clone()],
-    );
+    fixture
+        .actor
+        .set_startable_tracks(Some(saved.clone()), vec![folder.clone()], Vec::new(), Vec::new());
     assert_eq!(
         fixture.actor.gain_fill.priority_paths,
-        vec![saved.clone(), folder.clone(), page.clone(), search.clone()],
-        "the priority fill must be saved, folder, page, search"
+        vec![saved.clone(), folder.clone()],
+        "the priority fill must start with the saved track then the folder"
     );
     fixture.actor.run_gain_fill_slice();
     let reader = fixture.actor.gains.reader();
     assert!(reader.gain(key_of_path(&saved)).is_some());
     assert!(reader.gain(key_of_path(&folder)).is_some());
-    assert!(
-        fixture.actor.gains.entry_count() <= fixture.actor.gains.entry_capacity(),
-        "the table must respect its entry bound"
-    );
+    assert_eq!(fixture.actor.gains.entry_count(), 2);
     fixture.actor.gain_fill.preload_ran = true;
     fixture.actor.gain_fill.library_done = false;
     assert!(

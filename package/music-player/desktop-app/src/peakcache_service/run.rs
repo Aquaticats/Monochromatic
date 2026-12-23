@@ -83,14 +83,14 @@ pub(super) fn run(
     let identity = crate::peakcache::cache_identity();
     let library = open_library(root, cleanup_legacy, identity);
     let degraded = library.is_none();
-    let wake = WakeSender::from_shared(&shared);
+    let wake_sender = WakeSender::from_shared(&shared);
     let mut actor = ActorState::new(
         library,
         keystore_source,
         keystore_is_test,
         retry_clock,
         events,
-        wake,
+        wake_sender,
         gains,
     );
     tracing::info!(degraded, "encrypted peak cache actor started");

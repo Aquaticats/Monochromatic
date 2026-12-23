@@ -199,7 +199,7 @@ fn a_measured_track_starts_at_its_gain_with_no_later_change() {
     let mut block = vec![1.0_f32; RATE as usize];
     controller.gain_change.process(&mut block, 1.0);
     assert!(
-        block.iter().all(|sample| approx_eq(*sample, 0.42)),
+        block.iter().all(|sample| return approx_eq(*sample, 0.42)),
         "the level changed during the song"
     );
     let _ = std::fs::remove_dir_all(&dir);
@@ -258,7 +258,6 @@ fn an_unmeasured_track_starts_at_the_ceiling_and_moves_by_at_most_one_db_per_sec
 fn a_skip_in_the_middle_of_a_movement_starts_at_the_next_tracks_own_gain() {
     let dir = temp_cache("skip");
     let cache = CacheHandle::open_at(dir.join("peak-cache"));
-    let first = dir.join("first.flac");
     let second = dir.join("second.flac");
     cache.seed_gain_for_test(&second, 0.77);
     let mut controller = controller_with_cache(cache);

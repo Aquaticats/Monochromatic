@@ -135,7 +135,7 @@ impl CacheHandle {
     #[cfg(test)]
     pub(crate) fn seed_gain_for_test(
         &self,
-        path: &PathBuf,
+        path: &Path,
         gain: f32,
     ) {
         // What:     Create the one-shot reply channel and queue the seed request.
@@ -148,7 +148,7 @@ impl CacheHandle {
         // ```
         let (reply_tx, reply_rx) = mpsc::sync_channel(1);
         if !self.read_tx.send(Read::SeedGainForTest {
-            path: path.clone(),
+            path: path.to_path_buf(),
             gain,
             reply: reply_tx,
         }) {

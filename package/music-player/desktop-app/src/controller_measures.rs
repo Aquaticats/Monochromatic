@@ -143,7 +143,7 @@ impl Controller {
         // this.peaks.setStartableTracks(saved, page, page, this.visiblePaths);
         // ```
         self.peaks
-            .set_startable_tracks(saved.map(|path| path.as_path()), &page, &page, &self.visible_paths);
+            .set_startable_tracks(saved.map(|path| return path.as_path()), &page, &page, &self.visible_paths);
     }
 
     /// What:

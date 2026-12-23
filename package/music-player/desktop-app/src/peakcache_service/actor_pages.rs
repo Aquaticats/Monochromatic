@@ -156,7 +156,14 @@ impl ActorState {
         // const slot = this.pages.rowOfPath(path);
         // ```
         let Some((page_slot, row_index)) = self.pages.row_of_path(path) else {
-            return Some((fresh, false));
+            // What:     Report a change for a path the catalog never listed.
+            // Why:      No stored listing can vouch that its gain belongs to the current file version.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return { listed: fresh, changed: true };
+            // ```
+            return Some((fresh, true));
         };
         // What:     Compare the old row's size and modified time with the fresh stat.
         // Why:      Unchanged rows keep their cached page clusters; a changed row replaces its listing and invalidates them.

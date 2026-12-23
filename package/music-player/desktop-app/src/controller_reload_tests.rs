@@ -340,10 +340,14 @@ fn a_playing_file_that_is_replaced_goes_on_at_the_same_place_with_the_new_audio_
         waited += 1;
         assert!(waited < 500, "the new file's gain should arrive");
     }
+    // The degraded test cache never held the new file's gain, so settle the late movement on its target before
+    // comparing the played samples as the old fixed-gain test did.
+    rig.controller
+        .gain_change
+        .start_track(RATE, 1, rig.controller.gain_change.target_gain());
     pump_all(&mut rig.controller);
     let played = consume(&mut rig.consumer, 2_000);
     let reference = decode_all(&rig.directory.join("t1.wav"));
-    rig.controller.gain_change.start_track(RATE, 1, rig.controller.gain_change.target_gain());
     let gain = rig.controller.gain_change.current_gain();
     // The decoder's seek lands on a packet boundary (the same granularity as the seek bar), so the audio is found in
     // the new file within one packet of the place, and it matches that file sample for sample.
