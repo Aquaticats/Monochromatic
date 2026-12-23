@@ -3,12 +3,17 @@
 ## The dev-tools image marker
 
 On 2026-12-23 the captured build-step scripts in `cases.json` were edited over the
-parsed JSON, not recaptured, to replace the fixed `rustup toolchain install` line
+parsed JSON,
+not recaptured,
+to replace the fixed `rustup toolchain install` line
 with the generated guest toolchain lines.
-Those lines read `/opt/mvm-dev-tools/manifest`, use `/opt/mvm-dev-tools/rustup` with
-`/root/.cargo` when the marker names the pinned nightly, and fall back to installing
+Those lines read `/opt/mvm-dev-tools/manifest`,
+use `/opt/mvm-dev-tools/rustup` with
+`/root/.cargo` when the marker names the pinned nightly,
+and fall back to installing
 the pinned toolchain into `/root/.rustup` with `/root/.cargo` otherwise.
-The script ends with one log line naming what was found, used from the image and installed.
+The script ends with one log line naming what was found,
+used from the image and installed.
 
 ## Status
 

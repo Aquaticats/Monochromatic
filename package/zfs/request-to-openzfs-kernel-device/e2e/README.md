@@ -90,7 +90,9 @@ The run's own log names are `step7-pool.log`,
   `rustup-init` against the digest of the rustup release the recipe pins,
   and the kernel.org tarball against the release's digest in `sha256sums.asc`).
   `pants --no-pantsd export-codegen //package/zfs/request-to-openzfs-kernel-device:test.unit` runs its stand-in check,
-  `e2e/prepare-the-ubuntu-guest.check.ts`, which covers matching, other-release and absent markers
+  `e2e/prepare-the-ubuntu-guest.check.ts`,
+  which covers matching,
+  other-release and absent markers
   and both root and account builds.
 - `prepare-zfs` performs the same OpenZFS preparation for an already built executable.
   It skips the Rust installation and the template checks for Cargo and nextest.
@@ -717,8 +719,8 @@ not a recipe detail.
   A missing or corrupt archive triggers a download from the same upstream release.
   A checksum mismatch on that download stops setup before extraction.
   The installer stages the extracted file before moving it into `/root/.cargo/bin`.
-  A single `zfs prepare: dev tools:` line records what the marker showed, what was
-  used from the image and what was installed.
+  A single `zfs prepare: dev tools:` line records what the marker showed,
+  what was used from the image and what was installed.
   `versions.log` records what a run actually used.
   The apt packages float with the image,
   which `versions.log` records too.

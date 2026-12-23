@@ -94,9 +94,14 @@ The expected gate scripts and checks scripts got a line with Cargo settings and 
 put in by a script over the parsed JSON.
 
 On 2026-12-23 the expected gate preparation and preparation scripts in `cases.json`
-were edited over the parsed JSON, not recaptured, to add the mvm dev-tools image
-marker lookup, per-tool link-or-install branches, shared Rust toolchain with per-account
-Cargo home, missing package check and one dev-tools log line.
+were edited over the parsed JSON,
+not recaptured,
+to add the mvm dev-tools image
+marker lookup,
+per-tool link-or-install branches,
+shared Rust toolchain with per-account
+Cargo home,
+missing package check and one dev-tools log line.
 
 ## Rust binding
 
