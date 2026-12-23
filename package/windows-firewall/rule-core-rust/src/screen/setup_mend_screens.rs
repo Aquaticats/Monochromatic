@@ -168,8 +168,11 @@ fn mend_step_lines(
         SetupStep::RegisterInstalledApp => Vec::from([String::from(
             "wfwc is listed in Installed apps in Windows settings.",
         )]),
-        // A take-over has its own end screen, so it adds no mend line here.
+        // A take-over or put-back has its own end screen, so it adds no mend line here.
         SetupStep::TakeOverOlder {
+            ..
+        }
+        | SetupStep::PutOlderBack {
             ..
         } => Vec::new(),
     };
