@@ -179,12 +179,11 @@ impl AStagedUnmount<'_> {
         Values: BuildsTheIntentValues,
         Check: ChecksTheUnmountAnswer<T>,
     {
-        let mut no_hook = no_after_the_intent;
         return self.request_the_intent_with_named_seams_and_hook(
             intent,
             values_of,
             check,
-            &mut no_hook,
+            no_after_the_intent,
         );
     }
 
@@ -211,7 +210,7 @@ impl AStagedUnmount<'_> {
         intent: &RemovalIntent,
         values_of: Values,
         check: Check,
-        after_the_intent: &mut dyn FnMut() -> Result<(), String>,
+        mut after_the_intent: impl FnMut() -> Result<(), String>,
     ) -> Result<T, RemovalStop>
     where
         Values: BuildsTheIntentValues,
@@ -224,7 +223,7 @@ impl AStagedUnmount<'_> {
             &intent.mount_intent(),
             &values,
             self.clone_guid,
-            after_the_intent,
+            &mut after_the_intent,
         )?;
         return check.check(&answer, &intent.nonce);
     }

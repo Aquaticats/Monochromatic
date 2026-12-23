@@ -215,7 +215,6 @@ pub(super) fn unmount_the_compare_clone(
         staging,
         unmount,
     };
-    let mut after_the_intent = || return seams.stop_at(CompareCloneSeam::RequestWritten);
     let asked: Result<AddedCloneUnmount, RemovalStop> =
         staged.request_the_intent_with_named_seams_and_hook(
             &intent,
@@ -228,7 +227,7 @@ pub(super) fn unmount_the_compare_clone(
                 destination: the.destination,
                 clone_dataset: the.clone_dataset,
             },
-            &mut after_the_intent,
+            || return seams.stop_at(CompareCloneSeam::RequestWritten),
         );
     match &asked {
         Ok(answer) => {
