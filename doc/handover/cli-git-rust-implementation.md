@@ -52,29 +52,31 @@ Use a fresh run for verification because a running guard retains the source it c
 
 The [current Rust port](../planning/git-wrapper-rust-port-current-work.md) covers all of issue 6360.
 The [original answer](../decision/git-wrapper-typescript-port-and-current-scope.md) includes the recommended choices.
-No TypeScript is left in `package/git-policy` on `refactor/git-policy-cli-remove-the-typescript-that-rust-replaced`,
-which has not reached `main`.
+No TypeScript is left in `package/git-policy` on `main` since `cae6a8f3166`.
 [What went and what its runs found](../planning/git-wrapper-rust-port-current-work.md) stands in the plan.
 Release `0.6.1-alpha.136` carries the fixes for issues 7217,
 7218,
 7227 and 7242,
 which are closed.
 The owner's computer runs it for the account and as root handler since 2026-12-22.
-Still to do,
-in this order:
+A whole rented run of the same shipped code passed all 14,641 tests,
+Clippy and the type check.
+Still open:
 
-1.  Pass the `checks` call of the rented gate on a fresh machine,
-    then merge to `main`.
-    The main checkout then needs `pnpm install --offline --frozen-lockfile`.
-2.  Pass one whole gate.
-    Its suite may run on the branch,
-    because the shipped code there is that of the release.
-3.  Build a cheaper proof for [issue 7138](https://github.com/Aquaticats/Monochromatic/issues/7138):
-    a new worktree waits a minute or more while every file is recorded.
-    A [measurement](../planning/cli-git-what-to-keep-when-a-zfs-add-stops-before-the-pointer-exchange.md)
-    shows that a snapshot could take the place of that walk.
-    The root handler would have to take it,
-    which the owner has to decide.
+- The `checks` call of the rented gate has to pass on a fresh machine.
+  Its machine lacked the crates,
+  then disk space and time;
+  `b1ad819d6ea` repairs the last two.
+- The push check of `main` has to pass with the Rust tests it runs now.
+- [Issue 7138](https://github.com/Aquaticats/Monochromatic/issues/7138):
+  a new worktree waits a minute or more while every file is recorded,
+  and a file a person saves before such a record ends can be lost when the add is interrupted.
+  `fix/git-policy-cli-compare-an-interrupted-add-with-a-fresh-copy` works on both
+  ([plan](../planning/cli-git-what-to-keep-when-a-zfs-add-stops-before-the-pointer-exchange.md)).
+  Its guest arms have to run before it merges.
+- [Issue 7249](https://github.com/Aquaticats/Monochromatic/issues/7249) in `mvm`:
+  `fix/mvm-cli-prove-the-libvirt-daemon-by-the-sockets-peer`.
+- [Issue 7197](https://github.com/Aquaticats/Monochromatic/issues/7197) closes when the commit service has backed up a linked worktree with a new LFS file.
 
 The next guest run of the checkout boot check should be one whole run,
 which also shows the repaired shutdown scene.

@@ -134,16 +134,20 @@ One piece of code in `truepeak-core` does it for both apps.
 
 1.  `load` reads the table.
     It does not touch the gain of the track still playing.
-2.  On a miss it asks the cache for the saved gain while the file opens,
-    without measuring and without delaying anything.
+2.  On a miss it asks for the gain while the file opens,
+    without delaying anything:
+    the cache first,
+    and a measurement when the cache has nothing.
     An answer that is there by the native load is used.
+    Quick skips through unmeasured tracks may each start a measurement.
+    That is fine:
+    each result is saved,
+    and the analysis would do the same work later.
 3.  The starting gain travels with the load:
     `nativeEngineLoad`,
     `Engine::load` and `Command::Load` each take it.
     The worker stores it after it closes the old output and before it starts the new one.
-4.  When the start had no saved gain,
-    today's measuring call runs,
-    and its result goes through the same command queue as the load.
+4.  A gain that arrives after the native load goes through the same command queue as the load.
     Written directly,
     as today,
     it could land before the worker handles the load,

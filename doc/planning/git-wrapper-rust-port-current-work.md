@@ -851,7 +851,7 @@ This record cites no owner acceptance of these changes.
 
 ## Removing the TypeScript at 2026-12-22T20:38:17-05:00
 
-This work is on `refactor/git-policy-cli-remove-the-typescript-that-rust-replaced` and has not reached `main`.
+This work reached `main` with `cae6a8f3166` on 2026-12-22.
 
 ### What went
 
@@ -884,9 +884,10 @@ with `package.json`,
 `tsconfig.json` and the four `oxlint` tasks of `package/git-policy/cli`.
 `lint.types` runs `cargo check` there now.
 The gate starts two checks beside itself instead of three.
-Seventeen of the 3,202 tests of `cli.container-tests` still compare with recordings of the third check,
-the removed lint;
-`test/git-policy-cli-recordings-without-the-typescript-lint` brings them in line.
+The recordings of the third check,
+the removed lint,
+were brought in line,
+and all 3,204 tests of `cli.container-tests` pass.
 
 ### Guest checks
 
