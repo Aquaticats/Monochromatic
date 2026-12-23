@@ -232,3 +232,13 @@ fn report_walk_reports_progress_and_cancels() {
     assert!(cancelled.cancelled);
     std::fs::remove_dir_all(root.as_path()).expect("scratch folder is removed");
 }
+
+/// A failure reading one directory entry marks the folder itself unreadable.
+#[test]
+fn entry_failure_marks_current_folder_unreadable() {
+    let root: PathBuf = scratch_folder("entry-failure");
+    let mut unreadable: Vec<PathBuf> = Vec::new();
+    assert!(note_entry_failure(root.as_path(), &mut unreadable));
+    assert_eq!(unreadable, vec![root.clone()]);
+    std::fs::remove_dir_all(root.as_path()).expect("scratch folder is removed");
+}

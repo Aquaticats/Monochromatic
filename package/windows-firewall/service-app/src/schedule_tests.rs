@@ -72,7 +72,8 @@ fn past_deadline_is_immediate_and_idle_is_capped() {
     assert_eq!(next_wake_millis(&far), MAX_IDLE_WAIT_MILLIS as u64);
 }
 
-/// While an answer with an end is stored, the loop never waits more than five seconds.
+/// While an answer with an end is stored,
+/// the loop never waits more than five seconds.
 #[test]
 fn ending_answer_caps_idle_wait_to_five_seconds() {
     let input = WakeInput {
