@@ -50,3 +50,30 @@ A run that went badly belongs here as much as one that went well.
   nothing to send back.
 - **Rounds:**
   one.
+
+### The release wait starts a build without a machine again, 2026-12-23
+
+- **Asked:**
+  issue 7263,
+  in `package/crate-release/cli`:
+  start the failed part of a run again when GitHub had no machine for a job,
+  and leave every other failure alone.
+- **Time:**
+  14 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked.
+  It works from GitHub's recorded answer about the real run
+  and not from an invented one,
+  and goes by the number of the attempt,
+  so an old answer is never taken for the new one.
+- **Report against diff:**
+  every claim that was checked held.
+  It listed sixteen guards with the test that fails without each,
+  and said which case it had never seen
+  (a person who cancels a job that still waits for a machine)
+  and what it only knew from memory.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
