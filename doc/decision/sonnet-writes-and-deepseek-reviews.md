@@ -21,17 +21,32 @@ Decided by the owner on 2026-12-23 at about 16:39 local time.
 - Reviews at a gate and long-horizon audits ran on Sonnet.
 - Short reviews were paused because capacity was limited.
 
-## How the session read it
+## What the owner answered about the reviews
 
-The owner has not answered any of these separately:
+Asked on 2026-12-23 at about 17:00 local time who does the reviews at a gate from now on,
+and whether reviews of a single change are right to start again,
+the owner typed:
 
-- Every review moves to DeepSeek,
-  the ones at a gate and the audits as well.
+> Eliminate short reviews forever.
+> Yes big ones -> deepseek is expected.
+
+- **Short reviews are gone for good.**
+  A review of a single change is started by nobody,
+  whoever wrote the change.
+  The owner gave the reason right after:
+  "I had failed to secure more capacity to burn on short reviews,
+  and can't expect to have it in the foreeseeable future."
+  The session had started them again that afternoon,
+  because a reviewer had been named;
+  both that were running were stopped.
+- **DeepSeek does the reviews at a gate and the audits.**
   With Sonnet as the writer,
   a review on Sonnet would come from the writer's own vendor.
-- Reviews of a change start again.
-  A reviewer was named,
-  and what a writer can do shows in what a reviewer finds.
+
+## How the session read the rest
+
+The owner has not answered these separately:
+
 - Work that neither changes files nor reviews,
   such as investigation,
   stays on Pi's virtual writer.

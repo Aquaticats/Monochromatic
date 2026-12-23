@@ -5256,6 +5256,12 @@ a kill ends the probe loudly instead of writing that number.
 
 ## Reviewing a change
 
+A review belongs to a gate or an audit,
+so the change it reads is an integration branch,
+a release's range of commits or a design.
+A single change gets no review
+([the owner's answer](../../../doc/decision/sonnet-writes-and-deepseek-reviews.md)).
+
 A review of the change `x` is the run `review-x`,
 on branch `test/review-x`,
 with everything it writes in `<reviews folder>/x`:

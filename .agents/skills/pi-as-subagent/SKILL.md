@@ -256,14 +256,19 @@ until Sonnet takes one again.
 
 ### A reviewer
 
-Every review runs on Pi's virtual reviewer,
-`--provider=rate-limit-fallback --model=reviewer`:
-the review of a change,
-the review at a gate (an integration pass before main,
+A review belongs to a gate or to an audit:
+an integration pass before main,
 a release,
-a design put to the owner) and a long-horizon audit.
-A change Sonnet wrote gets one.
-`start-reviews-of-finished-branches` writes the brief and starts the review;
+a design put to the owner,
+or a long-horizon audit.
+A single change gets none:
+the session reads the diff itself before it merges.
+That holds for good
+([the owner's answer](../../../doc/decision/sonnet-writes-and-deepseek-reviews.md)).
+
+Every review runs on Pi's virtual reviewer,
+`--provider=rate-limit-fallback --model=reviewer`.
+`write-a-brief-for-a-review` writes the brief for a range of commits;
 its options are in `package/pi-shared/subagent-driver/README.md`,
 "Reviewing a change".
 No merge waits for a review

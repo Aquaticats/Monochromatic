@@ -19,12 +19,34 @@ Say:
 - whether everything that was asked is there,
   checked in the diff and not in its report;
 - what its report said that the diff or a check did not bear out;
-- what the DeepSeek review found that was real,
-  and what the session found itself;
+- what the session found when it read the diff,
+  and what a review at a gate found later;
 - how often the work went back before it landed.
 
 A run that went badly belongs here as much as one that went well.
 
 ## Runs
 
-None has ended yet.
+### The daily update renews the CachyOS container, 2026-12-23
+
+- **Asked:**
+  `mvm --backend podman update` treats the baked CachyOS image like the Ubuntu one
+  (`package/mvm/cli`),
+  only when one stands,
+  and a failure of one system does not stop the other.
+- **Time:**
+  7 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  in one new file of its own and six tests that run the real command.
+  It wrote the tests first and committed them red.
+- **Report against diff:**
+  every claim that was checked held.
+  It took each of six guards out and kept a log of the test that failed.
+  It named what the stand-in made up,
+  and that the tests need an x86-64 host.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
