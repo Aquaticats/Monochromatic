@@ -3,7 +3,6 @@
  */
 
 import {
-  copyFile,
   mkdir,
   mkdtemp,
   rm,
@@ -68,7 +67,7 @@ export function frameShownAt<const Frame extends { readonly timeMs: number },>({
    */
   const [first,] = frames;
   if (first === undefined) {
-    throw new RecordingEnvironmentError('no frame is available for the still picture',);
+    throw new RecordingEnvironmentError('no screen picture was captured',);
   }
   return frames.findLast(function atOrBefore(frame,): boolean {
     return (frame.timeMs - first.timeMs) <= atMs;
@@ -76,7 +75,7 @@ export function frameShownAt<const Frame extends { readonly timeMs: number },>({
 }
 
 /**
- Records one scenario into an H.264 video and an optional still PNG.
+ Records one scenario into an H.264 video.
 
  @param options - scenario, output, repository root, environment and signal
 
@@ -91,13 +90,11 @@ export async function recordScenarioToVideo(options: {
   readonly scenarioPath: string;
   readonly outputPath: string;
   readonly repositoryRoot: string;
-  readonly stillAtMs?: number;
   readonly environment: RecordingEnvironment;
   readonly signal?: AbortSignal;
 },): Promise<{
   readonly guestName: string;
   readonly outputPath: string;
-  readonly stillPath?: string;
   readonly frames: number;
 }> {
   /**
@@ -110,7 +107,6 @@ export async function recordScenarioToVideo(options: {
     scenario,
     scenarioPath,
     signal,
-    stillAtMs,
   } = options;
   if (!outputPath.endsWith('.mp4',)) {
     throw new RecordingPathError(`output path ${outputPath} must end in .mp4`,);
@@ -371,35 +367,18 @@ export async function recordScenarioToVideo(options: {
   }
   await encodeVideo({
     frames,
+    poster: frameShownAt({
+      atMs: scenario.posterAtMs,
+      frames,
+    },),
     endMs: Date.now(),
     outputPath: output,
     workFolder: work,
     ...signal === undefined ? {} : { signal, },
   },);
-  /**
-   Still output path when requested.
-   */
-  const still = stillAtMs === undefined ? undefined : `${output.slice(
-    0,
-    -'.mp4'.length,
-  )}.png`;
-  if (still !== undefined) {
-    /**
-     Frame at or before the requested still time, or the first frame.
-     */
-    const target = frameShownAt({
-      atMs: stillAtMs ?? 0,
-      frames,
-    },);
-    await copyFile(
-      target.path,
-      still,
-    );
-  }
   return {
     guestName: LIMITS.guestName,
     outputPath: output,
     frames: frames.length,
-    ...still === undefined ? {} : { stillPath: still, },
   };
 }

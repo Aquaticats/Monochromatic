@@ -47,7 +47,7 @@ await describe({
         expect(frameShownAt({ atMs: second.timeMs - start, frames, },),).toBe(second,);
         expect(frameShownAt({ atMs: third.timeMs - start - 1, frames, },),).toBe(second,);
         expect(frameShownAt({ atMs: third.timeMs, frames, },),).toBe(third,);
-        expect(() => frameShownAt({ atMs: 0, frames: [], },),).toThrow('no frame is available',);
+        expect(() => frameShownAt({ atMs: 0, frames: [], },),).toThrow('no screen picture was captured',);
       },
     },),
     it({
@@ -65,7 +65,7 @@ await describe({
         await mkdir(join(scratch.path, 'package/demo/cli/asset/readme/videos',), { recursive: true, },);
         await mkdir(join(scratch.path, 'package/demo/cli/src',), { recursive: true, },);
         await writeFile(join(scratch.path, 'package/demo/cli/src/tool.ts',), 'export const text = "changed";', 'utf8',);
-        const scenario = { name: 'demo', sentences: [SENTENCE,], sourceFolder: 'package/demo/cli/src', steps: [], };
+        const scenario = { name: 'demo', sentences: [SENTENCE,], sourceFolder: 'package/demo/cli/src', posterAtMs: 0, steps: [], };
         await writeFile(path, `export default ${JSON.stringify(scenario,)}`, 'utf8',);
         const called = { listed: false, created: false, };
         const environment: RecordingEnvironment = {
@@ -96,6 +96,7 @@ await describe({
           name: 'demo',
           sentences: [SENTENCE,],
           sourceFolder: 'package/demo/cli/src',
+          posterAtMs: 0,
           pushFiles: [{ hostPath: 'demo.cmd', guestPath: String.raw`C:\Windows\Temp\demo.cmd`, }],
           commands: ['ok', 'bad',],
           steps: [],

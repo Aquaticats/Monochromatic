@@ -1,0 +1,18 @@
+{
+  "license": "LGPL-3.0-or-later",
+  "name": "@monochromatic-dev/windows-firewall-command-app",
+  "description": "Video scenarios for the wfwc command.",
+  "type": "module",
+  "private": true,
+  "devDependencies": {
+    "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/terminal-recording-windows-desktop-video": "workspace:*"
+  },
+  "version": "0.0.1",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
+    "directory": "package/windows-firewall/command-app"
+  },
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/windows-firewall/command-app"
+}

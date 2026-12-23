@@ -49,6 +49,7 @@ export const LIMITS = {
   pointerRestMs: 900,
   clockToleranceSeconds: 120,
   minimumFrameMs: 1,
+  framesPerSecond: 30,
   millisecondsPerSecond: 1_000,
   decimalPlaces: 3,
 } as const;
@@ -182,7 +183,10 @@ export function createRealEnvironment(): RecordingEnvironment {
 /**
  Encodes captured frames into an H.264 video.
 
- @param options - frames, end time, output and work folder
+ The poster is shown for one frame before the recording,
+ because a player shows a video's first picture until someone presses play.
+
+ @param options - frames, poster, end time, output and work folder
 
  @internal
  */
@@ -191,6 +195,9 @@ export async function encodeVideo(options: {
     readonly path: string;
     readonly timeMs: number
   }[];
+  readonly poster: {
+    readonly path: string
+  };
   readonly endMs: number;
   readonly outputPath: string;
   readonly workFolder: string;
@@ -203,6 +210,7 @@ export async function encodeVideo(options: {
     endMs,
     frames,
     outputPath,
+    poster,
     signal,
     workFolder,
   } = options;
@@ -225,6 +233,7 @@ export async function encodeVideo(options: {
     listPath,
     [
       'ffconcat version 1.0',
+      `file '${poster.path}'\nduration ${(1 / LIMITS.framesPerSecond).toFixed(LIMITS.decimalPlaces,)}`,
       ...frames.map(function entry(
         frame,
         index,
@@ -257,7 +266,7 @@ export async function encodeVideo(options: {
   const args = '-hide_banner -loglevel error -y -f concat -safe 0 -i'.split(' ',);
   args.push(
     listPath,
-    ...'-vf fps=30,format=yuv420p -c:v libx264 -crf 24 -movflags +faststart'.split(' ',),
+    ...`-vf fps=${String(LIMITS.framesPerSecond,)},format=yuv420p -c:v libx264 -crf 24 -movflags +faststart`.split(' ',),
     temporary,
   );
   try {
