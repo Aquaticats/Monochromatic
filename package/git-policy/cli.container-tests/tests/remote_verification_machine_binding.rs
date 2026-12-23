@@ -143,10 +143,12 @@ fn checks_call_answers() -> Value {
         status_answer(0),
         stdout_answer(0, "DONE=0\n"),
         copy_answer(0, checks_text.as_str()),
+        stdout_answer(0, "zh-r1                    active\n"),
+        stdout_answer(0, ""),
     ];
     return object_value(vec![
         ("mvm", Value::Array(mvm_answers)),
-        ("node", Value::Array(vec![status_answer(0)])),
+        ("node", Value::Array(vec![status_answer(0), status_answer(0)])),
     ]);
 }
 
@@ -212,7 +214,7 @@ fn remote_verification_machine_orchestrator_uses_production_binding_through_stan
         console
             .stderr
             .iter()
-            .any(|line| return line.contains("delete it with: mvm --backend libvirt destroy zh-r1"))
+            .any(|line| return line == "git-policy rented gate: 'zh-r1' is destroyed and is no longer billed")
     );
     let (stdout, report) = captured.text();
     assert_eq!(stdout, "");
@@ -221,7 +223,7 @@ fn remote_verification_machine_orchestrator_uses_production_binding_through_stan
         "git-policy rented machine: making 'zh-r1' on the libvirt backend\n"
     );
     let calls = read_calls(&checks_paths);
-    assert_eq!(calls.len(), 20);
+    assert_eq!(calls.len(), 23);
     let mvm_count: usize = calls
         .iter()
         .filter(|entry| return entry["program"] == "mvm")
@@ -230,8 +232,8 @@ fn remote_verification_machine_orchestrator_uses_production_binding_through_stan
         .iter()
         .filter(|entry| return entry["program"] == "node")
         .count();
-    assert_eq!(mvm_count, 19);
-    assert_eq!(node_count, 1);
+    assert_eq!(mvm_count, 21);
+    assert_eq!(node_count, 2);
     assert_eq!(calls[0]["args"][2], "list");
     assert_eq!(calls[1]["args"][1], "create");
     assert_eq!(calls[1]["args"][2], "--backend");
@@ -260,6 +262,12 @@ fn remote_verification_machine_orchestrator_uses_production_binding_through_stan
         .to_owned();
     assert!(destination.ends_with("-rented-checks.log"));
     assert!(!PathBuf::from(destination.as_str()).exists());
+    assert_eq!(calls[20]["program"], "mvm");
+    assert_eq!(calls[20]["args"][2], "list");
+    assert_eq!(calls[21]["program"], "node");
+    assert_eq!(calls[21]["args"][1], "destroy");
+    assert_eq!(calls[22]["program"], "mvm");
+    assert_eq!(calls[22]["args"][2], "list");
 
     let destroy_paths: CasePaths = CasePaths::new(
         "orchestrator-destroy",

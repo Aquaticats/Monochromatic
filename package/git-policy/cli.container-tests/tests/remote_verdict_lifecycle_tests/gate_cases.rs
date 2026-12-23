@@ -8,6 +8,7 @@ use git_policy_cli_container_tests::remote_verdict_evidence::{
     evidence_lines_of,
 };
 use git_policy_cli_container_tests::remote_verdict_gate::remote_gate_main;
+use git_policy_cli_container_tests::remote_verdict_machine_operations::GateMachineDestroy;
 use git_policy_cli_container_tests::remote_verdict_script_constants::{
     CHECKS_ACTION_TIMEOUT_MS,
     GATE_ACTION_TIMEOUT_MS,
@@ -74,7 +75,7 @@ fn gate_call_success_prints_report_and_delivers_all_lines() {
         return line.contains("boots kernel 7.0.0-28-generic");
     }));
     assert!(console.stderr.iter().any(|line| {
-        return line.contains("delete it with: mvm --backend libvirt destroy zb-r1");
+        return line == "git-policy rented gate: 'zb-r1' is destroyed and is no longer billed";
     }));
     let gate_files: GateEvidenceTexts = GateEvidenceTexts {
         log: gate_log.clone(),
@@ -120,6 +121,9 @@ fn gate_call_success_prints_report_and_delivers_all_lines() {
     assert_eq!(calls.host_commands.len(), 4);
     assert_eq!(calls.host_commands[0].args[4], RENTED_GATE_LOG);
     assert_eq!(calls.host_commands[3].args[4], RENTED_GATE_CHECKS_LOG);
+    assert_eq!(calls.gate_machine_destroys.len(), 1);
+    assert_eq!(calls.gate_machine_destroys[0].0.name, "zb-r1");
+    assert_eq!(calls.gate_machine_destroys[0].1.kind, GuestBackendKind::Libvirt);
 }
 
 #[test]
@@ -149,9 +153,10 @@ fn gate_call_red_check_ends_one_prints_tail_and_cleans_watch() {
             .any(|line| return line.starts_with("gate log: "))
     );
     assert!(console.stderr.iter().any(|line| {
-        return line.contains("delete it with: mvm --backend libvirt destroy zb-r1");
+        return line == "git-policy rented gate: 'zb-r1' is destroyed and is no longer billed";
     }));
     let calls = machine.calls.borrow();
+    assert_eq!(calls.gate_machine_destroys.len(), 1);
     assert_eq!(calls.watch_drops, 1);
     assert_eq!(calls.runs.len(), 2);
 }
@@ -194,11 +199,12 @@ fn checks_call_prints_only_its_checks_and_reads_no_gate_file() {
         return line.contains("rented-gate.log=");
     }));
     assert!(console.stderr.iter().any(|line| {
-        return line.contains("delete it with:");
+        return line == "git-policy rented gate: 'zb-r1' is destroyed and is no longer billed";
     }));
     let calls = machine.calls.borrow();
     assert_eq!(calls.host_commands.len(), 1);
     assert_eq!(calls.host_commands[0].args[4], RENTED_GATE_CHECKS_LOG);
+    assert_eq!(calls.gate_machine_destroys.len(), 1);
     assert_eq!(calls.runs.len(), 2);
     assert_eq!(
         calls.runs[1].timeout_milliseconds,
@@ -400,4 +406,313 @@ fn gate_refuses_missing_backend_and_named_flavor_and_allows_absent_flavor_on_gcl
         assert!(machine.calls.borrow().order.is_empty(), "backend {backend_word}");
         assert!(!log_dir.exists(), "backend {backend_word}");
     }
+}
+
+/// What:
+///  Runs a green gate call and checks it destroys its machine after the report.
+/// Why:
+///  a rented machine bills by the second, so a green call must not leave it standing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(status).toBe(0);
+/// expect(calls.gateMachineDestroys).toHaveLength(1);
+/// ```
+#[test]
+fn gate_green_run_destroys_its_machine() {
+    let scratch = scratch_dir("gate-green-destroys");
+    let log_dir: PathBuf = scratch.path().join("logs");
+    let machine =
+        machine_with_files(gate_log_of(0).as_str(), checks_log_of([0, 0, 0]).as_str());
+    let call = call_of(
+        &["--prefix", "zb-", "--backend", "libvirt", "gate", "zb-r1"],
+        scratch.path().join("root"),
+        log_dir,
+        push_source(),
+    );
+    let mut console = RecordingConsole::new(Vec::new(), 0);
+    let status: i32 = remote_gate_main(&machine, &call, &mut console).expect("gate returns");
+    assert_eq!(status, 0);
+    let calls = machine.calls.borrow();
+    assert_eq!(calls.gate_machine_destroys.len(), 1);
+    assert_eq!(calls.gate_machine_destroys[0].0.name, "zb-r1");
+    assert_eq!(calls.gate_machine_destroys[0].1.kind, GuestBackendKind::Libvirt);
+    assert_eq!(calls.order.last().map(String::as_str), Some("watch-dropped"));
+    assert!(console.stderr.iter().any(|line| {
+        return line == "git-policy rented gate: 'zb-r1' is destroyed and is no longer billed";
+    }));
+    assert!(!console.stderr.iter().any(|line| {
+        return line.contains("stands with its images");
+    }));
+}
+
+/// What:
+///  Runs a red gate call and checks it destroys its machine.
+/// Why:
+///  a red verdict is still a finished call whose machine must stop billing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(status).toBe(1);
+/// expect(calls.gateMachineDestroys).toHaveLength(1);
+/// ```
+#[test]
+fn gate_red_run_destroys_its_machine() {
+    let scratch = scratch_dir("gate-red-destroys");
+    let log_dir: PathBuf = scratch.path().join("logs");
+    let machine =
+        machine_with_files(gate_log_of(1).as_str(), checks_log_of([1, 0, 0]).as_str());
+    machine.run_statuses.borrow_mut().extend([0, 1]);
+    let call = call_of(
+        &["--prefix", "zb-", "--backend", "libvirt", "gate", "zb-r1"],
+        scratch.path().join("root"),
+        log_dir,
+        push_source(),
+    );
+    let mut console = RecordingConsole::new(Vec::new(), 0);
+    let status: i32 = remote_gate_main(&machine, &call, &mut console).expect("gate returns");
+    assert_eq!(status, 1);
+    let calls = machine.calls.borrow();
+    assert_eq!(calls.gate_machine_destroys.len(), 1);
+    assert_eq!(calls.gate_machine_destroys[0].0.name, "zb-r1");
+    assert!(console.stderr.iter().any(|line| {
+        return line == "git-policy rented gate: 'zb-r1' is destroyed and is no longer billed";
+    }));
+}
+
+/// What:
+///  Runs a gate call that stops with an error after its machine was found.
+/// Why:
+///  an error after the machine exists must still end it before the error returns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(error.message).toContain("preparing a gate");
+/// expect(calls.gateMachineDestroys).toHaveLength(1);
+/// ```
+#[test]
+fn gate_error_after_the_machine_is_found_destroys_it() {
+    let scratch = scratch_dir("gate-error-destroys");
+    let log_dir: PathBuf = scratch.path().join("logs");
+    let machine =
+        machine_with_files(gate_log_of(0).as_str(), checks_log_of([0, 0, 0]).as_str());
+    machine.run_statuses.borrow_mut().push_back(1);
+    let call = call_of(
+        &["--prefix", "zb-", "--backend", "libvirt", "gate", "zb-r1"],
+        scratch.path().join("root"),
+        log_dir,
+        push_source(),
+    );
+    let mut console = RecordingConsole::new(Vec::new(), 0);
+    let error = remote_gate_main(&machine, &call, &mut console)
+        .expect_err("a failed preparation returns an error");
+    assert!(error.message().contains("preparing a gate on 'zb-r1' exited 1"), "{}", error.message());
+    let calls = machine.calls.borrow();
+    assert_eq!(calls.gate_machine_destroys.len(), 1);
+    assert_eq!(calls.gate_machine_destroys[0].0.name, "zb-r1");
+    assert!(console.stderr.iter().any(|line| {
+        return line == "git-policy rented gate: 'zb-r1' is destroyed and is no longer billed";
+    }));
+}
+
+/// What:
+///  Runs a green gate call with `--keep-machine`.
+/// Why:
+///  a caller that will use the machine again at once asks to keep it and must be told it still bills.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(status).toBe(0);
+/// expect(calls.gateMachineDestroys).toEqual([]);
+/// expect(stderr.at(-1)).toContain("billed until it is destroyed");
+/// ```
+#[test]
+fn gate_keep_machine_keeps_it_and_says_it_is_billed() {
+    let scratch = scratch_dir("gate-keep-machine");
+    let log_dir: PathBuf = scratch.path().join("logs");
+    let machine =
+        machine_with_files(gate_log_of(0).as_str(), checks_log_of([0, 0, 0]).as_str());
+    let call = call_of(
+        &[
+            "--prefix",
+            "zb-",
+            "--backend",
+            "libvirt",
+            "gate",
+            "zb-r1",
+            "--keep-machine",
+        ],
+        scratch.path().join("root"),
+        log_dir,
+        push_source(),
+    );
+    let mut console = RecordingConsole::new(Vec::new(), 0);
+    let status: i32 = remote_gate_main(&machine, &call, &mut console).expect("gate returns");
+    assert_eq!(status, 0);
+    let calls = machine.calls.borrow();
+    assert!(calls.gate_machine_destroys.is_empty());
+    assert!(console.stderr.iter().any(|line| {
+        return line.contains("stands with its images and its build folder");
+    }));
+    assert_eq!(
+        console.stderr.last().map(String::as_str),
+        Some("git-policy rented gate: --keep-machine kept 'zb-r1', and it is billed until it is destroyed; delete it with: mvm --backend libvirt destroy zb-r1")
+    );
+    assert!(!console.stderr.iter().any(|line| {
+        return line.contains("is destroyed and is no longer billed");
+    }));
+}
+
+/// What:
+///  Runs a green gate call whose machine log cannot be pulled after two tries.
+/// Why:
+///  the machine holds the only copy of its logs, so a failed pull keeps it and ends failing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(status).toBe(1);
+/// expect(calls.gateMachineDestroys).toEqual([]);
+/// expect(stderr).toContain("billed until it is destroyed");
+/// ```
+#[test]
+fn gate_failed_log_pull_keeps_machine_and_ends_failing() {
+    let scratch = scratch_dir("gate-log-pull-fails");
+    let log_dir: PathBuf = scratch.path().join("logs");
+    let mut machine =
+        machine_with_files(gate_log_of(0).as_str(), checks_log_of([0, 0, 0]).as_str());
+    machine.pull_status = Some(1);
+    let local_path: String = format!(
+        "{}/rented-gate.log",
+        log_dir.to_string_lossy()
+    );
+    let call = call_of(
+        &["--prefix", "zb-", "--backend", "libvirt", "gate", "zb-r1"],
+        scratch.path().join("root"),
+        log_dir,
+        push_source(),
+    );
+    let mut console = RecordingConsole::new(Vec::new(), 0);
+    let status: i32 = remote_gate_main(&machine, &call, &mut console).expect("gate returns");
+    assert_eq!(status, 1);
+    let calls = machine.calls.borrow();
+    assert!(calls.gate_machine_destroys.is_empty());
+    assert_eq!(calls.host_commands.len(), 2);
+    assert!(console.stderr.iter().any(|line| {
+        return line.contains("pulling /home/ubuntu/git-policy-cli-rented/rented-gate.log from 'zb-r1' failed after two tries");
+    }));
+    assert!(console.stderr.iter().any(|line| {
+        return line == &format!("git-policy rented gate: fetch /home/ubuntu/git-policy-cli-rented/rented-gate.log with: mvm --backend libvirt pull zb-r1 /home/ubuntu/git-policy-cli-rented/rented-gate.log {local_path}");
+    }));
+    assert!(console.stderr.iter().any(|line| {
+        return line.contains("billed until it is destroyed");
+    }));
+    assert!(!console.stderr.iter().any(|line| {
+        return line.contains("is destroyed and is no longer billed");
+    }));
+}
+
+/// What:
+///  Runs a green gate call whose machine destroy fails.
+/// Why:
+///  the gate's printed verdict stays green while the status turns nonzero so nobody misses a billed machine.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(status).toBe(1);
+/// expect(stdout).toContain("gate status: 0");
+/// expect(stderr).toContain("the machine may still be billed");
+/// ```
+#[test]
+fn gate_failed_destroy_keeps_verdict_and_ends_failing() {
+    let scratch = scratch_dir("gate-destroy-fails");
+    let log_dir: PathBuf = scratch.path().join("logs");
+    let mut machine =
+        machine_with_files(gate_log_of(0).as_str(), checks_log_of([0, 0, 0]).as_str());
+    machine.gate_machine_destroy = GateMachineDestroy::Failed {
+        reason: String::from("provider refused the destroy"),
+    };
+    let call = call_of(
+        &["--prefix", "zb-", "--backend", "libvirt", "gate", "zb-r1"],
+        scratch.path().join("root"),
+        log_dir,
+        push_source(),
+    );
+    let mut console = RecordingConsole::new(Vec::new(), 0);
+    let status: i32 = remote_gate_main(&machine, &call, &mut console).expect("gate returns");
+    assert_eq!(status, 1);
+    assert!(console.stdout.contains(&String::from("gate status: 0")));
+    assert!(console.stdout.contains(&String::from("check test.unit: exit 0")));
+    let calls = machine.calls.borrow();
+    assert_eq!(calls.gate_machine_destroys.len(), 1);
+    assert!(console.stderr.iter().any(|line| {
+        return line.contains("provider refused the destroy")
+            && line.contains("the machine may still be billed")
+            && line.contains("delete it with: mvm --backend libvirt destroy zb-r1");
+    }));
+}
+
+/// What:
+///  Runs a green gate call whose machine is already gone when cleanup starts.
+/// Why:
+///  a spot machine the provider took back costs nothing, so it counts as destroyed and keeps the green status.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(status).toBe(0);
+/// expect(stderr).toContain("is already gone, so it counts as destroyed");
+/// ```
+#[test]
+fn gate_machine_already_gone_counts_as_destroyed() {
+    let scratch = scratch_dir("gate-machine-already-gone");
+    let log_dir: PathBuf = scratch.path().join("logs");
+    let mut machine =
+        machine_with_files(gate_log_of(0).as_str(), checks_log_of([0, 0, 0]).as_str());
+    machine.gate_machine_destroy = GateMachineDestroy::AlreadyGone;
+    let call = call_of(
+        &["--prefix", "zb-", "--backend", "libvirt", "gate", "zb-r1"],
+        scratch.path().join("root"),
+        log_dir,
+        push_source(),
+    );
+    let mut console = RecordingConsole::new(Vec::new(), 0);
+    let status: i32 = remote_gate_main(&machine, &call, &mut console).expect("gate returns");
+    assert_eq!(status, 0);
+    let calls = machine.calls.borrow();
+    assert_eq!(calls.gate_machine_destroys.len(), 1);
+    assert!(console.stderr.iter().any(|line| {
+        return line == "git-policy rented gate: 'zb-r1' is already gone, so it counts as destroyed and nothing is billed";
+    }));
+}
+
+/// What:
+///  Runs a green checks call and checks it destroys its machine.
+/// Why:
+///  a checks call rents the same machine and must not leave it billing either.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(status).toBe(0);
+/// expect(calls.gateMachineDestroys).toHaveLength(1);
+/// ```
+#[test]
+fn checks_call_destroys_its_machine() {
+    let scratch = scratch_dir("checks-destroys");
+    let log_dir: PathBuf = scratch.path().join("logs");
+    let mut machine = machine_with_files("", checks_log_of([0, 0, 0]).as_str());
+    machine.make_made_now = false;
+    let call = call_of(
+        &["--prefix", "zb-", "--backend", "libvirt", "checks", "zb-r1"],
+        scratch.path().join("root"),
+        log_dir,
+        push_source(),
+    );
+    let mut console = RecordingConsole::new(Vec::new(), 0);
+    let status: i32 = remote_gate_main(&machine, &call, &mut console).expect("checks returns");
+    assert_eq!(status, 0);
+    let calls = machine.calls.borrow();
+    assert_eq!(calls.gate_machine_destroys.len(), 1);
+    assert_eq!(calls.gate_machine_destroys[0].0.name, "zb-r1");
+    assert!(console.stderr.iter().any(|line| {
+        return line == "git-policy rented gate: 'zb-r1' is destroyed and is no longer billed";
+    }));
 }

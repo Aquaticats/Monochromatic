@@ -43,6 +43,7 @@ fn binary_help_lists_every_gate_flag() {
         "--prefix",
         "--flavor",
         "--checks-deadline-seconds",
+        "--keep-machine",
     ] {
         assert!(stdout.contains(flag), "help names {flag}");
     }

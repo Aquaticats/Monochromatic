@@ -98,5 +98,10 @@ The nextest tests are
 ## Reproduction
 
 See `REPRODUCE.md`.
+
+Since 2026-12-22 the nextest binding test's stand-in answers include the cleanup
+that destroys a gate or checks call's machine after its logs are read,
+because a rented machine bills until it is destroyed,
+while the recorded operation cases keep their captured behavior.
 The committed `cases.json` is the durable oracle;
 the TypeScript generator is not committed.
