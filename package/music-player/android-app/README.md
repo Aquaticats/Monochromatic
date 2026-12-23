@@ -1655,6 +1655,43 @@ A file that could not be decoded is tried again at the next start and whenever t
 and it is reported once,
 in plain words,
 with no retry button.
+
+The periodic charging sweep of `PeakSweepWorker` compares the media index's version and generation
+(`FolderIndexSource.mediaStoreMarkOf`,
+Android 11 and later) with the mark stored on disk in the plain
+`sweep_look` preferences for the chosen folder (`SweepLookStore.kt`).
+The worker and `PeakSweepService` record the mark only after a complete look whose new tracks are measured;
+a partial,
+stopped or cancelled look leaves the old record so the next run looks again,
+and so does a listing without tracks,
+because a failed scan gives one too.
+The unseen folder walk after a launch records nothing:
+what it finds is measured after it.
+A background run whose mark still matches ends without listing the folder,
+without opening the peak cache,
+and without opening a music file (`BackgroundSweepRun.kt`).
+A moved mark,
+such as one from a picture another app added,
+lists the chosen folder from the media index once
+and compares that listing with the sweep ledger;
+new or changed tracks are then measured from the index,
+while the worker never walks the document tree and leaves files the index lacks to the next launch's walk.
+A failed file stays in the ledger's failed set and is not retried until the library changes or the app starts.
+Before Android 11,
+without `READ_MEDIA_AUDIO`,
+for a grant from another provider,
+or with no chosen folder there is no stored mark to compare,
+so the background run does nothing and the launch paths keep discovering changes.
+A newly chosen folder has another folder key and is looked at again even when its mark equals the old folder's.
+
+The application's warm-up starts the peak cache only after a foreground component claims it
+(`MainActivity`,
+`PlaybackService` or `PeakSweepService`) or a sweep run finds work,
+so a worker-only process whose library is unchanged never opens the cache
+(`ProcessStartCacheGate.kt`) while an app launch claims it at once,
+also when it comes later in that same process.
+The fifteen-minute periodic work stays:
+an unchanged run now costs one mark comparison and no listing.
 The report is a system notification (D123),
 posted by the analysis service when the files first fail
 (`AnalysisFailures.kt`,

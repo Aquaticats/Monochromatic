@@ -178,9 +178,9 @@ Every shipped caller was read for what it does with that `None`:
 names any store but exactly `files`,
 when `reftable` exists in the common directory,
 and otherwise reads the repository's own `config` and declines
-`extensions.refStorage` with any value but exactly `files`
+`extensions.refStorage` or `extensions.objectStorage` with any value but exactly `files`
 (`repo_read_odb.rs`,
-`ref_store_is_reftable`).
+`refs_or_objects_are_elsewhere`).
 The environment is read because it overrides the configuration on every Git start,
 so the configuration alone cannot say where the refs live (see the section below).
 Git reads an extension from that file alone and honors no include of it
@@ -219,6 +219,9 @@ The declines this branch adds are these:
 - `extensions.refStorage` set to `reftable` with no `reftable` folder behind it;
 - a `reftable://` or `files://` payload that puts the store outside the common directory,
   including a reftable folder moved away and a linked worktree of that repository;
+- `extensions.objectStorage` with any value but exactly `files`:
+  Git 2.98 then keeps the objects in the folder it names and leaves `objects` in the common directory empty,
+  so a reader that looked there called every object gone and the service refused each commit;
 - `GIT_REF_STORAGE_FORMAT` or `GIT_REFERENCE_BACKEND` naming anything but exactly `files`;
 - `GIT_OBJECT_DIRECTORY` or `GIT_ALTERNATE_OBJECT_DIRECTORIES` naming another object store,
   or `GIT_REPLACE_REF_BASE` naming another base of replacement refs,

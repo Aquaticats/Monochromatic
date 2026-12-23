@@ -807,6 +807,7 @@ class PlaybackService : MediaSessionService() {
         // super.onCreate();
         // ```
         super.onCreate()
+        ProcessStartCacheGate.needCache()
         // What:     `setListener(object : MediaSessionService.Listener { ... })` installs the callback media3 invokes
         //           after it catches a refused foreground start.
         // Why:      media3 catches `ForegroundServiceStartNotAllowedException`, and the default listener swallows it;

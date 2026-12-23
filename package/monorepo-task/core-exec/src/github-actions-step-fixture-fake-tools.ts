@@ -139,7 +139,8 @@ if (args[0] === '--version') {
 
  It records its arguments and whether `GITHUB_TOKEN` reached it (never the value), then installs into the folder after `--root`: with `FAKE_BINSTALL_PROGRAM` set to
  `monochromatic-git-policy-cli` or `cli-git-native` it writes that program (a script that prints one version line) into
- `<root>/bin`; with `FAKE_BINSTALL_EXIT` set it prints a failure and ends with that status instead.
+ `<root>/bin`; with `FAKE_BINSTALL_EXIT` set it prints a failure and ends with that status instead. A program named
+ `cargo-<subcommand>` answers only when the subcommand is its first word, as Cargo calls it and as `cargo-dylint` insists.
  */
 export const FAKE_BINSTALL_SOURCE: string = `
 const fs = require('node:fs');
@@ -156,7 +157,9 @@ if (process.env.FAKE_BINSTALL_EXIT !== undefined) {
 const bin = path.join(args[args.indexOf('--root') + 1], 'bin');
 fs.mkdirSync(bin, { recursive: true });
 const program = process.env.FAKE_BINSTALL_PROGRAM;
-fs.writeFileSync(path.join(bin, program), '#!' + process.execPath + '\\nconsole.log("' + program + ' 9.9.9-fake");\\n', { mode: 0o755 });
+const subcommand = program.startsWith('cargo-') ? program.slice('cargo-'.length) : '';
+const guard = subcommand === '' ? '' : 'if (process.argv[2] !== "' + subcommand + '") { console.error("error: unexpected argument found"); process.exit(2); }\\n';
+fs.writeFileSync(path.join(bin, program), '#!' + process.execPath + '\\n' + guard + 'console.log("' + program + ' 9.9.9-fake");\\n', { mode: 0o755 });
 `;
 
 /**

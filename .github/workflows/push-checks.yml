@@ -172,6 +172,14 @@ jobs:
       check-oxlint-packages-carry: ${{ steps.plan.outputs.check-oxlint-packages-carry }}
       check-oxlint-packages-fail: ${{ steps.plan.outputs.check-oxlint-packages-fail }}
       check-oxlint-packages-reason: ${{ steps.plan.outputs.check-oxlint-packages-reason }}
+      check-closure-rust-runs: ${{ steps.plan.outputs.check-closure-rust-runs }}
+      check-closure-rust-since: ${{ steps.plan.outputs.check-closure-rust-since }}
+      check-closure-rust-packages: ${{ steps.plan.outputs.check-closure-rust-packages }}
+      check-closure-rust-matrix: ${{ steps.plan.outputs.check-closure-rust-matrix }}
+      check-closure-rust-record: ${{ steps.plan.outputs.check-closure-rust-record }}
+      check-closure-rust-carry: ${{ steps.plan.outputs.check-closure-rust-carry }}
+      check-closure-rust-fail: ${{ steps.plan.outputs.check-closure-rust-fail }}
+      check-closure-rust-reason: ${{ steps.plan.outputs.check-closure-rust-reason }}
       check-pnpr-config-drift-runs: ${{ steps.plan.outputs.check-pnpr-config-drift-runs }}
       check-pnpr-config-drift-since: ${{ steps.plan.outputs.check-pnpr-config-drift-since }}
       check-pnpr-config-drift-record: ${{ steps.plan.outputs.check-pnpr-config-drift-record }}
@@ -362,6 +370,9 @@ jobs:
       - name: record oxlint-packages ci-push-checks-oxlint-packages-v4 ${{ steps.plan.outputs.check-oxlint-packages-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-oxlint-packages-carry != '' }}
         run: echo oxlint-packages carried forward its last pass at this commit
+      - name: record closure-rust ci-push-checks-closure-rust-v2 ${{ steps.plan.outputs.check-closure-rust-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-closure-rust-carry != '' }}
+        run: echo closure-rust carried forward its last pass at this commit
       - name: record plugin-bundles ci-push-checks-plugin-bundles-v1 ${{ steps.plan.outputs.check-plugin-bundles-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-plugin-bundles-carry != '' }}
         run: echo plugin-bundles carried forward its last pass at this commit
@@ -584,6 +595,73 @@ jobs:
 # that step failed, so the matrix job's conclusion is the aggregate the last job reads.
       - name: End this shard red when Oxlint failed
         if: ${{ !cancelled() && steps.oxlint-packages.outcome == 'failure' }}
+        run: exit 1
+  closure-rust:
+    name: closure rule check (${{ matrix.shard }}/${{ matrix.shards }})
+    needs: quick
+# The closure rule compiles each selected Rust package, so it runs in its own job with the Rust toolchain, the Dylint
+# tools and the system libraries the packages need. The quick job's lint step stays quick and skips the rule.
+    if: ${{ !cancelled() && needs.quick.outputs.check-closure-rust-runs == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+# Shards are sized by the plan from the measured per-package times of the job logs of run 51378725186 on 2026-12-23: 282
+# seconds for package/git-policy/cli.mutation, 231 for cli.container-tests and cli.e2e, 201 for cli, 187 for
+# file-manager/variant-qt, 133 for before-enter/cli, and 26 to 60 seconds for most; a selection of one shard stays one shard.
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.quick.outputs.check-closure-rust-matrix) }}
+    outputs:
+      closure-rust-outcome: ${{ steps.closure-rust.outcome }}
+    steps:
+      - name: Check out this commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 1
+      - name: Resolve the Ubuntu libraries the selected Rust packages need
+        id: closure-libraries
+        env:
+          PACKAGES: ${{ needs.quick.outputs.check-closure-rust-packages }}
+          SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-closure-libraries.ts
+      - name: Install the system libraries the selected Rust packages need
+# The names come through an environment variable the previous step wrote, never through a shell expression. The step
+# bounds the whole APT download and switches the runner's mirror list when the bound is reached.
+        env:
+          LIBRARIES: ${{ steps.closure-libraries.outputs.libraries }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-closure-install.ts
+      - name: Install the pinned Rust toolchain and the component the closure rule reads
+# The rule's driver and library are built by rustc with `rustc-dev`, which the lock's rust row installs; the rustup
+# proxies this action puts first on PATH are the cargo the driver build needs
+# (doc/troubleshooting/dylint-driver-build-needs-a-rustup-proxy-cargo.md).
+        uses: ./.github/actions/rust-toolchain-setup
+        with:
+          components: rustc-dev
+      - name: Install the repository tools the closure check runs
+        uses: ./.github/actions/repo-tools-setup
+        with:
+          tools: cargo-dylint dylint-link monochromatic-lint zig
+      - name: Prepare the packages that need more than Ubuntu packages
+        env:
+          PACKAGES: ${{ needs.quick.outputs.check-closure-rust-packages }}
+          SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-closure-prepare.ts
+      - name: Check the selected Rust packages with the closure rule
+        id: closure-rust
+        if: ${{ !cancelled() && needs.quick.outputs.check-closure-rust-runs == 'true' }}
+        continue-on-error: true
+        env:
+          PACKAGES: ${{ needs.quick.outputs.check-closure-rust-packages }}
+          SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-closure-changed.ts
+# The record step runs whenever the lint step wrote its state, including when a package is red, so the packages that
+# passed are recorded at this head while the red ones stay selected for the next push. Each shard writes its own part,
+# and the plan reads the record only when every shard's part is present.
+      - name: record closure-rust ci-push-checks-closure-rust-v2 ${{ steps.closure-rust.outputs.record-state }}
+        if: ${{ !cancelled() && needs.quick.outputs.check-closure-rust-record != 'never' && needs.quick.outputs.check-closure-rust-runs == 'true' && steps.closure-rust.outputs.record-state != '' }}
+        run: echo The closure rule check recorded its state at this commit
+      - name: End this shard red when the closure rule check failed
+        if: ${{ !cancelled() && steps.closure-rust.outcome == 'failure' }}
         run: exit 1
   heavy-linux:
     name: heavy Linux checks
@@ -1077,6 +1155,7 @@ jobs:
     needs:
       - quick
       - oxlint-packages
+      - closure-rust
       - fs-id-macos
       - fs-id-windows
       - heavy-linux
@@ -1105,6 +1184,8 @@ jobs:
           QUICK_RESULT: ${{ needs.quick.result }}
           OXLINT_PACKAGES_RESULT: ${{ needs.oxlint-packages.result }}
           OXLINT_PACKAGES_OUTPUTS: ${{ toJSON(needs.oxlint-packages.outputs) }}
+          CLOSURE_RUST_RESULT: ${{ needs.closure-rust.result }}
+          CLOSURE_RUST_OUTPUTS: ${{ toJSON(needs.closure-rust.outputs) }}
           FS_ID_MACOS_RESULT: ${{ needs.fs-id-macos.result }}
           FS_ID_MACOS_OUTPUTS: ${{ toJSON(needs.fs-id-macos.outputs) }}
           FS_ID_WINDOWS_RESULT: ${{ needs.fs-id-windows.result }}

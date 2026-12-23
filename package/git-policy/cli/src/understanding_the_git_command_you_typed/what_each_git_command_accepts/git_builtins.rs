@@ -1,5 +1,5 @@
 //! What:
-//!  The names of the commands built into Git 2.56.0,
+//!  The names of the commands built into Git 2.98.0,
 //!  and the test "is this word one of them".
 //! Why:
 //!  Git never expands an alias whose name is a built-in command,
@@ -16,7 +16,7 @@
 //! ```
 
 /// What:
-///  Every name `git --list-cmds=builtins` prints for Git 2.56.0,
+///  Every name `git --list-cmds=builtins` prints for Git 2.98.0,
 ///  in that order.
 ///       `&[&[u8]]` is a borrowed list of byte spellings baked into the program.
 ///  Sibling the reader might expect:
@@ -184,7 +184,7 @@ pub const GIT_BUILTIN_COMMANDS: &[&[u8]] = &[
 ];
 
 /// What:
-///  Whether `word` is a command built into Git 2.56.0.
+///  Whether `word` is a command built into Git 2.98.0.
 ///  `&[u8]` borrows the word's raw bytes;
 ///  `bool` is true or false.
 /// Why:

@@ -529,6 +529,10 @@ Changed and not yet reverted:
 
 - `screen_off_timeout` set to 1800000 (30 min).
    `svc power stayon` already reverted to false.
+   (2026-12-23:
+   that was no revert,
+   it had [switched off the owner's "Stay awake"](../troubleshooting/android-svc-power-stayon-false-turns-off-the-phones-own-stay-awake-setting.md);
+   it is on again.)
 
 ## Host-side artifacts (under /tmp/agent, ephemeral)
 
