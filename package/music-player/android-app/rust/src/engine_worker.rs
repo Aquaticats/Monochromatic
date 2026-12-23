@@ -1033,6 +1033,15 @@ fn handle_seek<O: AudioOutput>(
     control: &Arc<Control>,
     position_sec: f64,
 ) {
+    // What:     `note_lost(state, Instant::now());` looks at the open output's flag.
+    // Why:      A loss not yet noticed would be forgotten when the seek replaces the output,
+    //           and the new one would open without the settle time.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // noteLost(state, performance.now());
+    // ```
+    note_lost(state, Instant::now());
     // What:     `let (rate, channels) = match state.source.as_mut() { ... };`. The left
     //           side `(rate, channels)` is TUPLE DESTRUCTURING: the `match` yields a
     //           `(u32, u16)` pair and binds each element to a name. `state.source.as_mut()`

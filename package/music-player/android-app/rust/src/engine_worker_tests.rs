@@ -224,3 +224,15 @@ fn a_load_whose_output_cannot_open_is_reported_as_failed() {
     assert_eq!(control.rate.load(Ordering::Acquire), 0);
     assert!(state.source.is_none());
 }
+
+#[test]
+fn an_output_of_an_earlier_load_is_silent_once_a_later_load_is_asked_for() {
+    let (mut state, speaker, control) = idle_worker();
+    control.playing.store(true, Ordering::Release);
+    handle_load(&mut state, &control, wav_track(&[HALF; 64]), 1.0);
+    fill(&mut state, &control);
+    // The engine's caller has asked for a second load, which the worker has not reached yet.
+    control.loads_requested.store(2, Ordering::Release);
+    assert_eq!(block(&speaker), vec![0.0; 4]);
+    assert_eq!(control.frames_played.load(Ordering::Acquire), 0);
+}

@@ -228,7 +228,6 @@ impl<O: AudioOutput> LoadOutput for NativeLoadOutput<'_, O> {
         self.state.stream = None;
         self.state.lost = None;
         self.state.ring_home = None;
-        self.control.output_refused.store(false, Ordering::Release);
         // What:     `self.state.prod = None;` drops the old ring producer.
         // Why:      The old ring has no consumer once the old stream closed.
         //

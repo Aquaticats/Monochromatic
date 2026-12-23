@@ -104,8 +104,8 @@ fn a_pause_that_arrives_in_the_settle_time_leaves_nothing_to_sound() {
 #[test]
 fn a_seek_in_the_settle_time_waits_for_its_end() {
     let (mut state, speaker, control) = loaded(true);
+    // The loop has not looked at the output yet when the seek arrives.
     speaker.disconnect();
-    note_lost(&mut state, Instant::now());
     handle_seek(&mut state, &control, 0.0);
     assert!(state.stream.is_none());
     assert_eq!(speaker.opened().len(), 1);
@@ -193,4 +193,26 @@ fn a_load_while_the_output_is_away_keeps_the_new_track() {
     speaker.accept_openings();
     ask_for_output(&mut state, &control, Instant::now() + SETTLE_AFTER_LOSS);
     assert_eq!(speaker.pull(4), Some(block_from(1)));
+}
+
+#[test]
+fn a_load_that_arrives_before_the_loss_is_noticed_waits_for_the_settle_time() {
+    let (mut state, speaker, control) = loaded(true);
+    speaker.disconnect();
+    handle_load(&mut state, &control, rising_track(), GAIN);
+    assert!(state.stream.is_none());
+    assert_eq!(speaker.opened().len(), 1);
+}
+
+#[test]
+fn a_load_that_fails_while_the_output_is_away_opens_nothing() {
+    let (mut state, speaker, control) = loaded(true);
+    let lost_at = Instant::now();
+    speaker.disconnect();
+    tend_output(&mut state, &control, lost_at);
+    handle_load(&mut state, &control, std::fs::File::open("/dev/null").expect("an empty file"), GAIN);
+    tend_output(&mut state, &control, Instant::now() + SETTLE_AFTER_LOSS);
+    assert_eq!(control.failed_load.load(Ordering::Acquire), 2);
+    assert!(state.stream.is_none());
+    assert_eq!(speaker.opened().len(), 1);
 }

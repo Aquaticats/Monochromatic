@@ -303,7 +303,6 @@ fn attempt<O: AudioOutput>(
         Err(error) => {
             tracing::warn!(cause = %error, "the output did not open again");
             control.output_refused.store(true, Ordering::Release);
-            let playing = control.playing.load(Ordering::Acquire);
             let Some(recovery) = state.recovery.as_mut() else {
                 return;
             };
@@ -311,7 +310,7 @@ fn attempt<O: AudioOutput>(
             recovery.next_try = now + recovery.wait;
             // `.min(...)` keeps the smaller of the two.
             recovery.wait = (recovery.wait * 2).min(LONGEST_RETRY_WAIT);
-            if playing && !recovery.told && now.duration_since(recovery.since) >= TELL_AFTER {
+            if !recovery.told && now.duration_since(recovery.since) >= TELL_AFTER {
                 recovery.told = true;
                 control.output_failures.fetch_add(1, Ordering::AcqRel);
             }
