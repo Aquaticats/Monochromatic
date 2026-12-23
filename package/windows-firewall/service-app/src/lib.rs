@@ -148,6 +148,16 @@ pub mod core;
 /// ```
 mod core_cache;
 /// What:
+///     `mod core_stopped_view` declares the sibling stopped-view implementation.
+/// Why:
+///     The core's stopped list reply lives under the repository line limit in its own file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // internal module `./core_stopped_view`
+/// ```
+mod core_stopped_view;
+/// What:
 ///     `mod data` declares the persisted state records.
 /// Why:
 ///     Every module reads or writes those records.
@@ -550,6 +560,16 @@ mod undo_earlier;
 /// export * as undo_view from './undo_view.ts';
 /// ```
 pub mod undo_view;
+/// What:
+///     `pub mod waiting_program_views` declares the mapping from listening rows to reply rows.
+/// Why:
+///     The read channel answers waiting programs from these plain rows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as waiting_program_views from './waiting_program_views.ts';
+/// ```
+pub mod waiting_program_views;
 
 /// What:
 ///     `pub use core::ServiceCore` passes the pure decision core at the crate root.

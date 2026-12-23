@@ -181,6 +181,10 @@ When nothing has the typed name,
 `Suggestions` offers the programs whose file or product name contains the word as choices only,
 and `NoMatch` says there are none.
 `svchost.exe` carries `runs_many_services` because allowing it allows every service it hosts.
+`WaitingProgram` keeps nothing waiting,
+an unnamed waiting program and a named one apart;
+`waiting_program_display_name` names the Windows service or services after `svchost.exe` when Windows tells them,
+and falls back to the refused list's `(a Windows service)` when it does not.
 An empty word and a number outside the list each have their own result.
 This crate returns values only;
 the `screen` module writes their words.

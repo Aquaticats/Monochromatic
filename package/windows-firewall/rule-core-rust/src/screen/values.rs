@@ -82,6 +82,21 @@ use serde::{
 };
 
 /// What:
+///     The open-port values re-exported through `values`.
+/// Why:
+///     Callers still import every screen value from the values module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { BlockingRule, OpenPortRequest, WaitingProgram } from './open_port_values.ts';
+/// ```
+pub use super::open_port_values::{
+    BlockingRule,
+    OpenPortRequest,
+    WaitingProgram,
+};
+
+/// What:
 ///     `StatusNotices` says whether the background service is running
 ///     and whether Windows records refusals.
 /// Why:
@@ -472,60 +487,6 @@ pub struct RuleDeletion {
     /// Whether Windows lets programs out with no rule,
     /// or `None` when the Windows firewall state could not be read.
     pub windows_allows_programs_out: Option<bool>,
-}
-
-/// What:
-///     `BlockingRule` names a rule that turns visitors on a port away.
-/// Why:
-///     Opening a port deletes that rule and says which rule would otherwise block it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type BlockingRule = { name: string; came_with_windows: boolean };
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct BlockingRule {
-    /// The rule's name as Windows shows it.
-    pub name: String,
-    /// Whether Windows made the rule,
-    /// so the sentence says it was made when its pop-up was closed.
-    pub came_with_windows: bool,
-}
-
-/// What:
-///     `OpenPortRequest` is everything the `wfwc open <port>` screen needs:
-///     the port,
-///     any waiting program and any rule that turns visitors away.
-/// Why:
-///     The open-port confirmation says whether something waits,
-///     what is deleted and who the rule lets in.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type OpenPortRequest = {
-///   port: number;
-///   waiting_program?: ProgramMatch;
-///   blocking_rule?: BlockingRule;
-/// };
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct OpenPortRequest {
-    /// The incoming port to open;
-    /// `u16` holds the Windows port range,
-    /// where `u32` would allow impossible ports.
-    pub port: u16,
-    /// The program waiting for visitors on that port,
-    /// when one is running.
-    pub waiting_program: Option<ProgramMatch>,
-    /// The rule blocking visitors on that port,
-    /// when one exists.
-    pub blocking_rule: Option<BlockingRule>,
-    /// The rule that blocks the waiting program itself,
-    /// when one exists.
-    pub blocked_program_rule: Option<BlockingRule>,
-    /// Another rule that still lets visitors in on this port,
-    /// when one exists.
-    pub other_rule_letting_visitors_in: Option<String>,
 }
 
 /// What:

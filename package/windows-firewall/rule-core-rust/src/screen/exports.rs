@@ -185,6 +185,19 @@ pub use super::question::{
 /// ```
 pub use super::render::render_screen;
 /// What:
+///     `waiting_program_display_name` writes the name a waiting program screen shows.
+/// Why:
+///     The rules list and the open screen name a waiting program the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { unnamedWaitingProgramText, waitingProgramDisplayName } from './rows.ts';
+/// ```
+pub use super::rows::{
+    unnamed_waiting_program_text,
+    waiting_program_display_name,
+};
+/// What:
 ///     The rule-confirmation and refusal screen builders re-exported here.
 /// Why:
 ///     Callers import the confirmation and managed-rule refusal from the one `screen` module.
@@ -448,7 +461,7 @@ pub use super::uninstall_screens::{
 ///   ExpiryChoice, FolderAllowRequest, FolderBlockRequest, FolderSummary, OpenPortRequest,
 ///   OtherRuleChange, OwnRuleChange, ProgramChange, RuleChangeConfirmation, RuleChoice,
 ///   RuleChoiceList, RuleDeletion, RuleEntry, RulesList, StatusNotices, StoppedEntry, StoppedList,
-///   UndoAfter, UndoConfirmation, UndoneChange, UpdateFollowed } from './values.ts';
+///   UndoAfter, UndoConfirmation, UndoneChange, UpdateFollowed, WaitingProgram } from './values.ts';
 /// ```
 pub use super::values::{
     AnswerAlreadyHolds,
@@ -481,4 +494,5 @@ pub use super::values::{
     UndoConfirmation,
     UndoneChange,
     UpdateFollowed,
+    WaitingProgram,
 };

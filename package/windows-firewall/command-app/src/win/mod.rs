@@ -82,11 +82,6 @@ pub mod host;
 ///     The host delegates these Windows reads to keep each file small.
 pub mod host_programs;
 /// What:
-///     `pub mod host_reads` declares the read-channel calls of the host.
-/// Why:
-///     Keeping these reads in a sibling file leaves host.rs under the line limit.
-pub mod host_reads;
-/// What:
 ///     `pub mod host_setup` declares the raised half of the Windows host.
 /// Why:
 ///     Setup and the change after it share one waiting raised part.

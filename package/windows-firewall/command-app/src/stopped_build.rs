@@ -112,7 +112,7 @@ struct StoppedRow {
 /// ```ts
 /// function isSharedHost(path: WindowsPath): boolean { return path.fileName()?.toLowerCase() === 'svchost.exe'; }
 /// ```
-fn is_shared_host(path: &WindowsPath) -> bool {
+pub(crate) fn is_shared_host(path: &WindowsPath) -> bool {
     // `file_name()` gives the last path part or nothing.
     let name: Option<&str> = path.file_name();
     // `match` checks the path part when present.
@@ -187,17 +187,32 @@ fn add_refused_row(
 /// function sortStoppedRows(rows: StoppedRow[]): void
 /// ```
 fn sort_stopped_rows(rows: &mut [StoppedRow]) {
-    rows.sort_by(|left, right| {
-        let left_key: (std::cmp::Reverse<u32>, String) = (
-            std::cmp::Reverse(left.count),
-            left.path.as_str().to_lowercase(),
-        );
-        let right_key: (std::cmp::Reverse<u32>, String) = (
-            std::cmp::Reverse(right.count),
-            right.path.as_str().to_lowercase(),
-        );
-        return left_key.cmp(&right_key);
-    });
+    rows.sort_by(compare_stopped_rows);
+}
+
+/// What:
+///     `compare_stopped_rows` orders two grouped rows most-refused first,
+///     then by path text.
+/// Why:
+///     `sort_by` takes one named comparison function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function compareStoppedRows(left: StoppedRow, right: StoppedRow): number
+/// ```
+fn compare_stopped_rows(
+    left: &StoppedRow,
+    right: &StoppedRow,
+) -> std::cmp::Ordering {
+    let left_key: (std::cmp::Reverse<u32>, String) = (
+        std::cmp::Reverse(left.count),
+        left.path.as_str().to_lowercase(),
+    );
+    let right_key: (std::cmp::Reverse<u32>, String) = (
+        std::cmp::Reverse(right.count),
+        right.path.as_str().to_lowercase(),
+    );
+    return left_key.cmp(&right_key);
 }
 
 /// What:
@@ -229,17 +244,13 @@ pub fn build_stopped_list(
             continue;
         }
         let program_key: String = rule.application_name.trim().to_lowercase();
-        if !program_key.is_empty() {
-            rules_by_program
-                .entry(program_key)
-                .or_insert_with(|| return rule.name.clone());
+        if !program_key.is_empty() && !rules_by_program.contains_key(program_key.as_str()) {
+            rules_by_program.insert(program_key, rule.name.clone());
         }
         for port in rule.local_ports.split(',') {
             let key: String = port.trim().to_string();
-            if !key.is_empty() {
-                rules_by_port
-                    .entry(key)
-                    .or_insert_with(|| return rule.name.clone());
+            if !key.is_empty() && !rules_by_port.contains_key(key.as_str()) {
+                rules_by_port.insert(key, rule.name.clone());
             }
         }
     }
@@ -249,9 +260,10 @@ pub fn build_stopped_list(
     for entry in &view.entries {
         let program_key: String = entry.program.as_str().to_lowercase();
         let port_key: String = entry.port.to_string();
+        // `or` finds the rule blocking this program or, failing that, its port.
         let block_rule: Option<String> = rules_by_program
             .get(program_key.as_str())
-            .or_else(|| return rules_by_port.get(port_key.as_str()))
+            .or(rules_by_port.get(port_key.as_str()))
             .cloned();
         let (ports, ports_truncated): (&[u16], bool) =
             if entry.direction == wfwc_rule_core::Direction::Incoming {

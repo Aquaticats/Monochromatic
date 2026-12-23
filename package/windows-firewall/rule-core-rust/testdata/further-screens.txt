@@ -73,6 +73,39 @@
 
   Type y to do it, or press Enter to leave it: 
 
+=== Opening a port whose waiting program Windows does not name
+  A program is waiting for visitors on port 135, but Windows does not tell its name.
+  Something is on this port, so opening it lets people in.
+
+  This lets in people on your home network.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Opening a port held by svchost.exe, which Windows says runs a service
+  svchost.exe (Windows service: RPC Endpoint Mapper) is waiting for visitors on port 135.
+  C:\Windows\System32\svchost.exe
+
+  This lets in people on your home network.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Opening a port held by svchost.exe with several Windows services
+  svchost.exe (Windows services: RPC Endpoint Mapper, Remote Procedure Call (RPC)) is
+  waiting for visitors on port 135.
+  C:\Windows\System32\svchost.exe
+
+  This lets in people on your home network.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Opening a port held by svchost.exe when Windows does not say its service
+  svchost.exe (a Windows service) is waiting for visitors on port 135.
+  C:\Windows\System32\svchost.exe
+
+  This lets in people on your home network.
+
+  Type y to do it, or press Enter to leave it: 
+
 === Not a port (wfwc open 70000)
   70000 is not a port. Ports go from 1 to 65535.
 

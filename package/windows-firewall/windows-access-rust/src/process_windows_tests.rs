@@ -17,6 +17,11 @@ fn running_programs_contains_this_process() {
             .iter()
             .any(|path| return path.to_lowercase() == expected)
     );
-    let own = image_path_for_pid(std::process::id()).expect("resolving this process id");
+    // `match` unwraps the named program path this test process must have.
+    let own = match process_image(std::process::id()) {
+        ListeningProgram::Named(path) => path,
+        other => panic!("this process should be named, got {other:?}"),
+    };
     assert_eq!(own.to_lowercase(), expected);
+    assert_eq!(process_image(4), ListeningProgram::System);
 }

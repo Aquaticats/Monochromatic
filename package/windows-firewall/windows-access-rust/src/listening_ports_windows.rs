@@ -5,7 +5,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export type ListeningPort = { port: number; protocol: ListeningProtocol; program: string; thisComputerOnly: boolean };
+//! export type ListeningPort = { port: number; protocol: ListeningProtocol; program: ListeningProgram; thisComputerOnly: boolean; services: string[] };
 //! export function listeningPorts(): ListeningPort[]
 //! ```
 
@@ -30,17 +30,40 @@ use crate::com::win32_error;
 /// ```
 use crate::error::AccessError;
 /// What:
-///     `crate::listening_table::{ ListeningProtocol, RawListener, parse_tcp4_listeners, parse_tcp6_listeners, parse_udp4_listeners, parse_udp6_listeners }`
+///     `crate::listening_programs::listening_ports_from_rows` maps raw rows to listeners without Windows calls.
+/// Why:
+///     The mapping keeps unnamed processes and reads services once per process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { listeningPortsFromRows } from './listening_programs.ts';
+/// ```
+use crate::listening_programs::listening_ports_from_rows;
+/// What:
+///     `crate::listening_programs::{ ListeningPort, ListeningProgram }`
+///     are the plain listener values and program states.
+/// Why:
+///     Callers of this Windows module import the listener types from here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { ListeningPort, ListeningProgram } from './listening_programs.ts';
+/// ```
+pub use crate::listening_programs::{
+    ListeningPort,
+    ListeningProgram,
+};
+/// What:
+///     `crate::listening_table::{ RawListener, parse_tcp4_listeners, parse_tcp6_listeners, parse_udp4_listeners, parse_udp6_listeners }`
 ///     parse the four raw tables into ports and process numbers.
 /// Why:
 ///     The byte parsing has no Windows call and is tested on Linux.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ListeningProtocol, RawListener, parseTcp4Listeners, parseTcp6Listeners, parseUdp4Listeners, parseUdp6Listeners } from './listening_table.ts';
+/// import { RawListener, parseTcp4Listeners, parseTcp6Listeners, parseUdp4Listeners, parseUdp6Listeners } from './listening_table.ts';
 /// ```
 use crate::listening_table::{
-    ListeningProtocol,
     RawListener,
     parse_tcp4_listeners,
     parse_tcp6_listeners,
@@ -48,26 +71,26 @@ use crate::listening_table::{
     parse_udp6_listeners,
 };
 /// What:
-///     `crate::process_windows::image_path_for_pid` turns a process number into its program path.
+///     `crate::process_windows::process_image` turns a process number into its program path or unknown state.
 /// Why:
-///     A port listener is named by the program owning its process.
+///     A port listener is named by the program owning its process,
+///     and Windows may refuse to name one of its system processes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { imagePathForPid } from './process_windows.ts';
+/// import { processImage } from './process_windows.ts';
 /// ```
-use crate::process_windows::image_path_for_pid;
+use crate::process_windows::process_image;
 /// What:
-///     `std::collections::HashMap` caches one program path per process number.
-///     Its sibling `BTreeMap` would add ordering the final sort already gives.
+///     `crate::services_windows::services_by_process` lists the Windows services running in each process.
 /// Why:
-///     Several ports of one process should not open the same process repeatedly.
+///     A listening `svchost.exe` tells the person which Windows service it is when Windows says.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: `new Map()`.
+/// import { servicesByProcess } from './services_windows.ts';
 /// ```
-use std::collections::HashMap;
+use crate::services_windows::services_by_process;
 /// What:
 ///     `windows::Win32::Foundation::NO_ERROR` is the success value of a Win32 error-returning call.
 /// Why:
@@ -120,38 +143,12 @@ use windows::Win32::Networking::WinSock::{
 const TABLE_MARGIN_BYTES: u32 = 4096;
 
 /// What:
-///     `ListeningPort` is one program waiting on a port:
-///     the port,
-///     its protocol,
-///     the program path and whether only this computer can reach it.
-///     Its sibling is a tuple of the same values,
-///     which would not name each field at call sites.
-/// Why:
-///     A person opens a port for the program already waiting on it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type ListeningPort = { port: number; protocol: ListeningProtocol; program: string; thisComputerOnly: boolean };
-/// ```
-#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
-pub struct ListeningPort {
-    /// The local port number.
-    pub port: u16,
-    /// Whether the port waits on TCP or UDP.
-    pub protocol: ListeningProtocol,
-    /// The program path waiting on the port,
-    /// or `System` for a Windows kernel holder.
-    pub program: String,
-    /// True when the socket is reachable only from this computer.
-    pub this_computer_only: bool,
-}
-
-/// What:
 ///     `listening_ports` returns every listening TCP port and bound UDP port,
-///     sorted and without duplicates.
+///     sorted and without duplicates,
+///     keeping rows whose program Windows will not name.
 /// Why:
 ///     Opening a port needs the program already waiting on it,
-///     and stable order repeats.
+///     and dropping an unnamed listener would tell the person nothing waits.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -172,30 +169,16 @@ pub fn listening_ports() -> Result<Vec<ListeningPort>, AccessError> {
     raw.extend(parse_udp6_listeners(
         udp_table(AF_INET6.0.into())?.as_slice(),
     ));
-    // `HashMap::new()` starts an empty cache from process number to program path.
-    let mut cache: HashMap<u32, String> = HashMap::new();
-    // `Vec::new()` starts an empty owned list of listening ports.
-    let mut ports: Vec<ListeningPort> = Vec::new();
-    for row in raw {
-        let program: String = match cache.get(&row.process_id) {
-            Some(cached) => cached.clone(),
-            None => {
-                let Some(path) = image_path_for_pid(row.process_id) else {
-                    continue;
-                };
-                cache.insert(row.process_id, path.clone());
-                path
-            }
-        };
-        ports.push(ListeningPort {
-            port: row.port,
-            protocol: row.protocol,
-            program,
-            this_computer_only: row.this_computer_only,
+    // `services_by_process` reads all active services once for every listener row.
+    let services = services_by_process();
+    // `listening_ports_from_rows` keeps unnamed rows and caches one lookup per process number.
+    let ports: Vec<ListeningPort> =
+        listening_ports_from_rows(raw.as_slice(), &|pid| return process_image(pid), &|pid| {
+            return match services.get(&pid) {
+                Some(names) => names.clone(),
+                None => Vec::new(),
+            };
         });
-    }
-    ports.sort();
-    ports.dedup();
     return Ok(ports);
 }
 

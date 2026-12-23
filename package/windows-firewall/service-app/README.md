@@ -102,7 +102,13 @@ so an ordinary user cannot make a further instance.
   the last change with its time,
   whether undo can still take it and what undo brings back,
   stopped list,
-  answers and word resolution.
+  answers,
+  word resolution and the programs waiting on a port.
+  The waiting-program answer comes from the service's system account,
+  so it names programs of the system account that an ordinary person cannot open,
+  and it carries only the port,
+  the program path when Windows tells it and the Windows service names in its process.
+  A listener whose program Windows will not name stays a row with no program path.
 - `\\.\pipe\wfwc-change` for administrators with raised rights only,
   accepting put,
   delete and change of an answer,

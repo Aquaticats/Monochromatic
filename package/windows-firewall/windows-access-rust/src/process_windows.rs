@@ -1,13 +1,13 @@
 //! What:
-//!     Listing the programs running now and reading one process's image path.
+//!     Listing the programs running now and reading one process's image path or unknown state.
 //! Why:
 //!     A person can name a running program by its file,
-//!     and a port listener is identified by its owning process.
+//!     and a port listener is identified by its owning process even when Windows refuses to name it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! export function runningPrograms(): string[]
-//! export function imagePathForPid(pid: number): string | undefined
+//! export function processImage(pid: number): ListeningProgram
 //! ```
 
 /// What:
@@ -33,6 +33,17 @@ use crate::com::{
 /// import { AccessError } from './error.ts';
 /// ```
 use crate::error::AccessError;
+/// What:
+///     `crate::listening_programs::ListeningProgram` carries a process's named path,
+///     an unnamed process or the system process.
+/// Why:
+///     A process Windows refuses to open stays a listener whose name is unknown.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ListeningProgram } from './listening_programs.ts';
+/// ```
+use crate::listening_programs::ListeningProgram;
 /// What:
 ///     `crate::version_value::string_from_wide_units` decodes the UTF-16 image path Windows returns.
 /// Why:
@@ -181,8 +192,9 @@ pub fn running_programs() -> Result<Vec<String>, AccessError> {
     // `HashSet::new()` starts an empty set of distinct program paths.
     let mut paths: HashSet<String> = HashSet::new();
     loop {
+        // `match` adds only a process whose full path Windows told.
         if entry.th32ProcessID > 4
-            && let Some(path) = image_path_for_pid(entry.th32ProcessID)
+            && let ListeningProgram::Named(path) = process_image(entry.th32ProcessID)
         {
             paths.insert(path);
         }
@@ -202,23 +214,27 @@ pub fn running_programs() -> Result<Vec<String>, AccessError> {
 }
 
 /// What:
-///     `image_path_for_pid` reads the full executable path of one process number,
-///     or returns `None` when the process cannot be opened or named.
-///     `Option<String>` is a path or nothing;
-///     its sibling `Result` would make an exited process an error for the caller.
+///     `process_image` reads the full executable path of one process number,
+///     or says the process is the system process or that Windows did not tell its name.
+///     `ListeningProgram` keeps "Windows refused" apart from "there is no such process holding a port".
 /// Why:
-///     A port listener names the program through its owning process.
+///     Windows refuses `OpenProcess` on many system-account processes for an ordinary person,
+///     and a listening row must survive that refusal to say a program is waiting.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function imagePathForPid(pid: number): string | undefined
+/// function processImage(pid: number): ListeningProgram
 /// ```
-pub(crate) fn image_path_for_pid(pid: u32) -> Option<String> {
+pub(crate) fn process_image(pid: u32) -> ListeningProgram {
     if pid <= 4 {
-        return Some("System".to_string());
+        // `ListeningProgram::System` marks the kernel process that has no program file.
+        return ListeningProgram::System;
     }
-    // SAFETY: opens the process for a limited query; failure means it exited or is hidden.
-    let handle = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) }.ok()?;
+    // SAFETY: opens the process for a limited query; a refusal leaves its name unknown.
+    let handle = match unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) } {
+        Ok(handle) => handle,
+        Err(_) => return ListeningProgram::Unnamed,
+    };
     // `vec![0u16; ...]` is the wide buffer QueryFullProcessImageNameW fills.
     let mut buffer: Vec<u16> = vec![0u16; IMAGE_PATH_BUFFER_UNITS];
     let mut length: u32 = IMAGE_PATH_BUFFER_UNITS as u32;
@@ -232,13 +248,16 @@ pub(crate) fn image_path_for_pid(pid: u32) -> Option<String> {
         )
     };
     close_handle(handle);
-    named.ok()?;
+    if named.is_err() {
+        return ListeningProgram::Unnamed;
+    }
     let end: usize = (length as usize).min(buffer.len());
     let path: String = string_from_wide_units(&buffer[..end]);
     if path.is_empty() {
-        return None;
+        return ListeningProgram::Unnamed;
     }
-    return Some(path);
+    // `ListeningProgram::Named` wraps the full path Windows gave for this process.
+    return ListeningProgram::Named(path);
 }
 
 /// What:

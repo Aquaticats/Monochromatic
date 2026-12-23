@@ -95,7 +95,7 @@ use wfwc_rule_core::{
     resolve_word,
 };
 /// What:
-///     `wfwc_service_messages::{ AnswerView, AnswersView, Remaining, Reply, Request, ServiceStateView, StoppedView, UndecidedEvent }`
+///     `wfwc_service_messages::{ AnswerView, AnswersView, Remaining, Reply, Request, ServiceStateView, UndecidedEvent }`
 ///     are the reply values the service sends.
 /// Why:
 ///     Every read request builds one of these replies with plain values.
@@ -112,7 +112,6 @@ use wfwc_service_messages::{
     Reply,
     Request,
     ServiceStateView,
-    StoppedView,
     TakeoverKeptView,
     UndecidedEvent,
 };
@@ -335,24 +334,6 @@ impl ServiceCore {
     }
 
     /// What:
-    ///     `stopped_view` builds today's stopped list and recording state reply value.
-    /// Why:
-    ///     A reader shows today's refusals without touching Windows.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// stoppedView(): StoppedView
-    /// ```
-    pub fn stopped_view(&self) -> StoppedView {
-        return StoppedView {
-            left_out_count: self.data.stopped.left_out_count,
-            recording: self.data.recording,
-            today: self.data.stopped.day.clone(),
-            entries: self.data.stopped.entries.clone(),
-        };
-    }
-
-    /// What:
     ///     `answers_view` lists every stored answer with its remaining life and folder program count.
     /// Why:
     ///     `wfwc rules` shows each answer,
@@ -509,6 +490,13 @@ impl ServiceCore {
             Request::ReadTakeoverKept => {
                 return Reply::TakeoverKept {
                     list: self.takeover_kept.clone(),
+                };
+            }
+            Request::ReadWaitingProgram {
+                ..
+            } => {
+                return Reply::Refused {
+                    reason: "listing waiting programs needs Windows".to_string(),
                 };
             }
             Request::ResolveWord {

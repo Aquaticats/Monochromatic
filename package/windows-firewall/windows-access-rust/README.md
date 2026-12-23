@@ -74,7 +74,15 @@ switch the Filtering Platform Connection failure audit.
 ## Programs, ports and folders
 
 `running_programs` lists running program image paths.
-`listening_ports` lists listening TCP ports and bound UDP ports with their program paths.
+`listening_ports` lists listening TCP ports and bound UDP ports.
+Each listener keeps its row when Windows refuses to name its process,
+carrying `ListeningProgram::Named` with the full path,
+`ListeningProgram::Unnamed` for a process Windows will not name,
+or `ListeningProgram::System` for the kernel process.
+It also lists the Windows services running in that process when Windows reports them,
+sorted and distinct,
+so a listening `svchost.exe` can name its Windows service.
+`listening_ports_from_rows` does that mapping without Windows calls and is tested on Linux.
 `app_path_programs` lists App Paths registry entries.
 `start_menu_programs` resolves Start menu shortcuts to their targets.
 

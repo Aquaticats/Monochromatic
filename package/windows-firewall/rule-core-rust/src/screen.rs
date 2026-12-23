@@ -48,6 +48,11 @@ mod doctor_screen;
 ///     Changing how long an answer lasts asks once with both durations named.
 mod duration_confirmation;
 /// What:
+///     `screen::exports` re-exports every screen builder and layout value for callers.
+/// Why:
+///     This file stays under the line limit while the public names remain on `screen`.
+mod exports;
+/// What:
 ///     `screen::layout` holds spans,
 ///     lines,
 ///     wrapping and colouring.
@@ -60,6 +65,16 @@ mod layout;
 /// Why:
 ///     The person finds those rules in the rules list and search screens in one voice.
 mod left_alone;
+/// What:
+///     `open_port_values` holds the blocking rule and waiting-program values for opening a port.
+/// Why:
+///     The main values file stays under the repository line limit with these types in a sibling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as open_port_values from './open_port_values.ts';
+/// ```
+mod open_port_values;
 /// What:
 ///     `screen::outcomes` builds screens after an answer:
 ///     permission,
@@ -229,12 +244,6 @@ mod uninstall_screens;
 ///     files,
 ///     clocks and Windows.
 mod values;
-
-/// What:
-///     `screen::exports` re-exports every screen builder and layout value for callers.
-/// Why:
-///     This file stays under the line limit while the public names remain on `screen`.
-mod exports;
 /// What:
 ///     Every screen builder and public value re-exported through `exports`.
 /// Why:

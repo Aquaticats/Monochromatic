@@ -358,16 +358,17 @@ pub fn observe_target_with_progress(
                                     wfwc_rule_core::PortProtocol::Udp
                                 )
                             );
+                            // `match` takes only a named program path;
+                            // an unnamed or system listener has no path for a conflict check.
                             if item.port == *port
                                 && protocol_matches
-                                && item.program != "System"
+                                && let wfwc_windows_access::ListeningProgram::Named(path) =
+                                    &item.program
                                 && !found.iter().any(|known| {
-                                    return known
-                                        .as_str()
-                                        .eq_ignore_ascii_case(item.program.as_str());
+                                    return known.as_str().eq_ignore_ascii_case(path.as_str());
                                 })
                             {
-                                found.push(wfwc_rule_core::WindowsPath::new(item.program.as_str()));
+                                found.push(wfwc_rule_core::WindowsPath::new(path.as_str()));
                             }
                         }
                         found

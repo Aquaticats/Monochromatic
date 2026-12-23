@@ -4,6 +4,7 @@
 
 use wfwc_rule_core::screen::AnswerMeaning;
 use wfwc_rule_core::screen::OpenPortRequest;
+use wfwc_rule_core::screen::WaitingProgram;
 use wfwc_rule_core::screen::open_port_confirmation_screen;
 
 use crate::cli::{
@@ -156,7 +157,7 @@ fn mistyped_command_gets_the_nearest_real_one() {
 fn questions_take_every_listed_answer_and_enter_leaves() {
     let screen = open_port_confirmation_screen(&OpenPortRequest {
         port: 25565,
-        waiting_program: None,
+        waiting_program: WaitingProgram::Nothing,
         blocking_rule: None,
         blocked_program_rule: None,
         other_rule_letting_visitors_in: None,
@@ -174,7 +175,7 @@ fn ask_question_reasks_after_a_mistyped_answer_and_leaves_on_eof() {
     let mut env = FakeEnvironment::new().with_inputs(&["maybe", "y"]);
     let screen = open_port_confirmation_screen(&OpenPortRequest {
         port: 25565,
-        waiting_program: None,
+        waiting_program: WaitingProgram::Nothing,
         blocking_rule: None,
         blocked_program_rule: None,
         other_rule_letting_visitors_in: None,
@@ -191,7 +192,7 @@ fn ask_question_reasks_after_a_mistyped_answer_and_leaves_on_eof() {
 fn confirm_screen_obeys_enter_yes_and_non_terminal_rules() {
     let screen = open_port_confirmation_screen(&OpenPortRequest {
         port: 25565,
-        waiting_program: None,
+        waiting_program: WaitingProgram::Nothing,
         blocking_rule: None,
         blocked_program_rule: None,
         other_rule_letting_visitors_in: None,
