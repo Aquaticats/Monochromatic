@@ -84,6 +84,7 @@ use wfwc_rule_core::{
     Action,
     PresentFile,
     Rule,
+    Signature,
     Target,
     put_answer,
 };
@@ -276,23 +277,36 @@ impl ServiceCore {
                     modified_seconds,
                 },
             ) => {
+                let signature: Signature = match signer {
+                    Some(company) => Signature::Signed {
+                        company: company.clone(),
+                    },
+                    None => Signature::Unsigned,
+                };
                 self.update_present_file(PresentFile {
                     path: path.clone(),
                     real_path: real_path.clone(),
-                    signer: signer.clone(),
+                    signer: signature.clone(),
                 });
-                self.store_signature(path, *size, *modified_seconds, signer.clone());
+                self.store_signature(path, *size, *modified_seconds, signature);
             }
             (
                 Target::Folder {
                     path,
                 },
-                ObservedTarget::Folder,
+                ObservedTarget::Folder {
+                    unreadable,
+                },
             ) => {
                 let Some(files) = folder_scan else {
                     return refused("the folder could not be searched");
                 };
-                self.apply_folder_scan(path, files.as_slice(), now_unix_seconds);
+                self.apply_folder_scan_parts(
+                    path,
+                    files.as_slice(),
+                    unreadable.as_slice(),
+                    now_unix_seconds,
+                );
             }
             _ => {}
         }

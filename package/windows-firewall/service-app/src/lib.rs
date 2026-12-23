@@ -67,6 +67,25 @@ mod changes_other;
 /// ```
 mod changes_types;
 /// What:
+///     `mod data` declares the file `src/data.rs` with the persisted state records.
+/// Why:
+///     Every other module reads or writes those records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as data from './data.ts';
+/// ```
+/// What:
+///     `mod connection_limits` declares the global and per-user pipe connection counters.
+/// Why:
+///     The listener uses one guard type so refused connections never change counts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as connection_limits from './connection_limits.ts';
+/// ```
+pub mod connection_limits;
+/// What:
 ///     `mod core` declares the file `src/core.rs` with the pure decision state.
 /// Why:
 ///     Every event and request updates or reads this one state.
@@ -88,9 +107,9 @@ pub mod core;
 /// ```
 mod core_cache;
 /// What:
-///     `mod data` declares the file `src/data.rs` with the persisted state records.
+///     `mod data` declares the persisted state records.
 /// Why:
-///     Every other module reads or writes those records.
+///     Every module reads or writes those records.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -107,6 +126,16 @@ pub mod data;
 /// export * as folders from './folders.ts';
 /// ```
 pub mod folders;
+/// What:
+///     `mod folders_schedule` declares the folder scheduling methods.
+/// Why:
+///     Scheduling lives in a sibling file under the repository line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as folders_schedule from './folders_schedule.ts';
+/// ```
+mod folders_schedule;
 /// What:
 ///     `mod other_rule` declares the file `src/other_rule.rs` with rule translations.
 /// Why:
@@ -150,6 +179,26 @@ pub mod reconcile;
 /// ```
 pub mod refusals;
 /// What:
+///     `mod refusals_questions` declares the hiding and question rules.
+/// Why:
+///     These rules live in a sibling file under the repository line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as refusals_questions from './refusals_questions.ts';
+/// ```
+mod refusals_questions;
+/// What:
+///     `mod schedule` declares the runtime wake schedule.
+/// Why:
+///     The idle wait rule is pure and tested on Linux.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as schedule from './schedule.ts';
+/// ```
+pub mod schedule;
+/// What:
 ///     `mod state_store` declares the file `src/state_store.rs` with the service state file.
 /// Why:
 ///     The runtime loads and saves the one state file through these functions.
@@ -159,6 +208,16 @@ pub mod refusals;
 /// export * as state_store from './state_store.ts';
 /// ```
 pub mod state_store;
+/// What:
+///     `pub mod trouble` declares the once-at-start and once-at-end trouble log state.
+/// Why:
+///     Runtime troubles are logged only when they change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as trouble from './trouble.ts';
+/// ```
+pub mod trouble;
 
 /// What:
 ///     `pub use core::ServiceCore` passes the pure decision core at the crate root.

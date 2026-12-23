@@ -157,7 +157,7 @@ fn port_answer_hides_matching_protocol_only() {
     };
     assert_eq!(
         core.record_refusal(&tcp, "2026-12-22", 100, 1),
-        RefusalOutcome::Queued
+        RefusalOutcome::Known
     );
 }
 
@@ -364,7 +364,8 @@ fn many_incoming_ports_of_one_program_are_one_entry() {
         core.record_refusal(&connection, "2026-12-22", 100, 1);
     }
     assert_eq!(core.data.stopped.entries.len(), 1);
-    assert_eq!(core.data.stopped.entries[0].port_count, 3000);
+    assert_eq!(core.data.stopped.entries[0].ports.len(), 16);
+    assert!(core.data.stopped.entries[0].ports_truncated);
 }
 
 /// The stopped list stops adding entries at its limit and reports how many were left out.
@@ -426,4 +427,59 @@ fn one_open_question_at_a_time() {
     );
     assert_eq!(second, RefusalOutcome::Known);
     assert!(core.open_question.is_some());
+}
+
+/// Two ports in turn stay two distinct ports,
+/// not one count growing twice.
+#[test]
+fn two_ports_in_turn_keep_both_distinct_ports() {
+    let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
+    for port in [80u16, 443u16, 80u16, 443u16] {
+        let mut connection = refused_incoming(r"C:\Apps\server.exe", port);
+        connection.protocol = ConnectionProtocol::Tcp;
+        core.record_refusal(&connection, "2026-12-22", 100, 1);
+    }
+    let row = &core.data.stopped.entries[0];
+    assert_eq!(row.ports.len(), 2);
+    assert!(!row.ports_truncated);
+}
+
+/// An allowed program answer that is refused anyway is listed but opens no question.
+#[test]
+fn allowed_answer_refusal_is_listed_without_question() {
+    let mut data: ServiceData = ServiceData::new();
+    data.rules.push(Rule::new(
+        "a1",
+        Action::Allow,
+        Target::Program {
+            path: wfwc_rule_core::WindowsPath::new(r"C:\Apps\ace.exe"),
+            signer: None,
+            limit: None,
+        },
+        Expiry::Forever,
+    ));
+    let mut core: ServiceCore = ServiceCore::new(data);
+    let outcome: RefusalOutcome = core.record_refusal(
+        &refused_outgoing(r"C:\Apps\ace.exe", 443, "2026-12-22T10:00:00Z"),
+        "2026-12-22",
+        100,
+        1,
+    );
+    assert_ne!(outcome, RefusalOutcome::Explained);
+    assert_eq!(core.data.stopped.entries.len(), 1);
+    assert!(core.open_question.is_none());
+}
+
+/// A visitor refusal never opens a question.
+#[test]
+fn incoming_refusal_opens_no_question() {
+    let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
+    let outcome: RefusalOutcome = core.record_refusal(
+        &refused_incoming(r"C:\Apps\server.exe", 25565),
+        "2026-12-22",
+        100,
+        1,
+    );
+    assert_ne!(outcome, RefusalOutcome::Queued);
+    assert!(core.open_question.is_none());
 }

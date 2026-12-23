@@ -84,8 +84,12 @@ fn present_real(
     return PresentFile {
         path: WindowsPath::new(path),
         real_path: WindowsPath::new(real_path),
-        // `.map` and `.to_string()` produce an owned signer when one is present.
-        signer: signer.map(|company: &str| return company.to_string()),
+        signer: match signer {
+            Some(company) => Signature::Signed {
+                company: company.to_string(),
+            },
+            None => Signature::Unsigned,
+        },
     };
 }
 

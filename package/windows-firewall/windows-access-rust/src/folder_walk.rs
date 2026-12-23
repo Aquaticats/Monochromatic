@@ -114,6 +114,120 @@ fn folder_error(error: std::io::Error) -> AccessError {
 }
 
 /// What:
+///     `FolderWalk` is the files one search found and the subfolders it could not read.
+/// Why:
+///     An unreadable subfolder keeps the rules already known below it while the rest of the folder updates.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FolderWalk = { files: FoundFile[]; unreadable: string[]; cancelled: boolean };
+/// ```
+pub struct FolderWalk {
+    /// The matching files found,
+    /// sorted by found path.
+    pub files: Vec<FoundFile>,
+    /// The subfolders that could not be read.
+    pub unreadable: Vec<PathBuf>,
+    /// Whether the caller's cancellation stopped the walk early.
+    pub cancelled: bool,
+}
+
+/// What:
+///     `program_files_in_folder_report` lists every `.exe` file under a folder with progress,
+///     cancellation and unreadable subfolder reports.
+/// Why:
+///     The service needs one search with progress and must keep rules below unreadable parts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function programFilesInFolderReport(folder: string, onProgress: (found: number) => void, cancelled: () => boolean): FolderWalk
+/// ```
+pub fn program_files_in_folder_report(
+    folder: &Path,
+    on_progress: impl FnMut(u32),
+    cancelled: &dyn Fn() -> bool,
+) -> Result<FolderWalk, AccessError> {
+    return walk_files_with_extension(folder, PROGRAM_FILE_EXTENSION, on_progress, cancelled);
+}
+
+/// What:
+///     `walk_files_with_extension` is the one folder search with extension,
+///     progress,
+///     cancellation and unreadable subfolders.
+/// Why:
+///     One search serves folder answers,
+///     folder rules and Start menu shortcuts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function walkFilesWithExtension(folder: string, extension: string, onProgress: (found: number) => void, cancelled: () => boolean): FolderWalk
+/// ```
+pub fn walk_files_with_extension(
+    folder: &Path,
+    extension: &str,
+    mut on_progress: impl FnMut(u32),
+    cancelled: &dyn Fn() -> bool,
+) -> Result<FolderWalk, AccessError> {
+    let mut pending: Vec<(PathBuf, PathBuf)> = Vec::new();
+    let mut entered: HashSet<PathBuf> = HashSet::new();
+    let mut found: Vec<FoundFile> = Vec::new();
+    let mut unreadable: Vec<PathBuf> = Vec::new();
+    let mut stopped: bool = false;
+    let root_found: PathBuf = found_path_of(folder);
+    let root_io: PathBuf = io_path(root_found.as_path());
+    let root_entries = std::fs::read_dir(root_io.as_path()).map_err(folder_error)?;
+    let root_real: PathBuf = canonical_real(root_found.as_path()).unwrap_or(root_found.clone());
+    let _root_remembered: bool = entered.insert(root_real.clone());
+    on_progress(0);
+    collect_entries_report(
+        root_entries,
+        &root_real,
+        extension,
+        &mut entered,
+        &mut pending,
+        &mut found,
+        &mut unreadable,
+        &mut on_progress,
+        cancelled,
+        &mut stopped,
+    );
+    while let Some((current_found, current_real)) = pending.pop() {
+        if stopped || cancelled() {
+            stopped = true;
+            break;
+        }
+        let current_io: PathBuf = io_path(current_found.as_path());
+        let entries = match std::fs::read_dir(current_io.as_path()) {
+            Ok(entries) => entries,
+            Err(_) => {
+                unreadable.push(current_found);
+                continue;
+            }
+        };
+        collect_entries_report(
+            entries,
+            &current_real,
+            extension,
+            &mut entered,
+            &mut pending,
+            &mut found,
+            &mut unreadable,
+            &mut on_progress,
+            cancelled,
+            &mut stopped,
+        );
+    }
+    if !stopped {
+        found.sort_by(compare_found_paths);
+    }
+    return Ok(FolderWalk {
+        files: found,
+        unreadable,
+        cancelled: stopped,
+    });
+}
+
+/// What:
 ///     `program_files_in_folder` lists every `.exe` file under `folder` and its subfolders,
 ///     with both the path as found and its real path.
 ///     It returns entries sorted by found path in text order;
@@ -146,43 +260,9 @@ pub fn files_with_extension_in_folder(
     folder: &Path,
     extension: &str,
 ) -> Result<Vec<FoundFile>, AccessError> {
-    // `Vec::new()` starts an empty work stack of found and real folder pairs still needing reading.
-    let mut pending: Vec<(PathBuf, PathBuf)> = Vec::new();
-    // `HashSet::new()` starts an empty set of real folders already entered.
-    let mut entered: HashSet<PathBuf> = HashSet::new();
-    // `Vec::new()` starts an empty owned list of found files.
-    let mut found: Vec<FoundFile> = Vec::new();
-    let root_found: PathBuf = found_path_of(folder);
-    let root_io: PathBuf = io_path(root_found.as_path());
-    // Reading the caller's own folder reports a failure; every later entry is skipped instead.
-    let root_entries = std::fs::read_dir(root_io.as_path()).map_err(folder_error)?;
-    // The root is canonicalized once; every child folder inherits its parent's real path without asking Windows.
-    let root_real: PathBuf = canonical_real(root_found.as_path()).unwrap_or(root_found.clone());
-    let _root_remembered: bool = entered.insert(root_real.clone());
-    collect_entries(
-        root_entries,
-        &root_real,
-        extension,
-        &mut entered,
-        &mut pending,
-        &mut found,
-    );
-    while let Some((current_found, current_real)) = pending.pop() {
-        let current_io: PathBuf = io_path(current_found.as_path());
-        let Ok(entries) = std::fs::read_dir(current_io.as_path()) else {
-            continue;
-        };
-        collect_entries(
-            entries,
-            &current_real,
-            extension,
-            &mut entered,
-            &mut pending,
-            &mut found,
-        );
-    }
-    found.sort_by(compare_found_paths);
-    return Ok(found);
+    let report: FolderWalk =
+        walk_files_with_extension(folder, extension, |_found| {}, &|| return false)?;
+    return Ok(report.files);
 }
 
 /// What:
@@ -212,15 +292,35 @@ fn compare_found_paths(
 /// function collectEntries(entries: DirEntries, parentReal: string, extension: string,
 ///   entered: Set<string>, pending: [string, string][], found: FoundFile[]): void
 /// ```
-fn collect_entries(
+/// What:
+///     `collect_entries_report` inspects one directory listing,
+///     appending matching files and subfolders while reporting found count and unreadable links.
+/// Why:
+///     One walk serves progress,
+///     cancellation and unreadable subfolder reporting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function collectEntriesReport(entries, parentReal, extension, entered, pending, found, unreadable, onProgress, cancelled, stopped): void
+/// ```
+#[allow(clippy::too_many_arguments)]
+fn collect_entries_report(
     entries: std::fs::ReadDir,
     parent_real: &Path,
     extension: &str,
     entered: &mut HashSet<PathBuf>,
     pending: &mut Vec<(PathBuf, PathBuf)>,
     found: &mut Vec<FoundFile>,
+    unreadable: &mut Vec<PathBuf>,
+    on_progress: &mut impl FnMut(u32),
+    cancelled: &dyn Fn() -> bool,
+    stopped: &mut bool,
 ) {
     for item in entries {
+        if *stopped || cancelled() {
+            *stopped = true;
+            return;
+        }
         let Ok(entry) = item else {
             continue;
         };
@@ -231,8 +331,8 @@ fn collect_entries(
         };
         let is_link: bool = file_type.is_symlink() || is_reparse_point(&entry);
         let target_is_dir: bool = if is_link {
-            // `metadata` on the found path follows the link; a broken or unreadable link is skipped.
             let Ok(metadata) = std::fs::metadata(io_path(found_path.as_path())) else {
+                unreadable.push(found_path.clone());
                 continue;
             };
             metadata.is_dir()
@@ -244,15 +344,14 @@ fn collect_entries(
         };
         if target_is_dir {
             let real: PathBuf = if is_link {
-                // Only a link asks Windows for the real path; its canonical target is compared against entered folders.
                 let Some(canonical) = canonical_real(found_path.as_path()) else {
+                    unreadable.push(found_path.clone());
                     continue;
                 };
                 canonical
             } else {
                 parent_real.join(file_name)
             };
-            // A link into a folder already entered would walk forever, so skip it.
             if !entered.insert(real.clone()) {
                 continue;
             }
@@ -265,15 +364,14 @@ fn collect_entries(
         if !has_extension(found_path.as_path(), extension) {
             continue;
         }
-        // A link whose target is not a file is not a program or shortcut file.
         if is_link
             && !matches!(std::fs::metadata(io_path(found_path.as_path())), Ok(metadata) if metadata.is_file())
         {
             continue;
         }
         let real_path: PathBuf = if is_link {
-            // Only a link asks Windows for the real path of a file.
             let Some(canonical) = canonical_real(found_path.as_path()) else {
+                unreadable.push(found_path.clone());
                 continue;
             };
             canonical
@@ -284,6 +382,7 @@ fn collect_entries(
             found_path,
             real_path,
         });
+        on_progress(u32::try_from(found.len()).unwrap_or(u32::MAX));
     }
 }
 

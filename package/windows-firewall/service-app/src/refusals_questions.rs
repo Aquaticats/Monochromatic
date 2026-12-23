@@ -1,0 +1,192 @@
+//! What:
+//!     Whether an answer hides a refusal and whether a refusal may open a question.
+//! Why:
+//!     These pure rules live in a sibling file under the repository line limit.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! export function entryIsExplained(...): boolean
+//! ```
+
+/// What:
+///     `crate::core::ServiceCore` is the core state holding answers and present files.
+/// Why:
+///     Explanation and questions read active answers from the core.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ServiceCore } from './core';
+/// ```
+use crate::core::ServiceCore;
+/// What:
+///     `wfwc_rule_core::{ Action, Limit, Rule, Target, answers_for_file }` are the answer values and matching.
+/// Why:
+///     Only our own blocking answer covering the port or address hides a refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Action, Limit, Rule, Target, answersForFile } from 'wfwc-rule-core';
+/// ```
+use wfwc_rule_core::{
+    Action,
+    Limit,
+    Target,
+    answers_for_file,
+};
+/// What:
+///     `wfwc_service_messages::{ RefusalProtocol, StoppedEntry }` are the refusal values.
+/// Why:
+///     The rules compare stopped entries and protocols.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RefusalProtocol, StoppedEntry } from 'wfwc_service-messages';
+/// ```
+use wfwc_service_messages::{
+    RefusalProtocol,
+    StoppedEntry,
+};
+
+/// What:
+///     `entry_is_explained` says whether an active stored answer already covers one stopped row.
+/// Why:
+///     Refusals that an answer already explains are not listed and not asked about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function entryIsExplained(core: ServiceCore, entry: StoppedEntry, now: number, boot: number): boolean
+/// ```
+pub(crate) fn entry_is_explained(
+    core: &ServiceCore,
+    entry: &StoppedEntry,
+    now_unix_seconds: i64,
+    current_boot_id: u32,
+) -> bool {
+    match entry.direction {
+        wfwc_rule_core::Direction::Outgoing => {
+            let signer: Option<String> = core.signer_for_present(&entry.program);
+            let answers = answers_for_file(
+                core.data.rules.as_slice(),
+                &entry.program,
+                signer.as_deref(),
+                now_unix_seconds,
+                current_boot_id,
+            );
+            for rule in answers {
+                if rule.action != Action::Block {
+                    continue;
+                }
+                if !outgoing_limit_covers(rule, entry) {
+                    continue;
+                }
+                return true;
+            }
+            return false;
+        }
+        wfwc_rule_core::Direction::Incoming => {
+            for rule in &core.data.rules {
+                if !rule.is_active(now_unix_seconds, current_boot_id) {
+                    continue;
+                }
+                if rule.action != Action::Block {
+                    continue;
+                }
+                if let Target::Port {
+                    port,
+                    protocol,
+                } = &rule.target
+                    && *port == entry.port
+                    && port_protocol_matches(*protocol, entry.protocol)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+}
+/// What:
+///     `outgoing_limit_covers` says whether one block answer's limit covers a refusal's port or address.
+/// Why:
+///     A block limited to port 443 must not hide a refusal on port 80.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function outgoingLimitCovers(rule: Rule, entry: StoppedEntry): boolean
+/// ```
+pub(crate) fn outgoing_limit_covers(
+    rule: &wfwc_rule_core::Rule,
+    entry: &StoppedEntry,
+) -> bool {
+    let Target::Program {
+        limit,
+        ..
+    } = &rule.target
+    else {
+        return true;
+    };
+    let Some(narrowed) = limit else {
+        return true;
+    };
+    return match narrowed {
+        Limit::Port {
+            port,
+        } => port.port == entry.port && port_protocol_matches(port.protocol, entry.protocol),
+        Limit::Address {
+            address,
+        } => address.eq_ignore_ascii_case(entry.remote_address.as_str()),
+    };
+}
+/// What:
+///     `question_allowed` says whether a refusal may open a question for the person.
+/// Why:
+///     Only an outgoing refusal with no answer covering this program,
+///     port and address asks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function questionAllowed(core: ServiceCore, entry: StoppedEntry, now: number, boot: number): boolean
+/// ```
+pub(crate) fn question_allowed(
+    core: &ServiceCore,
+    entry: &StoppedEntry,
+    now_unix_seconds: i64,
+    current_boot_id: u32,
+) -> bool {
+    if entry.direction != wfwc_rule_core::Direction::Outgoing {
+        return false;
+    }
+    let signer: Option<String> = core.signer_for_present(&entry.program);
+    let answers = answers_for_file(
+        core.data.rules.as_slice(),
+        &entry.program,
+        signer.as_deref(),
+        now_unix_seconds,
+        current_boot_id,
+    );
+    for rule in answers {
+        if outgoing_limit_covers(rule, entry) {
+            return false;
+        }
+    }
+    return true;
+}
+/// What:
+///     `port_protocol_matches` compares a stored port protocol with a refused protocol.
+/// Why:
+///     An incoming port answer explains only a refusal on the same protocol.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function portProtocolMatches(stored: PortProtocol, refused: RefusalProtocol): boolean
+/// ```
+pub(crate) fn port_protocol_matches(
+    stored: wfwc_rule_core::PortProtocol,
+    refused: RefusalProtocol,
+) -> bool {
+    return matches!(
+        (stored, refused),
+        (wfwc_rule_core::PortProtocol::Tcp, RefusalProtocol::Tcp)
+            | (wfwc_rule_core::PortProtocol::Udp, RefusalProtocol::Udp)
+    );
+}

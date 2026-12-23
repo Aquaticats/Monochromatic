@@ -21,6 +21,7 @@
 /// ```
 use wfwc_rule_core::{
     PresentFile,
+    Signature,
     WindowsPath,
 };
 
@@ -65,12 +66,18 @@ impl ServiceCore {
     ) -> Option<String> {
         for entry in &self.data.present {
             if entry.path == *path {
-                return entry.signer.clone();
+                return entry
+                    .signer
+                    .company()
+                    .map(|company| return company.to_string());
             }
         }
         for entry in &self.data.signature_cache {
             if entry.path == *path {
-                return entry.signer.clone();
+                return entry
+                    .signer
+                    .company()
+                    .map(|company| return company.to_string());
             }
         }
         return None;
@@ -90,7 +97,7 @@ impl ServiceCore {
         path: &WindowsPath,
         size: u64,
         modified_seconds: i64,
-    ) -> Option<Option<String>> {
+    ) -> Option<Signature> {
         for entry in &self.data.signature_cache {
             if entry.path == *path
                 && entry.size == size
@@ -117,7 +124,7 @@ impl ServiceCore {
         path: &WindowsPath,
         size: u64,
         modified_seconds: i64,
-        signer: Option<String>,
+        signer: Signature,
     ) {
         for entry in &mut self.data.signature_cache {
             if entry.path == *path {
@@ -146,14 +153,18 @@ impl ServiceCore {
     pub fn update_present_file(
         &mut self,
         file: PresentFile,
-    ) {
+    ) -> bool {
         for entry in &mut self.data.present {
             if entry.path == file.path {
+                if *entry == file {
+                    return false;
+                }
                 *entry = file;
-                return;
+                return true;
             }
         }
         self.data.present.push(file);
+        return true;
     }
     /// What:
     ///     `last_folder_check` returns when one root was last checked,

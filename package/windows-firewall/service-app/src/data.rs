@@ -45,6 +45,7 @@ use serde::{
 use wfwc_rule_core::{
     PresentFile,
     Rule,
+    Signature,
     WindowsPath,
     WindowsRule,
 };
@@ -73,7 +74,7 @@ use wfwc_service_messages::{
 /// ```ts
 /// const STATE_FILE_VERSION = 1;
 /// ```
-pub const STATE_FILE_VERSION: u32 = 1;
+pub const STATE_FILE_VERSION: u32 = 2;
 /// What:
 ///     `UNDO_WINDOW_SECONDS` is how long a person's last change may be taken back.
 ///     `i64` matches Unix seconds used by the stored answers.
@@ -199,9 +200,8 @@ pub struct SignatureCacheEntry {
     /// The file's modification time in Unix seconds;
     /// `i64` can name times before 1970.
     pub modified_seconds: i64,
-    /// The valid signing company,
-    /// or `None` when the file was unsigned.
-    pub signer: Option<String>,
+    /// The signature state when the file stamp was read.
+    pub signer: Signature,
 }
 
 /// What:

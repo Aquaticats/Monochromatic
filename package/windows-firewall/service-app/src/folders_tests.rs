@@ -19,6 +19,7 @@ use wfwc_rule_core::{
     Action,
     Expiry,
     Rule,
+    Signature,
     Target,
 };
 
@@ -30,7 +31,12 @@ fn present(
     return PresentFile {
         path: WindowsPath::new(path),
         real_path: WindowsPath::new(path),
-        signer: signer.map(|company| return company.to_string()),
+        signer: match signer {
+            Some(company) => Signature::Signed {
+                company: company.to_string(),
+            },
+            None => Signature::Unchecked,
+        },
     };
 }
 
@@ -105,7 +111,7 @@ fn folder_scan_replaces_under_folder_and_keeps_outside() {
         .iter()
         .find(|f| return f.path == WindowsPath::new(r"C:\Apps\ace.exe"))
         .expect("ace stays");
-    assert_eq!(ace.signer.as_deref(), Some("Contoso"));
+    assert_eq!(ace.signer.company(), Some("Contoso"));
     assert_eq!(
         core.last_folder_check(&WindowsPath::new(r"C:\Apps")),
         Some(50)
@@ -222,7 +228,7 @@ fn signature_is_needed_only_for_potential_update_files() {
 
 /// A file that was looked at and found unsigned does not keep the old company's name.
 #[test]
-fn unsigned_checked_update_does_not_keep_old_signer() {
+fn unsigned_checked_update_keeps_no_old_signer() {
     let mut data: ServiceData = ServiceData::new();
     data.rules.push(program_rule(
         r"C:\App\versions\1.0\app.exe",
@@ -231,12 +237,14 @@ fn unsigned_checked_update_does_not_keep_old_signer() {
     data.present
         .push(present(r"C:\App\versions\1.0\app.exe", Some("Contoso")));
     let mut core: ServiceCore = ServiceCore::new(data);
-    let scanned: Vec<PresentFile> = vec![present(r"C:\App\versions\1.0\app.exe", None)];
-    let checked_unsigned: Vec<WindowsPath> = vec![WindowsPath::new(r"C:\App\versions\1.0\app.exe")];
-    core.apply_program_watch_scan_checked(
+    let scanned: Vec<PresentFile> = vec![PresentFile {
+        path: WindowsPath::new(r"C:\App\versions\1.0\app.exe"),
+        real_path: WindowsPath::new(r"C:\App\versions\1.0\app.exe"),
+        signer: Signature::Unsigned,
+    }];
+    core.apply_program_watch_scan(
         &WindowsPath::new(r"C:\App\versions"),
         scanned.as_slice(),
-        checked_unsigned.as_slice(),
         60,
     );
     let row = core
@@ -245,5 +253,74 @@ fn unsigned_checked_update_does_not_keep_old_signer() {
         .iter()
         .find(|f| return f.path == WindowsPath::new(r"C:\App\versions\1.0\app.exe"))
         .expect("the file is still present");
-    assert_eq!(row.signer, None);
+    assert_eq!(row.signer, Signature::Unsigned);
+}
+
+/// A file not looked at in a folder scan keeps the old signer;
+/// a checked unsigned one does not.
+#[test]
+fn folder_scan_keeps_old_signer_only_when_unchecked() {
+    let mut data: ServiceData = ServiceData::new();
+    data.rules.push(folder_rule(r"C:\Apps"));
+    data.present
+        .push(present(r"C:\Apps\kept.exe", Some("Contoso")));
+    data.present
+        .push(present(r"C:\Apps\unsigned.exe", Some("Contoso")));
+    let mut core: ServiceCore = ServiceCore::new(data);
+    let scanned: Vec<PresentFile> = vec![
+        PresentFile {
+            path: WindowsPath::new(r"C:\Apps\kept.exe"),
+            real_path: WindowsPath::new(r"C:\Apps\kept.exe"),
+            signer: Signature::Unchecked,
+        },
+        PresentFile {
+            path: WindowsPath::new(r"C:\Apps\unsigned.exe"),
+            real_path: WindowsPath::new(r"C:\Apps\unsigned.exe"),
+            signer: Signature::Unsigned,
+        },
+    ];
+    core.apply_folder_scan(&WindowsPath::new(r"C:\Apps"), scanned.as_slice(), 50);
+    let kept = core
+        .data
+        .present
+        .iter()
+        .find(|f| return f.path == WindowsPath::new(r"C:\Apps\kept.exe"))
+        .expect("kept exists");
+    let unsigned = core
+        .data
+        .present
+        .iter()
+        .find(|f| return f.path == WindowsPath::new(r"C:\Apps\unsigned.exe"))
+        .expect("unsigned exists");
+    assert_eq!(kept.signer.company(), Some("Contoso"));
+    assert_eq!(unsigned.signer, Signature::Unsigned);
+}
+
+/// Programs below an unreadable subfolder keep their present rows and rules.
+#[test]
+fn unreadable_subfolder_keeps_known_programs() {
+    let mut data: ServiceData = ServiceData::new();
+    data.rules.push(folder_rule(r"C:\Apps"));
+    data.present.push(present(r"C:\Apps\locked\keep.exe", None));
+    let mut core: ServiceCore = ServiceCore::new(data);
+    let scanned: Vec<PresentFile> = vec![present(r"C:\Apps\free.exe", None)];
+    let unreadable: Vec<WindowsPath> = vec![WindowsPath::new(r"C:\Apps\locked")];
+    core.apply_folder_scan_parts(
+        &WindowsPath::new(r"C:\Apps"),
+        scanned.as_slice(),
+        unreadable.as_slice(),
+        50,
+    );
+    assert!(
+        core.data
+            .present
+            .iter()
+            .any(|f| return f.path == WindowsPath::new(r"C:\Apps\locked\keep.exe"))
+    );
+    assert!(
+        core.data
+            .present
+            .iter()
+            .any(|f| return f.path == WindowsPath::new(r"C:\Apps\free.exe"))
+    );
 }

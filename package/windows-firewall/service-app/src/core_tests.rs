@@ -21,6 +21,7 @@ use wfwc_rule_core::{
     PresentFile,
     ProgramFile,
     Rule,
+    Signature,
     Target,
 };
 /// What:
@@ -99,17 +100,17 @@ fn answers_report_remaining_and_folder_count() {
     data.present.push(PresentFile {
         path: WindowsPath::new(r"C:\Apps\one.exe"),
         real_path: WindowsPath::new(r"C:\Apps\one.exe"),
-        signer: None,
+        signer: Signature::Unchecked,
     });
     data.present.push(PresentFile {
         path: WindowsPath::new(r"C:\Apps\two.exe"),
         real_path: WindowsPath::new(r"C:\Apps\two.exe"),
-        signer: None,
+        signer: Signature::Unchecked,
     });
     data.present.push(PresentFile {
         path: WindowsPath::new(r"C:\Elsewhere\three.exe"),
         real_path: WindowsPath::new(r"C:\Elsewhere\three.exe"),
-        signer: None,
+        signer: Signature::Unchecked,
     });
     let core: ServiceCore = ServiceCore::new(data);
     let view: AnswersView = core.answers_view(100, 3);
@@ -168,15 +169,27 @@ fn non_read_request_on_read_path_is_refused() {
 fn signature_cache_matches_path_size_and_time() {
     let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
     let path: WindowsPath = WindowsPath::new(r"C:\Apps\ace.exe");
-    core.store_signature(&path, 10, 20, Some("Contoso".to_string()));
+    core.store_signature(
+        &path,
+        10,
+        20,
+        Signature::Signed {
+            company: "Contoso".to_string(),
+        },
+    );
     assert_eq!(
         core.cached_signature(&path, 10, 20),
-        Some(Some("Contoso".to_string()))
+        Some(Signature::Signed {
+            company: "Contoso".to_string()
+        })
     );
     assert_eq!(core.cached_signature(&path, 11, 20), None);
     assert_eq!(core.cached_signature(&path, 10, 21), None);
-    core.store_signature(&path, 11, 20, None);
-    assert_eq!(core.cached_signature(&path, 11, 20), Some(None));
+    core.store_signature(&path, 11, 20, Signature::Unsigned);
+    assert_eq!(
+        core.cached_signature(&path, 11, 20),
+        Some(Signature::Unsigned)
+    );
     assert_eq!(core.signer_for_present(&path), None);
 }
 
@@ -199,7 +212,7 @@ fn plan_prepare_and_finish_manage_owned_names() {
     core.data.present.push(PresentFile {
         path: WindowsPath::new(r"C:\Other\gone.exe"),
         real_path: WindowsPath::new(r"C:\Other\gone.exe"),
-        signer: None,
+        signer: Signature::Unchecked,
     });
     core.prepare_plan(&plan);
     assert_eq!(core.data.managed_rule_names, vec!["new", "old"]);

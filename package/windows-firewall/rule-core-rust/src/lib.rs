@@ -159,6 +159,16 @@ pub mod rule;
 /// ```
 pub mod screen;
 /// What:
+///     `pub mod signature` declares the three-case signature state type.
+/// Why:
+///     Present files and the signature cache need the same checked/unchecked distinction.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as signature from './signature.ts';
+/// ```
+pub mod signature;
+/// What:
 ///     `mod store` declares the file `src/store.rs`,
 ///     which reads and atomically writes the versioned JSON rules file.
 /// Why:
@@ -351,6 +361,7 @@ pub use windows_rules::{
     PresentFile,
     RuleChanges,
     RuleConflict,
+    Signature,
     WindowsRule,
     compute_windows_rules,
     plan_changes,
