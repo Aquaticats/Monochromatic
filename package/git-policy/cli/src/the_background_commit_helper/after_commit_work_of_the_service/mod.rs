@@ -90,6 +90,9 @@
 //! - `service_work_drain_deletes_subvolumes.rs`:
 //!   the drain's step that deletes the subvolumes a removal handed over
 //!   and runs the landed sweeps.
+//! - `which_user_namespace_the_service_stands_in.rs`:
+//!   which user namespace the commit service stands in,
+//!   read from the process table it was given.
 //! - `service_work_landed_sweep.rs`:
 //!   the service's own run of one landed sweep and the notices it records.
 //! - `service_work_unreachable_repository_plans.rs`:     
@@ -182,6 +185,10 @@ pub mod service_work_pushes;
 /// a snapshot ahead,
 /// and the automatic upkeep.
 pub mod service_work_worktree_upkeep;
+
+/// Which user namespace the commit service stands in,
+/// read from the process table it was given.
+pub mod which_user_namespace_the_service_stands_in;
 
 /// The service's run of one landed sweep a merge handed over,
 /// and the notices it records for what was removed and what was left.

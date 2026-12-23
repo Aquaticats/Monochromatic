@@ -4611,3 +4611,195 @@ fn a_cut_off_add_returns_the_record_to_the_service_after_a_failed_destroy() {
     assert!(made.worktree.join(".env").is_file());
     remove(&made.root);
 }
+
+/// What:
+///  A repository whose feature branch landed,
+///  a process table holding one process inside the linked worktree,
+///  and the queued landed-sweep record for that merge.
+/// Why:
+///  Every control of the service's user-namespace answer starts from the same state,
+///  where judging as today keeps the worktree and leaves the notice naming the holder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { landed, table, item } = aLandedSweepWithAHolderInTheWorktree(name);
+/// ```
+fn a_landed_sweep_with_a_holder_in_the_worktree(
+    name: &str
+) -> (Landed, PathBuf, crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem) {
+    // What: the repository whose linked worktree holds a landed commit.
+    // Why:  the sweep record names its branch and tip.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const landed = aRepositoryWithAWorktree(name);
+    // ```
+    let landed: Landed = a_repository_with_a_worktree(name);
+    record(landed.common.as_path(), landed.worktree.as_path())
+        .expect("the record of a worktree this program made");
+    // What: the process table with the one process standing in the linked worktree.
+    // Why:  a service that judges the worktree keeps it and names this process.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const table = aTableWithOneProcess(landed, 4242, landed.worktree);
+    // ```
+    let table: PathBuf =
+        a_table_with_one_process(&landed, 4242, Some(landed.worktree.as_path()), 1_000, 100);
+    let before: String = head_of(landed.main.as_path());
+    let registered_before: RegisteredBefore = registrations_now(&landed);
+    git(
+        landed.main.as_path(),
+        &[
+            "merge",
+            "--quiet",
+            "--no-ff",
+            "--message=land the feature",
+            "feature",
+        ],
+    );
+    let after: String = head_of(landed.main.as_path());
+    let tip: String = head_of(landed.worktree.as_path());
+    let record = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedSweepRecord {
+        landed_branch: String::from("main"),
+        before,
+        after,
+        source_root: Some(landed.main.clone()),
+        candidates: vec![crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedCandidate {
+            reference: String::from("refs/heads/feature"),
+            tip,
+        }],
+        registered_before: registered_before.admins(),
+    };
+    let item = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::record_sweep(
+        landed.common.as_path(),
+        &record,
+    )
+    .expect("the landed sweep record and its queued item");
+    return (landed, table, item);
+}
+
+/// What:
+///  A service in another user namespace leaves the landed worktree without looking for its holder,
+///  and its settlement writes the one line saying so.
+/// Why:
+///  The second service issue 7253 found judged worktrees from a sandbox of its own,
+///  where every worktree looked in use;
+///  it must leave the judgment to a service that can see,
+///  while the sweep stays queued for that service.
+#[test]
+fn another_user_namespace_leaves_the_landed_worktree_and_logs_one_line() {
+    let (landed, table, _item) =
+        a_landed_sweep_with_a_holder_in_the_worktree("landed-another-user-namespace");
+    let work: PathBuf = crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(
+        landed.common.as_path(),
+    );
+    let (held, _renewer) =
+        crate::the_background_commit_helper::after_commit_work_of_the_service::service_claim_renewal::held_claims(
+            work.as_path(),
+        );
+    let claimed = crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::claim_all_of(
+        work.as_path(),
+        &[crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::LandedSweep],
+    )
+    .expect("the queued sweep is claimed")
+    .claimed
+    .remove(0);
+    held.hold(&claimed);
+    let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
+        let verdict = crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_landed_sweep::handle_landed_sweep_in_user_namespace(
+            Some(&git_context()),
+            &claimed.item,
+            table.as_path(),
+            crate::the_background_commit_helper::after_commit_work_of_the_service::which_user_namespace_the_service_stands_in::UserNamespaceStanding::Another,
+        );
+        let _ = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
+            crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_settling_with_words::settle_with_the_words(
+                held,
+                work.as_path(),
+                claimed,
+                verdict,
+                "landed sweep",
+            ),
+        );
+    });
+    assert!(landed.worktree.exists(), "the worktree stays for a service that can see");
+    assert_eq!(entries.len(), 1, "the service writes one line: {entries:?}");
+    assert!(
+        entries[0].message.contains("another user namespace"),
+        "the line says why it did not judge the worktree: {}",
+        entries[0].message
+    );
+    let kept: Vec<String> = shown_notices(
+        crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_kept_notices::kept_worktree_notices(
+            landed.common.as_path(),
+        ),
+    );
+    assert!(
+        kept.is_empty(),
+        "no holder was looked for and no kept notice was written: {kept:?}"
+    );
+    remove(landed.root.as_path());
+}
+
+/// What:
+///  A service in the machine's first user namespace judges the landed worktree as today
+///  and keeps it with its holder's notice.
+/// Why:
+///  The check must not change the sweep in the first namespace.
+#[test]
+fn the_first_user_namespace_judges_the_landed_worktree_as_today() {
+    let (landed, table, item) =
+        a_landed_sweep_with_a_holder_in_the_worktree("landed-first-user-namespace");
+    let verdict = crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_landed_sweep::handle_landed_sweep_in_user_namespace(
+        Some(&git_context()),
+        &item,
+        table.as_path(),
+        crate::the_background_commit_helper::after_commit_work_of_the_service::which_user_namespace_the_service_stands_in::UserNamespaceStanding::First,
+    );
+    assert_eq!(verdict, Verdict::Done, "the sweep finished as today");
+    let kept: Vec<String> = shown_notices(
+        crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_kept_notices::kept_worktree_notices(
+            landed.common.as_path(),
+        ),
+    );
+    assert_eq!(kept.len(), 1, "the sweep kept and named the worktree: {kept:?}");
+    assert!(
+        kept[0].contains("process 4242 is working in it"),
+        "the notice names the holder as today: {}",
+        kept[0]
+    );
+    assert!(landed.worktree.exists(), "the held worktree stays");
+    remove(landed.root.as_path());
+}
+
+/// What:
+///  An unreadable user namespace answer counts as the first namespace and judges as today.
+/// Why:
+///  No answer proves another namespace,
+///  so a process table that hides the link must keep the sweep it had before the check.
+#[test]
+fn an_unreadable_user_namespace_answer_judges_the_landed_worktree_as_today() {
+    let (landed, table, item) =
+        a_landed_sweep_with_a_holder_in_the_worktree("landed-unreadable-user-namespace");
+    let verdict = crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_landed_sweep::handle_landed_sweep_in_user_namespace(
+        Some(&git_context()),
+        &item,
+        table.as_path(),
+        crate::the_background_commit_helper::after_commit_work_of_the_service::which_user_namespace_the_service_stands_in::UserNamespaceStanding::Unreadable,
+    );
+    assert_eq!(verdict, Verdict::Done, "the sweep finished as today");
+    let kept: Vec<String> = shown_notices(
+        crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_kept_notices::kept_worktree_notices(
+            landed.common.as_path(),
+        ),
+    );
+    assert_eq!(kept.len(), 1, "the sweep kept and named the worktree: {kept:?}");
+    assert!(
+        kept[0].contains("process 4242 is working in it"),
+        "the notice names the holder as today: {}",
+        kept[0]
+    );
+    assert!(landed.worktree.exists(), "the held worktree stays");
+    remove(landed.root.as_path());
+}

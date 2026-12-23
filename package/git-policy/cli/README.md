@@ -2101,6 +2101,18 @@ wakes the commit service of the repository's common Git directory,
 and returns.
 The service runs the sweep by itself,
 examining each candidate worktree and handing its removal either to the fast destroy or to a worktree-removal record.
+A service in a user namespace other than the machine's first one does not judge whether a landed worktree is in use:
+it logs one line saying so and leaves the worktree and its sweep queued for a service in the first namespace that can see the processes.
+The check reads `/proc/self/ns/user`:
+the link spells the namespace inode,
+and the kernel's `include/uapi/linux/nsfs.h` gives the first namespace's inode as `USER_NS_INIT_INO` (`user:[4026531837]`),
+while `namespaces(7)` says the link's text names a namespace's inode
+and `user_namespaces(7)` gives `/proc/self/uid_map`'s initial-only mapping `0 0 4294967295`.
+An answer that cannot be read counts as the first namespace,
+so the service judges as before.
+A container with a user namespace of its own is another such place:
+a service inside it leaves landed worktrees to a service in the machine's first user namespace,
+even though its own PID namespace shows it every process of the container.
 When no service can be reached the merge prints one line saying the sweep is recorded and not woken,
 and the worktrees stay until a later command wakes a service.
 On your next command the repository names once,
@@ -6502,6 +6514,16 @@ the merge returns as soon as the merge is complete.
 The service runs that sweep by itself:
 every linked worktree whose checked-out branch that merge brought in is examined when
 it is recorded as one this program made,
+and a service in a user namespace other than the machine's first one does not judge whether a landed worktree is in use:
+it logs one line saying so and leaves the worktree and its sweep queued for a service in the first namespace that can see the processes.
+The check reads `/proc/self/ns/user`,
+whose link spells the namespace inode,
+and the kernel's `include/uapi/linux/nsfs.h` gives the first namespace's inode as `USER_NS_INIT_INO` (`user:[4026531837]`),
+while `user_namespaces(7)` gives `/proc/self/uid_map`'s initial-only mapping `0 0 4294967295`.
+An answer that cannot be read counts as the first namespace,
+and a container with a user namespace of its own is another such place:
+a service inside it leaves landed worktrees to a service in the machine's first user namespace,
+even though its own PID namespace shows it every process of the container.
 its branch holds a commit of its own,
 the merge ran in a different worktree,
 no personal lock is present,

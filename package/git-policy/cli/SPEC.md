@@ -4268,6 +4268,18 @@ that each individually listed ignored file matches the one in the worktree the m
 and that the records of its own Git directory are copied,
 and then it records the removal or destroys the subvolume,
 recording a notice for the person's next command.
+A service that stands in another user namespace than the machine's first one does not judge whether a landed worktree is in use:
+it logs one line saying so and leaves the worktree and its sweep queued for a service in the first namespace that can see the processes.
+The check reads `/proc/self/ns/user`:
+the link spells the namespace inode,
+and the kernel's `include/uapi/linux/nsfs.h` gives the first namespace's inode as `USER_NS_INIT_INO` (`user:[4026531837]`),
+while `namespaces(7)` says the link's text names a namespace's inode
+and `user_namespaces(7)` gives `/proc/self/uid_map`'s initial-only mapping `0 0 4294967295`.
+An answer that cannot be read counts as the first namespace,
+so the service judges as before.
+A container with a user namespace of its own is another such place:
+a service inside it leaves landed worktrees to a service in the machine's first user namespace,
+even though its own PID namespace shows it every process of the container.
 Two merges that bring in the same branches at the same tips write one item with the same id,
 and a service killed while holding the item leaves it claimed for the next service to begin again.
 
