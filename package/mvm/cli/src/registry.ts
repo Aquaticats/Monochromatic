@@ -212,14 +212,30 @@ export type WindowsImageSpec = WindowsGuestConfig & {
    */
   readonly integrity: ImageDigest;
   /**
+   Whether a bake adds the repository's dev tools as a layer over the newest
+   plain Windows template instead of installing Windows again.
+   */
+  readonly devToolsLayer?: boolean;
+  /**
    Cached ISO filename under the images folder of the account's cache.
    */
   readonly fileName: string;
+  /**
+   Registry name of the plain image whose template a dev-tools layer stands on,
+   set only for a dev-tools layer image.
+   */
+  readonly plainImageName?: string;
   /**
    Undated template filename of this image, `template-windows.qcow2` for example:
    the name an earlier mvm baked, which counts as the oldest beside dated ones.
    */
   readonly templateFileName: string;
+  /**
+   Whether a dated template name carries the recipe digest before its bake
+   stamp, as a dev-tools layer does so a second bake for the same digest is
+   recognised without booting a guest.
+   */
+  readonly templateNameCarriesDigest?: boolean;
   /**
    Remote URL to download the evaluation ISO from.
    */
@@ -415,9 +431,12 @@ export const IMAGES: Readonly<Record<string, ImageSpec>> = {
       algorithm: 'sha256',
       hex: 'd0ef4502e350e3c6c53c15b1b3020d38a5ded011bf04998e950720ac8579b23d',
     },
+    devToolsLayer: true,
     imageIndex: 1,
+    plainImageName: 'windows-plain',
     shell: 'powershell.exe',
-    templateFileName: 'template-windows.qcow2',
+    templateFileName: 'template-windows-dev-tools.qcow2',
+    templateNameCarriesDigest: true,
     url:
       'https://software-static.download.prss.microsoft.com/dbazure/888969d5-f34g-4e03-ac9d-1f9786c66749/26100.1742.240906-0331.ge_release_svc_refresh_SERVER_EVAL_x64FRE_en-us.iso',
   },
@@ -426,9 +445,56 @@ export const IMAGES: Readonly<Record<string, ImageSpec>> = {
     defaultUser: 'Administrator',
     // WIM image 2 is Server Standard Evaluation with Desktop Experience.
     desktopExperience: true,
+    devToolsLayer: true,
     diskSize: WINDOWS_DESKTOP_DISK_SIZE,
     fileName: 'windows-server-2025-eval.iso',
     // Same evaluation ISO as windows; the cached copy matched this digest on 2026-12-21.
+    integrity: {
+      algorithm: 'sha256',
+      hex: 'd0ef4502e350e3c6c53c15b1b3020d38a5ded011bf04998e950720ac8579b23d',
+    },
+    imageIndex: 2,
+    plainImageName: 'windows-desktop-plain',
+    shell: 'powershell.exe',
+    templateFileName: 'template-windows-desktop-dev-tools.qcow2',
+    templateNameCarriesDigest: true,
+    url:
+      'https://software-static.download.prss.microsoft.com/dbazure/888969d5-f34g-4e03-ac9d-1f9786c66749/26100.1742.240906-0331.ge_release_svc_refresh_SERVER_EVAL_x64FRE_en-us.iso',
+  },
+};
+
+/**
+ The plain Windows images without the dev-tools layer: the templates an earlier
+ mvm baked and the ones a dev-tools layer is built over.
+ 
+ @example
+ ```ts
+ const plain = WINDOWS_PLAIN_IMAGES['windows-plain'];
+ ```
+ */
+export const WINDOWS_PLAIN_IMAGES: Readonly<Record<string, WindowsImageSpec>> = {
+  'windows-plain': {
+    osFamily: 'windows',
+    defaultUser: 'Administrator',
+    fileName: 'windows-server-2025-eval.iso',
+    // The evaluation ISO the dev-tools layer and plain image share.
+    integrity: {
+      algorithm: 'sha256',
+      hex: 'd0ef4502e350e3c6c53c15b1b3020d38a5ded011bf04998e950720ac8579b23d',
+    },
+    imageIndex: 1,
+    shell: 'powershell.exe',
+    templateFileName: 'template-windows.qcow2',
+    url:
+      'https://software-static.download.prss.microsoft.com/dbazure/888969d5-f34g-4e03-ac9d-1f9786c66749/26100.1742.240906-0331.ge_release_svc_refresh_SERVER_EVAL_x64FRE_en-us.iso',
+  },
+  'windows-desktop-plain': {
+    osFamily: 'windows',
+    defaultUser: 'Administrator',
+    // WIM image 2 is Server Standard Evaluation with Desktop Experience.
+    desktopExperience: true,
+    diskSize: WINDOWS_DESKTOP_DISK_SIZE,
+    fileName: 'windows-server-2025-eval.iso',
     integrity: {
       algorithm: 'sha256',
       hex: 'd0ef4502e350e3c6c53c15b1b3020d38a5ded011bf04998e950720ac8579b23d',
@@ -522,7 +588,7 @@ function templateFileNameOf(spec: ImageSpec,): readonly string[] {
  in the data folder this set is read against.
  */
 export const IMAGE_FILE_NAMES_MVM_MADE: ReadonlySet<string> = new Set([
-  ...Object.values(IMAGES,)
+  ...allFixedImages()
     .flatMap(imageFileNamesOf),
   VIRTIO_WIN_FILENAME,
   WINFSP_FILENAME,
@@ -538,9 +604,30 @@ export const IMAGE_FILE_NAMES_MVM_MADE: ReadonlySet<string> = new Set([
  the cache folder and are never moved from the data folder.
  */
 export const TEMPLATE_FILE_NAMES_MVM_BAKES: ReadonlySet<string> = new Set(
-  Object.values(IMAGES,)
+  allFixedImages()
     .flatMap(templateFileNameOf),
 );
+
+/**
+ Every fixed image of this package: the registry entries and the plain Windows
+ entries, which stay out of {@link IMAGES} so an update renews the dev-tools
+ layer without installing Windows again.
+
+ @returns every fixed image specification
+
+ @example
+ ```ts
+ allFixedImages(); // [alpine, fedora, ubuntu, windows, windows-desktop, windows-plain, windows-desktop-plain]
+ ```
+ */
+function allFixedImages(): readonly FixedImageSpec[] {
+  return [
+    ...Object.values(IMAGES,),
+    ...Object.values(WINDOWS_PLAIN_IMAGES,),
+  ].filter(function isFixed(spec,): spec is FixedImageSpec {
+    return spec.osFamily !== 'reactos';
+  },);
+}
 
 //endregion The names mvm itself writes under an images folder
 
@@ -588,6 +675,21 @@ export async function resolveImage(identifier: string,): Promise<ResolvedImage> 
       spec,
     };
   }
+  /**
+   Plain Windows image lookup, for the templates a dev-tools layer stands on.
+   */
+  const plainSpec = Object.hasOwn(
+    WINDOWS_PLAIN_IMAGES,
+    identifier,
+  )
+    ? WINDOWS_PLAIN_IMAGES[identifier]
+    : undefined;
+  if (plainSpec !== undefined) {
+    return {
+      kind: 'registry',
+      spec: plainSpec,
+    };
+  }
 
   /**
    Candidate path for a template a person made, under the data folder's images
@@ -608,8 +710,10 @@ export async function resolveImage(identifier: string,): Promise<ResolvedImage> 
   /**
    Listed in the error message so an unknown identifier shows the valid choices.
    */
-  const available = Object.keys(IMAGES,)
-    .join(', ',);
+  const available = [
+    ...Object.keys(IMAGES,),
+    ...Object.keys(WINDOWS_PLAIN_IMAGES,),
+  ].join(', ',);
   throw new Error(
     `unknown image "${identifier}". Built-in images: ${available}. `
       + `For custom images, place a qcow2 template at ${customPath}`,

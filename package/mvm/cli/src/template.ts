@@ -17,6 +17,10 @@ import type {
 } from './registry.ts';
 import { ensureLinuxTemplate, } from './template-linux.ts';
 import { ensureWindowsTemplate, } from './template-windows.ts';
+import {
+  ensureWindowsDevToolsTemplate,
+  refreshWindowsDevToolsTemplate,
+} from './windows-dev-tools-template.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -78,6 +82,9 @@ export async function ensureTemplate(spec: FixedImageSpec,): Promise<string> {
     dataImagesFolder: DATA_IMAGES_DIR,
   },);
 
+  if ((spec.osFamily === 'windows') && (spec.devToolsLayer === true))
+    return await ensureWindowsDevToolsTemplate({ spec, },);
+
   /**
    Newest cached template of this image, reused when present.
    */
@@ -120,6 +127,9 @@ export async function refreshTemplate(spec: FixedImageSpec,): Promise<string> {
     cacheImagesFolder: IMAGES_DIR,
     dataImagesFolder: DATA_IMAGES_DIR,
   },);
+
+  if ((spec.osFamily === 'windows') && (spec.devToolsLayer === true))
+    return await refreshWindowsDevToolsTemplate({ spec, },);
 
   rl.info(`rebuilding template ${spec.templateFileName} under a new dated name`,);
   /**
