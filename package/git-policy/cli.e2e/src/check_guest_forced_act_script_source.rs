@@ -16,6 +16,19 @@
 //! declaredPathOf({ helper, name });
 //! ```
 
+/// Import this driver's error type.
+/// What:
+///     `CheckGuestForcedActError` is the driver's failure value,
+///     carrying the original error class name and the refusal sentence;
+///     `plain` builds a plain `Error`.
+/// Why:
+///     The script source guards refuse a script that compiles in the guest,
+///     drops its `SKIPPED` refusal or misses a marker grep with a plain-error sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new Error('the forced act\'s scripts no longer unpack the helper\'s archive into the helper\'s folder');
+/// ```
 use crate::check_guest_forced_act_error::CheckGuestForcedActError;
 
 /// The compile word neither arm may run.
