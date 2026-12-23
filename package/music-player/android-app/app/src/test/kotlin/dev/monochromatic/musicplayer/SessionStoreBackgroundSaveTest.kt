@@ -256,19 +256,19 @@ class SessionStoreBackgroundSaveTest {
     fun theServiceSavesTheSessionWhenItsTaskIsRemovedAndWhenItEnds() {
         /** PlaybackService source text. */
         val service: String = playbackServiceSource()
-        /** Index of the task-removal override in the source. */
-        val taskRemoved: Int = service.indexOf("override fun onTaskRemoved")
+        /** Index of the task-removal declaration line itself, never a comment mentioning it. */
+        val taskRemoved: Int = service.indexOf("\n    override fun onTaskRemoved(")
         assertTrue("PlaybackService declares onTaskRemoved", taskRemoved >= 0)
-        /** Source of the task-removal override, ending at the next override. */
+        /** Source from the task-removal declaration to the end of the file. */
         val taskRemovedBody: String = service.substring(taskRemoved)
         assertTrue(
             "onTaskRemoved saves the session before forwarding to the base service",
             taskRemovedBody.indexOf("saveSession()") in 0 until taskRemovedBody.indexOf("super.onTaskRemoved"),
         )
-        /** Index of the service destruction override in the source. */
-        val onDestroy: Int = service.indexOf("override fun onDestroy")
+        /** Index of the service destruction declaration line itself. */
+        val onDestroy: Int = service.indexOf("\n    override fun onDestroy(")
         assertTrue("PlaybackService declares onDestroy", onDestroy >= 0)
-        /** Source of the destruction override. */
+        /** Source from the destruction declaration to the end of the file. */
         val onDestroyBody: String = service.substring(onDestroy)
         assertTrue(
             "onDestroy saves the session before it releases the player",
