@@ -155,8 +155,18 @@ pub mod other_rule;
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export * as paths from './paths.ts';
-/// ```
 pub mod paths;
+/// ```
+/// What:
+///     `pub mod pipe_instance_order` declares the ordering helper for waiting pipe instances.
+/// Why:
+///     The next instance is made before the current one is handed over or closed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as pipe_instance_order from './pipe_instance_order.ts';
+/// ```
+pub mod pipe_instance_order;
 /// What:
 ///     `mod reconcile` declares the file `src/reconcile.rs` with the Windows rule plan.
 /// Why:

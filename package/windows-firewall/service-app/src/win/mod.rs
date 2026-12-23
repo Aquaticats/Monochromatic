@@ -118,6 +118,16 @@ mod pipe_connection;
 /// ```
 mod pipe_io;
 /// What:
+///     `mod pipe_listener` declares the waiting-instance pipe accept loop.
+/// Why:
+///     The listener lives in a sibling file under the repository line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as pipe_listener from './pipe_listener';
+/// ```
+mod pipe_listener;
+/// What:
 ///     `pub mod runtime` declares the runtime event loop.
 /// Why:
 ///     The service and console entry both start it.

@@ -71,6 +71,16 @@ use std::time::{
 };
 
 /// What:
+///     `crate::pipe_instance_order::replace_before_action` creates the next instance before an action.
+/// Why:
+///     The pipe name never goes without a waiting instance on any path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { replaceBeforeAction } from '../pipe_instance_order';
+/// ```
+use crate::pipe_instance_order::replace_before_action;
+/// What:
 ///     `crate::win::pipe_connection::{ TimedPipe, client_has_raised_rights, create_pipe_instance, refused_message, request_allowed_on_channel, send_reply }`
 ///     are the connected-pipe operations used by the listener and worker.
 /// Why:
@@ -157,6 +167,7 @@ use wfwc_service_messages::{
 use windows::Win32::Foundation::{
     CloseHandle,
     HANDLE,
+    WAIT_OBJECT_0,
 };
 /// What:
 ///     `windows::Win32::System::Threading::CreateEventW` creates the listener connect wait event.
@@ -170,6 +181,7 @@ use windows::Win32::Foundation::{
 use windows::Win32::System::Threading::{
     CreateEventW,
     SetEvent,
+    WaitForSingleObject,
 };
 /// What:
 ///     `STOP_EVENT` stores the manual-reset Win32 event that ends pipe listener waits.
@@ -191,7 +203,7 @@ static STOP_EVENT: OnceLock<usize> = OnceLock::new();
 /// ```ts
 /// function ensureStopEvent(): HANDLE
 /// ```
-fn ensure_stop_event() -> HANDLE {
+pub(crate) fn ensure_stop_event() -> HANDLE {
     let raw: usize = *STOP_EVENT.get_or_init(|| {
         let created = unsafe { CreateEventW(None, true, false, None) };
         return match created {
@@ -220,6 +232,16 @@ pub(crate) fn signal_stop() {
     let _ = unsafe { SetEvent(event) };
 }
 
+/// What:
+///     `crate::win::pipe_listener::start_pipe_server` starts the accept loop.
+/// Why:
+///     The listener lives in a sibling file under the repository line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { startPipeServer } from './pipe_listener';
+/// ```
+pub(crate) use crate::win::pipe_listener::start_pipe_server;
 /// What:
 ///     `ChannelKind` names which pipe received a request.
 /// Why:
@@ -305,7 +327,7 @@ pub struct PipeJob {
 /// ```ts
 /// const READ_CHANNEL_SDDL = "D:(A;;0x00120183;;;AU)(A;;GA;;;SY)(A;;GA;;;BA)";
 /// ```
-const READ_CHANNEL_SDDL: &str = "D:(A;;0x00120183;;;AU)(A;;GA;;;SY)(A;;GA;;;BA)";
+pub(crate) const READ_CHANNEL_SDDL: &str = "D:(A;;0x00120183;;;AU)(A;;GA;;;SY)(A;;GA;;;BA)";
 /// What:
 ///     `CHANGE_CHANNEL_SDDL` lets only the system account and administrators open the changing pipe.
 /// Why:
@@ -315,7 +337,7 @@ const READ_CHANNEL_SDDL: &str = "D:(A;;0x00120183;;;AU)(A;;GA;;;SY)(A;;GA;;;BA)"
 /// ```ts
 /// const CHANGE_CHANNEL_SDDL = "D:(A;;GA;;;SY)(A;;GA;;;BA)";
 /// ```
-const CHANGE_CHANNEL_SDDL: &str = "D:(A;;GA;;;SY)(A;;GA;;;BA)";
+pub(crate) const CHANGE_CHANNEL_SDDL: &str = "D:(A;;GA;;;SY)(A;;GA;;;BA)";
 /// What:
 ///     `MAX_ACTIVE_CLIENTS` caps how many client worker threads one channel holds at once.
 /// Why:
@@ -325,7 +347,7 @@ const CHANGE_CHANNEL_SDDL: &str = "D:(A;;GA;;;SY)(A;;GA;;;BA)";
 /// ```ts
 /// const MAX_ACTIVE_CLIENTS = 32;
 /// ```
-const MAX_ACTIVE_CLIENTS: usize = 32;
+pub(crate) const MAX_ACTIVE_CLIENTS: usize = 32;
 /// What:
 ///     `MAX_ACTIVE_CLIENTS_PER_USER` caps one user's connection places.
 /// Why:
@@ -335,104 +357,7 @@ const MAX_ACTIVE_CLIENTS: usize = 32;
 /// ```ts
 /// const MAX_ACTIVE_CLIENTS_PER_USER = 8;
 /// ```
-const MAX_ACTIVE_CLIENTS_PER_USER: usize = 8;
-/// What:
-///     `start_pipe_server` starts the accept loop for one channel on its own thread.
-/// Why:
-///     The runtime loop never blocks on pipe connections.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function startPipeServer(pipeName: string, sddl: string, channel: ChannelKind, sender: Sender<RuntimeEvent>): void
-/// ```
-pub fn start_pipe_server(
-    pipe_name: &'static str,
-    change_channel: bool,
-    sender: Sender<crate::win::runtime::RuntimeEvent>,
-) {
-    let limits = Arc::new(crate::connection_limits::ConnectionLimits::new(
-        MAX_ACTIVE_CLIENTS,
-        MAX_ACTIVE_CLIENTS_PER_USER,
-    ));
-    let _spawned = thread::spawn(move || {
-        let channel: ChannelKind = if change_channel {
-            ChannelKind::Change
-        } else {
-            ChannelKind::Read
-        };
-        let sddl: &str = if change_channel {
-            CHANGE_CHANNEL_SDDL
-        } else {
-            READ_CHANNEL_SDDL
-        };
-        let stop_event: HANDLE = ensure_stop_event();
-        // SAFETY: creates one auto-reset event for listener connects.
-        let connect_event: HANDLE = match unsafe { CreateEventW(None, false, false, None) } {
-            Ok(event) => event,
-            Err(_) => return,
-        };
-        let mut first: bool = true;
-        loop {
-            let handle: HANDLE = match create_pipe_instance(pipe_name, sddl, first) {
-                Ok(handle) => handle,
-                Err(error) => {
-                    if first {
-                        eventlog::error(&format!(
-                            "refusing to serve pipe {pipe_name}: {error}; another program made a pipe of that name first"
-                        ));
-                        return;
-                    }
-                    thread::sleep(Duration::from_millis(20));
-                    continue;
-                }
-            };
-            first = false;
-            let outcome = connect_overlapped_until(handle, connect_event, stop_event);
-            match outcome {
-                Ok(ConnectOutcome::Stopped) => {
-                    // SAFETY: the unconnected instance is owned here and released once.
-                    unsafe {
-                        let _ = CloseHandle(handle);
-                        let _ = CloseHandle(connect_event);
-                    }
-                    return;
-                }
-                Ok(ConnectOutcome::Connected) => {}
-                Err(_) => {
-                    // SAFETY: the unconnected instance is owned here and released once.
-                    unsafe {
-                        let _ = CloseHandle(handle);
-                    }
-                    continue;
-                }
-            }
-            let user_key: String =
-                client_user_key(handle).unwrap_or_else(|| return "unknown".to_string());
-            let Some(slot) = limits.try_acquire(user_key.as_str()) else {
-                // SAFETY: the refused connection is closed at once.
-                unsafe {
-                    let _ = CloseHandle(handle);
-                }
-                continue;
-            };
-            let worker_sender = sender.clone();
-            let moved_handle: SendHandle = SendHandle {
-                handle,
-            };
-            let _worker = thread::spawn(move || {
-                let worker_handle: HANDLE = moved_handle.take();
-                serve_client(worker_handle, channel, worker_sender);
-                // SAFETY: this worker owns the connected pipe handle; drain briefly then close once.
-                drain_before_close(worker_handle, Instant::now() + Duration::from_secs(1));
-                // SAFETY: this worker owns the connected pipe handle and closes it once.
-                unsafe {
-                    let _ = CloseHandle(worker_handle);
-                }
-                drop(slot);
-            });
-        }
-    });
-}
+pub(crate) const MAX_ACTIVE_CLIENTS_PER_USER: usize = 8;
 
 /// What:
 ///     `SendHandle` carries one raw Win32 pipe handle to the worker thread that owns it.
@@ -443,7 +368,7 @@ pub fn start_pipe_server(
 /// ```ts
 /// // A single-owner native handle passed to a worker thread.
 /// ```
-struct SendHandle {
+pub(crate) struct SendHandle {
     /// The one connected pipe handle moved to its worker thread.
     handle: HANDLE,
 }
@@ -467,7 +392,7 @@ impl SendHandle {
     /// ```ts
     /// function take(): HANDLE
     /// ```
-    fn take(self) -> HANDLE {
+    pub(crate) fn take(self) -> HANDLE {
         return self.handle;
     }
 }
@@ -493,7 +418,7 @@ unsafe impl Send for SendHandle {}
 /// ```ts
 /// function serveClient(handle: HANDLE, channel: ChannelKind, sender: Sender<RuntimeEvent>): void
 /// ```
-fn serve_client(
+pub(crate) fn serve_client(
     handle: HANDLE,
     channel: ChannelKind,
     sender: Sender<crate::win::runtime::RuntimeEvent>,
