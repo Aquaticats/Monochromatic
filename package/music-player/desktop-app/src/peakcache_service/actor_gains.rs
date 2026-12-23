@@ -49,31 +49,6 @@ use super::actor_gain_fill_order::copied_startable_sources;
 /// and run bounded fill slices.
 impl ActorState {
     /// What:
-    ///     `pub(super) fn record_measured_gain(&mut self, path, gain)` stores one new measurement in the table.
-    /// Why:
-    ///     A fresh measurement replaces its entry as soon as the cache accepts it,
-    ///     so the next start reads the new level.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// recordMeasuredGain(path: string, gain: number): void { this.gains.record(keyOfPath(path), gain); }
-    /// ```
-    pub(super) fn record_measured_gain(
-        &mut self,
-        path: &Path,
-        gain: f32,
-    ) {
-        // What:     Write the key and gain through the table's single-entry writer.
-        // Why:      Recording by key replaces any earlier gain for the same track.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.gains.record(keyOfPath(path), gain);
-        // ```
-        self.gains.record(key_of_path(path), gain);
-    }
-
-    /// What:
     ///     `pub(super) fn forget_gain(&mut self, path)` drops one track's table entry.
     /// Why:
     ///     A file that was replaced or removed must miss the table instead of answering with a stale gain.
@@ -93,7 +68,7 @@ impl ActorState {
         // ```ts
         // this.gains.remove(keyOfPath(path));
         // ```
-        self.gains.remove(key_of_path(path));
+        self.gain_ranking.forget(&mut self.gains, path);
     }
 
     /// What:
@@ -125,6 +100,7 @@ impl ActorState {
         // ```
         if self.gains.entry_count() > 0 {
             self.gains.clear();
+            self.gain_ranking.restore_after_clear(&mut self.gains);
             // What:     Restore the table's startable key list from the remembered preference.
             // Why:      Clearing the table dropped the list, and the eviction rule still prefers those keys.
             //
@@ -419,23 +395,23 @@ impl ActorState {
         // ```ts
         // const batch: [Uint8Array, number][] = [];
         // ```
-        let mut batch: Vec<(TrackGainKey, f32)> = Vec::new();
         for (index, path) in paths.iter().enumerate() {
             let decision: Option<truepeak_core::Decision> = decisions.get(index).copied().flatten();
             match decision {
-                Some(found) => batch.push((key_of_path(path), found.gain)),
-                None => self.gains.remove(key_of_path(path)),
+                Some(found) => self.gain_ranking.record(
+                    &mut self.gains,
+                    path,
+                    found.gain,
+                    found.kind,
+                    false,
+                ),
+                None => {
+                    let key = key_of_path(path);
+                    if !self.gain_ranking.keeps_missing_decision(key) {
+                        self.gain_ranking.remove_missing(&mut self.gains, key);
+                    }
+                }
             }
-        }
-        // What:     Publish every present decision in one batch write when there is one.
-        // Why:      The sweep's page lookups fill many rows at once without one snapshot per row.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (batch.length) this.gains.recordBatch(batch);
-        // ```
-        if !batch.is_empty() {
-            self.gains.record_batch(&batch);
         }
     }
 

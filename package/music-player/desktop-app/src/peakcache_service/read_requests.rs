@@ -131,8 +131,9 @@ pub(crate) enum Read {
     /// Why:
     /// a launch fills the table from the device's own cache file before a track can start.
     RecordGains {
-        /// Absolute path and linear gain pairs to store.
-        entries: Vec<(PathBuf, f32)>,
+        /// Absolute path,
+        /// linear gain and decision kind triples to store.
+        entries: Vec<(PathBuf, f32, truepeak_core::DecisionKind)>,
         /// One-shot channel answered after every gain is published.
         reply: SyncSender<()>,
     },

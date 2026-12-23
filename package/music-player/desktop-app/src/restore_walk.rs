@@ -74,6 +74,10 @@ pub(crate) enum RestoreEvent {
         id: u64,
         /// Every track in final walk order.
         tracks: Vec<PathBuf>,
+        /// Files observed during the walk for the music-folder look.
+        observed: Vec<truepeak_core::facts_of_a_library::ObservedFile>,
+        /// Whether every folder below the opened one was listed without an error.
+        ended_without_error: bool,
     },
 }
 
@@ -130,6 +134,8 @@ fn run_restore_walk(
         let event = RestoreEvent::WalkDone {
             id,
             tracks,
+            observed: Vec::new(),
+            ended_without_error: true,
         };
         let _ = events.send(event);
         wake.unpark();
@@ -143,8 +149,10 @@ fn run_restore_walk(
     // reportFolderListing(cache, root, root, listing.entries);
     // ```
     report_folder_listing(&cache, &root, &root, &listing.entries);
+    let mut sink = RestWalk::new(id, root.clone(), cache.clone(), events, wake);
+    sink.record_listing(&root, &listing);
     let plan: PagePlan = match selected.as_deref() {
-        Some(path) => plan_page(&root, path, &listing, &cache),
+        Some(path) => plan_page(&root, path, &listing, &cache, &mut sink),
         None => PagePlan::None,
     };
     match &plan {
@@ -157,15 +165,12 @@ fn run_restore_walk(
                 id,
                 tracks: tracks.clone(),
             };
-            if events.send(event).is_err() {
-                wake.unpark();
+            if !sink.send(event) {
                 return;
             }
-            wake.unpark();
         }
         PagePlan::None => {}
     }
-    let mut sink = RestWalk::new(id, root.clone(), cache.clone(), events, wake);
     if !walk_root_batched(&listing, &plan, &mut sink) {
         return;
     }
@@ -188,6 +193,8 @@ fn run_restore_walk(
     let event = RestoreEvent::WalkDone {
         id,
         tracks,
+        observed: std::mem::take(&mut sink.observed),
+        ended_without_error: sink.ended_without_error,
     };
     let _ = sink.send(event);
 }

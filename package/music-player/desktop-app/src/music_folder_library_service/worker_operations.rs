@@ -6,11 +6,6 @@ use super::*;
 /// What:
 /// imports `super::worker::Request` so worker operations can reach the shared types and helpers it names.
 use super::worker::Request;
-/// What:
-/// imports `` so worker operations can reach the shared types and helpers it names.
-use super::worker_paths::{
-    path_below_root,
-};
 
 /// What:
 /// imports `super::service_types::LookIntegration` so worker operations can reach the shared types and helpers it names.
@@ -28,24 +23,16 @@ use truepeak_core::music_folder_library::{
     WriteFailure,
 };
 /// What:
-/// imports `truepeak_core::Decision` so worker operations can reach the shared types and helpers it names.
-use truepeak_core::Decision;
-/// What:
 /// imports `truepeak_core::appended_records::ListeningState` so worker operations can reach the shared types and helpers it names.
 use truepeak_core::appended_records::ListeningState;
 /// What:
 /// imports `` so worker operations can reach the shared types and helpers it names.
 use truepeak_core::facts_of_a_library::{
     FolderLook,
-    LaunchEntry,
-    Level,
     LookReport,
     ObservedFile,
     TakeOverReport,
 };
-/// What:
-/// imports `std::ffi::OsString` so worker operations can reach the shared types and helpers it names.
-use std::ffi::OsString;
 /// What:
 /// imports `` so worker operations can reach the shared types and helpers it names.
 use std::path::{
@@ -94,6 +81,15 @@ impl Worker {
         );
     }
 
+    /// Convert an optional shared write failure into its desktop notice.
+    fn notice_option(
+        &self,
+        failure: Option<WriteFailure>,
+    ) -> Option<FolderWriteFailureNotice> {
+        let notice_failure = failure?;
+        return Some(self.notice(notice_failure));
+    }
+
     /// Convert one shared facts flush result into the desktop result.
     fn facts_result(
         &self,
@@ -101,7 +97,7 @@ impl Worker {
     ) -> FlushResult {
         return FlushResult {
             written: result.written,
-            failure: match result.failure { Some(failure) => Some(self.notice(failure)), None => None },
+            failure: self.notice_option(result.failure),
             kept: result.kept,
         };
     }
@@ -181,8 +177,8 @@ impl Worker {
                 decision,
                 content_id,
             } => {
-                let file = self.observe_for_cache(&file);
-                let record = self.library.record_measurement(&file, decision, content_id);
+                let observed = self.observe_for_cache(&file);
+                let record = self.library.record_measurement(&observed, decision, content_id);
                 let _ = self.events.send(MusicFolderEvent::Measured(Ok(record)));
             }
             Request::TakeOver {
@@ -221,10 +217,7 @@ impl Worker {
                     self.library.write_listening_state(state);
                 let result = ListeningFlushResult {
                     written: shared_result.written,
-                    failure: match shared_result.failure {
-                        Some(failure) => Some(self.notice(failure)),
-                        None => None,
-                    },
+                    failure: self.notice_option(shared_result.failure),
                     kept: shared_result.kept,
                 };
                 let _ = self.events.send(MusicFolderEvent::ListeningWritten(result));

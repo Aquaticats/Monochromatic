@@ -4,21 +4,6 @@
 /// imports `super::*` so worker can reach the shared types and helpers it names.
 use super::*;
 /// What:
-/// imports `super::service_types::LookIntegration` so worker can reach the shared types and helpers it names.
-use super::service_types::LookIntegration;
-/// What:
-/// imports `` so worker can reach the shared types and helpers it names.
-use crate::folder_write_failure::{
-    FolderWriteFailureNotice,
-    folder_write_failure_notice,
-};
-/// What:
-/// imports `` so worker can reach the shared types and helpers it names.
-use truepeak_core::music_folder_library::{
-    self as shared,
-    WriteFailure,
-};
-/// What:
 /// imports `truepeak_core::Decision` so worker can reach the shared types and helpers it names.
 use truepeak_core::Decision;
 /// What:
@@ -28,24 +13,8 @@ use truepeak_core::appended_records::ListeningState;
 /// imports `` so worker can reach the shared types and helpers it names.
 use truepeak_core::facts_of_a_library::{
     FolderLook,
-    LaunchEntry,
-    Level,
-    LookReport,
     ObservedFile,
-    TakeOverReport,
 };
-/// What:
-/// imports `std::ffi::OsString` so worker can reach the shared types and helpers it names.
-use std::ffi::OsString;
-/// What:
-/// imports `` so worker can reach the shared types and helpers it names.
-use std::path::{
-    Path,
-    PathBuf,
-};
-/// What:
-/// imports `std::sync::mpsc` so worker can reach the shared types and helpers it names.
-use std::sync::mpsc;
 
 /// One request the handle sends to its worker thread.
 pub(crate) enum Request {

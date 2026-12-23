@@ -51,6 +51,7 @@ pub(super) fn plan_page(
     selected: &Path,
     root_listing: &FolderListing,
     cache: &CacheHandle,
+    sink: &mut RestWalk,
 ) -> PagePlan {
     let relative: &Path = match selected.strip_prefix(root) {
         Ok(relative) => relative,
@@ -64,7 +65,7 @@ pub(super) fn plan_page(
     if components.next().is_some() {
         let top: PathBuf = root.join(first);
         let mut tracks: Vec<PathBuf> = Vec::new();
-        collect_tree(&top, &mut tracks, cache, root);
+        collect_tree(&top, &mut tracks, cache, root, sink);
         return PagePlan::Folder {
             top,
             tracks,

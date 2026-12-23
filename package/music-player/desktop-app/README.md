@@ -120,6 +120,14 @@ a single watched Source Root and broad codec coverage.
 - Peak cache:
    the rule is to measure and cache on disk and cache in memory aggressively,
    and only evict what doesn't fit.
+   A library also holds the device's own music-folder cache in its hidden `.monochromatic-music-player` folder:
+   opening or restoring a library shows that file's saved list and levels at once,
+   then makes one walk to edit the list in place,
+   send the look to the worker,
+   take over another device's records and flush once.
+   A folder that can be listed only in part keeps the shown tracks of what could not be listed,
+   marks nothing gone and counts what it found;
+   a library without the file opens as before and its one walk's flush creates the hidden folder and file.
    True-peak decisions are kept in an encrypted cache under `config_dir/peak-cache/`,
    sealed by the operating system keystore and by time and Opus locks built from the scan's listings and the content IDs the cache already holds;
    building or renewing a lock opens no music file.
@@ -155,8 +163,10 @@ a single watched Source Root and broad codec coverage.
    The startable message names the current track and one open-page anchor and carries only visible rows;
    a cached page is not looked up again,
    and a scroll adds at most newly visible rows.
-   A new measurement replaces its entry,
-   and a file that was replaced or removed drops it.
+   A new measurement replaces its entry when it ranks at least as high:
+   a whole measurement goes before an estimate,
+   and a level recorded from the music folder stays when the private cache offers only an estimate or no decision.
+   A file that was replaced or removed drops it.
    A locked cache leaves the table empty and never records an unmeasured answer.
    A lookup that finds the cache locked keeps the remembered startable order,
    so the unlock fills the tracks that can start next before the library walk.

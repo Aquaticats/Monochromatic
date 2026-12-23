@@ -29,6 +29,9 @@ mod restore_walk;
 /// Declares the finish methods and late-notice state in the sibling file.
 #[path = "controller_restore_finish.rs"]
 mod restore_finish;
+/// Declares the cached-restore methods in the sibling file.
+#[path = "controller_restore_cached.rs"]
+mod restore_cached;
 /// Re-exports the late-notice wait state kept by the controller between restore polls.
 /// What:
 ///     `RestoreNoticeWait` holds a finished restore's identifier and worker-event receiver.
@@ -66,6 +69,8 @@ use self::restore_walk::{
     spawn_keystore_open,
     spawn_restore_walk,
 };
+/// Re-export the background keystore opener for the cached start.
+pub(crate) use self::restore_walk::spawn_keystore_open as spawn_cached_keystore_open;
 
 /// State of one running restore attempt.
 pub(crate) struct RestoreRun {
@@ -87,6 +92,8 @@ pub(crate) struct RestoreRun {
     pub(crate) keystore_answered: bool,
     /// Whether the first album listing waits for the keystore answer event before it is reported.
     pub(crate) pending_first_album_listed: bool,
+    /// Whether the list came from the music folder file and is already shown.
+    pub(crate) cached_start: bool,
 }
 
 /// Restore methods added to `Controller`.
@@ -189,6 +196,7 @@ impl Controller {
             selected_for_restore: None,
             keystore_answered: false,
             pending_first_album_listed: false,
+            cached_start: false,
         });
     }
 
@@ -252,7 +260,9 @@ impl Controller {
             RestoreEvent::WalkDone {
                 id,
                 tracks,
-            } => self.on_restore_walk_done(id, tracks),
+                observed,
+                ended_without_error,
+            } => self.on_restore_walk_done(id, tracks, observed, ended_without_error),
         }
     }
 
@@ -311,6 +321,13 @@ impl Controller {
         if pending {
             self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FirstAlbumListed));
         }
+        let cached_started: bool = match self.restore_run.as_ref() {
+            Some(run) => run.cached_start,
+            None => false,
+        };
+        if cached_started {
+            self.restore_run = None;
+        }
     }
 
     /// Applies a lock answer that opened the store during listing.
@@ -323,54 +340,6 @@ impl Controller {
             return;
         }
         self.apply_restore_secret(id, true, selected);
-    }
-
-    /// Opens the saved track early from whichever secret answered first.
-    fn apply_restore_secret(
-        &mut self,
-        id: u64,
-        opened: bool,
-        selected: Option<PathBuf>,
-    ) {
-        let already_early: bool = match self.restore_run.as_ref() {
-            Some(run) => run.early,
-            None => false,
-        };
-        let from_plain: bool = match self.restore_run.as_ref() {
-            Some(run) => run.selected_plain.is_some(),
-            None => false,
-        };
-        let resolved: Option<PathBuf> = match selected {
-            Some(path) if opened => {
-                if !from_plain && path.is_relative() {
-                    match self.source_root.as_ref() {
-                        Some(root) => Some(root.join(path)),
-                        None => Some(path),
-                    }
-                } else {
-                    Some(path)
-                }
-            }
-            _ => None,
-        };
-        let position: f64 = match self.restore_run.as_ref() {
-            Some(run) => run.position,
-            None => 0.0,
-        };
-        let early: bool = opened && resolved.is_some();
-        if already_early {
-            return;
-        }
-        if !early {
-            return;
-        }
-        if let Some(run) = self.restore_run.as_mut() {
-            run.early = true;
-            run.selected_for_restore = resolved.clone();
-        }
-        if let Some(path) = resolved {
-            self.load_restored_early(id, path, position);
-        }
     }
 
     /// Loads the saved track at its saved position.

@@ -285,6 +285,9 @@ mod actor_gain_fill_order;
 /// and bounded fill slices on the actor thread.
 #[path = "peakcache_service/actor_gains.rs"]
 mod actor_gains;
+/// Gain-table decision ranking between the music folder and the private cache.
+#[path = "peakcache_service/actor_gain_ranking.rs"]
+mod actor_gain_ranking;
 
 /// Unit tests for the encrypted peak-cache actor.
 #[cfg(test)]

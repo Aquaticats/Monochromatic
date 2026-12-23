@@ -111,8 +111,8 @@ fn seed_cache(
         MusicFolderEvent::LookApplied(Ok(_), _) => {}
         other => panic!("seed look failed: {other:?}"),
     }
-    for (entry, (_, gain)) in observed.iter().zip(relative.iter()) {
-        let Some(gain) = gain else {
+    for (entry, (_, saved_gain)) in observed.iter().zip(relative.iter()) {
+        let Some(gain) = saved_gain else {
             continue;
         };
         library
@@ -504,14 +504,14 @@ fn a_hanging_cache_folder_never_stops_playing_skipping_opening_or_quitting() {
     assert!(controller.playing);
     let (entered_tx, entered_rx) = std::sync::mpsc::channel();
     let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
-    let release_rx = Arc::new(Mutex::new(release_rx));
+    let release_guard = Arc::new(Mutex::new(release_rx));
     controller.music_folder_test_hooks = Some(Arc::new(DesktopTestHooks {
         on_open_read: None,
         before_append: None,
         before_new_file: None,
         on_cache_operation: Some(Box::new(move |_name| {
             let _ = entered_tx.send(());
-            let _ = release_rx.lock().expect("release lock").recv();
+            let _ = release_guard.lock().expect("release lock").recv();
         })),
     }));
     let started = Instant::now();
@@ -747,4 +747,240 @@ fn measure_start_with_5000_tracks_with_and_without_the_file() {
         drop(controller);
         std::thread::sleep(Duration::from_millis(200));
     }
+}
+
+#[test]
+fn a_library_without_a_device_file_gets_its_cache_from_its_one_plain_walk() {
+    let tree = TempTree::new("mf-first-file");
+    let root = tree.path("library");
+    let app = tree.path("app");
+    let home = tree.path("home");
+    std::fs::create_dir_all(&root).expect("library");
+    std::fs::create_dir_all(&home).expect("home");
+    put_fixture(&root.join("a.flac"), "tone.flac");
+    let (mut controller, _updates) = test_controller(&app, &home);
+    crate::folder_listing::reset_listing_counts();
+    controller.handle_command(Command::OpenRoot {
+        root: root.clone(),
+        select: None,
+        play: false,
+    });
+    wait_until(
+        &mut controller,
+        |state| return state.queue.tracks().len() == 1,
+        "the plain opened list",
+    );
+    wait_look_done(&mut controller, 0);
+    let cache_folder = root.join(crate::music_folder_cache::CACHE_FOLDER_NAME);
+    assert!(cache_folder.is_dir(), "the walk's flush created the hidden folder");
+    let snapshot = cache_snapshot(&cache_folder);
+    assert!(
+        snapshot.iter().any(|(name, _, _)| return name.starts_with("facts-")),
+        "the walk's flush created the device facts file"
+    );
+    assert_eq!(crate::folder_listing::listed_folders(), 1, "no second walk was made");
+}
+
+#[test]
+fn a_start_from_the_file_measures_a_new_file_and_not_one_with_a_saved_level() {
+    let tree = TempTree::new("mf-measure-new");
+    let root = tree.path("library");
+    let app = tree.path("app");
+    let home = tree.path("home");
+    std::fs::create_dir_all(&root).expect("library");
+    std::fs::create_dir_all(&home).expect("home");
+    put_fixture(&root.join("a.flac"), "tone.flac");
+    seed_cache(&root, &app, &home, &[("a.flac", Some(0.5))]);
+    put_fixture(&root.join("b.flac"), "tone.flac");
+    let (mut controller, _updates) = test_controller(&app, &home);
+    crate::decode::reset_audio_opens();
+    controller.handle_command(Command::OpenRoot {
+        root: root.clone(),
+        select: None,
+        play: false,
+    });
+    wait_until(
+        &mut controller,
+        |state| return state.queue.tracks().len() == 1,
+        "the saved list",
+    );
+    wait_look_done(&mut controller, 0);
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while crate::decode::audio_opens() == 0 && Instant::now() < deadline {
+        controller.poll_music_folder_events();
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert!(crate::decode::audio_opens() >= 1, "the new file was measured");
+    std::thread::sleep(Duration::from_millis(150));
+    assert_eq!(
+        crate::decode::audio_opens(),
+        1,
+        "the file whose level came from the music folder was not measured again"
+    );
+}
+
+#[test]
+fn an_incomplete_look_keeps_unlisted_tracks_and_their_levels() {
+    let tree = TempTree::new("mf-incomplete-look");
+    let root = tree.path("library");
+    let app = tree.path("app");
+    let home = tree.path("home");
+    std::fs::create_dir_all(&root).expect("library");
+    std::fs::create_dir_all(&home).expect("home");
+    put_fixture(&root.join("a.flac"), "tone.flac");
+    put_fixture(&root.join("b.flac"), "tone.flac");
+    seed_cache(&root, &app, &home, &[("a.flac", Some(0.5)), ("b.flac", Some(0.4))]);
+    let (mut controller, _updates) = test_controller(&app, &home);
+    let gate = Arc::new((Mutex::new(false), std::sync::Condvar::new()));
+    let look_gate = Arc::clone(&gate);
+    controller.music_folder_start.look_gate = Some(Arc::new(move || {
+        let (lock, wake) = &*look_gate;
+        let mut opened = lock.lock().expect("gate lock");
+        while !*opened {
+            opened = wake.wait(opened).expect("gate wait");
+        }
+    }));
+    controller.handle_command(Command::OpenRoot {
+        root: root.clone(),
+        select: None,
+        play: false,
+    });
+    wait_until(
+        &mut controller,
+        |state| return state.queue.tracks().len() == 2,
+        "the saved list",
+    );
+    let id = controller
+        .music_folder_start
+        .look
+        .as_ref()
+        .expect("the look started")
+        .id;
+    controller.handle_look_event(LookEvent::Done {
+        id,
+        root: root.clone(),
+        tracks: vec![root.join("a.flac")],
+        observed: vec![observed_of(&root, "a.flac")],
+        first_album_listed: false,
+        ended_without_error: false,
+    });
+    wait_look_done(&mut controller, 0);
+    assert_eq!(
+        controller.queue.tracks(),
+        &[root.join("a.flac"), root.join("b.flac")],
+        "the track of the folder that could not be listed stayed shown"
+    );
+    assert_eq!(
+        controller.peaks.gain_of_path(&root.join("b.flac")),
+        Some(0.4),
+        "its saved level stayed too"
+    );
+    let (lock, wake) = &*gate;
+    *lock.lock().expect("gate lock") = true;
+    wake.notify_all();
+}
+
+#[test]
+fn a_cached_restore_selects_the_sealed_track_when_the_keystore_answers_and_a_save_before_keeps_it() {
+    crate::session::disposable_session_path();
+    let tree = TempTree::new("mf-sealed-restore");
+    let root = tree.path("library");
+    let app = tree.path("app");
+    let home = tree.path("home");
+    std::fs::create_dir_all(&root).expect("library");
+    std::fs::create_dir_all(&home).expect("home");
+    put_fixture(&root.join("a.flac"), "tone.flac");
+    let saved = root.join("Z Album/track.flac");
+    put_fixture(&saved, "tone.flac");
+    seed_cache(&root, &app, &home, &[("a.flac", Some(0.5)), ("Z Album/track.flac", Some(0.4))]);
+    let cache = CacheHandle::open_at(tree.path("peak-cache"));
+    let sealed = cache
+        .seal_selected(Path::new("Z Album/track.flac"))
+        .expect("the saved track seals");
+    let session = crate::session::Session {
+        source_root: Some(root.clone()),
+        selected: None,
+        selected_sealed: Some(sealed.clone()),
+        position_secs: 0.0,
+        volume: 1.0,
+        playback_mode: PlaybackMode::InOrder,
+        ..crate::session::Session::default()
+    };
+    session.save().expect("the session saves");
+    let updates: Arc<Mutex<Vec<Update>>> = Arc::new(Mutex::new(Vec::new()));
+    let sink = Arc::clone(&updates);
+    let mut controller = Controller::new(
+        Box::new(move |update| {
+            sink.lock().expect("update sink").push(update);
+        }),
+        None,
+        cache,
+    );
+    controller.music_folder_test_paths = Some((app.clone(), home.clone()));
+    controller.handle_command(Command::Restore {
+        root: root.clone(),
+        selected: None,
+        position: 0.0,
+        volume: 1.0,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    wait_until(
+        &mut controller,
+        |state| return state.queue.tracks().len() == 2,
+        "the cached restore list",
+    );
+    controller.save_session();
+    assert_eq!(
+        crate::session::Session::load().selected_sealed,
+        Some(sealed),
+        "a save before the answer kept the stored selection"
+    );
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while controller.queue.current_path().is_none() && Instant::now() < deadline {
+        controller.poll_restore_events();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert_eq!(
+        controller.queue.current_path(),
+        Some(&saved),
+        "the saved track was selected after the keystore answered"
+    );
+    assert!(!controller.playing, "the restored track stays paused");
+}
+
+#[test]
+fn a_blocked_cache_folder_never_stops_opening_or_commands_even_without_a_hidden_folder() {
+    let tree = TempTree::new("mf-blocked-no-hidden");
+    let root = tree.path("library");
+    let app = tree.path("app");
+    let home = tree.path("home");
+    std::fs::create_dir_all(&root).expect("library");
+    std::fs::create_dir_all(&home).expect("home");
+    put_fixture(&root.join("a.flac"), "tone.flac");
+    let (mut controller, _updates) = test_controller(&app, &home);
+    let (entered_tx, entered_rx) = std::sync::mpsc::channel();
+    let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
+    let release_guard = Arc::new(Mutex::new(release_rx));
+    controller.music_folder_test_hooks = Some(Arc::new(DesktopTestHooks {
+        on_open_read: None,
+        before_append: None,
+        before_new_file: None,
+        on_cache_operation: Some(Box::new(move |_name| {
+            let _ = entered_tx.send(());
+            let _ = release_guard.lock().expect("release lock").recv();
+        })),
+    }));
+    let started = Instant::now();
+    controller.handle_command(Command::OpenRoot {
+        root: root.clone(),
+        select: None,
+        play: false,
+    });
+    assert!(started.elapsed() < Duration::from_millis(500), "opening did not wait for the folder");
+    assert!(entered_rx.recv_timeout(Duration::from_secs(2)).is_ok(), "the worker reached the folder");
+    let commands = Instant::now();
+    controller.handle_command(Command::TogglePlay);
+    controller.handle_command(Command::Next);
+    assert!(commands.elapsed() < Duration::from_millis(500), "commands did not wait for the folder");
+    let _ = release_tx;
 }

@@ -186,6 +186,10 @@ struct ScanBatchAnnouncer<'controller> {
     /// The pause after each batch,
     /// which tests lengthen to imitate a slow scan.
     pause: std::time::Duration,
+    /// Files observed during this walk for the music-folder look.
+    observed: Vec<truepeak_core::facts_of_a_library::ObservedFile>,
+    /// Whether every folder below the opened one was listed without an error.
+    ended_without_error: bool,
 }
 
 /// The announcer receives the batches of the walk.
@@ -257,6 +261,23 @@ impl crate::scan_stream::BatchListener for ScanBatchAnnouncer<'_> {
         if !chunks.is_empty() {
             self.controller.peaks.add_page_listing(chunks);
         }
+        for entry in entries {
+            if let Some(path) = crate::music_folder_library_service::path_below_root(self.root, &entry.path) {
+                self.observed.push(truepeak_core::facts_of_a_library::ObservedFile {
+                    path,
+                    size: entry.size,
+                    time_nanos: entry.mtime_ns,
+                });
+            }
+        }
+    }
+
+    /// Record that a folder below the opened one could not be listed.
+    fn on_folder_unreadable(
+        &mut self,
+        _folder: &std::path::Path,
+    ) {
+        self.ended_without_error = false;
     }
 
     /// What:
@@ -371,7 +392,7 @@ impl Controller {
                     None => (None, stored.selected_sealed),
                 }
             }
-            None => (None, None),
+            None => (stored.selected, stored.selected_sealed),
         };
         return Session {
             source_root: self.source_root.clone(),

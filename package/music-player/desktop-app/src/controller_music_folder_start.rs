@@ -10,29 +10,15 @@ impl Controller {
     /// or test paths.
     fn cache_paths(&self) -> Option<(PathBuf, PathBuf)> {
         #[cfg(test)]
-        if let Some(paths) = self.music_folder_test_paths.as_ref() {
-            return Some(paths.clone());
+        {
+            return self.music_folder_test_paths.clone();
         }
-        let app: PathBuf = crate::identity::config_dir()?;
-        #[cfg(test)]
-        let home: PathBuf = crate::test_scratch::scratch_root();
         #[cfg(not(test))]
-        let home: PathBuf = directories::BaseDirs::new()?.home_dir().to_path_buf();
-        return Some((app, home));
-    }
-
-    /// Say whether an open folder lies at or below a hidden cache folder.
-    pub(crate) fn cache_folder_exists(
-        &self,
-        root: &Path,
-    ) -> bool {
-        let Some((_, home)) = self.cache_paths() else {
-            return false;
-        };
-        return match crate::music_folder_cache::cache_folder_for(root, &home) {
-            Ok(cache) => cache.is_dir(),
-            Err(_) => false,
-        };
+        {
+            let app: PathBuf = crate::identity::config_dir()?;
+            let home: PathBuf = directories::BaseDirs::new()?.home_dir().to_path_buf();
+            return Some((app, home));
+        }
     }
 
     /// Build the OpenRequest for one folder.
@@ -69,14 +55,15 @@ impl Controller {
         library: MusicFolderLibrary,
     ) {
         self.music_folder_start.look = None;
+        self.music_folder_start.known_level_paths.clear();
         if let Some(old) = self.music_folder_start.library.take() {
             let _detached = thread::spawn(move || drop(old));
         }
         self.music_folder_start.library = Some(library);
     }
 
-    /// Start a cached restore if the folder has a hidden cache folder;
-    /// otherwise answer false so the old restore path runs.
+    /// Start the restore worker;
+    /// its empty answer without a list leads to the plain opening.
     pub(crate) fn start_restore_with_cache(
         &mut self,
         root: PathBuf,
@@ -85,9 +72,6 @@ impl Controller {
         volume: f32,
         playback_mode: PlaybackMode,
     ) -> bool {
-        if !self.cache_folder_exists(&root) {
-            return false;
-        }
         let Some(request) = self.open_request(&root) else {
             return false;
         };
@@ -106,18 +90,7 @@ impl Controller {
         self.queue.set_display_root(Some(root.clone()));
         self.queue.set_playback_mode(playback_mode);
         self.rewatch_source_root();
-        let (_tx, events) = mpsc::channel();
-        self.restore_run = Some(crate::controller::controller_restore::RestoreRun {
-            id,
-            events,
-            selected_plain: selected.clone(),
-            position,
-            early: false,
-            loaded: false,
-            selected_for_restore: None,
-            keystore_answered: false,
-            pending_first_album_listed: false,
-        });
+        let _ = id;
         let library = self.start_worker(request, thread::current());
         self.replace_worker(library);
         self.music_folder_start.pending_open = Some(PendingOpen {
@@ -132,17 +105,14 @@ impl Controller {
         return true;
     }
 
-    /// Start a cached folder open if the folder has a hidden cache folder;
-    /// otherwise answer false so the old open path runs.
+    /// Start the folder-open worker;
+    /// its empty answer without a list leads to the plain opening.
     pub(crate) fn start_open_root_with_cache(
         &mut self,
         root: &Path,
         select: Option<PathBuf>,
         play: bool,
     ) -> bool {
-        if !self.cache_folder_exists(root) {
-            return false;
-        }
         let Some(request) = self.open_request(root) else {
             return false;
         };
@@ -177,6 +147,7 @@ impl Controller {
         select: Option<PathBuf>,
         play: bool,
     ) {
+        self.music_folder_start.known_level_paths.clear();
         self.scan_root_into_queue(root);
         self.emit(Update::Library(self.queue.tracks().to_vec()));
         self.emit(Update::Queue(self.queue.display_paths()));
@@ -255,8 +226,8 @@ impl Controller {
                 error,
                 ..
             } => {
-                if let Some(error) = error {
-                    tracing::warn!(?error, "taking over another device's facts failed");
+                if let Some(takeover_error) = error {
+                    tracing::warn!(?takeover_error, "taking over another device's facts failed");
                 }
             }
             MusicFolderEvent::Flushed {
@@ -265,8 +236,8 @@ impl Controller {
             } => {
                 self.log_flush_failure(&result);
                 let root: Option<PathBuf> = self.source_root.clone();
-                if let Some(root) = root {
-                    self.remember_levels(&root, &levels);
+                if let Some(flush_root) = root {
+                    self.remember_levels(&flush_root, &levels);
                 }
             }
             MusicFolderEvent::ListeningWritten(_) => {}
@@ -301,7 +272,10 @@ impl Controller {
                 playback_mode,
             } => {
                 self.restore_run = None;
-                self.install_cached_restore(&pending.root, &answer, selected, position, volume, playback_mode);
+                self.install_cached_restore(&pending.root, &answer, selected.clone(), position, volume, playback_mode);
+                if selected.is_none() {
+                    self.start_cached_restore_wait(&pending.root, None, position);
+                }
             }
             PendingOpenKind::OpenRoot {
                 select,

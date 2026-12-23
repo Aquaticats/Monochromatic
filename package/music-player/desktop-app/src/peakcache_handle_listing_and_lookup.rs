@@ -287,7 +287,7 @@ impl CacheHandle {
     /// and waiting for the barrier guarantees the start reads them.
     pub(crate) fn record_gains(
         &self,
-        gains: &[(PathBuf, f32)],
+        gains: &[(PathBuf, f32, truepeak_core::DecisionKind)],
     ) {
         if gains.is_empty() {
             return;

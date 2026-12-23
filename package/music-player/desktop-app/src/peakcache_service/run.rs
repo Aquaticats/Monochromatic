@@ -165,8 +165,8 @@ pub(super) fn run(
                     entries,
                     reply,
                 } => {
-                    for (path, gain) in &entries {
-                        actor.record_measured_gain(path, *gain);
+                    for (path, gain, kind) in &entries {
+                        actor.record_music_folder_gain(path, *gain, *kind);
                     }
                     let _ = reply.send(());
                 }

@@ -192,4 +192,7 @@ pub(crate) struct SweepJob {
     /// The number the coalescer gave a refresh sweep,
     /// sent back when it ends so the follow-up can start.
     pub(crate) refresh_id: Option<u64>,
+    /// Paths that already carry a usable level from the music folder,
+    /// so the sweep never measures them again.
+    pub(crate) known_level_paths: HashSet<PathBuf>,
 }

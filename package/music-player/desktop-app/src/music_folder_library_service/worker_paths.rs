@@ -164,8 +164,8 @@ impl Worker {
     ) -> Vec<(Vec<u8>, Level)> {
         let mut out: Vec<(Vec<u8>, Level)> = Vec::new();
         for (path, level) in levels {
-            if let Some(path) = self.to_opened_path(&path) {
-                out.push((path, level));
+            if let Some(opened_path) = self.to_opened_path(&path) {
+                out.push((opened_path, level));
             }
         }
         return out;

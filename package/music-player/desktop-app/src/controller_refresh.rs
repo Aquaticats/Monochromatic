@@ -281,6 +281,8 @@ impl Controller {
         &mut self,
         change: Change,
     ) {
+        self.music_folder_start.rescan_generation =
+            self.music_folder_start.rescan_generation.wrapping_add(1);
         // What:     `let Change::Paths(dirty) = change else { ...; return; };` is a `let ... else`. It matches `change` against
         //           the `Paths` case of the enum and, when it fits, names the set inside it `dirty`; when `change` is
         //           `Everything` the `else` block runs and must leave the function.
@@ -555,6 +557,8 @@ impl Controller {
     /// rescanEverything(): void { const fresh = expandPaths([root]); if (equal(fresh, tracks)) { refreshAll(); return; } setTracks(fresh); settle(); sweepAll(); }
     /// ```
     pub(crate) fn rescan_everything(&mut self) {
+        self.music_folder_start.rescan_generation =
+            self.music_folder_start.rescan_generation.wrapping_add(1);
         // What:     `let Some(root) = self.source_root.clone() else { ...; return; };` is the same `let ... else` as in
         //           `handle_source_changed`: it copies the optional root and leaves when there is none.
         // Why:      Without an opened folder there is nothing to walk.
@@ -1198,6 +1202,7 @@ impl Controller {
                 announce,
                 pages: Vec::new(),
                 refresh_id: Some(current.id),
+                known_level_paths: self.music_folder_start.known_level_paths.clone(),
             });
         }
     }
