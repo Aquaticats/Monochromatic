@@ -6,7 +6,9 @@
 //! Listing 4313 images took 209 s here (measured 2026-11-07),
 //! so every call has its own deadline and a call that passes it is an error,
 //! never a wait without end.
-//! Nothing here forces a removal and nothing here runs as root.
+//! Nothing here forces an image or volume removal and nothing here runs as root;
+//! a Buildah working container is removed with `podman rm --force` after a check that no build of this account runs,
+//! because a leftover can stay mounted after its build ended.
 //! The three refusals the first run met (2026-11-08,
 //! `~/temp/agent/lean/first-podman.out`) are answered here:
 //! the container list asks for the external Buildah working containers,
@@ -32,9 +34,11 @@ use crate::bounded_run::{
 };
 /// The cleanup's interface and records.
 use crate::lean_podman_cleanup::{
+    Container,
     Image,
     PodmanApi,
     Volume,
+    builds_running,
 };
 /// Timestamps with an offset.
 use crate::time_text::parse_rfc3339_millis;
@@ -139,13 +143,17 @@ pub const NOT_AN_IMAGE: [&str; 2] = ["no such image", "no such object"];
 /// which a plain `podman ps --all` does not list (measured 2026-11-08,
 /// buildah 1.45.1 and podman 6.1.3,
 /// in a throwaway storage root).
+/// `--format json` carries the image id,
+/// creation time,
+/// state and command of every row,
+/// which tell a working container from a Podman-made one.
 pub const CONTAINER_LIST_ARGUMENTS: [&str; 6] = [
     "ps",
     "--all",
     "--external",
     "--no-trunc",
     "--format",
-    "{{.ImageID}}",
+    "json",
 ];
 
 /// Real Podman.
@@ -157,7 +165,14 @@ pub const CONTAINER_LIST_ARGUMENTS: [&str; 6] = [
 pub struct RealPodman {
     /// The `podman` program to run.
     program: std::path::PathBuf,
+    /// Where the running-build question reads processes.
+    proc_root: std::path::PathBuf,
 }
+
+/// Reads Podman's container JSON rows.
+mod parse_containers;
+/// Re-exports the container-list parser.
+pub use self::parse_containers::parse_containers;
 
 /// Real Podman as this account installs it.
 impl RealPodman {
@@ -173,6 +188,28 @@ impl RealPodman {
     pub fn running(program: &std::path::Path) -> RealPodman {
         return RealPodman {
             program: program.to_path_buf(),
+            proc_root: std::path::PathBuf::from("/proc"),
+        };
+    }
+
+    /// What:
+    /// `pub fn running_with_proc_root(program: &Path, proc_root: &Path) -> RealPodman` is the reader with a chosen procfs for the
+    /// running-build question.
+    /// Why:
+    /// A control must not read this machine's processes,
+    /// so it gives the reader a procfs it wrote.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const runningWithProcRoot = (program: string, procRoot: string): RealPodman => ({ program, procRoot });
+    /// ```
+    pub fn running_with_proc_root(
+        program: &std::path::Path,
+        proc_root: &std::path::Path,
+    ) -> RealPodman {
+        return RealPodman {
+            program: program.to_path_buf(),
+            proc_root: proc_root.to_path_buf(),
         };
     }
 }
@@ -326,18 +363,23 @@ impl PodmanApi for RealPodman {
         )?);
     }
 
-    /// Lists the image id of every container in any state,
+    /// Lists every container in any state,
     /// the Buildah working ones included.
-    fn container_image_ids(&self) -> Result<Vec<String>, String> {
-        let text: String = run(&self.program, &CONTAINER_LIST_ARGUMENTS, LIST_LIMIT)?;
-        let mut ids: Vec<String> = Vec::new();
-        for line in text.lines() {
-            let id: String = line.trim().chars().take(12).collect();
-            if !id.is_empty() {
-                ids.push(id);
-            }
-        }
-        return Ok(ids);
+    fn containers(&self) -> Result<Vec<Container>, String> {
+        return parse_containers(&run(&self.program, &CONTAINER_LIST_ARGUMENTS, LIST_LIMIT)?);
+    }
+
+    /// Whether a build of this account is running now,
+    /// read from the procfs at `proc_root`.
+    fn builds_running(
+        &self,
+        deadline: &crate::lean_identity::Deadline,
+    ) -> Result<bool, String> {
+        return builds_running(
+            &self.proc_root,
+            rustix::process::geteuid().as_raw(),
+            deadline,
+        );
     }
 
     /// Lists the volumes no container uses.
@@ -395,9 +437,14 @@ impl PodmanApi for RealPodman {
                 // ```ts
                 // if (NOT_AN_IMAGE.test(said)) return undefined;
                 // ```
-                if NOT_AN_IMAGE.iter().any(|word| {
-                    return said.contains(word);
-                }) {
+                let mut not_an_image: bool = false;
+                for word in NOT_AN_IMAGE {
+                    if said.contains(word) {
+                        not_an_image = true;
+                        break;
+                    }
+                }
+                if not_an_image {
                     return Ok(None);
                 }
                 return Err(said);
@@ -436,6 +483,19 @@ impl PodmanApi for RealPodman {
         name: &str,
     ) -> Result<(), String> {
         run(&self.program, &["volume", "rm", name], REMOVE_LIMIT)?;
+        return Ok(());
+    }
+
+    /// Removes a Buildah working container with `podman rm --force`.
+    /// Why:
+    /// A leftover can stay mounted after its build ended,
+    /// and Podman's plain `rm` refuses a mounted container;
+    /// the running-build check before it is what keeps a running build's container.
+    fn remove_container(
+        &self,
+        id: &str,
+    ) -> Result<(), String> {
+        run(&self.program, &["rm", "--force", id], REMOVE_LIMIT)?;
         return Ok(());
     }
 }

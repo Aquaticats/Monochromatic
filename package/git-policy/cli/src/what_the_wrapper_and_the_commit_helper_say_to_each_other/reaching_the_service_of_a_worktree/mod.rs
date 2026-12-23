@@ -22,6 +22,10 @@
 //! - `service_files_of_a_stopped_instance_note_beside_socket.rs`:
 //!   the note an instance's service leaves beside its address,
 //!   and the two functions that write it.
+//! - `session_runtime_directory_and_bus_address.rs`:
+//!   the one place this crate reads this session's runtime directory and its session-bus address,
+//!   which a build made for tests takes from what a control handed in and never from the environment
+//!   the test process inherited.
 //! - `service_host_of_a_worktree.rs`:
 //!   what one command knows about a worktree's service:
 //!   its folders,
@@ -29,10 +33,6 @@
 //!   its address,
 //!   its journal and the program that serves it,
 //!   and the folder of the home that stands in for a session's runtime directory.
-//! - `session_runtime_directory_and_bus_address.rs`:
-//!   the one place this crate reads this session's runtime directory and its session-bus address,
-//!   which a build made for tests takes from what a control handed in and never from the environment
-//!   the test process inherited.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -62,4 +62,7 @@ pants --no-pantsd run //:node -- \
 ```
 
 The command prints the written video path and picture count to standard error.
+Where it ends with "Permission denied",
+an AppArmor profile keeps `ffmpeg` out of the repository;
+[one local rule](../../../doc/troubleshooting/apparmor-ffmpeg-profiles-cannot-use-files-of-the-repository.md) allows it.
 SIGINT stops the run and cleans up the guest.

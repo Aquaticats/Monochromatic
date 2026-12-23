@@ -23428,6 +23428,14 @@ One commit service runs per worktree,
 and its address is made from the runtime directory (`XDG_RUNTIME_DIR`) and the instance name of the worktree
 (`src/what_the_wrapper_and_the_commit_helper_say_to_each_other/finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing/service_address_of_a_worktree.rs`):
 
+- A session that names a runtime directory uses it as it is,
+  and a session that names none uses the account's standard folder `/run/user/<uid>` when it is a directory of
+  this account with no permission bit for group or others,
+  and otherwise gets `.run` under the home (`FALLBACK_FOLDER` and `runtime_directory` in
+  `service_host_of_a_worktree.rs`).
+  A command running without `XDG_RUNTIME_DIR` in a sandbox therefore reaches the service a login session
+  already started in the standard folder,
+  instead of starting a second service under the home (issue 7253).
 - A runtime directory whose socket path fits one socket address keeps the socket file:
   `<runtime directory>/monochromatic-git-policy-cli/<instance>.sock`.
   One socket address carries 107 bytes of name (`sun_path` less the zero that ends the name),
@@ -23521,7 +23529,9 @@ including in [disposable repositories under a long worktree path][test-holders].
 A commit on a machine where no service answers and none can be started
 changes nothing and ends with exit `1` and a plain message.
 What that message names is the one fact this command established.
-A session that names no runtime directory gets one of its own under the home
+A session that names no runtime directory uses the account's standard folder `/run/user/<uid>` when it is a
+folder of this account closed to others,
+and otherwise gets one of its own under the home
 (`FALLBACK_FOLDER` in `service_host_of_a_worktree.rs`),
 so it starts a service as any other session does,
 and a session with no service manager of its own is no different from one that has it.

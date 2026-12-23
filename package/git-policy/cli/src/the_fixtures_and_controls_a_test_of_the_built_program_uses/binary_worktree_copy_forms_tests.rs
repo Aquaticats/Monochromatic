@@ -53,8 +53,25 @@ const RULES_FILE: &str = ".cache/forbidden-strings.rules.txt";
 /// The text the copy line of a successful add starts with.
 const COPIED: &str = "monochromatic-git-policy-cli: copied ";
 
+/// The words of the line the wrapper writes when an add takes longer than it takes on an idle drive.
+const STILL_RUNNING: &str = " is still running after ";
+
 /// Git's status for a usage error.
 const USAGE_ERROR_STATUS: i32 = 129;
+
+/// The first line of what the wrapper wrote that reports no wait,
+/// or nothing when every line does.
+/// Why:
+///  On a busy drive the wrapper says that the add is still running before it writes its copy line,
+///  and these controls are about what else stands there.
+fn first_line_that_reports_no_wait(written: &str) -> &str {
+    for line in written.lines() {
+        if !line.contains(STILL_RUNNING) {
+            return line;
+        }
+    }
+    return "";
+}
 
 /// An add that succeeded and copied the rules file into the worktree at `destination` (relative to the fixture root).
 fn assert_copied(
@@ -64,7 +81,7 @@ fn assert_copied(
 ) {
     assert_eq!(observed.code, Some(0), "{}", stderr_of(observed));
     assert!(
-        stderr_of(observed).starts_with(COPIED),
+        first_line_that_reports_no_wait(stderr_of(observed).as_str()).starts_with(COPIED),
         "{}",
         stderr_of(observed)
     );
