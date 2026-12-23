@@ -122,64 +122,87 @@ each open to the owner's veto:
 
 ## The warning for a folder that cannot be written
 
-Both apps show it when a folder is opened and the first write there fails.
-The library opens and plays all the same;
-the warning stands beside it and holds nothing up.
+Both apps show it when a folder is opened and the first write there fails,
+and Android also for its media library.
 
-It names the folder,
-the cause as far as the system tells it,
-what follows,
-and the way out,
-each in plain words:
+A folder that cannot be written is no fault.
+The owner,
+on a draft that explained how to change it:
+"not good enough.
+Sometimes this is intentional.
+Sometimes the user just really want this to be an Android media store player.
+Sometimes the user is playing a CD.
+Sometimes the user is playing a read only shared dir."
+So the warning says what is different and gives no advice.
+It calls nothing wrong,
+and asks for nothing to be changed.
 
-- What follows:
+It has three parts:
+
+- Everything plays as usual.
+- What is different here:
   the app keeps levels,
   the track list and the last position in its own folder on this device,
-  encrypted;
-  other devices do not get them;
+  encrypted,
+  and not beside the music.
+  So other devices do not get them,
   and when the system's keystore does not answer,
-  the levels come only after the folder has been listed.
-- The way out,
-  by the cause:
-  on Android,
-  choose the folder again and allow changes,
-  when only reading was allowed;
-  a disk or share that is mounted read-only,
-  or a folder that belongs to someone else,
-  has to be changed outside the app;
-  a full disk needs room.
+  levels can come a little later after a launch.
+- **Learn more**,
+  and a button that closes it.
+
+The first words fit the place,
+because the same sentence does not suit all of them:
+
+- Android's media library:
+  the app uses the phone's media library,
+  which has no folder of its own for this.
+  Playing from it is a full way to use the app and not a lesser one.
+- A disc:
+  it cannot be changed by anyone.
+  The app knows a disc again when it comes back,
+  so its levels are there the next time.
+- A shared folder,
+  a disk mounted read-only,
+  a folder of someone else,
+  or a folder for which only reading was allowed:
+  it can be read and not changed.
+
+It comes once for a place:
+once for the media library,
+once for the disc drive and not for each disc,
+once for a folder.
+Closing it is enough;
+nothing has to be ticked.
+What was closed is remembered without a readable folder name.
+Settings states it in one line for as long as it is true,
+with the same link and without a warning sign.
+
+Two cases are faults and get a message of their own,
+which does say what helps:
+a folder that could be written before and no longer can,
+and a disk that is full.
 
 **Learn more** opens a page of this repository on GitHub,
 written for people who use the player and not for its developers.
 It says what is kept where,
 who can read it,
-what is lost when the folder cannot be written,
-and how to change that on each system.
-The page has to be in the release its app links to.
+and what is different when the music cannot be changed,
+for each of the places named here.
+How to let the app write,
+for those who want that,
+stands at its end.
+The link names the release the app was built as (`music-player-v<version>`),
+as the release notes do,
+so the page fits the app somebody has,
+and the page has to be in that release.
 
-Taken by the session,
-open to the owner's veto:
-
-- It appears when somebody opens such a folder,
-  not at each later launch with the same folder;
-  if the folder was writable before and no longer is,
-  it appears again.
-- Settings keeps one line about it for as long as it is true,
-  with the same link.
-- Android's media library counts as a folder that cannot be written,
-  and warns the same way:
-  when somebody lets the app use it,
-  and once for people who already do.
-  It is not read-only in every sense:
-  [Android's guide](https://developer.android.com/training/data-storage/shared/media)
-  lets an app add media files of its own,
-  and change those of others with the user's consent.
-  But it has no folder that is the library,
-  so there is no place for the cache beside the music.
-  The way out there is a button that chooses the music folder.
-- The link names the release the app was built as (`music-player-v<version>`),
-  as the release notes do,
-  so the page fits the app somebody has.
+Android's media library is not read-only in every sense:
+[Android's guide](https://developer.android.com/training/data-storage/shared/media)
+lets an app add media files of its own,
+and change those of others with the user's consent.
+But it has no folder that is the library,
+so there is no place for the cache beside the music.
 
 How it looks is shown to the owner in pictures from the running apps before it is settled.
 
