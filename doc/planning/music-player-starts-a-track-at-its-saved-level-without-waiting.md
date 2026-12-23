@@ -4,7 +4,10 @@ Status:
 confirmed by the owner on 2026-12-22 ("Yes,
 build it,
 and smooth out the level change so it's max 1dB/s"),
-being built.
+built,
+and on `main` since `53264c81116` (2026-12-23).
+No release carries it yet,
+and it has not run on a phone yet.
 It covers problem 3 of the music player review of 2026-12-18
 (`Music player review.html`,
 rechecked on 2026-12-22):
@@ -40,7 +43,7 @@ An older decision stands:
 on a cache miss the measured gain is applied mid-song when it lands
 (`doc/handover/music-player-android-port.md:1133`).
 
-## What happens today
+## What happened before
 
 Android:
 
