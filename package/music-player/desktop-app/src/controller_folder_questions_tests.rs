@@ -297,3 +297,68 @@ fn the_engine_answers_and_quits_while_a_rescan_and_a_refresh_wait() {
     drop(engine);
     assert!(started.elapsed() < PROMPT, "quitting waited for the drive");
 }
+
+#[test]
+fn a_refresh_sweep_reads_the_listings_off_the_controllers_thread() {
+    let mut rig = Rig::new("hung-listings");
+    let drive = HungDrive::hang(&rig.tree.root);
+    let started = Instant::now();
+    rig.controller.request_refresh(crate::refresh_coalescer::Work::Everything);
+    assert!(started.elapsed() < PROMPT, "starting a sweep waited for the drive");
+    let deadline = Instant::now() + PROMPT;
+    while drive.listing_reads() == 0 {
+        assert!(Instant::now() < deadline, "the sweep did not reach the drive");
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    rig.send(Command::Pause);
+    assert!(!rig.controller.playing);
+}
+
+#[test]
+fn a_sweeps_failed_files_are_reported_without_asking_the_drive() {
+    let mut rig = Rig::new("failed-versions");
+    let generation = rig.controller.analysis_generation;
+    crate::peakcache::reset_fingerprint_calls();
+    rig.send(Command::SweepReport(crate::sweep_report::SweepReport::Unreadable {
+        generation,
+        versions: vec![Some(7)],
+        files: vec![rig.tree.path("a2.flac")],
+    }));
+    assert_eq!(crate::peakcache::fingerprint_calls(), 0);
+    let updates = rig.updates.lock().expect("the sink is not poisoned");
+    assert!(updates.iter().any(|update| return matches!(update, Update::Unplayable(_))));
+}
+
+#[test]
+fn a_file_replaced_while_it_was_measured_carries_no_version() {
+    let tree = TempTree::new("replaced-while-measured");
+    let track = tree.path("a1.flac");
+    put(&track);
+    let replaced = track.clone();
+    // Runs on the measuring thread between the measurement and its result.
+    let replace: crate::sweep_report::MeasureNotify = Arc::new(move |_path, _stamp, _decision| {
+        std::fs::write(&replaced, b"other content").expect("the file is replaced");
+    });
+    let pending = crate::peak_swap::prepare_track_gain(
+        &track,
+        &CacheHandle::open_degraded(),
+        1,
+        std::thread::current(),
+        Arc::new(AtomicBool::new(false)),
+        Some(replace),
+    );
+    let deadline = Instant::now() + PROMPT;
+    loop {
+        match pending.try_result() {
+            crate::peak_swap::PendingPeakStatus::Ready(result) => {
+                assert_eq!(result.fingerprint, None);
+                return;
+            }
+            crate::peak_swap::PendingPeakStatus::Closed => panic!("the measurement gave no result"),
+            crate::peak_swap::PendingPeakStatus::Pending => {
+                assert!(Instant::now() < deadline, "the measurement did not end");
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        }
+    }
+}

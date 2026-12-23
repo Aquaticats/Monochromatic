@@ -209,6 +209,11 @@ impl CacheHandle {
         paths: &[PathBuf],
     ) {
         // Read here, on the caller's thread, which may wait for the drive; the actor may not.
+        // A test's stand-in for a drive that does not answer.
+        #[cfg(test)]
+        if let Some(folder) = paths.first().and_then(|path| return path.parent()) {
+            crate::folder_question::hung_drive::wait_for_listing(folder);
+        }
         let mut listed = Vec::with_capacity(paths.len());
         for path in paths {
             listed.push((path.clone(), crate::peakcache::listed_from_path(path)));
