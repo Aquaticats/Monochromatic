@@ -421,6 +421,73 @@ fn an_unreadable_subvolume_flag_does_not_guess_a_snapshot() {
     );
 }
 
+/// A system reason that already ends a sentence receives no second period.
+#[test]
+fn a_system_reason_that_already_ends_a_sentence_gets_no_second_period() {
+    let mut facts = facts_with(WriteFailureErrorKind::Other, false);
+    facts.system_reason = String::from("Denied.");
+    assert_notice(
+        &facts,
+        FolderWriteFailureSituation::AnythingElse,
+        "The app can't add files to this folder.\nTrack levels and your place stay in this app,\non this device.\nThe system's reason:\nDenied.",
+    );
+}
+
+/// The one-call function gathers a vanished folder's facts and returns the fallback with the system reason.
+#[test]
+fn the_one_call_function_gathers_and_decides() {
+    // What:     A disposable path under the test build directory that no test creates.
+    // Why:      the call must not touch the real home folder or a real library.
+    //
+    // In TS you'd write (pseudocode):
+    // const folder = path.join(scratchRoot(), "one-call-folder-that-vanished");
+    let folder = crate::test_scratch::scratch_root().join("one-call-folder-that-vanished");
+    // What:     A real permission-denied OS error.
+    // Why:      the fallback text must fill in the system's own reason.
+    //
+    // In TS you'd write (pseudocode):
+    // const error = Object.assign(new Error("Permission denied"), { errno: 13 });
+    let error = std::io::Error::from_raw_os_error(13);
+    // What:     `folder_write_failure_notice` gathers and decides in one call.
+    // Why:      this is the entry point the future notice caller will use.
+    //
+    // In TS you'd write (pseudocode):
+    // const notice = folderWriteFailureNotice(folder, error, false);
+    let notice = folder_write_failure_notice(&folder, &error, false);
+    assert_eq!(notice.situation, FolderWriteFailureSituation::AnythingElse);
+    assert!(
+        notice.text.ends_with("The system's reason:\nPermission denied."),
+        "the notice ends with the system reason; got {:?}",
+        notice.text
+    );
+}
+
+/// Malformed mountinfo lines are skipped while valid lines still parse.
+#[test]
+fn malformed_mountinfo_lines_are_skipped() {
+    // What:     Stand-in lines that are too short, lack `-`, lack the three fields after it,
+    //           and carry a bad device pair or nonnumeric device number.
+    // Why:      a malformed line must not panic or invent a mount.
+    //
+    // In TS you'd write (pseudocode):
+    // const contents = ["short", "1 2 3:4 / /music rw x y", ...].join("\n");
+    let contents: &str = "short\n1 2 3:4 / /music rw -\n1 2 3:4 / /music rw - ext4\n1 2 bad / /music rw - ext4 /dev/sda1 rw\n1 2 bad:bad / /music rw - ext4 /dev/sda1 rw\n1 2 8:1 / /music relatime - ext4 /dev/sda1 size=1";
+    // What:     `parse_mountinfo` returns only the one well-formed entry.
+    // Why:      the valid line still supplies its mount point and unknown option flags.
+    //
+    // In TS you'd write (pseudocode):
+    // const entries = parseMountinfo(contents);
+    let entries: Vec<MountEntry> = parse_mountinfo(contents);
+    assert_eq!(entries.len(), 1);
+    // What:     The valid line had neither `ro` nor `rw` in its option fields.
+    // Why:      an option list without either token leaves the flags unknown.
+    //
+    // In TS you'd write (pseudocode):
+    // expect(entries[0].mountReadOnly).toBeUndefined();
+    assert_eq!(entries[0].mount_read_only, None);
+    assert_eq!(entries[0].superblock_read_only, None);
+}
+
 /// The mountinfo parser decodes octal escapes in mount points and finds the deepest containing mount.
 #[test]
 fn mountinfo_escapes_and_nested_mounts_are_matched() {
@@ -449,9 +516,9 @@ fn mountinfo_escapes_and_nested_mounts_are_matched() {
     // const chosen = selectMount(entries, "/mnt/with space/nested/music");
     // ```
     let chosen: Option<&MountEntry> = select_mount(&entries, "/mnt/with space/nested/music");
-    assert_eq!(chosen.map(|entry| entry.mount_point.as_str()), Some("/mnt/with space/nested"));
-    assert_eq!(chosen.map(|entry| entry.file_system.as_str()), Some("xfs"));
-    assert_eq!(chosen.map(|entry| entry.mount_read_only), Some(Some(true)));
+    assert_eq!(chosen.map(|entry| return entry.mount_point.as_str()), Some("/mnt/with space/nested"));
+    assert_eq!(chosen.map(|entry| return entry.file_system.as_str()), Some("xfs"));
+    assert_eq!(chosen.map(|entry| return entry.mount_read_only), Some(Some(true)));
 }
 
 /// The selector does not match a mount whose path is only a string prefix of the folder.
@@ -499,7 +566,7 @@ fn a_later_mount_stacked_on_the_same_point_wins() {
     // const chosen = selectMount(entries, "/music/album");
     // ```
     let chosen: Option<&MountEntry> = select_mount(&entries, "/music/album");
-    assert_eq!(chosen.map(|entry| entry.file_system.as_str()), Some("xfs"));
+    assert_eq!(chosen.map(|entry| return entry.file_system.as_str()), Some("xfs"));
 }
 
 /// A folder that vanished before it could be asked gives only the system reason,
@@ -532,7 +599,7 @@ fn a_missing_folder_does_not_guess_a_cause() {
     let gathered = gather_folder_write_failure_facts(&folder, &error, false);
     assert_eq!(gathered.file_system, None);
     assert_eq!(gathered.owner_is_current_user, None);
-    assert_eq!(gathered.earlier_write_worked, false);
+    assert!(!gathered.earlier_write_worked);
     // What:     `decide_folder_write_failure` turns the gathered facts into the notice.
     // Why:      with no folder facts the answer is anything else, naming the system reason.
     //
