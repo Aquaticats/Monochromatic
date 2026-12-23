@@ -1,0 +1,379 @@
+//! What:
+//!     Acting on one of the person's own stored answers after `wfwc rules` showed it:
+//!     deleting it or changing its action or duration.
+//! Why:
+//!     A stored answer changes only after the person chose it and confirmed the change.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! export function changeOrDeleteOwnRule(env: Environment, rule: Rule, answers: AnswersView, yes: boolean): number
+//! ```
+
+/// What:
+///     `crate::change_flow::{ ChangeKind, perform_confirmed_change }` runs the confirmed change.
+/// Why:
+///     Deleting or changing an own answer shares the permission window and outcome path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ChangeKind, performConfirmedChange } from './change_flow.ts';
+/// ```
+use crate::change_flow::{
+    ChangeKind,
+    perform_confirmed_change,
+};
+/// What:
+///     `crate::rule_shapes::action_flipped` returns the opposite action.
+/// Why:
+///     Changing an answer's action offers the opposite action instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { actionFlipped } from './rule_shapes.ts';
+/// ```
+/// What:
+///     `crate::cmd_own_duration::change_duration` shows the duration choices and applies one.
+/// Why:
+///     Changing how long an answer lasts lives in its own small file.
+use crate::cmd_own_duration::change_duration;
+/// What:
+///     `crate::environment::{ ConfirmedChange, Environment }` are the machine and change types.
+/// Why:
+///     The change is sent as structured data through the environment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ConfirmedChange, Environment } from './environment.ts';
+/// ```
+use crate::environment::{
+    ConfirmedChange,
+    Environment,
+};
+/// What:
+///     `crate::output::{ ask_question, confirm_screen, show_screen }` print and ask through the environment.
+/// Why:
+///     Every choice and confirmation goes through the one asking path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { askQuestion, confirmScreen, showScreen } from './output.ts';
+/// ```
+use crate::output::{
+    ask_question,
+    confirm_screen,
+    show_screen,
+};
+/// What:
+///     `crate::rule_shapes::action_flipped` returns the opposite action.
+/// Why:
+///     Changing an answer's action offers the opposite action instead.
+use crate::rule_shapes::action_flipped;
+/// What:
+///     `crate::rule_shapes::rule_choice_from_rule` turns a stored rule into a screen choice.
+/// Why:
+///     Confirmations and undo records name rules through this shape.
+use crate::rule_shapes::rule_choice_from_rule;
+/// What:
+///     `wfwc_rule_core::screen::{ AnswerMeaning, ExpiryChoice, Screen, change_expiry_screen,
+///     delete_own_answer_confirmation_screen, nothing_changed_screen, own_duration_confirmation_screen,
+///     own_rule_change_screen, rule_action_screen, rule_change_confirmation_screen }` are the screens.
+/// Why:
+///     Every word of changing one's own answer comes from the one screen place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AnswerMeaning, ExpiryChoice, Screen, ... } from 'wfwc_rule_core';
+/// ```
+use wfwc_rule_core::screen::{
+    AnswerMeaning,
+    Screen,
+    delete_own_answer_confirmation_screen,
+    nothing_changed_screen,
+    own_rule_change_screen,
+    rule_action_screen,
+    rule_change_confirmation_screen,
+};
+/// What:
+///     This import brings the names below into this file.
+/// Why:
+///     The file uses those names directly.
+use wfwc_rule_core::screen::{
+    OwnAnswerDeletion,
+    OwnRuleChange,
+    RuleChangeConfirmation,
+    UndoneChange,
+};
+/// What:
+///     `wfwc_rule_core::{ Action, Expiry, OwnAnswerDeletion, OwnRuleChange, OwnDurationChange, Rule,
+///     RuleChangeConfirmation, Target, UndoneChange }` are the stored answer and screen values.
+/// Why:
+///     Deleting and changing an own answer use the stored rule and its screen values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Action, Expiry, OwnAnswerDeletion, OwnRuleChange, OwnDurationChange, Rule, RuleChangeConfirmation, Target, UndoneChange } from 'wfwc_rule_core';
+/// ```
+use wfwc_rule_core::{
+    Action,
+    Rule,
+    Target,
+};
+/// What:
+///     `wfwc_service_messages::AnswersView` is the stored answer list.
+/// Why:
+///     Choosing an answer needs the answer list to compute folder effects.
+use wfwc_service_messages::AnswersView;
+
+/// What:
+///     `wider_folder_action` finds the folder answer that decides again when a program answer is forgotten.
+/// Why:
+///     Forgetting a covered program answer says whether its folder answer still blocks or allows it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function widerFolderAction(answers: AnswersView, path: WindowsPath): Action | undefined
+/// ```
+fn wider_folder_action(
+    answers: &AnswersView,
+    path: &wfwc_rule_core::WindowsPath,
+) -> Option<Action> {
+    let mut best_path: Option<wfwc_rule_core::WindowsPath> = None;
+    let mut best_action: Option<Action> = None;
+    for view in &answers.answers {
+        let folder: &wfwc_rule_core::WindowsPath = match &view.rule.target {
+            Target::Folder {
+                path: folder_path,
+            } => folder_path,
+            _ => continue,
+        };
+        if !path.is_in_folder(folder) {
+            continue;
+        }
+        let longer: bool = match &best_path {
+            Some(current) => folder.as_str().len() > current.as_str().len(),
+            None => true,
+        };
+        if longer {
+            best_path = Some(folder.clone());
+            best_action = Some(view.rule.action);
+        }
+    }
+    return best_action;
+}
+
+/// What:
+///     `deletion_value` builds the own-answer deletion screen value for one stored rule.
+/// Why:
+///     Deleting a program,
+///     folder or port answer explains what happens that each covers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function deletionValue(answers: AnswersView, rule: Rule): OwnAnswerDeletion
+/// ```
+fn deletion_value(
+    answers: &AnswersView,
+    rule: &Rule,
+) -> OwnAnswerDeletion {
+    // `match` picks the target kind and builds its deletion description.
+    match &rule.target {
+        Target::Program {
+            path,
+            ..
+        } => {
+            return OwnAnswerDeletion::Program {
+                path: path.clone(),
+                programs_without_answer_may_use_internet: false,
+                wider_folder_action: wider_folder_action(answers, path),
+            };
+        }
+        Target::Folder {
+            path,
+        } => {
+            let mut count: usize = 0;
+            for view in &answers.answers {
+                if view.rule == *rule {
+                    count = usize::try_from(view.folder_program_count.unwrap_or(0)).unwrap_or(0);
+                }
+            }
+            return OwnAnswerDeletion::Folder {
+                path: path.clone(),
+                program_count: count,
+                programs_without_answer_may_use_internet: false,
+            };
+        }
+        Target::Port {
+            port,
+            ..
+        } => {
+            return OwnAnswerDeletion::Port {
+                port: *port,
+            };
+        }
+    }
+}
+
+/// What:
+///     `confirm_answer_change` confirms and applies one replacement of the person's own rule.
+/// Why:
+///     Both action and duration changes use the same confirmation and structured request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function confirmAnswerChange(env: Environment, seen: Rule, replacement: Rule, confirmation: RuleChangeConfirmation, yes: boolean): number
+/// ```
+fn confirm_answer_change(
+    env: &mut dyn Environment,
+    seen: &Rule,
+    replacement: Rule,
+    confirmation: RuleChangeConfirmation,
+    yes: bool,
+) -> i32 {
+    let screen: Screen = rule_change_confirmation_screen(&confirmation);
+    if !confirm_screen(env, &screen, yes) {
+        return 1;
+    }
+    let change: ConfirmedChange = ConfirmedChange::ChangeAnswer {
+        seen: seen.clone(),
+        replacement: replacement.clone(),
+    };
+    let undo: UndoneChange = UndoneChange::RuleChanged {
+        rule: rule_choice_from_rule(seen),
+    };
+    return perform_confirmed_change(
+        env,
+        &change,
+        ChangeKind::RuleChange,
+        &undo,
+        Some(&replacement),
+    );
+}
+
+/// What:
+///     `change_action` asks and applies the opposite action for one stored rule.
+/// Why:
+///     Changing an answer's action needs the same `y` confirmation as every change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function changeAction(env: Environment, rule: Rule, yes: boolean): number
+/// ```
+fn change_action(
+    env: &mut dyn Environment,
+    rule: &Rule,
+    yes: bool,
+) -> i32 {
+    let new_action: Action = action_flipped(rule.action);
+    let mut replacement: Rule = rule.clone();
+    replacement.action = new_action;
+    let confirmation: RuleChangeConfirmation = RuleChangeConfirmation {
+        name: rule_name_text(rule),
+        old: rule_choice_from_rule(rule),
+        new: rule_choice_from_rule(&replacement),
+    };
+    return confirm_answer_change(env, rule, replacement, confirmation, yes);
+}
+
+/// What:
+///     `rule_name_text` names a stored rule in a change confirmation.
+/// Why:
+///     A rule change confirmation starts with a quoted name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function ruleNameText(rule: Rule): string
+/// ```
+fn rule_name_text(rule: &Rule) -> String {
+    // `match` picks a readable name for each target kind.
+    match &rule.target {
+        Target::Program {
+            path,
+            ..
+        } => {
+            let name: Option<&str> = path.file_name();
+            return match name {
+                Some(text) => text.to_string(),
+                None => path.as_str().to_string(),
+            };
+        }
+        Target::Folder {
+            path,
+        } => return path.as_str().to_string(),
+        Target::Port {
+            port,
+            ..
+        } => return format!("port {port}"),
+    }
+}
+
+/// What:
+///     `run_own_rule` asks whether to delete or change one of the person's own answers and does it.
+/// Why:
+///     `wfwc rules` followed by a number and `d` or `c` ends here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runOwnRule(env: Environment, rule: Rule, answers: AnswersView, yes: boolean): number
+/// ```
+pub fn run_own_rule(
+    env: &mut dyn Environment,
+    rule: &Rule,
+    answers: &AnswersView,
+    yes: bool,
+) -> i32 {
+    let action_screen: Screen = rule_action_screen();
+    let action: AnswerMeaning = ask_question(env, &action_screen);
+    // `match` picks delete, change or leaving the rule alone.
+    match action {
+        AnswerMeaning::Delete => {
+            let deletion: OwnAnswerDeletion = deletion_value(answers, rule);
+            let screen: Screen = delete_own_answer_confirmation_screen(&deletion);
+            if !confirm_screen(env, &screen, yes) {
+                return 1;
+            }
+            let change: ConfirmedChange = ConfirmedChange::DeleteAnswer {
+                seen: rule.clone(),
+            };
+            let undo: UndoneChange = UndoneChange::RuleDeleted {
+                rule: rule_choice_from_rule(rule),
+            };
+            return perform_confirmed_change(
+                env,
+                &change,
+                ChangeKind::OwnAnswerDelete,
+                &undo,
+                Some(rule),
+            );
+        }
+        AnswerMeaning::Change => {
+            let own_change: OwnRuleChange = OwnRuleChange {
+                rule: rule.clone(),
+            };
+            let now: i64 = env.now_unix_seconds();
+            let screen: Screen = own_rule_change_screen(&own_change, now);
+            let meaning: AnswerMeaning = ask_question(env, &screen);
+            let AnswerMeaning::Choose {
+                index,
+            } = meaning
+            else {
+                let left: Screen = nothing_changed_screen();
+                show_screen(env, &left);
+                return 1;
+            };
+            if index == 1 {
+                return change_action(env, rule, yes);
+            }
+            if index == 2 {
+                return change_duration(env, rule, yes);
+            }
+            let left: Screen = nothing_changed_screen();
+            show_screen(env, &left);
+            return 1;
+        }
+        _ => {
+            let left: Screen = nothing_changed_screen();
+            show_screen(env, &left);
+            return 1;
+        }
+    }
+}

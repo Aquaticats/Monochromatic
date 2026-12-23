@@ -1,0 +1,308 @@
+//! What:
+//!     Listing what the person decided:
+//!     the stored answers with their targets,
+//!     folder counts and remaining times,
+//!     and acting on the chosen line.
+//! Why:
+//!     `wfwc rules` shows the person's own answers first and keeps that list for typed numbers.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! export function runRulesList(env: Environment, yes: boolean): number
+//! ```
+
+/// What:
+///     `crate::cmd_own_rule::run_own_rule` acts on one chosen stored answer.
+/// Why:
+///     The list command only picks the line and hands it to the own-rule flow.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runOwnRule } from './cmd_own_rule.ts';
+/// ```
+/// What:
+///     `crate::cmd_own_rule::run_own_rule` deletes or changes one of the person's answers.
+/// Why:
+///     The list hands one chosen answer to that flow.
+use crate::cmd_own_rule::run_own_rule;
+/// What:
+///     `crate::environment::{ Environment, ReadAnswer }` are the service and machine access.
+/// Why:
+///     The list reads the service through the environment trait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Environment, ReadAnswer } from './environment.ts';
+/// ```
+use crate::environment::{
+    Environment,
+    ReadAnswer,
+};
+/// What:
+///     `crate::output::{ ask_question, show_screen }` print and ask through the environment.
+/// Why:
+///     The list asks for a number and prints its hint after Enter.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { askQuestion, showScreen } from './output.ts';
+/// ```
+use crate::output::{
+    ask_question,
+    show_screen,
+};
+/// What:
+///     `crate::saved::{ RulesListKind, SavedRulesList }` is the list saved per person.
+/// Why:
+///     A typed number after `wfwc rules` picks the line the person last saw.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RulesListKind, SavedRulesList } from './saved.ts';
+/// ```
+use crate::saved::{
+    RulesListKind,
+    SavedRulesList,
+};
+/// What:
+///     `wfwc_rule_core::screen::{ FolderSummary, Screen, rules_empty_screen, rules_list_screen,
+///     rules_search_hint_screen, service_not_running_screen }` are the list screens.
+/// Why:
+///     The rules screen and its hint and notices come from the one screen place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FolderSummary, Screen, ... } from 'wfwc_rule_core';
+/// ```
+use wfwc_rule_core::screen::{
+    AnswerMeaning,
+    FolderSummary,
+    Screen,
+    change_failed_screen,
+    nothing_changed_screen,
+    rules_empty_screen,
+    rules_list_screen,
+    rules_search_hint_screen,
+    service_not_answering_screen,
+    service_not_running_screen,
+};
+/// What:
+///     This import brings the names below into this file.
+/// Why:
+///     The file uses those names directly.
+use wfwc_rule_core::screen::{
+    RuleEntry,
+    RulesList,
+};
+/// What:
+///     `wfwc_rule_core::{ AnswersView, Rule, RuleEntry, RulesList, Target }` are the stored answers and list values.
+/// Why:
+///     The screen builder takes one RulesList value built from the service's answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AnswersView, Rule, RuleEntry, RulesList, Target } from 'wfwc_rule_core';
+/// ```
+use wfwc_rule_core::{
+    Rule,
+    Target,
+};
+/// What:
+///     `wfwc_service_messages::{ AnswerView, ServiceStateView }` are the service reply values.
+/// Why:
+///     The answers list carries remaining lives and folder program counts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AnswerView, ServiceStateView } from 'wfwc_service_messages';
+/// ```
+use wfwc_service_messages::{
+    AnswerView,
+    AnswersView,
+    ServiceStateView,
+};
+
+/// What:
+///     `entry_from_answer` builds one rule row value from one stored answer and its facts.
+/// Why:
+///     The row needs a product name,
+///     folder count and waiting program that the stored rule does not carry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function entryFromAnswer(env: Environment, view: AnswerView): RuleEntry
+/// ```
+fn entry_from_answer(
+    env: &mut dyn Environment,
+    view: &AnswerView,
+) -> RuleEntry {
+    let product_name: Option<String> = match &view.rule.target {
+        Target::Program {
+            path,
+            ..
+        } => env.describe_program(path).product_name,
+        _ => None,
+    };
+    let folder_summary: Option<FolderSummary> = match &view.rule.target {
+        Target::Folder {
+            ..
+        } => Some(FolderSummary {
+            program_count: usize::try_from(view.folder_program_count.unwrap_or(0)).unwrap_or(0),
+            new_today: 0,
+        }),
+        _ => None,
+    };
+    let visitors_program: Option<String> = match &view.rule.target {
+        Target::Port {
+            port,
+            ..
+        } => {
+            let found: Option<wfwc_rule_core::ProgramMatch> = env.listening_program(*port);
+            match found {
+                Some(program) => {
+                    let name: Option<&str> = program.path.file_name();
+                    match name {
+                        Some(text) => Some(text.to_string()),
+                        None => Some(program.path.as_str().to_string()),
+                    }
+                }
+                None => None,
+            }
+        }
+        _ => None,
+    };
+    return RuleEntry {
+        rule: view.rule.clone(),
+        product_name,
+        folder_summary,
+        visitors_program,
+        update_followed: None,
+        nobody_answered: false,
+    };
+}
+
+/// What:
+///     `build_rules_list` turns the service's answers into the screen list value.
+/// Why:
+///     The screen builder receives one plain list value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function buildRulesList(env: Environment, answers: AnswersView, recording: boolean): RulesList
+/// ```
+fn build_rules_list(
+    env: &mut dyn Environment,
+    answers: &AnswersView,
+    recording: bool,
+) -> RulesList {
+    // `Vec::new()` starts the rule row list empty.
+    let mut entries: Vec<RuleEntry> = Vec::new();
+    for view in &answers.answers {
+        entries.push(entry_from_answer(env, view));
+    }
+    let notices: wfwc_rule_core::screen::StatusNotices = wfwc_rule_core::screen::StatusNotices {
+        service_running: true,
+        refusals_recorded: recording,
+    };
+    // `RulesList { ... }` wraps the rows and notices for the screen builder.
+    return RulesList {
+        entries,
+        notices,
+    };
+}
+
+/// What:
+///     `own_rules_in_order` collects the stored rules in the list's shown order.
+/// Why:
+///     The saved list holds the exact rules the person saw for a typed number.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function ownRulesInOrder(answers: AnswersView): Rule[]
+/// ```
+fn own_rules_in_order(answers: &AnswersView) -> Vec<Rule> {
+    // `Vec::new()` starts the ordered stored rules empty.
+    let mut rules: Vec<Rule> = Vec::new();
+    for view in &answers.answers {
+        rules.push(view.rule.clone());
+    }
+    return rules;
+}
+
+/// What:
+///     `run_rules_list` shows the person's stored answers and handles the chosen line.
+/// Why:
+///     `wfwc rules` with no words lists only what the person decided,
+///     without reading Windows' rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runRulesList(env: Environment, yes: boolean): number
+/// ```
+pub fn run_rules_list(
+    env: &mut dyn Environment,
+    yes: bool,
+) -> i32 {
+    let state_answer: ReadAnswer<ServiceStateView> = env.service_state();
+    let state: ServiceStateView = match state_answer {
+        ReadAnswer::Value(value) => value,
+        ReadAnswer::Refused(reason) => {
+            let screen: Screen = change_failed_screen(reason.as_str());
+            show_screen(env, &screen);
+            return 1;
+        }
+        ReadAnswer::NoAnswer => {
+            let screen: Screen = service_not_running_screen();
+            show_screen(env, &screen);
+            return 1;
+        }
+    };
+    let answers_answer: ReadAnswer<AnswersView> = env.service_answers();
+    let answers: AnswersView = match answers_answer {
+        ReadAnswer::Value(value) => value,
+        ReadAnswer::Refused(reason) => {
+            let screen: Screen = change_failed_screen(reason.as_str());
+            show_screen(env, &screen);
+            return 1;
+        }
+        ReadAnswer::NoAnswer => {
+            let screen: Screen = service_not_answering_screen();
+            show_screen(env, &screen);
+            return 1;
+        }
+    };
+    let now: i64 = if answers.now_unix_seconds != 0 {
+        answers.now_unix_seconds
+    } else {
+        env.now_unix_seconds()
+    };
+    let ordered: Vec<Rule> = own_rules_in_order(&answers);
+    let saved: SavedRulesList = SavedRulesList {
+        kind: RulesListKind::Own,
+        own_rules: ordered.clone(),
+        other_rules: Vec::new(),
+    };
+    env.save_rules_list(&saved);
+    if answers.answers.is_empty() {
+        let screen: Screen = rules_empty_screen();
+        show_screen(env, &screen);
+        return 0;
+    }
+    let list: RulesList = build_rules_list(env, &answers, state.recording);
+    let screen: Screen = rules_list_screen(&list, now);
+    let meaning: AnswerMeaning = ask_question(env, &screen);
+    let AnswerMeaning::Choose {
+        index,
+    } = meaning
+    else {
+        let hint: Screen = rules_search_hint_screen();
+        show_screen(env, &hint);
+        return 0;
+    };
+    let Some(rule) = ordered.get(index - 1) else {
+        let left: Screen = nothing_changed_screen();
+        show_screen(env, &left);
+        return 1;
+    };
+    return run_own_rule(env, rule, &answers, yes);
+}

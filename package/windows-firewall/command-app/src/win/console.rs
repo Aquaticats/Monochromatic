@@ -1,0 +1,206 @@
+//! What:
+//!     Reading the Windows console's width,
+//!     enabling colour only when it works,
+//!     and reading and writing terminal text.
+//! Why:
+//!     The old console and Windows Terminal differ on colour,
+//!     and screens wrap to the real window width.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! export function colorEnabled(): boolean
+//! export function terminalWidth(): number
+//! export function writeText(text: string): void
+//! export function readAnswer(): string | undefined
+//! ```
+
+/// What:
+///     `std::io::{ IsTerminal, Write }` test whether output is a terminal and write bytes.
+/// Why:
+///     Pipes get no colour and no questions,
+///     while a terminal gets both.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isatty } from 'node:tty';
+/// ```
+use std::io::{
+    IsTerminal,
+    Write,
+};
+
+/// What:
+///     `windows::Win32::Foundation::{ HANDLE, INVALID_HANDLE_VALUE }` are the standard handle values.
+/// Why:
+///     Console size and mode calls take the standard output handle.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Native Win32 handle types.
+/// ```
+use windows::Win32::Foundation::{
+    HANDLE,
+    INVALID_HANDLE_VALUE,
+};
+/// What:
+///     `windows::Win32::System::Console::{ CONSOLE_SCREEN_BUFFER_INFO, ENABLE_VIRTUAL_TERMINAL_PROCESSING, GetConsoleMode, GetConsoleScreenBufferInfo, GetStdHandle, STD_OUTPUT_HANDLE, SetConsoleMode }`
+///     read the window width and switch on ANSI colour when the console supports it.
+/// Why:
+///     Windows Terminal supports ANSI colour,
+///     while the old console only does after enabling it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Native Win32 console calls.
+/// ```
+use windows::Win32::System::Console::{
+    CONSOLE_MODE,
+    CONSOLE_SCREEN_BUFFER_INFO,
+    ENABLE_VIRTUAL_TERMINAL_PROCESSING,
+    GetConsoleMode,
+    GetConsoleScreenBufferInfo,
+    GetStdHandle,
+    STD_OUTPUT_HANDLE,
+    SetConsoleMode,
+};
+
+/// What:
+///     `DEFAULT_WIDTH` is the width used when Windows reports no console window.
+/// Why:
+///     Pipes and redirected output still need a stable layout width.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DEFAULT_WIDTH = 80;
+/// ```
+const DEFAULT_WIDTH: usize = 80;
+
+/// What:
+///     `is_terminal` reports whether both input and output are a terminal.
+/// Why:
+///     Questions are asked only when a person can answer them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isTerminal(): boolean { return process.stdout.isTTY === true && process.stdin.isTTY === true; }
+/// ```
+pub fn is_terminal() -> bool {
+    return std::io::stdout().is_terminal() && std::io::stdin().is_terminal();
+}
+
+/// What:
+///     `stdout_handle` returns the standard output handle when it is valid.
+/// Why:
+///     Console width and mode calls need that handle.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function stdoutHandle(): HANDLE | undefined
+/// ```
+fn stdout_handle() -> Option<HANDLE> {
+    // SAFETY: STD_OUTPUT_HANDLE is a fixed constant and the call returns a handle value.
+    let handle: HANDLE = match unsafe { GetStdHandle(STD_OUTPUT_HANDLE) } {
+        Ok(value) => value,
+        Err(_) => return None,
+    };
+    if handle == INVALID_HANDLE_VALUE || handle.is_invalid() {
+        return None;
+    }
+    // `Some(handle)` returns a usable console handle.
+    return Some(handle);
+}
+
+/// What:
+///     `color_enabled` turns on ANSI processing when the console supports it.
+/// Why:
+///     Colour is added only where the console shows it,
+///     and never in a pipe.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function colorEnabled(): boolean {
+///   if (!isTerminal()) return false;
+///   try { enableVirtualTerminalProcessing(); return true; } catch { return false; }
+/// }
+/// ```
+pub fn color_enabled() -> bool {
+    if !is_terminal() {
+        return false;
+    }
+    let Some(handle) = stdout_handle() else {
+        return false;
+    };
+    let mut mode: CONSOLE_MODE = CONSOLE_MODE(0);
+    // SAFETY: the handle is a valid standard output handle and the buffer is one mode value.
+    let read = unsafe { GetConsoleMode(handle, &mut mode) };
+    if read.is_err() {
+        return false;
+    }
+    let wanted: CONSOLE_MODE = CONSOLE_MODE(mode.0 | ENABLE_VIRTUAL_TERMINAL_PROCESSING.0);
+    // SAFETY: the handle is valid and the mode value is checked by Windows.
+    let written = unsafe { SetConsoleMode(handle, wanted) };
+    return written.is_ok();
+}
+
+/// What:
+///     `terminal_width` reads the visible console window width.
+/// Why:
+///     Screens wrap to the window the person actually sees.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function terminalWidth(): number
+/// ```
+pub fn terminal_width() -> usize {
+    if !is_terminal() {
+        return DEFAULT_WIDTH;
+    }
+    let Some(handle) = stdout_handle() else {
+        return DEFAULT_WIDTH;
+    };
+    let mut info: CONSOLE_SCREEN_BUFFER_INFO = CONSOLE_SCREEN_BUFFER_INFO::default();
+    // SAFETY: the handle is valid and the info buffer is one struct.
+    let read = unsafe { GetConsoleScreenBufferInfo(handle, &mut info) };
+    if read.is_err() {
+        return DEFAULT_WIDTH;
+    }
+    let columns: i32 = i32::from(info.srWindow.Right) - i32::from(info.srWindow.Left) + 1;
+    if columns <= 0 {
+        return DEFAULT_WIDTH;
+    }
+    return usize::try_from(columns).unwrap_or(DEFAULT_WIDTH);
+}
+
+/// What:
+///     `write_text` writes exact text to standard output and flushes it.
+/// Why:
+///     Screens and help text reach the console in the order produced.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeText(text: string): void { process.stdout.write(text); }
+/// ```
+pub fn write_text(text: &str) {
+    let mut output = std::io::stdout().lock();
+    let _ = output.write_all(text.as_bytes());
+    let _ = output.flush();
+}
+
+/// What:
+///     `read_answer` reads one line from standard input.
+/// Why:
+///     Every question reads its answer through this one function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readAnswer(): string | undefined
+/// ```
+pub fn read_answer() -> Option<String> {
+    let mut line: String = String::new();
+    let read = std::io::stdin().read_line(&mut line);
+    match read {
+        Ok(0) => return None,
+        Ok(_) => return Some(line),
+        Err(_) => return None,
+    }
+}

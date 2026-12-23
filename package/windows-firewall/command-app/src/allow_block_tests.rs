@@ -1,0 +1,449 @@
+//! Controls for `wfwc allow` and `wfwc block`,
+//! their questions and every service reply.
+
+use wfwc_rule_core::screen::UndoneChange;
+use wfwc_rule_core::{
+    Action,
+    ResolvedWord,
+    WindowsPath,
+};
+use wfwc_rule_core::{
+    Expiry,
+    Rule,
+    Target,
+};
+use wfwc_service_messages::{
+    AnswerView,
+    AnswersView,
+    Remaining,
+};
+
+use crate::environment::{
+    ChangeAnswer,
+    ReadAnswer,
+};
+use crate::fake_environment_tests::{
+    FakeEnvironment,
+    run_words,
+};
+
+fn answers_view(answers: Vec<AnswerView>) -> AnswersView {
+    return AnswersView {
+        now_unix_seconds: 1_000_000,
+        current_boot_id: 7,
+        answers,
+    };
+}
+
+fn program_rule(
+    path: &str,
+    action: Action,
+) -> Rule {
+    return Rule::new(
+        "id1",
+        action,
+        Target::Program {
+            path: WindowsPath::new(path),
+            signer: None,
+            limit: None,
+        },
+        Expiry::Forever,
+    );
+}
+
+#[test]
+fn allow_program_shows_full_path_and_asks_before_changing() {
+    let path = r"C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe";
+    let mut env = FakeEnvironment::new()
+        .with_input("y")
+        .with_change(ChangeAnswer::Changed {
+            undo_remaining_seconds: 60,
+        });
+    env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Program {
+        program: FakeEnvironment::program(path, None, None, 655),
+    });
+    let (code, output) = run_words(&mut env, &["allow", "1"]);
+    assert_eq!(code, 0);
+    assert!(output.contains("cargo.exe will be able to use the internet."));
+    assert!(output.contains(path));
+    assert!(output.contains("Type y to do it"));
+    assert!(output.contains("Done."));
+    assert!(output.contains("Try again in cargo."));
+    assert!(output.contains("wfwc undo"));
+    assert!(output.contains("Windows asks for your permission in its own window."));
+    assert!(env.last_change.is_some());
+    let change = env.last_change.as_ref().expect("last change saved");
+    assert_eq!(
+        change.undo,
+        UndoneChange::ProgramAllowed {
+            path: WindowsPath::new(path),
+        }
+    );
+}
+
+#[test]
+fn enter_alone_never_changes_anything() {
+    let path = r"C:\Program Files\ShareX\ShareX.exe";
+    let mut env = FakeEnvironment::new().with_input("");
+    env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Program {
+        program: FakeEnvironment::program(path, Some("ShareX"), None, 12),
+    });
+    let (code, output) = run_words(&mut env, &["block", "sharex"]);
+    assert_eq!(code, 1);
+    assert!(output.contains("will not be able to use the internet."));
+    assert!(output.contains("Nothing was changed."));
+    assert!(env.last_change.is_none());
+}
+
+#[test]
+fn block_program_already_blocked_spells_it_out() {
+    let path = r"C:\Program Files\ShareX\ShareX.exe";
+    let mut env = FakeEnvironment::new();
+    env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Program {
+        program: FakeEnvironment::program(path, Some("ShareX"), None, 0),
+    });
+    env.service_answers_answer = ReadAnswer::Value(answers_view(vec![AnswerView {
+        rule: program_rule(path, Action::Block),
+        remaining: Remaining::Forever,
+        folder_program_count: None,
+    }]));
+    let (code, output) = run_words(&mut env, &["block", "sharex"]);
+    assert_eq!(code, 0);
+    assert!(output.contains("is already blocked. You blocked it."));
+    assert!(output.contains("Nothing was changed."));
+    assert!(env.last_change.is_none());
+}
+
+#[test]
+fn allow_inside_blocked_folder_names_the_folder_and_remaining_count() {
+    let path = r"C:\Program Files\Adobe\Acrobat DC\Acrobat\Acrobat.exe";
+    let folder = r"C:\Program Files\Adobe";
+    let folder_rule = Rule::new(
+        "folder",
+        Action::Block,
+        Target::Folder {
+            path: WindowsPath::new(folder),
+        },
+        Expiry::Forever,
+    );
+    let mut env = FakeEnvironment::new()
+        .with_input("y")
+        .with_change(ChangeAnswer::Changed {
+            undo_remaining_seconds: 60,
+        });
+    env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Program {
+        program: FakeEnvironment::program(path, None, None, 0),
+    });
+    env.service_answers_answer = ReadAnswer::Value(answers_view(vec![AnswerView {
+        rule: folder_rule,
+        remaining: Remaining::Forever,
+        folder_program_count: Some(266),
+    }]));
+    let (code, output) = run_words(&mut env, &["allow", "acrobat"]);
+    assert_eq!(code, 0);
+    assert!(
+        output.contains(
+            "You blocked its folder, C:\\Program Files\\Adobe. The other 265 stay blocked."
+        )
+    );
+}
+
+#[test]
+fn signed_and_shared_host_programs_get_their_extra_warning() {
+    let path = r"C:\Windows\System32\svchost.exe";
+    let mut env = FakeEnvironment::new();
+    env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Program {
+        program: FakeEnvironment::program(path, None, None, 91),
+    });
+    let (_code, output) = run_words(&mut env, &["allow", "4"]);
+    assert!(output.contains("runs many parts of Windows at once"));
+    assert!(output.contains("Type y to do it anyway"));
+
+    let lenovo =
+        r"C:\Program Files (x86)\Lenovo\VantageService\5.1.2610.78\LenovoVantageService.exe";
+    let mut signed = FakeEnvironment::new();
+    signed.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Program {
+        program: FakeEnvironment::program(lenovo, None, Some("Lenovo"), 48),
+    });
+    let (_code2, output2) = run_words(&mut signed, &["allow", "lenovo"]);
+    assert!(output2.contains("Signed by Lenovo, so this also covers its updates."));
+}
+
+#[test]
+fn choices_suggestions_and_lookup_problems_change_nothing() {
+    let nightly = r"C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe";
+    let stable = r"C:\Users\user\.rustup\toolchains\stable-x86_64-pc-windows-msvc\bin\cargo.exe";
+    let mut choice_env =
+        FakeEnvironment::new()
+            .with_inputs(&["1", "y"])
+            .with_change(ChangeAnswer::Changed {
+                undo_remaining_seconds: 60,
+            });
+    choice_env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Choices {
+        choices: vec![
+            FakeEnvironment::program(nightly, None, None, 655),
+            FakeEnvironment::program(stable, None, None, 0),
+        ],
+    });
+    let (code, output) = run_words(&mut choice_env, &["allow", "cargo"]);
+    assert_eq!(code, 0);
+    assert!(output.contains("2 programs are called cargo:"));
+    assert!(output.contains("Type a number"));
+
+    let mut suggestions_env =
+        FakeEnvironment::new()
+            .with_inputs(&["1", "y"])
+            .with_change(ChangeAnswer::Changed {
+                undo_remaining_seconds: 60,
+            });
+    suggestions_env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Suggestions {
+        suggestions: vec![FakeEnvironment::program(
+            r"C:\Program Files (x86)\Lenovo\VantageService\5.1.2610.78\LenovoVantageService.exe",
+            None,
+            None,
+            0,
+        )],
+    });
+    let (code2, output2) = run_words(&mut suggestions_env, &["block", "vantage"]);
+    assert_eq!(code2, 0);
+    assert!(output2.contains("No program is called vantage."));
+
+    let mut no_match = FakeEnvironment::new();
+    no_match.service_resolve_answer = ReadAnswer::Value(ResolvedWord::NoMatch);
+    let (code3, output3) = run_words(&mut no_match, &["allow", "blender"]);
+    assert_eq!(code3, 1);
+    assert!(output3.contains("No program called blender was stopped"));
+
+    let mut number = FakeEnvironment::new();
+    number.service_resolve_answer = ReadAnswer::Value(ResolvedWord::NumberNotInList {
+        list_length: 0,
+    });
+    let (code4, output4) = run_words(&mut number, &["allow", "3"]);
+    assert_eq!(code4, 1);
+    assert!(output4.contains("You have not seen a list yet, so there is no 3."));
+
+    let mut empty = FakeEnvironment::new();
+    empty.service_resolve_answer = ReadAnswer::Value(ResolvedWord::EmptyWord);
+    let (code5, output5) = run_words(&mut empty, &["allow", ""]);
+    assert_eq!(code5, 1);
+    assert!(output5.contains("Type a program name, a full path, or a number"));
+
+    let mut missing = FakeEnvironment::new();
+    missing.service_resolve_answer = ReadAnswer::Value(ResolvedWord::MissingPath {
+        path: WindowsPath::new(r"C:\Games\old.exe"),
+    });
+    let (code6, output6) = run_words(&mut missing, &["allow", r"C:\Games\old.exe"]);
+    assert_eq!(code6, 1);
+    assert!(output6.contains("There is nothing at C:\\Games\\old.exe"));
+
+    let mut not_program = FakeEnvironment::new();
+    not_program.service_resolve_answer = ReadAnswer::Value(ResolvedWord::NotProgram {
+        path: WindowsPath::new(r"C:\Games\readme.txt"),
+    });
+    let (code7, output7) = run_words(&mut not_program, &["block", r"C:\Games\readme.txt"]);
+    assert_eq!(code7, 1);
+    assert!(output7.contains("is not a program"));
+}
+
+#[test]
+fn folder_block_and_allow_show_the_full_folder_path_and_count() {
+    let folder = WindowsPath::new(r"C:\Program Files\Adobe");
+    let mut block_env = FakeEnvironment::new()
+        .with_input("y")
+        .with_change(ChangeAnswer::Changed {
+            undo_remaining_seconds: 60,
+        });
+    block_env.folder_count = Ok(266);
+    block_env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Folder {
+        path: folder.clone(),
+    });
+    let (code, output) = run_words(&mut block_env, &["block", r"C:\Program Files\Adobe"]);
+    assert_eq!(code, 0);
+    assert!(output.contains("Looking for programs in C:\\Program Files\\Adobe ... 266 found."));
+    assert!(output.contains("Programs that appear in this folder later are blocked too"));
+
+    let mut allow_env = FakeEnvironment::new()
+        .with_input("y")
+        .with_change(ChangeAnswer::Changed {
+            undo_remaining_seconds: 60,
+        });
+    allow_env.folder_count = Ok(0);
+    allow_env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Folder {
+        path: folder,
+    });
+    let (code2, output2) = run_words(&mut allow_env, &["allow", r"C:\Program Files\Adobe"]);
+    assert_eq!(code2, 0);
+    assert!(output2.contains("none found"));
+    assert!(output2.contains("Programs that appear in this folder later will be allowed"));
+
+    let mut failing = FakeEnvironment::new();
+    failing.folder_count = Err("cannot read the folder".to_string());
+    failing.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Folder {
+        path: WindowsPath::new(r"C:\Games"),
+    });
+    let (code3, output3) = run_words(&mut failing, &["block", r"C:\Games"]);
+    assert_eq!(code3, 1);
+    assert!(output3.contains("cannot read the folder"));
+}
+
+#[test]
+fn every_change_reply_shows_its_screen() {
+    let path = r"C:\Games\cargo.exe";
+    let cases: Vec<(ChangeAnswer, i32, &str)> = vec![
+        (
+            ChangeAnswer::NotAsSeen {
+                detail: "the file changed".to_string(),
+            },
+            1,
+            "Something changed since you looked",
+        ),
+        (
+            ChangeAnswer::Refused {
+                reason: "Windows said no".to_string(),
+            },
+            1,
+            "That did not work, and nothing was changed.",
+        ),
+        (
+            ChangeAnswer::PermissionDenied,
+            1,
+            "You did not give permission",
+        ),
+        (
+            ChangeAnswer::NoAnswer,
+            1,
+            "The background part of wfwc did not answer.",
+        ),
+        (ChangeAnswer::UndoTooLate, 1, "did not answer"),
+    ];
+    for (answer, expected_code, expected_text) in cases {
+        let mut env = FakeEnvironment::new().with_input("y").with_change(answer);
+        env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Program {
+            program: FakeEnvironment::program(path, None, None, 0),
+        });
+        let (code, output) = run_words(&mut env, &["allow", "cargo"]);
+        assert_eq!(code, expected_code, "answer screen {expected_text}");
+        assert!(
+            output.contains(expected_text),
+            "expected {expected_text} in {output}"
+        );
+    }
+}
+
+#[test]
+fn service_answers_failure_stops_allow() {
+    let path = r"C:\Games\cargo.exe";
+    let mut refused = FakeEnvironment::new();
+    refused.service_answers_answer = ReadAnswer::Refused("answers no".to_string());
+    refused.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Program {
+        program: FakeEnvironment::program(path, None, None, 0),
+    });
+    let (code, output) = run_words(&mut refused, &["allow", "cargo"]);
+    assert_eq!(code, 1);
+    assert!(output.contains("answers no"));
+
+    let mut no_answers = FakeEnvironment::new();
+    no_answers.service_answers_answer = ReadAnswer::NoAnswer;
+    no_answers.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Program {
+        program: FakeEnvironment::program(path, None, None, 0),
+    });
+    let (code2, output2) = run_words(&mut no_answers, &["allow", "cargo"]);
+    assert_eq!(code2, 1);
+    assert!(output2.contains("did not answer"));
+}
+
+#[test]
+fn non_terminal_allow_needs_yes_and_skips_permission_when_already_raised() {
+    let path = r"C:\Games\cargo.exe";
+    let mut pipe = FakeEnvironment::new();
+    pipe.terminal = false;
+    pipe.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Program {
+        program: FakeEnvironment::program(path, None, None, 0),
+    });
+    let (code, output) = run_words(&mut pipe, &["allow", "cargo"]);
+    assert_eq!(code, 1);
+    assert!(output.contains("add  --yes  to the command"));
+
+    let mut pipe_yes = FakeEnvironment::new().with_change(ChangeAnswer::Changed {
+        undo_remaining_seconds: 60,
+    });
+    pipe_yes.terminal = false;
+    pipe_yes.elevated = false;
+    pipe_yes.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Program {
+        program: FakeEnvironment::program(path, None, None, 0),
+    });
+    let (code2, output2) = run_words(&mut pipe_yes, &["allow", "cargo", "--yes"]);
+    assert_eq!(code2, 0);
+    assert!(output2.contains("Windows asks for your permission in its own window."));
+    assert!(!output2.contains("Type y"));
+
+    let mut raised = FakeEnvironment::new()
+        .with_input("y")
+        .with_change(ChangeAnswer::Changed {
+            undo_remaining_seconds: 60,
+        });
+    raised.elevated = true;
+    raised.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Program {
+        program: FakeEnvironment::program(path, None, None, 0),
+    });
+    let (code3, output3) = run_words(&mut raised, &["allow", "cargo"]);
+    assert_eq!(code3, 0);
+    assert!(
+        !output3.contains("Windows asks for your permission"),
+        "an already raised prompt opens no window"
+    );
+}
+
+#[test]
+fn allowed_program_still_refused_by_a_named_rule_says_so() {
+    let path = r"C:\Program Files\Google\Chrome\Application\chrome.exe";
+    let mut env = FakeEnvironment::new()
+        .with_input("y")
+        .with_change(ChangeAnswer::Changed {
+            undo_remaining_seconds: 60,
+        });
+    env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Program {
+        program: FakeEnvironment::program(path, None, None, 0),
+    });
+    let mut blocking = FakeEnvironment::other_rule("File sharing", Action::Block, "*");
+    blocking.direction = wfwc_rule_core::Direction::Outgoing;
+    blocking.application_name = path.to_string();
+    env.all_other_rules = Ok(vec![blocking]);
+    let (code, output) = run_words(&mut env, &["allow", "chrome"]);
+    assert_eq!(code, 1);
+    assert!(output.contains("was allowed, but it is still refused."));
+    assert!(output.contains("\"File sharing\" blocks it"));
+}
+
+#[test]
+fn service_resolve_refusal_and_missing_answer_are_screens() {
+    let mut refused = FakeEnvironment::new();
+    refused.service_resolve_answer = ReadAnswer::Refused("lookup failed".to_string());
+    let (code, output) = run_words(&mut refused, &["allow", "1"]);
+    assert_eq!(code, 1);
+    assert!(output.contains("lookup failed"));
+
+    let mut missing = FakeEnvironment::new();
+    missing.service_state_answer = ReadAnswer::NoAnswer;
+    missing.service_resolve_answer = ReadAnswer::NoAnswer;
+    let (code2, output2) = run_words(&mut missing, &["allow", "1"]);
+    assert_eq!(code2, 1);
+    assert!(output2.contains("did not answer") || output2.contains("not running"));
+}
+
+#[test]
+fn other_rules_error_does_not_break_an_allow() {
+    let path = r"C:\Games\cargo.exe";
+    let mut env = FakeEnvironment::new()
+        .with_input("y")
+        .with_change(ChangeAnswer::Changed {
+            undo_remaining_seconds: 60,
+        });
+    env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Program {
+        program: FakeEnvironment::program(path, None, None, 0),
+    });
+    env.all_other_rules = Err("cannot read rules".to_string());
+    let (code, output) = run_words(&mut env, &["allow", "cargo"]);
+    assert_eq!(code, 0);
+    assert!(output.contains("Done."));
+}

@@ -1,0 +1,422 @@
+//! What:
+//!     The trait every command uses to reach the machine and the wfwc service.
+//! Why:
+//!     The commands decide and write screens against this trait,
+//!     while the real Windows host and the Linux test fake both implement it.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! export interface Environment { ... }
+//! export type ChangeAnswer = ...;
+//! ```
+
+/// What:
+///     `serde::{ Deserialize, Serialize }` turn change requests and answers into JSON.
+/// Why:
+///     The raised part receives a confirmed change as data and returns its answer as data.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `JSON.stringify` and `JSON.parse` with a schema such as zod.
+/// ```
+use serde::{
+    Deserialize,
+    Serialize,
+};
+
+/// What:
+///     `crate::saved::SavedLastChange` is the last person's change as it is saved on this PC.
+/// Why:
+///     The undo screen reads the saved change and its time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SavedLastChange } from './saved.ts';
+/// ```
+use crate::saved::{
+    SavedLastChange,
+    SavedRulesList,
+};
+/// What:
+///     `crate::setup_plan::SetupState` is what setup found wrong before it planned.
+/// Why:
+///     The environment observes the machine and the pure planner decides the steps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SetupState } from './setup_plan.ts';
+/// ```
+use crate::setup_plan::SetupState;
+/// What:
+///     `wfwc_rule_core::ProgramMatch` is one program file found by the lookup.
+/// Why:
+///     A listening program on a port is reported as a matched program with its signer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ProgramMatch } from 'wfwc_rule_core';
+/// ```
+/// What:
+///     `wfwc_rule_core::ProgramMatch` is one program file found by lookup.
+/// Why:
+///     Describe and folder lookups return program matches.
+use wfwc_rule_core::ProgramMatch;
+/// What:
+///     `wfwc_rule_core::RefusedProgram` is one refused line the person last saw.
+/// Why:
+///     The last shown list is kept per person and sent with a typed word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RefusedProgram } from 'wfwc_rule_core';
+/// ```
+/// What:
+///     `wfwc_rule_core::RefusedProgram` is one refused program line.
+/// Why:
+///     The last shown list and stopped list carry refused programs.
+use wfwc_rule_core::RefusedProgram;
+/// What:
+///     `wfwc_service_messages::{ AnswersView, OtherRule, RefusedProgram, ResolvedWord, SeenTarget, ServiceStateView, StoppedView }`
+///     are the service's read values and the seen target a change carries.
+/// Why:
+///     The environment passes these plain values between the service and the commands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AnswersView, OtherRule, RefusedProgram, ResolvedWord, SeenTarget, ServiceStateView, StoppedView } from 'wfwc_service_messages';
+/// ```
+use wfwc_rule_core::ResolvedWord;
+/// What:
+///     This import brings the names below into this file.
+/// Why:
+///     The file uses those names directly.
+use wfwc_rule_core::screen::{
+    SetupHolds,
+    SetupStep,
+};
+/// What:
+///     `wfwc_rule_core::{ Rule, SetupHolds, SetupStep, WindowsPath }`
+///     are the stored answer and setup values the commands exchange.
+/// Why:
+///     Commands build answers and setup plans through the rule core's own types.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Rule, SetupHolds, SetupStep, WindowsPath } from 'wfwc_rule_core';
+/// ```
+use wfwc_rule_core::{
+    Rule,
+    WindowsPath,
+};
+/// What:
+///     This import brings the names below into this file.
+/// Why:
+///     The file uses those names directly.
+use wfwc_service_messages::{
+    AnswersView,
+    OtherRule,
+    SeenTarget,
+    ServiceStateView,
+    StoppedView,
+};
+
+/// What:
+///     `ReadAnswer<T>` is a read reply from the service:
+///     a value,
+///     a plain refusal,
+///     or no answer at all.
+///     Its sibling is a bare `Option<T>`,
+///     which would not keep what the service said.
+/// Why:
+///     The commands show a rejection's message and a missing service differently.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ReadAnswer<T> = { kind: 'value'; value: T } | { kind: 'refused'; reason: string } | { kind: 'no_answer' };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum ReadAnswer<T> {
+    /// The service answered with the requested value.
+    Value(
+        /// The answer value the service sent.
+        T,
+    ),
+    /// The service refused the request with a plain reason.
+    Refused(
+        /// What the service said.
+        String,
+    ),
+    /// The service could not be reached or did not answer.
+    NoAnswer,
+}
+
+/// What:
+///     `ChangeAnswer` is every result of a confirmed change after the raised part ran.
+///     Its sibling is `reply::Reply`,
+///     which also carries read replies the commands never expect here.
+/// Why:
+///     The command loop shows one screen for each outcome,
+///     including Windows' permission window being answered No.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ChangeAnswer =
+///   | { kind: 'changed'; undo_remaining_seconds: number }
+///   | { kind: 'not_as_seen'; detail: string }
+///   | { kind: 'refused'; reason: string }
+///   | { kind: 'undone' } | { kind: 'nothing_to_undo' } | { kind: 'undo_too_late' }
+///   | { kind: 'no_answer' } | { kind: 'permission_denied' };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum ChangeAnswer {
+    /// The change was made.
+    Changed {
+        /// Seconds left to take the change back.
+        undo_remaining_seconds: u64,
+    },
+    /// The thing the person saw is no longer so and nothing changed.
+    NotAsSeen {
+        /// What differed.
+        detail: String,
+    },
+    /// The service or Windows refused the change.
+    Refused {
+        /// What was refused.
+        reason: String,
+    },
+    /// The last change was taken back.
+    Undone,
+    /// There was no change to take back.
+    NothingToUndo,
+    /// The last change is older than its one-minute window.
+    UndoTooLate,
+    /// The service could not be reached or did not answer.
+    NoAnswer,
+    /// Windows' permission window was answered No.
+    PermissionDenied,
+}
+
+/// What:
+///     `ConfirmedChange` is a change the person confirmed with `y` or `--yes`,
+///     ready to hand to the service as data.
+///     Its sibling is a command line built from text,
+///     which could be altered between confirmation and applying.
+/// Why:
+///     The raised part receives exactly the confirmed change as structured data.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ConfirmedChange =
+///   | { kind: 'put_answer'; seen: SeenTarget; answer: Rule }
+///   | { kind: 'delete_answer'; seen: Rule }
+///   | { kind: 'change_answer'; seen: Rule; replacement: Rule }
+///   | { kind: 'open_port'; seen: SeenTarget; answer: Rule; blocking_rule: OtherRule | null }
+///   | { kind: 'delete_other_rule'; seen: OtherRule }
+///   | { kind: 'change_other_rule'; seen: OtherRule; replacement: OtherRule }
+///   | { kind: 'undo' };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum ConfirmedChange {
+    /// Store a program,
+    /// folder or port answer.
+    PutAnswer {
+        /// The fact the person saw before choosing.
+        seen: SeenTarget,
+        /// The answer to store.
+        answer: Rule,
+    },
+    /// Delete one stored answer.
+    DeleteAnswer {
+        /// The exact stored answer the person saw.
+        seen: Rule,
+    },
+    /// Change one stored answer.
+    ChangeAnswer {
+        /// The exact stored answer the person saw.
+        seen: Rule,
+        /// The answer that replaces it.
+        replacement: Rule,
+    },
+    /// Open a visitors port,
+    /// deleting a blocking rule of Windows or another program when one was named.
+    OpenPort {
+        /// The port the person saw.
+        seen: SeenTarget,
+        /// The visitors answer to store.
+        answer: Rule,
+        /// The blocking rule the confirmation named,
+        /// when one turns visitors away.
+        blocking_rule: Option<Box<OtherRule>>,
+    },
+    /// Delete one rule made by Windows or another program.
+    DeleteOtherRule {
+        /// Every property of the rule the person saw.
+        seen: OtherRule,
+    },
+    /// Change one rule made by Windows or another program.
+    ChangeOtherRule {
+        /// Every property of the rule the person saw.
+        seen: OtherRule,
+        /// Every property of the replacement rule.
+        replacement: Box<OtherRule>,
+    },
+    /// Take back the last person's change.
+    Undo,
+}
+
+/// What:
+///     `SetupOutcome` is what setup reported after the raised part ran:
+///     what holds,
+///     permission refused,
+///     or a plain failure.
+/// Why:
+///     A cancelled permission window gets its own screen,
+///     distinct from a setup step that failed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type SetupOutcome = { kind: 'done'; holds: SetupHolds } | { kind: 'permission_denied' } | { kind: 'failed'; message: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum SetupOutcome {
+    /// Setup ran and reported what holds.
+    Done(
+        /// What is true after setup ran.
+        SetupHolds,
+    ),
+    /// Windows' permission window was answered No.
+    PermissionDenied,
+    /// A step failed before setup could report holds.
+    Failed(
+        /// What failed.
+        String,
+    ),
+}
+
+/// What:
+///     `ProgramDescription` is the product name and signer read from one program file.
+/// Why:
+///     The stopped list and confirmation screens show the product name and signer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ProgramDescription = { product_name: string | null; signer: string | null };
+/// ```
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct ProgramDescription {
+    /// The product name the file has,
+    /// or `None` when it has none.
+    pub product_name: Option<String>,
+    /// The valid signing company,
+    /// or `None` when unsigned.
+    pub signer: Option<String>,
+}
+
+/// What:
+///     `Environment` is everything a command needs from the machine:
+///     the terminal,
+///     saved per-person files,
+///     Windows facts,
+///     the wfwc service and the raised change path.
+/// Why:
+///     Commands take one trait so every command is tested on Linux with a fake.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface Environment { isTerminal(): boolean; ... performChange(change: ConfirmedChange): ChangeAnswer; }
+/// ```
+pub trait Environment {
+    /// Whether standard input and output are an interactive terminal.
+    fn is_terminal(&self) -> bool;
+    /// The terminal width in columns.
+    fn width(&self) -> usize;
+    /// Whether colour should be written.
+    fn color(&self) -> bool;
+    /// Whether this process already has raised administrator rights.
+    fn is_elevated(&self) -> bool;
+    /// The current Unix time in seconds.
+    fn now_unix_seconds(&mut self) -> i64;
+    /// Writes exact text to the person's output.
+    fn write_text(
+        &mut self,
+        text: &str,
+    );
+    /// Reads one answer line,
+    /// or `None` at end of input.
+    fn read_answer(&mut self) -> Option<String>;
+    /// Loads the refused list last shown to this person.
+    fn load_last_shown(&mut self) -> Vec<RefusedProgram>;
+    /// Saves the refused list last shown to this person.
+    fn save_last_shown(
+        &mut self,
+        list: &[RefusedProgram],
+    );
+    /// Loads the rules list last shown to this person.
+    fn load_rules_list(&mut self) -> Option<SavedRulesList>;
+    /// Saves the rules list last shown to this person.
+    fn save_rules_list(
+        &mut self,
+        list: &SavedRulesList,
+    );
+    /// Loads the last change this person made and when.
+    fn load_last_change(&mut self) -> Option<SavedLastChange>;
+    /// Saves the last change this person made.
+    fn save_last_change(
+        &mut self,
+        change: &SavedLastChange,
+    );
+    /// Forgets the saved last change after a successful undo.
+    fn clear_last_change(&mut self);
+    /// Reads the product name and valid signer of one program file.
+    fn describe_program(
+        &mut self,
+        path: &WindowsPath,
+    ) -> ProgramDescription;
+    /// Counts the `.exe` programs under one folder,
+    /// saying it is still searching when the walk takes long.
+    fn folder_program_count(
+        &mut self,
+        path: &WindowsPath,
+    ) -> Result<usize, String>;
+    /// Finds the program waiting for visitors on one local TCP port.
+    fn listening_program(
+        &mut self,
+        port: u16,
+    ) -> Option<ProgramMatch>;
+    /// Reads every rule of Windows and other programs.
+    fn all_other_rules(&mut self) -> Result<Vec<OtherRule>, String>;
+    /// Makes a fresh answer id for a new stored answer.
+    fn new_rule_id(&mut self) -> String;
+    /// The current Windows BootId for answers that last until restart.
+    fn current_boot_id(&mut self) -> u32;
+    /// Applies one confirmed change through the raised part and the service.
+    fn perform_change(
+        &mut self,
+        change: &ConfirmedChange,
+    ) -> ChangeAnswer;
+    /// The folder the programs belong in under Program Files.
+    fn install_folder(&mut self) -> WindowsPath;
+    /// Reads what is wrong with the setup on this PC.
+    fn inspect_setup(&mut self) -> Result<SetupState, String>;
+    /// Runs the confirmed setup steps,
+    /// through the raised part when needed,
+    /// and returns what holds after.
+    fn perform_setup(
+        &mut self,
+        steps: &[SetupStep],
+    ) -> SetupOutcome;
+    /// Reads the service state and recording state.
+    fn service_state(&mut self) -> ReadAnswer<ServiceStateView>;
+    /// Reads today's stopped list.
+    fn service_stopped(&mut self) -> ReadAnswer<StoppedView>;
+    /// Reads the stored answers with remaining times and folder counts.
+    fn service_answers(&mut self) -> ReadAnswer<AnswersView>;
+    /// Resolves one typed word using the service's sources and the given last shown list.
+    fn service_resolve(
+        &mut self,
+        word: &str,
+        last_shown: Vec<RefusedProgram>,
+    ) -> ReadAnswer<ResolvedWord>;
+}

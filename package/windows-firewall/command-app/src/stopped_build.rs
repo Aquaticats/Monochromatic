@@ -1,0 +1,254 @@
+//! What:
+//!     Building the stopped list screen value from the service's refused rows.
+//! Why:
+//!     The service counts one row per program,
+//!     direction and port,
+//!     while `wfwc` lists each stopped program once,
+//!     most often first,
+//!     with its last refusal time.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! export function buildStoppedList(view: StoppedView, describe: (path: WindowsPath) => ProgramDescription, now: number): StoppedList
+//! ```
+
+/// What:
+///     `crate::environment::ProgramDescription` is a program's product name and signer.
+/// Why:
+///     Each stopped row shows the product name and signer of its program file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ProgramDescription } from './environment.ts';
+/// ```
+use crate::environment::{
+    Environment,
+    ProgramDescription,
+};
+/// What:
+///     `crate::iso_time::parse_iso8601_to_unix_seconds` reads event time text.
+/// Why:
+///     The last refusal time is spoken as `2 minutes ago`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseIso8601ToUnixSeconds } from './iso_time.ts';
+/// ```
+use crate::iso_time::parse_iso8601_to_unix_seconds;
+/// What:
+///     `wfwc_rule_core::screen::{ StatusNotices, StoppedEntry, StoppedList }` are the screen values.
+/// Why:
+///     The stopped list is passed straight to the screen builder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { StatusNotices, StoppedEntry, StoppedList } from 'wfwc_rule_core';
+/// ```
+use wfwc_rule_core::screen::{
+    StatusNotices,
+    StoppedEntry,
+    StoppedList,
+};
+/// What:
+///     `wfwc_rule_core::{ ProgramMatch, ProgramSource, RefusedProgram, WindowsPath }`
+///     are the program values and refused rows the screen and lookup take.
+/// Why:
+///     The stopped rows also become the last shown list a typed number picks from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ProgramMatch, ProgramSource, RefusedProgram, WindowsPath } from 'wfwc_rule_core';
+/// ```
+use wfwc_rule_core::{
+    ProgramMatch,
+    ProgramSource,
+    RefusedProgram,
+    WindowsPath,
+};
+/// What:
+///     `wfwc_service_messages::StoppedView` is today's refused rows and recording state.
+/// Why:
+///     The service reply is the input this builder groups.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { StoppedView } from 'wfwc_service_messages';
+/// ```
+use wfwc_service_messages::StoppedView;
+
+/// What:
+///     `StoppedRow` is one program being grouped while the stopped rows are summed.
+///     Its sibling is `StoppedEntry`,
+///     which is the final screen value with its last time built.
+/// Why:
+///     The grouping needs a mutable count and newest time per path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type StoppedRow = { path: WindowsPath; count: number; last_seconds?: number };
+/// ```
+struct StoppedRow {
+    /// The program file path.
+    path: WindowsPath,
+    /// The summed refusal count.
+    count: u32,
+    /// The newest refusal time in Unix seconds,
+    /// when known.
+    last_seconds: Option<i64>,
+}
+
+/// What:
+///     `is_shared_host` says whether a path is `svchost.exe`.
+/// Why:
+///     Allowing that one file allows every Windows service it hosts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isSharedHost(path: WindowsPath): boolean { return path.fileName()?.toLowerCase() === 'svchost.exe'; }
+/// ```
+fn is_shared_host(path: &WindowsPath) -> bool {
+    // `file_name()` gives the last path part or nothing.
+    let name: Option<&str> = path.file_name();
+    // `match` checks the path part when present.
+    match name {
+        Some(text) => return text.eq_ignore_ascii_case("svchost.exe"),
+        None => return false,
+    }
+}
+
+/// What:
+///     `add_refused_row` adds one service row to the grouped list,
+///     summing counts and keeping the newest time.
+/// Why:
+///     A program refused on several ports still shows as one stopped line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function addRefusedRow(rows: StoppedRow[], viewEntry: StoppedEntry): void
+/// ```
+fn add_refused_row(
+    rows: &mut Vec<StoppedRow>,
+    path: &WindowsPath,
+    count: u32,
+    last_time: &str,
+) {
+    let parsed: Option<i64> = parse_iso8601_to_unix_seconds(last_time);
+    // `Vec::iter_mut` finds a row for the same path without case questions.
+    for row in rows.iter_mut() {
+        if row.path == *path {
+            row.count = row.count.saturating_add(count);
+            if let (Some(new_time), Some(old_time)) = (parsed, row.last_seconds)
+                && new_time > old_time
+            {
+                row.last_seconds = Some(new_time);
+            } else if row.last_seconds.is_none() {
+                row.last_seconds = parsed;
+            }
+            return;
+        }
+    }
+    rows.push(StoppedRow {
+        path: path.clone(),
+        count,
+        last_seconds: parsed,
+    });
+}
+
+/// What:
+///     `sort_stopped_rows` orders grouped rows most-refused first,
+///     then by path text.
+/// Why:
+///     The stopped list is shown most often first and typed numbers use that order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sortStoppedRows(rows: StoppedRow[]): void
+/// ```
+fn sort_stopped_rows(rows: &mut [StoppedRow]) {
+    let mut index: usize = 1;
+    while index < rows.len() {
+        let mut position: usize = index;
+        while position > 0 {
+            let left: &StoppedRow = &rows[position - 1];
+            let right: &StoppedRow = &rows[position];
+            let left_key: (std::cmp::Reverse<u32>, String) = (
+                std::cmp::Reverse(left.count),
+                left.path.as_str().to_lowercase(),
+            );
+            let right_key: (std::cmp::Reverse<u32>, String) = (
+                std::cmp::Reverse(right.count),
+                right.path.as_str().to_lowercase(),
+            );
+            if left_key <= right_key {
+                break;
+            }
+            rows.swap(position - 1, position);
+            position -= 1;
+        }
+        index += 1;
+    }
+}
+
+/// What:
+///     `build_stopped_list` groups the service rows by program,
+///     fills product names and signers,
+///     and sorts most-refused first.
+/// Why:
+///     Plain `wfwc` shows this list and remembers its order for typed numbers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function buildStoppedList(view: StoppedView, env: Environment, now: number): [StoppedList, RefusedProgram[]]
+/// ```
+pub fn build_stopped_list(
+    view: &StoppedView,
+    env: &mut dyn Environment,
+    _now_unix_seconds: i64,
+) -> (StoppedList, Vec<RefusedProgram>) {
+    // `Vec::new()` starts the grouped rows empty.
+    let mut rows: Vec<StoppedRow> = Vec::new();
+    for entry in &view.entries {
+        add_refused_row(
+            &mut rows,
+            &entry.program,
+            entry.refused_count,
+            entry.last_time.as_str(),
+        );
+    }
+    sort_stopped_rows(&mut rows);
+    // `Vec::new()` starts the screen rows empty.
+    let mut screen_entries: Vec<StoppedEntry> = Vec::new();
+    // `Vec::new()` starts the last-shown rows empty.
+    let mut refused: Vec<RefusedProgram> = Vec::new();
+    for row in rows {
+        let description: ProgramDescription = env.describe_program(&row.path);
+        let program: ProgramMatch = ProgramMatch {
+            path: row.path.clone(),
+            product_name: description.product_name.clone(),
+            signer: description.signer.clone(),
+            source: ProgramSource::Refused,
+            refused_count: row.count,
+            runs_many_services: is_shared_host(&row.path),
+        };
+        screen_entries.push(StoppedEntry {
+            program,
+            last_refused_at_unix_seconds: row.last_seconds,
+        });
+        refused.push(RefusedProgram {
+            path: row.path,
+            product_name: description.product_name,
+            signer: description.signer,
+            refused_count: row.count,
+        });
+    }
+    let notices: StatusNotices = StatusNotices {
+        service_running: true,
+        refusals_recorded: view.recording,
+    };
+    // `StoppedList { ... }` wraps the rows and notices for the screen builder.
+    let list: StoppedList = StoppedList {
+        entries: screen_entries,
+        notices,
+    };
+    return (list, refused);
+}

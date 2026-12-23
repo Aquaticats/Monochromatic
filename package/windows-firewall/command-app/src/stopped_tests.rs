@@ -1,0 +1,161 @@
+//! Controls for plain `wfwc` and every service state around the stopped list.
+
+use wfwc_rule_core::{
+    Direction,
+    WindowsPath,
+};
+use wfwc_service_messages::{
+    RefusalProtocol,
+    ServiceStateView,
+    StoppedEntry,
+    StoppedView,
+};
+
+use crate::environment::ReadAnswer;
+use crate::fake_environment_tests::{
+    FakeEnvironment,
+    run_words,
+};
+
+#[test]
+fn stopped_list_groups_programs_most_refused_first_and_saves_the_lines() {
+    let mut env = FakeEnvironment::new();
+    env.descriptions.insert(
+        r"C:\Program Files (x86)\Lenovo\VantageService\5.1.2610.78\LenovoVantageService.exe"
+            .to_string(),
+        crate::environment::ProgramDescription {
+            product_name: None,
+            signer: Some("Lenovo".to_string()),
+        },
+    );
+    let stopped = StoppedView {
+        recording: true,
+        today: "2026-12-22".to_string(),
+        entries: vec![
+            FakeEnvironment::stopped_row(
+                r"C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe",
+                650,
+                "2026-12-22T18:15:00Z",
+            ),
+            FakeEnvironment::stopped_row(
+                r"C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe",
+                5,
+                "2026-12-22T18:16:00Z",
+            ),
+            FakeEnvironment::stopped_row(
+                r"C:\Program Files (x86)\Lenovo\VantageService\5.1.2610.78\LenovoVantageService.exe",
+                48,
+                "2026-12-22T17:15:00Z",
+            ),
+        ],
+    };
+    env.service_stopped_answer = ReadAnswer::Value(stopped);
+    let (code, output) = run_words(&mut env, &[]);
+    assert_eq!(code, 0);
+    assert!(output.contains("Stopped today, because nothing allows them yet:"));
+    assert!(
+        output.contains("655 times"),
+        "the two rows are summed: {output}"
+    );
+    assert!(output.contains("signed by Lenovo"), "output: {output}");
+    assert_eq!(env.last_shown.len(), 2);
+    assert_eq!(env.last_shown[0].refused_count, 655);
+    assert!(env.last_shown[0].path.as_str().ends_with("cargo.exe"));
+    assert_eq!(env.last_shown[1].refused_count, 48);
+}
+
+#[test]
+fn stopped_list_warns_when_refusals_are_not_recorded() {
+    let mut env = FakeEnvironment::new();
+    env.service_state_answer = ReadAnswer::Value(FakeEnvironment::state(false, 1_000_000));
+    env.service_stopped_answer = ReadAnswer::Value(StoppedView {
+        recording: false,
+        today: "2026-12-22".to_string(),
+        entries: Vec::new(),
+    });
+    let (code, output) = run_words(&mut env, &[]);
+    assert_eq!(code, 0);
+    assert!(output.contains("Windows is not recording what it stops"));
+    assert!(output.contains("wfwc setup"));
+    assert!(output.contains("Nothing was stopped today."));
+}
+
+#[test]
+fn stopped_list_reports_a_missing_or_silent_service() {
+    let mut missing = FakeEnvironment::new();
+    missing.service_state_answer = ReadAnswer::NoAnswer;
+    let (code, output) = run_words(&mut missing, &[]);
+    assert_eq!(code, 1);
+    assert!(output.contains("The background part of wfwc is not running."));
+    assert!(output.contains("wfwc setup"));
+
+    let mut refused = FakeEnvironment::new();
+    refused.service_state_answer = ReadAnswer::Refused("no state today".to_string());
+    let (code2, output2) = run_words(&mut refused, &[]);
+    assert_eq!(code2, 1);
+    assert!(output2.contains("did not answer"));
+
+    let mut stopped_refused = FakeEnvironment::new();
+    stopped_refused.service_stopped_answer = ReadAnswer::Refused("log unreadable".to_string());
+    let (code3, output3) = run_words(&mut stopped_refused, &[]);
+    assert_eq!(code3, 1);
+    assert!(output3.contains("log unreadable"));
+
+    let mut stopped_silent = FakeEnvironment::new();
+    stopped_silent.service_stopped_answer = ReadAnswer::NoAnswer;
+    let (code4, output4) = run_words(&mut stopped_silent, &[]);
+    assert_eq!(code4, 1);
+    assert!(output4.contains("did not answer"));
+}
+
+#[test]
+fn stopped_list_keeps_direction_and_port_rows_in_one_program_line() {
+    let mut env = FakeEnvironment::new();
+    let first = StoppedEntry {
+        program: WindowsPath::new(r"C:\Windows\System32\svchost.exe"),
+        direction: Direction::Outgoing,
+        port: 443,
+        protocol: RefusalProtocol::Tcp,
+        refused_count: 90,
+        last_time: "2026-12-22T18:15:00Z".to_string(),
+        remote_address: "203.0.113.7".to_string(),
+    };
+    let second = StoppedEntry {
+        program: WindowsPath::new(r"C:\Windows\System32\svchost.exe"),
+        direction: Direction::Incoming,
+        port: 445,
+        protocol: RefusalProtocol::Udp,
+        refused_count: 1,
+        last_time: "2026-12-22T18:16:00Z".to_string(),
+        remote_address: "203.0.113.8".to_string(),
+    };
+    env.service_stopped_answer = ReadAnswer::Value(StoppedView {
+        recording: true,
+        today: "2026-12-22".to_string(),
+        entries: vec![first, second],
+    });
+    let (code, output) = run_words(&mut env, &[]);
+    assert_eq!(code, 0);
+    assert!(output.contains("a Windows service"));
+    assert!(output.contains("91 times"));
+}
+
+#[test]
+fn service_state_reply_with_clock_zero_uses_the_host_clock() {
+    let mut env = FakeEnvironment::new();
+    env.now = 1_000_120;
+    env.service_state_answer = ReadAnswer::Value(ServiceStateView {
+        service_running: true,
+        protocol_version: 1,
+        recording: true,
+        boot_id: 7,
+        now_unix_seconds: 0,
+        answer_count: 0,
+        folder_count: 0,
+        older_rule_count: 0,
+        wanted_rule_count: 0,
+        watched_folder_count: 0,
+    });
+    let (code, _output) = run_words(&mut env, &[]);
+    assert_eq!(code, 0);
+}
