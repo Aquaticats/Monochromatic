@@ -1134,9 +1134,16 @@ await describe({
         expect(result.stdout,).toContain('mvm-devtools-fresh',);
         expect(result.stdout,).toContain('hours old',);
         expect(result.stdout,).toContain('mvm --backend gcloud remove-image mvm-devtools-fresh',);
-        expect(result.stdout,).toMatch(/mvm-devtools-expired .*expired: the next create or `mvm update` removes it/u,);
-        expect(result.stdout,).not
-          .toMatch(/mvm-devtools-fresh .*expired/u,);
+        /**
+         Printed lines that call an image expired.
+         */
+        const expiredLines = result.stdout
+          .split('\n',)
+          .filter(function saysExpired(line,) {
+            return line.includes('expired: the next create or `mvm update` removes it',);
+          },);
+        expect(expiredLines,).toHaveLength(1,);
+        expect(expiredLines.join('\n',),).toContain('mvm-devtools-expired',);
         expect(result.stdout,).not
           .toContain('removed the expired',);
         expect((await readGcloudWorld({ state, },)).images?.map(function nameOf(image,) {
