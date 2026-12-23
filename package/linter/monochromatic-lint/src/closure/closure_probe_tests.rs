@@ -17,9 +17,11 @@ use super::{
     find_executable,
     prepare,
     qmake_setup,
+    rust_target_setup,
 };
 use crate::{
     closure::closure_manifest::Prerequisite,
+    closure::closure_stub_support::scenario,
     test_fs::Fixture,
 };
 use std::{
@@ -238,6 +240,167 @@ fn a_ready_package_carries_the_qmake_variable() {
 /// Whether a path variable names an existing file.
 fn file_exists(value: OsString) -> bool {
     return Path::new(&value).is_file();
+}
+
+/// A Rust target passes when its standard library directory and its C compiler exist,
+///  carrying the target argument and telling rustup not to install.
+#[test]
+fn a_rust_target_is_ready_when_its_standard_library_and_c_compiler_exist() {
+    let fixture: Fixture = Fixture::new();
+    let sysroot: PathBuf = fixture.path.join("sysroot");
+    let library: PathBuf = sysroot
+        .join("lib")
+        .join("rustlib")
+        .join("x86_64-pc-windows-gnu")
+        .join("lib");
+    std::fs::create_dir_all(&library).expect("target library directory");
+    let answer: String = format!("{}\n", sysroot.display());
+    let stub = scenario(&[("sysroot.stdout", answer.as_str())]);
+    let tools: PathBuf = fixture.path.join("tools");
+    write_program(&tools, "x86_64-w64-mingw32-gcc", true);
+    let setup: PackageSetup =
+        rust_target_setup("x86_64-pc-windows-gnu", &stub.cargo, &search_of(&[&tools]))
+            .expect("prepared");
+    assert_eq!(
+        setup.arguments,
+        vec![
+            String::from("--target"),
+            String::from("x86_64-pc-windows-gnu")
+        ]
+    );
+    assert!(setup.environment.is_empty());
+    let calls: Vec<String> = stub.calls();
+    assert_eq!(calls.len(), 1, "{calls:?}");
+    assert!(
+        calls[0].starts_with("sysroot|--print sysroot|"),
+        "{calls:?}"
+    );
+    assert!(
+        calls[0].ends_with(" RUSTUP_AUTO_INSTALL=0"),
+        "the probe tells rustup not to install a target: {}",
+        calls[0]
+    );
+}
+
+/// Zig on PATH is accepted as the Windows GNU target's C compiler.
+#[test]
+fn zig_is_accepted_as_the_windows_target_c_compiler() {
+    let fixture: Fixture = Fixture::new();
+    let sysroot: PathBuf = fixture.path.join("sysroot");
+    std::fs::create_dir_all(
+        sysroot
+            .join("lib")
+            .join("rustlib")
+            .join("x86_64-pc-windows-gnu")
+            .join("lib"),
+    )
+    .expect("target library directory");
+    let answer: String = format!("{}\n", sysroot.display());
+    let stub = scenario(&[("sysroot.stdout", answer.as_str())]);
+    let tools: PathBuf = fixture.path.join("tools");
+    write_program(&tools, "zig", true);
+    rust_target_setup("x86_64-pc-windows-gnu", &stub.cargo, &search_of(&[&tools]))
+        .expect("prepared");
+}
+
+/// A missing target names the target and the command that adds it,
+///  and a missing C compiler names the compiler and how to install it.
+#[test]
+fn a_missing_target_or_c_compiler_is_skipped_with_its_remedy() {
+    let fixture: Fixture = Fixture::new();
+    let sysroot: PathBuf = fixture.path.join("sysroot");
+    std::fs::create_dir_all(sysroot.join("lib").join("rustlib"))
+        .expect("sysroot rustlib directory");
+    let answer: String = format!("{}\n", sysroot.display());
+    let stub = scenario(&[("sysroot.stdout", answer.as_str())]);
+    let tools: PathBuf = fixture.path.join("tools");
+    write_program(&tools, "x86_64-w64-mingw32-gcc", true);
+    let missing_target =
+        rust_target_setup("x86_64-pc-windows-gnu", &stub.cargo, &search_of(&[&tools]))
+            .expect_err("target missing");
+    assert!(
+        missing_target.contains("x86_64-pc-windows-gnu"),
+        "{missing_target}"
+    );
+    assert!(
+        missing_target.contains("rustup target add"),
+        "{missing_target}"
+    );
+    std::fs::create_dir_all(
+        sysroot
+            .join("lib")
+            .join("rustlib")
+            .join("x86_64-pc-windows-gnu")
+            .join("lib"),
+    )
+    .expect("target library directory");
+    let empty: PathBuf = fixture.path.join("empty tools");
+    std::fs::create_dir_all(&empty).expect("empty tools directory");
+    let missing_compiler =
+        rust_target_setup("x86_64-pc-windows-gnu", &stub.cargo, &search_of(&[&empty]))
+            .expect_err("compiler missing");
+    assert!(
+        missing_compiler.contains("x86_64-w64-mingw32-gcc"),
+        "{missing_compiler}"
+    );
+    assert!(
+        missing_compiler.contains("mingw-w64-gcc"),
+        "{missing_compiler}"
+    );
+    assert!(
+        missing_compiler.contains("chromapm.install"),
+        "{missing_compiler}"
+    );
+}
+
+/// A missing compiler program is skipped with the install command.
+#[test]
+fn a_missing_rust_compiler_skips_a_rust_target() {
+    let reason: String = rust_target_setup(
+        "x86_64-pc-windows-gnu",
+        Path::new("/nonexistent/monochromatic-lint/cargo"),
+        &OsString::new(),
+    )
+    .expect_err("compiler missing");
+    assert!(reason.contains("chromapm.install"), "{reason}");
+}
+
+/// The Rust target prerequisite is checked through `prepare` and contributes the target argument.
+#[test]
+fn prepare_checks_a_rust_target_prerequisite() {
+    let fixture: Fixture = Fixture::new();
+    let sysroot: PathBuf = fixture.path.join("sysroot");
+    std::fs::create_dir_all(
+        sysroot
+            .join("lib")
+            .join("rustlib")
+            .join("x86_64-pc-windows-gnu")
+            .join("lib"),
+    )
+    .expect("target library directory");
+    let answer: String = format!("{}\n", sysroot.display());
+    let stub = scenario(&[("sysroot.stdout", answer.as_str())]);
+    let tools: PathBuf = fixture.path.join("tools");
+    write_program(&tools, "x86_64-w64-mingw32-gcc", true);
+    let prerequisites: Vec<Prerequisite> = vec![Prerequisite::RustTarget(String::from(
+        "x86_64-pc-windows-gnu",
+    ))];
+    let readiness: Readiness = prepare(
+        prerequisites.as_slice(),
+        &fixture.path,
+        &stub.cargo,
+        &search_of(&[&tools]),
+    );
+    match readiness {
+        Readiness::Ready(setup) => assert_eq!(
+            setup.arguments,
+            vec![
+                String::from("--target"),
+                String::from("x86_64-pc-windows-gnu")
+            ]
+        ),
+        Readiness::Skipped(reason) => panic!("{reason}"),
+    }
 }
 
 /// The libghostty offline inputs decide readiness through `prepare`:
