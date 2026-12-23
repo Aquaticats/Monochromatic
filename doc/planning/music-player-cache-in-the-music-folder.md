@@ -185,18 +185,6 @@ Recognized by no folder being chosen.
 > To keep them with your music and use them on your other devices,
 > open your music folder instead.
 
-#### A folder that Android lets the app read only
-
-Recognized by a folder grant without writing,
-from a storage that could be written.
-
-> **This app may read this folder,
-> but not change it.**
-> Track levels and your place stay in this app,
-> on this phone.
-> To keep them with your music,
-> open the folder again and allow changes.
-
 #### A folder of an app that takes no files
 
 Recognized by the document provider not offering to create files;
@@ -321,6 +309,24 @@ Recognized by the system's error for no space or an exceeded quota.
 
 > **This drive is full.**
 > New track levels and your place stay in this app until there is room.
+
+On Android a chosen folder always comes with the right to write.
+The owner asked whether "Android allows reading only" can happen at all,
+and it cannot:
+the system's folder picker grants reading and writing together
+([`ActionHandler.java`](https://android.googlesource.com/platform/packages/apps/DocumentsUI/+/refs/heads/main/src/com/android/documentsui/picker/ActionHandler.java),
+`ACTION_OPEN_TREE`),
+and offers nobody a choice.
+So a chosen folder there cannot be written only when its storage is connected read-only,
+or when it belongs to another app that takes no files;
+both show in what the folder says it supports (`FLAG_DIR_SUPPORTS_CREATE`).
+A draft had a text for a read-only grant,
+derived from the app's own code and not from Android's.
+
+Each of these situations is therefore produced on a real system before its text is built,
+with the signs the app would recognize it by written down.
+One that cannot be produced gets no text,
+and the last one covers it.
 
 It comes once for a place:
 once for the media library,
