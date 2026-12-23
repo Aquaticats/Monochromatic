@@ -16,7 +16,8 @@ use crate::processors_model::{
     MappedLine,
     Mapping,
 };
-/// Count the scans a test build makes, so a cost control reads work instead of seconds.
+/// Count the scans a test build makes,
+/// so a cost control reads work instead of seconds.
 #[cfg(test)]
 use crate::counted_work;
 

@@ -1,7 +1,8 @@
 //! What:
 //!  A local proof that a hidden-line layer's projected edit keeps its extraction.
 //! Why:
-//!  Stripping a leading `#` marker is a per-line operation, so an edit after the line's decision
+//!  Stripping a leading `#` marker is a per-line operation,
+//!  so an edit after the line's decision
 //!  bytes keeps the same marker unless a new line it writes gains or loses one.
 //!
 //! In TS you'd write (pseudocode):
@@ -29,7 +30,8 @@ use crate::processors_fast_verify::{
 ///  Prove a hidden-line edit without re-extracting the fence body.
 /// Why:
 ///  The local checks keep every new line's hidden marker and leave the original lines' leading
-///  bytes alone; an unproved shape returns false for exact re-extraction.
+///  bytes alone;
+///  an unproved shape returns false for exact re-extraction.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

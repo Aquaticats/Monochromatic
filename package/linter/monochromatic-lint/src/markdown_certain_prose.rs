@@ -17,7 +17,8 @@
 //! // Read a paragraph's lines and answer whether all of them start as prose.
 //! ```
 
-/// Import the paragraph line-ending reader so CR, LF and CRLF stay one ending.
+/// Import the paragraph line-ending reader so CR,
+/// LF and CRLF stay one ending.
 use crate::markdown_prose_context::line_ending;
 /// Import the parsed document that owns the subtree and exact source bytes.
 use crate::markdown_source::MarkdownSource;

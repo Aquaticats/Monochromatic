@@ -1,7 +1,8 @@
 //! What:
 //!  A local proof that a fenced-code layer's projected edit keeps its extraction.
 //! Why:
-//!  Inside a fence, a new line keeps the container prefix and its text is decoded unchanged
+//!  Inside a fence,
+//!  a new line keeps the container prefix and its text is decoded unchanged
 //!  unless it starts with indentation or can close the fence.
 //!
 //! In TS you'd write (pseudocode):

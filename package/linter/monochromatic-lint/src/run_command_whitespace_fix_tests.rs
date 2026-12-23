@@ -500,7 +500,8 @@ fn syntax_of_other_programs_keeps_its_paragraph_lines_as_written() {
     }
 }
 
-/// Each named shape settles after one run: a second run writes the same bytes and reports nothing.
+/// Each named shape settles after one run:
+/// a second run writes the same bytes and reports nothing.
 #[test]
 fn named_line_break_shapes_settle_on_a_second_run() {
     let cases: [(&str, &str); 5] = [

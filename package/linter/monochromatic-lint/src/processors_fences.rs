@@ -33,7 +33,8 @@ use satteri_ast::mdast::{
 };
 /// Share exact parent snapshots between sibling fences.
 use std::sync::Arc;
-/// Count the extractions a test build makes, so a cost control reads work instead of seconds.
+/// Count the extractions a test build makes,
+/// so a cost control reads work instead of seconds.
 #[cfg(test)]
 use crate::counted_work;
 

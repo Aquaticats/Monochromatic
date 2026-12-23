@@ -136,7 +136,8 @@ pub(crate) enum Guard {
         marker: usize,
         /// Whether the fence's info string carries the marker that exempts it from `rust/require-rustdoc`.
         skips_rustdoc: bool,
-        /// Opening fence marker character, `` ` `` or `~`.
+        /// Opening fence marker character,
+        /// `` ` `` or `~`.
         fence_char: u8,
         /// Number of consecutive opening marker characters a closer must match.
         fence_width: usize,
@@ -146,7 +147,8 @@ pub(crate) enum Guard {
     Docs {
         /// Byte address of the first comment line or block marker of the run.
         anchor: usize,
-        /// Line-doc layout for a line-comment run, and `None` for a block comment.
+        /// Line-doc layout for a line-comment run,
+        /// and `None` for a block comment.
         line_layout: Option<LineDocLayout>,
     },
     /// Hidden-line stripping and synthetic-main preparation.

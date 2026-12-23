@@ -224,7 +224,10 @@ Two constructs get no finding of the line-break rule at all:
 
 - A paragraph with a line that is not certainly prose is skipped whole,
   because paragraph text can be the syntax of another program:
-  containers, admonitions, formulas, templates or other front matter.
+  containers,
+  admonitions,
+  formulas,
+  templates or other front matter.
   A line is certainly prose only when it begins with a word character,
   sentence punctuation or parsed inline Markdown syntax;
   one uncertain line makes the whole paragraph uncertain.
@@ -255,7 +258,8 @@ or `null` for a rule that has no fix.
 - A `whitespace` fix changes line breaks and the spaces around them,
   and no token of the text.
   `markdown/semantic-line-breaks` is the only rule of this class,
-  and it only inserts breaks, never joining two lines.
+  and it only inserts breaks,
+  never joining two lines.
   A line the fix writes also takes the syntax of the container it continues,
   which is not a token of the text and which a renderer does not show:
   in a Rust file the line of a broken doc comment gains the comment marker,

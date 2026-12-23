@@ -4,7 +4,8 @@
 //!  A file whose comments need breaks held hundreds of findings and took seconds,
 //!  because the whole host was parsed and scanned again for each finding.
 //!  A control that timed the run would read this machine's load,
-//!  so these controls count parses, text scans and container extractions instead.
+//!  so these controls count parses,
+//!  text scans and container extractions instead.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -15,7 +16,8 @@
 //! }
 //! ```
 
-/// Import the production invocation, fixture writer and finding code list.
+/// Import the production invocation,
+/// fixture writer and finding code list.
 use crate::run_test_support::{
     CONFIG,
     codes,
@@ -57,7 +59,8 @@ const MARKDOWN_FENCE_HOST: &str = r#"[
 
 /// The work counters a run spent.
 struct Work {
-    /// Findings reported; check mode prints them on standard output and fix mode on standard error.
+    /// Findings reported;
+    /// check mode prints them on standard output and fix mode on standard error.
     findings: usize,
     /// Whether fix mode changed the source.
     changed: bool,
@@ -65,7 +68,8 @@ struct Work {
     rust_parses: usize,
     /// Bytes those Rust parses read.
     rust_parse_bytes: usize,
-    /// Markdown parses, including those of a host or fence.
+    /// Markdown parses,
+    /// including those of a host or fence.
     markdown_parses: usize,
     /// Bytes those Markdown parses read.
     markdown_parse_bytes: usize,

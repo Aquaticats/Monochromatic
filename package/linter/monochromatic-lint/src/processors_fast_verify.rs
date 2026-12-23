@@ -2,8 +2,10 @@
 //!  Prove a projected processor fix keeps its container without re-extracting the host.
 //! Why:
 //!  Re-extracting the whole host for each finding parsed a 219 KB Rust file once per finding.
-//!  A local proof answers the same question from the edited lines, and any edit it cannot prove falls back to
-//!  the full re-extraction, so refusals and accepted bytes stay the same.
+//!  A local proof answers the same question from the edited lines,
+//!  and any edit it cannot prove falls back to
+//!  the full re-extraction,
+//!  so refusals and accepted bytes stay the same.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -27,7 +29,8 @@ use crate::counted_work;
 ///  The text a host edit's normalized replacement splits into between line endings.
 /// Why:
 ///  `edit_to_parent` encodes every virtual line ending as the authored parent ending and repeats the
-///  line prefix after it, so checking that relation proves the host replacement matches the virtual rewrite.
+///  line prefix after it,
+///  so checking that relation proves the host replacement matches the virtual rewrite.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -96,7 +99,8 @@ pub(super) fn line_holding(
 /// What:
 ///  The authored line ending at the end of a mapped virtual line.
 /// Why:
-///  A new line repeats the parent ending the projection encoded, which the copied line preserves.
+///  A new line repeats the parent ending the projection encoded,
+///  which the copied line preserves.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -136,7 +140,8 @@ pub(super) fn content_end(
 }
 
 /// What:
-///  The byte at `index` of the concatenated `prefix + tail`, or `None` past its end.
+///  The byte at `index` of the concatenated `prefix + tail`,
+///  or `None` past its end.
 /// Why:
 ///  The hidden-line proof reads indentation and marker bytes across the two strings without allocating their join.
 ///

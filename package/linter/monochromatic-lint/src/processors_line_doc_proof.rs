@@ -1,7 +1,8 @@
 //! What:
 //!  A local proof that a line-doc run's projected edit keeps its extraction.
 //! Why:
-//!  A zero-indent line that survives keeps the run's margin at zero, and every new line the edit
+//!  A zero-indent line that survives keeps the run's margin at zero,
+//!  and every new line the edit
 //!  writes must still begin with the run's doc marker without gaining a conventional space.
 //!  Unexplained edits return false so the caller re-extracts the host exactly as before.
 //!
@@ -73,7 +74,8 @@ fn new_line_keeps_content(
 ///  Prove one line-doc run's edit without parsing or scanning its host.
 /// Why:
 ///  The common case is a run with a zero margin whose surviving zero-indent line keeps the margin
-///  at zero; anything else falls back to full re-extraction.
+///  at zero;
+///  anything else falls back to full re-extraction.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

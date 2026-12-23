@@ -12,7 +12,8 @@
 
 /// Import the byte span type that source positions are reported in.
 use crate::diagnostic::Span;
-/// Count the Markdown parses a test build makes, so a cost control reads work instead of seconds.
+/// Count the Markdown parses a test build makes,
+/// so a cost control reads work instead of seconds.
 #[cfg(test)]
 use crate::counted_work;
 /// Import the position map that translates parser offsets back to source offsets.

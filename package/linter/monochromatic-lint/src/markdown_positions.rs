@@ -10,7 +10,8 @@
 
 /// Import the common diagnostic wire span.
 use crate::diagnostic::Span;
-/// Count the position queries a test build answers, so a cost control reads work instead of seconds.
+/// Count the position queries a test build answers,
+/// so a cost control reads work instead of seconds.
 #[cfg(test)]
 use crate::counted_work;
 /// Import the parser's CR,

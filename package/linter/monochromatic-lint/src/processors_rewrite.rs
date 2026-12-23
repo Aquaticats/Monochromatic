@@ -17,7 +17,8 @@ use crate::processors_model::{
     Mapping,
     ProcessorError,
 };
-/// Count the bytes a test build copies, so a cost control reads work instead of seconds.
+/// Count the bytes a test build copies,
+/// so a cost control reads work instead of seconds.
 #[cfg(test)]
 use crate::counted_work;
 
