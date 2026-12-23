@@ -3,10 +3,8 @@
 //! What:
 //!  The one place a session file is replaced:
 //!  the process-wide save lock,
-//!  `replace_file`,
-//!  which writes a temporary file beside the target and renames it over,
-//!  and `write_synced`,
-//!  which flushes the bytes to disk before that rename.
+//!  and `replace_file`,
+//!  which writes a temporary file beside the target and renames it over.
 //! Why:
 //!  A save must publish either the whole new session or the previous one,
 //!  never a half-written file,
@@ -19,7 +17,7 @@
 //! const saveLock = new Mutex();
 //! function replaceFile(path: string, bytes: Uint8Array): void {
 //!   const temporary = `${path}.tmp`;
-//!   writeSynced(temporary, bytes); // write, then flush to disk
+//!   writeFileSync(temporary, bytes); // no fsync
 //!   renameSync(temporary, path); // atomic inside one directory
 //! }
 //! ```
@@ -36,15 +34,21 @@ use std::path::Path;
 static SAVE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 /// What:
-/// `replace_file` writes `bytes` to a temporary file beside `path`,
-/// flushes it to disk and renames it over `path`.
+/// `replace_file` writes `bytes` to a temporary file beside `path`
+/// and renames it over `path`.
 /// Why:
 /// `std::fs::write` truncates the target before the new bytes land,
-/// so a crash,
-/// kill or power loss during the write left a half-written session that failed to parse on the next launch.
+/// so a crash or kill during the write left a half-written session that failed to parse on the next launch.
 /// A rename inside one directory is atomic on one filesystem,
 /// so `path` is always either the previous complete file or the new complete file.
 /// The temporary file shares the directory because a rename across filesystems is not atomic.
+/// Nothing is forced to the disk:
+/// the controller saves on the thread that keeps the sound going,
+/// and a busy hard disk can take longer for that than the sound lasts that is ready to play.
+/// After a power loss some filesystems can therefore show an empty file,
+/// which is read as no session.
+/// The owner on 2026-12-23:
+/// "That fsync is unnecessary."
 /// A failed save removes its temporary file and leaves `path` as it was;
 /// a temporary file left by a killed save is truncated by the next one.
 pub(crate) fn replace_file(
@@ -63,7 +67,7 @@ pub(crate) fn replace_file(
     let _guard = SAVE_LOCK
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let written = match write_synced(&temporary, bytes) {
+    let written = match std::fs::write(&temporary, bytes) {
         Ok(()) => std::fs::rename(&temporary, path),
         Err(error) => Err(error),
     };
@@ -74,21 +78,4 @@ pub(crate) fn replace_file(
         tracing::warn!(?error, path = %temporary.display(), "failed to remove the temporary configuration file");
     }
     return written;
-}
-
-/// What:
-/// `write_synced` creates (or truncates) the file at `path`,
-/// writes `bytes` and flushes them to the disk.
-/// Why:
-/// the rename in `replace_file` must only publish bytes that already reached the disk,
-/// or a power loss after the rename could leave the new name on an empty file.
-fn write_synced(
-    path: &Path,
-    bytes: &[u8],
-) -> std::io::Result<()> {
-    /// Imports the write trait that the synced file write needs.
-    use std::io::Write;
-    let mut file = std::fs::File::create(path)?;
-    file.write_all(bytes)?;
-    return file.sync_all();
 }
