@@ -1046,6 +1046,12 @@ object SafTreeSource {
                         // ```
                         tracks.add(Track(uri = documentUri.toString(), displayPath = childPath))
                         TrackSignatures.record(documentUri.toString(), child.signature)
+                        if (wholeSecondMillis(child.modifiedMs) != child.modifiedMs) {
+                            TrackSignatures.recordExact(
+                                documentUri.toString(),
+                                TrackSignatures.signatureOf(sizeBytes = child.size, modifiedMs = child.modifiedMs),
+                            )
+                        }
                         /** Parent folder name shared with the media library's view of the same file. */
                         val parentFolder: String = if (frame.prefix.isEmpty()) {
                             rootFolderName

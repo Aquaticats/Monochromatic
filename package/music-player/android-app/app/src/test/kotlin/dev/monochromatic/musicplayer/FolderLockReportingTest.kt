@@ -237,6 +237,18 @@ class FolderLockReportingTest {
             listOf(1_500_000_000L, 1_000_000_000L),
             sink.reports.map { report -> report.files.single().mtimeNs },
         )
+        /** Address the walk gives the one file. */
+        val file: String = DocumentsContract.buildDocumentUriUsingTree(treeUri, "$album/one.flac").toString()
+        assertEquals(
+            "the usual signature has the whole second",
+            TrackSignatures.signatureOf(sizeBytes = 111L, modifiedMs = 1_000L),
+            TrackSignatures.of(file),
+        )
+        assertEquals(
+            "the exact one finds what an earlier version analyzed",
+            TrackSignatures.signatureOf(sizeBytes = 111L, modifiedMs = 1_500L),
+            TrackSignatures.exactOf(file),
+        )
     }
 
     /** A superseded SAF walk stops asking for folder locks. */

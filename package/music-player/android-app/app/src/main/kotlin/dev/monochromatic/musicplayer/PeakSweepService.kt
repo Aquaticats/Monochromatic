@@ -227,6 +227,7 @@ class PeakSweepService : Service() {
             uris = library.map { track -> track.uri },
             signatureOf = TrackSignatures::of,
             retryFailed = retryFailed.also { retryFailed = false },
+            exactSignatureOf = TrackSignatures::exactOf,
         )
         /** Signature of each planned file as the scan just read it, kept for the ledger record. */
         val signatures: Map<String, Long> = plan.todo.associateWith { uri -> TrackSignatures.of(uri) }
@@ -540,6 +541,7 @@ class PeakSweepService : Service() {
                 uris = uris,
                 signatureOf = TrackSignatures::of,
                 retryFailed = processStart.getAndSet(false) || deferredFailureRetry,
+                exactSignatureOf = TrackSignatures::exactOf,
             )
             if (!shouldStartAnalysis(sourceReadable = sourceReadable, plan = plan)) {
                 Log.i(TAG, "PeakSweepService not started readable=$sourceReadable work=${plan.todo.size}")

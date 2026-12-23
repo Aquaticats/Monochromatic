@@ -40,6 +40,9 @@ object TrackSignatures {
     /** Signature by track URI; safe for the scanning thread and the analysis thread to share. */
     private val signatures: ConcurrentHashMap<String, Long> = ConcurrentHashMap()
 
+    /** Signature over the time to the millisecond, by track URI, only where it differs from the one in [signatures]. */
+    private val exactSignatures: ConcurrentHashMap<String, Long> = ConcurrentHashMap()
+
     /**
      * Combines a size and a modification time into one signature.
      *
@@ -62,8 +65,24 @@ object TrackSignatures {
     /** Returns the recorded signature of [uri], or 0 when the scan did not report one. */
     fun of(uri: String): Long = signatures[uri] ?: 0L
 
+    /**
+     * Remembers the signature of one track with its time to the millisecond.
+     *
+     * Versions up to 0.1.21 kept the analysis' record under this one, so a track they analyzed is known by it.
+     *
+     * @param uri track URI exactly as the library lists it
+     * @param signature value from [signatureOf] over the time as the document provider gave it
+     */
+    fun recordExact(uri: String, signature: Long) {
+        exactSignatures[uri] = signature
+    }
+
+    /** Returns the signature of [uri] with its time to the millisecond, or 0 when it has none of its own. */
+    fun exactOf(uri: String): Long = exactSignatures[uri] ?: 0L
+
     /** Forgets every signature; the tests use it between cases. */
     fun clear() {
         signatures.clear()
+        exactSignatures.clear()
     }
 }
