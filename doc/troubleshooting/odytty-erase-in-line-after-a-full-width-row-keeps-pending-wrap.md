@@ -1049,6 +1049,14 @@ At `RUST_TEST_THREADS=1`,
 run alone on a build without the second commit's source changes,
 it failed 19 times in 400 with the same assertion.
 
+The maintainer [accepted both changes](https://github.com/ghreprimand/odytty/pull/12#issuecomment-8007983538) for v0.17.6 at 2026-12-23T15:37:48-05:00,
+and agreed with resetting the wrap for ED 3.
+They called the paste test failure a real,
+unrelated bug,
+in which closing an attached session could drop input that was still queued,
+and said its fix goes into v0.17.6 too.
+That cause is the maintainer's finding and was not checked here.
+
 A trap in the check itself:
 a source file copied into an image keeps its host modification time,
 and Cargo took a build made after that time as current,
