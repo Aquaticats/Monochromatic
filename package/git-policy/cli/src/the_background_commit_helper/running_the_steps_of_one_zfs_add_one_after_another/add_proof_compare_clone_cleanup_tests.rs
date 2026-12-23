@@ -35,14 +35,17 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     TheCompletion,
     a_clear_scan,
     a_fixture,
-    complete_with_the_compare_clone_cleanup,
+    complete_with_the_compare_clone_cleanup_and_force,
     the_budget,
     the_checks_pool,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::{
+    CLONE_GUID,
     RemovalFixture,
     SLOT,
+    guid,
 };
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::read_binding;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder;
@@ -496,7 +499,7 @@ fn a_compare_clone_over_removal(fixture: &RemovalFixture) -> ACompareCloneFixtur
         super::super::add_proof_compare_clone_record::compare_clone_name(slot.as_str()),
     );
     std::fs::write(compare_record.as_path(), text.as_bytes()).expect("compare record");
-    let guid: DatasetGuid = record.clone_guid.expect("fixture clone guid");
+    let compare_guid: DatasetGuid = guid(CLONE_GUID + 1);
     let worktrees_parent: PathBuf = fixture
         .slot_path
         .parent()
@@ -511,7 +514,7 @@ fn a_compare_clone_over_removal(fixture: &RemovalFixture) -> ACompareCloneFixtur
         record,
         clone,
         temp_slot_path,
-        guid,
+        guid: compare_guid,
     };
 }
 
@@ -520,9 +523,11 @@ fn a_compare_clone_over_removal(fixture: &RemovalFixture) -> ACompareCloneFixtur
 /// recovery slot folder,
 /// plan,
 /// claim or live comparison clone.
-#[test]
-fn a_removal_clears_the_comparison_clone_its_failed_cleanup_left_behind() {
-    let fixture: RemovalFixture = a_fixture("compare-clone-removal");
+fn a_removal_clears_the_comparison_clone_its_failed_cleanup_left_behind_for(
+    force: RemovalForce,
+    name: &str,
+) {
+    let fixture: RemovalFixture = a_fixture(name);
     let compare: ACompareCloneFixture = a_compare_clone_over_removal(&fixture);
     let cleanup: ATestCleanup = ATestCleanup::new(&compare);
     let stopped: Result<(), String> =
@@ -579,7 +584,7 @@ fn a_removal_clears_the_comparison_clone_its_failed_cleanup_left_behind() {
     let adapter: CleanupByFunction<'_> = CleanupByFunction {
         call: &call,
     };
-    let done = complete_with_the_compare_clone_cleanup(
+    let done = complete_with_the_compare_clone_cleanup_and_force(
         &TheCompletion {
             fixture: &fixture,
             pool: &pool,
@@ -593,6 +598,7 @@ fn a_removal_clears_the_comparison_clone_its_failed_cleanup_left_behind() {
             budget: the_budget(),
         },
         &adapter,
+        force,
     )
     .expect("the removal clears the comparison clone and finishes");
     assert!(called.get(), "the removal asked for the comparison clone's cleanup");
@@ -611,6 +617,24 @@ fn a_removal_clears_the_comparison_clone_its_failed_cleanup_left_behind() {
         "the removal destroyed the clone's snapshots and the origin snapshot"
     );
     remove(compare.root.as_path());
+}
+
+/// A removal without force clears the comparison clone an interrupted add left behind.
+#[test]
+fn a_removal_without_force_clears_the_comparison_clone_left_behind() {
+    a_removal_clears_the_comparison_clone_its_failed_cleanup_left_behind_for(
+        RemovalForce::none(),
+        "compare-clone-removal-no-force",
+    );
+}
+
+/// A removal with one force clears the comparison clone an interrupted add left behind.
+#[test]
+fn a_removal_with_one_force_clears_the_comparison_clone_left_behind() {
+    a_removal_clears_the_comparison_clone_its_failed_cleanup_left_behind_for(
+        RemovalForce::of_count(1),
+        "compare-clone-removal-one-force",
+    );
 }
 
 /// The plan the compare clone wrote before its request is valid for the handler's read.

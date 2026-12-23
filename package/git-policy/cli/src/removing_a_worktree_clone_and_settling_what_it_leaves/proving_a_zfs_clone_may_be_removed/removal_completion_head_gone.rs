@@ -161,6 +161,22 @@ fn the_rest_of_the_head_gone_path(
             });
         }
     }
+    // What: clear the comparison clone before this removal writes plan lines or destroys the origin snapshot.
+    // Why:  the comparison clone hangs on the same origin snapshot this removal destroys, so a removal that cannot
+    //  clear it stops with every record still standing, and a finished removal leaves no comparison clone behind.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cleared = input.compareCloneCleanup.cleanUp(input.entry.commonDir, input.entry.slot);
+    // if (cleared.err) throw stop('comparison clone not cleared', cleared.err);
+    // ```
+    input
+        .compare_clone_cleanup
+        .clean_up(input.entry.common_dir, input.entry.slot)
+        .map_err(|reason| RemovalStop::CompareCloneNotCleared {
+            slot: String::from(input.entry.slot),
+            reason,
+        })?;
     for snapshot in plan.named_snapshots() {
         let destroyed: bool = match plan.current_state(snapshot.name.as_str()) {
             Some(held) => held.outcome == SnapshotOutcome::Destroyed,

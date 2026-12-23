@@ -820,6 +820,34 @@ pub fn complete_with_the_compare_clone_cleanup(
     compare_clone_cleanup: &dyn CompareCloneCleanup,
 ) -> Result<crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_report::TheRemovalDone, RemovalStop>
 {
+    return complete_with_the_compare_clone_cleanup_and_force(
+        the,
+        compare_clone_cleanup,
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce::none(),
+    );
+}
+
+/// What:
+///  The same call over a cleanup seam and a force count a control states.
+/// Why:
+///  A control proves the removal clears the comparison clone both without a force and with one,
+///  and every other control keeps the unforced call above.
+///
+/// # Throws
+/// The stop the removal takes,
+/// the cleanup's own refusal,
+/// or the arm's own refusal carried as one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const done = completeTheRemoval(theCompletion({...}, cleanup, force));
+/// ```
+pub fn complete_with_the_compare_clone_cleanup_and_force(
+    the: &TheCompletion<'_>,
+    compare_clone_cleanup: &dyn CompareCloneCleanup,
+    force: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce,
+) -> Result<crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_report::TheRemovalDone, RemovalStop>
+{
     let recorded = the.fixture.recorded();
     let unmount: ADoneUnmount = ADoneUnmount {
         clone_guid: recorded.clone_guid,
@@ -830,7 +858,7 @@ pub fn complete_with_the_compare_clone_cleanup(
         NOW,
         &staging,
         &unmount,
-        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce::none(),
+        force,
         &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
         compare_clone_cleanup,
     );

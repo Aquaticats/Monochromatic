@@ -359,6 +359,25 @@ pub fn adopt_the_removal(request: &TheStartingRemoval<'_>) -> Result<EnteredRemo
         });
     };
     refuse_the_live_intent(request.probe, plan.facts.clone_dataset.as_str())?;
+    // What: clear the comparison clone after the read-only proof and before this removal unmounts or destroys anything.
+    // Why:  the comparison clone hangs on the same origin snapshot this removal destroys, so a removal that cannot
+    //  clear it stops with every record still standing, and a resumed removal leaves no comparison clone behind.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cleared = request.compareCloneCleanup.cleanUp(entry.commonDir, entry.slot);
+    // if (cleared.err) throw theStopNamingWhatForceDid(stop('comparison clone not cleared', cleared.err), prepared.forced);
+    // ```
+    let cleared: Result<(), RemovalStop> = request
+        .compare_clone_cleanup
+        .clean_up(entry.common_dir, entry.slot)
+        .map_err(|reason| RemovalStop::CompareCloneNotCleared {
+            slot: String::from(entry.slot),
+            reason,
+        });
+    if let Err(stop) = a_stop_naming_what_force_did_for(cleared, &prepared.forced) {
+        return Err(stop);
+    }
     // What: the second of this entry's two positions: the endings in place of the holders that read passed, after the last
     //       refusal this entry can make from a read and before it asks the handler for its second unmount.
     // Why:  the rows are the first position's own scan and every holder is weighed again from its own record, so nothing
