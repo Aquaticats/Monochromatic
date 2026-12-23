@@ -725,3 +725,39 @@ fn inherited_environment_entry_point_reads_a_disposable_repository() {
         String::from_utf8_lossy(&output.stderr)
     );
 }
+
+/// A repository's own file monitor is never started by the status call.
+#[test]
+fn a_repository_file_monitor_is_not_run() {
+    let scratch = GitStatusScratch::new("repository-monitor");
+    let repository = scratch.repository("repo", &["--initial-branch=main"]);
+    let marker = scratch.path().join("monitor-ran");
+    let setting = format!("echo ran >> '{}'; false", marker.display());
+    scratch.git(&repository, &["config", "core.fsmonitor", &setting]);
+    scratch
+        .git_status(&repository)
+        .expect("git status gives a result");
+    assert!(!marker.exists(), "the repository's program ran");
+}
+
+/// A bare repository carried as ordinary files inside a folder is not used,
+/// so the programs its settings name do not run.
+#[test]
+fn an_embedded_bare_repository_runs_nothing() {
+    let scratch = GitStatusScratch::new("embedded-bare");
+    let outer = scratch.repository("repo", &["--initial-branch=main"]);
+    let inner = outer.join("sub");
+    for folder in ["objects", "refs", "tree"] {
+        std::fs::create_dir_all(inner.join(folder)).expect("make inner folder");
+    }
+    scratch.write_file(&inner.join("HEAD"), "ref: refs/heads/main\n");
+    let marker = scratch.path().join("embedded-ran");
+    let settings = format!(
+        "[core]\n\trepositoryformatversion = 0\n\tbare = false\n\tworktree = tree\n\tfsmonitor = \"echo ran >> '{}'; false\"\n",
+        marker.display()
+    );
+    scratch.write_file(&inner.join("config"), &settings);
+    let status = scratch.git_status(&inner);
+    assert!(status.is_none(), "the embedded repository was read");
+    assert!(!marker.exists(), "the embedded repository's program ran");
+}

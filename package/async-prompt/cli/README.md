@@ -448,7 +448,12 @@ but can be added to a line in your configuration:
 The worker runs these slow segments in one process group and writes each result when it arrives:
 
 - `git-status`:
-  one `git --no-optional-locks status --porcelain=v2 --branch --show-stash` child in the working folder.
+  one `git -c core.fsmonitor=false -c safe.bareRepository=explicit --no-optional-locks status --porcelain=v2 --branch --show-stash` child in the working folder.
+  The two settings keep a repository's own files from choosing a program for the prompt to run:
+  the file monitor is off,
+  and a bare repository carried inside a folder is not read.
+  A content filter named by the settings of a folder's own `.git` still runs,
+  as it does under `git status`.
   It draws Starship 1.28.0's default marks,
   one for each kind of change present,
   in this order:

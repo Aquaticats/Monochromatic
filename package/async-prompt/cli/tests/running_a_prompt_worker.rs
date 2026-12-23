@@ -46,29 +46,6 @@ use crate::account_mask_fixtures::expected_mask;
 use std::collections::BTreeMap;
 
 /// Import the file functions.
-/// What:
-/// `fs` makes folders and sets a hook script's mode.
-/// Why:
-/// The Git fsmonitor hook needs an executable script inside the repository's `.git/hooks` folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { chmodSync, createDirSync } from 'node:fs';
-/// ```
-use std::fs;
-
-/// Import the Unix permission constructor.
-/// What:
-/// `PermissionsExt` adds `from_mode` to file permissions.
-/// Why:
-/// The fsmonitor hook script must carry execute bits for Git to run it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Node's chmodSync sets the same permission bits.
-/// ```
-use std::os::unix::fs::PermissionsExt;
-
 /// Import the borrowed and owned path types.
 /// What:
 /// `Path` is a borrowed file path;
@@ -155,7 +132,6 @@ use async_prompt::keeping_what_a_folder_needed::kept_for_a_folder::KeptForFolder
 /// import { WorkerScratch, waitFor, waitForMarker, processesInGroup, groupHasProcessNamed } from './worker_fixtures/mod.ts';
 /// ```
 use crate::worker_fixtures::{
-    EXECUTABLE_MODE,
     WorkerScratch,
     group_has_process_named,
     processes_in_group,
@@ -716,35 +692,22 @@ fn closing_the_pipe_ends_the_group_with_gits_children() {
     let mut scratch = WorkerScratch::new("pipe-close-git-children");
     // `scratch.repository` makes a throwaway repository with one commit using plain `git`.
     let repository: PathBuf = scratch.repository("repo");
-    // `repository.join(".git").join("hooks")` names the folder Git runs hooks from.
-    let hooks_folder: PathBuf = repository.join(".git").join("hooks");
-    fs::create_dir_all(&hooks_folder).expect("make repository hooks folder");
-    // `hooks_folder.join("fsmonitor-worker-fixture")` names this fixture's fsmonitor hook.
-    let hook_path: PathBuf = hooks_folder.join("fsmonitor-worker-fixture");
     // What:
-    // The hook starts a sleep child, writes both process numbers and its process group in one write,
-    // and waits so Git keeps running while the child lives.
+    // A stand-in `git` first on `PATH` starts a sleep child, writes both process numbers and its process group,
+    // and waits, so Git keeps running while its child lives.
     // Why:
     // Git's own child and grandchild must both end with the worker's group when the pipe closes.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const hook = `#!/bin/sh
-    // sleep 30 &
+    // const standInGit = `sleep 30 &
     // child=$!
     // printf '%s %s %s\n' "$$" "$child" "$(cut -d' ' -f5 "/proc/$$/stat")" > "$ASYNC_PROMPT_TEST_HOOK_MARKER"
     // wait`;
     // ```
-    let hook_script: &str = "#!/bin/sh\nset -C\nsleep 30 &\nchild=$!\nprintf '%s %s %s\\n' \"$$\" \"$child\" \"$(cut -d' ' -f5 \"/proc/$$/stat\")\" > \"$ASYNC_PROMPT_TEST_HOOK_MARKER\" || true\nwait\n";
-    // `scratch.write_file` writes the hook script inside the repository.
-    scratch.write_file(&hook_path, hook_script);
-    // `fs::set_permissions` gives the hook script execute bits.
-    fs::set_permissions(&hook_path, fs::Permissions::from_mode(EXECUTABLE_MODE))
-        .expect("make fsmonitor hook executable");
-    // `hook_path.to_str().expect(...)` lends the absolute hook path to Git's config command.
-    let hook_text: &str = hook_path.to_str().expect("hook path is UTF-8");
-    // `scratch.git` sets the repository's fsmonitor hook to this script.
-    scratch.git(&repository, &["config", "core.fsmonitor", hook_text]);
+    let stand_in_git: &str = "set -C\nsleep 30 &\nchild=$!\nprintf '%s %s %s\\n' \"$$\" \"$child\" \"$(cut -d' ' -f5 \"/proc/$$/stat\")\" > \"$ASYNC_PROMPT_TEST_HOOK_MARKER\" || true\nwait\n";
+    // The repository already exists, so the stand-in only answers the worker.
+    scratch.write_stand_in("git", stand_in_git);
     // `scratch.path().join` names the marker the hook writes.
     let hook_marker: PathBuf = scratch.path().join("hook-started");
     // `scratch.set_variable` gives the hook its marker path through the worker's environment.
@@ -924,30 +887,16 @@ fn a_segment_no_line_names_starts_no_process() {
     let mut scratch = WorkerScratch::new("unnamed-segment");
     // `scratch.repository` makes a real Git repository where Git status would run.
     let repository: PathBuf = scratch.repository("repo");
-    // `repository.join(".git").join("hooks")` names the folder Git runs hooks from.
-    let hooks_folder: PathBuf = repository.join(".git").join("hooks");
-    fs::create_dir_all(&hooks_folder).expect("make repository hooks folder");
-    // `hooks_folder.join("fsmonitor-keeps-git-alive")` names this fixture's fsmonitor hook.
-    let hook_path: PathBuf = hooks_folder.join("fsmonitor-keeps-git-alive");
     // What:
-    // The hook sleeps so a Git status child that started stays alive in the worker's group.
+    // A stand-in `git` first on `PATH` sleeps, so a Git status child that started stays alive in the worker's group.
     // Why:
     // The test can then see the Git child by its process name while the worker still runs.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const hookScript = '#!/bin/sh\nsleep 30\n';
+    // const standInGit = 'sleep 30';
     // ```
-    let hook_script: &str = "#!/bin/sh\nsleep 30\n";
-    // `scratch.write_file` writes the hook script inside the repository.
-    scratch.write_file(&hook_path, hook_script);
-    // `fs::set_permissions` gives the hook script execute bits.
-    fs::set_permissions(&hook_path, fs::Permissions::from_mode(EXECUTABLE_MODE))
-        .expect("make fsmonitor hook executable");
-    // `hook_path.to_str().expect(...)` lends the hook's path as text for Git's config setting.
-    let hook_text: &str = hook_path.to_str().expect("hook path is UTF-8");
-    // `scratch.git` sets the repository's fsmonitor hook to this script.
-    scratch.git(&repository, &["config", "core.fsmonitor", hook_text]);
+    scratch.write_stand_in("git", "sleep 30");
     // `write_file` adds the switch file the folder switches of both segments look for.
     scratch.write_file(&repository.join("slow-marker"), "");
     // `scratch.path().join` names the marker the named slow stand-in writes.
