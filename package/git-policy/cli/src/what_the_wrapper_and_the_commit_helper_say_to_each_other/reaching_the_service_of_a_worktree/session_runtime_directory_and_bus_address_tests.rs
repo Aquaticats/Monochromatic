@@ -19,8 +19,10 @@
 use super::{
     BUS_ADDRESS_SWITCH,
     RUNTIME_DIRECTORY_SWITCH,
+    STANDARD_RUNTIME_DIRECTORY_SWITCH,
     bus_address,
     runtime_directory,
+    standard_runtime_folder,
 };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
@@ -163,6 +165,75 @@ fn a_build_made_for_tests_answers_the_bus_address_a_control_handed_in() {
 }
 
 /// What:
+///  A build made for tests answers the standard runtime folder its control handed in,
+///  and never this machine's `/run/user/<uid>`.
+/// Why:
+///  a command without `XDG_RUNTIME_DIR` would otherwise use the account's real standard folder and reach this
+///  machine's commit service,
+///  which no test may do (issue 7253).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(existsSync(join(standardRuntimeFolder(), THE_MARKER))).toBe(true);
+/// ```
+#[test]
+fn a_build_made_for_tests_answers_the_standard_runtime_folder_a_control_handed_in() {
+    let handed_in: PathBuf = a_fixture_directory_holding_a_marker("standard-runtime-folder-handed-in");
+    let named: [(&str, &OsStr); 1] = [(
+        STANDARD_RUNTIME_DIRECTORY_SWITCH,
+        handed_in.as_os_str(),
+    )];
+    run_the_body_with_an_environment_of_its_own(
+        module_path!(),
+        "a_build_made_for_tests_answers_the_standard_runtime_folder_a_control_handed_in",
+        named.as_slice(),
+        &[],
+        || {
+            let answered: Option<PathBuf> = standard_runtime_folder();
+            let Some(directory) = answered else {
+                panic!(
+                    "the standard runtime folder of a build made for tests is the one its control handed in"
+                )
+            };
+            assert!(
+                directory.join(THE_MARKER).is_file(),
+                "the standard runtime folder of a build made for tests is the one its control handed in, and this \
+                 answer is {}: it holds no marker",
+                directory.display()
+            );
+        },
+    );
+    remove(handed_in.as_path());
+}
+
+/// What:
+///  A body whose control handed in nothing gets no standard runtime folder either.
+/// Why:
+///  a build made for tests that named no standard folder must fall back to the home instead of reaching this
+///  machine's `/run/user/<uid>` (issue 7253).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(standardRuntimeFolder()).toBeUndefined();
+/// ```
+#[test]
+fn a_body_whose_control_handed_in_no_standard_runtime_folder_gets_none() {
+    run_the_body_with_an_environment_of_its_own(
+        module_path!(),
+        "a_body_whose_control_handed_in_no_standard_runtime_folder_gets_none",
+        &[],
+        &[],
+        || {
+            assert_eq!(
+                standard_runtime_folder(),
+                None,
+                "a body that was handed no standard runtime folder has none"
+            );
+        },
+    );
+}
+
+/// What:
 ///  A body whose control handed in nothing gets no runtime directory and no bus address,
 ///  whatever its own environment names.
 /// Why:
@@ -206,6 +277,11 @@ fn a_body_whose_control_handed_in_nothing_gets_neither_fact() {
                 bus_address(),
                 None,
                 "a body that was handed no bus address has none, whatever it inherited"
+            );
+            assert_eq!(
+                standard_runtime_folder(),
+                None,
+                "a body that was handed no standard runtime folder has none"
             );
         },
     );

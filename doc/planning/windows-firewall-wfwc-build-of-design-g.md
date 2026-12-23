@@ -110,10 +110,9 @@ and each round's faults were mended before the next.
 
 ## What is left
 
-- The program on the owner's PC is still the first `wfwc`.
-  The owner says when it is replaced.
-  Windows 11 is looked at then,
-  with its fast startup and a finger on the screen.
+- On the owner's PC the finished `wfwc` runs since 2026-12-23.
+  Nobody has looked at it there after a shutdown with fast startup,
+  or answered its window with a finger.
 - The README gets a true video from the session that records every README:
   [Terminal recordings in every CLI README](terminal-recordings-in-every-cli-readme.md).
 - The programs are not signed.

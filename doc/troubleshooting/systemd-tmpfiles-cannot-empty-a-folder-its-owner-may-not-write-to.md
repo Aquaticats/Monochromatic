@@ -16,7 +16,7 @@ The journal of those days holds 55,851 such lines for files and 4,776 for folder
 Everything else that was old enough did go,
 so the error shows only in the unit's state and in what stays behind.
 
-## Cause
+## Root cause
 
 Removing a file needs write permission on the folder that holds it.
 Go makes the folders of its module cache read-only on purpose:
@@ -27,54 +27,93 @@ which owns those folders and may not write to them,
 and it does not change a mode to get at what is inside.
 `man systemd-tmpfiles` gives status 73 for a configuration that "could not be executed (lack of permissions, ...)".
 
-Four module caches in run folders made 59,034 of the lines.
-
 A second group is smaller:
-files a container wrote into a run folder belong to the account's subordinate user ids
-(here 101000 and others),
-and the account may not remove those either.
-13,184 of them stood in `~/temp`.
+files a container wrote into a run folder belong to the account's subordinate user ids,
+and the account may neither remove them nor open such a folder.
 
-## Repair on this computer
+A failed removal also makes the folder young again.
+[The clean notes an entry as deleted whether or not it could remove it](https://github.com/systemd/systemd/blob/23650e6f09a1049b7336be2d3ab9675cdba6d3f8/src/tmpfiles/tmpfiles.c#L885-L890),
+and [then sets the folder's times back](https://github.com/systemd/systemd/blob/23650e6f09a1049b7336be2d3ab9675cdba6d3f8/src/tmpfiles/tmpfiles.c#L895-L918),
+which gives the folder a new change time:
 
-`~/.config/systemd/user/systemd-tmpfiles-clean.service.d/folders-that-refuse-a-removal.conf` adds two preparations
-that run before the removal:
+```c
+// src/tmpfiles/tmpfiles.c:885
+if (!arg_dry_run &&
+    unlinkat(dirfd(d), de->d_name, 0) < 0 &&
+    errno != ENOENT)
+        r = log_warning_errno(errno, "Failed to remove \"%s\", ignoring: %m", sub_path);
+
+deleted = true;
+```
+
+The rule in `~/.config/user-tmpfiles.d/temp.conf` counts the change time of a folder
+([the owner's answer of 2026-12-06](../decision/scratch-expires-after-a-day-and-the-coordinator-keeps-what-lasts.md)),
+so such a folder is renewed by every failed clean.
+
+## Verification
+
+A folder with one entry of each kind,
+some three days old and some new,
+and a rule of its own (`e %h/temp - - - mM:24h -`):
+
+- old,
+  in a folder with mode 0555:
+  refused for the account,
+  removed in a user namespace.
+- old,
+  owned by a subordinate id with mode 0700:
+  not even opened by the account,
+  removed in a user namespace.
+- new,
+  of both kinds:
+  left alone in both.
+- The exit status was 0 in the user namespace.
+
+## Verified workaround
+
+`~/.config/systemd/user/systemd-tmpfiles-clean.service.d/folders-that-refuse-a-removal.conf`
+starts the clean in a user namespace of its own:
 
 ```ini
 # ~/.config/systemd/user/systemd-tmpfiles-clean.service.d/folders-that-refuse-a-removal.conf
 [Service]
-ExecStartPre=-/usr/bin/find %h/temp -xdev -type d -uid %U ! -perm -u=rwx -mmin +1440 -cmin +1440 -exec /usr/bin/chmod u+rwx {} \;
-ExecStartPre=-/usr/bin/podman unshare /usr/bin/find %h/temp -xdev ! -uid 0 ! -uid 65534 -mmin +1440 -cmin +1440 -exec /usr/bin/chown --no-dereference 0:0 {} +
+ExecStart=
+ExecStart=/usr/bin/unshare --user --map-root-user --map-auto /usr/bin/systemd-tmpfiles --user --clean
 ```
 
-- The first gives the owner back the right to write to a folder.
-  It runs `chmod` for each folder by itself,
-  because `find` can only go into a folder it was refused before once that is done.
-- The second gives a container's files back to the account.
-  Inside `podman unshare` the account is user 0,
-  and user 65534 stands for every owner outside the account's own ranges,
-  which it cannot change.
-- Both touch only what is itself older than a day.
-  Changing a mode or an owner makes the entry young again,
-  and the rule in `~/.config/user-tmpfiles.d/temp.conf` counts that time
-  ([the owner's answer of 2026-12-06](../decision/scratch-expires-after-a-day-and-the-coordinator-keeps-what-lasts.md)).
-  So what is in a locked folder goes in the same run,
-  and the folder itself,
-  and a container's files,
-  one day later.
-  This happens once for each entry and keeps nothing alive for longer than that.
+The first run with it ended with status 0 on 2026-12-23T15:27:12-05:00,
+after four and a half minutes,
+the first one without an error since 2026-12-19.
+The run before it had one error left:
+a folder of root in `~/temp`,
+which no right of the account reaches.
+It moved to where root keeps such things.
+
+There the account is user 0 over its own files and over those of its subordinate ids,
+so neither a mode nor such an owner stops a removal.
+It gets no right over a file of anyone else.
+It changes no mode and no date of what it leaves,
+and it makes no mount namespace,
+which would hold copies of worktree mounts for as long as it runs.
 
 What it costs:
-two walks over all of `~/temp` before the removal,
-at the idle disk priority the unit has.
+a folder somebody made read-only to protect it is removed like any other once it is a day old.
+`~/temp` is scratch,
+where that is wanted.
 
 ## What does not work
 
+- Preparing the folders before the clean,
+  with `find ... -exec chmod u+rwx` and `podman unshare find ... -exec chown`,
+  each for what is older than a day.
+  Tried on 2026-12-23:
+  the run removed over half of what stood there and still ended with status 73,
+  30,695 files left.
+  The failed clean of the evening before had renewed the change time of 4,975 folders,
+  so the preparation took them for young.
 - A line of `tmpfiles.d` that sets a mode (`Z`,
   `m`) acts at `--create` and not at `--clean`,
   and it would renew every entry it matches.
-- Leaving the change time out of the rule's age would remove the folders in the same run,
-  against the owner's answer.
 - Running the clean as root removes everything,
   and gives a daily job of one account the rights of the whole computer.
 
@@ -82,8 +121,27 @@ at the idle disk priority the unit has.
 
 Pass `-modcacherw` (or `GOFLAGS=-modcacherw`) where a run gets a module cache of its own.
 
-## Upstream
+## Upstream filing decision
 
 Nothing is filed.
-The program does what its manual says,
-and Go's folders are read-only by design.
+
+1. **Is it really upstream's fault?**
+   Not the refused removal:
+   the program does what its manual says,
+   and Go's folders are read-only by design.
+   That a failed removal counts as a removal,
+   and so renews the folder,
+   is upstream's.
+2. **Can upstream fix it?**
+   It would be setting `deleted` only after a removal that worked;
+   not tried.
+3. **Are they supporting this use case?**
+   Not looked up.
+4. **Would the repo welcome our contribution?**
+   Not looked up.
+5. **Will they likely fix it?**
+   Not looked up.
+6. **Have we prototyped a minimal fix?**
+   No:
+   in a user namespace no removal fails,
+   so nothing here meets it any more.

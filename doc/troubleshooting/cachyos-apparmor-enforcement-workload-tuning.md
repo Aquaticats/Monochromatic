@@ -6790,3 +6790,200 @@ and the file after them has SHA-256 `7620bdbeede649ad2b6775821b849670b06a3dee7c9
 The refusal,
 controls and tradeoff are in
 [the build directory fixtures record](apparmor-git-profile-denies-fixture-repositories-under-the-cargo-build-directory.md).
+## FFmpeg's programs in the repository, loaded 2026-12-23T15:12:01-05:00
+
+The owner requested
+"Widen apparmor:
+Allow ffmpeg and ffprobe and so on on the repo.
+"
+Claude Code added one rule for each of `ffmpeg`,
+`ffprobe` and `ffplay` and reloaded the three profiles:
+
+```text
+# /etc/apparmor.d/local/ffmpeg, /etc/apparmor.d/local/ffprobe and /etc/apparmor.d/local/ffplay
+owner @{HOME}/Monochromatic/{,**} rw,
+```
+
+It replaces the read rule for `tone.he-aac.m4a` in `local/ffmpeg`.
+`ffmpegthumbnailer` needed nothing.
+The refusal,
+controls and tradeoff are in
+[the FFmpeg record](apparmor-ffmpeg-profiles-cannot-use-files-of-the-repository.md).
+
+## Git in a container test user's home and in OdyTTY's temporary folders, loaded 2026-12-23T15:15:39-05:00
+
+The owner requested "Widen apparmor.".
+Claude Code added these rules to `/etc/apparmor.d/local/git` and reloaded the profile:
+
+```text
+# /etc/apparmor.d/local/git
+owner /home/tester{,/**} rwlk -> /home/tester{,/**},
+owner @{tmp}/otl-*{,/**} rwlk -> @{tmp}/otl-*{,/**},
+owner @{tmp}/odytty-*{,/**} rwlk -> @{tmp}/odytty-*{,/**},
+```
+
+The refusal,
+controls and tradeoff are in
+[the container test home record](apparmor-git-profile-denies-a-container-test-users-home-and-tmp-fixtures.md).
+
+## The holder scan's flag moves to where an update keeps it, loaded 2026-12-23T15:14:58-05:00
+
+The owner requested "And widen apparmor."
+
+The flag `attach_disconnected` that "The holder scan reads other mount namespaces" put into `/etc/apparmor.d/zed`
+on 2026-12-17 was gone since 2026-12-18T14:00:10-05:00:
+a package update ran `aa-install`,
+which writes every profile of `apparmor.d` again
+(`/var/log/pacman.log`:
+"Installed 709 profiles to /etc/apparmor.d",
+"Updated:
+zed").
+From then on root's holder scan was refused again.
+The audit log held 35,608 refusals of `zed` between 13:09 and 15:10 on 2026-12-23,
+all with "Failed name lookup - disconnected path",
+which also pushed every older entry out of the log.
+
+`aa-install --help` names the place for this:
+`flags.d/*.conf`,
+"Set per-profile flags",
+read from `/usr/share/apparmor/` and then from `/etc/apparmor/`.
+
+```text
+# /etc/apparmor/flags.d/zed.conf
+zed attach_disconnected
+
+# /etc/apparmor.d/local/zed
+/{,**} r,
+/dev/tty rw,
+```
+
+The scan asks for the attributes of whatever a program holds open,
+and AppArmor counts that as a read,
+so the rule names every file.
+What it costs:
+the scripts of the ZFS event daemon may read any file.
+They run as root with `sys_admin` and `dac_read_search` already.
+
+After `aa-install --install` and a reload of the profile the log held no refusal of `zed` in the first four minutes,
+while worktrees were being added.
+
+An edit of a profile file itself lasts only until the next update,
+unless the file is a backup file of its package (`pacman -Qii <package>`),
+as the few profiles of the package `apparmor` are.
+Every other edit this record names went into `local/` or into a profile no package ships (`gh`),
+so `zed` was the only one an update had taken back.
+
+To undo,
+remove `/etc/apparmor/flags.d/zed.conf`,
+put back `/etc/apparmor.d/local/zed.before-the-owner-s-widening-2026-12-23` as `/etc/apparmor.d/local/zed`,
+run `aa-install --install` and reload the profile.
+
+## Four more programs, loaded 2026-12-23T15:12:36-05:00
+
+Under the same request:
+
+```text
+# /etc/apparmor.d/local/pgrep
+signal send,
+capability kill,
+
+# /etc/apparmor.d/local/rg
+@{bin}/{gzip,bzip2,xz,lz4,brotli,zstd,uncompress} rix,
+
+# /etc/apparmor.d/local/umount
+@{run}/mount/utab r,
+
+# /etc/apparmor.d/local/git
+owner /mnt/encrypted/temp/agent{,/**} rwlk -> /mnt/encrypted/temp/agent{,/**},
+owner /mnt/encrypted/temp/agent/build-of-*/** mix,
+owner @{HOME}/.claude/rm-guard/{,*/} r,
+owner @{HOME}/.local/share/monochromatic-dev/toolchain-global/exposure/ r,
+```
+
+- `pgrep`:
+  [`pkill` in a Debian or Ubuntu container](apparmor-pgrep-profile-lets-pkill-of-a-debian-container-send-only-term.md).
+- `rg`:
+  `rg --search-zip` starts the program that unpacks a file,
+  and 4,085 starts of `gzip` were refused within two hours.
+- `umount`:
+  it reads the list of a person's own mounts.
+- `git`:
+  the second drive has the same kind of scratch and build folders as the home,
+  and Git was refused making fixture repositories there;
+  a run of the tests of `cargo-shadow` lost 100 of 1,575 that way.
+  The first two rules replace three that named one build folder.
+
+Checked after the reload:
+`git init` in a new `build-of-` folder,
+`rg --search-zip` in a packed file,
+`pkill -KILL` in an `ubuntu:26.04` container,
+and `umount` started without its setuid right (`setpriv --no-new-privs`),
+the only way in which it was refused:
+under the same profile without the rule the read of `/run/mount/utab` was refused,
+with it no longer.
+The state of `/etc/apparmor.d` from before the full system policy (2026-11-17) moved from the scratch folder
+to `/var/lib/apparmor-profile-backups/before-the-full-system-policy-2026-11-17`,
+because a folder of root there failed every clean of `~/temp`.
+The former local files stand beside them as `<name>.before-the-owner-s-widening-2026-12-23`;
+`pgrep` and `rg` had none.
+
+## Git in the second drive's repository folder, Helix as its editor, and the wrapper's clone results, loaded 2026-12-23T15:48:19-05:00
+
+The owner requested "Widen apparmor."
+for a refused clone,
+then "Set my git editor to helix if it isn't already.".
+Claude Code added these rules,
+made `/etc/apparmor.d/local/git_editor`,
+and reloaded the profile:
+
+```text
+# /etc/apparmor.d/local/git
+owner /mnt/encrypted/repository/ rw,
+owner /mnt/encrypted/repository/** rwlk -> /mnt/encrypted/repository/**,
+owner /mnt/encrypted/repository/**/.git/hooks/* rix,
+@{lib}/helix/hx cx -> editor,
+@{run}/git-worktree-clone-mount-results/{,*} r,
+```
+
+- The folder:
+  [the second drive's record](apparmor-git-profile-denies-a-clone-into-the-second-drives-repository-folder.md).
+- Helix,
+  with the rules of `local/git_editor`:
+  [the Helix record](apparmor-git-profile-refuses-helix-as-the-commit-editor.md).
+- The clone results:
+  root's handler files one result and one list of holders per ZFS worktree clone in `/run/git-worktree-clone-mount-results`
+  (`package/git-policy/cli/SPEC.md:10918`),
+  and the wrapper reads them.
+  Under this profile it was refused opening the folder about twice every half minute.
+  After the load the audit log held no refusal of `git` for over a minute.
+  The rule only reads,
+  and root owns the files.
+
+The file from before is
+`/etc/apparmor.d/local/git.before-the-second-drives-repository-folder-rule-2026-12-23`.
+To undo,
+put it back as `/etc/apparmor.d/local/git`,
+remove `/etc/apparmor.d/local/git_editor`,
+run `git config --global --unset core.editor`,
+and reload the profile.
+
+## Git's signing buffer on the second drive, loaded 2026-12-23T15:55:09-05:00
+
+Under the owner's "And widen apparmor.":
+agent runs keep their temporary files on the second drive since 2026-12-23,
+and `ssh-keygen` could not open what Git gave it to sign there
+("Cannot open .../.git_signing_buffer_tmp... for signing:
+Permission denied"),
+so a run had to move its `TMPDIR` to commit.
+
+```text
+# /etc/apparmor.d/local/ssh-keygen
+owner /mnt/encrypted/temp/agent/**/.git_signing_buffer_tmp@{rand6}{,.sig} rw,
+owner /mnt/encrypted/temp/agent/**/.git_vtag_tmp@{rand6} r,
+```
+
+They are the two rules `~/temp/agent` has.
+After the reload `ssh-keygen -Y sign` with a throwaway key signed such a file there.
+To undo,
+put back `/etc/apparmor.d/local/ssh-keygen.before-the-second-drive-2026-12-23`
+as `/etc/apparmor.d/local/ssh-keygen` and reload the profile.

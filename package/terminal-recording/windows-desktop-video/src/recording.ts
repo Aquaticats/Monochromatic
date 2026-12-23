@@ -3,7 +3,6 @@
  */
 
 import {
-  copyFile,
   mkdir,
   mkdtemp,
   rm,
@@ -41,7 +40,10 @@ import {
 import type {
   Scenario,
 } from './scenario.ts';
-import { WRITE_TERMINAL_SETTINGS, } from './terminal-settings.ts';
+import {
+  TERMINAL_IS_READY,
+  WRITE_TERMINAL_SETTINGS,
+} from './terminal-settings.ts';
 
 /**
  Picks the picture a viewer sees at one moment of the recording.
@@ -68,7 +70,7 @@ export function frameShownAt<const Frame extends { readonly timeMs: number },>({
    */
   const [first,] = frames;
   if (first === undefined) {
-    throw new RecordingEnvironmentError('no frame is available for the still picture',);
+    throw new RecordingEnvironmentError('no screen picture was captured',);
   }
   return frames.findLast(function atOrBefore(frame,): boolean {
     return (frame.timeMs - first.timeMs) <= atMs;
@@ -76,7 +78,7 @@ export function frameShownAt<const Frame extends { readonly timeMs: number },>({
 }
 
 /**
- Records one scenario into an H.264 video and an optional still PNG.
+ Records one scenario into an H.264 video.
 
  @param options - scenario, output, repository root, environment and signal
 
@@ -91,13 +93,11 @@ export async function recordScenarioToVideo(options: {
   readonly scenarioPath: string;
   readonly outputPath: string;
   readonly repositoryRoot: string;
-  readonly stillAtMs?: number;
   readonly environment: RecordingEnvironment;
   readonly signal?: AbortSignal;
 },): Promise<{
   readonly guestName: string;
   readonly outputPath: string;
-  readonly stillPath?: string;
   readonly frames: number;
 }> {
   /**
@@ -110,7 +110,6 @@ export async function recordScenarioToVideo(options: {
     scenario,
     scenarioPath,
     signal,
-    stillAtMs,
   } = options;
   if (!outputPath.endsWith('.mp4',)) {
     throw new RecordingPathError(`output path ${outputPath} must end in .mp4`,);
@@ -199,7 +198,11 @@ export async function recordScenarioToVideo(options: {
    @param command - PowerShell command
    */
   async function waitFor(command: string,): Promise<void> {
-    for (let waited = 0; waited < LIMITS.setupTimeoutMs; waited += LIMITS.pollPauseMs) {
+    /**
+     Moment after which the guest counts as not answering.
+     */
+    const deadline = Date.now() + LIMITS.setupTimeoutMs;
+    while (Date.now() < deadline) {
       // oxlint-disable-next-line no-await-in-loop -- polling waits for the command answer.
       if ((await environment.exec(command,)).exitCode === 0) {
         return;
@@ -246,7 +249,7 @@ export async function recordScenarioToVideo(options: {
   await environment.sendKey('w',);
   await environment.sendKey('t',);
   await environment.sendKey('ret',);
-  await waitFor('if (Get-Process WindowsTerminal -ErrorAction SilentlyContinue) { exit 0 } else { exit 1 }',);
+  await waitFor(TERMINAL_IS_READY,);
   await pause(LIMITS.settlePauseMs,);
   /**
    Takes repeated screenshots until stopped.
@@ -371,35 +374,18 @@ export async function recordScenarioToVideo(options: {
   }
   await encodeVideo({
     frames,
+    poster: frameShownAt({
+      atMs: scenario.posterAtMs,
+      frames,
+    },),
     endMs: Date.now(),
     outputPath: output,
     workFolder: work,
     ...signal === undefined ? {} : { signal, },
   },);
-  /**
-   Still output path when requested.
-   */
-  const still = stillAtMs === undefined ? undefined : `${output.slice(
-    0,
-    -'.mp4'.length,
-  )}.png`;
-  if (still !== undefined) {
-    /**
-     Frame at or before the requested still time, or the first frame.
-     */
-    const target = frameShownAt({
-      atMs: stillAtMs ?? 0,
-      frames,
-    },);
-    await copyFile(
-      target.path,
-      still,
-    );
-  }
   return {
     guestName: LIMITS.guestName,
     outputPath: output,
     frames: frames.length,
-    ...still === undefined ? {} : { stillPath: still, },
   };
 }

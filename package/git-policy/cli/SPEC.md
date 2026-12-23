@@ -9543,6 +9543,19 @@ of which the two that rewrite link layouts in place are the service's work whene
   and counted in the success line;
   the workspace is then cleaned as any other,
   and Cargo rebuilds what it needs of what is missing.
+  Each file the clone places is also checked for the name `CMakeCache.txt`.
+  A cache whose `CMAKE_CACHEFILE_DIR` entry names a directory other than the folder holding it in the copy
+  is removed there,
+  before the copy takes its final name,
+  while `CMakeFiles` and the artifacts a build script made for the linker stay,
+  so CMake configures anew in the copy and Cargo still calls the copied package fresh.
+  A cache that names its own folder or a file of that name that is no cache stays;
+  a cache that cannot be read or removed stays with one line in the job's log,
+  and the filling goes on.
+  This check rides the file pass the clone already makes and adds no walk.
+  A build directory already inside `target/`,
+  carried by a worktree copy or a Btrfs or ZFS snapshot or staged by the add,
+  is not walked by this check.
   Then `cargo clean --offline --package <member>` for every member,
   so registry and git dependencies are reused and the worktree's own crates rebuild with the worktree's own paths.
   That clean is not the add's work,
@@ -23422,6 +23435,14 @@ One commit service runs per worktree,
 and its address is made from the runtime directory (`XDG_RUNTIME_DIR`) and the instance name of the worktree
 (`src/what_the_wrapper_and_the_commit_helper_say_to_each_other/finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing/service_address_of_a_worktree.rs`):
 
+- A session that names a runtime directory uses it as it is,
+  and a session that names none uses the account's standard folder `/run/user/<uid>` when it is a directory of
+  this account with no permission bit for group or others,
+  and otherwise gets `.run` under the home (`FALLBACK_FOLDER` and `runtime_directory` in
+  `service_host_of_a_worktree.rs`).
+  A command running without `XDG_RUNTIME_DIR` in a sandbox therefore reaches the service a login session
+  already started in the standard folder,
+  instead of starting a second service under the home (issue 7253).
 - A runtime directory whose socket path fits one socket address keeps the socket file:
   `<runtime directory>/monochromatic-git-policy-cli/<instance>.sock`.
   One socket address carries 107 bytes of name (`sun_path` less the zero that ends the name),
@@ -23515,7 +23536,9 @@ including in [disposable repositories under a long worktree path][test-holders].
 A commit on a machine where no service answers and none can be started
 changes nothing and ends with exit `1` and a plain message.
 What that message names is the one fact this command established.
-A session that names no runtime directory gets one of its own under the home
+A session that names no runtime directory uses the account's standard folder `/run/user/<uid>` when it is a
+folder of this account closed to others,
+and otherwise gets one of its own under the home
 (`FALLBACK_FOLDER` in `service_host_of_a_worktree.rs`),
 so it starts a service as any other session does,
 and a session with no service manager of its own is no different from one that has it.

@@ -12,6 +12,7 @@ import {
   tagged,
   type Logger,
 } from '@monochromatic-dev/logger-core/ts';
+import { resolveBaseImage, } from '@monochromatic-dev/cachyos-image-core/ts';
 import {
   describe,
   type DescribeResult,
@@ -26,7 +27,6 @@ import {
   parseOs,
   runContainer,
 } from './container.ts';
-import { resolveBaseImage, } from './cachyos-image.ts';
 import { discoverTestFiles, } from './discover.ts';
 import { runHost, } from './host.ts';
 import {

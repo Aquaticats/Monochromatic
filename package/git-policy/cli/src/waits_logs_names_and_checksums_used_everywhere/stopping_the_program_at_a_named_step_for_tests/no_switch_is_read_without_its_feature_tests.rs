@@ -36,8 +36,10 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::session_runtime_directory_and_bus_address::{
     BUS_ADDRESS_SWITCH,
     RUNTIME_DIRECTORY_SWITCH,
+    STANDARD_RUNTIME_DIRECTORY_SWITCH,
     bus_address,
     runtime_directory,
+    standard_runtime_folder,
 };
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::the_build_of_the_process_runtime::the_pause_a_control_asks_for;
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does::RUNTIME_BUILD_PAUSE_VARIABLE;
@@ -298,6 +300,13 @@ fn the_answers_a_build_without_the_feature_gives() {
         "a release build read {RUNTIME_DIRECTORY_SWITCH}"
     );
 
+    asking(STANDARD_RUNTIME_DIRECTORY_SWITCH);
+    assert_eq!(
+        standard_runtime_folder(),
+        None,
+        "a release build read {STANDARD_RUNTIME_DIRECTORY_SWITCH}"
+    );
+
     asking(BUS_ADDRESS_SWITCH);
     assert_eq!(
         bus_address(),
@@ -354,6 +363,10 @@ fn every_switch_a_control_arms(
         (
             RUNTIME_DIRECTORY_SWITCH,
             OsString::from("@the-runtime-directory-this-run-names"),
+        ),
+        (
+            STANDARD_RUNTIME_DIRECTORY_SWITCH,
+            OsString::from("@the-standard-runtime-directory-this-run-names"),
         ),
         (
             BUS_ADDRESS_SWITCH,

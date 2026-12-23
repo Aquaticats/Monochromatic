@@ -677,6 +677,27 @@ fn deletion_consequence_covers_other_rules_and_windows_defaults() {
     }
 }
 
+/// A program whose question nobody answered stays in the list with its number,
+/// and a note says why it is blocked.
+#[test]
+fn further_stopped_list_with_an_unanswered_program_matches_the_file() {
+    let mut entry: StoppedEntry = stopped_entry(
+        program_match(r"C:\Tools\photo-backup.exe", None, None, 1, false),
+        Some(NOW - 300),
+    );
+    entry.nobody_answered = true;
+    let list: StoppedList = StoppedList {
+        entries: vec![entry],
+        notices: StatusNotices::all_good(),
+        left_out_count: 0,
+        outbound_allows_by_default: false,
+    };
+    assert_screen_matches_section(
+        &stopped_list_screen(&list, NOW),
+        "The stopped list with a program whose question nobody answered",
+    );
+}
+
 /// The stopped list shows System with the note that it is Windows itself.
 #[test]
 fn further_stopped_list_with_system_matches_the_file() {

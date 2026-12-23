@@ -2352,3 +2352,210 @@ fn a_marker_is_written_by_the_write_its_caller_hands_in() {
     );
     remove(root.as_path());
 }
+
+/// What:
+///  The CMake project a fixture's build script configures into its `OUT_DIR/build`,
+///  as `opusic-sys` configures bundled libopus into its own.
+/// Why:
+///  The fixture needs a build script that leaves the real `CMakeCache.txt` naming the directory it was made in,
+///  so the filling's copy can be built again after a variable changes.
+fn write_a_cmake_project(workspace: &Path) {
+    let source: PathBuf = workspace.join("cmake-src");
+    std::fs::create_dir_all(source.as_path()).expect("the CMake source folder");
+    std::fs::write(
+        source.join("CMakeLists.txt"),
+        b"cmake_minimum_required(VERSION 3.16)\nproject(demo C)\nadd_library(demo STATIC demo.c)\n",
+    )
+    .expect("the CMake project");
+    std::fs::write(source.join("demo.c"), b"int demo_value(void) { return 7; }\n")
+        .expect("the C source");
+}
+
+/// What:
+///  Write the fixture workspace and the dependency beside it whose build script runs the real CMake.
+/// Why:
+///  A Cargo package's own build script output is cleaned out by the filling,
+///  while a dependency's stays,
+///  so the dependency is where a copied CMake cache is met.
+fn write_the_cmake_workspace(root: &Path) {
+    let workspace: PathBuf = root.join("worktree");
+    std::fs::create_dir_all(workspace.join("src")).expect("the workspace source folder");
+    write_a_cmake_project(workspace.as_path());
+    let dependency: PathBuf = root.join("cmake-dependency");
+    std::fs::create_dir_all(dependency.join("src")).expect("the dependency source folder");
+    std::fs::write(
+        dependency.join("Cargo.toml"),
+        b"[package]\nname = \"cmake-dependency\"\nversion = \"0.1.0\"\nedition = \"2024\"\nbuild = \"build.rs\"\n",
+    )
+    .expect("the dependency manifest");
+    let build_script: String = String::from(
+        "fn main() {\n\
+         println!(\"cargo:rerun-if-env-changed=TEST_CMAKE_FLAG\");\n\
+         let out = std::path::PathBuf::from(std::env::var(\"OUT_DIR\").expect(\"OUT_DIR\"));\n\
+         let build = out.join(\"build\");\n\
+         let source = std::path::PathBuf::from(std::env::var(\"CARGO_MANIFEST_DIR\").expect(\"manifest\")).join(\"../worktree/cmake-src\");\n\
+         let cmake = std::env::var(\"TEST_CMAKE\").expect(\"the cmake program\");\n\
+         let flag = std::env::var(\"TEST_CMAKE_FLAG\").unwrap_or_default();\n\
+         let configure = std::process::Command::new(&cmake).arg(\"-S\").arg(&source).arg(\"-B\").arg(&build).arg(format!(\"-DTEST_FLAG={flag}\")).status().expect(\"cmake runs\");\n\
+         assert!(configure.success(), \"cmake configure failed\");\n\
+         let built = std::process::Command::new(&cmake).arg(\"--build\").arg(&build).arg(\"--target\").arg(\"demo\").status().expect(\"cmake builds\");\n\
+         assert!(built.success(), \"cmake build failed\");\n\
+         println!(\"cargo:rustc-link-search=native={}\", build.display());\n\
+         println!(\"cargo:rustc-link-lib=static=demo\");\n\
+     }\n",
+    );
+    std::fs::write(dependency.join("build.rs"), build_script).expect("the build script");
+    std::fs::write(dependency.join("src/lib.rs"), b"pub fn carried() -> &'static str { \"carried\" }\n")
+        .expect("the dependency library");
+    std::fs::write(
+        dependency.join("src/main.rs"),
+        b"extern \"C\" { fn demo_value() -> i32; }\nfn main() { let value = unsafe { demo_value() }; println!(\"{value}\"); }\n",
+    )
+    .expect("a binary that links the library");
+    std::fs::write(
+        workspace.join("Cargo.toml"),
+        b"[workspace]\nmembers = [\".\"]\n\n[package]\nname = \"own\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[dependencies]\ncmake-dependency = { path = \"../cmake-dependency\" }\n",
+    )
+    .expect("the workspace manifest");
+    std::fs::write(
+        workspace.join("src/main.rs"),
+        b"fn main() { println!(\"{}\", cmake_dependency::carried()); }\n",
+    )
+    .expect("the workspace binary");
+}
+
+/// What:
+///  Run Cargo over the fixture workspace with a chosen build directory and flag,
+///  under the bound these controls use.
+/// Why:
+///  The filling and the two builds must share one target directory and one dependency path,
+///  and a Cargo that never answers fails this control by name.
+fn run_cargo_in(
+    cargo: &Path,
+    workspace: &Path,
+    cargo_home: &Path,
+    build_directory: &Path,
+    target_directory: &Path,
+    cmake: &Path,
+    flag: &str,
+    verbose: bool,
+) -> std::process::Output {
+    let arguments: &[&str] = if verbose {
+        &["build", "--offline", "-v"]
+    } else {
+        &["build", "--offline", "--quiet"]
+    };
+    let mut command: std::process::Command = std::process::Command::new(cargo);
+    command
+        .args(arguments)
+        .current_dir(workspace)
+        .env("CARGO_HOME", cargo_home.as_os_str())
+        .env(BUILD_DIRECTORY_VARIABLE, build_directory.as_os_str())
+        .env(TARGET_DIRECTORY_VARIABLE, target_directory.as_os_str())
+        .env("TEST_CMAKE", cmake.as_os_str())
+        .env("TEST_CMAKE_FLAG", flag);
+    return output_of_within_bound(&mut command, A_CARGO_RUN_IS_GIVEN_UP_AT)
+        .expect("cargo answers within the bound");
+}
+
+/// What:
+///  Fill a copied build directory holding a real CMake cache and build the copy after a variable changed.
+/// Why:
+///  CMake refuses a build tree whose `CMakeCache.txt` names another directory,
+///  so the filling must remove that cache before the copy is published and keep the built library Cargo and the linker reuse.
+#[test]
+fn a_copied_cmake_cache_naming_another_folder_is_removed_and_the_copy_builds_again() {
+    let environment: RepairEnvironment = the_environment_of_this_process();
+    let Some(cmake) = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_command_finding_the_program::find_program(
+        "cmake",
+        environment.path(),
+        &environment.start_directory,
+    ) else {
+        println!("CMAKE CONTROL NOT RUN: no cmake program is on this machine's search path");
+        return;
+    };
+    let root: PathBuf = fixture("prewarm-cmake-cache");
+    write_the_cmake_workspace(root.as_path());
+    let workspace: PathBuf = root.join("worktree");
+    let cargo: PathBuf = cargo_on_the_search_path();
+    let cargo_home: PathBuf = a_cargo_home_that_holds_no_registry(root.as_path());
+    let source_build: PathBuf = root.join("source-build");
+    let target: PathBuf = root.join("target");
+    let first: std::process::Output = run_cargo_in(
+        cargo.as_path(),
+        workspace.as_path(),
+        cargo_home.as_path(),
+        source_build.as_path(),
+        target.as_path(),
+        cmake.as_path(),
+        "first",
+        false,
+    );
+    assert!(
+        first.status.success(),
+        "the fixture builds with real cmake: {}",
+        String::from_utf8_lossy(first.stderr.as_slice())
+    );
+    let destination_build: PathBuf = root.join("worktree-build");
+    let entry: PrewarmEntry = PrewarmEntry {
+        root: workspace.clone(),
+        from: Some(source_build.clone()),
+        to: destination_build.clone(),
+        members: vec![String::from("own")],
+        staged_in: None,
+    };
+    let fill: Fill = Fill {
+        cargo: cargo.clone(),
+        limits: ToolLimits {
+            window: std::time::Duration::from_secs(5),
+            // The program's own window for a tool whose connection is open.
+            connected_window: std::time::Duration::from_millis(150_000),
+            ceiling: A_CARGO_RUN_IS_GIVEN_UP_AT,
+            notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+            start: A_START_NO_CONTROL_REACHES,
+            notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
+        },
+        kept_in: None,
+        write: the_programs_write(),
+        encode: the_programs_encoder(),
+        copy: the_programs_copy(),
+    };
+    let filled: Filled = fill_one_in_a_control(&fill, &entry).expect("the copy is filled");
+    assert_eq!(filled, Filled::Published);
+    let fresh: std::process::Output = run_cargo_in(
+        cargo.as_path(),
+        workspace.as_path(),
+        cargo_home.as_path(),
+        destination_build.as_path(),
+        target.as_path(),
+        cmake.as_path(),
+        "first",
+        true,
+    );
+    assert!(
+        fresh.status.success(),
+        "the copy builds before a variable changes: {}",
+        String::from_utf8_lossy(fresh.stderr.as_slice())
+    );
+    assert!(
+        String::from_utf8_lossy(fresh.stderr.as_slice()).contains("Fresh cmake-dependency"),
+        "Cargo still calls the copied dependency fresh: {}",
+        String::from_utf8_lossy(fresh.stderr.as_slice())
+    );
+    let rebuilt: std::process::Output = run_cargo_in(
+        cargo.as_path(),
+        workspace.as_path(),
+        cargo_home.as_path(),
+        destination_build.as_path(),
+        target.as_path(),
+        cmake.as_path(),
+        "second",
+        false,
+    );
+    assert!(
+        rebuilt.status.success(),
+        "the copy builds after a variable changed: {}",
+        String::from_utf8_lossy(rebuilt.stderr.as_slice())
+    );
+    remove(root.as_path());
+}

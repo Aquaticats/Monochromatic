@@ -203,6 +203,76 @@ fn junction_into_the_folder_of_windows_is_not_followed() {
     );
 }
 
+/// Turns an empty file into the kind of placeholder Windows makes for an app from the Store.
+/// It cannot be opened afterwards,
+/// only looked at.
+#[cfg(windows)]
+fn make_app_placeholder(path: &Path) {
+    use std::os::windows::fs::OpenOptionsExt;
+    use std::os::windows::io::AsRawHandle;
+    // These three numbers are from `winioctl.h`, `winbase.h` and `winnt.h`.
+    const FSCTL_SET_REPARSE_POINT: u32 = 0x0009_00A4;
+    const FILE_FLAG_OPEN_REPARSE_POINT: u32 = 0x0020_0000;
+    const IO_REPARSE_TAG_APPEXECLINK: u32 = 0x8000_001B;
+    std::fs::write(path, "").expect("empty file is made");
+    // Version 3, then the package, the app, its program and its kind, each ended by a zero.
+    let mut content: Vec<u8> = Vec::from(3_u32.to_le_bytes());
+    for text in ["Test_1", "Test_1!App", r"C:\nowhere\app.exe", "0"] {
+        // `.chain` adds the zero after the letters of this text.
+        for unit in text.encode_utf16().chain(std::iter::once(0)) {
+            content.extend_from_slice(&unit.to_le_bytes());
+        }
+    }
+    let mut buffer: Vec<u8> = Vec::from(IO_REPARSE_TAG_APPEXECLINK.to_le_bytes());
+    let length: u16 = u16::try_from(content.len()).expect("content is short");
+    buffer.extend_from_slice(&length.to_le_bytes());
+    buffer.extend_from_slice(&0_u16.to_le_bytes());
+    buffer.extend_from_slice(content.as_slice());
+    let file: std::fs::File = std::fs::OpenOptions::new()
+        .write(true)
+        .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT)
+        .open(path)
+        .expect("empty file opens");
+    // SAFETY: the handle is open and the buffer lives until the call returns.
+    unsafe {
+        windows::Win32::System::IO::DeviceIoControl(
+            windows::Win32::Foundation::HANDLE(file.as_raw_handle()),
+            FSCTL_SET_REPARSE_POINT,
+            Some(buffer.as_ptr().cast()),
+            u32::try_from(buffer.len()).expect("buffer is short"),
+            None,
+            0,
+            None,
+            None,
+        )
+    }
+    .expect("placeholder is made");
+}
+
+/// The empty files under `WindowsApps` are no programs and nothing is missing without them,
+/// so they are neither found nor reported.
+#[cfg(windows)]
+#[test]
+fn placeholders_of_store_apps_are_passed_over() {
+    let root: PathBuf = scratch_folder("app-placeholder");
+    write_file(root.join("real.exe").as_path(), "real");
+    let placeholder: PathBuf = root.join("winget.exe");
+    make_app_placeholder(placeholder.as_path());
+    assert!(
+        std::fs::File::open(placeholder.as_path()).is_err(),
+        "the placeholder cannot be opened, as on a real PC"
+    );
+    let report: FolderWalk =
+        program_files_in_folder_report(root.as_path(), |_found| {}, &|| return false)
+            .expect("folder is readable");
+    std::fs::remove_dir_all(root.as_path()).expect("scratch folder is removed");
+    assert_eq!(
+        found_paths(report.files.as_slice()),
+        vec![root.join("real.exe")]
+    );
+    assert!(report.unreadable.is_empty(), "{:?}", report.unreadable);
+}
+
 /// A missing root returns the system's own message,
 /// while an unreadable child is skipped.
 #[test]
