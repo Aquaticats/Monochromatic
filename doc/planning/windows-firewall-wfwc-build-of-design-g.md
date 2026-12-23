@@ -72,6 +72,8 @@ This page says in what order, and how each piece is shown to work.
   They are being mended after looking at their pictures: they said "Done" while Windows Firewall was switched off,
   the list hid the file name behind the maker's product name, and some sentences were untrue where Windows lets programs out by default.
   `wfwc setup` may switch the firewall on, after asking.
+  `wfwc doctor` is added: it checks everything `wfwc` depends on, changes nothing, and names the command that mends a trouble.
+  It shares its checks with `wfwc setup`.
 - The window of piece 6 is written on branch `feat/windows-firewall-pop-up`: it opens in under 0.1 s, uses 19 MB,
   never took the keyboard, took real clicks and refused fake ones.
   It was sent back: its choices did not say which port or address they mean,

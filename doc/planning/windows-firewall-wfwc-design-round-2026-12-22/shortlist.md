@@ -63,13 +63,16 @@ Given 2026-12-22, after the recordings were shown.
   And are users going to painstakingly enumerate every name -> dir pair? No."
 - "We're not gonna ship lockdown/enable/disable."
   Read as the three commands `lockdown`, `enable` and `disable` of the current build.
-  On whether `wfwc setup` may switch Windows Firewall on when it is off: "Setup asks first (Recommended)".
-  There is no command for it, and `wfwc` never switches it off.
   This replaces the turn on and off part of the earlier "Full control + undo" answer;
   edit, delete and undo stay.
   A blocking rule in the way is removed, with undo, instead of switched off.
   The current build cannot undo removing a rule limited to named network adapters
   (`cli/src/cmd_change.rs`), and it points to `disable` there, so that case needs a new answer.
+- 2026-12-22, whether `wfwc setup` may switch Windows Firewall on when it is off: "Setup asks first (Recommended)".
+  There is no command for it, and `wfwc` never switches it off.
+- 2026-12-22: "There should be a doctor command."
+  Read as `wfwc doctor`: it checks that everything works, changes nothing,
+  and names the command that mends each trouble it finds.
 
 - "We're not going to keep a changelog. One step undo within 1min is fine."
   So there is no list of past changes and no `undo --list`;

@@ -11,6 +11,7 @@ G is F1's idea in D1's words, with the faults below repaired.
 
 Accepted by the owner on 2026-12-22: "Build it (Recommended)".
 On answering in the pop-up: "Follow OpenSnitch semantics."
+`wfwc doctor` was added by the owner later that day: "There should be a doctor command."
 
 ## Commands
 
@@ -23,6 +24,7 @@ wfwc open <port>       let in visitors, from the home network
 wfwc rules [words]     what you decided, or any rule on this PC; change or delete one
 wfwc undo              take back the last change, for one minute
 wfwc setup             install the background service, or repair it
+wfwc doctor            check that everything works, and say what to do if not
 ```
 
 `<what>` is a number from the list, a file name, the path of a program, or a folder.
