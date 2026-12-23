@@ -267,27 +267,26 @@ fn inserted_lines_take_the_paragraph_depth_and_existing_lines_keep_their_bytes()
     );
 }
 
-/// A fragment the old wrap cut off the end of a line joins the line that continues its clause,
-///  so the article that ended an old line does not stand alone.
+/// The fix leaves the word an old wrap cut off on its own line and joins no authored line.
+/// The word is the price of removing joins from the plain `--fix` rule.
 #[test]
-fn a_fragment_the_old_wrap_cut_joins_the_clause_that_continues_it() {
+fn a_fragment_the_old_wrap_cut_stays_alone_and_no_line_is_joined() {
     assert_eq!(
         fixed("Owns the record family, the\nmanaged lock's words, the finder.\n"),
-        "Owns the record family,\nthe managed lock's words,\nthe finder.\n"
+        "Owns the record family,\nthe\nmanaged lock's words,\nthe finder.\n"
     );
     assert_eq!(
         fixed("It naps. It\nwakes by the door.\n"),
-        "It naps.\nIt wakes by the door.\n"
+        "It naps.\nIt\nwakes by the door.\n"
     );
 }
 
-/// A fragment inside a list item joins the line that continues the same item,
-///  at the column the item's content starts at.
+/// A fragment inside a list item stays on its own line at the item's content column.
 #[test]
-fn a_fragment_in_a_list_item_joins_within_its_item() {
+fn a_fragment_in_a_list_item_stays_within_its_item() {
     assert_eq!(
         fixed("- first, the\n  managed words here.\n"),
-        "- first,\n  the managed words here.\n"
+        "- first,\n  the\n  managed words here.\n"
     );
 }
 
@@ -356,10 +355,10 @@ fn a_fragment_ending_inside_closing_emphasis_stays_and_the_fix_settles() {
 
 /// A star,
 ///  an underscore or a bracket that closes nothing is not a delimiter the rule breaks past,
-///  so the fragment joins the line that continues its clause and the run settles in one pass;
+///  so the run settles in one pass without joining the line that follows.
 ///  only the parsed tree tells that star from one that closes an emphasis.
 #[test]
-fn a_delimiter_that_closes_nothing_joins_in_one_pass() {
+fn a_delimiter_that_closes_nothing_settles_in_one_pass_without_a_join() {
     for written in [
         "(*held,*)",
         "\"*held,*\"",
@@ -372,7 +371,7 @@ fn a_delimiter_that_closes_nothing_joins_in_one_pass() {
         let source: String = format!("One two, {written}\nfour five.\n");
         assert_eq!(
             fixed(source.as_str()),
-            format!("One two,\n{written} four five.\n"),
+            format!("One two,\n{written}\nfour five.\n"),
             "{written}"
         );
         let result: FixedSource = fix_loop(source.as_str());
@@ -382,19 +381,18 @@ fn a_delimiter_that_closes_nothing_joins_in_one_pass() {
     }
 }
 
-/// Two breaks on one line leave two fragments that end at one line ending,
-///  and one line ending takes one join,
-///  so the pass settles where the fixes would otherwise compete.
+/// Two breaks on one line leave each fragment on its own line,
+///  and the pass settles in one run.
 #[test]
-fn two_breaks_sharing_a_line_ending_settle_in_one_pass() {
+fn two_breaks_sharing_a_line_settle_in_one_pass() {
     for (source, expected) in [
         (
             "clause one, x, y\nnext line here.\n",
-            "clause one,\nx,\ny next line here.\n",
+            "clause one,\nx,\ny\nnext line here.\n",
         ),
         (
             "clause one, x, y, z w\nnext line here.\n",
-            "clause one,\nx,\ny,\nz w next line here.\n",
+            "clause one,\nx,\ny,\nz w\nnext line here.\n",
         ),
     ] {
         assert_eq!(fixed(source), expected, "{source:?}");
@@ -402,9 +400,9 @@ fn two_breaks_sharing_a_line_ending_settle_in_one_pass() {
 }
 
 /// What:
-///  The passes one `--fix` run changes on inputs that hold both shapes of a join the rule declines late.
+///  The passes one `--fix` run changes on inputs that hold a break inside emphasis and two breaks on one line.
 /// Why:
-///  A join the next pass would undo costs a second pass,
+///  A fix the next pass would undo costs a second pass,
 ///  and a paragraph of fifteen such lines spends the loop's whole budget and leaves a finding after the first run;
 ///  counting changed passes is what shows one pass settles.
 #[test]
@@ -437,13 +435,14 @@ fn both_shapes_change_one_pass_and_no_more() {
     assert!(result.diagnostics.is_empty(), "{chain:?}");
 }
 
-/// Standalone prose loses incidental indentation on both existing and newly inserted lines.
+/// Standalone prose keeps the leading whitespace of its authored lines,
+///  while a newly inserted line begins at the left margin.
 #[test]
-fn top_level_prose_aligns_existing_and_new_lines() {
+fn top_level_prose_keeps_authored_indentation_and_new_lines_start_at_the_margin() {
     let source: &str = "Owns the record family, the managed lock's words and the finder of\n the pass, and the recipe too.\n";
     assert_eq!(
         fixed(source),
-        "Owns the record family,\nthe managed lock's words and the finder of\nthe pass,\nand the recipe too.\n"
+        "Owns the record family,\nthe managed lock's words and the finder of\n the pass,\nand the recipe too.\n"
     );
 }
 
@@ -554,9 +553,10 @@ fn a_break_replaces_the_space_and_leaves_no_stray_indent() {
     assert_eq!(fixed("Sentence.\tNext here.\n"), "Sentence.\nNext here.\n");
 }
 
-/// Leave the nesting of existing quote and list continuations alone.
+/// Leave the nesting of existing quote and list continuations alone,
+///  and leave a root line's own leading space as the author wrote it.
 #[test]
-fn existing_container_indents_survive_prose_alignment() {
+fn existing_container_and_root_indents_survive_prose_breaks() {
     for settled in [
         "> Personalitywise,\n>  she was clingy.\n",
         "- A list item,\n   with a comma.\n",
@@ -566,33 +566,33 @@ fn existing_container_indents_survive_prose_alignment() {
     }
     assert_eq!(
         fixed("Old shape,\n with the stray space. And more."),
-        "Old shape,\nwith the stray space.\nAnd more."
+        "Old shape,\n with the stray space.\nAnd more."
     );
 }
 
-/// Ordinary tagged prose gets the same treatment as an untagged paragraph.
+/// Ordinary tagged prose preserves authored leading whitespace and still breaks after break points.
 /// The fixed helper checks that the output needs no second pass.
 #[test]
-fn top_level_prose_cleans_mixed_rule_lines_and_leading_whitespace() {
+fn top_level_prose_keeps_leading_whitespace_and_breaks_at_prose_points() {
     // The tag is part of the same root paragraph as its instructions.
     assert_eq!(
         fixed("TAG:\n First clause,\nsecond clause.   Third clause,\n  then the last.\n"),
-        "TAG:\nFirst clause,\nsecond clause.\nThird clause,\nthen the last.\n"
+        "TAG:\n First clause,\nsecond clause.\nThird clause,\n  then the last.\n"
     );
     // Preserve the BOM and CRLF on both existing and inserted breaks.
     assert_eq!(
         fixed("\u{feff}  Intro,\r\n   déjà vu. Next.\r\n"),
-        "\u{feff}Intro,\r\ndéjà vu.\r\nNext.\r\n"
+        "\u{feff}  Intro,\r\n   déjà vu.\r\nNext.\r\n"
     );
-    // Existing wraps need cleanup even when no new break is called for.
+    // Existing wraps keep their indentation when no break is called for.
     assert_eq!(
         fixed("  First line\n second line\n   third line.\n"),
-        "First line\nsecond line\nthird line.\n"
+        "  First line\n second line\n   third line.\n"
     );
     // Blank lines and the spaces that signal a hard break belong to the source.
     assert_eq!(
         fixed("Intro  \n body\n\n  Tail.\n"),
-        "Intro  \nbody\n\nTail.\n"
+        "Intro  \n body\n\n  Tail.\n"
     );
 }
 
@@ -674,14 +674,15 @@ fn escaped_footnote_labels_keep_their_margin_on_old_and_new_lines() {
         let inserted: String = format!("Intro,    [^{label}]: inner\n");
         assert_eq!(fixed(&inserted), format!("Intro,    [^{label}]:\ninner\n"));
     }
-    // Ordinary footnote references remain ordinary text.
+    // Ordinary footnote references remain ordinary text and keep their margin.
     assert_eq!(
         fixed("Intro,\n    [^a\\]b] reference\n"),
-        "Intro,\n[^a\\]b] reference\n"
+        "Intro,\n    [^a\\]b] reference\n"
     );
 }
 
-/// An indented document opener is prose even when it resembles a metadata fence.
+/// An indented document opener is prose even when it resembles a metadata fence,
+///  and the fix leaves its indentation as written.
 #[test]
 fn initial_toml_delimiter_cannot_move_to_the_margin() {
     for text in [
@@ -690,7 +691,7 @@ fn initial_toml_delimiter_cannot_move_to_the_margin() {
     ] {
         assert_eq!(fixed(text), text);
     }
-    assert_eq!(fixed(" +++ text\n"), "+++ text\n");
+    assert_eq!(fixed(" +++ text\n"), " +++ text\n");
 }
 
 /// What:
@@ -712,8 +713,8 @@ fn align_mdx(source: &str) -> String {
     return apply_fixes(source, &fixes).expect("MDX edits").source;
 }
 
-/// Module keywords at a block start keep significant indentation in MDX.
-/// Plain Markdown and ordinary words starting with the same letters still align.
+/// Module keywords at a block start keep their indentation in MDX,
+///  and ordinary words starting with the same letters keep their authored indentation too.
 #[test]
 fn mdx_module_keywords_do_not_turn_prose_into_code() {
     for source in [
@@ -727,32 +728,31 @@ fn mdx_module_keywords_do_not_turn_prose_into_code() {
         assert_eq!(align_mdx(source), source, "{source:?}");
     }
     let paragraph: &str = " export of data stays disabled.\n";
-    assert_eq!(fixed(paragraph), paragraph.trim_start());
+    assert_eq!(fixed(paragraph), paragraph);
     for word in ["imported", "exporter"] {
         let source: String = format!("  {word} text.\n");
-        assert_eq!(align_mdx(&source), source.trim_start());
+        assert_eq!(align_mdx(&source), source);
     }
     assert_eq!(
         align_mdx("export const count = 1\n\n  Text.\n"),
-        "export const count = 1\n\nText.\n"
+        "export const count = 1\n\n  Text.\n"
     );
 }
 
-/// An existing fragment join owns its following indentation.
-/// The two edits together settle in one pass.
+/// Authored indentation stays as written while a new break starts a line at the plain margin.
 #[test]
-fn aligned_paragraphs_keep_join_targets_and_soft_wrapped_emphasis() {
+fn aligned_paragraphs_keep_authored_indentation_and_soft_wrapped_emphasis() {
     assert_eq!(
         fixed(" First, the\n   next example.\n"),
-        "First,\nthe next example.\n"
+        " First,\nthe\n   next example.\n"
     );
     assert_eq!(
         fixed("Lead **whole\n  words** here.\n"),
-        "Lead **whole\nwords** here.\n"
+        "Lead **whole\n  words** here.\n"
     );
     assert_eq!(
         fixed("  This paragraph\r continues\r"),
-        "This paragraph\rcontinues\r"
+        "  This paragraph\r continues\r"
     );
 }
 

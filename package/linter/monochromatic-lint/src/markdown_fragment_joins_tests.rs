@@ -1,21 +1,21 @@
 //! What:
-//!  Fragment-join decisions on literal paragraph sources.
+//!  Join-guard decisions on literal paragraph sources.
 //! Why:
-//!  A join must change one line ending and the spaces around it,
-//!  and must decline every line the rule itself owns.
+//!  The class of a break at no boundary offers a join only where the guards allow one,
+//!  and a join must change one line ending and the spaces around it,
+//!  while it declines every line the rule itself owns.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // Assert each declining reason and one join, then apply the answers as edits.
+//! // Assert each declining reason and one join, then apply the answer as an edit.
 //! ```
 
 /// Import the join the module builds and its limit.
 use super::{
-    FragmentJoin,
     JOINED_LINE_LIMIT,
-    fragment_joins,
+    join_offered_by_guards,
 };
-/// Import the grouped edit application the rule's fix goes through.
+/// Import the grouped edit application the class's fix goes through.
 use crate::edits::{
     Edit,
     Fix,
@@ -65,7 +65,7 @@ fn paragraph_holding(
     panic!("the fixture holds a paragraph at {at}");
 }
 
-/// Apply the answers exactly as the rule's fix does,
+/// Apply the guards' answer exactly as the class's fix does,
 ///  one space for the ending and indentation of each joined fragment.
 fn joined(
     source: &str,
@@ -74,7 +74,7 @@ fn joined(
     return joined_under_host(source, fragments, 0);
 }
 
-/// Apply the answers as a host file of its own prefix width would show them.
+/// Apply the guards' answers as a host file of its own prefix width would show them.
 fn joined_under_host(
     source: &str,
     fragments: &[usize],
@@ -83,14 +83,18 @@ fn joined_under_host(
     let context: MarkdownSource = parse(source).with_host_prefix_chars(host_prefix_chars);
     // Every fixture here holds one paragraph, and the first fragment names it.
     let paragraph: u32 = paragraph_holding(&context, fragments[0]);
+    let (_, paragraph_end): (usize, usize) = context.offsets(paragraph);
     let prose: ParagraphProse = ParagraphProse::new(&context, paragraph).expect("no cycle");
-    let answers: Vec<Option<FragmentJoin>> =
-        fragment_joins(&context, &prose, paragraph, source.len(), fragments);
     let mut edits: Vec<Edit> = Vec::<Edit>::new();
-    for answer in answers.into_iter().flatten() {
+    for fragment in fragments {
+        let Some(guarded) =
+            join_offered_by_guards(&context, &prose, paragraph, paragraph_end, *fragment)
+        else {
+            continue;
+        };
         edits.push(Edit {
-            start: answer.start,
-            end: answer.end,
+            start: guarded.join.start,
+            end: guarded.join.end,
             replacement: String::from(" "),
         });
     }
@@ -165,17 +169,15 @@ fn a_following_line_that_opens_a_block_keeps_its_marker() {
 ///  are the author's own line structure.
 #[test]
 fn a_marked_or_empty_line_is_not_a_fragment_to_join() {
-    for source in [
-        "Owns the record family, the  \nmanaged lock's words.\n",
-        "Owns the record family, the\\\nmanaged lock's words.\n",
-        "Owns the record family, the\n\nmanaged lock's words.\n",
-        "Owns the record family, the\n",
+    for written in [
+        "the  \nmanaged lock's words.\n",
+        "the\\\nmanaged lock's words.\n",
+        "the\n\nmanaged lock's words.\n",
+        "the\n",
     ] {
-        assert_eq!(
-            joined(source, &[fragment_at(source, "the")]),
-            source,
-            "{source:?}"
-        );
+        let source: String = format!("Owns the record family, {written}");
+        let fragment: usize = fragment_at(source.as_str(), written);
+        assert_eq!(joined(source.as_str(), &[fragment]), source, "{source:?}");
     }
 }
 
@@ -349,7 +351,7 @@ fn a_multi_break_line_ending_at_a_sentence_and_a_marker_keeps_its_line() {
 /// A footnote label holding a break-point character,
 ///  a tag's attribute and a comment,
 ///  each left the release before this round joining the next sentence onto the line;
-///  the plain two-word fragment below is the positive control that this fixer still joins.
+///  the plain two-word fragment below is the positive control that the guards still join.
 #[test]
 fn a_sentence_end_before_markup_that_holds_a_break_point_keeps_its_line() {
     for source in [
@@ -366,28 +368,6 @@ fn a_sentence_end_before_markup_that_holds_a_break_point_keeps_its_line() {
     }
     let plain: &str = "alpha, end here\nSecond sentence starts here.\n";
     assert_ne!(joined(plain, &[fragment_at(plain, "end here")]), plain);
-}
-
-/// One line ending takes one join:
-///  two breaks on one line leave two fragments that answer the same range,
-///  and the grouped editor refuses a whole fix that starts where an accepted one starts.
-#[test]
-fn two_fragments_ending_at_one_line_ending_give_one_join() {
-    let source: &str = "clause one, x, y\nnext line here.\n";
-    let fragments: [usize; 2] = [fragment_at(source, "x, y\n"), fragment_at(source, "y\n")];
-    let context: MarkdownSource = parse(source);
-    let paragraph: u32 = paragraph_holding(&context, fragments[0]);
-    let prose: ParagraphProse = ParagraphProse::new(&context, paragraph).expect("no cycle");
-    let answers: Vec<Option<FragmentJoin>> =
-        fragment_joins(&context, &prose, paragraph, source.len(), &fragments);
-    assert_eq!(answers.len(), 2);
-    let first: &FragmentJoin = answers[0].as_ref().expect("the first fragment joins");
-    assert!(answers[1].is_none(), "one line ending takes one join");
-    assert_eq!(&source[first.start..first.end], "\n");
-    assert_eq!(
-        joined(source, &fragments),
-        "clause one, x, y next line here.\n"
-    );
 }
 
 /// A fragment the rule wants to end its line stays alone even inside closing emphasis,
@@ -412,22 +392,6 @@ fn an_emphasis_closed_break_point_ends_its_line() {
     }
 }
 
-/// A fragment holding two words is one the old wrap cut,
-///  and one holding three is a whole clause the rule leaves alone.
-#[test]
-fn two_words_are_a_fragment_and_three_are_a_clause() {
-    let two: &str = "Owns the record family, two words\nmanaged lock's words and the finder.\n";
-    assert_eq!(
-        joined(two, &[fragment_at(two, "two words\n")]),
-        "Owns the record family, two words managed lock's words and the finder.\n"
-    );
-    let three: &str = "Owns the record family, three whole words\nmanaged lock's words.\n";
-    assert_eq!(
-        joined(three, &[fragment_at(three, "three whole words\n")]),
-        three
-    );
-}
-
 /// One trailing space is not a hard break,
 ///  so the fragment joins and the join takes that space with the ending.
 #[test]
@@ -449,12 +413,18 @@ fn each_answer_belongs_to_its_fragment_and_crlf_is_removed_whole() {
     let second: usize = fragment_at(&source[first + 1..], "the\r") + first + 1;
     let context: MarkdownSource = parse(source);
     let paragraph: u32 = paragraph_holding(&context, first);
+    let (_, paragraph_end): (usize, usize) = context.offsets(paragraph);
     let prose: ParagraphProse = ParagraphProse::new(&context, paragraph).expect("no cycle");
-    let answers: Vec<Option<FragmentJoin>> =
-        fragment_joins(&context, &prose, paragraph, source.len(), &[first, second]);
-    assert_eq!(answers.len(), 2);
-    let joined_first: &FragmentJoin = answers[0].as_ref().expect("the first fragment joins");
-    assert_eq!(&source[joined_first.start..joined_first.end], "\r\n");
+    let first_guarded = join_offered_by_guards(&context, &prose, paragraph, paragraph_end, first)
+        .expect("the first fragment joins");
+    let second_guarded =
+        join_offered_by_guards(&context, &prose, paragraph, paragraph_end, second)
+            .expect("the second fragment joins");
+    assert_eq!(&source[first_guarded.join.start..first_guarded.join.end], "\r\n");
+    assert_eq!(
+        &source[second_guarded.join.start..second_guarded.join.end],
+        "\r\n"
+    );
     assert_eq!(
         joined(source, &[first, second]),
         "One clause, the next clause here\r\nand the rest, the last clause.\r\n"

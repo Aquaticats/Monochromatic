@@ -226,6 +226,8 @@ mod layout_unseen_characters;
 mod markdown_block_start;
 /// Byte-addressed prose break points and abbreviation exclusions.
 mod markdown_break_points;
+/// Paragraph lines that are certainly prose before any line break is set.
+mod markdown_certain_prose;
 /// Internal code-fence normalization.
 #[doc(hidden)]
 pub mod markdown_code;
@@ -295,8 +297,6 @@ mod markdown_parity_tests;
 mod markdown_positions;
 /// Paragraph/container ancestry for prose line-break fixes.
 mod markdown_prose_context;
-/// Detect horizontal whitespace that only indents ordinary root paragraphs.
-mod markdown_prose_indent;
 /// Heading punctuation checks with complete source escape/entity edits.
 #[doc(hidden)]
 pub mod markdown_punctuation;

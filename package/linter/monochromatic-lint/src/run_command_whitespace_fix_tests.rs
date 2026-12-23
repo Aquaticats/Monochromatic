@@ -13,7 +13,6 @@
 //! ```
 
 /// Import the shared invocation fixtures.
-use crate::markdown_fragment_joins::JOINED_LINE_LIMIT;
 use crate::markdown_source::{
     MarkdownSource,
     block_containers,
@@ -343,65 +342,182 @@ fn a_blockquote_break_keeps_the_marker_at_the_same_depth() {
     assert_eq!(root_children, [MdastNodeType::Blockquote]);
 }
 
-/// The following word that makes one line of a doc comment as wide as it is asked to be in its host file.
-///  The host writes the comment marker and the indentation before the text,
-///  the fragment stands first and the join writes one space beside it.
-fn following_word_for_host_width(
-    host_width: usize,
-    host_prefix: &str,
-    fragment: &str,
-) -> String {
-    return "x".repeat(host_width - host_prefix.len() - fragment.len() - 1);
+/// Container and admonition markers keep their lines in Markdown and Rust comments.
+#[test]
+fn container_and_admonition_markers_keep_their_lines() {
+    let markdown: [&str; 2] = [
+        "::: warning\nBe careful. So this stays here.\n",
+        "!!! note \"A. b\"\nBody here. More sentences.\n",
+    ];
+    for source in markdown {
+        let (fixed, remaining): (String, Vec<String>) =
+            fix_file("a.md", source, EVERY_FIXABLE_RULE);
+        assert_eq!(fixed, source, "{source:?}");
+        assert!(remaining.is_empty(), "{source:?}: {remaining:?}");
+    }
+    let rust: [&str; 4] = [
+        "//! ::: warning\n//! Be careful. So this stays here.\n",
+        "//! !!! note \"A. b\"\n//! Body here. More sentences.\n",
+        "/** ::: warning\nBe careful. So this stays here.\n*/\n",
+        "/** !!! note \"A. b\"\nBody here. More sentences.\n*/\n",
+    ];
+    for source in rust {
+        let (fixed, remaining): (String, Vec<String>) =
+            fix_file("a.rs", source, EVERY_FIXABLE_RULE);
+        assert_eq!(fixed, source, "{source:?}");
+        assert!(remaining.is_empty(), "{source:?}: {remaining:?}");
+    }
 }
 
-/// A joined Rust doc line stays under the limit in its host file:
-///  the width counts the comment marker and the indent the host writes before the text,
-///  so a line the projection alone would let pass is declined where the host does not.
+/// A short rest after a break is left on its own line and no authored line is joined.
 #[test]
-fn a_joined_doc_line_stays_under_the_limit_in_its_host_file() {
-    // A one-word fragment of a doc comment, whose join writes one space and the following word.
-    let fragment: &str = "the";
-    for host_prefix in ["//! ", "/// ", "    //! ", "    /// ", "            //! "] {
-        let under: String =
-            following_word_for_host_width(JOINED_LINE_LIMIT - 1, host_prefix, fragment);
-        let source: String = format!(
-            "{host_prefix}What:\n{host_prefix}Line one, {fragment}\n{host_prefix}{under}\n"
-        );
-        let (fixed, remaining_under): (String, Vec<String>) =
-            fix_file("a.rs", source.as_str(), EVERY_FIXABLE_RULE);
-        assert!(
-            remaining_under.is_empty(),
-            "{host_prefix:?}: {remaining_under:?}"
-        );
-        assert!(
-            fixed.contains(&format!("{host_prefix}{fragment} {under}")),
-            "{host_prefix:?}: {fixed}"
-        );
-        assert!(
-            fixed
-                .lines()
-                .all(|line| return line.chars().count() <= JOINED_LINE_LIMIT),
-            "{host_prefix:?}: {fixed}"
-        );
-        // The same width one character further, so the host line would pass the limit: the join is declined.
-        let over: String = following_word_for_host_width(JOINED_LINE_LIMIT, host_prefix, fragment);
-        let long: String =
-            format!("{host_prefix}What:\n{host_prefix}Line one, {fragment}\n{host_prefix}{over}\n");
-        let (kept, remaining_over): (String, Vec<String>) =
-            fix_file("a.rs", long.as_str(), EVERY_FIXABLE_RULE);
-        assert!(
-            remaining_over.is_empty(),
-            "{host_prefix:?}: {remaining_over:?}"
-        );
-        assert!(
-            kept.contains(&format!("{host_prefix}{fragment}\n")),
-            "{host_prefix:?}: {kept}"
-        );
-        assert!(
-            kept.lines()
-                .all(|line| return line.chars().count() <= JOINED_LINE_LIMIT),
-            "{host_prefix:?}: {kept}"
-        );
+fn a_short_rest_is_not_joined_after_a_break() {
+    let source: &str = "Status: done. Yes\nOwner: bob\n";
+    let expected: &str = "Status:\ndone.\nYes\nOwner:\nbob\n";
+    let (fixed, remaining): (String, Vec<String>) =
+        fix_file("a.md", source, EVERY_FIXABLE_RULE);
+    assert_eq!(fixed, expected);
+    assert!(remaining.is_empty(), "{remaining:?}");
+    for source in [
+        "We solve it. So\n$$\nx = 1\n$$\n",
+        "We solve it. only\n{% endif %}\n",
+        "//! We solve it. So\n//! $$\n//! x = 1\n//! $$\n",
+        "//! We solve it. only\n//! {% endif %}\n",
+    ] {
+        let name: &str = if source.starts_with("//!") {
+            "a.rs"
+        } else {
+            "a.md"
+        };
+        let (fixed, remaining): (String, Vec<String>) =
+            fix_file(name, source, EVERY_FIXABLE_RULE);
+        assert_eq!(fixed, source, "{source:?}");
+        assert!(remaining.is_empty(), "{source:?}: {remaining:?}");
+    }
+}
+
+/// A join never inserts a blank between lines of Chinese or Japanese text.
+#[test]
+fn a_join_does_not_insert_a_blank_between_chinese_or_japanese_lines() {
+    let cases: [(&str, &str, &str); 4] = [
+        ("a.md", "First. 中文\n日文\n", "First.\n中文\n日文\n"),
+        ("a.md", "First. 日本語\n次の行\n", "First.\n日本語\n次の行\n"),
+        (
+            "a.rs",
+            "//! First. 中文\n//! 日文\n",
+            "//! First.\n//! 中文\n//! 日文\n",
+        ),
+        (
+            "a.rs",
+            "//! First. 日本語\n//! 次の行\n",
+            "//! First.\n//! 日本語\n//! 次の行\n",
+        ),
+    ];
+    for (name, source, expected) in cases {
+        let (fixed, remaining): (String, Vec<String>) =
+            fix_file(name, source, EVERY_FIXABLE_RULE);
+        assert_eq!(fixed, expected, "{source:?}");
+        assert!(remaining.is_empty(), "{source:?}: {remaining:?}");
+    }
+}
+
+/// Continued lines keep their leading blanks and tabs,
+///  both when no break is missing and beside a break the fix inserts.
+#[test]
+fn continued_lines_keep_their_leading_blanks_and_tabs() {
+    let cases: [(&str, &str, &str); 6] = [
+        (
+            "a.md",
+            "First line\n  second line\n\tthird line.\n",
+            "First line\n  second line\n\tthird line.\n",
+        ),
+        (
+            "a.md",
+            "First. Second\n  continued line.\n",
+            "First.\nSecond\n  continued line.\n",
+        ),
+        (
+            "a.rs",
+            "/** First line\n  second line\n    third line.\n*/\n",
+            "/** First line\n  second line\n    third line.\n*/\n",
+        ),
+        (
+            "a.rs",
+            "/** First. Second\n  continued line.\n*/\n",
+            "/** First.\nSecond\n  continued line.\n*/\n",
+        ),
+        (
+            "a.rs",
+            "//! First line\n//!   second line\n//!     third line.\n",
+            "//! First line\n//!   second line\n//!     third line.\n",
+        ),
+        (
+            "a.rs",
+            "//! First. Second\n//!   continued line.\n",
+            "//! First.\n//!   Second\n//!   continued line.\n",
+        ),
+    ];
+    for (name, source, expected) in cases {
+        let (fixed, remaining): (String, Vec<String>) =
+            fix_file(name, source, EVERY_FIXABLE_RULE);
+        assert_eq!(fixed, expected, "{source:?}");
+        assert!(remaining.is_empty(), "{source:?}: {remaining:?}");
+    }
+}
+
+/// Unknown and other-program syntax keeps every paragraph line as written.
+#[test]
+fn syntax_of_other_programs_keeps_its_paragraph_lines_as_written() {
+    let markdown: [&str; 6] = [
+        "::: warning\nwarning Be careful\n",
+        "!!! note \"A. b\"\nBody here.\n",
+        "$$\nx = 1. y = 2\n$$\n",
+        "{% if repo %}\nValue. Next\n{% endif %}\n",
+        "%%%\ntitle: A. b\nowner: bob\n%%%\n",
+        " +++\ntitle = \"A. b\"\n+++\n",
+    ];
+    for source in markdown {
+        let (fixed, remaining): (String, Vec<String>) =
+            fix_file("a.md", source, EVERY_FIXABLE_RULE);
+        assert_eq!(fixed, source, "{source:?}");
+        assert!(remaining.is_empty(), "{source:?}: {remaining:?}");
+    }
+    let rust: [&str; 8] = [
+        "//! ::: warning\n//! warning Be careful\n",
+        "//! !!! note \"A. b\"\n//! Body here.\n",
+        "//! $$\n//! x = 1. y = 2\n//! $$\n",
+        "//! {% if repo %}\n//! Value. Next\n//! {% endif %}\n",
+        "//! %%%\n//! title: A. b\n//! owner: bob\n//! %%%\n",
+        "/** $$\nx = 1. y = 2\n$$\n*/\n",
+        "/** {% if repo %}\nValue. Next\n{% endif %}\n*/\n",
+        "/** %%%\ntitle: A. b\nowner: bob\n%%%\n*/\n",
+    ];
+    for source in rust {
+        let (fixed, remaining): (String, Vec<String>) =
+            fix_file("a.rs", source, EVERY_FIXABLE_RULE);
+        assert_eq!(fixed, source, "{source:?}");
+        assert!(remaining.is_empty(), "{source:?}: {remaining:?}");
+    }
+}
+
+/// Each named shape settles after one run: a second run writes the same bytes and reports nothing.
+#[test]
+fn named_line_break_shapes_settle_on_a_second_run() {
+    let cases: [(&str, &str); 5] = [
+        ("a.md", "::: warning\nBe careful. So this stays here.\n"),
+        ("a.md", "We solve it. So\n$$\nx = 1\n$$\n"),
+        ("a.md", "Status: done. Yes\nOwner: bob\n"),
+        ("a.md", "First. 中文\n日文\n"),
+        ("a.rs", "/** First line\n  second line\n    third line.\n*/\n"),
+    ];
+    for (name, source) in cases {
+        let (first, first_remaining): (String, Vec<String>) =
+            fix_file(name, source, EVERY_FIXABLE_RULE);
+        assert!(first_remaining.is_empty(), "{source:?}: {first_remaining:?}");
+        let (second, second_remaining): (String, Vec<String>) =
+            fix_file(name, first.as_str(), EVERY_FIXABLE_RULE);
+        assert_eq!(second, first, "{source:?}");
+        assert!(second_remaining.is_empty(), "{source:?}: {second_remaining:?}");
     }
 }
 
@@ -418,72 +534,6 @@ fn a_fragment_ending_inside_closing_emphasis_keeps_its_line() {
         fix_file("a.md", fixed.as_str(), EVERY_FIXABLE_RULE);
     assert_eq!(again, fixed);
     assert!(remaining_second.is_empty(), "{remaining_second:?}");
-}
-
-/// Which prefix of a comment run a join counts:
-///  the run's widest,
-///  so a run whose lines sit at two depths declines a join its own line could take.
-#[test]
-fn the_widest_prefix_of_a_comment_run_bounds_the_join() {
-    // A doc comment line at column zero, whose host writes four characters before the text.
-    let narrow: &str = "/// ";
-    // The same marker four spaces deeper, which the host writes eight characters before the text.
-    let wide: &str = "    /// ";
-    // The fragment the join would move, and the one space the join writes beside it.
-    let fragment: &str = "the";
-    // A word that fills the joined line to one character under the limit counted at the wider prefix.
-    let under: String = following_word_for_host_width(JOINED_LINE_LIMIT - 1, wide, fragment);
-    // The same word one character longer, which puts the joined line at the limit counted at the wider prefix.
-    let at_limit: String = following_word_for_host_width(JOINED_LINE_LIMIT, wide, fragment);
-    // A middle line of the run written four spaces deeper, holding no break point of its own.
-    let deep_line: String = format!("{wide}Middle words here\n");
-    // The run as written: the widest prefix stands on the middle line, and neither the first nor the last line is wide.
-    let mixed_under: String = format!(
-        "{narrow}What:\n{deep_line}{narrow}Line one, {fragment}\n{narrow}{under}\npub struct A;\n"
-    );
-    // The same run and the same word at the limit counted at the widest prefix.
-    let mixed_at_limit: String = format!(
-        "{narrow}What:\n{deep_line}{narrow}Line one, {fragment}\n{narrow}{at_limit}\npub struct A;\n"
-    );
-    // The same text with every line at the narrow prefix, which is the control of the widest-prefix question.
-    let flat_at_limit: String = format!(
-        "{narrow}What:\n{narrow}Middle words here\n{narrow}Line one, {fragment}\n{narrow}{at_limit}\npub struct A;\n"
-    );
-
-    // One character under the limit counted at the widest prefix: the join is written.
-    let (joined_under, remaining_under): (String, Vec<String>) =
-        fix_file("a.rs", mixed_under.as_str(), EVERY_FIXABLE_RULE);
-    assert!(remaining_under.is_empty(), "{remaining_under:?}");
-    assert!(
-        joined_under.contains(&format!("{narrow}{fragment} {under}")),
-        "{joined_under}"
-    );
-    assert!(
-        joined_under
-            .lines()
-            .all(|line| return line.chars().count() <= JOINED_LINE_LIMIT),
-        "{joined_under}"
-    );
-    // At the limit counted at the widest prefix the join is declined,
-    //  although the fragment's own line carries four characters fewer.
-    let (kept, remaining_at_limit): (String, Vec<String>) =
-        fix_file("a.rs", mixed_at_limit.as_str(), EVERY_FIXABLE_RULE);
-    assert!(remaining_at_limit.is_empty(), "{remaining_at_limit:?}");
-    assert!(kept.contains(&format!("{narrow}{fragment}\n")), "{kept}");
-    assert!(
-        kept.lines()
-            .all(|line| return line.chars().count() <= JOINED_LINE_LIMIT),
-        "{kept}"
-    );
-    // The same text without the wide line joins at that length,
-    //  so the decline above is the widest prefix and not the word's length.
-    let (joined_flat, remaining_flat): (String, Vec<String>) =
-        fix_file("a.rs", flat_at_limit.as_str(), EVERY_FIXABLE_RULE);
-    assert!(remaining_flat.is_empty(), "{remaining_flat:?}");
-    assert!(
-        joined_flat.contains(&format!("{narrow}{fragment} {at_limit}")),
-        "{joined_flat}"
-    );
 }
 
 /// Every fixture keeps its token sequence under plain `--fix` with every fixable Markdown rule enabled,
@@ -632,10 +682,14 @@ fn real_tree_keeps_every_token_and_block_structure_under_the_whitespace_rule() {
     let mut tokens: usize = 0;
     let mut structured: usize = 0;
     let mut quoted: usize = 0;
+    let mut authored_longest: usize = 0;
+    let mut fixed_longest: usize = 0;
     let mut broken_tokens: Vec<String> = Vec::<String>::new();
     let mut moved: Vec<String> = Vec::<String>::new();
     let mut reshaped: Vec<String> = Vec::<String>::new();
     let mut misquoted: Vec<String> = Vec::<String>::new();
+    let mut longer: Vec<String> = Vec::<String>::new();
+    let mut removed_breaks: Vec<String> = Vec::<String>::new();
     for name in names.iter().step_by(step) {
         let source: String = std::fs::read_to_string(Path::new(root.as_str()).join(name))
             .unwrap_or_else(|error| panic!("{name} is readable text: {error}"));
@@ -653,6 +707,24 @@ fn real_tree_keeps_every_token_and_block_structure_under_the_whitespace_rule() {
         let fixed: String = output.stdout;
         if fixed != source {
             changed += 1;
+        }
+        let source_longest: usize = source
+            .lines()
+            .map(|line| return line.chars().count())
+            .max()
+            .unwrap_or(0);
+        let output_longest: usize = fixed
+            .lines()
+            .map(|line| return line.chars().count())
+            .max()
+            .unwrap_or(0);
+        authored_longest = authored_longest.max(source_longest);
+        fixed_longest = fixed_longest.max(output_longest);
+        if output_longest > source_longest {
+            longer.push(name.clone());
+        }
+        if fixed.matches('\n').count() < source.matches('\n').count() {
+            removed_breaks.push(name.clone());
         }
         let written: Vec<&str> = comparable_tokens(name.as_str(), source.as_str());
         tokens += written.len();
@@ -686,7 +758,7 @@ fn real_tree_keeps_every_token_and_block_structure_under_the_whitespace_rule() {
         }
     }
     eprintln!(
-        "measured {measured} files ({changed} changed by the fix, {tokens} tokens, {structured} Markdown hosts parsed, {quoted} quoted blocks)"
+        "measured {measured} files ({changed} changed by the fix, {tokens} tokens, {structured} Markdown hosts parsed, {quoted} quoted blocks, longest line {authored_longest} authored and {fixed_longest} fixed)"
     );
     assert!(
         broken_tokens.is_empty(),
@@ -703,5 +775,13 @@ fn real_tree_keeps_every_token_and_block_structure_under_the_whitespace_rule() {
     assert!(
         misquoted.is_empty(),
         "quoted source changed in: {misquoted:#?}"
+    );
+    assert!(
+        longer.is_empty(),
+        "a fixed line holds more than its authored line in: {longer:#?}"
+    );
+    assert!(
+        removed_breaks.is_empty(),
+        "a line break the author wrote was removed in: {removed_breaks:#?}"
     );
 }
