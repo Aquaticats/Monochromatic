@@ -6,8 +6,10 @@ build it,
 and smooth out the level change so it's max 1dB/s"),
 built,
 and on `main` since `53264c81116` (2026-12-23).
-No release carries it yet,
-and it has not run on a phone yet.
+No release carries it yet.
+A Pixel 6 has run it since 2026-12-23,
+and [showed three older faults](#what-the-pixel-6-showed-with-a-library-of-4414-tracks),
+which are being mended.
 It covers problem 3 of the music player review of 2026-12-18
 (`Music player review.html`,
 rechecked on 2026-12-22):
@@ -425,6 +427,42 @@ with 40 invented files:
 An emulator's times are not a phone's,
 and it has no hardware keystore,
 headset or speaker.
+
+### What the Pixel 6 showed with a library of 4,414 tracks
+
+The build of `53264c81116`,
+installed over 0.1.21 on 2026-12-23,
+Android 17:
+
+- Skips while the app was open took their gain from the table in five of five starts.
+- A session restored after the process was gone began at its saved gain
+  (`source=saved-session`).
+- The first start after the update had no gain,
+  because 0.1.21 had saved none.
+
+Three faults showed,
+all of them in 0.1.21 too:
+
+- The cache opened 11 s and 14 s after the process started,
+  both times through the files' sizes and times,
+  after the whole library scan.
+  The keystore did not open it,
+  and no log line says why.
+  Until then no track has its level,
+  and Play by a media key waits.
+- After a scan,
+  the thread that owns the cache opened every Opus file of the library through Android's file provider.
+  A press on Previous saved the session on the main thread,
+  waited for that thread for more than ten seconds,
+  and Android closed the app.
+- `PeakSweepService` ended the app with `ForegroundServiceStartNotAllowedException`
+  when the measuring was asked for in the background.
+  The phone had recorded the same on 2026-12-20.
+
+The emulator showed none of them:
+its library had 40 files,
+none of them Opus,
+and its keystore answered.
 
 ## Records to correct with the change
 
