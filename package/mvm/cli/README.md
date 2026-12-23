@@ -2354,6 +2354,11 @@ two minutes,
 or the guest agent timeout plus thirty seconds for a guest agent request.
 A call that cannot connect or outlasts its deadline fails with an error that shows how to start the daemon by hand,
 which is how to find out why it does not come up.
+The first question whether a daemon answers has a ten-second deadline.
+`MVM_SESSION_DAEMON_START_TIMEOUT_MS` overrides the thirty-second wait for a started daemon,
+and a value above ten seconds also gives each probe of `virsh`, `ss`, `systemctl` and `python3` that longer bound,
+for a loaded host whose helper command starts late.
+A shorter value leaves each probe at ten seconds.
 
 mvm waits for `virsh` to exit,
 not for its output streams to close.
