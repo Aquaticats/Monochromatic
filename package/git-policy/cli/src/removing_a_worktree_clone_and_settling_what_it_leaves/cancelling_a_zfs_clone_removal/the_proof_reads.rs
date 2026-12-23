@@ -112,7 +112,16 @@ pub(super) fn read_the_records(
             });
         }
     };
-    if let Err(refusal) = read_the_slot_git_pointer(&folder, input.checkout, input.slot) {
+    if let Err(refusal) = read_the_slot_git_pointer(
+        &folder,
+        slot_path.as_path(),
+        crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::the_registration_of(
+            input.checkout,
+            input.slot,
+        )
+        .as_path(),
+        input.slot,
+    ) {
         return Err(of_pointer(input.slot, &refusal));
     }
     let recorded: RecordedBinding = match read_the_recorded_binding(input.common_dir, input.slot) {

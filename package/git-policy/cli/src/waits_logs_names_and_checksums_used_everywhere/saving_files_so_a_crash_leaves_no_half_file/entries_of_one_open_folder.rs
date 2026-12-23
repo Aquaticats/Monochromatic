@@ -182,6 +182,42 @@ pub fn entry_names(folder: &std::fs::File) -> std::io::Result<Vec<OsString>> {
     return Ok(names);
 }
 
+/// What:
+///  Up to `bound` entry names below `folder`,
+///  and whether at least one more entry stands beyond them.
+/// Why:
+///  A root reader lists a folder an account can fill,
+///  so it must bound both how many names it reads and how many it prints;
+///  the caller gets at most `bound` names and one more read that proves more stand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function entryNamesUpTo(folder: File, bound: number): { names: string[]; more: boolean };
+/// ```
+///
+/// # Errors
+/// The system's own answer for a folder that cannot be listed.
+pub fn entry_names_up_to(
+    folder: &std::fs::File,
+    bound: usize,
+) -> std::io::Result<(Vec<OsString>, bool)> {
+    let mut directory: rustix::fs::Dir = rustix::fs::Dir::read_from(folder)?;
+    let mut names: Vec<OsString> = Vec::new();
+    while let Some(read) = directory.read() {
+        let entry: rustix::fs::DirEntry = read?;
+        let name: OsString = OsString::from(OsStr::from_bytes(entry.file_name().to_bytes()));
+        if name == OsStr::new(".") || name == OsStr::new("..") {
+            continue;
+        }
+        // The extra name is read only to prove more stand, never kept or printed.
+        if names.len() == bound {
+            return Ok((names, true));
+        }
+        names.push(name);
+    }
+    return Ok((names, false));
+}
+
 /// Controls stay out of the release executable.
 #[cfg(test)]
 #[path = "entries_of_one_open_folder_tests.rs"]

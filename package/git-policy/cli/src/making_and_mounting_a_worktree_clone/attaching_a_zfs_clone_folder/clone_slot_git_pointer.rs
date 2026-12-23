@@ -14,10 +14,11 @@
 //!  "Descriptor mount and unmount").
 //!  The check is what tells a slot Git registered from a folder an account emptied or replaced,
 //!  and it resolves nothing:
-//!  the path's components are read as text and compared,
-//!  so a pointer naming another checkout,
-//!  another slot,
-//!  or a `..` component is refused rather than followed.
+//!  the path's components are read as text and resolved lexically against the slot folder,
+//!  as Git resolves them,
+//!  so an absolute pointer an older Git wrote and a relative pointer today's Git writes
+//!  are both read without touching the filesystem,
+//!  and a pointer naming another checkout or another slot is refused rather than followed.
 //!  It is the first observation and not proof the slot has not changed since Git created it:
 //!  the recorded identity is what later walks compare.
 //!
@@ -27,11 +28,11 @@
 //! ```
 
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_file_at;
+use crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_add_binding_registration_path::resolve_lexically;
 use std::ffi::OsStr;
 use std::io::Read;
 use std::os::unix::fs::FileTypeExt;
 use std::path::{
-    Component,
     Path,
     PathBuf,
 };
@@ -180,41 +181,12 @@ pub fn the_registration_of(
 }
 
 /// What:
-///  Whether one pointer path is a plain absolute path with no component this route resolves.
-/// Why:
-///   A `..` or a `.` component,
-///  a device or a pipe spelled as a path,
-///  and a relative path are all ways a pointer could steer root,
-///  and none of them is what Git writes for a worktree.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const plain = components.every((c) => c === 'rootdir' || isNormal(c));
-/// ```
-fn pointer_path_refusal(points_at: &Path) -> Option<String> {
-    if !points_at.is_absolute() {
-        return Some(String::from("its path is not absolute"));
-    }
-    for component in points_at.components() {
-        let plain: bool = matches!(component, Component::RootDir | Component::Normal(_));
-        if !plain {
-            return Some(format!(
-                "its path holds `{}`, which this route does not resolve",
-                component.as_os_str().to_string_lossy()
-            ));
-        }
-    }
-    return None;
-}
-
-/// What:
 ///  The path one pointer text names,
-///  read as text and resolved nowhere.
+///  read as text and resolved nowhere yet.
 /// Why:
 ///  The file's whole content is untrusted,
-///  so this accepts exactly one line,
-///  one known prefix and one plain absolute path,
-///  and answers what about it differs otherwise.
+///  so this accepts exactly one line and one known prefix,
+///  and the caller resolves the named path lexically against the slot folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -237,9 +209,6 @@ fn parse_pointer(text: &str) -> Result<PathBuf, String> {
         return Err(String::from("it names no path"));
     }
     let points_at: PathBuf = PathBuf::from(named);
-    if let Some(reason) = pointer_path_refusal(points_at.as_path()) {
-        return Err(reason);
-    }
     return Ok(points_at);
 }
 
@@ -249,10 +218,13 @@ fn parse_pointer(text: &str) -> Result<PathBuf, String> {
 ///  The first observation must check what the slot holds before it records the folder's identity,
 ///  because an identity pinned for a folder that never held a registration
 ///  would authorize an attach at a slot Git does not know.
+///  A relative path is resolved against the slot folder, which is the folder that holds the pointer,
+///  as Git's own reader resolves it;
+///  the compare is against the expected registration and touches no filesystem path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const registration = readTheSlotGitPointer(slotFolder, checkout, 'one');
+/// const registration = readTheSlotGitPointer(slotFolder, '/checkout/.claude/worktrees/one', '/checkout/.git/worktrees/one', 'one');
 /// ```
 ///
 /// # Errors
@@ -260,10 +232,12 @@ fn parse_pointer(text: &str) -> Result<PathBuf, String> {
 /// is not one regular readable file,
 /// is longer than the bound,
 /// is not one `gitdir:` line,
-/// or names a registration other than this checkout's slot.
+/// climbs out of the filesystem root,
+/// or names a registration other than the expected one.
 pub fn read_the_slot_git_pointer(
     slot_folder: &std::fs::File,
-    checkout: &Path,
+    slot_folder_path: &Path,
+    expected_registration: &Path,
     slot: &str,
 ) -> Result<PathBuf, GitPointerRefusal> {
     let name: &OsStr = OsStr::new(GIT_POINTER_NAME);
@@ -344,15 +318,27 @@ pub fn read_the_slot_git_pointer(
             });
         }
     };
-    let wanted: PathBuf = the_registration_of(checkout, slot);
-    if points_at != wanted {
+    let resolved: PathBuf = match resolve_lexically(
+        slot_folder_path,
+        points_at.as_os_str().as_encoded_bytes(),
+    ) {
+        Ok(resolved) => resolved,
+        Err(()) => {
+            return Err(GitPointerRefusal::NotAPointer {
+                slot: String::from(slot),
+                said: String::from("its path climbs out of the file system root"),
+            });
+        }
+    };
+    let wanted: PathBuf = PathBuf::from(expected_registration);
+    if resolved != wanted {
         return Err(GitPointerRefusal::AnotherRegistration {
             slot: String::from(slot),
-            points_at,
+            points_at: resolved,
             wanted,
         });
     }
-    return Ok(points_at);
+    return Ok(resolved);
 }
 
 /// Controls stay out of the release executable.

@@ -18,18 +18,17 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
     the_mount_at,
     wait_for_the_mount,
 };
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
+    SlotFolderRefusal,
+    check_the_slot_folder,
+    listed_slot_entries_text,
+};
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
-use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::SHARED_PATHS_NAMED;
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
-    GIT_FILE_LIMIT,
-    read_plain_file_at,
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder;
+use std::path::{
+    Path,
+    PathBuf,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::{
-    entry_names,
-    open_folder,
-};
-use std::ffi::OsStr;
-use std::path::Path;
 use std::time::Duration;
 
 /// One unmounted clone proof's two steps,
@@ -163,13 +162,14 @@ impl UnmountedCloneMountSteps for TheUnmountedCloneMount<'_> {
 }
 
 /// What:
-///  Refuse a slot folder that holds entries other than an empty folder or this add's own `.git` pointer.
+///  Refuse a slot folder that holds entries other than an empty folder or the expected `.git` pointer.
 /// Why:
 ///  A mount over entries would hide them while the clone stands and leave them unseen in the tree,
-///  so the only allowed contents are what the wrapper and Git leave before a mount:
+///  so the wrapper calls the one contents check the root handler's sweep also calls:
 ///  nothing,
 ///  an empty folder,
-///  and the one regular `.git` pointer whose bytes the binding recorded from Git's own add.
+///  or the one regular `.git` pointer naming this slot's registration,
+///  absolute as an older Git wrote it or relative as today's Git writes it.
 ///  A `.git` link,
 ///  folder,
 ///  pipe or another pointer,
@@ -183,10 +183,7 @@ impl UnmountedCloneMountSteps for TheUnmountedCloneMount<'_> {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const folder = openFolder(slotPath);
-/// const names = entryNames(folder);
-/// if (names.length === 0) return;
-/// if (names.length !== 1 || names[0] !== '.git') throw foreign(slotPath, names);
-/// if (readPlainFileAt(folder, '.git') !== record.pointer) throw foreign(slotPath, names);
+/// checkTheSlotFolder(folder, slotPath, registrationPath, slot); // throws SlotFolderRefusal
 /// ```
 pub(super) fn refuse_a_slot_that_holds_other_entries(
     slot_path: &Path,
@@ -206,43 +203,62 @@ pub(super) fn refuse_a_slot_that_holds_other_entries(
             ));
         }
     };
-    let names: Vec<std::ffi::OsString> = match entry_names(&folder) {
-        Ok(found) => found,
-        Err(error) => {
+    let slot: String = record.slot_name().or_else(|| {
+        return slot_path
+            .file_name()
+            .map(|name| return name.to_string_lossy().into_owned());
+    }).unwrap_or_default();
+    let expected_registration: PathBuf = match record.registration_path().or_else(|| {
+        return Some(
+            record
+                .repository_path()?
+                .join("worktrees")
+                .join(slot.as_str()),
+        );
+    }) {
+        Some(path) => path,
+        None => {
             return Err(format!(
-                "the slot folder {} cannot be listed ({error}), so the clone {} was not mounted over it and nothing in the folder was changed. Ways forward: make the slot readable to this account, or name another worktree, then run the add again",
+                "the add's record names no registration, so nothing proves the `.git` entry of the slot folder {} is this add's; the clone {} was not mounted over it and nothing in the folder was changed. Ways forward: inspect the record and the slot, then run the add again",
                 slot_path.display(),
                 record.clone_dataset
             ));
         }
     };
-    if names.is_empty() {
-        return Ok(());
-    }
-    // Only the pointer Git wrote for this add may stand beside the mount: one regular `.git` whose bytes are the record's.
-    if names.len() == 1
-        && names[0].as_os_str() == OsStr::new(".git")
-        && let Some(pointer) = record.pointer.as_deref()
-        && let Ok(found) = read_plain_file_at(&folder, Path::new(".git"), GIT_FILE_LIMIT)
-        && found.as_slice() == pointer
-    {
-        return Ok(());
-    }
-    // A folder holding many entries would turn the sentence into a list nobody reads,
-    // so name a few and count the rest.
-    let mut listed: Vec<String> = Vec::new();
-    for name in names.iter().take(SHARED_PATHS_NAMED) {
-        listed.push(format!("`{}`", name.to_string_lossy()));
-    }
-    let mut text: String = listed.join(", ");
-    if names.len() > SHARED_PATHS_NAMED {
-        text.push_str(format!(", and {} more", names.len() - SHARED_PATHS_NAMED).as_str());
-    }
-    return Err(format!(
-        "the slot folder {} holds {text}, which this add did not leave there (an unmounted clone's add leaves the folder empty or with only its own `.git` pointer), so the clone {} was not mounted over them. Nothing was mounted, overwritten or removed: the folder and everything in it, the clone and its records stay as they are. Ways forward: move those entries out of the folder, then run the add again at that slot; naming another worktree leaves this add as it stands",
-        slot_path.display(),
-        record.clone_dataset
-    ));
+    return match check_the_slot_folder(
+        &folder,
+        slot_path,
+        expected_registration.as_path(),
+        slot.as_str(),
+    ) {
+        Ok(()) => Ok(()),
+        Err(SlotFolderRefusal::Unlistable {
+            reason,
+        }) => Err(format!(
+            "the slot folder {} cannot be listed ({reason}), so the clone {} was not mounted over it and nothing in the folder was changed. Ways forward: make the slot readable to this account, or name another worktree, then run the add again",
+            slot_path.display(),
+            record.clone_dataset
+        )),
+        Err(SlotFolderRefusal::ForeignEntries {
+            names,
+            more,
+        }) => {
+            let text: String = listed_slot_entries_text(names.as_slice(), more);
+            Err(format!(
+                "the slot folder {} holds {text}, which this add did not leave there (an unmounted clone's add leaves the folder empty or with only its own `.git` pointer), so the clone {} was not mounted over them. Nothing was mounted, overwritten or removed: the folder and everything in it, the clone and its records stay as they are. Ways forward: move those entries out of the folder, then run the add again at that slot; naming another worktree leaves this add as it stands",
+                slot_path.display(),
+                record.clone_dataset
+            ))
+        }
+        Err(SlotFolderRefusal::Pointer {
+            refusal,
+        }) => Err(format!(
+            "the slot folder {} holds a `.git` this add cannot accept: {}. The clone {} was not mounted over it and nothing in the folder was changed. Ways forward: move that entry out of the folder or let Git write this slot's pointer again, then run the add again at that slot",
+            slot_path.display(),
+            refusal.message(),
+            record.clone_dataset
+        )),
+    };
 }
 
 /// Whether the clone dataset still answers the pool.

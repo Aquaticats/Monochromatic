@@ -17,8 +17,12 @@
 //! const outcome = refusedByTheChecks(context, 'zpcachyos/…/clones/one', facts, refusal);
 //! ```
 
-use super::sweep_clone_check::slot_of;
+use super::sweep_clone_check::{
+    VerifiedClone,
+    slot_of,
+};
 use super::sweep_dataset_facts::CloneObjectFacts;
+use super::sweep_one_clone_answers::receipt_of;
 use super::sweep_turn_context_and_outcome::{
     CloneOutcome,
     RECEIPT_STEP,
@@ -30,7 +34,9 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::{
     CloneMountReceipt,
     IntentReading,
+    MountIntent,
     ReceiptOutcome,
+    clone_mount_receipt::said_that_fits,
     read_intent,
 };
 /// Module tag for diagnostics.
@@ -69,6 +75,55 @@ pub(crate) fn refused_by_the_checks(
         slot: None,
         step: String::from(refusal.step()),
         said: refusal.message(),
+    };
+}
+
+/// What:
+///  Refuse a mount request with a `refused` receipt that answers this request's nonce.
+/// Why:
+///  A slot folder holding foreign entries is refused the same way on every sweep until someone moves them,
+///  and a refusal with no receipt leaves the request unanswered for the nudge schedule to retry without end.
+///  A refused receipt carries the request's nonce and step so the waiting command learns at once and the nudge stops,
+///  and a later request with a new nonce is asked again;
+///  the handler sentence travels in the receipt's own bounded `said` field.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const refusal = refuseARequestWithAReceipt(context, verified, request, 'slot-entries', said); // Refused | Failed
+/// ```
+pub(crate) fn refuse_a_request_with_a_receipt(
+    context: &SweepContext<'_>,
+    verified: &VerifiedClone,
+    request: &MountIntent,
+    step: &str,
+    said: String,
+) -> CloneOutcome {
+    let mut receipt: CloneMountReceipt = receipt_of(
+        context,
+        verified,
+        request,
+        ReceiptOutcome::Refused,
+        None,
+        Some(step),
+        None,
+    );
+    receipt.said = Some(said_that_fits(said.as_str()));
+    return match context.receipts.publish(&receipt) {
+        Ok(()) => CloneOutcome::Refused {
+            name: verified.dataset_name.clone(),
+            slot: Some(verified.slot.clone()),
+            step: String::from(step),
+            said,
+        },
+        Err(filed) => CloneOutcome::Failed {
+            name: verified.dataset_name.clone(),
+            slot: Some(verified.slot.clone()),
+            step: String::from(RECEIPT_STEP),
+            said: format!(
+                "{said} The receipt could not be filed either: {}",
+                filed.message()
+            ),
+        },
     };
 }
 

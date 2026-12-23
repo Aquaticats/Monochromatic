@@ -18,6 +18,7 @@
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     CloneSlotRefusal,
     MountIdentity,
+    WalkRefusalReason,
 };
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_errno_and_reason_words_a_status_line_carries::probe_errno_names::ErrnoWord;
 use std::path::Path;
@@ -31,6 +32,10 @@ pub const IDENTITY_COMPARE_STEP: &str = "identity-compare";
 
 /// The step the no-crossing walk is written as.
 pub const WALK_STEP: &str = "walk";
+
+/// The step a slot folder holding foreign entries is written as,
+/// which is the refusal a waiting request learns of at once.
+pub const SLOT_ENTRIES_STEP: &str = "slot-entries";
 
 /// The step the post-attach proofs are written as,
 /// including the read-back of the mount the attach made.
@@ -155,6 +160,9 @@ pub(crate) fn the_step_of_a_walk_refusal(
     refusal: &CloneSlotRefusal
 ) -> (&'static str, Option<String>) {
     return match refusal {
+        CloneSlotRefusal::Walk(walk) if walk.reason == WalkRefusalReason::SlotHoldsForeignEntries => {
+            (SLOT_ENTRIES_STEP, None)
+        }
         CloneSlotRefusal::Walk(_walk) => (WALK_STEP, None),
         CloneSlotRefusal::Store(_)
         | CloneSlotRefusal::ParentIdentity {

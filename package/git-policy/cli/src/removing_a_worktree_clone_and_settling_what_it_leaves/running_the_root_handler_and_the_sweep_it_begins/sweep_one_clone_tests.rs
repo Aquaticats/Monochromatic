@@ -35,10 +35,12 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
 };
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     CloneFolderIdentity,
+    HoldCloneSlotRequest,
     LookAgainAtSlotRequest,
     MountIdentity,
     SlotIdentityStore,
     StoreRefusal,
+    hold_clone_slot_under_root_control,
     publish_parent_identity_under_root_control,
     publish_slot_identity_under_root_control,
 };
@@ -46,6 +48,8 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_attach_step_answers::{
     AttachRequest,
     AttachStepOutcome,
+    SLOT_ENTRIES_STEP,
+    the_step_of_a_walk_refusal,
 };
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_attach_step_calls::CloneAttachStep;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_clone_check::VerifiedClone;
@@ -275,6 +279,40 @@ impl CloneAttachStep for ScriptedAttach {
     }
 }
 
+/// An attach step that runs the real walk to the slot and answers the walk's own refusal.
+struct WalkingAttach {
+    /// How many times it was asked.
+    asked: Cell<usize>,
+}
+
+impl CloneAttachStep for WalkingAttach {
+    fn attach(
+        &self,
+        request: &AttachRequest<'_>,
+    ) -> AttachStepOutcome {
+        self.asked.set(self.asked.get() + 1);
+        let walk: HoldCloneSlotRequest<'_> = HoldCloneSlotRequest {
+            checkout: request.checkout,
+            slot: request.slot,
+            store: request.store,
+        };
+        return match hold_clone_slot_under_root_control(&walk) {
+            Ok(_held) => AttachStepOutcome::Attached {
+                mount: mounted(),
+            },
+            Err(refusal) => {
+                let (step, errno): (&str, Option<String>) =
+                    the_step_of_a_walk_refusal(&refusal);
+                AttachStepOutcome::Refused {
+                    step: String::from(step),
+                    errno,
+                    said: refusal.message(),
+                }
+            }
+        };
+    }
+}
+
 /// The mount a scripted attach says it made.
 fn mounted() -> MountIdentity {
     return MountIdentity {
@@ -403,7 +441,7 @@ fn reader_with(
 fn context<'a>(
     fixture: &'a Fixture,
     reader: &'a ScriptedReader,
-    attach: &'a ScriptedAttach,
+    attach: &'a dyn CloneAttachStep,
     receipts: &'a ReceiptsFolder,
     claims: &'a SlotClaimDirectory,
 ) -> SweepContext<'a> {
@@ -3579,4 +3617,131 @@ fn an_account_owned_claim_is_answered_by_a_handler_of_another_user() {
         matches!(&refused, Some(CloneOutcome::Refused { step, said, .. }) if step == "removal-request" && said.contains("staging claim folder could not be opened")),
         "a claim folder another user owns is still refused: {refused:?}"
     );
+}
+
+/// What:
+///  A slot holding a file, a link or an empty folder refuses one clone's turn,
+///  with and without the slot's record,
+///  files a `refused` receipt a waiting request reads at once,
+///  leaves every entry as it was,
+///  and does not refresh or publish a slot record.
+/// Why:
+///  The sweep attaches no clone over a person's entry;
+///  the refusal is remembered under the request's nonce so a nudge stops retrying it,
+///  and a later request with a new nonce is asked again.
+#[test]
+fn a_slot_holding_foreign_entries_is_refused_with_a_receipt_with_and_without_its_record() {
+    if !in_a_root_namespace(
+        INSIDE,
+        "removing_a_worktree_clone_and_settling_what_it_leaves::running_the_root_handler_and_the_sweep_it_begins::sweep_one_clone::tests::a_slot_holding_foreign_entries_is_refused_with_a_receipt_with_and_without_its_record",
+    ) {
+        return;
+    }
+    for kind in ["file", "link", "empty-folder"] {
+        for with_record in [true, false] {
+            let fixture: Fixture = Fixture::build(format!("foreign-slot-{kind}-{with_record}").as_str());
+            let outside: PathBuf = fixture.checkout.parent().expect("root").join("outside.txt");
+            std::fs::write(outside.as_path(), b"outside\n").expect("the link's target");
+            let entry: PathBuf = fixture
+                .checkout
+                .join(".claude")
+                .join("worktrees")
+                .join("one")
+                .join("person-entry");
+            match kind {
+                "file" => std::fs::write(entry.as_path(), b"my notes\n").expect("the person's file"),
+                "link" => std::os::unix::fs::symlink(outside.as_path(), entry.as_path())
+                    .expect("the person's link"),
+                "empty-folder" => std::fs::create_dir(entry.as_path()).expect("the person's empty folder"),
+                _ => panic!("unknown shape"),
+            }
+            if with_record {
+                record_the_slots_identity(&fixture);
+            }
+            let slot: PathBuf = fixture
+                .checkout
+                .join(".claude")
+                .join("worktrees")
+                .join("one");
+            let record_before: Option<CloneFolderIdentity> = fixture.opened_store().slot("one").ok();
+            let reader: ScriptedReader = reader_with(Some(request_nonce().as_str()), CLONE);
+            let walking: WalkingAttach = WalkingAttach {
+                asked: Cell::new(0),
+            };
+            let scripted: ScriptedAttach = ScriptedAttach {
+                answer: AttachStepOutcome::Attached {
+                    mount: mounted(),
+                },
+                asked: Cell::new(0),
+            };
+            let attach: &dyn CloneAttachStep = if with_record {
+                &walking
+            } else {
+                &scripted
+            };
+            let receipts: ReceiptsFolder = fixture.opened_receipts();
+            let claims: SlotClaimDirectory = fixture.opened_claims();
+            let outcome: CloneOutcome = sweep_one_clone(
+                &context(&fixture, &reader, attach, &receipts, &claims),
+                CLONE,
+                None,
+            );
+            assert!(
+                matches!(outcome, CloneOutcome::Refused { ref step, ref slot, .. } if step == SLOT_ENTRIES_STEP && slot.as_deref() == Some("one")),
+                "{kind}/{with_record}: {outcome:?}"
+            );
+            assert_eq!(
+                if with_record {
+                    walking.asked.get()
+                } else {
+                    scripted.asked.get()
+                },
+                usize::from(with_record),
+                "a recorded slot is walked and refused before any mount; an unrecorded one is refused by its first observation"
+            );
+            let line: String = outcome.line();
+            assert!(line.contains("person-entry"), "the report names the entry: {line}");
+            assert!(line.contains("Ways forward"), "the report names the way forward: {line}");
+            let receipt: CloneMountReceipt = receipts
+                .read(DatasetGuid::parse(GUID.to_string().as_str()).expect("canonical"))
+                .expect("the receipts folder reads")
+                .expect("the refusal files a receipt");
+            assert_eq!(receipt.outcome, ReceiptOutcome::Refused);
+            assert_eq!(receipt.failed_step.as_deref(), Some(SLOT_ENTRIES_STEP));
+            assert_eq!(receipt.nonce.as_str(), MOUNT_NONCE);
+            assert!(
+                receipt.said.as_deref().is_some_and(|said| return said.contains("person-entry")),
+                "the receipt carries the sentence naming the entry: {:?}",
+                receipt.said
+            );
+            assert!(
+                matches!(fixture.first_attach.recorded(), Some(FirstAttachOutcome::Refused { ref step, .. }) if step == SLOT_ENTRIES_STEP),
+                "this boot's first attach records the refusing step"
+            );
+            if with_record {
+                assert_eq!(
+                    fixture.opened_store().slot("one").ok(),
+                    record_before,
+                    "the existing slot record is unchanged"
+                );
+            } else {
+                assert!(
+                    matches!(fixture.opened_store().slot("one"), Err(StoreRefusal::NoSlotRecord { .. })),
+                    "no slot record is published for a refused slot"
+                );
+            }
+            match kind {
+                "file" => assert_eq!(
+                    std::fs::read(slot.join("person-entry")).expect("the file stays"),
+                    b"my notes\n"
+                ),
+                "link" => assert_eq!(
+                    std::fs::read_link(slot.join("person-entry")).expect("the link stays"),
+                    outside
+                ),
+                "empty-folder" => assert!(entry.is_dir(), "the empty folder stays"),
+                _ => panic!("unknown shape"),
+            }
+        }
+    }
 }

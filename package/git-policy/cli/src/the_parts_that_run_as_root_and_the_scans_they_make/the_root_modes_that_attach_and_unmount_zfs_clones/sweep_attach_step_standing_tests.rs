@@ -49,6 +49,7 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_attach_step_answers::{
     AttachRequest,
     AttachStepOutcome,
+    SLOT_ENTRIES_STEP,
 };
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_attach_step_calls::{
     CloneAttachStep,
@@ -412,5 +413,39 @@ fn an_empty_slot_is_walked_and_reaches_the_steps_own_mount_call() {
         errno.as_deref(),
         Some("EBUSY"),
         "the call's own errno is kept: {outcome:?}"
+    );
+}
+
+/// A slot holding a person's file is refused by the real walk before the mount call,
+/// and the entry stays as it was.
+#[test]
+fn a_slot_holding_a_persons_file_is_refused_before_the_mount_call() {
+    if !in_a_root_namespace(
+        INSIDE,
+        "the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_attach_step::standing_tests::a_slot_holding_a_persons_file_is_refused_before_the_mount_call",
+    ) {
+        return;
+    }
+    let fixture: Fixture = Fixture::build("foreign-entry");
+    std::fs::write(fixture.slot.join("notes.txt"), b"my notes\n").expect("the person's file");
+    let standing: LiveStandingMounts = the_slots_mount_reads(CLONE, "/");
+    let asked: Cell<usize> = Cell::new(0);
+    let step = the_step(&standing, &asked);
+    let outcome: AttachStepOutcome = step.attach(&fixture.request());
+    let AttachStepOutcome::Refused {
+        step: refused_at,
+        said,
+        ..
+    } = outcome
+    else {
+        panic!("a slot holding a person's file is refused: {outcome:?}");
+    };
+    assert_eq!(refused_at, SLOT_ENTRIES_STEP);
+    assert!(said.contains("notes.txt"), "{said}");
+    assert!(said.contains("Ways forward"), "{said}");
+    assert_eq!(asked.get(), 0, "nothing is mounted over the person's file");
+    assert_eq!(
+        std::fs::read(fixture.slot.join("notes.txt")).expect("the file stays"),
+        b"my notes\n"
     );
 }

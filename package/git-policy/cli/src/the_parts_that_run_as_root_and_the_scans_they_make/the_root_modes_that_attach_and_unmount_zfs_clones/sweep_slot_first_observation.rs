@@ -25,20 +25,46 @@
 //! ```
 
 use super::sweep_clone_check::VerifiedClone;
-use super::sweep_turn_context_and_outcome::SweepContext;
+use super::sweep_attach_step_answers::SLOT_ENTRIES_STEP;
+use super::sweep_turn_context_and_outcome::{
+    IDENTITY_RECORD_STEP,
+    SweepContext,
+};
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
+    CloneSlotRefusal,
     HoldCloneSlotRequest,
     SlotIdentityStore,
     StoreRefusal,
+    WalkRefusalReason,
     observe_the_clone_slot_under_root_control,
     publish_slot_identity_under_root_control,
     read_the_slot_git_pointer,
+    the_registration_of,
 };
 use std::path::PathBuf;
 
 /// Module tag for diagnostics.
 const TAG: &str = "sweepSlotFirstObservation";
+
+/// What:
+///  Why one slot's first observation refused,
+///  and the sweep's step word that names it.
+/// Why:
+///  The caller files the first attach's refusal and, for a slot holding foreign entries,
+///  files the refused receipt a waiting request reads at once,
+///  so the step travels with the sentence instead of being guessed from its words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type SlotRecordRefusal = { step: 'identity-record' | 'slot-entries'; said: string };
+/// ```
+pub(crate) struct SlotRecordRefusal {
+    /// The sweep's step word for this refusal.
+    pub step: &'static str,
+    /// The refusal in words.
+    pub said: String,
+}
 
 /// What:
 ///  Publish the slot's first-observation record when the store holds none,
@@ -68,17 +94,25 @@ const TAG: &str = "sweepSlotFirstObservation";
 pub(crate) fn ensure_the_slot_record(
     context: &SweepContext<'_>,
     verified: &VerifiedClone,
-) -> Result<(), String> {
+) -> Result<(), SlotRecordRefusal> {
     let store: SlotIdentityStore = match SlotIdentityStore::open_under_root_control(context.store) {
         Ok(store) => store,
-        Err(refusal) => return Err(refusal.message()),
+        Err(refusal) => {
+            return Err(SlotRecordRefusal {
+                step: IDENTITY_RECORD_STEP,
+                said: refusal.message(),
+            });
+        }
     };
     return match store.slot(verified.slot.as_str()) {
         Ok(_recorded) => Ok(()),
         Err(StoreRefusal::NoSlotRecord {
             ..
         }) => publish_the_first_observation(context, verified),
-        Err(refusal) => Err(refusal.message()),
+        Err(refusal) => Err(SlotRecordRefusal {
+            step: IDENTITY_RECORD_STEP,
+            said: refusal.message(),
+        }),
     };
 }
 
@@ -91,7 +125,7 @@ pub(crate) fn ensure_the_slot_record(
 pub(super) fn publish_the_first_observation(
     context: &SweepContext<'_>,
     verified: &VerifiedClone,
-) -> Result<(), String> {
+) -> Result<(), SlotRecordRefusal> {
     let request: HoldCloneSlotRequest<'_> = HoldCloneSlotRequest {
         checkout: context.checkout,
         slot: verified.slot.as_str(),
@@ -99,13 +133,35 @@ pub(super) fn publish_the_first_observation(
     };
     let observed = match observe_the_clone_slot_under_root_control(&request) {
         Ok(observed) => observed,
-        Err(refusal) => return Err(refusal.message()),
+        Err(refusal) => {
+            let step: &'static str = match &refusal {
+                CloneSlotRefusal::Walk(walk)
+                    if walk.reason == WalkRefusalReason::SlotHoldsForeignEntries =>
+                {
+                    SLOT_ENTRIES_STEP
+                }
+                _ => IDENTITY_RECORD_STEP,
+            };
+            return Err(SlotRecordRefusal {
+                step,
+                said: refusal.message(),
+            });
+        }
     };
-    let registration: PathBuf =
-        match read_the_slot_git_pointer(&observed.slot, context.checkout, verified.slot.as_str()) {
-            Ok(registration) => registration,
-            Err(refusal) => return Err(refusal.message()),
-        };
+    let registration: PathBuf = match read_the_slot_git_pointer(
+        &observed.slot,
+        observed.canonical_slot.as_path(),
+        the_registration_of(context.checkout, verified.slot.as_str()).as_path(),
+        verified.slot.as_str(),
+    ) {
+        Ok(registration) => registration,
+        Err(refusal) => {
+            return Err(SlotRecordRefusal {
+                step: IDENTITY_RECORD_STEP,
+                said: refusal.message(),
+            });
+        }
+    };
     debug(
         TAG,
         format!(
@@ -134,6 +190,9 @@ pub(super) fn publish_the_first_observation(
         Err(StoreRefusal::SlotAlreadyRecorded {
             ..
         }) => Ok(()),
-        Err(refusal) => Err(refusal.message()),
+        Err(refusal) => Err(SlotRecordRefusal {
+            step: IDENTITY_RECORD_STEP,
+            said: refusal.message(),
+        }),
     };
 }
