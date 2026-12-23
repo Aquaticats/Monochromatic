@@ -929,6 +929,218 @@ fn wait_for_relock_gain(
     panic!("the gain table did not fill for {}", path.display());
 }
 
+/// Wait until every path has a cached decision.
+fn wait_for_decisions(
+    cache: &CacheHandle,
+    paths: &[PathBuf],
+) {
+    let deadline = std::time::Instant::now() + Duration::from_secs(30);
+    loop {
+        if paths.iter().all(|path| return cache.get_path(path).is_some()) {
+            return;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "the changed and new tracks did not get decisions before the deadline"
+        );
+        thread::sleep(Duration::from_millis(20));
+    }
+}
+
+/// A start and a rescan of thousands of cached tracks unchanged
+/// must stat no track and open no music file.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_start_and_an_unchanged_rescan_stat_and_open_no_cached_track() {
+    let root = relock_unique_root("rescan-unchanged");
+    let library_dir = root.join("library");
+    let cache_dir = root.join("cache");
+    let paths: Vec<PathBuf> = relock_library_fixture(&library_dir);
+    let _listed = seed_relock_cache(&cache_dir, &paths);
+    let cache = CacheHandle::open_at(cache_dir.clone());
+    let mut controller = crate::controller::Controller::new(Box::new(|_update| {}), None, cache.clone());
+    controller.scan_root_into_queue(library_dir.clone());
+    let _ = cache.read_stats();
+    let _ = cache.lookup_page_with_fit(&paths[..20]);
+    wait_for_relock_gain(&cache, &paths[0]);
+
+    let mut counter = opened_files::OpenCounter::watch_tree(&library_dir);
+    crate::peakcache::reset_fingerprint_calls();
+    crate::peakcache::reset_listed_calls();
+    controller.prepare_peak_for_path(
+        &paths[0],
+        crate::decode::AudioSpec {
+            rate: 8_000,
+            channels: 1,
+            duration_secs: 120.0,
+        },
+    );
+    let _ = cache.read_stats();
+    assert!(counter.take().is_empty(), "a start opened a cached music file");
+    assert_eq!(
+        crate::peakcache::listed_calls(),
+        0,
+        "a start statted music files through the cache actor"
+    );
+    assert_eq!(
+        crate::peakcache::fingerprint_calls(),
+        0,
+        "a start statted music files for a fingerprint"
+    );
+
+    let (started_tx, started_rx) = std::sync::mpsc::channel::<()>();
+    let sender = started_tx.clone();
+    controller.sweep_sink = Arc::new(move |report| {
+        if matches!(report, crate::sweep_report::SweepReport::RefreshDone { .. }) {
+            let _ = sender.send(());
+        }
+    });
+    crate::peakcache::reset_fingerprint_calls();
+    crate::peakcache::reset_listed_calls();
+    controller.handle_command(crate::command::Command::Rescan);
+    started_rx
+        .recv_timeout(Duration::from_secs(30))
+        .expect("the rescan's refresh sweep finished");
+    let _ = cache.read_stats();
+
+    assert_eq!(
+        crate::peakcache::listed_calls(),
+        0,
+        "an unchanged rescan statted tracks through the cache actor"
+    );
+    assert_eq!(
+        crate::peakcache::fingerprint_calls(),
+        0,
+        "an unchanged rescan statted tracks for a fingerprint"
+    );
+    let opened: Vec<PathBuf> = counter.take();
+    assert!(
+        opened.is_empty(),
+        "an unchanged rescan opened {}, first {}",
+        opened.len(),
+        opened[0].display()
+    );
+    drop(controller);
+    drop(cache);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A start and a rescan with three changed,
+/// three new and three removed cached tracks
+/// must open and stat at most the changed and new tracks.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_start_and_a_rescan_with_a_few_changes_touch_at_most_those_files() {
+    let root = relock_unique_root("rescan-changes");
+    let library_dir = root.join("library");
+    let cache_dir = root.join("cache");
+    let paths: Vec<PathBuf> = relock_library_fixture(&library_dir);
+    let _listed = seed_relock_cache(&cache_dir, &paths);
+    let cache = CacheHandle::open_at(cache_dir.clone());
+    let mut controller = crate::controller::Controller::new(Box::new(|_update| {}), None, cache.clone());
+    controller.scan_root_into_queue(library_dir.clone());
+    let _ = cache.read_stats();
+    let _ = cache.lookup_page_with_fit(&paths[..20]);
+    wait_for_relock_gain(&cache, &paths[0]);
+
+    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let tone = manifest.join("fixture").join("tone.flac");
+    let changed: Vec<PathBuf> = vec![paths[101].clone(), paths[103].clone(), paths[105].clone()];
+    let removed: Vec<PathBuf> = vec![paths[2000].clone(), paths[2002].clone(), paths[2004].clone()];
+    let _ = cache.lookup_page_with_fit(&removed);
+    wait_for_relock_gain(&cache, &removed[0]);
+    let new_folder = library_dir.join("Album 0");
+    let new_paths: Vec<PathBuf> = vec![
+        new_folder.join("New A.flac"),
+        new_folder.join("New B.flac"),
+        new_folder.join("New C.flac"),
+    ];
+    for path in &changed {
+        std::fs::copy(&tone, path).expect("changed track is written");
+    }
+    for path in &new_paths {
+        std::fs::copy(&tone, path).expect("new track is written");
+    }
+    for path in &removed {
+        std::fs::remove_file(path).expect("removed track is removed");
+    }
+    let mut expected_touched: HashSet<PathBuf> = changed.iter().cloned().collect();
+    expected_touched.extend(new_paths.iter().cloned());
+
+    let mut counter = opened_files::OpenCounter::watch_tree(&library_dir);
+    crate::peakcache::reset_fingerprint_calls();
+    crate::peakcache::reset_listed_calls();
+    controller.prepare_peak_for_path(
+        &paths[0],
+        crate::decode::AudioSpec {
+            rate: 8_000,
+            channels: 1,
+            duration_secs: 120.0,
+        },
+    );
+    let _ = cache.read_stats();
+    assert!(counter.take().is_empty(), "a start opened a cached music file");
+    assert_eq!(
+        crate::peakcache::listed_calls(),
+        0,
+        "a start statted music files through the cache actor"
+    );
+    assert_eq!(
+        crate::peakcache::fingerprint_calls(),
+        0,
+        "a start statted music files for a fingerprint"
+    );
+
+    let (done_tx, done_rx) = std::sync::mpsc::channel::<()>();
+    let sender = done_tx.clone();
+    controller.sweep_sink = Arc::new(move |report| {
+        if let crate::sweep_report::SweepReport::Progress { done, total, .. } = report
+            && total > 0
+            && done == total
+        {
+            let _ = sender.send(());
+        }
+    });
+    crate::peakcache::reset_fingerprint_calls();
+    crate::peakcache::reset_listed_calls();
+    controller.handle_command(crate::command::Command::Rescan);
+    done_rx
+        .recv_timeout(Duration::from_secs(30))
+        .expect("the rescan's loading sweep finished");
+    let expected_list: Vec<PathBuf> = expected_touched.iter().cloned().collect();
+    wait_for_decisions(&cache, &expected_list);
+    let _ = cache.read_stats();
+
+    assert!(
+        crate::peakcache::listed_calls() <= expected_touched.len(),
+        "the rescan statted {} tracks through the cache actor, more than the {} changed or new",
+        crate::peakcache::listed_calls(),
+        expected_touched.len()
+    );
+    assert!(
+        crate::peakcache::fingerprint_calls() <= expected_touched.len(),
+        "the rescan fingerprinted {} tracks, more than the {} changed or new",
+        crate::peakcache::fingerprint_calls(),
+        expected_touched.len()
+    );
+    let opened: HashSet<PathBuf> = counter.take().into_iter().collect();
+    let unexpected: Vec<PathBuf> = opened.difference(&expected_touched).cloned().collect();
+    assert!(
+        unexpected.is_empty(),
+        "a cached track opened beside the changed ones: {}",
+        unexpected[0].display()
+    );
+    assert_eq!(opened, expected_touched, "the changed and new tracks are the only ones opened");
+    assert_eq!(
+        cache.gain_of_path(&removed[0]),
+        None,
+        "a removed track dropped its gain-table entry"
+    );
+    drop(controller);
+    drop(cache);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 /// The inotify open counter must see one real open before its zero counts mean anything.
 #[cfg(target_os = "linux")]
 #[test]

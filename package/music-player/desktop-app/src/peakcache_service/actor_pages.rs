@@ -70,29 +70,97 @@ impl ActorState {
         &mut self,
         chunks: Vec<crate::peakcache::pages::PageListingChunk>,
     ) {
-        // What:     Drop the table entry of every listed path whose fresh listening differs from the catalog's row.
-        // Why:      A replaced file must miss the table instead of answering with the old file's gain.
+        self.add_listing_chunks(chunks, false);
+    }
+
+    /// What:
+    ///     `pub(super) fn add_rescan_listing(&mut self, chunks)` appends a rescan walk's folder rows and marks new
+    ///     rows as changed.
+    /// Why:
+    ///     A newly found track needs its folder's locks rebuilt,
+    ///     and a rescan must do that without a stat per track.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// addRescanListing(chunks: PageListingChunk[]): void { this.addListingChunks(chunks, true); }
+    /// ```
+    pub(super) fn add_rescan_listing(
+        &mut self,
+        chunks: Vec<crate::peakcache::pages::PageListingChunk>,
+    ) {
+        self.add_listing_chunks(chunks, true);
+    }
+
+    /// Append listing chunks and optionally mark new rows as changed.
+    fn add_listing_chunks(
+        &mut self,
+        chunks: Vec<crate::peakcache::pages::PageListingChunk>,
+        mark_new: bool,
+    ) {
+        // What:     Drop the table entry of every listed path whose fresh listing differs from the catalog's row,
+        //           and of a new row when this listing came from a rescan walk.
+        // Why:      A replaced file must miss the table instead of answering with the old file's gain;
+        //           a rescan also gives a newly found file its fresh lock mark without a second stat.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // for (const chunk of chunks) for (const row of chunk.rows) {
         //   const old = this.pages.listedOfPath(row.path);
-        //   if (old && (old.size !== row.listed.size || old.mtimeNs !== row.listed.mtimeNs)) this.forgetGain(row.path);
+        //   const changed = old ? (old.size !== row.listed.size || old.mtimeNs !== row.listed.mtimeNs || old.btimeNs !== row.listed.btimeNs) : markNew;
+        //   if (changed) { this.relockChanged.add(row.path); this.forgetGain(row.path); }
         // }
         // ```
         for chunk in &chunks {
             for row in &chunk.rows {
-                if let Some(old) = self.pages.listed_of_path(&row.path)
-                    && (old.size != row.listed.size
-                        || old.mtime_ns != row.listed.mtime_ns
-                        || old.btime_ns != row.listed.btime_ns)
-                {
+                let old_fields: Option<(u64, i128, Option<i128>)> = self
+                    .pages
+                    .listed_of_path(&row.path)
+                    .map(|old| return (old.size, old.mtime_ns, old.btime_ns));
+                let changed: bool = match old_fields {
+                    Some((size, mtime_ns, btime_ns)) => {
+                        size != row.listed.size
+                            || mtime_ns != row.listed.mtime_ns
+                            || btime_ns != row.listed.btime_ns
+                    }
+                    None => mark_new,
+                };
+                if changed {
                     self.relock_changed.insert(row.path.clone());
                     self.forget_gain(&row.path);
                 }
             }
         }
         self.pages.add_chunks(chunks);
+    }
+
+    /// What:
+    ///     `pub(super) fn remove_listings(&mut self, paths)` drops catalog rows and gain entries for paths a rescan
+    ///     no longer found.
+    /// Why:
+    ///     A removed track must not keep a page row,
+    ///     cached cluster or gain entry after the walk no longer lists it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// removeListings(paths: string[]): void {
+    ///   for (const path of this.pages.removePaths(paths)) {
+    ///     this.refreshedListings.delete(path); this.dirty.delete(path);
+    ///     this.relockChanged.add(path); this.relockedRows.delete(path); this.forgetGain(path);
+    ///   }
+    /// }
+    /// ```
+    pub(super) fn remove_listings(
+        &mut self,
+        paths: &[PathBuf],
+    ) {
+        let removed: Vec<PathBuf> = self.pages.remove_paths(paths);
+        for path in removed {
+            self.refreshed_listings.remove(&path);
+            self.dirty.remove(&path);
+            self.relock_changed.insert(path.clone());
+            self.relocked_rows.remove(&path);
+            self.forget_gain(&path);
+        }
     }
 
     /// What:

@@ -143,6 +143,12 @@ pub(super) fn run(
                 Read::AddPageListing {
                     pages,
                 } => actor.add_page_listing(pages),
+                Read::AddRescanListing {
+                    pages,
+                } => actor.add_rescan_listing(pages),
+                Read::RemoveListings {
+                    paths,
+                } => actor.remove_listings(&paths),
                 Read::RefreshListings {
                     paths,
                 } => actor.refresh_listings(&paths),
