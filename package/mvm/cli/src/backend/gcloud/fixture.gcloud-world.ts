@@ -37,6 +37,7 @@ export type WorldInstance = {
   readonly labels?: Readonly<Record<string, string>>;
   readonly disks?: readonly string[];
   readonly image?: string;
+  readonly terminationTimestamp?: string;
 };
 
 /**

@@ -219,6 +219,14 @@ and the rules here answer them.
   The position by the second stays in the app's own folder,
   together with the library and the track it belongs to,
   and counts only for these.
+- Of the two places on the device itself,
+  the music folder's file and the app's own,
+  the one that was written last counts,
+  with its track.
+  The app's own is newer when the folder could no longer be written.
+  After a normal end both carry one time,
+  and the folder's is taken,
+  so a start needs no keystore for it.
 - Each device reads only its own.
   Nothing compares or offers another device's place,
   which is the least code,

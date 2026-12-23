@@ -1,10 +1,15 @@
 import { join, } from 'node:path';
 
 import {
+  CACHYOS_PLAIN_IMAGES,
+  cachyosPlainImageForHost,
+} from './cachyos-server-edition.ts';
+import {
   DATA_IMAGES_DIR,
   WINDOWS_DESKTOP_DISK_SIZE,
 } from './config.ts';
 import { pathExists, } from './path-exists.ts';
+import { PLAIN_CACHYOS_IMAGE_NAME, } from './plain-cachyos-image-name.ts';
 
 //region OS family and guest config types
 
@@ -182,9 +187,10 @@ export type LinuxImageSpec = LinuxGuestConfig & {
    */
   readonly devTools?: boolean;
   /**
-   Match a fixed release or the exact filename in Ubuntu's current SHA256SUMS.
+   Match a fixed release, the exact filename in Ubuntu's current SHA256SUMS, or
+   the exact filename in CachyOS Server Edition's release SHA256SUMS.
    */
-  readonly integrity: ImageDigest | 'ubuntu-sha256sums';
+  readonly integrity: ImageDigest | 'cachyos-sha256sums' | 'ubuntu-sha256sums';
   /**
    Cached qcow2 cloud image filename under the images folder of the account's
    cache.
@@ -641,6 +647,7 @@ function allFixedImages(): readonly FixedImageSpec[] {
   return [
     ...Object.values(IMAGES,),
     ...Object.values(WINDOWS_PLAIN_IMAGES,),
+    ...Object.values(CACHYOS_PLAIN_IMAGES,),
   ].filter(function isFixed(spec,): spec is FixedImageSpec {
     return spec.osFamily !== 'reactos';
   },);
@@ -675,6 +682,25 @@ function allFixedImages(): readonly FixedImageSpec[] {
  ```
  */
 export async function resolveImage(identifier: string,): Promise<ResolvedImage> {
+  /**
+   The dev-tools CachyOS image is a later piece of work, so asking for it names
+   the plain image that works today.
+   */
+  if (identifier === 'cachyos')
+    throw new Error(`image "cachyos" is not available yet: the dev-tools CachyOS image is not built; ask for the plain CachyOS Server Edition guest with --image ${PLAIN_CACHYOS_IMAGE_NAME}`,);
+  /**
+   Plain CachyOS Server Edition image for this computer's processor level.
+   */
+  if (identifier === PLAIN_CACHYOS_IMAGE_NAME) {
+    /**
+     Level and image this host's glibc loader report picks.
+     */
+    const choice = await cachyosPlainImageForHost();
+    return {
+      kind: 'registry',
+      spec: choice.spec,
+    };
+  }
   /**
    Registry lookup; primary resolution path before the custom-template fallback.
    `Object.hasOwn` keeps names a plain object inherits, such as `toString` and
@@ -730,6 +756,7 @@ export async function resolveImage(identifier: string,): Promise<ResolvedImage> 
   const available = [
     ...Object.keys(IMAGES,),
     ...Object.keys(WINDOWS_PLAIN_IMAGES,),
+    PLAIN_CACHYOS_IMAGE_NAME,
   ].join(', ',);
   throw new Error(
     `unknown image "${identifier}". Built-in images: ${available}. `
