@@ -1203,7 +1203,8 @@ class RustEngine(context: Context) : AudioEngine {
      * cannot run so the track stays at the ceiling.
      */
     private suspend fun resolveNormalizationGain(uri: String): Float? =
-        normalizationGainResolver.resolve(uri)
+        // A track of a folder that holds its own levels is answered from that file, or measured into it.
+        MusicFolderMeasuring.gainForPlayback(appContext, uri) { track -> normalizationGainResolver.resolve(track) }
 
     // What:     `private fun openDescriptor(uri: String): ParcelFileDescriptor? = try { ... } catch (failure:
     //           Exception) { ... }`

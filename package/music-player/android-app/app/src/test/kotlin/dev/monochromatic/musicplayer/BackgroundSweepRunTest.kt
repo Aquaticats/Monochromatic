@@ -221,6 +221,45 @@ class BackgroundSweepRunTest {
         chooseFolder(treeUri)
     }
 
+    /** Where the folder's levels belong for the run; private unless a case says otherwise. */
+    private var folderPlace: MusicFolderPlace = MusicFolderPlace.PRIVATE
+
+    /** Tracks the folder's file holds a whole measurement of. */
+    private val measuredInFile: MutableSet<String> = mutableSetOf()
+
+    /** Times the run asked for the folder's file to be written. */
+    private var folderFlushes: Int = 0
+
+    /** A folder that holds its own levels is planned from its file, not from the ledger. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aFolderFileIsTheOnlyRecordOfWhatIsMeasured() {
+        /** Held folder tree URI. */
+        val tree = folderTree()
+        grantHeld(tree)
+        media.rows = rows("One.flac", "Two.flac")
+        folderPlace = MusicFolderPlace.FILE
+        measuredInFile.add(uriOf(tree, "One.flac"))
+        assertEquals(BackgroundSweepResult.SWEPT_COMPLETE, sweep())
+        assertEquals("only what the file lacks", listOf(uriOf(tree, "Two.flac")), measured)
+        assertEquals("no cache exact-peak lookup", 0, exactWanted.size)
+        assertEquals("a level in the file is not noted as swept", 0, ledger.sweptCount)
+        assertTrue("the run ends with a write", folderFlushes > 0)
+    }
+
+    /** With everything in the file the run ends without opening a music file. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aFolderFileThatHoldsEveryLevelLeavesNothingToMeasure() {
+        /** Held folder tree URI. */
+        val tree = folderTree()
+        grantHeld(tree)
+        media.rows = rows("One.flac")
+        folderPlace = MusicFolderPlace.FILE
+        measuredInFile.add(uriOf(tree, "One.flac"))
+        assertEquals(BackgroundSweepResult.NOTHING_NEW, sweep())
+        assertEquals("no music file opened", 0, measured.size)
+        assertEquals("nothing to write", 0, folderFlushes)
+    }
+
     /** Runs one background sweep with the case's counted seams. */
     private fun sweep(): BackgroundSweepResult = runBlocking {
         /** The run under test with every cache and file seam replaced by a counter. */
@@ -254,6 +293,9 @@ class BackgroundSweepRunTest {
             viewLookupsDone = { _, _ -> },
             reportFailures = { _, names -> failureReports.addAll(names) },
             needCache = { cacheNeeds += 1 },
+            placeOfFolder = { _, _ -> folderPlace },
+            measuredInFolder = { _, uri -> uri in measuredInFile },
+            flushFolder = { _ -> folderFlushes += 1 },
         )
         run.run()
     }

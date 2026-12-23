@@ -114,6 +114,10 @@ internal class MusicFolderOwner(
     private val writes: MusicFolderWrites,
     /** Single thread that switches folders and hands walks over, so no caller waits for either. */
     private val control: Executor,
+    /** What is known about the followed folder's file, and who waits for it. */
+    internal val known: MusicFolderKnownLevels = MusicFolderKnownLevels(),
+    /** Told the tracks of the folder whose level could not be written. */
+    private val notWritten: (List<String>) -> Unit = {},
     /** Told when a folder's library threw, which must not end the process. */
     private val reportFailure: (Exception) -> Unit = { failure ->
         Log.w(OWNER_LOG_TAG, "the music folder's library stopped with an error", failure)
@@ -147,6 +151,7 @@ internal class MusicFolderOwner(
             /** The open folder, when it is the walked one. */
             val current: OpenFolder? = synchronized(lock) { open }
             if (current != null && current.folder == folder) {
+                known.lookSent(folder)
                 current.facade.look(walk)
             }
         }
@@ -179,6 +184,16 @@ internal class MusicFolderOwner(
     }
 
     /** Switches to [folder] on the control thread. */
+    /** Holds one level measured for a track of [folder]; dropped when another folder is followed by now. */
+    fun recordMeasured(folder: String, level: MusicFolderMeasuredLevel) {
+        synchronized(lock) { open }?.takeIf { current -> current.folder == folder }?.facade?.recordMeasured(level)
+    }
+
+    /** Asks for what is held to be written. */
+    fun flush() {
+        synchronized(lock) { open }?.facade?.flush()
+    }
+
     private fun use(folder: String?) {
         /** Folder open before this switch. */
         val previous: OpenFolder?

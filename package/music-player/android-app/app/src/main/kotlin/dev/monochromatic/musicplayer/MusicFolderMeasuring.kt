@@ -1,0 +1,230 @@
+package dev.monochromatic.musicplayer
+
+// What:     the imports bring in Android's file access, the columns of a document provider, logging, background
+//           threads and Kotlin coroutines.
+// Why:      a track is measured here for a folder that keeps its own levels.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { open } from 'node:fs/promises';
+// ```
+import android.content.Context
+import android.net.Uri
+import android.os.ParcelFileDescriptor
+import android.provider.DocumentsContract
+import android.util.Log
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+
+/** Tag of the lines this file logs. */
+private const val MEASURING_LOG_TAG: String = "MusicFolderMeasuring"
+
+/** Place of the gain in the reply of the native measuring. */
+private const val REPLY_GAIN: Int = 0
+
+/** Place of the kind byte in the reply. */
+private const val REPLY_KIND: Int = 1
+
+/** Place of the peak in the reply. */
+private const val REPLY_PEAK: Int = 2
+
+/** Place of the length in the reply. */
+private const val REPLY_SECONDS: Int = 3
+
+/** Name, size and time of a file as its provider gave them just before it was read. */
+internal data class FileStamp(val name: String, val sizeBytes: Long, val modifiedMs: Long)
+
+/**
+ * Measures tracks of the chosen folder for the file in that folder.
+ *
+ * `object` is a single instance for the process. The `var`s are the calls into the phone, replaced by tests.
+ */
+internal object MusicFolderMeasuring {
+    /** Reads name, size and time of one document, or null when its provider answers none. */
+    var stampOf: (Context, Uri) -> FileStamp? = ::documentStamp
+
+    /** Measures the file of one document; null when it cannot be decoded. */
+    var measureFile: (Context, Uri, FileStamp, Boolean) -> DoubleArray? = ::nativeMeasure
+
+    /** Puts a level the folder refused into the private cache. */
+    var keepPrivately: (Context, Uri, MusicFolderMeasuredLevel) -> Unit = ::storePrivately
+
+    /** Levels sent to the folder that may still have to be kept privately, by track address. */
+    private val unwritten: MutableMap<String, MusicFolderMeasuredLevel> = ConcurrentHashMap()
+
+    /** The chosen folder [uri] is a track of, or null for any other track and without a chosen folder. */
+    fun folderOf(context: Context, uri: String): String? {
+        /** The chosen folder's address. */
+        val folder: String = LibraryRoot.heldRoot(context)?.toString() ?: return null
+        // A document of a tree is named by the tree's address followed by "/document/".
+        return folder.takeIf { uri.startsWith("$it/document/") }
+    }
+
+    /**
+     * Waits for [folder]'s first and latest look to be answered and says where its levels belong.
+     *
+     * @param uri a track whose level, once known, ends the wait at once
+     */
+    suspend fun answerFor(context: Context, folder: String, uri: String? = null): MusicFolderPlace {
+        MusicFolderProcessOwner.followRememberedFolder(context)
+        // A look handed over just before this call is still queued for the owner's thread; it goes first.
+        MusicFolderProcessOwner.afterQueued(context)
+        return MusicFolderProcessOwner.of(context).known.await(folder, uri)
+    }
+
+    /**
+     * Measures one track and holds its level for the folder's next write.
+     *
+     * Name, size and time are read before the file, so a file changed while it is read is measured again at the
+     * next look and its new content never gets this level.
+     *
+     * @param full whether the whole file is measured; otherwise an estimate
+     * @return the gain, or null when the file could not be measured
+     */
+    fun measure(context: Context, folder: String, uri: Uri, full: Boolean): Float? {
+        /** Size and time as they were before the file is read. */
+        val stamp: FileStamp = stampOf(context, uri) ?: return null
+        /** Gain, kind, peak and length. */
+        val reply: DoubleArray = measureFile(context, uri, stamp, full) ?: return null
+        /** Level for the folder. */
+        val level = MusicFolderMeasuredLevel(
+            trackUri = uri.toString(),
+            sizeBytes = stamp.sizeBytes,
+            modifiedMs = stamp.modifiedMs,
+            durationSeconds = reply[REPLY_SECONDS],
+            gain = reply[REPLY_GAIN].toFloat(),
+            measuredPeak = reply[REPLY_PEAK].toFloat(),
+            kind = reply[REPLY_KIND].toInt().toByte(),
+        )
+        unwritten[level.trackUri] = level
+        /** The process's owner of the folder. */
+        val owner: MusicFolderOwner = MusicFolderProcessOwner.of(context)
+        owner.known.measured(
+            level.trackUri,
+            KnownTrack(level.gain, level.kind, level.measuredPeak, level.durationSeconds),
+        )
+        owner.recordMeasured(folder, level)
+        MusicFolderProcessOwner.setGain(context, level)
+        return level.gain
+    }
+
+    /** Keeps the levels of [uris] in the private cache, each once; runs on the caller's thread. */
+    fun keepNotWritten(context: Context, uris: List<String>) {
+        for (uri in uris) {
+            /** The level measured here, when this process measured it. */
+            val level: MusicFolderMeasuredLevel = unwritten.remove(uri) ?: continue
+            keepPrivately(context, Uri.parse(uri), level)
+        }
+    }
+
+    /** Puts the calls into the phone back, after a test replaced them. */
+    fun resetForTests() {
+        stampOf = ::documentStamp
+        measureFile = ::nativeMeasure
+        keepPrivately = ::storePrivately
+        unwritten.clear()
+    }
+
+    /**
+     * The gain a track that starts playing gets: what the folder's file holds, a new measurement for the folder, or
+     * what [privately] answers where the private cache is the place.
+     */
+    suspend fun gainForPlayback(context: Context, uri: String, privately: suspend (String) -> Float?): Float? {
+        /** Folder the track belongs to; without one everything stays as it was. */
+        val folder: String = withContext(Dispatchers.IO) { folderOf(context, uri) } ?: return privately(uri)
+        /** Where the folder's levels belong. */
+        val place: MusicFolderPlace = answerFor(context, folder, uri)
+        /** Gain the file already holds, which needs no music file. */
+        val held: Float? = MusicFolderProcessOwner.of(context).known.trackOf(uri)?.gain
+        return when {
+            held != null -> held
+            place == MusicFolderPlace.FILE -> withContext(Dispatchers.IO) {
+                measure(context, folder, Uri.parse(uri), full = false).also {
+                    // A played track's measuring ends here, unless the service runs and writes in batches.
+                    if (AnalysisControl.activeTotal.value == 0) {
+                        MusicFolderProcessOwner.of(context).flush()
+                    }
+                }
+            }
+            place == MusicFolderPlace.PRIVATE -> privately(uri)
+            else -> null
+        }
+    }
+
+    /**
+     * Measures [uri] for the measuring service and the background check, or answers null where the private cache's
+     * way applies.
+     */
+    suspend fun sweepOne(context: Context, uri: Uri, dispatcher: CoroutineDispatcher): SweepOutcome? {
+        /** Folder the track belongs to. */
+        val folder: String = withContext(Dispatchers.IO) { folderOf(context, uri.toString()) } ?: return null
+        return when (answerFor(context, folder)) {
+            MusicFolderPlace.FILE -> withContext(dispatcher) {
+                if (measure(context, folder, uri, full = true) == null) SweepOutcome.FAILED else SweepOutcome.MEASURED
+            }
+            MusicFolderPlace.GONE -> SweepOutcome.SKIPPED
+            MusicFolderPlace.PRIVATE, MusicFolderPlace.ASKING -> null
+        }
+    }
+}
+
+/** Asks the provider for one document's name, size and time. */
+private fun documentStamp(context: Context, uri: Uri): FileStamp? =
+    try {
+        context.contentResolver.query(
+            uri,
+            arrayOf(
+                DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                DocumentsContract.Document.COLUMN_SIZE,
+                DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+            ),
+            null,
+            null,
+            null,
+        )?.use { cursor ->
+            if (cursor.moveToFirst()) FileStamp(cursor.getString(0), cursor.getLong(1), cursor.getLong(2)) else null
+        }
+    } catch (expectedFailure: RuntimeException) {
+        Log.w(MEASURING_LOG_TAG, "a track's size and time could not be read", expectedFailure)
+        null
+    }
+
+/** Opens the document and measures it natively. */
+private fun nativeMeasure(context: Context, uri: Uri, stamp: FileStamp, full: Boolean): DoubleArray? =
+    try {
+        context.contentResolver.openFileDescriptor(uri, "r")?.use { descriptor: ParcelFileDescriptor ->
+            NativeBridge.nativeMeasureTrack(descriptor.fd, stamp.name, stamp.sizeBytes, full)
+        }
+    } catch (expectedFailure: Exception) {
+        Log.w(MEASURING_LOG_TAG, "a track could not be opened to measure it", expectedFailure)
+        null
+    }
+
+/** Reads the file again to name it by its content, as the private cache does, and stores the level there. */
+private fun storePrivately(context: Context, uri: Uri, level: MusicFolderMeasuredLevel) {
+    try {
+        // `runBlocking` waits for the suspend call; this runs on a thread of its own.
+        /** Name, size and time as the private cache knows the file. */
+        val meta: TrackFingerprint.CacheMeta = runBlocking { TrackFingerprint.metaOf(context, uri) } ?: return
+        context.contentResolver.openFileDescriptor(uri, "r")?.use { descriptor ->
+            NativeBridge.nativeStoreMeasured(
+                TruePeakGain.handle(context),
+                descriptor.fd,
+                meta.unit,
+                meta.folder,
+                meta.name,
+                meta.size,
+                meta.mtimeNs,
+                level.gain,
+                level.kind,
+                level.measuredPeak,
+                level.durationSeconds,
+            )
+        }
+    } catch (expectedFailure: Exception) {
+        Log.w(MEASURING_LOG_TAG, "a level could not be kept privately; it is measured again", expectedFailure)
+    }
+}

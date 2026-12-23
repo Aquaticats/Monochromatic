@@ -83,6 +83,30 @@ object NativeBridge {
     external fun nativeMusicFolderFlush(handle: Long)
 
     /** Sends one measured level to be written at the next flush. */
+    // What:     `external fun` names a function written in Rust; `DoubleArray?` may be null.
+    // Why:      measures an open file without touching any cache: gain, kind, peak and seconds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // declare function nativeMeasureTrack(fd: number, name: string, size: number, full: boolean): number[] | null;
+    // ```
+    external fun nativeMeasureTrack(fd: Int, name: String, size: Long, full: Boolean): DoubleArray?
+
+    // Keeps a level the music folder refused in the private cache; `fd` is read to name the file by its content.
+    external fun nativeStoreMeasured(
+        handle: Long,
+        fd: Int,
+        unit: String,
+        folder: String,
+        name: String,
+        size: Long,
+        mtimeNs: Long,
+        gain: Float,
+        kind: Byte,
+        measuredPeak: Float,
+        durationSeconds: Double,
+    )
+
     external fun nativeMusicFolderRecordMeasured(
         handle: Long,
         trackUri: String,

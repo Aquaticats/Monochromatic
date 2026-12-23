@@ -47,6 +47,14 @@ class MusicFolderEventResult {
     /** Level kinds aligned with [paths]: 0 estimate, 1 short track whole, 2 exact whole. */
     @JvmField var kinds: ByteArray = byteArrayOf()
     /** Paths whose old level no longer counts. */
+    @JvmField var peaks: FloatArray = floatArrayOf()
+
+    @JvmField var looked: Boolean = false
+
+    @JvmField var lengthPaths: Array<String> = emptyArray()
+
+    @JvmField var lengths: DoubleArray = doubleArrayOf()
+
     @JvmField var changedPaths: Array<String> = emptyArray()
     /** Paths of records still waiting to be written. */
     @JvmField var keptPaths: Array<String> = emptyArray()

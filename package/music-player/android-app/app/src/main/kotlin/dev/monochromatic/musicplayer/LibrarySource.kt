@@ -494,6 +494,8 @@ object LibrarySource {
             // ```ts
             // return [];
             // ```
+            // The folder's library still gets its look, so whoever waits for the answer goes on.
             FolderWalkResult(tracks = emptyList(), files = emptyList(), complete = false)
+                .also { walk -> ChosenFolderWalks.hand(treeUri, walk) }
         }
 }

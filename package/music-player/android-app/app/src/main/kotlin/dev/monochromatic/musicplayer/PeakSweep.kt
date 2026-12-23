@@ -177,6 +177,9 @@ enum class SweepOutcome {
      * selected.
      */
     FAILED,
+
+    /** Another folder was chosen while the track waited, so it is neither done nor failed. */
+    SKIPPED,
 }
 
 // What:     `suspend fun exactPeaksByPage(context, library, wanted)` asks the cache once per page which wanted tracks
@@ -306,6 +309,8 @@ suspend fun measureAndCache(
      * Defines key value for this music-player component; the TypeScript-oriented notes above explain its source
      * and use.
      */
+    // A folder that holds its own levels is measured into its file instead.
+    MusicFolderMeasuring.sweepOne(context, uri, dispatcher)?.let { outcome -> return outcome }
     val meta: TrackFingerprint.CacheMeta = TrackFingerprint.metaOf(context, uri)
         ?: return SweepOutcome.UNFINGERPRINTABLE
     // What:     There is no Kotlin-side cache check anymore. The native `nativeWarmTrack` checks the

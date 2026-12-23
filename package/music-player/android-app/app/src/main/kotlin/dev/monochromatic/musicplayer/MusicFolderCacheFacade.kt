@@ -72,6 +72,14 @@ internal class MusicFolderCacheFacade(
     /** Address of the track at [path] below the folder. */
     override fun trackUriOf(path: String): String? = cache.trackUriOf(path)
 
+    override fun recordMeasured(level: MusicFolderMeasuredLevel) {
+        cache.recordMeasured(level)
+    }
+
+    override fun flush() {
+        cache.flush()
+    }
+
     /** Ends the owner's work; a waiting [nextEvent] returns null. */
     override fun close() {
         cache.close()
@@ -83,11 +91,22 @@ internal fun answerOf(event: MusicFolderEventResult): MusicFolderAnswer {
     /** Levels of the paths that carry one. */
     val levels: List<MusicFolderLevel> = event.paths.indices.mapNotNull { index ->
         event.gains.getOrNull(index)?.takeUnless { gain -> gain.isNaN() }?.let { gain ->
-            MusicFolderLevel(path = event.paths[index], gain = gain, kind = event.kinds[index])
+            MusicFolderLevel(
+                path = event.paths[index],
+                gain = gain,
+                kind = event.kinds[index],
+                // `getOrNull` is null past the end; `takeUnless` drops the "not a number" filler.
+                peak = event.peaks.getOrNull(index)?.takeUnless { peak -> peak.isNaN() },
+            )
         }
     }
     if (event.kind == OPENED_EVENT_KIND) {
-        return MusicFolderAnswer.Opened(paths = event.paths.toList(), levels = levels)
+        return MusicFolderAnswer.Opened(
+            paths = event.paths.toList(),
+            levels = levels,
+            seconds = secondsByPath(event.paths, event.durations),
+            failed = event.errorCode != MUSIC_FOLDER_ERROR_NONE,
+        )
     }
     /** The failed write with what the message about it needs, or null after one that worked. */
     val failure: MusicFolderWriteFailureReport? = if (event.errorCode == MUSIC_FOLDER_ERROR_NONE) {
@@ -105,5 +124,16 @@ internal fun answerOf(event: MusicFolderEventResult): MusicFolderAnswer {
         noLongerCounting = event.changedPaths.toList(),
         recordsWritten = event.written,
         failure = failure,
+        looked = event.looked,
+        kept = event.keptPaths.toList(),
+        seconds = secondsByPath(event.lengthPaths, event.lengths),
     )
 }
+
+/** Pairs each path with its length, leaving out the "not a number" of a track without one. */
+private fun secondsByPath(paths: Array<String>, seconds: DoubleArray): Map<String, Double> =
+    paths.indices
+        .mapNotNull { index ->
+            seconds.getOrNull(index)?.takeUnless { length -> length.isNaN() }?.let { length -> paths[index] to length }
+        }
+        .toMap()

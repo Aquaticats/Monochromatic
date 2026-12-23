@@ -102,6 +102,16 @@ private const val BACKGROUND_TAG: String = "PeakSweep"
 /** Fresh measurements between flush callbacks; the native cache commits each write itself. */
 private const val BACKGROUND_FLUSH_BATCH: Int = 16
 
+/**
+ * Walks the chosen folder for its owner and waits for the answer, so the check knows what stands in its file.
+ *
+ * The walk only lists; it opens no music file.
+ */
+private suspend fun lookAtFolder(context: Context, root: Uri): MusicFolderPlace {
+    LibrarySource.scanRoot(context, root)
+    return MusicFolderMeasuring.answerFor(context, root.toString())
+}
+
 // What:     `enum class BackgroundSweepResult` names how one background run ended.
 // Why:      the worker logs the outcome and the host tests assert the exact branch taken.
 //
@@ -177,6 +187,11 @@ internal class BackgroundSweepRun(
     private val listIndex: suspend (Context, Uri) -> List<Track>? = FolderIndexSource::query,
     private val readLedger: (Context) -> SweepLedgerRead = ::readSweepLedger,
     private val writeLedger: (Context, SweepLedger) -> Unit = ::writeSweepLedger,
+    private val placeOfFolder: suspend (Context, Uri) -> MusicFolderPlace = ::lookAtFolder,
+    private val measuredInFolder: (Context, String) -> Boolean = { appContext, uri ->
+        MusicFolderProcessOwner.of(appContext).known.measuredWhole(uri)
+    },
+    private val flushFolder: (Context) -> Unit = { appContext -> MusicFolderProcessOwner.of(appContext).flush() },
     private val registerViews: suspend (Context, List<Track>) -> Unit = { appContext, tracks ->
         TruePeakGain.registerViews(appContext, tracks)
     },
@@ -232,14 +247,27 @@ internal class BackgroundSweepRun(
             return BackgroundSweepResult.INDEX_UNAVAILABLE
         }
         needCache()
+        // The one owner of the folder looks and answers before anything is measured; nothing it uses is closed.
+        /** Where the folder's levels belong. */
+        val place: MusicFolderPlace = placeOfFolder(context, root)
+        if (place == MusicFolderPlace.GONE) {
+            return BackgroundSweepResult.INDEX_UNAVAILABLE
+        }
+        /** Whether the folder's file is the place for levels. */
+        val inFile: Boolean = place == MusicFolderPlace.FILE
         /** Stored ledger, or null when the cache stayed locked. */
-        val storedLedger: SweepLedger = readLedger(context).ledgerOrNull() ?: run {
+        val ledgerRead: SweepLedger? = readLedger(context).ledgerOrNull()
+        /** The ledger to plan against; a folder's file needs no key, so a locked cache stops nothing there. */
+        val storedLedger: SweepLedger = ledgerRead ?: if (inFile) {
+            SweepLedger.EMPTY
+        } else {
             Log.i(BACKGROUND_TAG, "PeakSweepWorker kept the stored ledger because the cache stayed locked")
             return BackgroundSweepResult.LEDGER_LOCKED
         }
         /** New and changed tracks, plus earlier failures when the library gained new work. */
-        val plan = storedLedger.plan(
-            uris = indexed.map { track -> track.uri },
+        val plan = (if (inFile) storedLedger.failuresOnly() else storedLedger).plan(
+            uris = indexed.map { track -> track.uri }
+                .filterNot { uri -> inFile && measuredInFolder(context, uri) },
             signatureOf = TrackSignatures::of,
             retryFailed = false,
             exactSignatureOf = TrackSignatures::exactOf,
@@ -257,7 +285,7 @@ internal class BackgroundSweepRun(
         val wanted: Set<String> = plan.todo.toSet()
         registerViews(context, indexed)
         /** Planned URIs the cache already holds an exact peak for. */
-        val exact: Set<String> = exactPeaks(context, indexed, wanted)
+        val exact: Set<String> = if (inFile) emptySet() else exactPeaks(context, indexed, wanted)
         /** Planned tracks that were measured or found cached, with their signatures. */
         val done: MutableList<Pair<String, Long>> = ArrayList()
         /** Planned tracks that could not be decoded, with their signatures. */
@@ -277,17 +305,19 @@ internal class BackgroundSweepRun(
                 val signature: Long = TrackSignatures.of(track.uri)
                 if (outcome == SweepOutcome.FAILED || outcome == SweepOutcome.UNFINGERPRINTABLE) {
                     failures.add(track.uri to signature)
-                } else {
+                } else if (outcome != SweepOutcome.SKIPPED) {
                     done.add(track.uri to signature)
                 }
                 outcome
             },
-            onFlush = { },
+            onFlush = { flushFolder(context) },
             onProgress = { _, _ -> },
         )
         /** Ledger with this run's results and the failures that are new. */
-        val record = storedLedger.record(done = done, failures = failures)
-        writeLedger(context, record.ledger)
+        val record = storedLedger.record(done = if (inFile) emptyList() else done, failures = failures)
+        if (ledgerRead != null) {
+            writeLedger(context, record.ledger)
+        }
         if (record.newFailures.isNotEmpty()) {
             Log.w(BACKGROUND_TAG, "PeakSweepWorker could not decode ${record.newFailures.size} files")
             reportFailures(

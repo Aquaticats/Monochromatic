@@ -610,7 +610,8 @@ object TruePeakGain {
         withContext(Dispatchers.IO) {
             /** Shared native service handle. */
             val h = handle(context)
-            if (h == 0L) {
+            // A folder that holds its own levels keeps the private cache from being asked about each track.
+            if (h == 0L || MusicFolderPrivateViews.holdBack(context, tracks)) {
                 return@withContext
             }
             /** Application context used by the Kotlin descriptor opener. */

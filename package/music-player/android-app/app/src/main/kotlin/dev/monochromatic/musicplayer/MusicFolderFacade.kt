@@ -33,6 +33,8 @@ internal data class MusicFolderLevel(
     val gain: Float,
     /** How the level was found, as the byte the native table takes. */
     val kind: Byte,
+    /** Measured true peak as a linear amplitude, or null when not handed over. */
+    val peak: Float? = null,
 )
 
 /** A write into the folder that failed, with what Kotlin knows about it. */
@@ -65,6 +67,10 @@ internal sealed interface MusicFolderAnswer {
         val paths: List<String>,
         /** Levels that stand in the file. */
         val levels: List<MusicFolderLevel>,
+        /** Length in seconds by path, for every track the file holds one of. */
+        val seconds: Map<String, Double> = emptyMap(),
+        /** Whether the library could not be opened, so that no further answer comes. */
+        val failed: Boolean = false,
     ) : MusicFolderAnswer
 
     /** A look or a write was answered. */
@@ -77,6 +83,12 @@ internal sealed interface MusicFolderAnswer {
         val recordsWritten: Int,
         /** The failed write, or null when none failed. */
         val failure: MusicFolderWriteFailureReport?,
+        /** Whether this answers a look. */
+        val looked: Boolean = false,
+        /** Paths of the records that still wait to be written. */
+        val kept: List<String> = emptyList(),
+        /** Length in seconds by path. */
+        val seconds: Map<String, Double> = emptyMap(),
     ) : MusicFolderAnswer
 }
 
@@ -109,6 +121,12 @@ internal interface MusicFolderFacade {
 
     /** Track URI of one path below the opened folder, or null when the provider cannot name it yet. */
     fun trackUriOf(path: String): String?
+
+    /** Holds one measured level for the next write, and returns at once. */
+    fun recordMeasured(level: MusicFolderMeasuredLevel) {}
+
+    /** Asks for the held levels to be written, and returns at once. */
+    fun flush() {}
 
     /** Ends the library, from any thread and more than once; nothing is opened again afterwards. */
     fun close()
