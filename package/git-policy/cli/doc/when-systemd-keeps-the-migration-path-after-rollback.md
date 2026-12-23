@@ -81,13 +81,17 @@ The driver compares the saved and restored files and checks the live propagation
 ```
 
 Run the `migration` step once on a dedicated guest after `layout` and `build`,
-using its actual name and a private log directory.
+using its actual name and a private log directory,
+with the guest check's task, `//package/git-policy/cli:e2e.zfs-checkout-boot`.
+That target is an `adhoc_tool`, so `export-codegen` runs it:
 
 ```sh
 # package/git-policy/cli
-MVM_BACKEND=ovh mise exec -- node e2e/zfs-step-19-guest.ts migration \
-  --name "${guest:?provide the disposable guest name}" --log-dir "${logs:?provide its log directory}"
+MVM_BACKEND=ovh pants --no-pantsd export-codegen //package/git-policy/cli:e2e.zfs-checkout-boot
 ```
+
+The step word and the `--name` and `--log-dir` flags are those of `e2e/zfs-step-19-guest.ts`,
+which the task runs.
 
 The fresh run checked the boot checkout,
 then the migrated checkout,

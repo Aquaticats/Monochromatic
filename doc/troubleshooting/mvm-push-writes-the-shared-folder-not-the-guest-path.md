@@ -52,9 +52,9 @@ A guest script that reads a pushed file reads it from the path `push` printed,
 or from `/mnt/shared/<basename>`,
 and never from the guest path the push command was given.
 A push whose remote path matters is a push to a guest without a shared directory.
-`package/git-policy/cli/e2e/mount-git-worktree-clone-datasets-guest.ts`
+`package/git-policy/cli.e2e/src/check_guest_adoption_crate_build.rs`
 copies the tarball from `/mnt/shared/subject.tar.gz` for this reason,
-and `package/git-policy/cli/e2e/slot-state-and-move-refusal-guest.ts` does the same.
+and `package/git-policy/cli.e2e/src/check_guest_slot_move_build.rs` does the same.
 
 ## Verification
 
@@ -107,8 +107,10 @@ A guest script that reads a pushed file waits for something pushed **after** it 
   until the stamp's text holds that digest,
 - the guest copies the archive and runs `sha256sum --check --strict` against the digest before it unpacks anything.
 
-`package/git-policy/cli/e2e/step-21-arms/crate-build.ts` does exactly this,
-and `e2e/step-21-arms/step-21-fixture.ts` holds the stamp's name.
+`build_in_guest` in `package/git-policy/cli.e2e/src/check_guest_zfs_step_21_arm_steps.rs`
+does exactly this,
+and `STAMP_NAME` in `package/git-policy/cli.e2e/src/check_guest_zfs_step_21_constants.rs`
+holds the stamp's name.
 A driver that pushes one file only has nothing to order it after,
 so its guest script must at least wait for the file's own digest to change,
 and a driver whose input never changes needs none of this.

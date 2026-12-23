@@ -280,8 +280,8 @@ because the second cause above is still there.
 
 Inside a machine that holds this worktree's tree and build folder,
 with the environment the rented action sets
-(`bin/native-rented-machine-command.ts`,
-`actionScriptOf`):
+(`package/git-policy/cli.container-tests/src/remote_machine_script.rs`,
+`action_script_of`):
 
 ```sh
 # package/git-policy/cli: the module as threads of one process, on one processor

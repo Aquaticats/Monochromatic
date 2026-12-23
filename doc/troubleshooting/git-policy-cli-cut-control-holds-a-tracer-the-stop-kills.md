@@ -239,7 +239,8 @@ and neither named the program that was missing.
 and `command -v strace` under the fixture's own `PATH` (`/usr/bin:/bin:/usr/sbin`) finds nothing
 (`keep/probe-the-fixture-path-without-a-tracer.log`).
 The gate's image installs it:
-`bin/build-git-test-image.ts` lists it among the tools the tests start.
+`package/git-policy/cli.container-tests/src/base_image_command_build_test_image.rs`
+lists it among the tools the tests start.
 This host has installed it since later that day
 (`pacman -Q strace` answers `strace 7.3-1`,
 2026-11-25),
