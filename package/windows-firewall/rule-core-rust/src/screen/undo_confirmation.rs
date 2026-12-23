@@ -37,8 +37,7 @@ use crate::screen::Screen;
 ///     `crate::screen::layout::Line` and `Span` are one logical screen line
 ///     and one styled text run inside it.
 /// Why:
-///     Undo builds each sentence from spans and keeps a program path unbreakable
-///     by giving it a `Span` of its own.
+///     Undo builds each sentence from spans and keeps a program path unbreakable by giving it a `Span` of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -76,7 +75,8 @@ use crate::screen::rows::{
     sanitized_path,
 };
 /// What:
-///     `crate::screen::text` helpers: `format_ago` speaks elapsed time,
+///     `crate::screen::text` helpers:
+///     `format_ago` speaks elapsed time,
 ///     `format_remaining` speaks a remaining duration and `sanitize_external` escapes outside text.
 /// Why:
 ///     Undo says how long ago the change happened,
@@ -93,8 +93,10 @@ use crate::screen::text::{
     sanitize_external,
 };
 /// What:
-///     `crate::screen::values` records undo reads: `RuleChoice` describes an existing rule,
-///     `UndoAfter` says what holds after undo, `UndoConfirmation` is the screen's input
+///     `crate::screen::values` records undo reads:
+///     `RuleChoice` describes an existing rule,
+///     `UndoAfter` says what holds after undo,
+///     `UndoConfirmation` is the screen's input
 ///     and `UndoneChange` names the earlier change.
 /// Why:
 ///     Undo renders every earlier change kind and what truly follows it

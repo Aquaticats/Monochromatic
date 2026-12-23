@@ -27,8 +27,20 @@ use std::path::{
     PathBuf,
 };
 
-/// Everything in the file under test,
-/// its private names included.
+/// What:
+///     `super::*` is the `store` module under test:
+///     `read_rules_file`,
+///     `write_rules_file`,
+///     `StoredRules`,
+///     `StoreError` and `RULES_FILE_VERSION`.
+/// Why:
+///     The controls write and read the versioned JSON file through the module's own names
+///     and check its refusal variants.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as store from './store.ts';
+/// ```
 use super::*;
 /// What:
 ///     `crate::{ Action, Expiry, Limit, PortLimit, PortProtocol, Rule, Target, WindowsPath }`

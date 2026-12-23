@@ -3,9 +3,41 @@
 //! the folder line now carries the full folder path,
 //! and undoing a program's answer adds its full path as a line of its own.
 
-/// Builders and fixture parsers shared by the screen test files.
+/// What:
+///     `super::fixture_support` holds the shared test builders and the fixture parsers:
+///     `approved_steps`,
+///     `FixtureStep`,
+///     `assert_steps_match`,
+///     `program_rule`,
+///     `folder_rule`,
+///     `port_rule`,
+///     `rule_entry`,
+///     `stopped_entry`,
+///     `program_match`,
+///     `path` and `NOW`.
+/// Why:
+///     These controls replay the approved recording's commands into screens
+///     and compare each screen's whole text and question answer with the fixture file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FixtureStep, NOW, approvedSteps, assertStepsMatch, folderRule, path, portRule,
+///   programMatch, programRule, ruleEntry, stoppedEntry } from './fixture_support.ts';
+/// ```
 use super::fixture_support::*;
-/// Everything visible through the screen module.
+/// What:
+///     `super::*` is the `screen` module:
+///     its screen builders,
+///     `Screen` and the plain input values (`StoppedList`,
+///     `RulesList`,
+///     `UndoConfirmation`) the approved recording drives.
+/// Why:
+///     The controls build every approved screen through the same module a command uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as screen from './screen.ts';
+/// ```
 use super::*;
 
 /// Section 1 compares the stopped list as whole text.

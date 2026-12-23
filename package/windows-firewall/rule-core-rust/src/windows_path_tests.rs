@@ -14,8 +14,17 @@
 /// ```
 use std::collections::HashSet;
 
-/// Everything in the file under test,
-/// its private names included.
+/// What:
+///     `super::*` is the `windows_path` module under test:
+///     `WindowsPath` and its comparison,
+///     display and hashing operations.
+/// Why:
+///     The controls compare paths and read their file name and text through the module's own names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as windowsPath from './windows_path.ts';
+/// ```
 use super::*;
 
 /// Paths compare equal without regard to letter case,

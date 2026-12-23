@@ -1,7 +1,16 @@
 //! Controls for the two-way rules of unlimited blocks.
 
-/// Everything in the file under test,
-/// its private names included.
+/// What:
+///     `super::*` is the `windows_rules` module under test:
+///     `compute_windows_rules` and the exact rule types.
+/// Why:
+///     The controls compute the two-way (outgoing and incoming) rules of unlimited blocks
+///     through the module's own names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as windowsRules from './windows_rules.ts';
+/// ```
 use super::*;
 /// What:
 ///     `crate::{ Action, Direction, Expiry, Limit, Networks, PortLimit, PortProtocol, Protocol, Rule, Target, WindowsPath }` are the values under test.

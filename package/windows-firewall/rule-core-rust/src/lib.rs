@@ -391,8 +391,7 @@ pub use answer_replacement::{
 ///     `FileFingerprint` is a file's byte length and SHA-256 digest;
 ///     `fingerprint_bytes` and `fingerprint_file` compute it from bytes or a path.
 /// Why:
-///     The console and the raised part compare the service program by its bytes
-///     through these names at the crate root.
+///     The console and the raised part compare the service program by its bytes through these names at the crate root.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -406,8 +405,8 @@ pub use file_fingerprint::{
 /// What:
 ///     `INSTALL_LAYOUT_MARKER_FILE` names the marker file,
 ///     its two text constants say setup finished or a take-over is under way,
-///     and `InstallMarker`, `classify_install_marker` and `install_marker_leads_to_plan`
-///     read a found marker back.
+///     and `InstallMarker`,
+///     `classify_install_marker` and `install_marker_leads_to_plan` read a found marker back.
 /// Why:
 ///     Setup writes the marker and every command that starts after it reads
 ///     the same file name and text from the crate root.
@@ -514,8 +513,7 @@ pub use takeover_ending::{
 ///     `TakeoverProgressState` tracks the running take-over,
 ///     and `parse_takeover_progress_line` reads one line of text into them.
 /// Why:
-///     The console and the raised part read every service progress line
-///     through these names at the crate root.
+///     The console and the raised part read every service progress line through these names at the crate root.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -530,8 +528,7 @@ pub use takeover_progress::{
 ///     `follows_update` says whether a stored program rule follows a file
 ///     that moved to a new version folder under the same valid signer.
 /// Why:
-///     Callers ask the update question from the crate root
-///     without naming the update-following module.
+///     Callers ask the update question from the crate root without naming the update-following module.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -539,11 +536,9 @@ pub use takeover_progress::{
 /// ```
 pub use update_following::follows_update;
 /// What:
-///     `WindowsPath` is one Windows path stored as text whose equality and hash
-///     ignore letter case.
+///     `WindowsPath` is one Windows path stored as text whose equality and hash ignore letter case.
 /// Why:
-///     Callers build and compare paths from the crate root
-///     without naming the path module.
+///     Callers build and compare paths from the crate root without naming the path module.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

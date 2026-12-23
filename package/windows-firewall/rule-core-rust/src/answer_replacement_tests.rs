@@ -1,8 +1,16 @@
 //! Controls for putting a new answer into the stored rules,
 //! in place of the answer already there for the same thing.
 
-/// Everything in the file under test,
-/// its private names included.
+/// What:
+///     `super::*` is the `answer_replacement` module under test:
+///     `put_answer` and its private `is_hidden_by_ending` helper.
+/// Why:
+///     The controls call the replacement and hiding functions directly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as answerReplacement from './answer_replacement.ts';
+/// ```
 use super::*;
 /// What:
 ///     `crate::rule::{ Action, Expiry, Limit, PortLimit, PortProtocol, Rule, Target }` are the
@@ -24,9 +32,10 @@ use crate::rule::{
     Target,
 };
 /// What:
-///     `crate::windows_path::WindowsPath` is the crate's case-insensitive Windows path text.
+///     `crate::windows_path::WindowsPath` is one Windows path stored as text whose equality ignores letter case.
 /// Why:
-///     Program and folder targets compare paths without regard to letter case.
+///     Program and folder targets in these tests compare paths without regard to letter case,
+///     as they do in the stored rules.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

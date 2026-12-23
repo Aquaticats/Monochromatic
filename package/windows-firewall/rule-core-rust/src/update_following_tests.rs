@@ -1,12 +1,22 @@
 //! Controls for following a signed program to a new version folder.
 
-/// Everything in the file under test,
-/// its private names included.
+/// What:
+///     `super::*` is the `update_following` module under test:
+///     `follows_update` and its private path-comparison helpers.
+/// Why:
+///     The controls call the update question and its version-path comparison directly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as updateFollowing from './update_following.ts';
+/// ```
 use super::*;
 /// What:
-///     `crate::WindowsPath` is the crate's case-insensitive Windows path text.
+///     `crate::WindowsPath` is the crate root's re-export of `windows_path::WindowsPath`,
+///     one Windows path stored as text whose equality ignores letter case.
 /// Why:
-///     The tests build old and new program paths as Windows text.
+///     The tests build old and new program paths as Windows text
+///     and compare them without regard to letter case.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

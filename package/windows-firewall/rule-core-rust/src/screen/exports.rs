@@ -136,11 +136,9 @@ pub use super::layout::{
     SpanKind,
 };
 /// What:
-///     `super::left_alone` builders for the rules and folders left untouched after take-over
-///     re-exported here.
+///     `super::left_alone` builders for the rules and folders left untouched after take-over re-exported here.
 /// Why:
-///     The rules list and `wfwc rules` show the left-alone group and its hidden count
-///     through the `screen` module.
+///     The rules list and `wfwc rules` show the left-alone group and its hidden count through the `screen` module.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -332,8 +330,7 @@ pub use super::setup_screens::{
 ///     `super::stopped` builders for stopped programs,
 ///     lookup problems and the number the person typed re-exported here.
 /// Why:
-///     The stopped list and every lookup refusal reach the `screen` module
-///     instead of naming files that hold lines.
+///     The stopped list and every lookup refusal reach the `screen` module instead of naming files that hold lines.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -491,11 +488,9 @@ pub use super::text::{
 /// ```
 pub use super::undo_confirmation::undo_confirmation_screen;
 /// What:
-///     `super::uninstall_screens` removal screen builders and their count values
-///     re-exported here.
+///     `super::uninstall_screens` removal screen builders and their count values re-exported here.
 /// Why:
-///     The uninstall command reads the counts and the screen builders
-///     through the `screen` module.
+///     The uninstall command reads the counts and the screen builders through the `screen` module.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

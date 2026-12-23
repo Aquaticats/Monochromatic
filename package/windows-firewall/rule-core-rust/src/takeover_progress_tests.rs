@@ -1,5 +1,16 @@
 //! Controls for reading one JSON progress line of the take-over.
 
+/// What:
+///     `crate::takeover_progress` holds `TakeoverProgressLine` and the parser
+///     `parse_takeover_progress_line` for one JSON progress line.
+/// Why:
+///     The controls read valid,
+///     unknown-word and broken progress lines through the parser.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TakeoverProgressLine, parseTakeoverProgressLine } from './takeover_progress.ts';
+/// ```
 use crate::takeover_progress::{
     TakeoverProgressLine,
     parse_takeover_progress_line,

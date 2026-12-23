@@ -1,8 +1,34 @@
 //! Controls for how the first stopped and rules rows wrap at three widths.
 
-/// Builders and fixture parsers shared by the screen test files.
+/// What:
+///     `super::fixture_support` holds the shared test builders:
+///     `program_rule`,
+///     `folder_rule`,
+///     `rule_entry`,
+///     `program_match`,
+///     `stopped_entry` and `NOW`.
+/// Why:
+///     The width control builds the first stopped and rules rows
+///     and renders them at three widths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NOW, folderRule, programMatch, programRule, ruleEntry, stoppedEntry } from './fixture_support.ts';
+/// ```
 use super::fixture_support::*;
-/// Everything visible through the screen module.
+/// What:
+///     `super::*` is the `screen` module:
+///     its `Screen`,
+///     `RenderOptions`,
+///     `StoppedList`,
+///     `RulesList` values and the `stopped_list_screen` / `rules_list_screen` builders under control.
+/// Why:
+///     The control renders those two real screens through the same module a command uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as screen from './screen.ts';
+/// ```
 use super::*;
 
 /// Returns the whole first numbered row block,

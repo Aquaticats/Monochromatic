@@ -2,13 +2,26 @@
 //! its targets and limits,
 //! and the rules that ended.
 
-/// Everything in the file under test,
-/// its private names included.
+/// What:
+///     `super::*` is the `rule` module under test:
+///     `Rule`,
+///     `Action`,
+///     `Target`,
+///     `Limit`,
+///     `Expiry` and `remove_ended`.
+/// Why:
+///     The controls build and filter stored rules with the module's own names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as rule from './rule.ts';
+/// ```
 use super::*;
 /// What:
-///     `crate::WindowsPath` is the crate's case-insensitive Windows path text.
+///     `crate::WindowsPath` is the crate root's re-export of `windows_path::WindowsPath`,
+///     one Windows path stored as text whose equality ignores letter case.
 /// Why:
-///     The tests build paths for program and folder targets.
+///     The tests build program and folder target paths as Windows paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

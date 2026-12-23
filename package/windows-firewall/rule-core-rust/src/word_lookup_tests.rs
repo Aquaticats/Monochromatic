@@ -1,18 +1,28 @@
 //! Controls for finding which program file or folder one typed word means,
 //! using the owner's names measured on 2026-12-22.
 
-/// Everything in the file under test,
-/// its private names included.
-use super::*;
 /// What:
-///     `crate::windows_path::WindowsPath` is the crate's case-insensitive Windows path text.
+///     `super::*` is the `word_lookup` module under test:
+///     `resolve_word` and its private candidate-ordering helpers.
 /// Why:
-///     The tests build source paths,
-///     existing paths and expected results with Windows paths.
+///     The controls call the resolver directly with measured program names and paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { WindowsPath } from '../windows_path.ts';
+/// import * as wordLookup from './word_lookup.ts';
+/// ```
+use super::*;
+/// What:
+///     `crate::WindowsPath` is the crate root's re-export of `windows_path::WindowsPath`,
+///     one Windows path stored as text whose equality ignores letter case.
+/// Why:
+///     The tests build source paths,
+///     existing paths and expected results with Windows paths
+///     that the resolver compares without regard to letter case.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WindowsPath } from '../index.ts';
 /// ```
 use crate::WindowsPath;
 

@@ -32,8 +32,7 @@ use crate::rule::Action;
 /// ```
 use crate::screen::Screen;
 /// What:
-///     `crate::screen::layout::Line` is one logical screen line and `Span` one styled text run
-///     inside it.
+///     `crate::screen::layout::Line` is one logical screen line and `Span` one styled text run inside it.
 /// Why:
 ///     A deletion screen is lines of spans,
 ///     and a full program or folder path stays whole as an unbreakable `Span`.
@@ -87,8 +86,8 @@ use crate::screen::text::format_plural;
 /// ```
 use crate::screen::values::OwnAnswerDeletion;
 /// What:
-///     `crate::windows_path::WindowsPath` is one Windows path stored as text whose equality ignores
-///     letter case, where a plain `String` would treat `C:\Games` and `c:\games` as different.
+///     `crate::windows_path::WindowsPath` is one Windows path stored as text whose equality ignores letter case,
+///     where a plain `String` would treat `C:\Games` and `c:\games` as different.
 /// Why:
 ///     Program and folder answers carry the full Windows path the person chose,
 ///     and the deletion screen shows it through `as_str` without copying.

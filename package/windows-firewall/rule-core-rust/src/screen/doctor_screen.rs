@@ -51,8 +51,8 @@ use crate::screen::layout::{
 use crate::screen::text::sanitize_external;
 
 /// What:
-///     `RESULT_WIDTH` is the fixed column width of the result words
-///     `fine`, `trouble` and `not checked` before the check name begins.
+///     `RESULT_WIDTH` is the fixed column width of the result words `fine`,
+///     `trouble` and `not checked` before the check name begins.
 /// Why:
 ///     The longest result word `not checked` fills the column,
 ///     so every check name starts at the same column.

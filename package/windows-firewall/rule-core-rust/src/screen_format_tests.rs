@@ -3,9 +3,38 @@
 //! non-ASCII names,
 //! hostile names and colour.
 
-/// Builders and fixture parsers shared by the screen test files.
+/// What:
+///     `super::fixture_support` holds the shared test builders:
+///     `path`,
+///     `program_match`,
+///     `stopped_entry`,
+///     `rendered` and `NOW`.
+/// Why:
+///     These controls check speech,
+///     wrapping at three widths,
+///     non-ASCII names,
+///     hostile names and colour on built screens.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NOW, path, programMatch, rendered, stoppedEntry } from './fixture_support.ts';
+/// ```
 use super::fixture_support::*;
-/// Everything visible through the screen module.
+/// What:
+///     `super::*` is the `screen` module:
+///     its `Screen`,
+///     `Line`,
+///     `Span` and `RenderOptions`
+///     plus the speech helpers (`formatCount`,
+///     `displayWidth`) and screens under control.
+/// Why:
+///     The controls render real screens through the same module a command uses
+///     and read the speech helpers from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as screen from './screen.ts';
+/// ```
 use super::*;
 
 /// Counts and times use grammatical singular and plural speech.

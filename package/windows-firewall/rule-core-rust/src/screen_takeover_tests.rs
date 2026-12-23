@@ -1,8 +1,33 @@
 //! Controls for taking the place of an older wfwc.
 
-/// Builders and fixture parsers shared by the screen test files.
+/// What:
+///     `super::fixture_support` holds the shared test builders and fixture parsers:
+///     `assert_screen_matches_section`,
+///     `path` and `rendered`.
+/// Why:
+///     These controls build the take-over offer and side screens
+///     and compare their whole rendered text with further-screens fixture sections.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { assertScreenMatchesSection, path, rendered } from './fixture_support.ts';
+/// ```
 use super::fixture_support::*;
-/// Everything visible through the screen module.
+/// What:
+///     `super::*` is the `screen` module:
+///     its `OlderTakeover`,
+///     `SetupPlan`,
+///     `SetupStep` and `Screen` values and the take-over offer,
+///     refusal and outcome builders under control.
+/// Why:
+///     The controls call `takeover_offer_screen`,
+///     `takeover_refusal_screen`,
+///     `takeover_failed_screen` and the rest through the same module a command uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as screen from './screen.ts';
+/// ```
 use super::*;
 
 fn sample_offer() -> OlderTakeover {
