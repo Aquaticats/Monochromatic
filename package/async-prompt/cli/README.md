@@ -113,6 +113,9 @@ and put the program into a folder on your `PATH`:
   the `.zip` whose name holds `windows`,
   with the program `async-prompt.exe`.
   It needs no Microsoft Visual C++ Redistributable.
+  The hook needs PowerShell 7 or newer:
+  in Windows PowerShell 5.1, which Windows ships,
+  it leaves your prompt as it was and says so.
   The ARM64 program is built and starts,
   but its PowerShell hook is not tested on ARM64.
 
