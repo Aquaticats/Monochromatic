@@ -151,18 +151,21 @@ pub fn offer_takeover(
     // `current_state` is read again after putting the older version back.
     let mut current_state: SetupState = state.clone();
     loop {
-        // `match` turns a failed plan read into the plain failed screen.
-        let plan = match env.takeover_plan() {
-            Ok(value) => value,
+        // `offer` uses the plan when readable and the marker-only half-done offer otherwise.
+        let offer: OlderTakeover = match env.takeover_plan() {
+            Ok(plan) => to_older_takeover(&plan),
             Err(message) => {
-                let screen: Screen = takeover_failed_screen(message.as_str());
-                show_screen(env, &screen);
-                return SetupOffer::Exit {
-                    code: 1,
-                };
+                if current_state.marker_taking_over {
+                    crate::takeover_plan::takeover_plan_without_numbers()
+                } else {
+                    let screen: Screen = takeover_failed_screen(message.as_str());
+                    show_screen(env, &screen);
+                    return SetupOffer::Exit {
+                        code: 1,
+                    };
+                }
             }
         };
-        let offer: OlderTakeover = to_older_takeover(&plan);
         if !offer.problems.is_empty() {
             let screen: Screen = takeover_refusal_screen(&offer);
             show_screen(env, &screen);
@@ -228,7 +231,9 @@ pub fn offer_takeover(
             }
             let steps: Vec<SetupStep> = steps_without_firewall(setup_plan.steps.as_slice());
             let result: SetupOffer = perform_and_report(env, steps.as_slice());
-            if result == SetupOffer::Continue && offer.rolling_back {
+            if result == SetupOffer::ContinueAfterPutBack
+                && (offer.rolling_back || offer.plan_unknown)
+            {
                 current_state = env.inspect_setup().unwrap_or(current_state);
                 continue;
             }
@@ -247,7 +252,8 @@ pub fn offer_takeover(
         }
         let steps: Vec<SetupStep> = steps_after_firewall_question(env, setup_plan.steps.as_slice());
         let result: SetupOffer = perform_and_report(env, steps.as_slice());
-        if result == SetupOffer::Continue && offer.rolling_back {
+        if result == SetupOffer::ContinueAfterPutBack && (offer.rolling_back || offer.plan_unknown)
+        {
             current_state = env.inspect_setup().unwrap_or(current_state);
             continue;
         }

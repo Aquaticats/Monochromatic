@@ -70,11 +70,10 @@ use crate::setup_run::{
 /// import { MARKER_FILE, MARKER_TEXT, folderPath, pathHasFolder, runServiceCommand } from './setup.ts';
 /// ```
 use crate::win::setup::{
-    MARKER_FILE,
-    MARKER_TEXT,
     folder_path,
     path_has_folder,
     run_service_command,
+    write_setup_marker,
 };
 /// What:
 ///     `crate::win::setup_holds::what_holds_now` looks at what is in place on this PC.
@@ -141,6 +140,8 @@ pub fn perform_setup_steps(
     let mut service_was_running: bool = probe_before.running;
     let mut restart_after_copy: bool = false;
     let mut firewall_switch: Option<wfwc_windows_access::FirewallSwitchOutcome> = None;
+    // `done_plan` keeps the real take-over plan when the console offered without one.
+    let mut done_plan: Option<wfwc_rule_core::screen::OlderTakeover> = None;
     // `Vec<usize>` is a growable list of unsigned index values, one per finished step.
     let mut done: Vec<usize> = Vec::new();
     // What:     `|step: &ScreenSetupStep| return ...` is a closure, the same as a TS arrow
@@ -214,7 +215,12 @@ pub fn perform_setup_steps(
     if steps.is_empty() {
         // Nothing to do still ends with a look, which finds no decisions to bring back.
         return what_holds_now(None, 0)
-            .map(SetupRunResult::Holds)
+            .map(|holds| {
+                return SetupRunResult::Holds {
+                    holds,
+                    done_plan: None,
+                };
+            })
             .map_err(SetupRunFailure::Message);
     }
     // `if let Err(error) = ...` runs only when creating the folder failed.
@@ -243,13 +249,20 @@ pub fn perform_setup_steps(
         {
             // `run_takeover` checks the program and plan again and runs the service takeover or put-back.
             match run_takeover(plan, service_fingerprint, progress) {
-                Ok(Some(older)) => {
+                Ok(crate::setup_run::TakeoverStepOutcome::PutBack {
+                    older,
+                }) => {
                     // `SetupRunResult::PutBack` carries the looked-up older state back to the console.
                     return Ok(SetupRunResult::PutBack {
                         older,
                     });
                 }
-                Ok(None) => {}
+                Ok(crate::setup_run::TakeoverStepOutcome::Continued {
+                    plan: learned_plan,
+                }) => {
+                    // `learned_plan` carries the real plan when the offer could not read its numbers.
+                    done_plan = learned_plan;
+                }
                 Err(takeover_failure) => {
                     // `SetupRunFailure::Takeover` hands the take-over ending to the console.
                     return Err(SetupRunFailure::Takeover(takeover_failure));
@@ -307,9 +320,7 @@ pub fn perform_setup_steps(
                         folder.join("wfwc-popup.exe").as_path(),
                     )?;
                     setup_system::set_folder_permissions(folder.as_path())?;
-                    std::fs::write(folder.join(MARKER_FILE), MARKER_TEXT).map_err(|error| {
-                        return format!("cannot write the setup marker: {error}");
-                    })?;
+                    write_setup_marker(folder.as_path())?;
                     return Ok(());
                 })();
                 // `restart_after_copy` restarts even after a failed copy so a working wfwc stays running.
@@ -409,6 +420,11 @@ pub fn perform_setup_steps(
     }
     let adopted: usize = crate::win::kept_answers::adopt_kept_answers();
     return what_holds_now(firewall_switch, adopted)
-        .map(SetupRunResult::Holds)
+        .map(|holds| {
+            return SetupRunResult::Holds {
+                holds,
+                done_plan,
+            };
+        })
         .map_err(SetupRunFailure::Message);
 }

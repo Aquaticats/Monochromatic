@@ -182,7 +182,16 @@ pub fn perform_environment_setup(
         // `match` maps the direct setup result into the outcome kinds.
         let outcome: SetupOutcome =
             match crate::win::setup_execution::run_setup_with_heartbeat(steps, &mut paint) {
-                Ok(crate::setup_run::SetupRunResult::Holds(holds)) => SetupOutcome::Done(holds),
+                Ok(crate::setup_run::SetupRunResult::Holds {
+                    holds,
+                    done_plan,
+                }) => match done_plan {
+                    Some(plan) => SetupOutcome::TakeoverDone {
+                        holds,
+                        plan,
+                    },
+                    None => SetupOutcome::Done(holds),
+                },
                 Ok(crate::setup_run::SetupRunResult::PutBack {
                     older,
                 }) => SetupOutcome::TakeoverPutBack {
@@ -220,9 +229,19 @@ pub fn perform_raised_setup(
             crate::confirmed_check::ElevatedResult::Setup {
                 holds,
                 error,
+                done_plan,
                 ..
             } => match holds {
-                Some(value) => (SetupOutcome::Done(value), Some(started)),
+                Some(value) => (
+                    match done_plan {
+                        Some(plan) => SetupOutcome::TakeoverDone {
+                            holds: value,
+                            plan,
+                        },
+                        None => SetupOutcome::Done(value),
+                    },
+                    Some(started),
+                ),
                 None => {
                     stop(started);
                     let message: String = error.unwrap_or_else(|| {

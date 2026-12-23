@@ -169,7 +169,7 @@ use crate::win::takeover_rules::print_rule_progress;
 use wfwc_rule_core::{
     TakeoverEnding,
     TakeoverFailureReason,
-    format_takeover_ending_line_with_details,
+    format_takeover_ending_line_with_direction,
 };
 
 /// What:
@@ -269,7 +269,16 @@ impl ProgressReporter {
         ending: TakeoverEnding,
         old_service_was_running: Option<bool>,
     ) {
-        self.ending_with_details(ending, old_service_was_running, None);
+        // `direction` is put-back for a rollback ending and forward for a done ending.
+        let direction: Option<bool> = match ending {
+            TakeoverEnding::RolledBack => Some(true),
+            TakeoverEnding::Done
+            | TakeoverEnding::Declined
+            | TakeoverEnding::PlanChanged
+            | TakeoverEnding::Failed
+            | TakeoverEnding::RollbackFailed => Some(false),
+        };
+        self.ending_with_details(ending, old_service_was_running, None, None, direction);
     }
 
     /// What:
@@ -288,14 +297,18 @@ impl ProgressReporter {
         ending: TakeoverEnding,
         old_service_was_running: Option<bool>,
         reason: Option<&TakeoverFailureReason>,
+        going_back_reason: Option<&TakeoverFailureReason>,
+        putting_back: Option<bool>,
     ) {
         if self.json {
             println!(
                 "{}",
-                format_takeover_ending_line_with_details(
+                format_takeover_ending_line_with_direction(
                     ending,
                     old_service_was_running,
-                    reason.cloned()
+                    reason.cloned(),
+                    going_back_reason.cloned(),
+                    putting_back
                 )
             );
         }
@@ -497,7 +510,13 @@ pub(crate) fn takeover_apply_command(arguments: &[String]) -> Result<(), String>
     let decided: TakeoverOutcome = match outcome {
         Ok(value) => value,
         Err(failure) => {
-            reporter.ending_with_details(failure.ending, None, Some(&failure.reason));
+            reporter.ending_with_details(
+                failure.ending,
+                None,
+                Some(&failure.reason),
+                failure.going_back_reason.as_deref(),
+                Some(failure.putting_back),
+            );
             return Err(failure.message);
         }
     };
@@ -563,7 +582,13 @@ pub(crate) fn takeover_rollback_command(arguments: &[String]) -> Result<(), Stri
     let decided: TakeoverOutcome = match outcome {
         Ok(value) => value,
         Err(failure) => {
-            reporter.ending_with_details(failure.ending, None, Some(&failure.reason));
+            reporter.ending_with_details(
+                failure.ending,
+                None,
+                Some(&failure.reason),
+                failure.going_back_reason.as_deref(),
+                Some(failure.putting_back),
+            );
             return Err(failure.message);
         }
     };

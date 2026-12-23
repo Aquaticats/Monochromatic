@@ -127,6 +127,7 @@ use wfwc_rule_core::screen::WaitingProgram;
 /// import { SetupHolds, SetupStep, TakeoverFailureReport } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::screen::{
+    OlderTakeover,
     SetupHolds,
     SetupStep,
     TakeoverFailureReport,
@@ -433,6 +434,14 @@ pub enum SetupOutcome {
         /// What is true after setup ran.
         SetupHolds,
     ),
+    /// Setup ran,
+    /// including a take-over whose plan was learned after it finished.
+    TakeoverDone {
+        /// What is true after setup ran.
+        holds: SetupHolds,
+        /// The real plan the raised part read when the offer knew no numbers.
+        plan: OlderTakeover,
+    },
     /// Windows' permission window was answered No.
     PermissionDenied,
     /// A step failed before setup could report holds.

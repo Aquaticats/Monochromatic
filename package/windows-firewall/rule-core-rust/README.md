@@ -460,6 +460,7 @@ The answer and emphasis helpers are `Question::interpret`,
   `setup_step_progress_screen(step, position, total)`,
   `service_start_text(rolling_back, seconds, limit)`,
   `takeover_failure_phrase(what)`,
+  `takeover_failure_phrase_with_direction(what, putting_back)`,
   `takeover_safely_phrase()`,
   `takeover_done_screen(plan)`,
   `setup_still_working_screen()`,
@@ -480,8 +481,10 @@ The answer and emphasis helpers are `Question::interpret`,
 - `program_invocation(program, arguments_text)`:
   one started program as a typable command,
   quoted when its path contains spaces.
-- `TakeoverFailureReason` and `TakeoverFailureReport.reason`:
-  the structured why below `What failed`,
+- `TakeoverFailureReason`,
+  `TakeoverFailureReport.reason` and
+  `TakeoverFailureReport.going_back_reason`:
+  the structured why below `What failed` and a differing reason why putting back failed,
   naming an open file and its holders,
   a service start failure,
   a Windows shutdown,
@@ -498,6 +501,7 @@ The answer and emphasis helpers are `Question::interpret`,
   `format_takeover_ending_line`,
   `format_takeover_ending_line_with_state`,
   `format_takeover_ending_line_with_details`,
+  `format_takeover_ending_line_with_reasons`,
   `TakeoverEndingDetails`,
   `parse_takeover_ending_details` and
   `parse_takeover_ending_line`:

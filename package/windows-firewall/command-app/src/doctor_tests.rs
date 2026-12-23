@@ -198,6 +198,7 @@ fn doctor_service_fine_trouble_and_unknown() {
     let mut not_installed = healthy();
     not_installed.setup_state = Ok(crate::setup_plan::SetupState {
         service_installed: false,
+        marker_taking_over: false,
         ..crate::setup_plan::SetupState::default()
     });
     let (code, output) = run_words(&mut not_installed, &["doctor"]);
@@ -216,6 +217,7 @@ fn doctor_service_fine_trouble_and_unknown() {
         service_running: false,
         recording: true,
         on_path: true,
+        marker_taking_over: false,
         ..crate::setup_plan::SetupState::default()
     });
     let (code2, output2) = run_words(&mut stopped, &["doctor"]);
@@ -270,6 +272,7 @@ fn doctor_programs_folder_fine_trouble_and_unknown() {
         programs_present: false,
         recording: true,
         on_path: true,
+        marker_taking_over: false,
         ..crate::setup_plan::SetupState::default()
     });
     let (code2, output2) = run_words(&mut missing, &["doctor"]);
@@ -293,6 +296,7 @@ fn doctor_recording_fine_trouble_and_unknown() {
         service_running: true,
         recording: false,
         on_path: true,
+        marker_taking_over: false,
         ..crate::setup_plan::SetupState::default()
     });
     let (code, output) = run_words(&mut off, &["doctor"]);
@@ -320,6 +324,7 @@ fn doctor_recording_trusts_service_when_audit_read_fails() {
         service_running: true,
         recording: false,
         on_path: true,
+        marker_taking_over: false,
         ..crate::setup_plan::SetupState::default()
     });
     let (code, output) = run_words(&mut env, &["doctor"]);
@@ -336,6 +341,7 @@ fn doctor_recording_not_checked_when_service_is_stopped_and_audit_unreadable() {
         service_running: false,
         recording: false,
         on_path: true,
+        marker_taking_over: false,
         ..crate::setup_plan::SetupState::default()
     });
     env.service_state_answer = ReadAnswer::NoAnswer;
@@ -357,6 +363,7 @@ fn doctor_path_fine_trouble_and_unknown() {
         service_running: true,
         recording: true,
         on_path: false,
+        marker_taking_over: false,
         ..crate::setup_plan::SetupState::default()
     });
     let (code, output) = run_words(&mut off, &["doctor"]);
@@ -562,6 +569,8 @@ fn setup_to_doctor_finds_none_of_the_missing_items() {
         firewall_off: true,
         firewall_kept_off_by_policy: false,
         install_entry_present: true,
+
+        marker_taking_over: false,
     });
     let (code, _output) = run_words(&mut env, &["doctor"]);
     assert_eq!(code, 1);
@@ -576,6 +585,7 @@ fn doctor_says_once_when_checks_need_the_service() {
         service_running: false,
         recording: true,
         on_path: true,
+        marker_taking_over: false,
         ..crate::setup_plan::SetupState::default()
     });
     env.service_state_answer = ReadAnswer::NoAnswer;

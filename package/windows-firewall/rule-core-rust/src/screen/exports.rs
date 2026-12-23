@@ -466,7 +466,11 @@ pub use super::takeover_ending_screens::{
 /// ```ts
 /// export { takeoverFailurePhrase } from './takeover_failure_phrase.ts';
 /// ```
-pub use super::takeover_failure_phrase::takeover_failure_phrase;
+pub use super::takeover_failure_phrase::{
+    takeover_failure_phrase,
+    takeover_failure_phrase_with_direction,
+    takeover_other_build_phrase,
+};
 /// What:
 ///     `super::takeover_offer::takeover_duration_phrase` and `takeover_offer_screen`
 ///     say how long a take-over takes and ask the one offer question.

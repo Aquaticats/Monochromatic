@@ -508,6 +508,8 @@ fn elevated_takeover_needs_its_plan_and_checked_service_resources() {
         programs: 1856,
         old_rules: 2009,
         rules_kept: 153,
+
+        plan_unknown: false,
     };
     let fingerprint = FileFingerprint {
         length: 10,
@@ -590,12 +592,15 @@ fn elevated_takeover_needs_its_plan_and_checked_service_resources() {
     let failed = ElevatedResult::Setup {
         holds: None,
         error: None,
+        done_plan: None,
         takeover: Some(TakeoverResult::Failed {
             report: TakeoverFailureReport {
                 detail: "moving your rules".to_string(),
                 reason: None,
                 going_back_failed: false,
                 older: wfwc_rule_core::screen::OlderVersionState::RunningAgain,
+
+                going_back_reason: None,
             },
         }),
     };
@@ -648,6 +653,8 @@ fn offer_for_mismatch() -> OlderTakeover {
         programs: 1856,
         old_rules: 2009,
         rules_kept: 153,
+
+        plan_unknown: false,
     };
 }
 
@@ -744,6 +751,8 @@ fn elevated_put_back_step_matches_its_plan_field() {
         programs: 1856,
         old_rules: 2009,
         rules_kept: 153,
+
+        plan_unknown: false,
     };
     let fingerprint = FileFingerprint {
         length: 10,

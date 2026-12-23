@@ -59,6 +59,7 @@ use serde::{
 /// import { SetupHolds, SetupStep, TakeoverResult, UninstallSummary } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::screen::{
+    OlderTakeover,
     SetupHolds,
     SetupStep,
     TakeoverResult,
@@ -186,6 +187,9 @@ pub enum ElevatedResult {
         /// when the steps included taking over an older wfwc.
         #[serde(default)]
         takeover: Option<TakeoverResult>,
+        /// The real plan read after a take-over that the offer knew no numbers for.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        done_plan: Option<OlderTakeover>,
     },
     /// What removal reported:
     /// what stayed and what went,
