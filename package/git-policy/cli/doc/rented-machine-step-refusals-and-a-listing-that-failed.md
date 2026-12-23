@@ -313,8 +313,10 @@ and on the scripted program runner in
 `package/git-policy/cli.container-tests/tests/remote_machine_reference_cases/remote_machine_reference_support.rs`
 (whose stand-in answers both `mvm` and the recipe's `node`).
 
-Each case runs its subject in a child whose `PATH` holds the stand-ins first and whose environment names no session place of this account,
-because the subject starts `mvm` itself and neither `PATH` nor the environment may be changed in the test's own process.
+Each Rust case replays its subject in process through the scripted program runner in
+`package/git-policy/cli.container-tests/tests/remote_machine_reference_cases/remote_machine_reference_support.rs`
+or the request closure in `guest_script_cases/step_command.rs`,
+so no test changes `PATH` or the environment of its own process.
 
 Added cases:
 
