@@ -174,6 +174,9 @@ pub struct TheSlotRemoval<'a> {
     /// The arm a removal carrying two forces hands its holders to.
     pub forced_arm:
         &'a dyn crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
+    /// The cleanup of the comparison clone an interrupted proof left behind,
+    /// called under the slot's claim before the removal unmounts or destroys anything.
+    pub(crate) compare_clone_cleanup: &'a dyn Fn(&Path, &str) -> Result<(), String>,
 }
 
 /// What:
@@ -275,6 +278,7 @@ impl crate::extra_working_folders_for_one_project::copying_ignored_files_around_
             crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::the_removals_cancelling(),
             self.request.force,
             self.request.forced_arm,
+            self.request.compare_clone_cleanup,
         );
     }
 }

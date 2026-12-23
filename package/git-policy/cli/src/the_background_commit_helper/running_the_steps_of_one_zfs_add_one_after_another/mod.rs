@@ -29,6 +29,9 @@
 //!   the destruction plan a compare clone carries before its unmount request.
 //! - `add_proof_origin_tree_walk.rs`:
 //!   walking both trees for the fresh-copy comparison.
+//! - `add_proof_unanswered.rs`:
+//!   the record that a tree proof got no answer from the root handler,
+//!   and the shortcut that keeps the tree at once from it.
 //! - `add_proof_kept_path.rs`:
 //!   the one path that kept a tree and the shortcut that keeps it again.
 //! - `add_proof_unmounted_clone.rs`:
@@ -83,6 +86,9 @@
 //!   removing the compare clone and clearing its plan,
 //!   claim,
 //!   slot and record.
+//! - `add_proof_compare_clone_removal_cleanup.rs`:
+//!   the cleanup one whole removal asks for,
+//!   over the same compare-clone cleanup.
 //! - `add_proof_fresh_clone_cleanup.rs`:
 //!   setting up the private recovery slot.
 //! - `add_proof_fresh_clone_cleanup_outcome.rs`:
@@ -198,8 +204,15 @@ pub(crate) mod add_proof_compare_clone_cleanup_operations;
 /// slot and record.
 pub(crate) mod add_proof_compare_clone_cleanup;
 
+/// The cleanup one whole removal asks for,
+/// over the same compare-clone cleanup.
+pub(crate) mod add_proof_compare_clone_removal_cleanup;
+
 /// Walking both trees for the fresh-copy comparison.
 pub(crate) mod add_proof_origin_tree_walk;
+
+/// The record that a tree proof got no answer from the root handler.
+pub(crate) mod add_proof_unanswered;
 
 /// The one path that kept a tree.
 pub(crate) mod add_proof_kept_path;

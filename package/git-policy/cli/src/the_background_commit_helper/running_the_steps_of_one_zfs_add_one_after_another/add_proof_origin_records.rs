@@ -15,6 +15,7 @@
 //! ```
 
 use super::add_proof_tree_entry::entry_facts_beneath;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::left_out_changes_name;
 use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_own_manifest;
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::{
     MANIFEST_FILE_NAME,
@@ -36,9 +37,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-
-/// The suffix of the record of left-out paths.
-pub(crate) const LEFT_OUT_CHANGES_SUFFIX: &str = ".left-out-changes";
 
 /// The format word both change records carry.
 pub(crate) const CHANGES_FORMAT: &str = "v2";
@@ -82,11 +80,6 @@ pub(crate) struct LeftOutChanges {
     pub(crate) claude: RecordedTrashFolder,
     /// The `.claude/cli-git-trash` folder as the leave-out left it.
     pub(crate) trash_parent: RecordedTrashFolder,
-}
-
-/// The record name of one slot's left-out paths.
-pub(crate) fn left_out_changes_name(slot: &str) -> String {
-    return format!("{slot}{LEFT_OUT_CHANGES_SUFFIX}");
 }
 
 /// Write the left-out record after the leave-out finished its trash.

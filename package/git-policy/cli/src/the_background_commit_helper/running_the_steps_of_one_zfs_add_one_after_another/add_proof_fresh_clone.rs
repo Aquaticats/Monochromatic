@@ -31,6 +31,11 @@ use super::add_proof_kept_path::{
     publish_kept_path,
     remove_kept_path,
 };
+use super::add_proof_unanswered::{
+    publish_unanswered_proof,
+    receipts_for_this_thread,
+    unanswered_proof_line,
+};
 use super::add_proof_origin_changes::{
     compare_and_keep_path,
 };
@@ -143,6 +148,29 @@ fn hold_after_the_comparison() -> Result<(), String> {
     return stops.hold(HOLD_AFTER_THE_COMPARISON_STEP);
 }
 
+/// Wait for the second clone's mount,
+/// recording that the proof ended with no answer from the root handler when the wait runs out.
+fn wait_for_the_compare_clone_mount(
+    temp_path: &Path,
+    temp_clone: &str,
+    clone_root: &Path,
+    home: &Path,
+    slot: &str,
+    record: &BindingRecord,
+) -> Result<(), String> {
+    if wait_for_the_mount(temp_path, temp_clone, no_mount_notice).is_err() {
+        let _written: Result<(), String> =
+            publish_unanswered_proof(home, slot, record, &receipts_for_this_thread());
+        return Err(unanswered_proof_line(
+            slot,
+            clone_root,
+            record.clone_dataset.as_str(),
+            record.origin_snapshot.as_str(),
+        ));
+    }
+    return Ok(());
+}
+
 /// Mount the second clone and compare both trees.
 fn mount_and_compare(
     device: &OpenedDevice,
@@ -160,7 +188,14 @@ fn mount_and_compare(
         Err(refusal) => return Err(refusal.message()),
     };
     device.request_the_mount(temp_clone, &mount_nonce)?;
-    wait_for_the_mount(temp_path, temp_clone, no_mount_notice)?;
+    wait_for_the_compare_clone_mount(
+        temp_path,
+        temp_clone,
+        clone_root,
+        home,
+        slot,
+        record,
+    )?;
     let mut kept: Option<super::add_proof_kept_path::KeptPathFact> = None;
     return match compare_and_keep_path(clone_root, temp_path, home, slot, &record.nonce, &mut kept)
     {
@@ -242,27 +277,16 @@ pub(crate) fn the_clone_holds_only_the_adds_changes_with_cleanup<C: CleansUpTheC
         Some(parent) => parent.to_path_buf(),
         None => return Err(String::from("the clone root has no worktrees parent")),
     };
-    if !compare_always {
-        clear_the_compare_clone_before_the_kept_tree_shortcut(
-            cleanup,
-            common_dir,
-            home,
-            slot,
-            record,
-            clone_root,
-            worktrees_parent.as_path(),
-            device,
-        )?;
-    } else {
-        cleanup.clear_the_compare_clone(
-            common_dir,
-            home,
-            slot,
-            record,
-            worktrees_parent.as_path(),
-            device,
-        )?;
-    }
+    clear_the_compare_clone_before_the_kept_tree_shortcut(
+        cleanup,
+        common_dir,
+        home,
+        slot,
+        record,
+        clone_root,
+        worktrees_parent.as_path(),
+        device,
+    )?;
     let writes: WritesAfterTheComparison =
         WritesAfterTheComparison::watch_every_folder(clone_root)?;
     if !compare_always {

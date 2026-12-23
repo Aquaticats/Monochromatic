@@ -11,12 +11,14 @@
 //! keepTheAddsTree(commonDir, homePath, slot, record, slotPath, device);
 //! ```
 
+use super::add_proof_compare_clone_cleanup::TheLiveCompareCloneCleanup;
 use super::add_proof_fresh_clone::{
     TheFillsProof,
     fill_proof_for_settle,
     proof_names_the_adds_origin,
     the_clone_holds_only_the_adds_changes,
 };
+use super::add_proof_fresh_clone_cleanup_outcome::clear_the_compare_clone_before_the_kept_tree_shortcut;
 use super::add_proof_tree::{
     digest_for_rollback,
     the_tree_is_kept_line,
@@ -182,19 +184,37 @@ pub(super) fn keep_the_adds_tree(
                 common_dir, home_path, slot, record, slot_path, device, &fills,
             )
         } else {
-            let mut steps = UnmountedAddProof {
+            let worktrees_parent: &Path = match slot_path.parent() {
+                Some(parent) => parent,
+                None => return Err(String::from("the clone root has no worktrees parent")),
+            };
+            match clear_the_compare_clone_before_the_kept_tree_shortcut(
+                &TheLiveCompareCloneCleanup,
                 common_dir,
                 home_path,
                 slot,
                 record,
                 slot_path,
+                worktrees_parent,
                 device,
-                fills: &fills,
-                writes: None,
-            };
-            match prove_an_unmounted_clone(&mut steps) {
-                Ok(()) => Ok(steps.writes.take()),
+            ) {
                 Err(reason) => Err(reason),
+                Ok(()) => {
+                    let mut steps = UnmountedAddProof {
+                        common_dir,
+                        home_path,
+                        slot,
+                        record,
+                        slot_path,
+                        device,
+                        fills: &fills,
+                        writes: None,
+                    };
+                    match prove_an_unmounted_clone(&mut steps) {
+                        Ok(()) => Ok(steps.writes.take()),
+                        Err(reason) => Err(reason),
+                    }
+                }
             }
         };
     return match proved {

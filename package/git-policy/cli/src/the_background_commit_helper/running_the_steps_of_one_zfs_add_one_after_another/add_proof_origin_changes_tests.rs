@@ -15,12 +15,12 @@ use super::super::add_proof_origin_compare_entries::{
 use super::super::add_proof_kept_path::kept_path_still_differs;
 use super::super::add_proof_origin_folder_entries::folder_and_everything_below;
 use super::super::add_proof_origin_records::{
-    left_out_changes_name,
     publish_left_out_changes,
     read_left_out_changes,
 };
-use super::super::add_proof_origin_restore_records::{
-    read_restore_changes,
+use super::super::add_proof_origin_restore_records::read_restore_changes;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::{
+    left_out_changes_name,
     restore_changes_name,
 };
 use super::super::add_proof_origin_tree_walk::{

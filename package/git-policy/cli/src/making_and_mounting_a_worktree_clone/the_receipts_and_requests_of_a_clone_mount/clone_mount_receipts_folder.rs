@@ -53,6 +53,8 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
     RootDirectoryRefusal,
     make_and_prove,
 };
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::entry_names;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::instant_of_iso;
 use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{
@@ -66,7 +68,10 @@ use std::sync::atomic::{
 
 /// The read of one dataset's receipt,
 /// behind the directory already proved.
-use self::clone_mount_receipts_folder_read::read_a_receipt;
+use self::clone_mount_receipts_folder_read::{
+    open_the_directory,
+    read_a_receipt,
+};
 
 /// The suffix of the sibling a receipt is staged under before its rename.
 /// It is never a receipt and never read as one.
@@ -308,6 +313,45 @@ impl ReceiptsFolder {
         dataset: DatasetGuid,
     ) -> Result<Option<CloneMountReceipt>, ReceiptsRefusal> {
         return read_a_receipt(self.directory.as_path(), self.owner, dataset);
+    }
+
+    /// What:
+    ///  The latest answer time of any receipt in this folder,
+    ///  in milliseconds since the Unix epoch.
+    /// Why:
+    ///  A wrapper can read the root-owned receipts without root,
+    ///  and a newer answer than the one an unanswered-proof record saw
+    ///  shows the handler works again.
+    ///  An absent or unreadable folder or receipt is no trace of an answer.
+    pub(crate) fn latest_receipt_millis(&self) -> Option<u64> {
+        let opened: std::fs::File = open_the_directory(self.directory.as_path(), self.owner).ok()?;
+        let names: Vec<std::ffi::OsString> = entry_names(&opened).ok()?;
+        let mut latest: Option<u64> = None;
+        for name in names {
+            let Some(text) = name.to_str() else {
+                continue;
+            };
+            let Ok(dataset) = DatasetGuid::parse(text) else {
+                continue;
+            };
+            let Ok(Some(receipt)) = self.read(dataset) else {
+                continue;
+            };
+            let Some(instant) = instant_of_iso(receipt.time.as_str()) else {
+                continue;
+            };
+            let Ok(age) = instant.duration_since(std::time::UNIX_EPOCH) else {
+                continue;
+            };
+            let Ok(millis) = u64::try_from(age.as_millis()) else {
+                continue;
+            };
+            latest = Some(match latest {
+                Some(seen) => seen.max(millis),
+                None => millis,
+            });
+        }
+        return latest;
     }
 }
 
