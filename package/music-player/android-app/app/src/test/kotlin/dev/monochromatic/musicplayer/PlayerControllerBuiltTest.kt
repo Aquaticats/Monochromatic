@@ -78,11 +78,12 @@ class PlayerControllerBuiltTest {
         val controller = PlayerController(FakeAudioEngine())
         controller.openLibrary(library())
         val before = controller.urisSnapshot()
-        /** The published state before the unchanged rescan. */
-        val stateBefore = controller.uiState
+        /** Count of session saves the unchanged rescan asked for, which a refresh makes. */
+        var persists: Int = 0
+        controller.onPersist = { persists += 1 }
         controller.reconcileFromScan(library())
         assertTrue("the same list object stays installed", before === controller.urisSnapshot())
-        assertTrue("an unchanged rescan publishes no new state", stateBefore === controller.uiState)
+        assertEquals("an unchanged rescan publishes nothing and saves nothing", 0, persists)
         controller.reconcileFromScan(library().drop(1))
         assertEquals(3, controller.uiState.queueSize)
         assertFalse(before === controller.urisSnapshot())

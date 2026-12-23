@@ -94,6 +94,7 @@ class LoadingNoticeWiringTest {
         composeTestRule.mainClock.autoAdvance = false
         showScreen()
         composeTestRule.mainClock.advanceTimeBy(SHORT_LOAD_MS)
+        assertFalse("no loading notice shows while the index answer is on its way", loadingNoticeNodes() > 0)
         composeTestRule.runOnIdle {
             controller.openLibrary(listOf(Track(uri = "content://invented/a", displayPath = "Alpha/Track 01.mp3")))
         }
