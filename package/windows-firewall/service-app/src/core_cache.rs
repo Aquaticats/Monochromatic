@@ -133,18 +133,12 @@ impl ServiceCore {
     ) -> Option<String> {
         for entry in &self.data.present {
             if entry.path == *path {
-                return entry
-                    .signer
-                    .company()
-                    .map(|company| return company.to_string());
+                return signature_company_text(&entry.signer);
             }
         }
         for entry in &self.data.signature_cache {
             if entry.path == *path {
-                return entry
-                    .signer
-                    .company()
-                    .map(|company| return company.to_string());
+                return signature_company_text(&entry.signer);
             }
         }
         return None;
@@ -269,4 +263,18 @@ impl ServiceCore {
     ) {
         self.data.recording = on;
     }
+}
+
+/// What:
+///     `signature_company_text` returns a signature's company text when signed.
+/// Why:
+///     Both present-file and cached entries report their signer as owned text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function signatureCompanyText(signature: Signature): string | undefined
+/// ```
+fn signature_company_text(signature: &Signature) -> Option<String> {
+    let company: &str = signature.company()?;
+    return Some(company.to_string());
 }

@@ -55,17 +55,14 @@ pub(crate) fn changed_reply(
     plan: &FirewallPlan,
     made_at_unix_seconds: i64,
 ) -> Reply {
-    let conflicts: Vec<RuleConflictNotice> = plan
-        .conflicts
-        .iter()
-        .map(|conflict| {
-            return RuleConflictNotice {
-                program: conflict.file.clone(),
-                block: conflict.block.clone(),
-                allow: conflict.allow.clone(),
-            };
-        })
-        .collect();
+    let mut conflicts: Vec<RuleConflictNotice> = Vec::new();
+    for conflict in plan.conflicts.iter() {
+        conflicts.push(RuleConflictNotice {
+            program: conflict.file.clone(),
+            block: conflict.block.clone(),
+            allow: conflict.allow.clone(),
+        });
+    }
     return Reply::Changed {
         undo_remaining_seconds: UNDO_WINDOW_SECONDS as u64,
         undo_made_at_unix_seconds: made_at_unix_seconds,

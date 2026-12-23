@@ -266,7 +266,10 @@ fn scope_keys_are_exact(scope: &Value) -> bool {
     let Some(object) = scope.as_object() else {
         return false;
     };
-    let Some(kind) = object.get("kind").and_then(|value| return value.as_str()) else {
+    let Some(kind_value) = object.get("kind") else {
+        return false;
+    };
+    let Some(kind) = kind_value.as_str() else {
         return false;
     };
     return match kind {
@@ -298,8 +301,10 @@ pub fn parse_answer_line(line: &str) -> Result<PopupAnswer, String> {
     if trimmed.is_empty() {
         return Err("the answer is empty".to_string());
     }
-    let value: Value = serde_json::from_str(trimmed)
-        .map_err(|error| return format!("invalid answer JSON: {error}"))?;
+    let value: Value = match serde_json::from_str(trimmed) {
+        Ok(value) => value,
+        Err(error) => return Err(format!("invalid answer JSON: {error}")),
+    };
     let Some(object) = value.as_object() else {
         return Err("the answer is not a JSON object".to_string());
     };
@@ -309,8 +314,10 @@ pub fn parse_answer_line(line: &str) -> Result<PopupAnswer, String> {
     if !scope_keys_are_exact(&object["scope"]) {
         return Err("the answer scope has missing or unknown fields".to_string());
     }
-    let answer: PopupAnswer = serde_json::from_value(value)
-        .map_err(|error| return format!("invalid answer fields: {error}"))?;
+    let answer: PopupAnswer = match serde_json::from_value(value) {
+        Ok(answer) => answer,
+        Err(error) => return Err(format!("invalid answer fields: {error}")),
+    };
     if answer.answered_by == AnsweredBy::Countdown && answer.decision != PopupDecision::Block {
         return Err("the countdown only answers with block".to_string());
     }

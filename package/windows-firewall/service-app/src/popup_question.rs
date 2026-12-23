@@ -211,8 +211,10 @@ pub fn build_question(
 /// function toJsonLine(question: PopupQuestion): string { return JSON.stringify(question) + '\n'; }
 /// ```
 pub fn to_json_line(question: &PopupQuestion) -> Result<String, String> {
-    let mut text: String =
-        serde_json::to_string(question).map_err(|error| return error.to_string())?;
+    let mut text: String = match serde_json::to_string(question) {
+        Ok(text) => text,
+        Err(error) => return Err(error.to_string()),
+    };
     text.push('\n');
     return Ok(text);
 }
