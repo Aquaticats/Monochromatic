@@ -56,7 +56,10 @@ fn spells_a_backend(text: &str) -> bool {
         || text.contains("MVM_BACKEND");
 }
 
-/// Read one production source file.
+/// Read the code of one production source file,
+/// without the lines that are only a comment.
+/// A description may name a backend to explain the code;
+/// only code that spells one is what this guard is for.
 fn read_source(relative: &str) -> String {
     // Resolve the file under this crate's manifest folder.
     // Why: The test never depends on the process's current directory.
@@ -66,8 +69,20 @@ fn read_source(relative: &str) -> String {
     // readFileSync(join(import.meta.dirname, '..', relative), 'utf8');
     // ```
     let path: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join(relative);
-    return fs::read_to_string(path.as_path())
+    let text: String = fs::read_to_string(path.as_path())
         .unwrap_or_else(|_| panic!("source file {relative} is readable"));
+    // Keep every line that does not begin with `//`,
+    // which covers `///` and `//!` as well.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return text.split('\n').filter((line) => !line.trimStart().startsWith('//')).join('\n');
+    // ```
+    return text
+        .lines()
+        .filter(|line| return !line.trim_start().starts_with("//"))
+        .collect::<Vec<&str>>()
+        .join("\n");
 }
 
 /// The production propagation sources take their backend from the shared record and never spell one.
