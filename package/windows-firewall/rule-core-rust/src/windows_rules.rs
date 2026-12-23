@@ -50,13 +50,17 @@ use crate::answer_replacement::is_hidden_by_ending;
 /// ```
 use crate::precedence::answers_for_file;
 /// What:
-///     `crate::rule::{ ... }` are the stored answer values used by the desired rules.
+///     `crate::rule::{ Action, Direction, Limit, Networks, PortProtocol, Protocol, Rule, Target }`
+///     are the stored answer values the desired rules are built from.
 /// Why:
-///     Compute and reconcile match stored rules against present files.
+///     The desired Windows rules carry the winning rule's action,
+///     direction,
+///     protocol and limits,
+///     so `compute_windows_rules` reads each stored rule through them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Action, Direction, Limit, Networks, PortProtocol, Protocol, Rule, Target } from './rule';
+/// import { Action, Direction, Limit, Networks, PortProtocol, Protocol, Rule, Target } from './rule.ts';
 /// ```
 use crate::rule::{
     Action,
@@ -69,22 +73,13 @@ use crate::rule::{
     Target,
 };
 /// What:
-///     `crate::rule::{ Action, Direction, Limit, Networks, PortProtocol, Protocol, Rule, Target }`
-///     are the stored rule pieces and the Windows-level values they become.
+///     `crate::signature::Signature` is the three-case signature state used by present files:
+///     unchecked,
+///     unsigned or signed with a company.
 /// Why:
-///     The desired Windows rules carry the winning rule's action,
-///     direction,
-///     protocol and limits.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Action, Direction, Limit, Networks, PortProtocol, Protocol, Rule, Target } from './rule.ts';
-/// ```
-/// What:
-///     `crate::signature::Signature` is the three-case signature state used by present files.
-/// Why:
-///     Present files distinguish unchecked,
-///     unsigned and signed files.
+///     `PresentFile` stores one `Signature`,
+///     so this module re-exports the type
+///     and callers build present files with it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
