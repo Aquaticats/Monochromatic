@@ -53,15 +53,27 @@ A trusted folder is left alone at every later install.
 - Removes answers whose time passed,
   also after sleep,
   and whose BootId is another start.
-- Scans each folder answer once when given,
+- Searches each decided folder once when it is decided on,
   then watches it.
-  A folder notice only names a place to look;
-  a full check of each watched folder runs now and then,
-  one folder at a time.
+  A notice about a program,
+  or about a folder that appeared,
+  leads to a look at that place and nowhere else;
+  notices about other files end at the watcher.
+  A folder watched for a single program is not searched:
+  only the program's own path and the folders of its other versions are looked at.
+- Checks every watched folder in full now and then,
+  one at a time,
+  because Windows can lose notices.
+  Full checks rest a hundred times as long as they took,
+  and at least five minutes (`REST_FOR_EACH_SECOND_OF_SEARCHING` and `FULL_FOLDER_CHECK_SECONDS` in `data.rs`),
+  so they use at most one percent of one processor core.
+  A folder where Windows says that it lost notices,
+  or that was not watched for a while,
+  rests for its own time only.
+  A stopped program in a decided folder that has no rule yet is looked at after its first try.
   A folder on a missing drive keeps its rules,
   an unreadable subfolder is named and keeps what was known below it,
-  and its watch is armed again when the drive returns.
-  A watcher error or lost notices queues every folder for a check.
+  and it is watched and checked again when the drive returns.
 - Follows program updates across version folders when the valid signer is the same,
   and treats a file checked and unsigned differently from one not checked.
 - Reads a file signature only where an answer depends on it and remembers it by path,

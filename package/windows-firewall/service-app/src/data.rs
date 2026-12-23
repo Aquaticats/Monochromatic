@@ -112,11 +112,11 @@ pub const UNDO_ASKED_MAX_AGE_SECONDS: i64 = 300;
 /// ```
 pub const UNDO_RECORD_LIFETIME_SECONDS: i64 = UNDO_WINDOW_SECONDS + UNDO_ASKED_MAX_AGE_SECONDS;
 /// What:
-///     `FULL_FOLDER_CHECK_SECONDS` is the gap between full checks of one watched folder.
+///     `FULL_FOLDER_CHECK_SECONDS` is the shortest gap between two full checks of one watched folder.
 ///     `i64` matches Unix seconds.
 /// Why:
 ///     Design G names a five-minute check,
-///     so a dropped Windows folder notice delays a new program by minutes,
+///     so a notice that Windows dropped delays a new program by minutes,
 ///     not forever.
 ///
 /// In TS you'd write (pseudocode):
@@ -124,6 +124,18 @@ pub const UNDO_RECORD_LIFETIME_SECONDS: i64 = UNDO_WINDOW_SECONDS + UNDO_ASKED_M
 /// const FULL_FOLDER_CHECK_SECONDS = 300;
 /// ```
 pub const FULL_FOLDER_CHECK_SECONDS: i64 = 300;
+/// What:
+///     `REST_FOR_EACH_SECOND_OF_SEARCHING` is how long the full checks rest for the time they took.
+/// Why:
+///     On a PC with large folders all full checks together take long,
+///     and every five minutes they would keep a part of the processor busy for good.
+///     With a hundred seconds of rest for each second they use at most one percent of one core.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const REST_FOR_EACH_SECOND_OF_SEARCHING = 100;
+/// ```
+pub const REST_FOR_EACH_SECOND_OF_SEARCHING: u64 = 100;
 
 /// What:
 ///     `UndoEarlier` records what a stored-answer edit brings back about its program or folder.
@@ -359,6 +371,9 @@ pub struct FolderCheckTime {
     /// When its last full check finished,
     /// in Unix seconds.
     pub checked_at_unix_seconds: i64,
+    /// How long that check took in milliseconds.
+    #[serde(default)]
+    pub took_milliseconds: u64,
 }
 
 /// What:

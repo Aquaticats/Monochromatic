@@ -21,17 +21,30 @@
 use std::time::Duration;
 
 /// What:
-///     `crate::paths::watch_roots_for_rule` lists the roots one program rule watches.
+///     `crate::folder_checks::{ FolderCheck, FolderFindings }` are one look at a watched folder and its result.
 /// Why:
-///     A scanned root updates program present files only when a program rule watches it.
+///     The result comes back from another thread and goes into the state here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { watchRootsForRule } from '../paths';
+/// import { FolderCheck, FolderFindings } from '../folder_checks.ts';
+/// ```
+use crate::folder_checks::{
+    FolderCheck,
+    FolderFindings,
+};
+/// What:
+///     `crate::paths::{ WatchedFolder, watched_folders }` list the folders that the decisions need watched.
+/// Why:
+///     A new decision can need another folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WatchedFolder, watchedFolders } from '../paths.ts';
 /// ```
 use crate::paths::{
-    all_watch_roots,
-    watch_roots_for_rule,
+    WatchedFolder,
+    watched_folders,
 };
 /// What:
 ///     `crate::refusals::RefusalOutcome` says whether a refusal was hidden,
@@ -97,18 +110,16 @@ use crate::win::runtime_files;
 /// ```
 use crate::win::watch;
 /// What:
-///     `wfwc_rule_core::{ PresentFile, Target, WindowsPath }` are the scanned file row,
-///     answer target and path.
+///     `wfwc_rule_core::{ PresentFile, WindowsPath }` are a program that is there and a path.
 /// Why:
-///     Folder scans compare present files and decide whether a root has a folder or program watch.
+///     The programs before and after a look are compared.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { PresentFile, Target, WindowsPath } from 'wfwc-rule-core';
+/// import { PresentFile, WindowsPath } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::{
     PresentFile,
-    Target,
     WindowsPath,
 };
 /// What:
@@ -188,22 +199,23 @@ const RECENT_REFUSAL_LIMIT: usize = 1000;
 /// waiter and notification methods of `Runtime`.
 impl Runtime {
     /// What:
-    ///     `apply_folder_scan_done` applies one finished worker scan to the core and reports rule changes.
+    ///     `apply_folder_check_done` puts the findings of one look into the state
+    ///     and says whether other programs are there now.
     /// Why:
-    ///     A missing folder keeps its rules,
-    ///     while a found change updates program answers and folder contents.
+    ///     Only then the Windows rules have to change.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// applyFolderScanDone(folder: WindowsPath, result: Result, signatureCache: SignatureCacheEntry[], now: number): boolean
+    /// applyFolderCheckDone(check: FolderCheck, result: FolderFindings | Error, signatureCache: SignatureCacheEntry[], now: number): boolean
     /// ```
-    pub(crate) fn apply_folder_scan_done(
+    pub(crate) fn apply_folder_check_done(
         &mut self,
-        folder: &WindowsPath,
-        result: Result<(Vec<PresentFile>, Vec<WindowsPath>), String>,
+        check: &FolderCheck,
+        result: Result<FolderFindings, String>,
         signature_cache: Vec<crate::data::SignatureCacheEntry>,
         now: i64,
     ) -> bool {
+        let folder: &WindowsPath = &check.root;
         for entry in signature_cache {
             let known: bool = self.core.data.signature_cache.iter().any(|existing| {
                 return existing.path == entry.path
@@ -215,8 +227,8 @@ impl Runtime {
             }
         }
         let before: Vec<PresentFile> = self.core.data.present.clone();
-        let (files, unreadable): (Vec<PresentFile>, Vec<WindowsPath>) = match result {
-            Ok(value) => value,
+        let findings: FolderFindings = match result {
+            Ok(findings) => findings,
             Err(error) => {
                 let key: String = format!("folder:{}", folder.as_str());
                 let message: String = format!("cannot check folder {}: {error}", folder.as_str());
@@ -225,41 +237,11 @@ impl Runtime {
                 return false;
             }
         };
-        let folder_key: String = format!("folder:{}", folder.as_str());
-        if unreadable.is_empty() {
-            self.report_trouble(folder_key.as_str(), None);
-        } else {
-            let parts: Vec<&str> = unreadable.iter().map(|part| return part.as_str()).collect();
-            let message: String = format!(
-                "cannot read parts of folder {}: {}; their known rules stay",
-                folder.as_str(),
-                parts.join(", ")
-            );
-            self.report_trouble(folder_key.as_str(), Some(message.as_str()));
+        // A look at some places says nothing about the rest of the folder.
+        if check.is_full() {
+            self.report_unreadable_parts(folder, findings.unreadable.as_slice());
         }
-        let folder_answer: bool = self.core.data.rules.iter().any(|rule| {
-            return matches!(&rule.target, Target::Folder { path } if path == folder);
-        });
-        let program_watch: bool = self.core.data.rules.iter().any(|rule| {
-            return matches!(&rule.target, Target::Program { .. })
-                && watch_roots_for_rule(rule).contains(folder);
-        });
-        if folder_answer {
-            self.core.note_new_programs(folder, files.as_slice());
-            self.core
-                .apply_folder_scan_parts(folder, files.as_slice(), unreadable.as_slice(), now);
-        }
-        if program_watch {
-            self.core.apply_program_watch_scan_keeping(
-                folder,
-                files.as_slice(),
-                unreadable.as_slice(),
-                now,
-            );
-        }
-        if !folder_answer && !program_watch {
-            self.core.record_folder_checked(folder, now);
-        }
+        self.core.apply_folder_check(check, &findings, now);
         let changed: bool =
             !present_files_same(before.as_slice(), self.core.data.present.as_slice());
         if changed {
@@ -269,21 +251,36 @@ impl Runtime {
     }
 
     /// What:
-    ///     `rescan_all_folders` queues a notice check for every watched root.
+    ///     `report_unreadable_parts` writes into the event log which parts of a folder could not be read,
+    ///     once,
+    ///     and once more when all of it can be read again.
     /// Why:
-    ///     When the watcher reports an error or lost notices,
-    ///     every folder is checked again.
+    ///     New programs in these parts get no rule,
+    ///     and only an administrator can change that.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// rescanAllFolders(): void
+    /// reportUnreadableParts(folder: WindowsPath, unreadable: WindowsPath[]): void
     /// ```
-    pub(crate) fn rescan_all_folders(&mut self) {
-        let roots: Vec<WindowsPath> = all_watch_roots(self.core.data.rules.as_slice());
-        for root in roots {
-            self.core.note_folder_notice(&root);
+    fn report_unreadable_parts(
+        &mut self,
+        folder: &WindowsPath,
+        unreadable: &[WindowsPath],
+    ) {
+        let key: String = format!("folder:{}", folder.as_str());
+        if unreadable.is_empty() {
+            self.report_trouble(key.as_str(), None);
+            return;
         }
+        let parts: Vec<&str> = unreadable.iter().map(|part| return part.as_str()).collect();
+        let message: String = format!(
+            "cannot read parts of folder {}: {}; their known rules stay",
+            folder.as_str(),
+            parts.join(", ")
+        );
+        self.report_trouble(key.as_str(), Some(message.as_str()));
     }
+
     /// What:
     ///     `handle_refusals` reads present signs,
     ///     records each refusal and wakes a waiting pop-up reader.
@@ -316,6 +313,8 @@ impl Runtime {
             self.report_trouble("firewall-state", Some(message.as_str()));
         }
         for connection in &connections {
+            self.core
+                .note_refused_program(&WindowsPath::new(connection.program.as_str()));
             if let Some(present) =
                 runtime_files::refusal_present_file(&mut self.core, connection.program.as_str())
                 && self.core.update_present_file(present)
@@ -379,19 +378,26 @@ impl Runtime {
     /// ensureWatcher(): void
     /// ```
     pub fn ensure_watcher(&mut self) {
-        let roots: Vec<String> = all_watch_roots(self.core.data.rules.as_slice())
-            .into_iter()
-            .map(|root| return root.as_str().to_string())
-            .collect();
-        if let Some(watcher) = &self.watcher
-            && watcher.roots() == roots.as_slice()
-        {
+        let folders: Vec<WatchedFolder> = watched_folders(self.core.data.rules.as_slice());
+        let watched_before: &[WatchedFolder] = match &self.watcher {
+            Some(watcher) => watcher.folders(),
+            None => &[],
+        };
+        if self.watcher.is_some() && watched_before == folders.as_slice() {
             return;
         }
-        match watch::create_folder_watcher(roots.as_slice(), self.sender.clone()) {
+        // Nobody saw what changed in a folder before its watch began.
+        let watched_newly: Vec<WindowsPath> = folders
+            .iter()
+            .filter(|folder| return !watched_before.contains(folder))
+            .map(|folder| return folder.path.clone())
+            .collect();
+        match watch::create_folder_watcher(folders, self.sender.clone()) {
+            // The new watcher works already when this drops the old one, so no change slips through.
             Ok(watcher) => self.watcher = Some(watcher),
             Err(error) => eventlog::error(&error),
         }
+        self.core.note_unseen_changes(watched_newly.as_slice());
     }
     /// What:
     ///     `save_state_now` writes the owned state atomically and applies the system-and-admin file ACL.
@@ -432,21 +438,7 @@ impl Runtime {
             if !self.core.notice_checks.is_empty() {
                 next_folder = Some(now);
             } else {
-                let roots = crate::paths::all_watch_roots(self.core.data.rules.as_slice());
-                for root in roots {
-                    let checked = crate::folders::check_time_for(
-                        self.core.data.last_folder_checks.as_slice(),
-                        &root,
-                    );
-                    let due: i64 = match checked {
-                        Some(at) => at.saturating_add(crate::data::FULL_FOLDER_CHECK_SECONDS),
-                        None => now,
-                    };
-                    next_folder = Some(match next_folder {
-                        Some(old) => old.min(due),
-                        None => due,
-                    });
-                }
+                next_folder = self.core.next_full_check().map(|(_, due_at)| return due_at);
             }
         }
         let next_reconcile: i64 = if self.last_reconcile_unix == 0 {

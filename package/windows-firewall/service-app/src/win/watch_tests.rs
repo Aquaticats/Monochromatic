@@ -1,0 +1,184 @@
+//! What Windows reports about real folders.
+
+/// What:
+///     `super::*` brings the watcher and its events.
+/// Why:
+///     The tests change folders and read the hints.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as watch from './watch.ts';
+/// ```
+use super::*;
+/// What:
+///     `std::path::PathBuf` is an owned path.
+/// Why:
+///     Each test has a folder of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // A string; paths have no type of their own.
+/// ```
+use std::path::PathBuf;
+/// What:
+///     `std::sync::mpsc::Receiver` is the reading end of the event queue.
+/// Why:
+///     The tests stand where the runtime reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `port.on('message')` of a worker.
+/// ```
+use std::sync::mpsc::Receiver;
+/// What:
+///     `std::time::Duration` is a length of time.
+/// Why:
+///     A hint that never comes must end the test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // A number of milliseconds.
+/// ```
+use std::time::Duration;
+
+/// How long a test waits for a hint before it fails.
+const LONGEST_WAIT: Duration = Duration::from_secs(20);
+
+/// Makes a fresh folder and watches it.
+fn watched(
+    label: &str,
+    with_subfolders: bool,
+) -> (PathBuf, FolderWatcher, Receiver<RuntimeEvent>) {
+    let folder: PathBuf = PathBuf::from(format!(
+        r"C:\wfwc-folder-tests\watch-{label}-{}",
+        std::process::id()
+    ));
+    std::fs::create_dir_all(folder.join("below")).expect("the folder is made");
+    let (sender, receiver) = std::sync::mpsc::channel();
+    let watcher: FolderWatcher = create_folder_watcher(
+        vec![WatchedFolder {
+            path: WindowsPath::new(folder.to_str().expect("the path is text")),
+            with_subfolders,
+        }],
+        sender,
+    )
+    .expect("the watcher starts");
+    assert!(!watcher.has_missing());
+    return (folder, watcher, receiver);
+}
+
+/// Reads hints until one names the file `last`,
+/// and returns the names of all places on the way.
+fn names_until(
+    receiver: &Receiver<RuntimeEvent>,
+    last: &str,
+) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    loop {
+        let hint: RuntimeEvent = receiver.recv_timeout(LONGEST_WAIT).expect("a hint arrives");
+        if let RuntimeEvent::FolderNotice {
+            path,
+        } = hint
+        {
+            let name: String = WindowsPath::new(path.as_str())
+                .file_name()
+                .unwrap_or_default()
+                .to_string();
+            let is_last: bool = name == last;
+            if !names.contains(&name) {
+                names.push(name);
+            }
+            if is_last {
+                return names;
+            }
+        }
+    }
+}
+
+/// A new program and a folder that is moved here are reported,
+/// and the many other files are not.
+#[test]
+fn programs_and_moved_folders_are_reported_and_other_files_are_not() {
+    let (folder, watcher, receiver) = watched("deep", true);
+    let elsewhere: PathBuf = folder.with_extension("elsewhere");
+    std::fs::create_dir_all(elsewhere.as_path()).expect("the other folder is made");
+    std::fs::write(elsewhere.join("inner.exe"), "MZ").expect("a program is written");
+    std::fs::write(folder.join("log.txt"), "text").expect("a text is written");
+    std::fs::write(folder.join("below").join("new.exe"), "MZ").expect("a program is written");
+    std::fs::rename(elsewhere.as_path(), folder.join("moved")).expect("the folder is moved");
+    std::fs::write(folder.join("last.exe"), "MZ").expect("a program is written");
+    let names: Vec<String> = names_until(&receiver, "last.exe");
+    drop(watcher);
+    std::fs::remove_dir_all(folder.as_path()).expect("the folder is removed");
+    assert_eq!(names, ["new.exe", "moved", "last.exe"]);
+}
+
+/// What happens below is not reported for a folder that is watched for one program in it.
+#[test]
+fn folders_below_are_left_out_when_nobody_needs_them() {
+    let (folder, watcher, receiver) = watched("flat", false);
+    std::fs::write(folder.join("below").join("new.exe"), "MZ").expect("a program is written");
+    std::fs::write(folder.join("last.exe"), "MZ").expect("a program is written");
+    let names: Vec<String> = names_until(&receiver, "last.exe");
+    drop(watcher);
+    std::fs::remove_dir_all(folder.as_path()).expect("the folder is removed");
+    assert_eq!(names, ["last.exe"]);
+}
+
+/// When the watched folder is deleted its watch is over,
+/// and it is watched again when it is back.
+#[test]
+fn a_deleted_folder_is_watched_again_when_it_is_back() {
+    let (folder, mut watcher, receiver) = watched("deleted", true);
+    std::fs::remove_dir_all(folder.as_path()).expect("the folder is removed");
+    loop {
+        let hint: RuntimeEvent = receiver.recv_timeout(LONGEST_WAIT).expect("a hint arrives");
+        if let RuntimeEvent::FolderWatchEnded {
+            folders,
+        } = hint
+        {
+            watcher.watch_ended(folders.as_slice());
+            break;
+        }
+    }
+    assert!(watcher.has_missing());
+    assert_eq!(watcher.watch_missing(), [], "the folder is still gone");
+    std::fs::create_dir_all(folder.as_path()).expect("the folder is made again");
+    assert_eq!(watcher.watch_missing().len(), 1);
+    std::fs::write(folder.join("last.exe"), "MZ").expect("a program is written");
+    assert_eq!(names_until(&receiver, "last.exe"), ["last.exe"]);
+    drop(watcher);
+    std::fs::remove_dir_all(folder.as_path()).expect("the folder is removed");
+}
+
+/// Lost notices name the folder they belong to,
+/// or every folder when the library does not know.
+#[test]
+fn lost_notices_name_their_folder() {
+    let folders: Vec<WatchedFolder> = [r"C:\One", r"C:\Two"]
+        .iter()
+        .map(|path| {
+            return WatchedFolder {
+                path: WindowsPath::new(path),
+                with_subfolders: true,
+            };
+        })
+        .collect();
+    let lost: Event = Event::new(EventKind::Other).set_flag(notify::event::Flag::Rescan);
+    for (event, expected) in [
+        (lost.clone().set_user_data(1), vec![r"C:\Two"]),
+        (lost, vec![r"C:\One", r"C:\Two"]),
+    ] {
+        let hints: Vec<RuntimeEvent> = runtime_events_for(Ok(event), folders.as_slice());
+        let [
+            RuntimeEvent::FolderNoticesLost {
+                folders: named,
+            },
+        ] = hints.as_slice()
+        else {
+            panic!("one hint about lost notices was expected");
+        };
+        let named_paths: Vec<&str> = named.iter().map(|path| return path.as_str()).collect();
+        assert_eq!(named_paths, expected);
+    }
+}

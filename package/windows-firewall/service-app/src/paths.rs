@@ -1,6 +1,6 @@
 //! What:
 //!     Folder paths the service watches for folder answers and program updates,
-//!     and how a folder notice points at a watch root.
+//!     and questions about where a path lies.
 //! Why:
 //!     Folders and the place where a program's version folders appear must be watched,
 //!     while a path that does not exist keeps its rules.
@@ -11,8 +11,22 @@
 //! export function versionRoots(path: WindowsPath): WindowsPath[]
 //! export function watchRootsForRule(rule: Rule): WindowsPath[]
 //! export function allWatchRoots(rules: Rule[]): WindowsPath[]
-//! export function rootCoveringPath(roots: WindowsPath[], path: WindowsPath): WindowsPath | undefined
+//! export function watchedFolders(rules: Rule[]): WatchedFolder[]
+//! export function openableFolder(folder: WindowsPath): string
+//! export function liesAtOrBelow(path: WindowsPath, places: Set<WindowsPath>): boolean
 //! ```
+
+/// What:
+///     `std::collections::HashSet` is a set without an order.
+///     Its sibling `BTreeSet` keeps one and compares paths many times for that.
+/// Why:
+///     Asking whether a path is among many has to be quick.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `new Set()`.
+/// ```
+use std::collections::HashSet;
 
 /// What:
 ///     `wfwc_rule_core::is_windows_itself` recognizes `System`,
@@ -135,7 +149,7 @@ fn is_plain_version(name: &str) -> bool {
 /// ```ts
 /// function isVersionFolder(name: string, underWindowsApps: boolean): boolean
 /// ```
-fn is_version_folder(
+pub(crate) fn is_version_folder(
     name: &str,
     under_windows_apps: bool,
 ) -> bool {
@@ -260,34 +274,107 @@ pub fn all_watch_roots(rules: &[Rule]) -> Vec<WindowsPath> {
 }
 
 /// What:
-///     `root_covering_path` returns the deepest watch root that contains `path` or equals it.
+///     `WatchedFolder` is a folder in which Windows reports changes to the service.
 /// Why:
-///     A Windows folder notice names a file or folder and only hints which watch root to check.
+///     For a single program without a version in its path only its own folder matters.
+///     Below `C:\Windows` something changes all the time,
+///     and none of it concerns a program that lies directly in it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function rootCoveringPath(roots: WindowsPath[], path: WindowsPath): WindowsPath | undefined
+/// type WatchedFolder = { path: WindowsPath; withSubfolders: boolean };
 /// ```
-pub fn root_covering_path(
-    roots: &[WindowsPath],
-    path: &WindowsPath,
-) -> Option<WindowsPath> {
-    // `Option<WindowsPath>` starts empty; the deepest matching root replaces it.
-    let mut best: Option<WindowsPath> = None;
-    let mut best_parts: usize = 0;
-    for root in roots {
-        let covers: bool = path == root || path.is_in_folder(root);
-        if !covers {
-            continue;
-        }
-        let parts: Vec<String> = path_segments(root.as_str());
-        if best.is_none() || parts.len() > best_parts {
-            // `Some(root.clone())` keeps an owned copy of the deepest covering root.
-            best = Some(root.clone());
-            best_parts = parts.len();
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct WatchedFolder {
+    /// The folder itself.
+    pub path: WindowsPath,
+    /// Whether changes in the folders below it are reported as well.
+    pub with_subfolders: bool,
+}
+
+/// What:
+///     `watched_folders` lists every folder to watch,
+///     in the order of `all_watch_roots`.
+///     A decided folder and a folder where new versions appear are watched with everything below them.
+/// Why:
+///     The watcher is made from this list,
+///     and made again when the list changes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function watchedFolders(rules: Rule[]): WatchedFolder[]
+/// ```
+pub fn watched_folders(rules: &[Rule]) -> Vec<WatchedFolder> {
+    let mut watched_deeply: HashSet<WindowsPath> = HashSet::new();
+    for rule in rules {
+        match &rule.target {
+            Target::Folder {
+                path,
+            } => {
+                watched_deeply.insert(path.clone());
+            }
+            Target::Program {
+                path,
+                ..
+            } => watched_deeply.extend(version_roots(path)),
+            Target::Port {
+                ..
+            } => {}
         }
     }
-    return best;
+    return all_watch_roots(rules)
+        .into_iter()
+        .map(|path| {
+            let with_subfolders: bool = watched_deeply.contains(&path);
+            return WatchedFolder {
+                path,
+                with_subfolders,
+            };
+        })
+        .collect();
+}
+
+/// What:
+///     `openable_folder` is the text that opens a folder.
+///     A bare drive such as `C:` gets its backslash.
+/// Why:
+///     Without the backslash Windows takes `C:` for the folder the service currently works in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function openableFolder(folder: WindowsPath): string
+/// ```
+pub fn openable_folder(folder: &WindowsPath) -> String {
+    if folder.as_str().ends_with(':') {
+        return format!("{}\\", folder.as_str());
+    }
+    return folder.as_str().to_string();
+}
+
+/// What:
+///     `lies_at_or_below` says whether `path` is one of `places` or lies in one of them.
+/// Why:
+///     Many places can be named at once,
+///     while an installer runs for example.
+///     Asking for the path and each folder around it stays quick then,
+///     and comparing with every place would not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function liesAtOrBelow(path: WindowsPath, places: Set<WindowsPath>): boolean
+/// ```
+pub fn lies_at_or_below(
+    path: &WindowsPath,
+    places: &HashSet<WindowsPath>,
+) -> bool {
+    let mut current: Option<WindowsPath> = Some(path.clone());
+    while let Some(place) = current {
+        if places.contains(&place) {
+            return true;
+        }
+        current = parent_folder(&place);
+    }
+    return false;
 }
 
 /// What:

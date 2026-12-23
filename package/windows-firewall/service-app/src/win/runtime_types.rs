@@ -74,25 +74,29 @@ pub enum RuntimeEvent {
         /// The observed change waiting for the runtime thread.
         change: Box<PendingChange>,
     },
-    /// A worker finished scanning one watched folder.
-    FolderScanDone {
-        /// The scanned folder root.
-        folder: wfwc_rule_core::WindowsPath,
-        /// The scan result or its error text.
-        result: Result<
-            (
-                Vec<wfwc_rule_core::PresentFile>,
-                Vec<wfwc_rule_core::WindowsPath>,
-            ),
-            String,
-        >,
+    /// A worker finished one look at a watched folder.
+    FolderCheckDone {
+        /// What was to be looked at.
+        check: crate::folder_checks::FolderCheck,
+        /// What was found,
+        /// or why the folder could not be read.
+        result: Result<crate::folder_checks::FolderFindings, String>,
         /// The signature cache rows the worker read.
         signature_cache: Vec<crate::data::SignatureCacheEntry>,
-        /// The Unix time the scan was started for.
+        /// The Unix time the look was started at.
         now_unix_seconds: i64,
     },
-    /// The folder watcher reported lost or failed notices and every folder should be checked.
-    FoldersRescan,
+    /// Windows had more changes in these folders than it could report.
+    FolderNoticesLost {
+        /// The watched folders this concerns.
+        folders: Vec<wfwc_rule_core::WindowsPath>,
+    },
+    /// These folders are not watched any more,
+    /// because they were deleted or their drive is gone.
+    FolderWatchEnded {
+        /// The watched folders this concerns.
+        folders: Vec<wfwc_rule_core::WindowsPath>,
+    },
     /// The service should look at its timers and answers now (power resume or clock change).
     Wake,
     /// The service is stopping.
