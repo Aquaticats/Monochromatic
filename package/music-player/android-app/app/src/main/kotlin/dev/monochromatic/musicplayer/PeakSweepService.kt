@@ -82,6 +82,8 @@ class PeakSweepService : Service() {
     override fun onCreate() {
         super.onCreate()
         ProcessStartCacheGate.needCache()
+        // The measuring service may be the first to need the chosen folder's levels; it returns at once.
+        MusicFolderProcessOwner.followRememberedFolder(this)
     }
 
     /** Bound clients are not supported; this service is start-only. */

@@ -661,7 +661,8 @@ object SafTreeSource {
             tracks = tracks.sortedWith { left, right -> compareByCodePoint(left.displayPath, right.displayPath) },
             files = files,
             complete = complete,
-        )
+        // The library in the chosen folder is told of every walk, whole or not.
+        ).also { walk -> ChosenFolderWalks.hand(treeUri, walk) }
     }
 
     // What:     `private fun childRowOf(...)` converts the current cursor row to a child record.

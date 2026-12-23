@@ -176,6 +176,9 @@ object LibraryRoot {
      */
     private const val KEY_TREE_URI: String = "tree_uri"
 
+    /** Key of the mark that a chosen folder was forgotten because its grant went. */
+    private const val KEY_CHOSEN_FOLDER_LOST: String = "chosen_folder_lost"
+
     // What:     `fun save(context: Context, treeUri: Uri) { ... }` declares a function named `save`
     //           that takes two parameters and returns nothing (no `: ReturnType` after the
     //           parentheses means the return type is `Unit`, Kotlin's "void"). `context: Context` is
@@ -219,7 +222,10 @@ object LibraryRoot {
         //   editor.putString(KEY_TREE_URI, treeUri.toString()); // toString() ~ String(treeUri)
         // });
         // ```
-        prefs(context).edit { putString(KEY_TREE_URI, treeUri.toString()) }
+        prefs(context).edit {
+            putString(KEY_TREE_URI, treeUri.toString())
+            remove(KEY_CHOSEN_FOLDER_LOST)
+        }
         // What:     `Log.i(ROOT_TAG, "saved library root $treeUri")` writes one INFO line to logcat.
         //           `ROOT_TAG` is the filter label. The second argument is a Kotlin STRING TEMPLATE:
         //           `"...$treeUri"` splices the value of `treeUri` into the string (Kotlin calls
@@ -448,7 +454,11 @@ object LibraryRoot {
         // ```ts
         // prefs(context).edit((editor) => { editor.remove(KEY_TREE_URI); });
         // ```
-        prefs(context).edit { remove(KEY_TREE_URI) }
+        // Forgetting happens only when the grant is gone, which is not the same as no folder ever chosen.
+        prefs(context).edit {
+            remove(KEY_TREE_URI)
+            putBoolean(KEY_CHOSEN_FOLDER_LOST, true)
+        }
     }
 
     // What:     `private fun prefs(context: Context) = context.getSharedPreferences(PREFS_NAME,
@@ -475,6 +485,9 @@ object LibraryRoot {
      * Defines prefs behavior for this music-player component; the TypeScript-oriented notes above explain its
      * call shape and effects.
      */
+    /** Whether a chosen folder was forgotten because its grant went, and none was chosen since. */
+    fun chosenFolderWasLost(context: Context): Boolean = prefs(context).getBoolean(KEY_CHOSEN_FOLDER_LOST, false)
+
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 }

@@ -131,7 +131,7 @@ private class Recorder : MusicFolderGains, MusicFolderWrites {
 
     override fun switched() = Unit
 
-    override fun failed(folder: String, report: MusicFolderWriteFailureReport, stillOpen: () -> Boolean) {
+    override fun failed(folder: String, report: MusicFolderWriteFailureReport) {
         calls.add("failed $folder ${report.errorCode}")
     }
 

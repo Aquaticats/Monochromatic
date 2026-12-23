@@ -65,8 +65,8 @@ internal interface MusicFolderWrites {
     /** Another folder, or none, is open now. */
     fun switched()
 
-    /** A write failed; [stillOpen] says whether this folder is still the open one. */
-    fun failed(folder: String, report: MusicFolderWriteFailureReport, stillOpen: () -> Boolean)
+    /** A write into the open folder failed. */
+    fun failed(folder: String, report: MusicFolderWriteFailureReport)
 
     /** Records were written without a failure. */
     fun worked(folder: String)
@@ -156,6 +156,11 @@ internal class MusicFolderOwner(
         return answer
     }
 
+    /** Runs [action] after every switch asked for before it. Returns at once. */
+    fun afterFollowing(action: () -> Unit) {
+        control.execute { action() }
+    }
+
     /** Switches to [folder] on the control thread. */
     private fun use(folder: String?) {
         /** Folder open before this switch. */
@@ -217,7 +222,7 @@ internal class MusicFolderOwner(
                     /** The failed write, when one failed. */
                     val failure: MusicFolderWriteFailureReport? = answer.failure
                     if (failure != null) {
-                        writes.failed(current.folder, failure) { synchronized(lock) { open === current } }
+                        writes.failed(current.folder, failure)
                     } else if (answer.recordsWritten > 0) {
                         writes.worked(current.folder)
                     }

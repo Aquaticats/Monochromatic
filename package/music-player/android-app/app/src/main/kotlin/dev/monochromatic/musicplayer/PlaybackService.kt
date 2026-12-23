@@ -559,9 +559,10 @@ class PlaybackService : MediaSessionService() {
      * of the list, the selection or the playing track, and remembers the difference for later index listings.
      *
      * @param treeUri granted folder tree URI to walk
-     * @param indexed tracks the media index listed when this walk started
+     * @param indexed tracks listed when this walk started
+     * @param fromIndex whether the media index listed them; only then is the difference to the walk remembered
      */
-    private fun startBackgroundWalk(treeUri: Uri, indexed: List<Track>) {
+    private fun startBackgroundWalk(treeUri: Uri, indexed: List<Track>, fromIndex: Boolean = true) {
         backgroundWalkJob?.cancel()
         walkFinishedForSelection = false
         // What:     `val folderChangesAtStart: Long = folderChangeCount` captures how many folder observer reports
@@ -624,11 +625,13 @@ class PlaybackService : MediaSessionService() {
                 // else { /* merge, add overlay, forget gate, register merged */ }
                 // ```
                 if (walk.complete) {
-                    FolderIndexWalkOverlay.record(
-                        folderKey = treeUri.toString(),
-                        indexed = indexed,
-                        walked = walk.tracks,
-                    )
+                    if (fromIndex) {
+                        FolderIndexWalkOverlay.record(
+                            folderKey = treeUri.toString(),
+                            indexed = indexed,
+                            walked = walk.tracks,
+                        )
+                    }
                     controller.reconcileFromScan(walk.tracks, followCurrent = false)
                     controller.finishPendingSavedSelectionAfterWalk()
                     walkFinishedForSelection = true
@@ -658,12 +661,14 @@ class PlaybackService : MediaSessionService() {
                         previous = controller.libraryTracks(),
                         complete = false,
                     )
-                    FolderIndexWalkOverlay.record(
-                        folderKey = treeUri.toString(),
-                        indexed = indexed,
-                        walked = walk.tracks,
-                        complete = false,
-                    )
+                    if (fromIndex) {
+                        FolderIndexWalkOverlay.record(
+                            folderKey = treeUri.toString(),
+                            indexed = indexed,
+                            walked = walk.tracks,
+                            complete = false,
+                        )
+                    }
                     // What:     `FolderWalkGate.forgetFinishedWalk(...)` forgets any earlier finished walk so the next
                     //           return asks for a whole walk again.
                     // Why:      an incomplete walk must not count as complete in the gate.
@@ -941,6 +946,8 @@ class PlaybackService : MediaSessionService() {
         }
         contentResolver.registerContentObserver(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, true, mediaObserver)
         watchGrantedTree()
+        // Opens the chosen folder's library for its levels; it returns at once and nothing waits for the folder.
+        MusicFolderProcessOwner.followRememberedFolder(this)
         brainPlayer = BrainPlayer(controller, Looper.getMainLooper())
         // What:     `controller.onPersist = { saveSession() }` wires the controller's persist
         //           callback to this service's `saveSession`. The lambda is invoked at the end
@@ -1444,11 +1451,24 @@ class PlaybackService : MediaSessionService() {
              * Defines tracks value for this music-player component; the TypeScript-oriented notes above explain
              * its source and use.
              */
+            // The list in the folder's file, when it stood in for an index that had nothing.
+            var fromFile: List<Track>? = null
             val outcome: ScanOutcome = scanner.scan(
                 source = { onBatch ->
                     if (indexed != null) {
                         onBatch(indexed)
                         FolderWalkResult(tracks = indexed, files = emptyList(), complete = true)
+                    } else if (heldTree != null) {
+                        val first: FirstList = firstListOfFolder(
+                            walkScope = scope,
+                            fileList = MusicFolderProcessOwner.fileListOf(this@PlaybackService, heldTree),
+                            walk = { shown -> LibrarySource.load(this@PlaybackService, shown) },
+                            onBatch = onBatch,
+                        )
+                        if (first.fromFile) {
+                            fromFile = first.listing.tracks
+                        }
+                        first.listing
                     } else {
                         LibrarySource.load(this@PlaybackService, onBatch)
                     }
@@ -1469,7 +1489,11 @@ class PlaybackService : MediaSessionService() {
                 previous = controller.libraryTracks(),
                 complete = complete,
             )
-            TruePeakGain.registerViews(this@PlaybackService, tracks, walkFollows = indexed != null)
+            TruePeakGain.registerViews(
+                this@PlaybackService,
+                tracks,
+                walkFollows = indexed != null || fromFile != null,
+            )
             // What:     `val result = controller.finishLoad(tracks, session)` declares a read-only
             //           `FinishLoadResult` local. `finishLoad` runs the terminal step: it keeps a
             //           mid-load tap if one happened, otherwise reselects the saved track at the
@@ -1644,6 +1668,9 @@ class PlaybackService : MediaSessionService() {
             Log.i(LOG_TAG, "PlaybackService streamed ${tracks.size} tracks ($result)")
             if (rawIndexed != null && heldTree != null) {
                 startBackgroundWalk(heldTree, rawIndexed)
+            } else if (fromFile != null && heldTree != null) {
+                // The list from the folder's file is followed by a walk, as an index listing is.
+                startBackgroundWalk(heldTree, tracks, fromIndex = false)
             } else {
                 if (complete) controller.finishPendingSavedSelectionAfterWalk()
                 analyzeNewTracks()
@@ -1691,6 +1718,8 @@ class PlaybackService : MediaSessionService() {
         walkFinishedForSelection = false
         controller.finishPendingSavedSelectionAfterWalk()
         watchGrantedTree()
+        // The picked folder's library replaces the one open before; it returns at once.
+        MusicFolderProcessOwner.followRememberedFolder(this)
         // What:     `PeakSweepScheduler.enqueue(this)` schedules the background peak sweep
         //           (idempotent).
         // Why:      A new library exists, so re-ensure the sweep is queued.
@@ -1875,6 +1904,8 @@ class PlaybackService : MediaSessionService() {
         // if (!this.libraryLoaded) return;
         // ```
         if (!libraryLoaded) return
+        // A lost grant or another folder is followed here; it returns at once.
+        MusicFolderProcessOwner.followRememberedFolder(this)
         // What:     `if (loadJob?.isActive == true) return` bails when a load/reload/restore (or
         //           a prior rescan) is still running. `loadJob?.isActive` is the coroutine's
         //           live flag (true from `launch` until completion), null-safe via `?.`.
